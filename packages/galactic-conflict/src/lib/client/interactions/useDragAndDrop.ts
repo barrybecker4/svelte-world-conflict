@@ -15,6 +15,7 @@ export interface DragAndDropOptions {
     planets: () => Planet[];
     canDrag: (planetId: number) => boolean;
     onDragComplete: (sourcePlanet: Planet, destinationPlanet: Planet) => void;
+    onDoubleClick?: (planet: Planet) => void;
 }
 
 export interface DragAndDropHandlers {
@@ -31,7 +32,7 @@ export function useDragAndDrop(options: DragAndDropOptions): {
     dragState: Readable<DragState>;
     handlers: DragAndDropHandlers;
 } {
-    const { svgElement, planets, canDrag, onDragComplete } = options;
+    const { svgElement, planets, canDrag, onDragComplete, onDoubleClick } = options;
 
     // Internal state
     const dragState = writable<DragState>({
@@ -45,6 +46,8 @@ export function useDragAndDrop(options: DragAndDropOptions): {
     let dragStartTimeout: ReturnType<typeof setTimeout> | null = null;
     let mouseDownX = 0;
     let mouseDownY = 0;
+    let lastTapTime = 0;
+    let lastTapPlanetId: number | null = null;
 
     // Helper to get drag source planet from current planets array
     function getDragSourcePlanet(): Planet | null {
@@ -223,6 +226,26 @@ export function useDragAndDrop(options: DragAndDropOptions): {
             return;
         }
 
+        // Check for double-tap
+        const now = Date.now();
+        const timeSinceLastTap = now - lastTapTime;
+        
+        if (lastTapPlanetId === planet.id && timeSinceLastTap < 300 && timeSinceLastTap > 0) {
+            // Double-tap detected
+            event.preventDefault();
+            event.stopPropagation();
+            lastTapTime = 0;
+            lastTapPlanetId = null;
+            cleanupDrag();
+            if (onDoubleClick) {
+                onDoubleClick(planet);
+            }
+            return;
+        }
+        
+        lastTapTime = now;
+        lastTapPlanetId = planet.id;
+
         // Clear any existing drag timeout
         if (dragStartTimeout) {
             clearTimeout(dragStartTimeout);
@@ -361,6 +384,11 @@ export function useDragAndDrop(options: DragAndDropOptions): {
 
         // Always cleanup drag state on double-click
         cleanupDrag();
+        
+        // Call the double-click callback if provided
+        if (onDoubleClick) {
+            onDoubleClick(planet);
+        }
     }
 
     // Cleanup on destroy
