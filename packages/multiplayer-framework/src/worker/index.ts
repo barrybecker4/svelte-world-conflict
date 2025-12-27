@@ -13,7 +13,7 @@ export interface WorkerEnv extends WebSocketServerEnv {
  */
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+  'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type'
 };
 
@@ -44,8 +44,8 @@ export default {
       });
     }
 
-    // Route WebSocket and notification requests to Durable Object
-    if (url.pathname === '/websocket' || url.pathname === '/notify') {
+    // Route WebSocket, notification, and game state requests to Durable Object
+    if (url.pathname === '/websocket' || url.pathname === '/notify' || url.pathname === '/state') {
       return handleDurableObjectRequest(request, env);
     }
 
