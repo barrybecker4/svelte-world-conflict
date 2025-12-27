@@ -14,6 +14,7 @@ import { addPlayerToGame as addPlayerToGameOp, removePlayerFromGame as removePla
 import type { GameRecord } from './types';
 import { GameCacheCoordinator } from './GameCacheCoordinator';
 import { GameStatusHandler } from './GameStatusHandler';
+import { WebSocketWorkerGameRecordStore } from './WebSocketWorkerGameRecordStore';
 
 const GAME_KEY_PREFIX = 'gc_game:';
 
@@ -25,10 +26,12 @@ export class GameStorage {
     private platform: App.Platform;
     private cacheCoordinator: GameCacheCoordinator;
     private statusHandler: GameStatusHandler;
+    private remoteStore: WebSocketWorkerGameRecordStore;
 
     constructor(platform: App.Platform) {
         this.storage = new KVStorage(platform);
         this.platform = platform;
+        this.remoteStore = new WebSocketWorkerGameRecordStore();
         
         // Initialize cache coordinator and status handler
         this.cacheCoordinator = new GameCacheCoordinator(this.storage);
@@ -57,23 +60,37 @@ export class GameStorage {
     async saveGame(game: GameRecord, expectedLastUpdateAt?: number): Promise<void> {
         const key = `${GAME_KEY_PREFIX}${game.gameId}`;
 
-        // Load existing game for version checking and status change detection
+        // Cloudflare KV is eventually consistent. Using it as the source of truth can cause stale reads
+        // to overwrite fresh writes (lost updates). We therefore treat the WebSocket Durable Object
+        // (one per gameId) as the authoritative, strongly-consistent store for game records.
+        //
+        // KV is still written best-effort for listing/caching and backward compatibility.
         const existingGame = await this.loadGame(game.gameId);
-        
-        // Optimistic locking: if expectedLastUpdateAt is provided, verify the game hasn't been modified
-        if (expectedLastUpdateAt !== undefined && existingGame) {
-            if (existingGame.lastUpdateAt > expectedLastUpdateAt) {
+
+        try {
+            await this.remoteStore.saveGame(game.gameId, game, expectedLastUpdateAt);
+        } catch (error) {
+            // Translate remote version conflicts into our standard error type
+            if (error instanceof Error && (error as any).name === 'RemoteVersionConflict') {
                 throw new VersionConflictError(
                     game.gameId,
-                    expectedLastUpdateAt,
-                    existingGame.lastUpdateAt,
+                    (error as any).expectedLastUpdateAt ?? expectedLastUpdateAt ?? 0,
+                    (error as any).actualLastUpdateAt ?? (existingGame?.lastUpdateAt ?? 0),
                     'Game was modified by another request. Please retry.'
                 );
             }
+
+            // In local dev, allow falling back to KV if the worker isn't running
+            const isDev = import.meta.env.DEV ?? false;
+            if (isDev) {
+                logger.warn(`[GameStorage] Remote store save failed in DEV, falling back to KV:`, error);
+                game.lastUpdateAt = Date.now();
+            } else {
+                throw error;
+            }
         }
 
-        // Update timestamp and save to KV
-        game.lastUpdateAt = Date.now();
+        // Best-effort KV mirror (non-authoritative)
         await this.storage.put(key, game);
 
         // Delegate cache updates and status change handling
@@ -87,7 +104,33 @@ export class GameStorage {
      */
     async loadGame(gameId: string): Promise<GameRecord | null> {
         const key = `${GAME_KEY_PREFIX}${gameId}`;
-        return this.storage.get<GameRecord>(key);
+        // Prefer the strongly-consistent DO-backed store
+        try {
+            const remote = await this.remoteStore.loadGame(gameId);
+            if (remote) return remote;
+        } catch (error) {
+            const isDev = import.meta.env.DEV ?? false;
+            if (!isDev) {
+                // In production, do not silently fall back (that reintroduces KV consistency bugs)
+                throw error;
+            }
+            logger.warn(`[GameStorage] Remote store load failed in DEV, falling back to KV:`, error);
+        }
+
+        // Fallback to KV (primarily for local dev and migration)
+        const kvRecord = await this.storage.get<GameRecord>(key);
+
+        // Best-effort migration: hydrate the DO store once (preserving lastUpdateAt)
+        if (kvRecord) {
+            try {
+                await this.remoteStore.saveGame(gameId, kvRecord);
+            } catch (error) {
+                // Don't fail reads due to migration writes
+                logger.debug(`[GameStorage] Best-effort DO hydration failed for game ${gameId}:`, error);
+            }
+        }
+
+        return kvRecord;
     }
 
     /**
@@ -95,6 +138,11 @@ export class GameStorage {
      */
     async deleteGame(gameId: string): Promise<void> {
         const key = `${GAME_KEY_PREFIX}${gameId}`;
+        try {
+            await this.remoteStore.deleteGame(gameId);
+        } catch (error) {
+            logger.warn(`[GameStorage] Remote store delete failed for game ${gameId}:`, error);
+        }
         await this.storage.delete(key);
         await this.cacheCoordinator.onGameDeleted(gameId);
     }

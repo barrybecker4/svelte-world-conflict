@@ -27,6 +27,7 @@ export class WebSocketServer {
   private state: DurableObjectState;
   private env: WebSocketServerEnv;
   private sessionManager: SessionManager;
+  private readonly gameRecordStorageKey = 'gameRecord';
 
   constructor(state: DurableObjectState, env: WebSocketServerEnv) {
     this.state = state;
@@ -45,7 +46,130 @@ export class WebSocketServer {
       return this.handleNotification(request);
     }
 
+    // Strongly-consistent game record storage (used by the game app to avoid KV consistency issues)
+    if (url.pathname === '/state') {
+      return this.handleGameState(request);
+    }
+
     return new Response('Not found', { status: 404 });
+  }
+
+  /**
+   * Strongly-consistent storage for a game's GameRecord (or any authoritative game state blob).
+   *
+   * Why this exists:
+   * - Cloudflare KV is eventually consistent, which can cause stale reads to overwrite fresh writes.
+   * - Durable Object storage is strongly consistent for a given gameId (DO instance).
+   *
+   * Endpoints:
+   * - GET /state?gameId=...  -> returns { gameRecord }
+   * - PUT /state?gameId=...  -> body: { gameRecord, expectedLastUpdateAt? }
+   * - DELETE /state?gameId=... -> deletes stored record
+   */
+  private async handleGameState(request: Request): Promise<Response> {
+    const corsHeaders = {
+      'Content-Type': 'application/json',
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Methods': 'GET, PUT, DELETE, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type'
+    };
+
+    // Preflight handled in worker, but safe to keep here too
+    if (request.method === 'OPTIONS') {
+      return new Response(null, { status: 200, headers: corsHeaders });
+    }
+
+    try {
+      if (request.method === 'GET') {
+        const gameRecord = await this.state.storage.get<unknown>(this.gameRecordStorageKey);
+        if (!gameRecord) {
+          return new Response(JSON.stringify({ error: 'Game record not found' }), {
+            status: 404,
+            headers: corsHeaders
+          });
+        }
+
+        return new Response(JSON.stringify({ gameRecord }), {
+          status: 200,
+          headers: corsHeaders
+        });
+      }
+
+      if (request.method === 'DELETE') {
+        await this.state.storage.delete(this.gameRecordStorageKey);
+        return new Response(JSON.stringify({ success: true }), {
+          status: 200,
+          headers: corsHeaders
+        });
+      }
+
+      if (request.method === 'PUT') {
+        const body = await request.json() as {
+          gameRecord?: any;
+          expectedLastUpdateAt?: number;
+        };
+
+        if (!body?.gameRecord || typeof body.gameRecord !== 'object') {
+          return new Response(JSON.stringify({ error: 'Missing gameRecord' }), {
+            status: 400,
+            headers: corsHeaders
+          });
+        }
+
+        const existing = await this.state.storage.get<any>(this.gameRecordStorageKey);
+        const expected = body.expectedLastUpdateAt;
+
+        if (expected !== undefined && existing?.lastUpdateAt !== undefined) {
+          // Same optimistic-lock semantics as the app uses: reject if stored version is newer.
+          if (existing.lastUpdateAt > expected) {
+            return new Response(
+              JSON.stringify({
+                error: 'Version conflict',
+                expectedLastUpdateAt: expected,
+                actualLastUpdateAt: existing.lastUpdateAt
+              }),
+              {
+                status: 409,
+                headers: corsHeaders
+              }
+            );
+          }
+        }
+
+        // lastUpdateAt handling:
+        // - If this is the first time we store the record, preserve an existing lastUpdateAt (migration from KV)
+        // - If the record already exists, bump lastUpdateAt to "now" for monotonic updates
+        const now = Date.now();
+        const isFirstWrite = !existing;
+        const preserved = typeof body.gameRecord.lastUpdateAt === 'number' ? body.gameRecord.lastUpdateAt : undefined;
+        const lastUpdateAt = isFirstWrite && preserved ? preserved : now;
+        body.gameRecord.lastUpdateAt = lastUpdateAt;
+
+        await this.state.storage.put(this.gameRecordStorageKey, body.gameRecord);
+
+        return new Response(JSON.stringify({ success: true, lastUpdateAt }), {
+          status: 200,
+          headers: corsHeaders
+        });
+      }
+
+      return new Response(JSON.stringify({ error: 'Method not allowed' }), {
+        status: 405,
+        headers: corsHeaders
+      });
+    } catch (error) {
+      console.error('❌ [DO] Error handling /state:', error);
+      return new Response(
+        JSON.stringify({
+          error: 'Error processing state request',
+          details: (error as Error).message
+        }),
+        {
+          status: 500,
+          headers: corsHeaders
+        }
+      );
+    }
   }
 
   handleWebSocketUpgrade(request: Request): Response {
