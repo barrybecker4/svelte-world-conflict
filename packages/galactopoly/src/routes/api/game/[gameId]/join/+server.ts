@@ -1,0 +1,77 @@
+/**
+ * Join a game
+ */
+import { json } from '@sveltejs/kit';
+import type { RequestHandler } from './$types';
+import { GameStorage } from '$lib/server/storage/GameStorage';
+import { createPlayerWithConfig } from '$lib/game/constants/playerConfigs';
+import { logger } from 'multiplayer-framework/shared';
+
+export const POST: RequestHandler = async ({ params, request, platform }) => {
+    try {
+        const { gameId } = params;
+        const body = (await request.json()) as {
+            playerName: string;
+            slotIndex: number;
+        };
+
+        const { playerName, slotIndex } = body;
+
+        if (!gameId) {
+            return json({ error: 'Game ID is required' }, { status: 400 });
+        }
+
+        if (!playerName?.trim()) {
+            return json({ error: 'Player name is required' }, { status: 400 });
+        }
+
+        const gameStorage = GameStorage.create(platform!);
+        const game = await gameStorage.getGame(gameId);
+
+        if (!game) {
+            return json({ error: 'Game not found' }, { status: 404 });
+        }
+
+        if (game.status !== 'PENDING') {
+            return json({ error: 'Game is not accepting new players' }, { status: 400 });
+        }
+
+        // Check if slot is available
+        const existingPlayer = game.players.find(p => p.slotIndex === slotIndex);
+        if (existingPlayer) {
+            return json({ error: 'Slot is already taken' }, { status: 400 });
+        }
+
+        // Create player
+        const player = createPlayerWithConfig(playerName.trim(), slotIndex, false);
+        game.players.push(player);
+        game.lastUpdateAt = Date.now();
+
+        // Check if game should start
+        const pendingConfig = (game as any).pendingConfiguration;
+        if (pendingConfig) {
+            const openSlots = pendingConfig.playerSlots?.filter((s: any) => s.type === 'Open') || [];
+            if (openSlots.length === 0 || game.players.length >= (pendingConfig.playerSlots?.length || 0)) {
+                // All slots filled, start game
+                // TODO: Initialize game state and set status to ACTIVE
+            }
+        }
+
+        await gameStorage.saveGame(game);
+
+        return json({
+            success: true,
+            player: {
+                slotIndex: player.slotIndex,
+                name: player.name
+            }
+        });
+    } catch (error) {
+        logger.error('Error joining Galactopoly game:', error);
+        return json(
+            { error: error instanceof Error ? error.message : 'Failed to join game' },
+            { status: 500 }
+        );
+    }
+};
+

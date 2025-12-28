@@ -1,0 +1,139 @@
+@import 'tailwindcss';
+
+/* Global CSS for Galactopoly */
+
+/* Custom scrollbar styling */
+::-webkit-scrollbar {
+    width: 8px;
+}
+
+::-webkit-scrollbar-track {
+    @apply bg-gray-800;
+}
+
+::-webkit-scrollbar-thumb {
+    @apply rounded bg-gray-600;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    @apply bg-gray-500;
+}
+
+/* Selection styling */
+::selection {
+    @apply bg-blue-600/30;
+}
+
+/* Focus styles for accessibility */
+:focus-visible {
+    @apply outline-2 outline-offset-2 outline-blue-500;
+}
+
+/* Game-specific animations */
+@keyframes credit-change {
+    0% {
+        opacity: 0;
+        transform: translateY(0);
+    }
+    50% {
+        opacity: 1;
+    }
+    100% {
+        opacity: 0;
+        transform: translateY(-20px);
+    }
+}
+
+.credit-change {
+    animation: credit-change 2s ease-out;
+}
+
+/* Button hover effects */
+.button-glow:hover {
+    box-shadow: 0 0 20px rgba(59, 130, 246, 0.5);
+}
+
+/* Player colors */
+.player-0 {
+    color: #dc2626;
+}
+.player-1 {
+    color: #2563eb;
+}
+.player-2 {
+    color: #16a34a;
+}
+.player-3 {
+    color: #ca8a04;
+}
+.player-4 {
+    color: #a855f7;
+}
+.player-5 {
+    color: #ec4899;
+}
+
+.bg-player-0 {
+    background-color: #dc2626;
+}
+.bg-player-1 {
+    background-color: #2563eb;
+}
+.bg-player-2 {
+    background-color: #16a34a;
+}
+.bg-player-3 {
+    background-color: #ca8a04;
+}
+.bg-player-4 {
+    background-color: #a855f7;
+}
+.bg-player-5 {
+    background-color: #ec4899;
+}
+
+/* Custom instant tooltips */
+[data-tooltip] {
+    position: relative;
+    cursor: help;
+}
+
+[data-tooltip]::before {
+    content: attr(data-tooltip);
+    position: absolute;
+    bottom: 100%;
+    left: 50%;
+    transform: translateX(-50%) translateY(-4px);
+    background: rgba(0, 0, 0, 0.9);
+    color: #f8fafc;
+    padding: 0.4rem 0.6rem;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.15s ease;
+    z-index: 2000;
+    border: 1px solid rgba(96, 165, 250, 0.5);
+}
+
+[data-tooltip]::after {
+    content: '';
+    position: absolute;
+    bottom: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    border-left: 4px solid transparent;
+    border-right: 4px solid transparent;
+    border-top: 4px solid rgba(0, 0, 0, 0.9);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.15s ease;
+    z-index: 2000;
+}
+
+[data-tooltip]:hover::before,
+[data-tooltip]:hover::after {
+    opacity: 1;
+}
+

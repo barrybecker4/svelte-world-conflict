@@ -1,0 +1,191 @@
+/**
+ * Galactopoly Game Types
+ * Core type definitions for the game state and entities
+ */
+
+export type GameStatus = 'PENDING' | 'ACTIVE' | 'COMPLETED';
+
+export type BoardSpaceType = 
+    | 'hyperwarp' // Go
+    | 'property' // Planet
+    | 'spaceport' // Railroad equivalent
+    | 'utility' // Fusion Power or Waste Disposal
+    | 'random-events' // Chance
+    | 'social-admin' // Community Chest
+    | 'interstellar-prison' // Jail
+    | 'lottery' // Free Parking
+    | 'go-to-prison'; // Go to Jail
+
+export type PropertyColor = 
+    | 'brown'
+    | 'light-blue'
+    | 'purple'
+    | 'orange'
+    | 'red'
+    | 'yellow'
+    | 'green'
+    | 'blue';
+
+export interface Player {
+    slotIndex: number;
+    name: string;
+    color: string;
+    isAI: boolean;
+    difficulty?: 'easy' | 'medium' | 'hard';
+    token: TokenType;
+}
+
+export type TokenType = 
+    | 'crescent-moon'
+    | 'star-4'
+    | 'star-5'
+    | 'rocket'
+    | 'astronaut'
+    | 'alien';
+
+export interface Property {
+    id: number;
+    name: string;
+    color: PropertyColor;
+    price: number;
+    baseRent: number;
+    rentWithColony: number[]; // Rent with 1, 2, 3, 4 colonies
+    rentWithCity: number; // Rent with city
+    houseCost: number; // Cost to build colony
+    hotelCost: number; // Cost to build city (replaces 4 colonies)
+    mortgageValue: number;
+    position: number; // Board position (0-39)
+}
+
+export interface BoardSpace {
+    position: number; // 0-39
+    type: BoardSpaceType;
+    name: string;
+    propertyId?: number; // If type is 'property', 'spaceport', or 'utility'
+}
+
+export interface Card {
+    id: number;
+    type: 'random-events' | 'social-admin';
+    title: string;
+    description: string;
+    action: CardAction;
+}
+
+export interface CardAction {
+    type: 'move' | 'money' | 'jail' | 'get-out-of-jail' | 'repairs' | 'lottery';
+    value?: number; // For move spaces, money amount, etc.
+    targetSpace?: number; // For move actions
+    perHouse?: number; // For repairs
+    perHotel?: number; // For repairs
+}
+
+export interface GameSettings {
+    planetsCostMultiple: number; // 0.5 to 3.0
+    fixedLotteryPayout: number; // 100-1000
+    lotteryIncludesFees: boolean;
+    hyperwarpPassingAmount: number; // 100-300
+}
+
+export interface PlayerSlot {
+    slotIndex: number;
+    type: 'Set' | 'Open' | 'AI' | 'Disabled';
+    name?: string;
+    defaultName?: string;
+    customName?: string;
+    difficulty?: 'easy' | 'medium' | 'hard';
+}
+
+export interface PendingGameConfiguration {
+    playerSlots: PlayerSlot[];
+    settings?: GameSettings;
+}
+
+export interface PendingGameData {
+    gameId: string;
+    status: 'PENDING' | 'ACTIVE' | 'COMPLETED';
+    creator?: string;
+    playerCount?: number;
+    maxPlayers?: number;
+    createdAt?: number;
+    gameType?: string;
+    players: Array<{ slotIndex: number; name: string }>;
+    pendingConfiguration?: PendingGameConfiguration;
+}
+
+export interface Building {
+    propertyId: number;
+    type: 'colony' | 'city';
+    count: number; // Number of colonies (0-4), or 1 if city
+}
+
+export interface JailStatus {
+    turns: number; // Number of turns in jail
+    canPay: boolean; // Whether player can pay to get out
+}
+
+export interface GalactopolyGameStateData {
+    gameId: string;
+    status: GameStatus;
+    players: Player[];
+    currentPlayerSlot: number;
+    turnNumber: number;
+    
+    // Board state
+    board: BoardSpace[];
+    properties: Property[];
+    playerPositions: Record<number, number>; // slotIndex -> board position (0-39)
+    
+    // Player finances
+    playerCredits: Record<number, number>; // slotIndex -> credits
+    playerProperties: Record<number, number[]>; // slotIndex -> property IDs
+    mortgagedProperties: Set<number>; // Property IDs that are mortgaged
+    
+    // Buildings
+    buildings: Record<number, Building[]>; // slotIndex -> buildings
+    
+    // Cards
+    chanceCards: Card[];
+    socialAdminCards: Card[];
+    chanceDeckIndex: number;
+    socialAdminDeckIndex: number;
+    
+    // Jail
+    playersInJail: Record<number, JailStatus>; // slotIndex -> jail status
+    getOutOfJailCards: Record<number, number>; // slotIndex -> count
+    
+    // Special spaces
+    lotteryPool: number;
+    
+    // Game settings
+    settings: GameSettings;
+    
+    // Turn state
+    lastDiceRoll?: { die1: number; die2: number; total: number };
+    hasRolled: boolean;
+    doublesCount: number; // Consecutive doubles (3 = go to jail)
+    canBuild: boolean; // Whether player can build this turn
+    
+    // Game end
+    endResult?: Player | 'DRAWN_GAME' | null;
+    eliminatedPlayers: number[]; // slotIndex[]
+    
+    // RNG state for deterministic gameplay
+    rngSeed?: string;
+    rngState?: any;
+    
+    // Timestamps
+    createdAt: number;
+    lastUpdateTime: number;
+}
+
+export interface GameRecord {
+    gameId: string;
+    status: GameStatus;
+    players: Player[];
+    gameState?: GalactopolyGameStateData;
+    createdAt: number;
+    lastUpdateAt: number;
+    gameType?: 'MULTIPLAYER' | 'AI';
+}
+
