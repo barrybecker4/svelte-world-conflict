@@ -33,6 +33,7 @@
     const currentTutorial = $derived(tutorialCards[currentCard]);
     const isLastCard = $derived(currentCard === totalCards - 1);
     const isFirstCard = $derived(currentCard === 0);
+    const hasCards = $derived(totalCards > 0);
 
     function nextCard() {
         currentCard = (currentCard + 1) % totalCards;
@@ -92,61 +93,79 @@
             </div>
         </div>
 
-        <div class="nav-button-wrapper prev">
-            <IconButton
-                variant="primary"
-                size="lg"
-                disabled={isFirstCard}
-                title="Previous"
-                onclick={prevCard}
-            >
-                ‹
-            </IconButton>
-        </div>
-
-        {#if !isLastCard}
-            <div class="nav-button-wrapper next">
-                <IconButton variant="primary" size="lg" title="Next" onclick={nextCard}>›</IconButton>
+        {#if hasCards && currentTutorial}
+            <div class="nav-button-wrapper prev">
+                <IconButton
+                    variant="primary"
+                    size="lg"
+                    disabled={isFirstCard}
+                    title="Previous"
+                    onclick={prevCard}
+                >
+                    ‹
+                </IconButton>
             </div>
-        {/if}
 
-        <div class="tutorial-content" class:has-image={!!currentTutorial.image}>
-            <div class="tutorial-card">
-                <div class="card-header">
-                    <h2>{currentTutorial.title}</h2>
-                    <div class="icon">{currentTutorial.icon}</div>
+            {#if !isLastCard}
+                <div class="nav-button-wrapper next">
+                    <IconButton variant="primary" size="lg" title="Next" onclick={nextCard}>›</IconButton>
+                </div>
+            {/if}
+
+            <div class="tutorial-content" class:has-image={!!currentTutorial?.image}>
+                <div class="tutorial-card">
+                    <div class="card-header">
+                        <h2>{currentTutorial.title}</h2>
+                        <div class="icon">{currentTutorial.icon}</div>
+                    </div>
+
+                    <div class="card-body">
+                        <ul class="card-content">
+                            {#each currentTutorial.content as item}
+                                <li>{@html item}</li>
+                            {/each}
+                        </ul>
+
+                        {#if currentTutorial.image}
+                            <div class="card-image">
+                                <img src={currentTutorial.image} alt="Gameplay preview" />
+                            </div>
+                        {/if}
+                    </div>
+                </div>
+            </div>
+
+            <div class="bottom-box">
+                <!-- Slide indicator dots -->
+                <div class="slide-dots">
+                    {#each Array(totalCards) as _, i}
+                        <span class="dot" class:active={currentCard === i}></span>
+                    {/each}
                 </div>
 
-                <div class="card-body">
-                    <ul class="card-content">
-                        {#each currentTutorial.content as item}
-                            <li>{@html item}</li>
-                        {/each}
-                    </ul>
-
-                    {#if currentTutorial.image}
-                        <div class="card-image">
-                            <img src={currentTutorial.image} alt="Gameplay preview" />
-                        </div>
-                    {/if}
+                {#if isLastCard}
+                    <div class="start-button-wrapper">
+                        <Button variant="primary" size="lg" title="Got it" onclick={complete}>Got it!</Button>
+                    </div>
+                {/if}
+            </div>
+        {:else}
+            <div class="tutorial-content">
+                <div class="tutorial-card">
+                    <div class="card-header">
+                        <h2>Welcome to {gameTitle || 'the Game'}</h2>
+                    </div>
+                    <div class="card-body">
+                        <p>Ready to start playing!</p>
+                    </div>
                 </div>
             </div>
-        </div>
-
-        <div class="bottom-box">
-            <!-- Slide indicator dots -->
-            <div class="slide-dots">
-                {#each Array(totalCards) as _, i}
-                    <span class="dot" class:active={currentCard === i}></span>
-                {/each}
-            </div>
-
-            {#if isLastCard}
+            <div class="bottom-box">
                 <div class="start-button-wrapper">
                     <Button variant="primary" size="lg" title="Got it" onclick={complete}>Got it!</Button>
                 </div>
-            {/if}
-        </div>
+            </div>
+        {/if}
     </div>
 </Modal>
 

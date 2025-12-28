@@ -7,7 +7,11 @@
 
     let { gameId, initialGame = null }: { gameId: string; initialGame?: PendingGameData | null } = $props();
 
-    let game = $state(initialGame);
+    let game = $state<PendingGameData | null>(null);
+    
+    $effect(() => {
+        game = initialGame;
+    });
 
     function handleStartGame() {
         // TODO: Implement start game
