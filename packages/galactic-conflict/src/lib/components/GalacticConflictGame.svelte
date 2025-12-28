@@ -39,6 +39,7 @@
     let gameEndSoundPlayed = false;
     let devEventProcessingInterval: ReturnType<typeof setInterval> | null = null;
     const processedEventIds = new Set<string>();
+    let sidePanelOpen = false;
     
     // Action error feedback
     let actionError: string | null = null;
@@ -354,7 +355,17 @@
         <ConnectionError errorMessage={connectionError} />
     {:else if $gameState}
         <div class="game-layout">
-            <div class="side-panel">
+            {#if sidePanelOpen}
+                <div 
+                    class="side-panel-backdrop"
+                    on:click={() => sidePanelOpen = false}
+                    on:keydown={(e) => e.key === 'Escape' && (sidePanelOpen = false)}
+                    role="button"
+                    tabindex="0"
+                    aria-label="Close side panel"
+                ></div>
+            {/if}
+            <div class="side-panel" class:open={sidePanelOpen}>
                 <GameInfoPanel
                     gameState={$gameState}
                     currentPlayerId={$currentPlayerId}
@@ -366,6 +377,13 @@
                 />
             </div>
             <div class="map-area">
+                <button 
+                    class="side-panel-toggle"
+                    on:click={() => sidePanelOpen = !sidePanelOpen}
+                    aria-label="Toggle side panel"
+                >
+                    {sidePanelOpen ? '✕' : '☰'}
+                </button>
                 <GalaxyMap
                     gameState={$gameState}
                     currentPlayerId={$currentPlayerId}
@@ -462,6 +480,8 @@
         flex: 1;
         height: 100%;
         overflow: hidden;
+        position: relative;
+        z-index: 1;
     }
 
     .side-panel {
@@ -470,6 +490,10 @@
         background: rgba(15, 15, 26, 0.95);
         border-right: 1px solid #374151;
         overflow-y: auto;
+    }
+
+    .side-panel-toggle {
+        display: none;
     }
 
     .loading {
@@ -508,27 +532,89 @@
         text-align: center;
     }
 
-    @media (min-width: 1024px) {
+    /* Only show ad sidebar on wider screens to avoid blocking planets on the right */
+    /* 320px side panel + 300px ad + 2rem margins = ~680px minimum, so show at 1400px+ */
+    @media (min-width: 1400px) {
         .ad-sidebar {
             display: block;
         }
     }
 
-    @media (max-width: 1023px) {
+    @media (max-width: 1399px) {
         .ad-banner-mobile {
             display: block;
         }
     }
 
-    @media (max-width: 768px) {
-        .game-layout {
-            flex-direction: column;
+    .side-panel-backdrop {
+        display: none;
+    }
+
+    @media (max-width: 1024px) {
+        .side-panel {
+            position: fixed;
+            left: 0;
+            top: 0;
+            z-index: 1000;
+            width: 320px;
+            max-width: 85vw;
+            transform: translateX(-100%);
+            transition: transform 0.3s ease-in-out;
+            box-shadow: 2px 0 8px rgba(0, 0, 0, 0.3);
         }
 
+        .side-panel.open {
+            transform: translateX(0);
+        }
+
+        .side-panel-backdrop {
+            display: block;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 999;
+            backdrop-filter: blur(2px);
+        }
+
+        .side-panel-toggle {
+            display: block;
+            position: fixed;
+            top: 1rem;
+            left: 1rem;
+            z-index: 1001;
+            background: rgba(15, 15, 26, 0.95);
+            border: 1px solid #374151;
+            color: #e5e7eb;
+            width: 2.5rem;
+            height: 2.5rem;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            font-size: 1.25rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+            transition: all 0.2s;
+        }
+
+        .side-panel-toggle:hover {
+            background: rgba(30, 30, 46, 0.95);
+            border-color: #4b5563;
+        }
+
+        .map-area {
+            width: 100%;
+        }
+    }
+
+    @media (max-width: 768px) {
         .side-panel {
             width: 100%;
-            height: auto;
-            max-height: 40vh;
+            max-width: 100%;
+            max-height: 100vh;
         }
     }
 
