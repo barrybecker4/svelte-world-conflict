@@ -16,8 +16,8 @@ export class DiceRoller {
      * Roll two dice
      */
     static roll(state: GalactopolyGameState): DiceRoll {
-        const die1 = state.rng.randomInt(1, GALACTOPOLY_CONSTANTS.DICE_SIDES + 1);
-        const die2 = state.rng.randomInt(1, GALACTOPOLY_CONSTANTS.DICE_SIDES + 1);
+        const die1 = state.rng.nextInt(1, GALACTOPOLY_CONSTANTS.DICE_SIDES);
+        const die2 = state.rng.nextInt(1, GALACTOPOLY_CONSTANTS.DICE_SIDES);
         
         return {
             die1,

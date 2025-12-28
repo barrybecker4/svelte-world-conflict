@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <defs>
+    <!-- Planet gradient -->
+    <radialGradient id="planetGrad" cx="30%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#60a5fa"/>
+      <stop offset="50%" stop-color="#3b82f6"/>
+      <stop offset="100%" stop-color="#2563eb"/>
+    </radialGradient>
+    <!-- Purple accent gradient -->
+    <radialGradient id="purpleGrad" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#a855f7" stop-opacity="0.8"/>
+      <stop offset="100%" stop-color="#7c3aed" stop-opacity="0.4"/>
+    </radialGradient>
+    <!-- Glow effect -->
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#60a5fa" stop-opacity="0.3"/>
+      <stop offset="100%" stop-color="#60a5fa" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  
+  <!-- Background glow -->
+  <circle cx="50" cy="50" r="48" fill="url(#glow)"/>
+  
+  <!-- Outer orbital ring (board game feel) -->
+  <ellipse cx="50" cy="50" rx="42" ry="42" fill="none" stroke="#60a5fa" stroke-width="1.5" opacity="0.6"/>
+  
+  <!-- Main planet -->
+  <circle cx="50" cy="50" r="28" fill="url(#planetGrad)"/>
+  
+  <!-- Planet highlight for 3D effect -->
+  <ellipse cx="42" cy="42" rx="8" ry="12" fill="rgba(255,255,255,0.3)" transform="rotate(-25 42 42)"/>
+  
+  <!-- Inner orbital ring -->
+  <ellipse cx="50" cy="50" rx="35" ry="12" fill="none" stroke="#a855f7" stroke-width="1.5" opacity="0.7" transform="rotate(-20 50 50)"/>
+  
+  <!-- Dice/board game elements - two dice in corners -->
+  <g transform="translate(20, 20)">
+    <rect x="0" y="0" width="12" height="12" rx="2" fill="#fbbf24" opacity="0.9"/>
+    <circle cx="4" cy="4" r="1.5" fill="#1e293b"/>
+    <circle cx="8" cy="8" r="1.5" fill="#1e293b"/>
+  </g>
+  <g transform="translate(68, 68)">
+    <rect x="0" y="0" width="12" height="12" rx="2" fill="#fbbf24" opacity="0.9"/>
+    <circle cx="4" cy="4" r="1.5" fill="#1e293b"/>
+    <circle cx="8" cy="8" r="1.5" fill="#1e293b"/>
+  </g>
+  
+  <!-- Stars -->
+  <circle cx="25" cy="25" r="2" fill="#fbbf24" opacity="0.9"/>
+  <circle cx="75" cy="30" r="1.5" fill="#fbbf24" opacity="0.9"/>
+  <circle cx="72" cy="75" r="2" fill="#fbbf24" opacity="0.9"/>
+  <circle cx="30" cy="72" r="1.5" fill="#fbbf24" opacity="0.9"/>
+  
+  <!-- Purple accent overlay -->
+  <circle cx="50" cy="50" r="28" fill="url(#purpleGrad)"/>
+</svg>
+

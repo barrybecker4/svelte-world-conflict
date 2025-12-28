@@ -14,7 +14,9 @@ export type BoardSpaceType =
     | 'social-admin' // Community Chest
     | 'interstellar-prison' // Jail
     | 'lottery' // Free Parking
-    | 'go-to-prison'; // Go to Jail
+    | 'go-to-prison' // Go to Jail
+    | 'wealth-tax' // Wealth Tax
+    | 'luxury-tax'; // Luxury Tax
 
 export type PropertyColor = 
     | 'brown'
