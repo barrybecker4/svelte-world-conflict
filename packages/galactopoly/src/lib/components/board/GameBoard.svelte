@@ -204,6 +204,9 @@
                             </div>
                         {/if}
                     </div>
+                    {#if import.meta.env.DEV}
+                        <div class="debug-space-number">#{space.position}</div>
+                    {/if}
                 </div>
             {/each}
         </div>
@@ -248,6 +251,9 @@
                                 </div>
                             {/if}
                         </div>
+                        {#if import.meta.env.DEV}
+                            <div class="debug-space-number">#{space.position}</div>
+                        {/if}
                     </div>
                 {/each}
             </div>
@@ -332,6 +338,9 @@
                                 </div>
                             {/if}
                         </div>
+                        {#if import.meta.env.DEV}
+                            <div class="debug-space-number">#{space.position}</div>
+                        {/if}
                     </div>
                 {/each}
             </div>
@@ -423,6 +432,9 @@
                             </div>
                         {/if}
                     </div>
+                    {#if import.meta.env.DEV}
+                        <div class="debug-space-number">#{space.position}</div>
+                    {/if}
                 </div>
             {/each}
         </div>
@@ -842,6 +854,21 @@
 
     .game-button-primary:active {
         transform: translateY(0);
+    }
+
+    .debug-space-number {
+        position: absolute;
+        bottom: 2px;
+        right: 2px;
+        font-size: 8px;
+        color: rgba(0, 0, 0, 0.6);
+        padding: 1px 3px;
+        border-radius: 2px;
+        font-family: monospace;
+        font-weight: bold;
+        pointer-events: none;
+        user-select: none;
+        z-index: 10;
     }
 
 </style>
