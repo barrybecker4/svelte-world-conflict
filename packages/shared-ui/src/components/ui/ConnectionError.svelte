@@ -30,7 +30,7 @@
             {/each}
         </div>
     {/if}
-    <button on:click={handleRetry}>{retryLabel}</button>
+    <button onclick={handleRetry}>{retryLabel}</button>
 </div>
 
 <style>

@@ -141,7 +141,6 @@
 
             <GameSettingsDisplay
                 settings={game?.pendingConfiguration?.settings || {}}
-                {activePlayerCount}
                 {neutralPlanets}
                 {totalPlanets}
             />
@@ -219,14 +218,6 @@
         margin: 0;
         font-size: 1.75rem;
         color: #a78bfa;
-    }
-
-    h2 {
-        margin: 0 0 1rem;
-        font-size: 1rem;
-        color: #9ca3af;
-        text-transform: uppercase;
-        letter-spacing: 0.05em;
     }
 
     .game-info {

@@ -5,8 +5,8 @@
     import { createEventDispatcher } from 'svelte';
 
     export let planet: Planet;
-    export let players: Player[] = [];
-    export let productionRate: number = 0;
+    export const players: Player[] = []; // For external reference only
+    export const productionRate: number = 0; // For external reference only
     export let isSelected: boolean = false;
     export let isOwned: boolean = false;
     export let canMove: boolean = false;  // Whether the player can move ships from this planet

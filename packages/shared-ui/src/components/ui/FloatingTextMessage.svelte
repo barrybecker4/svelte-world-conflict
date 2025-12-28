@@ -17,17 +17,16 @@
         duration = 2500
     }: Props = $props();
 
-    // Log after props are destructured
-    console.log('FloatingTextMessage props:', { x, y, text, color, duration });
-
     let isVisible = $state(true);
 
     onMount(() => {
+        // Capture prop values in closure
+        const currentDuration = duration;
 
         // Auto-hide after duration (Svelte will handle DOM removal)
         const timer = setTimeout(() => {
             isVisible = false;
-        }, duration);
+        }, currentDuration);
 
         return () => {
             clearTimeout(timer);
