@@ -154,8 +154,37 @@
                             </svg>
                         </div>
                     {/if}
-                    {#if space.type === 'lottery' && isCorner(space.position)}
+                    {#if space.type === 'lottery'}
                         <div class="lottery-dollar">$</div>
+                    {/if}
+                    {#if space.type === 'go-to-prison'}
+                        <div class="prison-arrow">
+                            <svg viewBox="0 0 100 100" class="prison-arrow-svg">
+                                <defs>
+                                    <filter id="prison-arrow-glow-{space.position}">
+                                        <feGaussianBlur stdDeviation="2" result="coloredBlur"/>
+                                        <feMerge>
+                                            <feMergeNode in="coloredBlur"/>
+                                            <feMergeNode in="SourceGraphic"/>
+                                        </feMerge>
+                                    </filter>
+                                </defs>
+                                <!-- Arrow pointing diagonally down-left (toward position 0) -->
+                                <path d="M 80 20 L 20 80"
+                                      stroke="#efd4d4"
+                                      stroke-width="6"
+                                      fill="none"
+                                      stroke-linecap="round"
+                                      stroke-linejoin="round"
+                                      filter="url(#prison-arrow-glow-{space.position})"/>
+                                <!-- Arrowhead pointing down-left -->
+                                <polygon points="10,90 20,70 25,85"
+                                         fill="#efd4d4"
+                                         stroke="#efd4d4"
+                                         stroke-width="2"
+                                         filter="url(#prison-arrow-glow-{space.position})"/>
+                            </svg>
+                        </div>
                     {/if}
                     <div class="space-content">
                         <div class="space-name">{space.name}</div>
@@ -196,7 +225,7 @@
                     {#if space.type === 'spaceport'}
                         <div class="property-banner" style="background-color: {getSpaceportBannerColor()}"></div>
                     {/if}
-                    {#if space.type === 'lottery' && isCorner(space.position)}
+                    {#if space.type === 'lottery'}
                         <div class="lottery-dollar">$</div>
                     {/if}
                     <div class="space-content">
@@ -249,12 +278,12 @@
                                     </div>
                                 {/if}
                             </div>
-                            
+
                             <div class="game-info-actions">
                                 {#if gameState.currentPlayerSlot === playerSlotIndex && !gameState.hasRolled && onRollDice}
                                     <button class="game-button game-button-primary" onclick={onRollDice}>Roll Dice</button>
                                 {/if}
-                                
+
                                 {#if gameState.currentPlayerSlot === playerSlotIndex && gameState.hasRolled && onEndTurn}
                                     <button class="game-button game-button-primary" onclick={onEndTurn}>End Turn</button>
                                 {/if}
@@ -280,7 +309,7 @@
                     {#if space.type === 'spaceport'}
                         <div class="property-banner" style="background-color: {getSpaceportBannerColor()}"></div>
                     {/if}
-                    {#if space.type === 'lottery' && isCorner(space.position)}
+                    {#if space.type === 'lottery'}
                         <div class="lottery-dollar">$</div>
                     {/if}
                     <div class="space-content">
@@ -354,7 +383,7 @@
                             </svg>
                         </div>
                     {/if}
-                    {#if space.type === 'lottery' && isCorner(space.position)}
+                    {#if space.type === 'lottery'}
                         <div class="lottery-dollar">$</div>
                     {/if}
                     {#if space.type === 'interstellar-prison' && space.position === 0}
@@ -649,13 +678,32 @@
 
     .lottery-dollar {
         position: absolute;
-        top: 10%;
-        right: 10%;
-        font-size: clamp(1rem, 2vw, 2rem);
-        color: #fb923c;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -45%);
+        font-size: clamp(2rem, 5vw, 5rem);
+        color: #12e55e;
         font-weight: bold;
-        text-shadow: 0 0 10px rgba(251, 146, 60, 0.8);
+        text-shadow: 0 2px 8px rgba(4, 197, 24, 0.9);
         z-index: 10;
+    }
+
+    .prison-arrow {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -40%);
+        width: clamp(3rem, 5vw, 5rem);
+        height: clamp(3rem, 5vw, 5rem);
+        z-index: 10;
+        pointer-events: none;
+    }
+
+    .prison-arrow-svg {
+        width: 100%;
+        height: 100%;
+        filter: drop-shadow(0 0 4px rgba(39, 68, 68, 0.8))
+                drop-shadow(0 0 2px rgba(39, 68, 68, 0.6));
     }
 
     .prison-astronaut {
