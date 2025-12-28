@@ -1,0 +1,111 @@
+/**
+ * Create a new Galactopoly game
+ */
+import { json } from '@sveltejs/kit';
+import type { RequestHandler } from './$types';
+import { GameStorage } from '$lib/server/storage/GameStorage';
+import { GalactopolyGameStateFactory } from '$lib/game/state/GalactopolyGameStateFactory';
+import type { PlayerSlot, GameSettings, GameRecord } from '$lib/game/entities/gameTypes';
+import { createPlayerWithConfig } from '$lib/game/constants/playerConfigs';
+import { GALACTOPOLY_CONSTANTS } from '$lib/game/constants/gameConstants';
+import { logger } from 'multiplayer-framework/shared';
+
+function generateGameId(): string {
+    return `galactopoly-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
+}
+
+function createPlayer(name: string, slotIndex: number, isAI: boolean = false, difficulty?: 'easy' | 'medium' | 'hard') {
+    return createPlayerWithConfig(name, slotIndex, isAI, difficulty);
+}
+
+export const POST: RequestHandler = async ({ request, platform }) => {
+    try {
+        const body = (await request.json()) as {
+            playerName: string;
+            playerSlots: PlayerSlot[];
+            settings: GameSettings;
+        };
+
+        const { playerName, playerSlots, settings } = body;
+
+        if (!playerName?.trim()) {
+            return json({ error: 'Player name is required' }, { status: 400 });
+        }
+
+        if (!playerSlots || playerSlots.length < GALACTOPOLY_CONSTANTS.MIN_PLAYERS) {
+            return json({ error: `At least ${GALACTOPOLY_CONSTANTS.MIN_PLAYERS} players are required` }, { status: 400 });
+        }
+
+        const gameId = generateGameId();
+
+        // Create players from slots
+        const players = [];
+        let creatorAdded = false;
+
+        for (const slot of playerSlots) {
+            if (slot.type === 'Set') {
+                const name = !creatorAdded ? playerName.trim() : (slot.customName || slot.defaultName || `Player ${slot.slotIndex + 1}`);
+                players.push(createPlayer(name, slot.slotIndex, false));
+                if (!creatorAdded) {
+                    creatorAdded = true;
+                }
+            } else if (slot.type === 'AI') {
+                players.push(createPlayer(
+                    slot.name || slot.defaultName || `AI ${slot.slotIndex + 1}`,
+                    slot.slotIndex,
+                    true,
+                    slot.difficulty
+                ));
+            }
+        }
+
+        // Determine game status
+        const hasOpenSlots = playerSlots.some(slot => slot.type === 'Open');
+        const gameStatus = hasOpenSlots ? 'PENDING' : 'ACTIVE';
+        const gameType = hasOpenSlots ? 'MULTIPLAYER' : (players.some(p => p.isAI) ? 'AI' : 'MULTIPLAYER');
+
+        // Create game state if active
+        let gameState;
+        if (gameStatus === 'ACTIVE') {
+            const state = GalactopolyGameStateFactory.createInitialState(gameId, playerSlots, settings);
+            gameState = state.toJSON();
+        }
+
+        // Create game record
+        const gameRecord: GameRecord = {
+            gameId,
+            status: gameStatus,
+            players,
+            gameState,
+            createdAt: Date.now(),
+            lastUpdateAt: Date.now(),
+            gameType
+        };
+
+        // Save game
+        const gameStorage = GameStorage.create(platform!);
+        await gameStorage.saveGame(gameRecord);
+
+        // Find creator player
+        const creatorPlayer = players.find(p => p.name === playerName.trim() && !p.isAI);
+
+        if (!creatorPlayer) {
+            throw new Error('Creator player not found');
+        }
+
+        return json({
+            gameId: gameRecord.gameId,
+            player: creatorPlayer,
+            playerSlotIndex: creatorPlayer.slotIndex,
+            gameState: gameState || null,
+            message: `Game created successfully as ${gameStatus}`
+        });
+    } catch (error) {
+        logger.error('Error creating Galactopoly game:', error);
+        return json(
+            { error: error instanceof Error ? error.message : 'Failed to create game' },
+            { status: 500 }
+        );
+    }
+};
+

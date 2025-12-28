@@ -1,0 +1,115 @@
+/**
+ * Game Storage for Galactopoly
+ * Handles persistence of game state in Cloudflare KV
+ */
+import type { GameRecord, GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
+import { logger } from 'multiplayer-framework/shared';
+
+export class GameStorage {
+    private kv: App.Platform['env']['GALACTOPOLY_KV'];
+    private platform: App.Platform | null = null;
+
+    constructor(kv: App.Platform['env']['GALACTOPOLY_KV'], platform?: App.Platform) {
+        this.kv = kv;
+        this.platform = platform || null;
+    }
+
+    static create(platform: App.Platform): GameStorage {
+        return new GameStorage(platform.env.GALACTOPOLY_KV, platform);
+    }
+
+    async getGame(gameId: string): Promise<GameRecord | null> {
+        try {
+            const data = await this.kv.get(`galactopoly_game:${gameId}`);
+            if (!data) return null;
+            return JSON.parse(data) as GameRecord;
+        } catch (error) {
+            logger.error(`Error getting Galactopoly game ${gameId}:`, error);
+            return null;
+        }
+    }
+
+    async saveGame(game: GameRecord): Promise<void> {
+        try {
+            await this.kv.put(`galactopoly_game:${game.gameId}`, JSON.stringify(game));
+            
+            // Update open games list
+            if (game.status === 'PENDING') {
+                await this.addToOpenGamesList(game);
+            } else {
+                await this.removeFromOpenGamesList(game.gameId);
+            }
+        } catch (error) {
+            logger.error(`Error saving Galactopoly game ${game.gameId}:`, error);
+            throw error;
+        }
+    }
+
+    async getOpenGames(): Promise<GameRecord[]> {
+        try {
+            const openGamesList = await this.kv.get('galactopoly_games:open');
+            if (!openGamesList) return [];
+            
+            const list = JSON.parse(openGamesList) as { games: Array<{ gameId: string; createdAt: number; players: any[]; pendingConfiguration?: any }> };
+            
+            return list.games.map(gameInfo => ({
+                gameId: gameInfo.gameId,
+                status: 'PENDING' as const,
+                createdAt: gameInfo.createdAt,
+                lastUpdateAt: gameInfo.createdAt,
+                players: gameInfo.players || [],
+                gameType: 'MULTIPLAYER' as const,
+                pendingConfiguration: gameInfo.pendingConfiguration
+            }));
+        } catch (error) {
+            logger.error('Error getting open Galactopoly games:', error);
+            return [];
+        }
+    }
+
+    private async addToOpenGamesList(game: GameRecord): Promise<void> {
+        try {
+            const listData = await this.kv.get('galactopoly_games:open');
+            let list: { games: Array<{ gameId: string; createdAt: number; players: any[]; pendingConfiguration?: any }> };
+            
+            if (listData) {
+                list = JSON.parse(listData);
+            } else {
+                list = { games: [] };
+            }
+
+            // Remove if already exists
+            list.games = list.games.filter(g => g.gameId !== game.gameId);
+            
+            // Add to front
+            list.games.unshift({
+                gameId: game.gameId,
+                createdAt: game.createdAt,
+                players: game.players,
+                pendingConfiguration: (game as any).pendingConfiguration
+            });
+
+            // Keep only last 50 games
+            list.games = list.games.slice(0, 50);
+
+            await this.kv.put('galactopoly_games:open', JSON.stringify(list));
+        } catch (error) {
+            logger.error('Error adding game to open games list:', error);
+        }
+    }
+
+    private async removeFromOpenGamesList(gameId: string): Promise<void> {
+        try {
+            const listData = await this.kv.get('galactopoly_games:open');
+            if (!listData) return;
+
+            const list = JSON.parse(listData) as { games: Array<{ gameId: string }> };
+            list.games = list.games.filter(g => g.gameId !== gameId);
+
+            await this.kv.put('galactopoly_games:open', JSON.stringify(list));
+        } catch (error) {
+            logger.error('Error removing game from open games list:', error);
+        }
+    }
+}
+

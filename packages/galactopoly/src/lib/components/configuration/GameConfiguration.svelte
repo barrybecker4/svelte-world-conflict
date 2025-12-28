@@ -1,0 +1,222 @@
+<script lang="ts">
+    import { Button, Panel, Section } from 'shared-ui';
+    import { createEventDispatcher } from 'svelte';
+    import { NameInput } from 'shared-ui';
+    import type { PlayerSlot, GameSettings } from '$lib/game/entities/gameTypes';
+    import { GALACTOPOLY_CONSTANTS } from '$lib/game/constants/gameConstants';
+    import { getPlayerConfig } from '$lib/game/constants/playerConfigs';
+    import { loadPlayerName, savePlayerName } from '$lib/client/stores/clientStorage';
+
+    const dispatch = createEventDispatcher();
+
+    let playerName = '';
+    let showNameInput = true;
+    let playerSlots: PlayerSlot[] = [];
+    let settings: GameSettings = {
+        planetsCostMultiple: GALACTOPOLY_CONSTANTS.DEFAULT_PLANETS_COST_MULTIPLE,
+        fixedLotteryPayout: GALACTOPOLY_CONSTANTS.DEFAULT_FIXED_LOTTERY_PAYOUT,
+        lotteryIncludesFees: GALACTOPOLY_CONSTANTS.DEFAULT_LOTTERY_INCLUDES_FEES,
+        hyperwarpPassingAmount: GALACTOPOLY_CONSTANTS.DEFAULT_HYPERWARP_PASSING_AMOUNT
+    };
+
+    $: activePlayerCount = playerSlots.filter(s => s.type === 'Set' || s.type === 'AI').length;
+    $: canCreateGame = activePlayerCount >= GALACTOPOLY_CONSTANTS.MIN_PLAYERS && playerName.trim().length > 0;
+
+    function handleNameSubmitted(event: CustomEvent<{ name: string }>) {
+        playerName = event.detail.name;
+        savePlayerName(playerName);
+        showNameInput = false;
+        initializeSlots();
+    }
+
+    function initializeSlots() {
+        // Start with creator and one AI
+        playerSlots = [
+            {
+                slotIndex: 0,
+                type: 'Set',
+                name: playerName,
+                defaultName: playerName
+            },
+            {
+                slotIndex: 1,
+                type: 'AI',
+                name: 'AI Player',
+                defaultName: 'AI Player',
+                difficulty: 'easy'
+            }
+        ];
+    }
+
+    function addAIPlayer() {
+        if (playerSlots.length >= GALACTOPOLY_CONSTANTS.MAX_PLAYERS) return;
+        const slotIndex = playerSlots.length;
+        playerSlots = [...playerSlots, {
+            slotIndex,
+            type: 'AI',
+            name: `AI Player ${slotIndex}`,
+            defaultName: `AI Player ${slotIndex}`,
+            difficulty: 'easy'
+        }];
+    }
+
+    function addOpenSlot() {
+        if (playerSlots.length >= GALACTOPOLY_CONSTANTS.MAX_PLAYERS) return;
+        const slotIndex = playerSlots.length;
+        playerSlots = [...playerSlots, {
+            slotIndex,
+            type: 'Open'
+        }];
+    }
+
+    function removeSlot(slotIndex: number) {
+        if (slotIndex === 0) return; // Can't remove creator
+        playerSlots = playerSlots.filter(s => s.slotIndex !== slotIndex);
+    }
+
+    function createGame() {
+        if (!canCreateGame) return;
+
+        dispatch('gameCreated', {
+            playerSlots,
+            settings
+        });
+    }
+
+    function close() {
+        dispatch('close');
+    }
+</script>
+
+{#if showNameInput}
+    <div class="name-input-container">
+        <NameInput initialName={playerName} on:submit={handleNameSubmitted} />
+    </div>
+{:else}
+    <div class="config-overlay">
+        <Panel variant="dark" customClass="config-panel">
+            <Section title="Game Configuration" borderBottom={true}>
+                <div class="settings-section">
+                    <h3>Players ({activePlayerCount}/{GALACTOPOLY_CONSTANTS.MAX_PLAYERS})</h3>
+                    <div class="player-slots">
+                        {#each playerSlots as slot (slot.slotIndex)}
+                            <div class="slot-row">
+                                <span>Slot {slot.slotIndex}: {slot.type} {slot.name || ''}</span>
+                                {#if slot.slotIndex !== 0}
+                                    <Button variant="ghost" size="sm" onclick={() => removeSlot(slot.slotIndex)}>Remove</Button>
+                                {/if}
+                            </div>
+                        {/each}
+                    </div>
+                    <div class="slot-actions">
+                        {#if activePlayerCount < GALACTOPOLY_CONSTANTS.MAX_PLAYERS}
+                            <Button variant="secondary" size="sm" onclick={addAIPlayer}>Add AI</Button>
+                            <Button variant="secondary" size="sm" onclick={addOpenSlot}>Add Open Slot</Button>
+                        {/if}
+                    </div>
+                </div>
+
+                <div class="settings-section">
+                    <h3>Game Settings</h3>
+                    <label>
+                        Planets Cost Multiple: {settings.planetsCostMultiple}x
+                        <input
+                            type="range"
+                            min={GALACTOPOLY_CONSTANTS.PLANETS_COST_MULTIPLE_MIN}
+                            max={GALACTOPOLY_CONSTANTS.PLANETS_COST_MULTIPLE_MAX}
+                            step={GALACTOPOLY_CONSTANTS.PLANETS_COST_MULTIPLE_STEP}
+                            bind:value={settings.planetsCostMultiple}
+                        />
+                    </label>
+                    <label>
+                        Fixed Lottery Payout: {settings.fixedLotteryPayout}
+                        <input
+                            type="range"
+                            min={GALACTOPOLY_CONSTANTS.FIXED_LOTTERY_PAYOUT_MIN}
+                            max={GALACTOPOLY_CONSTANTS.FIXED_LOTTERY_PAYOUT_MAX}
+                            bind:value={settings.fixedLotteryPayout}
+                        />
+                    </label>
+                    <label>
+                        <input type="checkbox" bind:checked={settings.lotteryIncludesFees} />
+                        Lottery Includes Fees
+                    </label>
+                    <label>
+                        Hyperwarp Passing Amount: {settings.hyperwarpPassingAmount}
+                        <input
+                            type="range"
+                            min={GALACTOPOLY_CONSTANTS.HYPERWARP_PASSING_AMOUNT_MIN}
+                            max={GALACTOPOLY_CONSTANTS.HYPERWARP_PASSING_AMOUNT_MAX}
+                            bind:value={settings.hyperwarpPassingAmount}
+                        />
+                    </label>
+                </div>
+            </Section>
+
+            <Section title="" borderBottom={false}>
+                <div class="actions">
+                    <Button variant="primary" size="lg" onclick={createGame} disabled={!canCreateGame}>
+                        Create Game
+                    </Button>
+                    <Button variant="ghost" size="lg" onclick={close}>Cancel</Button>
+                </div>
+            </Section>
+        </Panel>
+    </div>
+{/if}
+
+<style>
+    .config-overlay {
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 2rem;
+    }
+
+    .config-panel {
+        max-width: 600px;
+        width: 100%;
+    }
+
+    .settings-section {
+        margin-bottom: 2rem;
+    }
+
+    .player-slots {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+        margin: 1rem 0;
+    }
+
+    .slot-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0.5rem;
+        background: rgba(55, 65, 81, 0.5);
+        border-radius: 0.25rem;
+    }
+
+    .slot-actions {
+        display: flex;
+        gap: 0.5rem;
+    }
+
+    .actions {
+        display: flex;
+        gap: 1rem;
+        justify-content: center;
+    }
+
+    label {
+        display: block;
+        margin: 1rem 0;
+    }
+
+    input[type="range"] {
+        width: 100%;
+    }
+</style>
+

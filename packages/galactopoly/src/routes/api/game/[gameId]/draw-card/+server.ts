@@ -1,0 +1,61 @@
+/**
+ * Draw card endpoint
+ */
+import { json } from '@sveltejs/kit';
+import type { RequestHandler } from './$types';
+import { GameStorage } from '$lib/server/storage/GameStorage';
+import { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
+import { CardManager } from '$lib/game/mechanics/CardManager';
+import { logger } from 'multiplayer-framework/shared';
+
+export const POST: RequestHandler = async ({ params, request, platform }) => {
+    try {
+        const { gameId } = params;
+        const body = (await request.json()) as { playerId: string; cardType: 'random-events' | 'social-admin' };
+
+        if (!gameId) {
+            return json({ error: 'Game ID is required' }, { status: 400 });
+        }
+
+        const gameStorage = GameStorage.create(platform!);
+        const game = await gameStorage.getGame(gameId);
+
+        if (!game || !game.gameState) {
+            return json({ error: 'Game not found' }, { status: 404 });
+        }
+
+        const gameState = GalactopolyGameState.fromJSON(game.gameState);
+        const playerSlot = parseInt(body.playerId);
+
+        // Draw card
+        const card = body.cardType === 'random-events'
+            ? CardManager.drawChanceCard(gameState)
+            : CardManager.drawSocialAdminCard(gameState);
+
+        // Execute card action
+        const result = CardManager.executeCardAction(gameState, playerSlot, card);
+
+        if (!result.success) {
+            return json({ error: result.error }, { status: 400 });
+        }
+
+        // Save game state
+        game.gameState = gameState.toJSON();
+        game.lastUpdateAt = Date.now();
+        await gameStorage.saveGame(game);
+
+        return json({
+            success: true,
+            card,
+            result,
+            gameState: game.gameState
+        });
+    } catch (error) {
+        logger.error('Error drawing card:', error);
+        return json(
+            { error: error instanceof Error ? error.message : 'Failed to draw card' },
+            { status: 500 }
+        );
+    }
+};
+
