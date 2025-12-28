@@ -174,7 +174,7 @@
         padding: 2rem;
     }
 
-    .config-panel {
+    :global(.config-panel) {
         max-width: 600px;
         width: 100%;
     }

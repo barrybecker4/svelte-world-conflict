@@ -9,9 +9,9 @@
         playerSlotIndex: number;
     } = $props();
 
-    let gameState: GalactopolyGameStateData | null = null;
-    let loading = true;
-    let error: string | null = null;
+    let gameState = $state<GalactopolyGameStateData | null>(null);
+    let loading = $state(true);
+    let error = $state<string | null>(null);
 
     onMount(async () => {
         await loadGame();
