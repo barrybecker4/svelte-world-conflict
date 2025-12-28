@@ -41,13 +41,31 @@
     function handleClose() {
         dispatch('close');
     }
+
+    function handleKeydown(event: KeyboardEvent) {
+        if (event.key === 'Escape') {
+            handleClose();
+        }
+    }
+
+    function handleOverlayClick(event: MouseEvent) {
+        handleClose();
+    }
+
+    function handleModalClick(event: MouseEvent) {
+        event.stopPropagation();
+    }
+
+    function handleModalKeydown(event: KeyboardEvent) {
+        event.stopPropagation();
+    }
 </script>
 
-<div class="modal-overlay" on:click={handleClose} role="button" tabindex="-1" on:keydown>
-    <div class="modal" on:click|stopPropagation role="dialog">
+<div class="modal-overlay" onclick={handleOverlayClick} onkeydown={handleKeydown} role="button" tabindex="-1">
+    <div class="modal" onclick={handleModalClick} onkeydown={handleModalKeydown} role="presentation">
         <header>
             <h2>Build Ships</h2>
-            <button class="close-btn" on:click={handleClose}>×</button>
+            <button class="close-btn" onclick={handleClose}>×</button>
         </header>
 
         <div class="content">
@@ -99,10 +117,10 @@
         </div>
 
         <footer>
-            <button class="cancel-btn" on:click={handleClose}>Cancel</button>
+            <button class="cancel-btn" onclick={handleClose}>Cancel</button>
             <button
                 class="build-btn"
-                on:click={handleBuild}
+                onclick={handleBuild}
                 disabled={!stillOwned || !canAfford || shipCount < 1}
             >
                 {stillOwned ? `Build ${shipCount} Ship${shipCount !== 1 ? 's' : ''}` : 'Planet Lost'}

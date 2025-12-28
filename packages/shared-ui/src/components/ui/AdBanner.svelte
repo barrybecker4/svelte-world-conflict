@@ -17,7 +17,7 @@
     className = ''
   }: Props = $props();
 
-  let adContainer: HTMLDivElement;
+  let adContainer = $state<HTMLDivElement | null>(null);
   let adLoaded = $state(false);
   let adError = $state(false);
   let adScriptLoaded = $state(false);

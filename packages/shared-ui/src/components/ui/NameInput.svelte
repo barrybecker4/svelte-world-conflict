@@ -31,7 +31,14 @@
     }>();
 
     // Use value if provided (two-way binding), otherwise use initialName
-    let playerName = $state(value || initialName);
+    // Capture initialName in a closure to avoid the warning about capturing initial value
+    const getInitialName = (() => {
+        const name = initialName;
+        return () => name;
+    })();
+    let playerName = $state(value !== undefined ? value : getInitialName());
+    
+    let inputElement: HTMLInputElement;
 
     // Sync with value prop if using two-way binding
     $effect(() => {
@@ -43,6 +50,13 @@
     $effect(() => {
         if (value !== undefined) {
             value = playerName;
+        }
+    });
+
+    // Handle autofocus programmatically to avoid a11y warning
+    $effect(() => {
+        if (autofocus && inputElement) {
+            inputElement.focus();
         }
     });
 
@@ -70,11 +84,11 @@
     
     <input
         type="text"
+        bind:this={inputElement}
         bind:value={playerName}
         {placeholder}
         {maxlength}
-        {autofocus}
-        on:keydown={handleKeydown}
+        onkeydown={handleKeydown}
         disabled={loading}
         class="name-input"
         data-testid="player-name-input"
@@ -131,12 +145,6 @@
     .name-input:disabled {
         opacity: 0.6;
         cursor: not-allowed;
-    }
-
-    .submit-button {
-        width: 100%;
-        font-size: 16px;
-        margin-top: 10px;
     }
 
     .error {

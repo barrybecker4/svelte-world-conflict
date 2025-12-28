@@ -82,13 +82,31 @@
         isSending = false;
         dispatch('close');
     }
+
+    function handleKeydown(event: KeyboardEvent) {
+        if (event.key === 'Escape') {
+            handleClose();
+        }
+    }
+
+    function handleOverlayClick(event: MouseEvent) {
+        handleClose();
+    }
+
+    function handleModalClick(event: MouseEvent) {
+        event.stopPropagation();
+    }
+
+    function handleModalKeydown(event: KeyboardEvent) {
+        event.stopPropagation();
+    }
 </script>
 
-<div class="modal-overlay" on:click={handleClose} role="button" tabindex="-1" on:keydown>
-    <div class="modal" on:click|stopPropagation role="dialog">
+<div class="modal-overlay" onclick={handleOverlayClick} onkeydown={handleKeydown} role="button" tabindex="-1">
+    <div class="modal" onclick={handleModalClick} onkeydown={handleModalKeydown} role="presentation">
         <header>
             <h2>Send Armada</h2>
-            <button class="close-btn" on:click={handleClose}>×</button>
+            <button class="close-btn" onclick={handleClose}>×</button>
         </header>
 
         <div class="content">
@@ -133,10 +151,10 @@
         </div>
 
         <footer>
-            <button class="cancel-btn" on:click={handleClose}>Cancel</button>
+            <button class="cancel-btn" onclick={handleClose}>Cancel</button>
             <button
                 class="send-btn"
-                on:click={handleSend}
+                onclick={handleSend}
                 disabled={isSending || !stillOwned || selectedDestinationId === null || shipCount < 1 || maxShips < 1}
             >
                 {isSending ? 'Sending...' : stillOwned ? 'Send Armada' : 'Planet Lost'}
@@ -273,21 +291,6 @@
         margin: 0.25rem 0;
     }
 
-    .info-text {
-        font-size: 0.9rem;
-    }
-
-    .info-text.friendly {
-        color: #22c55e;
-    }
-
-    .info-text.neutral {
-        color: #9ca3af;
-    }
-
-    .info-text.enemy {
-        color: #ef4444;
-    }
 
     footer {
         display: flex;

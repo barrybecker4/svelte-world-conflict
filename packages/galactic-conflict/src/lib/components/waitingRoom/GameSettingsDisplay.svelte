@@ -4,7 +4,6 @@
         gameDuration?: number;
         armadaSpeed?: number;
     };
-    export let activePlayerCount: number;
     export let neutralPlanets: number;
     export let totalPlanets: number;
 </script>
