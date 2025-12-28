@@ -3,12 +3,13 @@
  * 28 planets organized into 8 solar systems (color groups)
  */
 import type { Property, PropertyColor } from '$lib/game/entities/gameTypes';
+import { generatePlanetName } from '$lib/game/entities/PlanetNameGenerator';
 
 export const PROPERTIES: Property[] = [
     // Brown System (2 planets)
     {
         id: 1,
-        name: 'Aridus Prime',
+        name: generatePlanetName('brown', 0),
         color: 'brown',
         price: 60,
         baseRent: 2,
@@ -21,7 +22,7 @@ export const PROPERTIES: Property[] = [
     },
     {
         id: 2,
-        name: 'Desertia',
+        name: generatePlanetName('brown', 1),
         color: 'brown',
         price: 60,
         baseRent: 4,
@@ -36,7 +37,7 @@ export const PROPERTIES: Property[] = [
     // Light Blue System (3 planets)
     {
         id: 3,
-        name: 'Aquaria',
+        name: generatePlanetName('light-blue', 0),
         color: 'light-blue',
         price: 100,
         baseRent: 6,
@@ -49,7 +50,7 @@ export const PROPERTIES: Property[] = [
     },
     {
         id: 4,
-        name: 'Oceanus',
+        name: generatePlanetName('light-blue', 1),
         color: 'light-blue',
         price: 100,
         baseRent: 6,
@@ -62,7 +63,7 @@ export const PROPERTIES: Property[] = [
     },
     {
         id: 5,
-        name: 'Marinus',
+        name: generatePlanetName('light-blue', 2),
         color: 'light-blue',
         price: 120,
         baseRent: 8,
@@ -77,7 +78,7 @@ export const PROPERTIES: Property[] = [
     // Purple System (3 planets)
     {
         id: 6,
-        name: 'Violeta',
+        name: generatePlanetName('purple', 0),
         color: 'purple',
         price: 140,
         baseRent: 10,
@@ -90,7 +91,7 @@ export const PROPERTIES: Property[] = [
     },
     {
         id: 7,
-        name: 'Lavendus',
+        name: generatePlanetName('purple', 1),
         color: 'purple',
         price: 140,
         baseRent: 10,
@@ -103,7 +104,7 @@ export const PROPERTIES: Property[] = [
     },
     {
         id: 8,
-        name: 'Indigo',
+        name: generatePlanetName('purple', 2),
         color: 'purple',
         price: 160,
         baseRent: 12,
@@ -118,7 +119,7 @@ export const PROPERTIES: Property[] = [
     // Orange System (3 planets)
     {
         id: 9,
-        name: 'Citrus',
+        name: generatePlanetName('orange', 0),
         color: 'orange',
         price: 180,
         baseRent: 14,
@@ -131,7 +132,7 @@ export const PROPERTIES: Property[] = [
     },
     {
         id: 10,
-        name: 'Tangerine',
+        name: generatePlanetName('orange', 1),
         color: 'orange',
         price: 180,
         baseRent: 14,
@@ -144,7 +145,7 @@ export const PROPERTIES: Property[] = [
     },
     {
         id: 11,
-        name: 'Mandarin',
+        name: generatePlanetName('orange', 2),
         color: 'orange',
         price: 200,
         baseRent: 16,
@@ -159,7 +160,7 @@ export const PROPERTIES: Property[] = [
     // Red System (3 planets)
     {
         id: 12,
-        name: 'Crimson',
+        name: generatePlanetName('red', 0),
         color: 'red',
         price: 220,
         baseRent: 18,
@@ -172,7 +173,7 @@ export const PROPERTIES: Property[] = [
     },
     {
         id: 13,
-        name: 'Scarlet',
+        name: generatePlanetName('red', 1),
         color: 'red',
         price: 220,
         baseRent: 18,
@@ -185,7 +186,7 @@ export const PROPERTIES: Property[] = [
     },
     {
         id: 14,
-        name: 'Ruby',
+        name: generatePlanetName('red', 2),
         color: 'red',
         price: 240,
         baseRent: 20,
@@ -200,7 +201,7 @@ export const PROPERTIES: Property[] = [
     // Yellow System (3 planets)
     {
         id: 15,
-        name: 'Aurelia',
+        name: generatePlanetName('yellow', 0),
         color: 'yellow',
         price: 260,
         baseRent: 22,
@@ -213,7 +214,7 @@ export const PROPERTIES: Property[] = [
     },
     {
         id: 16,
-        name: 'Solara',
+        name: generatePlanetName('yellow', 1),
         color: 'yellow',
         price: 260,
         baseRent: 22,
@@ -226,7 +227,7 @@ export const PROPERTIES: Property[] = [
     },
     {
         id: 17,
-        name: 'Helios',
+        name: generatePlanetName('yellow', 2),
         color: 'yellow',
         price: 280,
         baseRent: 24,
@@ -241,7 +242,7 @@ export const PROPERTIES: Property[] = [
     // Green System (3 planets)
     {
         id: 18,
-        name: 'Verdant',
+        name: generatePlanetName('green', 0),
         color: 'green',
         price: 300,
         baseRent: 26,
@@ -254,7 +255,7 @@ export const PROPERTIES: Property[] = [
     },
     {
         id: 19,
-        name: 'Emerald',
+        name: generatePlanetName('green', 1),
         color: 'green',
         price: 300,
         baseRent: 26,
@@ -267,7 +268,7 @@ export const PROPERTIES: Property[] = [
     },
     {
         id: 20,
-        name: 'Jade',
+        name: generatePlanetName('green', 2),
         color: 'green',
         price: 320,
         baseRent: 28,
@@ -282,7 +283,7 @@ export const PROPERTIES: Property[] = [
     // Blue System (2 planets)
     {
         id: 21,
-        name: 'Azure',
+        name: generatePlanetName('blue', 0),
         color: 'blue',
         price: 350,
         baseRent: 35,
@@ -295,7 +296,7 @@ export const PROPERTIES: Property[] = [
     },
     {
         id: 22,
-        name: 'Cobalt',
+        name: generatePlanetName('blue', 1),
         color: 'blue',
         price: 400,
         baseRent: 50,

@@ -72,8 +72,10 @@ export class GalactopolyGameState {
         if (json.mortgagedProperties instanceof Set) {
             json.mortgagedProperties = Array.from(json.mortgagedProperties);
         }
-        // Save RNG state
-        json.rngState = this.rng.getState();
+        // Save RNG state - getState() returns { seed, state }, we need to save them separately
+        const rngState = this.rng.getState();
+        json.rngSeed = rngState.seed;
+        json.rngState = rngState.state;
         return json;
     }
 
@@ -140,7 +142,7 @@ export class GalactopolyGameState {
     // ==================== POSITION MANAGEMENT ====================
 
     getPlayerPosition(slotIndex: number): number {
-        return this.state.playerPositions[slotIndex] ?? 0;
+        return this.state.playerPositions[slotIndex] ?? 10; // Default to Hyperwarp
     }
 
     setPlayerPosition(slotIndex: number, position: number): void {

@@ -37,7 +37,7 @@ export class GalactopolyGameStateFactory {
             }
         }
 
-        // Initialize player positions (all start at Hyperwarp - position 0)
+        // Initialize player positions (all start at Hyperwarp - position 10)
         const playerPositions: Record<number, number> = {};
         const playerCredits: Record<number, number> = {};
         const playerProperties: Record<number, number[]> = {};
@@ -45,7 +45,7 @@ export class GalactopolyGameStateFactory {
         const getOutOfJailCards: Record<number, number> = {};
 
         for (const player of players) {
-            playerPositions[player.slotIndex] = 0;
+            playerPositions[player.slotIndex] = 10; // Hyperwarp position
             playerCredits[player.slotIndex] = GALACTOPOLY_CONSTANTS.STARTING_CREDITS;
             playerProperties[player.slotIndex] = [];
             buildings[player.slotIndex] = [];

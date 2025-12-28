@@ -17,7 +17,7 @@ export const GALACTOPOLY_CONSTANTS = {
     UTILITY_COUNT: 2, // Number of utilities
     
     // Jail
-    JAIL_POSITION: 10, // Interstellar Prison position
+    JAIL_POSITION: 0, // Interstellar Prison position (bottom left corner)
     JAIL_FINE: 50, // Cost to get out of jail
     MAX_JAIL_TURNS: 3, // Max turns before forced payment
     
