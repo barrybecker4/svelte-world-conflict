@@ -17,7 +17,7 @@
     // Right column: positions 11-19 (9 spaces, between corners 10 and 20)
     // Top row: positions 20-30 (11 spaces, corners at 20 and 30)
     // Left column: positions 31-39 (9 spaces, between corners 30 and 0)
-    
+
     $: topRow = board.filter(s => s.position >= 20 && s.position <= 30).sort((a, b) => a.position - b.position);
     $: rightColumn = board.filter(s => s.position >= 11 && s.position <= 19).sort((a, b) => a.position - b.position);
     $: bottomRow = board.filter(s => s.position >= 0 && s.position <= 10).sort((a, b) => a.position - b.position);
@@ -43,14 +43,14 @@
             case 'hyperwarp': return '#4ade80';
             case 'property': return '#60a5fa';
             case 'spaceport': return '#f1f5f9'; // Use default background, we'll use a banner instead
-            case 'utility': return '#a78bfa';
-            case 'random-events': return '#f87171';
+            case 'utility': return '#b7abfa';
+            case 'random-events': return '#e88171';
             case 'social-admin': return '#d4a574'; // Beige color
             case 'interstellar-prison': return '#f472b6';
             case 'lottery': return '#fb923c';
             case 'go-to-prison': return '#ef4444';
-            case 'wealth-tax': return '#dc2626';
-            case 'luxury-tax': return '#dc2626';
+            case 'wealth-tax': return '#cc3656';
+            case 'luxury-tax': return '#cc3646';
             default: return '#94a3b8';
         }
     }
@@ -65,7 +65,7 @@
         if (space.type !== 'property' || !space.propertyId) return null;
         const property = getPropertyById(space.propertyId);
         if (!property) return null;
-        
+
         // Map property colors to banner colors
         const colorMap: Record<string, string> = {
             'brown': '#8b4513',
@@ -108,8 +108,8 @@
         <!-- Top row -->
         <div class="board-row top-row">
             {#each topRow as space, index (space.position)}
-                <div 
-                    class="board-space" 
+                <div
+                    class="board-space"
                     class:corner={isCorner(space.position)}
                     class:last-corner={isCorner(space.position) && index === topRow.length - 1}
                     class:special={space.type !== 'property' && space.type !== 'spaceport'}
@@ -154,8 +154,8 @@
             <!-- Left column -->
             <div class="board-column left-column">
                 {#each leftColumn as space (space.position)}
-                    <div 
-                        class="board-space" 
+                    <div
+                        class="board-space"
                         class:corner={isCorner(space.position)}
                         class:special={space.type !== 'property' && space.type !== 'spaceport'}
                         class:spaceport={space.type === 'spaceport'}
@@ -181,8 +181,8 @@
                             {#if getPlayersAtPosition(space.position).length > 0}
                                 <div class="players-on-space">
                                     {#each getPlayersAtPosition(space.position) as player (player.slotIndex)}
-                                        <div 
-                                            class="player-token" 
+                                        <div
+                                            class="player-token"
                                             style="background-color: {getPlayerColor(player)}"
                                             title={player.name}
                                         ></div>
@@ -204,8 +204,8 @@
             <!-- Right column -->
             <div class="board-column right-column">
                 {#each rightColumn as space (space.position)}
-                    <div 
-                        class="board-space" 
+                    <div
+                        class="board-space"
                         class:corner={isCorner(space.position)}
                         class:special={space.type !== 'property' && space.type !== 'spaceport'}
                         class:spaceport={space.type === 'spaceport'}
@@ -231,8 +231,8 @@
                             {#if getPlayersAtPosition(space.position).length > 0}
                                 <div class="players-on-space">
                                     {#each getPlayersAtPosition(space.position) as player (player.slotIndex)}
-                                        <div 
-                                            class="player-token" 
+                                        <div
+                                            class="player-token"
                                             style="background-color: {getPlayerColor(player)}"
                                             title={player.name}
                                         ></div>
@@ -248,8 +248,8 @@
         <!-- Bottom row -->
         <div class="board-row bottom-row">
             {#each bottomRow as space, index (space.position)}
-                <div 
-                    class="board-space" 
+                <div
+                    class="board-space"
                     class:corner={isCorner(space.position)}
                     class:last-corner={isCorner(space.position) && index === bottomRow.length - 1}
                     class:special={space.type !== 'property' && space.type !== 'spaceport'}
@@ -271,19 +271,19 @@
                     {#if space.type === 'interstellar-prison' && space.position === 0}
                         <div class="prison-astronaut">
                             <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="prison-icon">
-                                <!-- Jail bars (behind) -->
-                                <line x1="3" y1="4" x2="3" y2="20" stroke="#666" stroke-width="2" stroke-linecap="round"/>
-                                <line x1="7" y1="4" x2="7" y2="20" stroke="#666" stroke-width="2" stroke-linecap="round"/>
-                                <line x1="11" y1="4" x2="11" y2="20" stroke="#666" stroke-width="2" stroke-linecap="round"/>
-                                <line x1="15" y1="4" x2="15" y2="20" stroke="#666" stroke-width="2" stroke-linecap="round"/>
-                                <line x1="19" y1="4" x2="19" y2="20" stroke="#666" stroke-width="2" stroke-linecap="round"/>
-                                <line x1="2" y1="4" x2="22" y2="4" stroke="#666" stroke-width="2" stroke-linecap="round"/>
-                                <line x1="2" y1="20" x2="22" y2="20" stroke="#666" stroke-width="2" stroke-linecap="round"/>
-                                <!-- Astronaut (in front) -->
+                                <!-- Astronaut (behind bars) -->
                                 <circle cx="12" cy="8" r="4" fill="#FFD700" stroke="#B8860B" stroke-width="1.5"/>
                                 <path d="M6 20C6 16 8.5 13 12 13C15.5 13 18 16 18 20" fill="#FFD700" stroke="#B8860B" stroke-width="1.5"/>
                                 <circle cx="10" cy="7" r="1" fill="#B8860B"/>
                                 <circle cx="14" cy="7" r="1" fill="#B8860B"/>
+                                <!-- Jail bars (in front) -->
+                                <line x1="3" y1="4" x2="3" y2="20" stroke="#666" stroke-width="1.2" stroke-linecap="round"/>
+                                <line x1="7" y1="4" x2="7" y2="20" stroke="#666" stroke-width="1.2" stroke-linecap="round"/>
+                                <line x1="11" y1="4" x2="11" y2="20" stroke="#666" stroke-width="1.2" stroke-linecap="round"/>
+                                <line x1="15" y1="4" x2="15" y2="20" stroke="#666" stroke-width="1.2" stroke-linecap="round"/>
+                                <line x1="19" y1="4" x2="19" y2="20" stroke="#666" stroke-width="1.2" stroke-linecap="round"/>
+                                <line x1="2" y1="4" x2="22" y2="4" stroke="#666" stroke-width="1.2" stroke-linecap="round"/>
+                                <line x1="2" y1="20" x2="22" y2="20" stroke="#666" stroke-width="1.2" stroke-linecap="round"/>
                             </svg>
                         </div>
                     {/if}
@@ -377,7 +377,7 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        background: 
+        background:
             radial-gradient(circle at 20% 30%, rgba(139, 92, 246, 0.3) 0%, transparent 50%),
             radial-gradient(circle at 80% 70%, rgba(59, 130, 246, 0.3) 0%, transparent 50%),
             radial-gradient(circle at 50% 50%, rgba(168, 85, 247, 0.2) 0%, transparent 70%),
@@ -395,7 +395,7 @@
         left: 0;
         right: 0;
         bottom: 0;
-        background-image: 
+        background-image:
             radial-gradient(2px 2px at 15% 25%, rgba(255, 255, 255, 0.9), transparent),
             radial-gradient(1.5px 1.5px at 25% 45%, rgba(255, 255, 255, 0.7), transparent),
             radial-gradient(2px 2px at 35% 15%, rgba(255, 255, 255, 0.8), transparent),
@@ -534,7 +534,7 @@
         font-size: clamp(1.5rem, 3vw, 3rem);
         color: white;
         font-weight: bold;
-        text-shadow: 
+        text-shadow:
             0 0 10px rgba(74, 222, 128, 1),
             0 0 20px rgba(74, 222, 128, 0.8),
             0 0 30px rgba(74, 222, 128, 0.6),
@@ -571,7 +571,7 @@
         position: absolute;
         top: 50%;
         left: 50%;
-        transform: translate(-50%, -50%);
+        transform: translate(-50%, calc(-50% + 5px));
         z-index: 10;
         width: 50%;
         height: 50%;
@@ -608,7 +608,7 @@
     }
 
     .center-title {
-        font-size: clamp(1rem, 2vw, 1.5rem);
+        font-size: clamp(3rem, 2vw, 1.5rem);
         font-weight: bold;
         margin-bottom: 0.5rem;
         background: linear-gradient(135deg, #a78bfa 0%, #60a5fa 50%, #a78bfa 100%);

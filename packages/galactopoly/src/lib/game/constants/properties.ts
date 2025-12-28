@@ -6,63 +6,10 @@ import type { Property, PropertyColor } from '$lib/game/entities/gameTypes';
 import { generatePlanetName } from '$lib/game/entities/PlanetNameGenerator';
 
 export const PROPERTIES: Property[] = [
-    // Brown System (2 planets)
-    {
-        id: 1,
-        name: generatePlanetName('brown', 0),
-        color: 'brown',
-        price: 60,
-        baseRent: 2,
-        rentWithColony: [10, 30, 90, 160],
-        rentWithCity: 250,
-        houseCost: 50,
-        hotelCost: 50,
-        mortgageValue: 30,
-        position: 1
-    },
-    {
-        id: 2,
-        name: generatePlanetName('brown', 1),
-        color: 'brown',
-        price: 60,
-        baseRent: 4,
-        rentWithColony: [20, 60, 180, 320],
-        rentWithCity: 450,
-        houseCost: 50,
-        hotelCost: 50,
-        mortgageValue: 30,
-        position: 3
-    },
-    
+
     // Light Blue System (3 planets)
     {
-        id: 3,
-        name: generatePlanetName('light-blue', 0),
-        color: 'light-blue',
-        price: 100,
-        baseRent: 6,
-        rentWithColony: [30, 90, 270, 400],
-        rentWithCity: 550,
-        houseCost: 50,
-        hotelCost: 50,
-        mortgageValue: 50,
-        position: 6
-    },
-    {
-        id: 4,
-        name: generatePlanetName('light-blue', 1),
-        color: 'light-blue',
-        price: 100,
-        baseRent: 6,
-        rentWithColony: [30, 90, 270, 400],
-        rentWithCity: 550,
-        houseCost: 50,
-        hotelCost: 50,
-        mortgageValue: 50,
-        position: 8
-    },
-    {
-        id: 5,
+        id: 1,
         name: generatePlanetName('light-blue', 2),
         color: 'light-blue',
         price: 120,
@@ -72,6 +19,60 @@ export const PROPERTIES: Property[] = [
         houseCost: 50,
         hotelCost: 50,
         mortgageValue: 60,
+        position: 1
+    },
+    {
+        id: 2,
+        name: generatePlanetName('light-blue', 0),
+        color: 'light-blue',
+        price: 100,
+        baseRent: 6,
+        rentWithColony: [30, 90, 270, 400],
+        rentWithCity: 550,
+        houseCost: 50,
+        hotelCost: 50,
+        mortgageValue: 50,
+        position: 3
+    },
+    {
+        id: 3,
+        name: generatePlanetName('light-blue', 1),
+        color: 'light-blue',
+        price: 100,
+        baseRent: 6,
+        rentWithColony: [30, 90, 270, 400],
+        rentWithCity: 550,
+        houseCost: 50,
+        hotelCost: 50,
+        mortgageValue: 50,
+        position: 4
+    },
+
+    // Brown System (2 planets)
+    {
+        id: 4,
+        name: generatePlanetName('brown', 0),
+        color: 'brown',
+        price: 60,
+        baseRent: 2,
+        rentWithColony: [10, 30, 90, 160],
+        rentWithCity: 250,
+        houseCost: 50,
+        hotelCost: 50,
+        mortgageValue: 30,
+        position: 7
+    },
+    {
+        id: 5,
+        name: generatePlanetName('brown', 1),
+        color: 'brown',
+        price: 60,
+        baseRent: 4,
+        rentWithColony: [20, 60, 180, 320],
+        rentWithCity: 450,
+        houseCost: 50,
+        hotelCost: 50,
+        mortgageValue: 30,
         position: 9
     },
     
