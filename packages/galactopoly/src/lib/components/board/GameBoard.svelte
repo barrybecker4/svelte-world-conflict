@@ -6,6 +6,9 @@
     import TokenIcon from './TokenIcon.svelte';
 
     export let gameState: GalactopolyGameStateData | null = null;
+    export let playerSlotIndex: number = 0;
+    export let onRollDice: (() => void) | null = null;
+    export let onEndTurn: (() => void) | null = null;
 
     $: board = gameState?.board || BOARD_LAYOUT;
     $: players = gameState?.players || [];
@@ -224,6 +227,40 @@
             <div class="board-center">
                 <div class="center-content">
                     <div class="center-title">Galactopoly</div>
+                    {#if gameState}
+                        <div class="game-info-panel">
+                            <div class="game-info-stats">
+                                <div class="game-info-item">
+                                    <span class="game-info-label">Turn:</span>
+                                    <span class="game-info-value">{gameState.turnNumber}</span>
+                                </div>
+                                <div class="game-info-item">
+                                    <span class="game-info-label">Current Player:</span>
+                                    <span class="game-info-value">{gameState.players.find(p => p.slotIndex === gameState.currentPlayerSlot)?.name || 'Unknown'}</span>
+                                </div>
+                                <div class="game-info-item">
+                                    <span class="game-info-label">Your Credits:</span>
+                                    <span class="game-info-value">{gameState.playerCredits[playerSlotIndex] || 0}</span>
+                                </div>
+                                {#if gameState.lastDiceRoll}
+                                    <div class="game-info-item">
+                                        <span class="game-info-label">Last Roll:</span>
+                                        <span class="game-info-value">{gameState.lastDiceRoll.die1} + {gameState.lastDiceRoll.die2} = {gameState.lastDiceRoll.total}</span>
+                                    </div>
+                                {/if}
+                            </div>
+                            
+                            <div class="game-info-actions">
+                                {#if gameState.currentPlayerSlot === playerSlotIndex && !gameState.hasRolled && onRollDice}
+                                    <button class="game-button game-button-primary" onclick={onRollDice}>Roll Dice</button>
+                                {/if}
+                                
+                                {#if gameState.currentPlayerSlot === playerSlotIndex && gameState.hasRolled && onEndTurn}
+                                    <button class="game-button game-button-primary" onclick={onEndTurn}>End Turn</button>
+                                {/if}
+                            </div>
+                        </div>
+                    {/if}
                 </div>
             </div>
 
@@ -427,7 +464,7 @@
     .board-center {
         flex: 1;
         display: flex;
-        align-items: center;
+        align-items: flex-start;
         justify-content: center;
         background:
             radial-gradient(circle at 20% 30%, rgba(139, 92, 246, 0.3) 0%, transparent 50%),
@@ -438,6 +475,7 @@
         min-height: 0;
         position: relative;
         overflow: hidden;
+        padding: 2.5rem 2rem;
     }
 
     .board-center::before {
@@ -658,12 +696,63 @@
         position: relative;
         z-index: 1;
         text-shadow: 0 0 20px rgba(139, 92, 246, 0.5), 0 0 40px rgba(59, 130, 246, 0.3);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 2.5rem;
+        width: 100%;
+        padding: 0 2rem;
+    }
+
+    .game-info-panel {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 1rem;
+        background-color: rgba(15, 23, 42, 0.7);
+        backdrop-filter: blur(8px);
+        border: 1px solid rgba(203, 213, 225, 0.2);
+        border-radius: 0.5rem;
+        padding: 1.5rem;
+        width: 100%;
+        max-width: 90%;
+    }
+
+    .game-info-stats {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+        width: 100%;
+    }
+
+    .game-info-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: clamp(0.65rem, 1.2vw, 0.9rem);
+        color: #cbd5e1;
+    }
+
+    .game-info-label {
+        font-weight: 600;
+        color: #94a3b8;
+    }
+
+    .game-info-value {
+        font-weight: 500;
+        color: #e2e8f0;
+    }
+
+    .game-info-actions {
+        display: flex;
+        justify-content: center;
+        gap: 0.5rem;
+        width: 100%;
     }
 
     .center-title {
-        font-size: clamp(3rem, 2vw, 1.5rem);
+        font-size: clamp(2.5rem, 4vw, 5rem);
         font-weight: bold;
-        margin-bottom: 0.5rem;
         background: linear-gradient(135deg, #a78bfa 0%, #60a5fa 50%, #a78bfa 100%);
         -webkit-background-clip: text;
         -webkit-text-fill-color: transparent;
@@ -679,6 +768,32 @@
         50% {
             background-position: 100% 50%;
         }
+    }
+
+    .game-button {
+        padding: 0.5rem 1rem;
+        border-radius: 0.375rem;
+        font-weight: 600;
+        font-size: clamp(0.7rem, 1.1vw, 0.85rem);
+        cursor: pointer;
+        border: none;
+        transition: all 0.2s;
+        text-shadow: none;
+    }
+
+    .game-button-primary {
+        background-color: #2563eb;
+        color: white;
+    }
+
+    .game-button-primary:hover {
+        background-color: #1d4ed8;
+        transform: translateY(-1px);
+        box-shadow: 0 4px 8px rgba(37, 99, 235, 0.4);
+    }
+
+    .game-button-primary:active {
+        transform: translateY(0);
     }
 
 </style>
