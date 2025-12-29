@@ -76,14 +76,18 @@
   }
 
   .section-header {
-    margin-bottom: 0.75rem;
+    margin-bottom: 0.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
   }
 
   .section-title {
-    margin: 0 0 0.25rem 0;
+    margin: 0;
     color: #f8fafc;
     font-size: 1.1rem;
     font-weight: 600;
+    line-height: 1.4;
   }
 
   .section-subtitle {

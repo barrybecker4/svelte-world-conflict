@@ -67,7 +67,7 @@
   }
 
   .panel-dark {
-    background: rgba(15, 23, 42, 0.8);
+    background: rgba(15, 23, 42, 0.98);
     border: 2px solid #475569;
   }
 

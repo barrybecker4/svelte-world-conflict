@@ -9,6 +9,7 @@ import { DiceRoller } from '$lib/game/mechanics/DiceRoller';
 import { TurnManager } from '$lib/game/mechanics/TurnManager';
 import { LandingHandler } from '$lib/game/mechanics/LandingHandler';
 import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifier';
+import { wouldPassHyperwarp } from '$lib/game/constants/movementOrder';
 import { logger } from 'multiplayer-framework/shared';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
@@ -70,7 +71,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             };
         } else {
             // Check if player will pass Hyperwarp
-            if (oldPosition + roll.total >= 40) {
+            if (wouldPassHyperwarp(oldPosition, roll.total)) {
                 passedHyperwarp = true;
             }
 

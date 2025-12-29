@@ -47,12 +47,14 @@
     }
 
     .player-token-wrapper.animating {
-        animation: pieceMove 1.5s ease-out;
+        animation: pieceMove 2s ease-out;
         z-index: 100;
+        position: relative;
     }
 
     .player-token-wrapper.diagonal {
-        animation: pieceMoveDiagonal 1s ease-in-out;
+        animation: pieceMoveDiagonal 1.5s ease-in-out;
+        z-index: 100;
     }
 
     .player-token-wrapper.current-player {
@@ -62,34 +64,62 @@
 
     @keyframes pieceMove {
         0% {
-            opacity: 0.5;
-            transform: scale(0.8) translateY(-8px);
+            opacity: 0.7;
+            transform: scale(0.9) translateY(-10px) rotate(-5deg);
+            filter: brightness(1.2);
         }
-        25% {
+        15% {
             opacity: 1;
-            transform: scale(1.3) translateY(-12px);
+            transform: scale(1.4) translateY(-20px) rotate(5deg);
+            filter: brightness(1.5) drop-shadow(0 0 8px currentColor);
+        }
+        30% {
+            transform: scale(1.5) translateY(-25px) rotate(-3deg);
+            filter: brightness(1.6) drop-shadow(0 0 12px currentColor);
         }
         50% {
-            transform: scale(1.4) translateY(-10px);
+            transform: scale(1.4) translateY(-20px) rotate(3deg);
+            filter: brightness(1.5) drop-shadow(0 0 10px currentColor);
         }
-        75% {
-            transform: scale(1.2) translateY(-5px);
+        70% {
+            transform: scale(1.2) translateY(-10px) rotate(-2deg);
+            filter: brightness(1.3) drop-shadow(0 0 6px currentColor);
+        }
+        85% {
+            transform: scale(1.1) translateY(-5px) rotate(1deg);
+            filter: brightness(1.1);
         }
         100% {
             opacity: 1;
-            transform: scale(1) translateY(0);
+            transform: scale(1) translateY(0) rotate(0deg);
+            filter: brightness(1);
         }
     }
 
     @keyframes pieceMoveDiagonal {
         0% {
-            transform: scale(1) rotate(0deg);
+            opacity: 0.8;
+            transform: scale(1) rotate(0deg) translateY(0);
+            filter: brightness(1.2);
+        }
+        25% {
+            opacity: 1;
+            transform: scale(1.4) rotate(90deg) translateY(-30px);
+            filter: brightness(1.6) drop-shadow(0 0 15px currentColor);
         }
         50% {
-            transform: scale(1.3) rotate(180deg);
+            transform: scale(1.5) rotate(180deg) translateY(-40px);
+            filter: brightness(1.8) drop-shadow(0 0 20px currentColor);
+        }
+        75% {
+            opacity: 1;
+            transform: scale(1.4) rotate(270deg) translateY(-30px);
+            filter: brightness(1.6) drop-shadow(0 0 15px currentColor);
         }
         100% {
-            transform: scale(1) rotate(360deg);
+            opacity: 1;
+            transform: scale(1) rotate(360deg) translateY(0);
+            filter: brightness(1);
         }
     }
 

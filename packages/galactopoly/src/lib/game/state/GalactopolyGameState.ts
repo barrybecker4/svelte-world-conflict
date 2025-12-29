@@ -14,6 +14,7 @@ import type {
 import { GALACTOPOLY_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { BOARD_LAYOUT } from '$lib/game/constants/boardLayout';
 import { PROPERTIES } from '$lib/game/constants/properties';
+import { moveFromPhysical, wouldPassHyperwarp } from '$lib/game/constants/movementOrder';
 import { RandomNumberGenerator } from 'multiplayer-framework/shared';
 import { logger } from 'multiplayer-framework/shared';
 
@@ -151,13 +152,15 @@ export class GalactopolyGameState {
 
     movePlayer(slotIndex: number, spaces: number): number {
         const currentPos = this.getPlayerPosition(slotIndex);
-        let newPos = (currentPos + spaces) % GALACTOPOLY_CONSTANTS.BOARD_SIZE;
         
-        // Check if passed Hyperwarp
-        if (currentPos + spaces >= GALACTOPOLY_CONSTANTS.BOARD_SIZE) {
-            // Player passed Go, collect Hyperwarp amount
+        // Check if passed Hyperwarp (position 10) when moving clockwise
+        if (wouldPassHyperwarp(currentPos, spaces)) {
+            // Player passed Hyperwarp, collect Hyperwarp amount
             this.addCredits(slotIndex, this.state.settings.hyperwarpPassingAmount);
         }
+        
+        // Use movement order mapping to calculate new position
+        const newPos = moveFromPhysical(currentPos, spaces);
         
         this.setPlayerPosition(slotIndex, newPos);
         return newPos;

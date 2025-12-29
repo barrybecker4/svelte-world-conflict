@@ -14,7 +14,7 @@
             </filter>
         </defs>
         <!-- Backwards L: top-right, down right edge, along bottom edge, arrowhead left -->
-        <path d="M 95 5 L 95 95 L 15 95"
+        <path d="M 95 5 L 95 90 L 15 90"
               stroke="white"
               stroke-width="8"
               fill="none"
@@ -22,7 +22,7 @@
               stroke-linejoin="round"
               filter="url(#glow-{position})"/>
         <!-- Arrowhead pointing left - filled triangle -->
-        <polygon points="15,95 5,85 5,100"
+        <polygon points="5,90 25,80 25,100"
                  fill="white"
                  stroke="white"
                  stroke-width="1"
