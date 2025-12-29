@@ -2,12 +2,71 @@
  * WebSocket notification helper
  */
 import { logger } from 'multiplayer-framework/shared';
+import type { GameUpdateMessage } from 'multiplayer-framework/shared';
+import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
 
 export class WebSocketNotifications {
-    static async notifyGameUpdate(gameId: string, gameState: any): Promise<void> {
-        // This would integrate with the multiplayer-framework WebSocket system
-        // For now, just log - actual implementation would use the framework
-        logger.debug(`WebSocket notification for game ${gameId}`);
+    static async notifyGameUpdate(gameId: string, gameState: any, actionType?: string): Promise<void> {
+        try {
+            const workerUrl = `${WEBSOCKET_CONFIG.workerUrl}/notify`;
+            
+            const message: GameUpdateMessage = {
+                type: 'gameUpdate',
+                gameId,
+                gameState,
+                ...(actionType && { actionType })
+            };
+
+            const payload = {
+                gameId,
+                message
+            };
+
+            const response = await fetch(workerUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            if (!response.ok) {
+                logger.warn(`WebSocket notification failed: ${response.status} ${response.statusText}`);
+            } else {
+                logger.debug(`WebSocket notification sent for game ${gameId}`);
+            }
+        } catch (error) {
+            logger.warn('WebSocket notification error:', error);
+        }
+    }
+
+    static async notifyAiAction(gameId: string, gameState: any, aiActions: any[]): Promise<void> {
+        try {
+            const workerUrl = `${WEBSOCKET_CONFIG.workerUrl}/notify`;
+            
+            const message: GameUpdateMessage & { aiActions?: any[] } = {
+                type: 'gameUpdate',
+                gameId,
+                gameState,
+                actionType: 'ai-action',
+                aiActions
+            };
+
+            const payload = {
+                gameId,
+                message
+            };
+
+            const response = await fetch(workerUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            if (!response.ok) {
+                logger.warn(`WebSocket AI action notification failed: ${response.status}`);
+            }
+        } catch (error) {
+            logger.warn('WebSocket AI action notification error:', error);
+        }
     }
 }
 
