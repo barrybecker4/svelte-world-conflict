@@ -1,0 +1,18 @@
+<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+    <!-- Utility building base -->
+    <rect x="25" y="50" width="50" height="40" fill="#3b4a5c" rx="2"/>
+    <!-- Building top section -->
+    <rect x="30" y="35" width="40" height="20" fill="#4a5a6e" rx="1"/>
+    <!-- Windows with glow -->
+    <rect x="35" y="55" width="8" height="10" fill="#60a5fa" opacity="0.8"/>
+    <rect x="46" y="55" width="8" height="10" fill="#60a5fa" opacity="0.8"/>
+    <rect x="57" y="55" width="8" height="10" fill="#60a5fa" opacity="0.3"/>
+    <!-- Power symbol / Utility indicator -->
+    <circle cx="50" cy="45" r="7" fill="none" stroke="#fbbf24" stroke-width="2.5"/>
+    <path d="M 50 37 L 50 45 L 57 45" stroke="#fbbf24" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- Energy waves/particles -->
+    <circle cx="50" cy="45" r="3" fill="#fbbf24" opacity="0.6"/>
+    <circle cx="45" cy="42" r="1.5" fill="#fbbf24" opacity="0.4"/>
+    <circle cx="55" cy="48" r="1.5" fill="#fbbf24" opacity="0.4"/>
+</svg>
+

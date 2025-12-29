@@ -1,0 +1,70 @@
+<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+    <!-- Landing platform base -->
+    <rect x="10" y="70" width="80" height="20" fill="#4a5568" rx="2"/>
+    <!-- Landing platform top -->
+    <rect x="15" y="65" width="70" height="8" fill="#718096" rx="1"/>
+    <!-- Central building -->
+    <rect x="40" y="40" width="20" height="30" fill="#2d3748"/>
+    <rect x="42" y="42" width="16" height="12" fill="#4a5568"/>
+    <!-- Left structure -->
+    <rect x="20" y="50" width="12" height="20" fill="#2d3748"/>
+    <rect x="22" y="52" width="8" height="8" fill="#4a5568"/>
+    <!-- Right structure -->
+    <rect x="68" y="50" width="12" height="20" fill="#2d3748"/>
+    <rect x="70" y="52" width="8" height="8" fill="#4a5568"/>
+    <!-- Landing lights -->
+    <circle cx="25" cy="69" r="2" fill="#22c55e"/>
+    <circle cx="50" cy="69" r="2" fill="#22c55e"/>
+    <circle cx="75" cy="69" r="2" fill="#22c55e"/>
+    <!-- Antenna/Dish on central building -->
+    <line x1="50" y1="40" x2="50" y2="30" stroke="#718096" stroke-width="2"/>
+    <circle cx="50" cy="28" r="4" fill="#718096"/>
+
+    <!-- Spaceship departing (top right) -->
+    <g transform="translate(75, 15)">
+        <!-- Ship body -->
+        <ellipse cx="0" cy="0" rx="6" ry="3" fill="#60a5fa" transform="rotate(-30)"/>
+        <!-- Ship nose -->
+        <path d="M 6,0 L 10,-2 L 10,2 Z" fill="#3b82f6"/>
+        <!-- Engine glow -->
+        <ellipse cx="-6" cy="0" rx="3" ry="2" fill="#fbbf24" opacity="0.8"/>
+        <ellipse cx="-6" cy="0" rx="2" ry="1.5" fill="#ef4444" opacity="0.9"/>
+    </g>
+
+    <!-- Spaceship landing (top left, angled down) -->
+    <g transform="translate(20, 20)">
+        <!-- Ship body -->
+        <ellipse cx="0" cy="0" rx="5" ry="3" fill="#8b5cf6" transform="rotate(45)"/>
+        <!-- Ship nose -->
+        <path d="M 0,-5 L -3,-8 L -3,-6 Z" fill="#7c3aed"/>
+        <!-- Engine glow -->
+        <ellipse cx="3" cy="3" rx="2.5" ry="2" fill="#fbbf24" opacity="0.8"/>
+        <ellipse cx="3" cy="3" rx="1.5" ry="1.5" fill="#ef4444" opacity="0.9"/>
+        <!-- Landing gear -->
+        <line x1="2" y1="4" x2="2" y2="6" stroke="#94a3b8" stroke-width="1"/>
+        <line x1="-2" y1="4" x2="-2" y2="6" stroke="#94a3b8" stroke-width="1"/>
+    </g>
+
+    <!-- Small spaceship flying by (middle left) -->
+    <g transform="translate(5, 45)">
+        <!-- Ship body -->
+        <ellipse cx="0" cy="0" rx="4" ry="2" fill="#34d399" transform="rotate(-20)"/>
+        <!-- Ship nose -->
+        <path d="M 4,0 L 7,-1 L 7,1 Z" fill="#10b981"/>
+        <!-- Engine trail -->
+        <ellipse cx="-4" cy="0" rx="2" ry="1.5" fill="#60a5fa" opacity="0.6"/>
+    </g>
+
+    <!-- Spaceship on platform (landed) -->
+    <g transform="translate(55, 65)">
+        <!-- Ship body on platform -->
+        <ellipse cx="0" cy="0" rx="8" ry="4" fill="#6366f1" transform="rotate(0)"/>
+        <!-- Ship cockpit -->
+        <ellipse cx="2" cy="-1" rx="2" ry="1.5" fill="#3b82f6" opacity="0.7"/>
+        <!-- Landing gear extended -->
+        <line x1="-6" y1="4" x2="-6" y2="8" stroke="#94a3b8" stroke-width="1.5"/>
+        <line x1="0" y1="4" x2="0" y2="8" stroke="#94a3b8" stroke-width="1.5"/>
+        <line x1="6" y1="4" x2="6" y2="8" stroke="#94a3b8" stroke-width="1.5"/>
+    </g>
+</svg>
+

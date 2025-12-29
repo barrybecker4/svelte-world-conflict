@@ -4,11 +4,12 @@
     import type { GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
     import type { LandingAction } from '$lib/game/mechanics/LandingHandler';
     import type { AiAction } from '$lib/server/ai/AiDecisionMaker';
-import { WebSocketClient, MessageHandler } from 'multiplayer-framework/client';
-import { logger } from 'multiplayer-framework/shared';
-import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
-import { processNewMovementReplays, isPlayerAnimating, isPlayerInDiceRollingPhase } from '$lib/client/stores/movementAnimationStore';
-import GameBoard from './board/GameBoard.svelte';
+    import { WebSocketClient, MessageHandler } from 'multiplayer-framework/client';
+    import { logger } from 'multiplayer-framework/shared';
+    import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
+    import { processNewMovementReplays, isPlayerAnimating, isPlayerInDiceRollingPhase } from '$lib/client/stores/movementAnimationStore';
+    import { useAudio, SOUNDS } from '$lib/client/audio';
+    import GameBoard from './board/GameBoard.svelte';
     import BuyPropertyModal from './modals/BuyPropertyModal.svelte';
     import PayRentModal from './modals/PayRentModal.svelte';
     import CardModal from './modals/CardModal.svelte';
@@ -38,7 +39,11 @@ import GameBoard from './board/GameBoard.svelte';
     let wsClient: WebSocketClient<GalactopolyGameStateData> | null = null;
     let messageHandler: MessageHandler<GalactopolyGameStateData> | null = null;
 
+    // Audio system
+    const { initializeAudio, playSound } = useAudio();
+
     onMount(async () => {
+        await initializeAudio();
         await loadGame();
         await setupWebSocket();
     });
@@ -132,6 +137,8 @@ import GameBoard from './board/GameBoard.svelte';
         try {
             error = null;
             isDiceRolling = true;
+            // Play dice roll sound
+            await playSound(SOUNDS.DICE_ROLL);
             const apiClient = new GameApiClient(gameId);
             const result = await apiClient.rollDice(playerId);
             
@@ -199,11 +206,23 @@ import GameBoard from './board/GameBoard.svelte';
 
         switch (action.type) {
             case 'buy-property':
+                // Check if it's a spaceport
+                if (action.space?.type === 'spaceport') {
+                    await playSound(SOUNDS.SPACEPORT);
+                } else {
+                    await playSound(SOUNDS.PROPERTY_FOR_SALE);
+                }
                 if (action.propertyId && action.propertyPrice !== undefined) {
                     showBuyPropertyModal = true;
                 }
                 break;
             case 'pay-rent':
+                // Check if it's a spaceport
+                if (action.space?.type === 'spaceport') {
+                    await playSound(SOUNDS.SPACEPORT);
+                } else {
+                    await playSound(SOUNDS.PROPERTY_OWNED);
+                }
                 if (action.propertyId && action.rent !== undefined) {
                     showPayRentModal = true;
                 }
@@ -219,7 +238,12 @@ import GameBoard from './board/GameBoard.svelte';
                 break;
             case 'hyperwarp':
             case 'lottery':
+                // These are handled automatically, just clear pending action
+                hasPendingAction = false;
+                pendingLandingAction = null;
+                break;
             case 'tax':
+                await playSound(SOUNDS.TAX);
                 // These are handled automatically, just clear pending action
                 hasPendingAction = false;
                 pendingLandingAction = null;
@@ -279,6 +303,12 @@ import GameBoard from './board/GameBoard.svelte';
             error = null;
             const apiClient = new GameApiClient(gameId);
             const result = await apiClient.drawCard(playerId, cardType);
+            // Play card draw sound
+            if (cardType === 'random-events') {
+                await playSound(SOUNDS.CARD_DRAW_RANDOM);
+            } else {
+                await playSound(SOUNDS.CARD_DRAW_SOCIAL);
+            }
             if (result.card) {
                 currentCard = result.card;
                 showCardModal = true;

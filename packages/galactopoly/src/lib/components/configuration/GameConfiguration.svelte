@@ -1,11 +1,12 @@
 <script lang="ts">
-    import { Button, Panel, Section } from 'shared-ui';
+    import { Button, Panel, Section, AudioButton } from 'shared-ui';
     import { createEventDispatcher, onMount } from 'svelte';
     import { NameInput } from 'shared-ui';
     import type { PlayerSlot, GameSettings } from '$lib/game/entities/gameTypes';
     import { GALACTOPOLY_CONSTANTS } from '$lib/game/constants/gameConstants';
     import { getPlayerConfig } from '$lib/game/constants/playerConfigs';
     import { loadPlayerName, savePlayerName } from '$lib/client/stores/clientStorage';
+    import { audioSystem, SOUNDS } from '$lib/client/audio';
 
     const dispatch = createEventDispatcher();
 
@@ -127,6 +128,12 @@
 
                 <div class="settings-section">
                     <h3>Game Settings</h3>
+                    <div class="audio-section">
+                        <h4>Audio</h4>
+                        <div class="audio-controls">
+                            <AudioButton {audioSystem} testSound={SOUNDS.CLICK} />
+                        </div>
+                    </div>
                     <label>
                         Planets Cost Multiple: {settings.planetsCostMultiple}x
                         <input
@@ -226,6 +233,24 @@
 
     input[type="range"] {
         width: 100%;
+    }
+
+    .audio-section {
+        margin: 1rem 0;
+        padding: 1rem;
+        background: rgba(55, 65, 81, 0.3);
+        border-radius: 0.25rem;
+    }
+
+    .audio-section h4 {
+        margin: 0 0 0.5rem 0;
+        font-size: 1rem;
+    }
+
+    .audio-controls {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
     }
 </style>
 

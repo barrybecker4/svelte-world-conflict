@@ -2,6 +2,8 @@
     import { Modal } from 'shared-ui';
     import { Button } from 'shared-ui';
     import { getPropertyById } from '$lib/game/constants/properties';
+    import { SPACEPORT_PROPERTIES, UTILITY_PROPERTIES } from '$lib/game/constants/boardLayout';
+    import PropertyIcon from '$lib/components/property/PropertyIcon.svelte';
 
     interface Props {
         isOpen?: boolean;
@@ -31,16 +33,18 @@
         ondecline?.();
     }
 
-    // Get property details for image/icon
+    // Get property details for styling
     const property = $derived(propertyId ? getPropertyById(propertyId) : null);
+    const isSpaceport = $derived(propertyId ? SPACEPORT_PROPERTIES.some(sp => sp.id === propertyId) : false);
+    const isUtility = $derived(propertyId ? UTILITY_PROPERTIES.some(u => u.id === propertyId) : false);
     const propertyColor = $derived(property?.color || 'light-blue');
 </script>
 
 <Modal {isOpen} title="Buy Property" onclose={handleDecline} width="500px">
     <div class="buy-property-content">
         {#if propertyId}
-            <div class="property-image" class:property-{propertyColor}>
-                <div class="planet-icon">🪐</div>
+            <div class="property-image" class:property-{propertyColor} class:spaceport={isSpaceport} class:utility={isUtility}>
+                <PropertyIcon {propertyId} />
             </div>
         {/if}
         <div class="property-info">
@@ -131,9 +135,16 @@
         border-color: #4169e1;
     }
 
-    .planet-icon {
-        font-size: 4rem;
-        filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.3));
+    .property-image.spaceport {
+        --property-bg-start: rgba(34, 197, 94, 0.3);
+        --property-bg-end: rgba(34, 197, 94, 0.1);
+        border-color: #22c55e;
+    }
+
+    .property-image.utility {
+        --property-bg-start: rgba(251, 191, 36, 0.3);
+        --property-bg-end: rgba(251, 191, 36, 0.1);
+        border-color: #fbbf24;
     }
 
     .property-info {

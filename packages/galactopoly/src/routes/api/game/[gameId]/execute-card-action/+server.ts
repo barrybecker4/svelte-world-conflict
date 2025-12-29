@@ -1,5 +1,5 @@
 /**
- * Execute card action endpoint (for move actions that were deferred)
+ * Execute card action endpoint (for move, money, and jail actions that were deferred)
  */
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
@@ -30,9 +30,9 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         const gameState = GalactopolyGameState.fromJSON(game.gameState);
         const playerSlot = parseInt(body.playerId);
 
-        // Only execute move and jail actions
-        if (body.card.action.type !== 'move' && body.card.action.type !== 'jail') {
-            return json({ error: 'Card action is not a move or jail action' }, { status: 400 });
+        // Only execute move, money, and jail actions
+        if (body.card.action.type !== 'move' && body.card.action.type !== 'jail' && body.card.action.type !== 'money') {
+            return json({ error: 'Card action is not a move, money, or jail action' }, { status: 400 });
         }
 
         // Get current position before move (for move actions)
@@ -64,7 +64,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             }
         }
 
-        // Handle landing on the new space (for move actions)
+        // Handle landing on the new space (for move and jail actions only)
         let landingAction = null;
         let newPosition = currentPos;
         let isDiagonal = false;
@@ -81,6 +81,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
                 space: gameState.getBoardSpaceAtPosition(0)
             };
         }
+        // Money actions don't require landing actions or movement
 
         // Create movement replay for card actions that move players
         if (body.card.action.type === 'move' || body.card.action.type === 'jail') {
