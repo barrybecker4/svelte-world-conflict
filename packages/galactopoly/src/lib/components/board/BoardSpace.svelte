@@ -1,14 +1,16 @@
 <script lang="ts">
-    import type { BoardSpace, Player } from '$lib/game/entities/gameTypes';
+    import type { BoardSpace, Player, GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
     import HyperwarpArrow from './icons/HyperwarpArrow.svelte';
     import LotteryDollar from './icons/LotteryDollar.svelte';
     import PrisonArrow from './icons/PrisonArrow.svelte';
     import PrisonAstronaut from './icons/PrisonAstronaut.svelte';
     import PlayerTokens from './PlayerTokens.svelte';
+    import TokenIcon from './TokenIcon.svelte';
 
     interface Props {
         space: BoardSpace;
         players: Player[];
+        gameState?: GalactopolyGameStateData | null;
         playerPositions: Record<number, number>;
         isCorner: (position: number) => boolean;
         isAnimating: (slotIndex: number) => boolean;
@@ -24,7 +26,8 @@
 
     let { 
         space, 
-        players, 
+        players,
+        gameState = null,
         playerPositions, 
         isCorner, 
         isAnimating, 
@@ -41,6 +44,36 @@
     function getPlayersAtPosition(position: number): Player[] {
         return players.filter(player => playerPositions[player.slotIndex] === position);
     }
+
+    // Get property owner and mortgage status
+    const propertyOwner = $derived.by(() => {
+        if (!gameState || !space.id) return null;
+        
+        // Check if property is owned
+        for (const [slotIndex, properties] of Object.entries(gameState.playerProperties)) {
+            if (properties.includes(space.id)) {
+                return parseInt(slotIndex);
+            }
+        }
+        return null;
+    });
+
+    const isMortgaged = $derived.by(() => {
+        if (!gameState || !space.id) return false;
+        // Handle both Set (from GalactopolyGameState) and Array (from JSON)
+        if (gameState.mortgagedProperties instanceof Set) {
+            return gameState.mortgagedProperties.has(space.id);
+        } else if (Array.isArray(gameState.mortgagedProperties)) {
+            return gameState.mortgagedProperties.includes(space.id);
+        }
+        return false;
+    });
+
+    const ownerPlayer = $derived.by(() => {
+        const ownerSlot = propertyOwner;
+        if (ownerSlot === null) return null;
+        return players.find(p => p.slotIndex === ownerSlot) || null;
+    });
 </script>
 
 <div
@@ -51,6 +84,11 @@
     class:spaceport={space.type === 'spaceport'}
     style="--space-color: {getSpaceTypeColor(space.type)}; --property-color: {getPropertyColor(space) || 'transparent'}"
 >
+    {#if ownerPlayer}
+        <div class="property-owner-icon" class:mortgaged={isMortgaged}>
+            <TokenIcon token={ownerPlayer.token} slotIndex={ownerPlayer.slotIndex} size={12} />
+        </div>
+    {/if}
     {#if space.type === 'property' && getPropertyColor(space)}
         <div class="property-banner" style="background-color: {getPropertyColor(space)}"></div>
     {/if}
@@ -191,6 +229,21 @@
         pointer-events: none;
         user-select: none;
         z-index: 10;
+    }
+
+    .property-owner-icon {
+        position: absolute;
+        top: 2px;
+        left: 2px;
+        z-index: 20;
+        pointer-events: none;
+        user-select: none;
+        transition: filter 0.2s ease;
+    }
+
+    .property-owner-icon.mortgaged {
+        filter: grayscale(100%) brightness(0.5);
+        opacity: 0.6;
     }
 </style>
 

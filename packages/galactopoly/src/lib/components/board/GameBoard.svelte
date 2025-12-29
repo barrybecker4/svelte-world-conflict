@@ -207,6 +207,7 @@ import { onMount } from 'svelte';
                 <BoardSpace
                     {space}
                     {players}
+                    {gameState}
                     playerPositions={effectivePlayerPositions}
                     {isCorner}
                     {isAnimating}
@@ -229,6 +230,7 @@ import { onMount } from 'svelte';
                     <BoardSpace
                         {space}
                         {players}
+                        {gameState}
                         playerPositions={effectivePlayerPositions}
                         {isCorner}
                         {isAnimating}
@@ -261,6 +263,7 @@ import { onMount } from 'svelte';
                     <BoardSpace
                         {space}
                         {players}
+                        {gameState}
                         playerPositions={effectivePlayerPositions}
                         {isCorner}
                         {isAnimating}
@@ -282,6 +285,7 @@ import { onMount } from 'svelte';
                 <BoardSpace
                     {space}
                     {players}
+                    {gameState}
                     playerPositions={effectivePlayerPositions}
                     {isCorner}
                     {isAnimating}
