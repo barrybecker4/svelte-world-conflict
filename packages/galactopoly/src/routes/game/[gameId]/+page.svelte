@@ -8,7 +8,7 @@
     import { loadGameCreator } from '$lib/client/stores/clientStorage';
     import { GameApiClient } from '$lib/client/gameController/GameApiClient';
 
-    let gameState = 'loading';
+    let gameState = 'loading'; // 'loading', 'waiting', 'playing', 'error'
     let game: any = null;
     let currentPlayer: any = null;
     let error: string | null = null;
@@ -26,12 +26,14 @@
             const gameId = $page.params.gameId as string;
             currentPlayer = loadGameCreator(gameId);
 
-            if (!currentPlayer) {
-                throw new Error('Player data not found. Please rejoin the game.');
-            }
-
             const apiClient = new GameApiClient(gameId);
             game = await apiClient.getGameState();
+
+            // If player data doesn't exist, redirect to lobby
+            if (!currentPlayer) {
+                await goto('/');
+                return;
+            }
 
             if (game.status === 'PENDING') {
                 gameState = 'waiting';
@@ -78,4 +80,3 @@
         />
     {/if}
 </LoadingState>
-

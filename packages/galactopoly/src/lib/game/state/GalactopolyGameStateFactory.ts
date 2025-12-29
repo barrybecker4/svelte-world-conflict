@@ -22,18 +22,21 @@ export class GalactopolyGameStateFactory {
         gameId: string,
         playerSlots: PlayerSlot[],
         settings: GameSettings,
-        seed?: string
+        seed?: string,
+        existingPlayers?: Player[]
     ): GalactopolyGameState {
         const rngSeed = seed || `galactopoly-${gameId}-${Date.now()}`;
         const rng = new RandomNumberGenerator(rngSeed);
 
-        // Create players from slots
-        const players: Player[] = [];
-        for (const slot of playerSlots) {
-            if (slot.type === 'Set' || slot.type === 'AI') {
-                const name = slot.customName || slot.defaultName || slot.name || `Player ${slot.slotIndex + 1}`;
-                const isAI = slot.type === 'AI';
-                players.push(createPlayerWithConfig(name, slot.slotIndex, isAI, slot.difficulty));
+        // Use existing players if provided, otherwise create from slots
+        const players: Player[] = existingPlayers ? [...existingPlayers] : [];
+        if (!existingPlayers) {
+            for (const slot of playerSlots) {
+                if (slot.type === 'Set' || slot.type === 'AI') {
+                    const name = slot.customName || slot.defaultName || slot.name || `Player ${slot.slotIndex + 1}`;
+                    const isAI = slot.type === 'AI';
+                    players.push(createPlayerWithConfig(name, slot.slotIndex, isAI, slot.difficulty));
+                }
             }
         }
 

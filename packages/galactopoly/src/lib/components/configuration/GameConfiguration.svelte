@@ -28,7 +28,7 @@
         hyperwarpPassingAmount: GALACTOPOLY_CONSTANTS.DEFAULT_HYPERWARP_PASSING_AMOUNT
     };
 
-    $: activePlayerCount = playerSlots.filter(s => s.type === 'Set' || s.type === 'AI').length;
+    $: activePlayerCount = playerSlots.filter(s => s.type === 'Set' || s.type === 'AI' || s.type === 'Open').length;
     $: canCreateGame = activePlayerCount >= GALACTOPOLY_CONSTANTS.MIN_PLAYERS && playerName.trim().length > 0;
 
     function handleNameSubmitted(event: CustomEvent<{ name: string }>) {

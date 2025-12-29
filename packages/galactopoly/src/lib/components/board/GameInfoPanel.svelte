@@ -15,15 +15,15 @@
     }
 
     let { gameState, playerSlotIndex, onRollDice, onEndTurn, diceValues, diceColor, showDice, isDiceRolling = false }: Props = $props();
-    
+
     let previousCredits = $state<number | null>(null);
     let creditChange = $state<number | null>(null);
     let showCreditAnimation = $state(false);
-    
+
     // Track credit changes and trigger animation
     $effect(() => {
         const currentCredits = gameState.playerCredits[playerSlotIndex] || 0;
-        
+
         if (previousCredits !== null && previousCredits !== currentCredits) {
             const change = currentCredits - previousCredits;
             if (change < 0) {
@@ -36,10 +36,10 @@
                 }, 1000);
             }
         }
-        
+
         previousCredits = currentCredits;
     });
-    
+
     onMount(() => {
         previousCredits = gameState.playerCredits[playerSlotIndex] || 0;
     });
@@ -69,23 +69,14 @@
     {#if showDice || isDiceRolling}
         <div class="dice-display-container">
             <svg width="60" height="100" viewBox="0 0 60 100" class="dice-svg">
-                <DiceDisplay 
-                    dice={diceValues.length >= 2 ? diceValues : [1, 1]} 
-                    color={diceColor} 
-                    offsetX={6} 
+                <DiceDisplay
+                    dice={diceValues.length >= 2 ? diceValues : [1, 1]}
+                    color={diceColor}
+                    offsetX={6}
                     innerOffset={0}
                     isRolling={isDiceRolling}
                 />
             </svg>
-            {#if gameState.lastDiceRoll && !isDiceRolling}
-                <div class="dice-total">
-                    {gameState.lastDiceRoll.die1} + {gameState.lastDiceRoll.die2} = {gameState.lastDiceRoll.total}
-                </div>
-            {:else if isDiceRolling}
-                <div class="dice-total">
-                    Rolling...
-                </div>
-            {/if}
         </div>
     {/if}
 

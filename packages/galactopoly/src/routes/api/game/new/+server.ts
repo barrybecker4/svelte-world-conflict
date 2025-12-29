@@ -79,7 +79,14 @@ export const POST: RequestHandler = async ({ request, platform }) => {
             gameState,
             createdAt: Date.now(),
             lastUpdateAt: Date.now(),
-            gameType
+            gameType,
+            pendingConfiguration:
+                gameStatus === 'PENDING' && playerSlots.length > 0
+                    ? {
+                          playerSlots,
+                          settings
+                      }
+                    : undefined
         };
 
         // Save game

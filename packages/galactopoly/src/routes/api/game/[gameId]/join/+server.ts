@@ -5,6 +5,7 @@ import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { GameStorage } from '$lib/server/storage/GameStorage';
 import { createPlayerWithConfig } from '$lib/game/constants/playerConfigs';
+import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifier';
 import { logger } from 'multiplayer-framework/shared';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
@@ -42,22 +43,58 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             return json({ error: 'Slot is already taken' }, { status: 400 });
         }
 
+        // Validate that the slot is actually an Open slot
+        const pendingConfig = (game as any).pendingConfiguration;
+        if (pendingConfig?.playerSlots) {
+            const slot = pendingConfig.playerSlots[slotIndex];
+            if (!slot) {
+                return json({ error: 'Slot not found in game configuration' }, { status: 400 });
+            }
+            if (slot.type !== 'Open') {
+                return json({ error: 'Slot is not available for joining' }, { status: 400 });
+            }
+        }
+
         // Create player
         const player = createPlayerWithConfig(playerName.trim(), slotIndex, false);
         game.players.push(player);
         game.lastUpdateAt = Date.now();
 
-        // Check if game should start
-        const pendingConfig = (game as any).pendingConfiguration;
+        // Check if game should start - all open slots are now filled
+        let shouldStart = false;
         if (pendingConfig) {
-            const openSlots = pendingConfig.playerSlots?.filter((s: any) => s.type === 'Open') || [];
-            if (openSlots.length === 0 || game.players.length >= (pendingConfig.playerSlots?.length || 0)) {
-                // All slots filled, start game
-                // TODO: Initialize game state and set status to ACTIVE
+            const openSlots = pendingConfig.playerSlots?.filter((s: any, idx: number) => {
+                if (s.type !== 'Open') return false;
+                // Check if this open slot is still available (not taken by a player)
+                return !game.players.some((p: any) => p.slotIndex === idx);
+            }) || [];
+            
+            if (openSlots.length === 0) {
+                // All open slots filled, start game
+                const { GalactopolyGameStateFactory } = await import('$lib/game/state/GalactopolyGameStateFactory');
+                const gameState = GalactopolyGameStateFactory.createInitialState(
+                    gameId,
+                    pendingConfig.playerSlots,
+                    pendingConfig.settings || {},
+                    undefined,
+                    game.players // Pass existing players including the newly joined one
+                );
+                
+                game.status = 'ACTIVE';
+                game.gameState = gameState.toJSON();
+                game.lastUpdateAt = Date.now();
+                shouldStart = true;
             }
         }
 
         await gameStorage.saveGame(game);
+
+        // Send WebSocket notifications
+        if (shouldStart) {
+            logger.info('All open slots filled - auto-starting game');
+            // Notify clients that the game has started
+            await WebSocketNotifications.notifyGameStarted(gameId, game.gameState);
+        }
 
         return json({
             success: true,

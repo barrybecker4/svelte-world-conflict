@@ -3,49 +3,61 @@
     import { createEventDispatcher, onMount, onDestroy } from 'svelte';
     import { NameInput } from 'shared-ui';
     import { loadPlayerName, savePlayerName } from '$lib/client/stores/clientStorage';
-    import { GameApiClient } from '$lib/client/gameController/GameApiClient';
-    import { goto } from '$app/navigation';
+    import { OpenGamesManager, type OpenGame } from './OpenGamesManager';
+    import OpenGameRow from './OpenGameRow.svelte';
 
     const dispatch = createEventDispatcher();
 
-    let loading = true;
-    let error: string | null = null;
     let showNameInput = true;
     let playerName = '';
-    let games: any[] = [];
+    let gamesManager: OpenGamesManager;
+    let games: OpenGame[] = [];
+    let loading = true;
+    let error: string | null = null;
+
+    let unsubGames: () => void;
+    let unsubLoading: () => void;
+    let unsubError: () => void;
+
+    function initializeGamesManager() {
+        gamesManager = new OpenGamesManager();
+        gamesManager.initialize();
+
+        unsubGames = gamesManager.games.subscribe(value => (games = value));
+        unsubLoading = gamesManager.loading.subscribe(value => (loading = value));
+        unsubError = gamesManager.error.subscribe(value => (error = value));
+    }
 
     onMount(async () => {
         const storedName = loadPlayerName();
         if (storedName && storedName.trim()) {
             playerName = storedName.trim();
             showNameInput = false;
-            await loadGames();
+            initializeGamesManager();
         }
     });
 
-    async function loadGames() {
-        try {
-            loading = true;
-            error = null;
-            // TODO: Implement getOpenGames API endpoint
-            games = [];
-        } catch (err) {
-            error = err instanceof Error ? err.message : 'Failed to load games';
-        } finally {
-            loading = false;
-        }
-    }
+    onDestroy(() => {
+        unsubGames?.();
+        unsubLoading?.();
+        unsubError?.();
+        gamesManager?.destroy();
+    });
 
     function handleNameSubmitted(event: CustomEvent<{ name: string }>) {
         const { name } = event.detail;
         playerName = name;
         savePlayerName(name);
         showNameInput = false;
-        loadGames();
+        initializeGamesManager();
     }
 
     function close() {
         dispatch('close');
+    }
+
+    function handleRetry() {
+        gamesManager?.loadOpenGames();
     }
 </script>
 
@@ -66,21 +78,18 @@
                     <div class="error-message">⚠️ {error}</div>
                 {/if}
 
-                <LoadingState {loading} loadingText="Loading games...">
+                <LoadingState {loading} loadingText="Loading games..." showRetry={true} onretry={handleRetry}>
                     {#if games.length > 0}
                         <div class="games-list">
+                            <h3>Available Games ({games.length})</h3>
                             {#each games as game (game.gameId)}
-                                <div class="game-row">
-                                    <span>Game: {game.gameId}</span>
-                                    <Button variant="primary" size="sm" onclick={() => goto(`/game/${game.gameId}`)}>
-                                        Join
-                                    </Button>
-                                </div>
+                                <OpenGameRow {game} {gamesManager} />
                             {/each}
                         </div>
                     {:else}
                         <div class="no-games-message">
-                            <p>No games available. Create one to get started!</p>
+                            <p class="no-games-title">🎮 No games available</p>
+                            <p class="no-games-subtitle">Waiting for open games... Create one to get started!</p>
                         </div>
                     {/if}
                 </LoadingState>
@@ -115,6 +124,11 @@
         font-size: 2rem;
     }
 
+    .lobby-header p {
+        color: #94a3b8;
+        margin: 0;
+    }
+
     .games-list {
         display: flex;
         flex-direction: column;
@@ -122,19 +136,35 @@
         margin-top: 1rem;
     }
 
-    .game-row {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        padding: 1rem;
-        background: rgba(55, 65, 81, 0.5);
-        border-radius: 0.5rem;
+    .games-list h3 {
+        color: #f8fafc;
+        margin: 0 0 1rem;
+        font-size: 1.2rem;
     }
 
     .no-games-message {
         text-align: center;
         padding: 2rem;
+    }
+
+    .no-games-title {
+        color: #f8fafc;
+        font-size: 1.2rem;
+        margin: 0 0 0.5rem;
+    }
+
+    .no-games-subtitle {
         color: #9ca3af;
+        margin: 0;
+    }
+
+    .error-message {
+        background: rgba(239, 68, 68, 0.1);
+        border: 1px solid rgba(239, 68, 68, 0.3);
+        border-radius: 0.5rem;
+        padding: 1rem;
+        margin-bottom: 1rem;
+        color: #fca5a5;
     }
 
     .bottom-box {

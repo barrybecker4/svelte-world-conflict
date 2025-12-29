@@ -6,7 +6,7 @@
         top: 50%;
         left: 50%;
         transform: translate(-50%, -45%);
-        font-size: clamp(2rem, 5vw, 5rem);
+        font-size: clamp(2rem, 4vw, 4rem);
         color: #12e55e;
         font-weight: bold;
         text-shadow: 0 2px 8px rgba(4, 197, 24, 0.9);

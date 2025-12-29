@@ -68,5 +68,36 @@ export class WebSocketNotifications {
             logger.warn('WebSocket AI action notification error:', error);
         }
     }
+
+    static async notifyGameStarted(gameId: string, gameState: any): Promise<void> {
+        try {
+            const workerUrl = `${WEBSOCKET_CONFIG.workerUrl}/notify`;
+            
+            const message = {
+                type: 'gameStarted',
+                gameId,
+                gameState
+            };
+
+            const payload = {
+                gameId,
+                message
+            };
+
+            const response = await fetch(workerUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            if (!response.ok) {
+                logger.warn(`WebSocket gameStarted notification failed: ${response.status} ${response.statusText}`);
+            } else {
+                logger.debug(`WebSocket gameStarted notification sent for game ${gameId}`);
+            }
+        } catch (error) {
+            logger.warn('WebSocket gameStarted notification error:', error);
+        }
+    }
 }
 
