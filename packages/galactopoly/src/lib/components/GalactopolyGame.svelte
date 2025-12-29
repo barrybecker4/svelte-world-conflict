@@ -1,8 +1,18 @@
 <script lang="ts">
-    import { onMount } from 'svelte';
+    import { onMount, onDestroy } from 'svelte';
     import { GameApiClient } from '$lib/client/gameController/GameApiClient';
     import type { GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
+    import type { LandingAction } from '$lib/game/mechanics/LandingHandler';
+    import type { AiAction } from '$lib/server/ai/AiDecisionMaker';
+    import { WebSocketClient, MessageHandler } from 'multiplayer-framework/client';
+    import { logger } from 'multiplayer-framework/shared';
+    import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
     import GameBoard from './board/GameBoard.svelte';
+    import BuyPropertyModal from './modals/BuyPropertyModal.svelte';
+    import PayRentModal from './modals/PayRentModal.svelte';
+    import CardModal from './modals/CardModal.svelte';
+    import AiActionBanner from './AiActionBanner.svelte';
+    import type { Card } from '$lib/game/entities/gameTypes';
 
     let { gameId, playerId, playerSlotIndex }: {
         gameId: string;
@@ -13,10 +23,61 @@
     let gameState = $state<GalactopolyGameStateData | null>(null);
     let loading = $state(true);
     let error = $state<string | null>(null);
+    let pendingLandingAction = $state<LandingAction | null>(null);
+    let showBuyPropertyModal = $state(false);
+    let showPayRentModal = $state(false);
+    let showCardModal = $state(false);
+    let currentCard = $state<Card | null>(null);
+    let hasPendingAction = $state(false);
+    let aiActionQueue = $state<AiAction[]>([]);
+    let currentAiBanner: AiAction | null = null;
+
+    let wsClient: WebSocketClient<GalactopolyGameStateData> | null = null;
+    let messageHandler: MessageHandler<GalactopolyGameStateData> | null = null;
 
     onMount(async () => {
         await loadGame();
+        setupWebSocket();
     });
+
+    onDestroy(() => {
+        if (wsClient) {
+            wsClient.disconnect();
+        }
+    });
+
+    function setupWebSocket() {
+        try {
+            wsClient = new WebSocketClient<GalactopolyGameStateData>(WEBSOCKET_CONFIG);
+            messageHandler = new MessageHandler<GalactopolyGameStateData>();
+
+            messageHandler.onGameUpdate((updatedState) => {
+                if (updatedState) {
+                    gameState = updatedState;
+                }
+            });
+
+            wsClient.setMessageHandler(messageHandler);
+            wsClient.connect();
+            wsClient.subscribe(gameId, playerId);
+        } catch (error) {
+            logger.warn('WebSocket setup failed:', error);
+        }
+    }
+
+    function showNextAiBanner() {
+        if (aiActionQueue.length > 0) {
+            currentAiBanner = aiActionQueue.shift() || null;
+        } else {
+            currentAiBanner = null;
+        }
+    }
+
+    function handleAiBannerDismiss() {
+        currentAiBanner = null;
+        // Show next banner after a short delay
+        setTimeout(() => showNextAiBanner(), 500);
+    }
 
     async function loadGame() {
         try {
@@ -34,7 +95,7 @@
     }
 
     async function handleRollDice() {
-        if (!gameState) return;
+        if (!gameState || hasPendingAction) return;
         try {
             error = null;
             const apiClient = new GameApiClient(gameId);
@@ -42,13 +103,131 @@
             if (result.gameState) {
                 gameState = result.gameState;
             }
+
+            // Handle landing action
+            if (result.landingAction) {
+                await handleLandingAction(result.landingAction, result.passedHyperwarp);
+            }
         } catch (err) {
             error = err instanceof Error ? err.message : 'Failed to roll dice';
         }
     }
 
+    async function handleLandingAction(action: LandingAction, passedHyperwarp?: boolean) {
+        pendingLandingAction = action;
+        hasPendingAction = true;
+
+        // Show notification for Hyperwarp passing
+        if (passedHyperwarp && action.type !== 'hyperwarp') {
+            // Hyperwarp bonus already added in movePlayer, just show notification
+            // Could add a toast notification here
+        }
+
+        switch (action.type) {
+            case 'buy-property':
+                if (action.propertyId && action.propertyPrice !== undefined) {
+                    showBuyPropertyModal = true;
+                }
+                break;
+            case 'pay-rent':
+                if (action.propertyId && action.rent !== undefined) {
+                    showPayRentModal = true;
+                }
+                break;
+            case 'draw-card':
+                // Draw card and show modal
+                await drawAndShowCard(action.cardType || 'random-events');
+                break;
+            case 'go-to-jail':
+                // Animation handled by GameBoard, just clear pending action
+                hasPendingAction = false;
+                pendingLandingAction = null;
+                break;
+            case 'hyperwarp':
+            case 'lottery':
+            case 'tax':
+                // These are handled automatically, just clear pending action
+                hasPendingAction = false;
+                pendingLandingAction = null;
+                break;
+            default:
+                hasPendingAction = false;
+                pendingLandingAction = null;
+        }
+    }
+
+    async function handleBuyProperty() {
+        if (!pendingLandingAction?.propertyId) return;
+        try {
+            error = null;
+            const apiClient = new GameApiClient(gameId);
+            const result = await apiClient.buyProperty(playerId, pendingLandingAction.propertyId);
+            if (result.gameState) {
+                gameState = result.gameState;
+            }
+            showBuyPropertyModal = false;
+            hasPendingAction = false;
+            pendingLandingAction = null;
+        } catch (err) {
+            error = err instanceof Error ? err.message : 'Failed to buy property';
+        }
+    }
+
+    async function handleDeclineBuy() {
+        showBuyPropertyModal = false;
+        hasPendingAction = false;
+        pendingLandingAction = null;
+    }
+
+    async function handlePayRent() {
+        if (!pendingLandingAction?.propertyId || !pendingLandingAction.rent) return;
+        try {
+            error = null;
+            const apiClient = new GameApiClient(gameId);
+            const result = await apiClient.payRent(
+                playerId,
+                pendingLandingAction.propertyId,
+                pendingLandingAction.rent
+            );
+            if (result.gameState) {
+                gameState = result.gameState;
+            }
+            showPayRentModal = false;
+            hasPendingAction = false;
+            pendingLandingAction = null;
+        } catch (err) {
+            error = err instanceof Error ? err.message : 'Failed to pay rent';
+        }
+    }
+
+    async function drawAndShowCard(cardType: 'random-events' | 'social-admin') {
+        try {
+            error = null;
+            const apiClient = new GameApiClient(gameId);
+            const result = await apiClient.drawCard(playerId, cardType);
+            if (result.card) {
+                currentCard = result.card;
+                showCardModal = true;
+            }
+            if (result.gameState) {
+                gameState = result.gameState;
+            }
+        } catch (err) {
+            error = err instanceof Error ? err.message : 'Failed to draw card';
+            hasPendingAction = false;
+            pendingLandingAction = null;
+        }
+    }
+
+    async function handleCardAcknowledge() {
+        showCardModal = false;
+        currentCard = null;
+        hasPendingAction = false;
+        pendingLandingAction = null;
+    }
+
     async function handleEndTurn() {
-        if (!gameState) return;
+        if (!gameState || hasPendingAction) return;
         try {
             error = null;
             const apiClient = new GameApiClient(gameId);
@@ -56,10 +235,30 @@
             if (result.gameState) {
                 gameState = result.gameState;
             }
+            
+            // Handle AI actions from response
+            if (result.aiActions && Array.isArray(result.aiActions)) {
+                aiActionQueue.push(...result.aiActions);
+                if (!currentAiBanner) {
+                    showNextAiBanner();
+                }
+            }
         } catch (err) {
             error = err instanceof Error ? err.message : 'Failed to end turn';
         }
     }
+
+    const canAffordProperty = $derived(
+        pendingLandingAction?.propertyPrice !== undefined 
+            ? (gameState?.playerCredits[playerSlotIndex] || 0) >= pendingLandingAction.propertyPrice
+            : true
+    );
+
+    const canAffordRent = $derived(
+        pendingLandingAction?.rent !== undefined
+            ? (gameState?.playerCredits[playerSlotIndex] || 0) >= pendingLandingAction.rent
+            : true
+    );
 </script>
 
 <div class="game-container">
@@ -78,6 +277,37 @@
                 />
             </div>
         </div>
+    {/if}
+
+    <!-- Modals -->
+    <BuyPropertyModal
+        isOpen={showBuyPropertyModal}
+        propertyName={pendingLandingAction?.propertyName || ''}
+        propertyPrice={pendingLandingAction?.propertyPrice || 0}
+        canAfford={canAffordProperty}
+        onbuy={handleBuyProperty}
+        ondecline={handleDeclineBuy}
+    />
+
+    <PayRentModal
+        isOpen={showPayRentModal}
+        propertyName={pendingLandingAction?.propertyName || ''}
+        rent={pendingLandingAction?.rent || 0}
+        canAfford={canAffordRent}
+        onpay={handlePayRent}
+    />
+
+    <CardModal
+        isOpen={showCardModal}
+        card={currentCard}
+        onacknowledge={handleCardAcknowledge}
+    />
+
+    {#if currentAiBanner}
+        <AiActionBanner
+            action={currentAiBanner}
+            onDismiss={handleAiBannerDismiss}
+        />
     {/if}
 </div>
 

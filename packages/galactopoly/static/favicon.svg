@@ -7,14 +7,14 @@
   </defs>
 
   <!-- Background circle -->
-  <circle cx="50" cy="52" r="45" fill="#9ef9eb"/>
+  <circle cx="50" cy="52" r="45" fill="#ced9fb"/>
 
   <!-- Dollar sign as text - clearest at small sizes -->
   <text
     x="50"
-    y="50"
+    y="51"
     font-family="Arial, sans-serif"
-    font-size="72"
+    font-size="92"
     font-weight="bold"
     fill="url(#purpleGrad)"
     text-anchor="middle"

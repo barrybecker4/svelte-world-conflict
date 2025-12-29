@@ -25,20 +25,20 @@
     <div class="buy-property-content">
         <p>You landed on <strong>{propertyName}</strong></p>
         <p>Price: <strong>{propertyPrice} credits</strong></p>
-        
+
         {#if !canAfford}
             <p class="error">Insufficient credits!</p>
         {/if}
     </div>
-    
-    <div slot="footer" class="modal-footer">
+
+    {#snippet footer()}
         <Button variant="primary" onclick={handleBuy} disabled={!canAfford}>
             Buy
         </Button>
         <Button variant="ghost" onclick={handleDecline}>
             Decline
         </Button>
-    </div>
+    {/snippet}
 </Modal>
 
 <style>

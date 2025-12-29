@@ -6,6 +6,7 @@ import type { RequestHandler } from './$types';
 import { GameStorage } from '$lib/server/storage/GameStorage';
 import { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
 import { TurnManager } from '$lib/game/mechanics/TurnManager';
+import { AiTurnProcessor } from '$lib/server/ai/AiTurnProcessor';
 import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifier';
 import { logger } from 'multiplayer-framework/shared';
 
@@ -52,9 +53,62 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             logger.warn('WebSocket notification failed:', wsError);
         }
 
+        // Process AI turns if next player is AI
+        const aiActions: any[] = [];
+        let maxAiTurns = 10; // Prevent infinite loops
+        let turnCount = 0;
+
+        while (turnCount < maxAiTurns) {
+            const currentPlayer = gameState.getCurrentPlayer();
+            if (!currentPlayer || !currentPlayer.isAI) {
+                break; // Next player is human, stop processing
+            }
+
+            // Process AI turn
+            const aiResult = await AiTurnProcessor.processAiTurn(
+                gameState,
+                currentPlayer.slotIndex,
+                gameId,
+                gameStorage
+            );
+
+            if (aiResult.success) {
+                // Collect AI actions for response
+                aiActions.push(...aiResult.actions);
+
+                // Advance turn after AI completes
+                TurnManager.advanceTurn(gameState);
+
+                // Save updated state
+                const updatedGame = await gameStorage.getGame(gameId);
+                if (updatedGame) {
+                    updatedGame.gameState = gameState.toJSON();
+                    updatedGame.lastUpdateAt = Date.now();
+                    await gameStorage.saveGame(updatedGame);
+                }
+
+                // Broadcast update with AI actions
+                try {
+                    await WebSocketNotifications.notifyAiAction(gameId, gameState.toJSON(), aiResult.actions);
+                } catch (wsError) {
+                    logger.warn('WebSocket notification failed:', wsError);
+                }
+
+                turnCount++;
+            } else {
+                logger.error(`AI turn failed: ${aiResult.error}`);
+                break;
+            }
+        }
+
+        // Get final game state
+        const finalGame = await gameStorage.getGame(gameId);
+        const finalGameState = finalGame?.gameState || game.gameState;
+
         return json({
             success: true,
-            gameState: game.gameState
+            gameState: finalGameState,
+            aiActions: aiActions.length > 0 ? aiActions : undefined
         });
     } catch (error) {
         logger.error('Error ending turn:', error);

@@ -1,0 +1,206 @@
+/**
+ * AI Decision Maker
+ * Handles AI decision logic for property purchases based on difficulty
+ */
+import type { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
+import { PropertyManager } from '$lib/game/mechanics/PropertyManager';
+import { RentCalculator } from '$lib/game/mechanics/RentCalculator';
+
+export type AiDifficulty = 'easy' | 'medium' | 'hard';
+
+export interface AiAction {
+    type: 'buy-property' | 'decline-property' | 'pay-rent' | 'draw-card' | 'none';
+    propertyId?: number;
+    propertyName?: string;
+    rent?: number;
+    ownerSlot?: number;
+    ownerName?: string;
+    cardType?: 'random-events' | 'social-admin';
+    message?: string;
+}
+
+export class AiDecisionMaker {
+    /**
+     * Determine if AI should buy a property
+     */
+    static shouldBuyProperty(
+        state: GalactopolyGameState,
+        playerSlot: number,
+        propertyId: number,
+        difficulty: AiDifficulty
+    ): boolean {
+        const player = state.getPlayerBySlot(playerSlot);
+        if (!player) return false;
+
+        const currentCredits = state.getPlayerCredits(playerSlot);
+        const propertyPrice = PropertyManager.getPropertyPrice(state, propertyId);
+        const adjustedPrice = Math.floor(propertyPrice * state.state.settings.planetsCostMultiple);
+
+        // Check if can afford
+        if (currentCredits < adjustedPrice) {
+            return false;
+        }
+
+        // Calculate reserve percentage based on difficulty
+        let reservePercentage: number;
+        switch (difficulty) {
+            case 'easy':
+                reservePercentage = 0.5; // Keep 50% in reserve
+                break;
+            case 'medium':
+                reservePercentage = 0.3; // Keep 30% in reserve
+                break;
+            case 'hard':
+                reservePercentage = 0.1; // Keep 10% in reserve
+                break;
+        }
+
+        // Calculate minimum reserve
+        const minimumReserve = currentCredits * reservePercentage;
+        const creditsAfterPurchase = currentCredits - adjustedPrice;
+
+        // Must maintain minimum reserve
+        if (creditsAfterPurchase < minimumReserve) {
+            return false;
+        }
+
+        // Additional considerations for harder AI
+        if (difficulty === 'hard') {
+            // Hard AI is more aggressive - buy if it's a good deal
+            return this.isGoodPropertyDeal(state, playerSlot, propertyId, adjustedPrice);
+        } else if (difficulty === 'medium') {
+            // Medium AI considers property value and monopoly potential
+            return this.isReasonableProperty(state, playerSlot, propertyId, adjustedPrice);
+        } else {
+            // Easy AI is conservative - only buy if very safe
+            return creditsAfterPurchase >= minimumReserve * 1.5; // Extra buffer for easy
+        }
+    }
+
+    /**
+     * Check if property is a good deal (for hard AI)
+     */
+    private static isGoodPropertyDeal(
+        state: GalactopolyGameState,
+        playerSlot: number,
+        propertyId: number,
+        price: number
+    ): boolean {
+        // Check if player already owns properties in same color group (monopoly potential)
+        const property = state.getPropertyById(propertyId);
+        if (!property) return false;
+
+        const playerProps = state.getPlayerProperties(playerSlot);
+        const sameColorProps = state.state.properties.filter(
+            p => p.color === property.color && playerProps.includes(p.id)
+        );
+
+        // If player has properties in same color, more likely to buy
+        if (sameColorProps.length > 0) {
+            return true;
+        }
+
+        // Check property value (rent vs price ratio)
+        const baseRent = property.baseRent;
+        const rentToPriceRatio = baseRent / price;
+        
+        // Buy if rent-to-price ratio is reasonable (at least 0.05 or 5%)
+        return rentToPriceRatio >= 0.05;
+    }
+
+    /**
+     * Check if property is reasonable (for medium AI)
+     */
+    private static isReasonableProperty(
+        state: GalactopolyGameState,
+        playerSlot: number,
+        propertyId: number,
+        price: number
+    ): boolean {
+        // Medium AI is more selective - check monopoly potential
+        const property = state.getPropertyById(propertyId);
+        if (!property) return false;
+
+        const playerProps = state.getPlayerProperties(playerSlot);
+        const sameColorProps = state.state.properties.filter(
+            p => p.color === property.color && playerProps.includes(p.id)
+        );
+
+        // If player has properties in same color, buy
+        if (sameColorProps.length > 0) {
+            return true;
+        }
+
+        // Otherwise, be more conservative
+        return false;
+    }
+
+    /**
+     * Make a decision for an AI action based on landing
+     */
+    static makeDecision(
+        state: GalactopolyGameState,
+        playerSlot: number,
+        landingAction: any
+    ): AiAction {
+        const player = state.getPlayerBySlot(playerSlot);
+        if (!player) {
+            return { type: 'none' };
+        }
+
+        const difficulty = (player.difficulty || 'medium') as AiDifficulty;
+
+        switch (landingAction.type) {
+            case 'buy-property':
+                if (landingAction.propertyId && landingAction.propertyPrice !== undefined) {
+                    const shouldBuy = this.shouldBuyProperty(
+                        state,
+                        playerSlot,
+                        landingAction.propertyId,
+                        difficulty
+                    );
+
+                    if (shouldBuy) {
+                        return {
+                            type: 'buy-property',
+                            propertyId: landingAction.propertyId,
+                            propertyName: landingAction.propertyName,
+                            message: `${player.name} buys ${landingAction.propertyName} for ${landingAction.propertyPrice} credits`
+                        };
+                    } else {
+                        return {
+                            type: 'decline-property',
+                            propertyId: landingAction.propertyId,
+                            propertyName: landingAction.propertyName,
+                            message: `${player.name} declines to buy ${landingAction.propertyName}`
+                        };
+                    }
+                }
+                break;
+
+            case 'pay-rent':
+                return {
+                    type: 'pay-rent',
+                    propertyId: landingAction.propertyId,
+                    propertyName: landingAction.propertyName,
+                    rent: landingAction.rent,
+                    ownerSlot: landingAction.ownerSlot,
+                    ownerName: landingAction.ownerName,
+                    message: `${player.name} pays ${landingAction.ownerName} ${landingAction.rent} credits in rent for ${landingAction.propertyName}`
+                };
+
+            case 'draw-card':
+                return {
+                    type: 'draw-card',
+                    cardType: landingAction.cardType,
+                    message: `${player.name} draws a ${landingAction.cardType === 'random-events' ? 'Random Events' : 'Social Administration'} card`
+                };
+
+            default:
+                return { type: 'none' };
+        }
+
+        return { type: 'none' };
+    }
+}
+

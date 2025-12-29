@@ -88,5 +88,35 @@ export class GameApiClient {
 
         return response.json();
     }
+
+    async payRent(playerId: string, propertyId: number, rent: number): Promise<any> {
+        const response = await fetch(`/api/game/${this.gameId}/pay-rent`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ playerId, propertyId, rent })
+        });
+
+        if (!response.ok) {
+            const error = await response.json();
+            throw new Error(error.error || 'Failed to pay rent');
+        }
+
+        return response.json();
+    }
+
+    async drawCard(playerId: string, cardType: 'random-events' | 'social-admin'): Promise<any> {
+        const response = await fetch(`/api/game/${this.gameId}/draw-card`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ playerId, cardType })
+        });
+
+        if (!response.ok) {
+            const error = await response.json();
+            throw new Error(error.error || 'Failed to draw card');
+        }
+
+        return response.json();
+    }
 }
 

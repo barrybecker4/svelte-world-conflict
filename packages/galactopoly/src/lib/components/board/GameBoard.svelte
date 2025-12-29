@@ -5,6 +5,7 @@
     import { SPACEPORT_PROPERTIES, UTILITY_PROPERTIES } from '$lib/game/constants/boardLayout';
     import { DiceDisplay } from 'shared-ui';
     import TokenIcon from './TokenIcon.svelte';
+    import { onMount } from 'svelte';
 
     export let gameState: GalactopolyGameStateData | null = null;
     export let playerSlotIndex: number = 0;
@@ -14,6 +15,56 @@
     $: board = gameState?.board || BOARD_LAYOUT;
     $: players = gameState?.players || [];
     $: playerPositions = gameState?.playerPositions || {};
+
+    // Track previous positions for animation
+    let previousPositions: Record<number, number> = {};
+    let animatingPlayers: Set<number> = new Set();
+    let diagonalAnimations: Set<number> = new Set();
+
+    // Watch for position changes and trigger animations
+    $: {
+        if (gameState) {
+            players.forEach(player => {
+                const currentPos = playerPositions[player.slotIndex] ?? 10;
+                const prevPos = previousPositions[player.slotIndex];
+                
+                if (prevPos !== undefined && prevPos !== currentPos) {
+                    // Position changed - trigger animation
+                    animatingPlayers.add(player.slotIndex);
+                    
+                    // Check if this is a diagonal move (go to prison from position 30 to 0)
+                    if (prevPos === 30 && currentPos === 0) {
+                        diagonalAnimations.add(player.slotIndex);
+                    }
+                    
+                    // Clear animation after duration (longer for better visibility)
+                    setTimeout(() => {
+                        animatingPlayers.delete(player.slotIndex);
+                        diagonalAnimations.delete(player.slotIndex);
+                    }, 1500);
+                }
+                
+                previousPositions[player.slotIndex] = currentPos;
+            });
+        }
+    }
+
+    // Initialize previous positions
+    onMount(() => {
+        if (gameState) {
+            players.forEach(player => {
+                previousPositions[player.slotIndex] = playerPositions[player.slotIndex] ?? 10;
+            });
+        }
+    });
+
+    function isAnimating(slotIndex: number): boolean {
+        return animatingPlayers.has(slotIndex);
+    }
+
+    function isDiagonalAnimation(slotIndex: number): boolean {
+        return diagonalAnimations.has(slotIndex);
+    }
 
     // Dice display state
     $: currentPlayer = gameState ? players.find(p => p.slotIndex === gameState.currentPlayerSlot) : null;
@@ -45,6 +96,11 @@
     function getPlayersAtPosition(position: number): Player[] {
         if (!gameState) return [];
         return players.filter(player => playerPositions[player.slotIndex] === position);
+    }
+
+    // Check if player is the current player
+    function isCurrentPlayer(slotIndex: number): boolean {
+        return gameState?.currentPlayerSlot === slotIndex;
     }
 
     // Get space type color
@@ -110,6 +166,12 @@
     // Get player color
     function getPlayerColor(player: Player): string {
         return player.color || '#6b7280';
+    }
+    
+    // Get player color by slot index
+    function getPlayerColorBySlot(slotIndex: number): string {
+        const player = players.find(p => p.slotIndex === slotIndex);
+        return player?.color || '#6b7280';
     }
 </script>
 
@@ -204,7 +266,13 @@
                         {#if getPlayersAtPosition(space.position).length > 0}
                             <div class="players-on-space">
                                 {#each getPlayersAtPosition(space.position) as player (player.slotIndex)}
-                                    <div class="player-token-wrapper" title={player.name}>
+                                    <div 
+                                        class="player-token-wrapper"
+                                        class:animating={isAnimating(player.slotIndex)}
+                                        class:diagonal={isDiagonalAnimation(player.slotIndex)}
+                                        class:current-player={isCurrentPlayer(player.slotIndex)}
+                                        title={player.name}
+                                    >
                                         <TokenIcon token={player.token} slotIndex={player.slotIndex} size={18} />
                                     </div>
                                 {/each}
@@ -250,10 +318,15 @@
                                 <div class="players-on-space">
                                     {#each getPlayersAtPosition(space.position) as player (player.slotIndex)}
                                         <div
-                                            class="player-token"
-                                            style="background-color: {getPlayerColor(player)}"
+                                            class="player-token-wrapper"
+                                            class:animating={isAnimating(player.slotIndex)}
+                                            class:diagonal={isDiagonalAnimation(player.slotIndex)}
+                                            class:current-player={isCurrentPlayer(player.slotIndex)}
+                                            style={isCurrentPlayer(player.slotIndex) ? `--player-color: ${getPlayerColorBySlot(player.slotIndex)}` : ''}
                                             title={player.name}
-                                        ></div>
+                                        >
+                                            <TokenIcon token={player.token} slotIndex={player.slotIndex} size={18} />
+                                        </div>
                                     {/each}
                                 </div>
                             {/if}
@@ -304,8 +377,12 @@
                                     <button class="game-button game-button-primary" onclick={onRollDice}>Roll Dice</button>
                                 {/if}
 
-                                {#if gameState.currentPlayerSlot === playerSlotIndex && gameState.hasRolled && onEndTurn}
-                                    <button class="game-button game-button-primary" onclick={onEndTurn}>End Turn</button>
+                                {#if gameState.currentPlayerSlot === playerSlotIndex && gameState.hasRolled && onRollDice}
+                                    {#if gameState.lastDiceRoll?.isDoubles && gameState.doublesCount > 0 && gameState.doublesCount < 3}
+                                        <button class="game-button game-button-primary" onclick={onRollDice}>Roll Again (Doubles!)</button>
+                                    {:else if onEndTurn}
+                                        <button class="game-button game-button-primary" onclick={onEndTurn}>End Turn</button>
+                                    {/if}
                                 {/if}
                             </div>
                         </div>
@@ -344,10 +421,15 @@
                                 <div class="players-on-space">
                                     {#each getPlayersAtPosition(space.position) as player (player.slotIndex)}
                                         <div
-                                            class="player-token"
-                                            style="background-color: {getPlayerColor(player)}"
+                                            class="player-token-wrapper"
+                                            class:animating={isAnimating(player.slotIndex)}
+                                            class:diagonal={isDiagonalAnimation(player.slotIndex)}
+                                            class:current-player={isCurrentPlayer(player.slotIndex)}
+                                            style={isCurrentPlayer(player.slotIndex) ? `--player-color: ${getPlayerColorBySlot(player.slotIndex)}` : ''}
                                             title={player.name}
-                                        ></div>
+                                        >
+                                            <TokenIcon token={player.token} slotIndex={player.slotIndex} size={18} />
+                                        </div>
                                     {/each}
                                 </div>
                             {/if}
@@ -439,7 +521,13 @@
                         {#if getPlayersAtPosition(space.position).length > 0}
                             <div class="players-on-space">
                                 {#each getPlayersAtPosition(space.position) as player (player.slotIndex)}
-                                    <div class="player-token-wrapper" title={player.name}>
+                                    <div 
+                                        class="player-token-wrapper"
+                                        class:animating={isAnimating(player.slotIndex)}
+                                        class:diagonal={isDiagonalAnimation(player.slotIndex)}
+                                        class:current-player={isCurrentPlayer(player.slotIndex)}
+                                        title={player.name}
+                                    >
                                         <TokenIcon token={player.token} slotIndex={player.slotIndex} size={18} />
                                     </div>
                                 {/each}
@@ -762,6 +850,71 @@
         display: flex;
         align-items: center;
         justify-content: center;
+        transition: transform 0.6s ease-out, opacity 0.3s ease;
+        position: relative;
+    }
+
+    .player-token-wrapper.animating {
+        animation: pieceMove 1.5s ease-out;
+        z-index: 100;
+    }
+
+    .player-token-wrapper.diagonal {
+        animation: pieceMoveDiagonal 1s ease-in-out;
+    }
+
+    .player-token-wrapper.current-player {
+        animation: pulseGlow 2s ease-in-out infinite;
+        z-index: 50;
+    }
+
+    @keyframes pieceMove {
+        0% {
+            opacity: 0.5;
+            transform: scale(0.8) translateY(-8px);
+        }
+        25% {
+            opacity: 1;
+            transform: scale(1.3) translateY(-12px);
+        }
+        50% {
+            transform: scale(1.4) translateY(-10px);
+        }
+        75% {
+            transform: scale(1.2) translateY(-5px);
+        }
+        100% {
+            opacity: 1;
+            transform: scale(1) translateY(0);
+        }
+    }
+
+    @keyframes pieceMoveDiagonal {
+        0% {
+            transform: scale(1) rotate(0deg);
+        }
+        50% {
+            transform: scale(1.3) rotate(180deg);
+        }
+        100% {
+            transform: scale(1) rotate(360deg);
+        }
+    }
+
+    @keyframes pulseGlow {
+        0%, 100% {
+            filter: drop-shadow(0 0 6px currentColor) drop-shadow(0 0 12px currentColor);
+            transform: scale(1);
+        }
+        50% {
+            filter: drop-shadow(0 0 12px currentColor) drop-shadow(0 0 20px currentColor) drop-shadow(0 0 30px currentColor);
+            transform: scale(1.15);
+        }
+    }
+    
+    /* Apply player color to glow effect */
+    .player-token-wrapper.current-player {
+        color: var(--player-color, currentColor);
     }
 
     .center-content {
