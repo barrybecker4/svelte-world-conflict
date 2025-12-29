@@ -1,13 +1,14 @@
 <script lang="ts">
-    import { onMount, onDestroy } from 'svelte';
+    import { onMount, onDestroy, tick } from 'svelte';
     import { GameApiClient } from '$lib/client/gameController/GameApiClient';
     import type { GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
     import type { LandingAction } from '$lib/game/mechanics/LandingHandler';
     import type { AiAction } from '$lib/server/ai/AiDecisionMaker';
-    import { WebSocketClient, MessageHandler } from 'multiplayer-framework/client';
-    import { logger } from 'multiplayer-framework/shared';
-    import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
-    import GameBoard from './board/GameBoard.svelte';
+import { WebSocketClient, MessageHandler } from 'multiplayer-framework/client';
+import { logger } from 'multiplayer-framework/shared';
+import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
+import { processNewMovementReplays, isPlayerAnimating, isPlayerInDiceRollingPhase } from '$lib/client/stores/movementAnimationStore';
+import GameBoard from './board/GameBoard.svelte';
     import BuyPropertyModal from './modals/BuyPropertyModal.svelte';
     import PayRentModal from './modals/PayRentModal.svelte';
     import CardModal from './modals/CardModal.svelte';
@@ -30,7 +31,7 @@
     let currentCard = $state<Card | null>(null);
     let hasPendingAction = $state(false);
     let aiActionQueue = $state<AiAction[]>([]);
-    let currentAiBanner: AiAction | null = null;
+    let currentAiBanner = $state<AiAction | null>(null);
     let isDiceRolling = $state(false);
     let pendingDiceResult: { gameState: GalactopolyGameStateData; landingAction?: LandingAction; passedHyperwarp?: boolean } | null = null;
 
@@ -49,12 +50,23 @@
     });
 
     function setupWebSocket() {
+        // Only setup WebSocket in browser (not during SSR)
+        if (typeof window === 'undefined') return;
+        
         try {
             wsClient = new WebSocketClient<GalactopolyGameStateData>(WEBSOCKET_CONFIG);
             messageHandler = new MessageHandler<GalactopolyGameStateData>();
 
-            messageHandler.onGameUpdate((updatedState) => {
+            messageHandler.onGameUpdate(async (updatedState) => {
                 if (updatedState) {
+                    // Process movement replays before updating game state
+                    // This ensures animations start before the game state updates
+                    if (updatedState.recentMovementReplays && updatedState.recentMovementReplays.length > 0) {
+                        processNewMovementReplays(updatedState.recentMovementReplays);
+                        // Wait for Svelte to process the store update so reactive statements see it
+                        await tick();
+                    }
+                    // Update game state - animation store will control visual position during animation
                     gameState = updatedState;
                 }
             });
@@ -87,6 +99,10 @@
             const apiClient = new GameApiClient(gameId);
             const response = await apiClient.getGameState();
             if (response.gameState) {
+                // Process any movement replays in the initial state
+                if (response.gameState.recentMovementReplays && response.gameState.recentMovementReplays.length > 0) {
+                    processNewMovementReplays(response.gameState.recentMovementReplays);
+                }
                 gameState = response.gameState;
             }
         } catch (err) {
@@ -107,23 +123,48 @@
             // Store result for after animation
             pendingDiceResult = result;
             
-            // Show dice rolling animation for ~1 second
-            await new Promise(resolve => setTimeout(resolve, 1000));
+            // Process movement replays BEFORE updating game state
+            // This ensures the animation state is set before the reactive statement runs
+            if (result.gameState?.recentMovementReplays && result.gameState.recentMovementReplays.length > 0) {
+                processNewMovementReplays(result.gameState.recentMovementReplays);
+                // Wait for Svelte to process the store update so reactive statements see it
+                await tick();
+            }
             
-            // Update game state after animation
+            // DO NOT update game state yet - wait for dice roll animation to complete first
+            // The animation store will control the visual position during animation
+            // We'll update gameState after the dice roll animation completes
+
+            // Wait for dice roll animation to complete (~1 second)
+            // The piece movement will NOT start until after the dice roll completes
+            let waitTime = 0;
+            while (isPlayerInDiceRollingPhase(playerSlotIndex) && waitTime < 2000) {
+                await new Promise(resolve => setTimeout(resolve, 50));
+                waitTime += 50;
+            }
+
+            // Dice roll animation is complete, now update game state
+            // The animation store will continue to control visual position during piece movement
             if (result.gameState) {
                 gameState = result.gameState;
             }
 
-            // Handle landing action after a brief delay to allow piece movement animation
+            // Set isDiceRolling to false - piece movement animation will continue separately
+            isDiceRolling = false;
+
+            // Wait for piece movement animation to complete
+            waitTime = 0;
+            while (isPlayerAnimating(playerSlotIndex) && waitTime < 10000) {
+                await new Promise(resolve => setTimeout(resolve, 100));
+                waitTime += 100;
+            }
+
+            // Handle landing action after animation completes
             if (result.landingAction) {
-                // Wait longer to show dice result before showing modal
-                await new Promise(resolve => setTimeout(resolve, 2000));
                 await handleLandingAction(result.landingAction, result.passedHyperwarp);
             }
             
             pendingDiceResult = null;
-            isDiceRolling = false;
         } catch (err) {
             error = err instanceof Error ? err.message : 'Failed to roll dice';
             isDiceRolling = false;
@@ -292,6 +333,16 @@
             error = null;
             const apiClient = new GameApiClient(gameId);
             const result = await apiClient.endTurn(playerId);
+            
+            // Process movement replays before updating game state
+            // This ensures animations start before the game state updates
+            if (result.gameState?.recentMovementReplays && result.gameState.recentMovementReplays.length > 0) {
+                processNewMovementReplays(result.gameState.recentMovementReplays);
+                // Wait for Svelte to process the store update so reactive statements see it
+                await tick();
+            }
+            
+            // Update game state - animation store will control visual position during animation
             if (result.gameState) {
                 gameState = result.gameState;
             }

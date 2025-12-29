@@ -9,7 +9,7 @@ import { CardManager } from '$lib/game/mechanics/CardManager';
 import { LandingHandler } from '$lib/game/mechanics/LandingHandler';
 import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifier';
 import { logger } from 'multiplayer-framework/shared';
-import type { Card } from '$lib/game/entities/gameTypes';
+import type { Card, MovementReplay } from '$lib/game/entities/gameTypes';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {
@@ -66,14 +66,46 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
 
         // Handle landing on the new space (for move actions)
         let landingAction = null;
+        let newPosition = currentPos;
+        let isDiagonal = false;
+        
         if (body.card.action.type === 'move' && result.newPosition !== undefined) {
-            landingAction = LandingHandler.handleLanding(gameState, playerSlot, result.newPosition);
+            newPosition = result.newPosition;
+            landingAction = LandingHandler.handleLanding(gameState, playerSlot, newPosition);
         } else if (body.card.action.type === 'jail') {
             // For jail actions, create a go-to-jail landing action
+            newPosition = 0;
+            isDiagonal = true; // Diagonal move to prison
             landingAction = {
                 type: 'go-to-jail',
                 space: gameState.getBoardSpaceAtPosition(0)
             };
+        }
+
+        // Create movement replay for card actions that move players
+        if (body.card.action.type === 'move' || body.card.action.type === 'jail') {
+            const spaces = body.card.action.type === 'move' && body.card.action.value !== undefined
+                ? body.card.action.value
+                : (isDiagonal ? 0 : Math.abs(newPosition - currentPos));
+            
+            const movementReplay: MovementReplay = {
+                id: `movement-${gameId}-${Date.now()}-${playerSlot}`,
+                playerSlotIndex: playerSlot,
+                fromPosition: currentPos,
+                toPosition: newPosition,
+                spaces: isDiagonal ? 0 : spaces,
+                isDiagonal,
+                timestamp: Date.now()
+            };
+
+            // Add to recent movement replays (limit to last 10)
+            if (!gameState.state.recentMovementReplays) {
+                gameState.state.recentMovementReplays = [];
+            }
+            gameState.state.recentMovementReplays.push(movementReplay);
+            if (gameState.state.recentMovementReplays.length > 10) {
+                gameState.state.recentMovementReplays.shift();
+            }
         }
 
         // Save game state

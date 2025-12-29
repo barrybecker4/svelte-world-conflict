@@ -11,6 +11,7 @@ import { LandingHandler } from '$lib/game/mechanics/LandingHandler';
 import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifier';
 import { wouldPassHyperwarp } from '$lib/game/constants/movementOrder';
 import { logger } from 'multiplayer-framework/shared';
+import type { MovementReplay } from '$lib/game/entities/gameTypes';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {
@@ -57,6 +58,8 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         let landingAction: LandingHandler.LandingAction | null = null;
         let passedHyperwarp = false;
         const oldPosition = gameState.getPlayerPosition(playerSlot);
+        let newPosition = oldPosition;
+        let isDiagonal = false;
 
         // Check for triple doubles (go to jail)
         if (DiceRoller.checkTripleDoubles(gameState, roll.isDoubles)) {
@@ -64,7 +67,9 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             gameState.state.doublesCount = 0;
             gameState.state.hasRolled = true; // Turn ends after 3 doubles
             // Player goes to jail (position 0)
-            gameState.setPlayerPosition(playerSlot, 0);
+            newPosition = 0;
+            gameState.setPlayerPosition(playerSlot, newPosition);
+            isDiagonal = true; // Diagonal move to prison
             landingAction = {
                 type: 'go-to-jail',
                 space: gameState.getBoardSpaceAtPosition(0)
@@ -76,13 +81,16 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             }
 
             // Move player
-            const newPosition = gameState.movePlayer(playerSlot, roll.total);
+            newPosition = gameState.movePlayer(playerSlot, roll.total);
             
             // Handle "go to prison" space
             const space = gameState.getBoardSpaceAtPosition(newPosition);
             if (space?.type === 'go-to-prison') {
                 gameState.putPlayerInJail(playerSlot);
-                gameState.setPlayerPosition(playerSlot, 0);
+                const prisonPosition = 0;
+                gameState.setPlayerPosition(playerSlot, prisonPosition);
+                isDiagonal = true; // Diagonal move to prison
+                newPosition = prisonPosition;
                 landingAction = {
                     type: 'go-to-jail',
                     space: gameState.getBoardSpaceAtPosition(0)
@@ -99,6 +107,31 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             if (!roll.isDoubles || gameState.state.doublesCount >= 3) {
                 gameState.state.hasRolled = true;
             }
+        }
+
+        // Create movement replay
+        const movementReplay: MovementReplay = {
+            id: `movement-${gameId}-${Date.now()}-${playerSlot}`,
+            playerSlotIndex: playerSlot,
+            fromPosition: oldPosition,
+            toPosition: newPosition,
+            spaces: isDiagonal ? 0 : roll.total, // For diagonal moves, spaces is 0
+            diceRoll: {
+                die1: roll.die1,
+                die2: roll.die2,
+                total: roll.total
+            },
+            isDiagonal,
+            timestamp: Date.now()
+        };
+
+        // Add to recent movement replays (limit to last 10)
+        if (!gameState.state.recentMovementReplays) {
+            gameState.state.recentMovementReplays = [];
+        }
+        gameState.state.recentMovementReplays.push(movementReplay);
+        if (gameState.state.recentMovementReplays.length > 10) {
+            gameState.state.recentMovementReplays.shift();
         }
 
         // Save game state

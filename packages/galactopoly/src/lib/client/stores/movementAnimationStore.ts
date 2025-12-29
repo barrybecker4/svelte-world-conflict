@@ -1,0 +1,293 @@
+/**
+ * Movement Animation Store
+ * 
+ * Plays back movement replays received from the server
+ * Each replay contains the movement sequence (dice roll, piece movement)
+ */
+
+import { writable, get, type Writable } from 'svelte/store';
+import type { MovementReplay } from '$lib/game/entities/gameTypes';
+import { physicalToLogical, logicalToPhysical } from '$lib/game/constants/movementOrder';
+
+/**
+ * Animation state for displaying a movement
+ */
+export interface MovementAnimationState {
+    replay: MovementReplay;
+    phase: 'dice-rolling' | 'moving' | 'done';
+    currentPosition: number; // Current animated position
+    targetPosition: number; // Final position
+}
+
+/**
+ * Store for active movement animations (keyed by replay id)
+ */
+export const movementAnimations: Writable<Map<string, MovementAnimationState>> = writable(new Map());
+
+/**
+ * Track which replays we've already started animating
+ */
+const processedReplayIds = new Set<string>();
+
+/**
+ * Helper function to update a movement animation state
+ */
+function updateMovementAnimation(
+    replayId: string,
+    updater: (state: MovementAnimationState) => void
+): void {
+    movementAnimations.update(map => {
+        const state = map.get(replayId);
+        if (state) {
+            updater(state);
+        }
+        return new Map(map);
+    });
+}
+
+/**
+ * Queue a movement replay for animation
+ */
+export function queueMovementReplay(replay: MovementReplay): void {
+    // Skip if we've already processed this replay
+    if (processedReplayIds.has(replay.id)) {
+        console.log(`[MovementAnimation] Skipping already processed replay: ${replay.id}`);
+        return;
+    }
+    processedReplayIds.add(replay.id);
+
+    console.log(`[MovementAnimation] Queueing replay for player ${replay.playerSlotIndex}: ${replay.fromPosition} -> ${replay.toPosition} (${replay.spaces} spaces)`);
+
+    const state: MovementAnimationState = {
+        replay,
+        phase: 'dice-rolling', // Start in dice-rolling phase
+        currentPosition: replay.fromPosition, // Keep at starting position during dice roll
+        targetPosition: replay.toPosition,
+    };
+
+    // Set the state immediately so it's available for reactive statements
+    movementAnimations.update(map => {
+        map.set(replay.id, state);
+        return new Map(map);
+    });
+
+    // Start the animation sequence asynchronously
+    // The state is already set, so reactive components will see it immediately
+    playMovementAnimation(replay.id).catch(err => {
+        console.error('[MovementAnimation] Error playing animation:', err);
+    });
+}
+
+/**
+ * Play the movement animation sequence
+ */
+async function playMovementAnimation(replayId: string): Promise<void> {
+    const getState = () => get(movementAnimations).get(replayId);
+    const state = getState();
+    if (!state) return;
+
+    const { replay } = state;
+
+    console.log(`[MovementAnimation] Starting animation for player ${replay.playerSlotIndex}`);
+
+    // Phase 1: Dice rolling animation (~1 second)
+    if (replay.diceRoll) {
+        updateMovementAnimation(replayId, state => {
+            state.phase = 'dice-rolling';
+        });
+
+        // Wait for dice animation to complete (1 second)
+        await delay(1000);
+    }
+
+    // Phase 2: Piece movement animation
+    updateMovementAnimation(replayId, state => {
+        state.phase = 'moving';
+    });
+
+    // Animate piece step-by-step through each space
+    if (replay.isDiagonal) {
+        // Diagonal movement (go to prison) - animate directly
+        await animateDiagonalMovement(replayId);
+    } else {
+        // Normal movement - animate through each space
+        await animateStepwiseMovement(replayId);
+    }
+
+    // Mark as done
+    updateMovementAnimation(replayId, state => {
+        state.phase = 'done';
+        state.currentPosition = state.targetPosition;
+    });
+
+    // Keep animation visible for a bit, then clean up
+    await delay(500);
+    removeMovementAnimation(replayId);
+}
+
+/**
+ * Animate piece moving step by step through each space
+ * Moves counterclockwise around the board following the game's movement order
+ */
+async function animateStepwiseMovement(replayId: string): Promise<void> {
+    const getState = () => get(movementAnimations).get(replayId);
+    const state = getState();
+    if (!state) {
+        console.warn(`[MovementAnimation] No state found for replay ${replayId}`);
+        return;
+    }
+
+    const { replay } = state;
+    const spaces = replay.spaces;
+    const stepDuration = 300; // 300ms per space for better visibility
+
+    console.log(`[MovementAnimation] Starting stepwise movement: ${spaces} spaces from ${replay.fromPosition} to ${replay.toPosition}`);
+
+    // Start from the logical position of the starting physical position
+    let currentLogicalPosition = physicalToLogical(replay.fromPosition);
+
+    for (let i = 0; i < spaces; i++) {
+        // Move forward in logical space (counterclockwise on the board)
+        currentLogicalPosition = (currentLogicalPosition + 1) % 40;
+        
+        // Convert back to physical position for display
+        const currentPhysicalPosition = logicalToPhysical(currentLogicalPosition);
+
+        console.log(`[MovementAnimation] Step ${i + 1}/${spaces}: moving to position ${currentPhysicalPosition} (logical: ${currentLogicalPosition})`);
+
+        // Update current position in animation state (using physical position)
+        updateMovementAnimation(replayId, state => {
+            state.currentPosition = currentPhysicalPosition;
+        });
+
+        // Wait for this step to complete
+        await delay(stepDuration);
+
+        // Check if animation was cancelled
+        if (!get(movementAnimations).has(replayId)) {
+            console.log(`[MovementAnimation] Animation ${replayId} was cancelled`);
+            return;
+        }
+    }
+
+    console.log(`[MovementAnimation] Stepwise movement complete`);
+}
+
+/**
+ * Animate piece moving diagonally (for "go to prison")
+ */
+async function animateDiagonalMovement(replayId: string): Promise<void> {
+    const getState = () => get(movementAnimations).get(replayId);
+    const state = getState();
+    if (!state) return;
+
+    const { replay } = state;
+
+    // Animate directly to target position
+    updateMovementAnimation(replayId, state => {
+        state.currentPosition = replay.toPosition;
+    });
+
+    // Wait for diagonal animation to complete (1 second)
+    await delay(1000);
+}
+
+/**
+ * Remove a movement animation
+ */
+export function removeMovementAnimation(replayId: string): void {
+    movementAnimations.update(map => {
+        map.delete(replayId);
+        return new Map(map);
+    });
+}
+
+/**
+ * Clear all movement animations
+ */
+export function clearAllMovementAnimations(): void {
+    movementAnimations.set(new Map());
+    processedReplayIds.clear();
+}
+
+/**
+ * Process new movement replays from game state
+ */
+export function processNewMovementReplays(replays: MovementReplay[]): void {
+    for (const replay of replays) {
+        if (!processedReplayIds.has(replay.id)) {
+            queueMovementReplay(replay);
+        }
+    }
+}
+
+/**
+ * Get the current animated position for a player
+ * Returns the animated position if there's an active animation, otherwise returns null
+ * This function should be called within a reactive context
+ */
+export function getAnimatedPosition(playerSlotIndex: number): number | null {
+    // Use get() to read current store value
+    // Note: This won't be reactive unless called within a reactive context
+    const animations = get(movementAnimations);
+    for (const anim of animations.values()) {
+        if (anim.replay.playerSlotIndex === playerSlotIndex && anim.phase !== 'done') {
+            return anim.currentPosition;
+        }
+    }
+    return null;
+}
+
+/**
+ * Get animated position reactively (for use in Svelte components)
+ * Returns a readable store that updates when the position changes
+ */
+export function getAnimatedPositionReactive(playerSlotIndex: number) {
+    return {
+        subscribe: (callback: (value: number | null) => void) => {
+            return movementAnimations.subscribe(animations => {
+                for (const anim of animations.values()) {
+                    if (anim.replay.playerSlotIndex === playerSlotIndex && anim.phase !== 'done') {
+                        callback(anim.currentPosition);
+                        return;
+                    }
+                }
+                callback(null);
+            });
+        }
+    };
+}
+
+/**
+ * Check if a player is currently animating
+ */
+export function isPlayerAnimating(playerSlotIndex: number): boolean {
+    const animations = get(movementAnimations);
+    for (const anim of animations.values()) {
+        if (anim.replay.playerSlotIndex === playerSlotIndex && anim.phase !== 'done') {
+            return true;
+        }
+    }
+    return false;
+}
+
+/**
+ * Check if a player is currently in the dice-rolling phase
+ */
+export function isPlayerInDiceRollingPhase(playerSlotIndex: number): boolean {
+    const animations = get(movementAnimations);
+    for (const anim of animations.values()) {
+        if (anim.replay.playerSlotIndex === playerSlotIndex && anim.phase === 'dice-rolling') {
+            return true;
+        }
+    }
+    return false;
+}
+
+/**
+ * Helper delay function
+ */
+function delay(ms: number): Promise<void> {
+    return new Promise(resolve => setTimeout(resolve, ms));
+}
+

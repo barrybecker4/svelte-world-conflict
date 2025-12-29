@@ -41,6 +41,7 @@ export class GalactopolyGameState {
         if (!this.state.hasRolled) this.state.hasRolled = false;
         if (!this.state.doublesCount) this.state.doublesCount = 0;
         if (!this.state.canBuild) this.state.canBuild = false;
+        if (!this.state.recentMovementReplays) this.state.recentMovementReplays = [];
 
         // Initialize RNG
         if (this.state.rngSeed && this.state.rngState) {

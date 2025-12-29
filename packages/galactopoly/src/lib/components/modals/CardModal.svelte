@@ -1,23 +1,25 @@
 <script lang="ts">
-    import { createEventDispatcher } from 'svelte';
     import { Modal } from 'shared-ui';
     import { Button } from 'shared-ui';
     import type { Card } from '$lib/game/entities/gameTypes';
     import { getBoardSpaceAtPosition } from '$lib/game/constants/boardLayout';
 
-    const dispatch = createEventDispatcher();
-
-    let { isOpen = false, card = null }: {
+    let {
+        isOpen = false,
+        card = null,
+        onacknowledge
+    }: {
         isOpen?: boolean;
         card?: Card | null;
+        onacknowledge?: (() => void) | null;
     } = $props();
 
     function handleAcknowledge() {
-        dispatch('acknowledge');
+        onacknowledge?.();
     }
 
     function handleClose() {
-        dispatch('acknowledge');
+        onacknowledge?.();
     }
 
     const cardTypeLabel = $derived(card?.type === 'random-events' ? 'Random Events' : 'Social Administration');
@@ -42,59 +44,68 @@
         if (card?.action.type === 'jail') {
             return 'Go to Interstellar Prison';
         }
+        if (card?.action.type === 'lottery' && card.action.value) {
+            return `Collect ${card.action.value} credits`;
+        }
         return 'OK';
     });
 </script>
 
 <Modal {isOpen} title={cardTypeLabel} onclose={handleClose} showCloseButton={false}>
-    <div class="card-content">
-        {#if card}
-            <div class="card-header" style="background-color: {cardTypeColor}20; border-left: 4px solid {cardTypeColor}">
-                <h3 class="card-title">{card.title}</h3>
-            </div>
-            <div class="card-body">
-                <p class="card-description">{card.description}</p>
-                {#if card.action.type === 'money' && card.action.value}
-                    <div class="card-action-info">
-                        {#if card.action.value > 0}
-                            <span class="action-positive">+{card.action.value} credits</span>
-                        {:else}
-                            <span class="action-negative">{card.action.value} credits</span>
-                        {/if}
-                    </div>
-                {:else if card.action.type === 'move' && card.action.targetSpace !== undefined}
-                    <div class="card-action-info">
-                        {#if targetSpaceName}
-                            Move to {targetSpaceName}
-                        {:else}
-                            Move to position {card.action.targetSpace}
-                        {/if}
-                    </div>
-                {:else if card.action.type === 'move' && card.action.value}
-                    <div class="card-action-info">
-                        Move {card.action.value > 0 ? 'forward' : 'backward'} {Math.abs(card.action.value)} spaces
-                    </div>
-                {:else if card.action.type === 'jail'}
-                    <div class="card-action-info action-negative">
-                        Go to Interstellar Prison
-                    </div>
-                {:else if card.action.type === 'get-out-of-jail'}
-                    <div class="card-action-info action-positive">
-                        Get Out of Jail Free Card
-                    </div>
-                {/if}
-            </div>
-        {/if}
-    </div>
+    {#snippet children()}
+        <div class="card-content">
+            {#if card}
+                <div class="card-header" style="background-color: {cardTypeColor}20; border-left: 4px solid {cardTypeColor}">
+                    <h3 class="card-title">{card.title}</h3>
+                </div>
+                <div class="card-body">
+                    <p class="card-description">{card.description}</p>
+                    {#if card.action.type === 'money' && card.action.value}
+                        <div class="card-action-info">
+                            {#if card.action.value > 0}
+                                <span class="action-positive">+{card.action.value} credits</span>
+                            {:else}
+                                <span class="action-negative">{card.action.value} credits</span>
+                            {/if}
+                        </div>
+                    {:else if card.action.type === 'move' && card.action.targetSpace !== undefined}
+                        <div class="card-action-info">
+                            {#if targetSpaceName}
+                                Move to {targetSpaceName}
+                            {:else}
+                                Move to position {card.action.targetSpace}
+                            {/if}
+                        </div>
+                    {:else if card.action.type === 'move' && card.action.value}
+                        <div class="card-action-info">
+                            Move {card.action.value > 0 ? 'forward' : 'backward'} {Math.abs(card.action.value)} spaces
+                        </div>
+                    {:else if card.action.type === 'jail'}
+                        <div class="card-action-info action-negative">
+                            Go to Interstellar Prison
+                        </div>
+                    {:else if card.action.type === 'get-out-of-jail'}
+                        <div class="card-action-info action-positive">
+                            Get Out of Jail Free Card
+                        </div>
+                    {:else if card.action.type === 'lottery' && card.action.value}
+                        <div class="card-action-info action-positive">
+                            Collect {card.action.value} credits
+                        </div>
+                    {/if}
+                </div>
+            {/if}
+        </div>
+    {/snippet}
     
-    <div slot="footer" class="modal-footer">
+    {#snippet footer()}
         <Button variant="primary" onclick={handleAcknowledge}>
             {buttonText}
         </Button>
         <Button variant="secondary" onclick={handleClose}>
             Close
         </Button>
-    </div>
+    {/snippet}
 </Modal>
 
 <style>
