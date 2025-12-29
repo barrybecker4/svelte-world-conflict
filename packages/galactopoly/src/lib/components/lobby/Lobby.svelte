@@ -16,8 +16,8 @@
 
     onMount(async () => {
         const storedName = loadPlayerName();
-        if (storedName) {
-            playerName = storedName;
+        if (storedName && storedName.trim()) {
+            playerName = storedName.trim();
             showNameInput = false;
             await loadGames();
         }
