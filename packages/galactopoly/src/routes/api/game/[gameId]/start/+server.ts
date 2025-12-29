@@ -31,18 +31,32 @@ export const POST: RequestHandler = async ({ params, platform }) => {
             return json({ error: 'Game configuration not found' }, { status: 400 });
         }
 
-        // Fill open slots with AI if needed
+        // Remove open slots - filter them out before creating game state
         const activeSlots = pendingConfig.playerSlots.filter((s: any) => s.type !== 'Open');
-        const openSlots = pendingConfig.playerSlots.filter((s: any) => s.type === 'Open');
         
-        // For now, just start with the active players
-        // TODO: Fill open slots with AI or mark as disabled
+        // Count seated players: Set slots + AI slots + players who joined open slots
+        let seatedPlayerCount = activeSlots.length; // Set and AI slots
+        // Add players who joined open slots
+        const openSlotIndices = new Set(
+            pendingConfig.playerSlots
+                .map((s: any, idx: number) => s.type === 'Open' ? idx : -1)
+                .filter((idx: number) => idx !== -1)
+        );
+        const playersInOpenSlots = (game.players || []).filter((p: any) => openSlotIndices.has(p.slotIndex));
+        seatedPlayerCount += playersInOpenSlots.length;
+        
+        // Check minimum players requirement
+        if (seatedPlayerCount < 2) {
+            return json({ error: 'At least 2 players are required to start the game' }, { status: 400 });
+        }
 
-        // Create game state
+        // Create game state with only active slots (no open slots)
         const gameState = GalactopolyGameStateFactory.createInitialState(
             gameId,
-            pendingConfig.playerSlots,
-            pendingConfig.settings || {}
+            activeSlots,
+            pendingConfig.settings || {},
+            undefined,
+            game.players // Pass existing players (those who joined open slots)
         );
 
         // Update game record

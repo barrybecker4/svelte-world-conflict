@@ -20,7 +20,14 @@
     let pollInterval: ReturnType<typeof setInterval> | null = null;
     
     $effect(() => {
+        // Only sync the initial snapshot into local state when `initialGame` changes.
+        // Do NOT also read `game` in this effect, otherwise it will re-run on every `game` update
+        // (e.g. polling/WebSocket) and overwrite the latest state with the stale snapshot.
         game = initialGame;
+    });
+
+    $effect(() => {
+        // Recompute creator status whenever relevant inputs change.
         checkIfCreator();
     });
 
@@ -59,6 +66,9 @@
     });
 
     async function checkGameStatus() {
+        // Only run in browser (not during SSR)
+        if (typeof window === 'undefined') return;
+        
         try {
             const apiClient = new GameApiClient(gameId);
             const currentGame = await apiClient.getGameState();
@@ -106,6 +116,30 @@
             messageHandler.onGameStarted(() => {
                 logger.debug('[WaitingRoom] Received gameStarted WebSocket message');
                 dispatch('gameStarted', { gameId });
+            });
+
+            // Listen for player joined messages
+            messageHandler.onPlayerJoined(async (data: any) => {
+                logger.debug('[WaitingRoom] Received playerJoined WebSocket message', data);
+                // Refresh game state to show updated player list
+                if (typeof window !== 'undefined') {
+                    await checkGameStatus();
+                }
+            });
+
+            // Listen for game update messages (for pending games, this can indicate player list changes)
+            messageHandler.onGameUpdate(async (data: any) => {
+                logger.debug('[WaitingRoom] Received gameUpdate WebSocket message', data);
+                if (typeof window !== 'undefined') {
+                    // Check if game has started
+                    if (data?.status === 'ACTIVE' && game?.status === 'PENDING') {
+                        logger.debug('[WaitingRoom] Game transitioned to ACTIVE via gameUpdate');
+                        dispatch('gameStarted', { gameId });
+                    } else if (game?.status === 'PENDING') {
+                        // For pending games, refresh to show updated player list
+                        await checkGameStatus();
+                    }
+                }
             });
 
             wsClient.setMessageHandler(messageHandler);
@@ -193,9 +227,43 @@
             .filter(slot => slot.type !== null);
     }
 
-    function handleStartGame() {
-        // TODO: Implement start game
-        dispatch('gameStarted', { gameId });
+    function countSeatedPlayers(): number {
+        if (!game?.pendingConfiguration?.playerSlots) {
+            // Fallback: count existing players
+            return game?.players?.length || 0;
+        }
+
+        let count = 0;
+        game.pendingConfiguration.playerSlots.forEach((slot: any, slotIndex: number) => {
+            if (slot.type === 'Set' || slot.type === 'AI') {
+                // Count Set (creator) and AI slots
+                count++;
+            } else if (slot.type === 'Open') {
+                // Count if a player has joined this open slot
+                const player = game.players?.find((p: any) => p.slotIndex === slotIndex);
+                if (player) {
+                    count++;
+                }
+            }
+        });
+        return count;
+    }
+
+    const seatedPlayerCount = $derived(countSeatedPlayers());
+    const canStartGame = $derived(seatedPlayerCount >= 2);
+
+    async function handleStartGame() {
+        if (!canStartGame) return;
+        
+        try {
+            const apiClient = new GameApiClient(gameId);
+            await apiClient.startGame();
+            // The game will start and we'll receive a WebSocket notification or polling will detect it
+            // The dispatch will happen automatically when game status changes
+        } catch (error) {
+            logger.error('[WaitingRoom] Error starting game:', error);
+            // Could show an error message to the user here
+        }
     }
 
     function handleLeaveGame() {
@@ -244,7 +312,7 @@
 
         <footer>
             {#if isCreator}
-                <Button variant="primary" onclick={handleStartGame}>Start Game</Button>
+                <Button variant="primary" onclick={handleStartGame} disabled={!canStartGame}>Start Anyway</Button>
             {/if}
             <Button variant="ghost" onclick={handleLeaveGame}>Leave Game</Button>
         </footer>

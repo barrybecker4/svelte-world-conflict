@@ -14,6 +14,9 @@
     let games: OpenGame[] = [];
     let loading = true;
     let error: string | null = null;
+    let isEditingName = false;
+    let editingName = '';
+    let nameInputElement: HTMLInputElement;
 
     let unsubGames: () => void;
     let unsubLoading: () => void;
@@ -59,6 +62,37 @@
     function handleRetry() {
         gamesManager?.loadOpenGames();
     }
+
+    function startEditingName() {
+        isEditingName = true;
+        editingName = playerName;
+        setTimeout(() => nameInputElement?.focus(), 0);
+    }
+
+    function cancelEditingName() {
+        isEditingName = false;
+        editingName = '';
+    }
+
+    function saveNameEdit() {
+        const trimmedName = editingName.trim();
+        if (trimmedName && trimmedName !== playerName) {
+            playerName = trimmedName;
+            savePlayerName(trimmedName);
+        }
+        isEditingName = false;
+        editingName = '';
+    }
+
+    function handleNameKeydown(event: KeyboardEvent) {
+        if (event.key === 'Enter') {
+            event.preventDefault();
+            saveNameEdit();
+        } else if (event.key === 'Escape') {
+            event.preventDefault();
+            cancelEditingName();
+        }
+    }
 </script>
 
 <div class="lobby-overlay">
@@ -70,7 +104,31 @@
         <div class="lobby-container">
             <div class="lobby-header">
                 <h1>Galactopoly Lobby</h1>
-                <p>Select a game or create a new one</p>
+                <p class="subtitle">
+                    {#if isEditingName}
+                        <input
+                            bind:this={nameInputElement}
+                            bind:value={editingName}
+                            on:blur={saveNameEdit}
+                            on:keydown={handleNameKeydown}
+                            class="name-edit-input"
+                            type="text"
+                            maxlength="30"
+                            placeholder="Enter your name"
+                        />
+                    {:else}
+                        <span
+                            class="player-name-display"
+                            on:click={startEditingName}
+                            on:keydown={(e) => e.key === 'Enter' && startEditingName()}
+                            role="button"
+                            tabindex="0"
+                            title="Click to edit your name"
+                        >
+                            {playerName}
+                        </span>
+                    {/if}, select a game or create a new one
+                </p>
             </div>
 
             <div class="lobby-content">
@@ -127,6 +185,46 @@
     .lobby-header p {
         color: #94a3b8;
         margin: 0;
+    }
+
+    .subtitle {
+        display: flex;
+        align-items: center;
+        justify-content: flex-start;
+        flex-wrap: wrap;
+        gap: 0.25rem;
+    }
+
+    .player-name-display {
+        color: #a78bfa;
+        font-weight: 600;
+        cursor: pointer;
+        padding: 2px 0;
+        border-radius: 4px;
+        transition: background-color 0.2s;
+        display: inline-block;
+    }
+
+    .player-name-display:hover {
+        background: rgba(168, 85, 247, 0.2);
+    }
+
+    .name-edit-input {
+        background: rgba(0, 0, 0, 0.3);
+        border: 1px solid #a855f7;
+        border-radius: 4px;
+        color: #e5e7eb;
+        padding: 4px 8px;
+        font-size: inherit;
+        font-family: inherit;
+        min-width: 100px;
+        text-align: center;
+    }
+
+    .name-edit-input:focus {
+        outline: none;
+        border-color: #c084fc;
+        background: rgba(0, 0, 0, 0.4);
     }
 
     .games-list {
