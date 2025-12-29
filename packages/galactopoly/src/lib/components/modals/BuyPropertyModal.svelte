@@ -43,7 +43,19 @@
 <Modal {isOpen} title="Buy Property" onclose={handleDecline} width="500px">
     <div class="buy-property-content">
         {#if propertyId}
-            <div class="property-image" class:property-{propertyColor} class:spaceport={isSpaceport} class:utility={isUtility}>
+            <div 
+                class="property-image" 
+                class:property-brown={propertyColor === 'brown'}
+                class:property-light-blue={propertyColor === 'light-blue'}
+                class:property-purple={propertyColor === 'purple'}
+                class:property-orange={propertyColor === 'orange'}
+                class:property-red={propertyColor === 'red'}
+                class:property-yellow={propertyColor === 'yellow'}
+                class:property-green={propertyColor === 'green'}
+                class:property-blue={propertyColor === 'blue'}
+                class:spaceport={isSpaceport} 
+                class:utility={isUtility}
+            >
                 <PropertyIcon {propertyId} />
             </div>
         {/if}
