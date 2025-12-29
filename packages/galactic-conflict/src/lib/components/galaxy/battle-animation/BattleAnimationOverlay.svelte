@@ -3,7 +3,7 @@
     import type { BattleAnimationState } from '$lib/client/stores/battleAnimationStore';
     import type { Planet } from '$lib/game/entities/gameTypes';
     import { removeBattleAnimation } from '$lib/client/stores/battleAnimationStore';
-    import DiceDisplay from './DiceDisplay.svelte';
+    import { DiceDisplay } from 'shared-ui';
     import ShipCountDisplay from './ShipCountDisplay.svelte';
 
     export let animationState: BattleAnimationState;
