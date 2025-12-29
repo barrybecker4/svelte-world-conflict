@@ -31,6 +31,8 @@
     let hasPendingAction = $state(false);
     let aiActionQueue = $state<AiAction[]>([]);
     let currentAiBanner: AiAction | null = null;
+    let isDiceRolling = $state(false);
+    let pendingDiceResult: { gameState: GalactopolyGameStateData; landingAction?: LandingAction; passedHyperwarp?: boolean } | null = null;
 
     let wsClient: WebSocketClient<GalactopolyGameStateData> | null = null;
     let messageHandler: MessageHandler<GalactopolyGameStateData> | null = null;
@@ -95,21 +97,37 @@
     }
 
     async function handleRollDice() {
-        if (!gameState || hasPendingAction) return;
+        if (!gameState || hasPendingAction || isDiceRolling) return;
         try {
             error = null;
+            isDiceRolling = true;
             const apiClient = new GameApiClient(gameId);
             const result = await apiClient.rollDice(playerId);
+            
+            // Store result for after animation
+            pendingDiceResult = result;
+            
+            // Show dice rolling animation for ~1 second
+            await new Promise(resolve => setTimeout(resolve, 1000));
+            
+            // Update game state after animation
             if (result.gameState) {
                 gameState = result.gameState;
             }
 
-            // Handle landing action
+            // Handle landing action after a brief delay to allow piece movement animation
             if (result.landingAction) {
+                // Wait a bit for piece movement animation to start
+                await new Promise(resolve => setTimeout(resolve, 500));
                 await handleLandingAction(result.landingAction, result.passedHyperwarp);
             }
+            
+            pendingDiceResult = null;
+            isDiceRolling = false;
         } catch (err) {
             error = err instanceof Error ? err.message : 'Failed to roll dice';
+            isDiceRolling = false;
+            pendingDiceResult = null;
         }
     }
 
@@ -220,10 +238,41 @@
     }
 
     async function handleCardAcknowledge() {
+        if (!currentCard) return;
+        
+        // If card has a move action, execute it now
+        if (currentCard.action.type === 'move') {
+            try {
+                error = null;
+                const apiClient = new GameApiClient(gameId);
+                const result = await apiClient.executeCardAction(playerId, currentCard);
+                
+                if (result.gameState) {
+                    gameState = result.gameState;
+                }
+                
+                // Wait for piece movement animation to complete
+                await new Promise(resolve => setTimeout(resolve, 1500));
+                
+                // Handle any landing action after movement
+                if (result.landingAction) {
+                    await handleLandingAction(result.landingAction, result.passedHyperwarp);
+                } else {
+                    // No landing action, just clear pending action
+                    hasPendingAction = false;
+                    pendingLandingAction = null;
+                }
+            } catch (err) {
+                error = err instanceof Error ? err.message : 'Failed to execute card action';
+            }
+        } else {
+            // Non-move actions were already executed when card was drawn
+            hasPendingAction = false;
+            pendingLandingAction = null;
+        }
+        
         showCardModal = false;
         currentCard = null;
-        hasPendingAction = false;
-        pendingLandingAction = null;
     }
 
     async function handleEndTurn() {
@@ -274,6 +323,7 @@
                     {playerSlotIndex}
                     onRollDice={handleRollDice}
                     onEndTurn={handleEndTurn}
+                    isDiceRolling={isDiceRolling}
                 />
             </div>
         </div>
