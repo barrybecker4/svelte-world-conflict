@@ -6,6 +6,7 @@
     import Lobby from '$lib/components/lobby/Lobby.svelte';
     import { saveGameCreator, loadPlayerName } from '$lib/client/stores/clientStorage';
     import { GameApiClient } from '$lib/client/gameController/GameApiClient';
+    import { TUTORIAL_CARDS } from '$lib/game/constants/tutorialContent';
 
     let showInstructions = $state(true);
     let showLobby = $state(false);
@@ -66,7 +67,7 @@
 
 {#if showInstructions}
     <GameInstructionsModal
-        tutorialCards={[]}
+        tutorialCards={TUTORIAL_CARDS}
         gameTitle="Galactopoly"
         {userName}
         version="1.0.0"
