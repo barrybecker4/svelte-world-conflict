@@ -68,11 +68,11 @@
 
     {#if showDice || isDiceRolling}
         <div class="dice-display-container">
-            <svg width="80" height="100" viewBox="0 0 80 100" class="dice-svg">
+            <svg width="60" height="100" viewBox="0 0 60 100" class="dice-svg">
                 <DiceDisplay 
-                    dice={isDiceRolling ? [1, 1] : diceValues} 
+                    dice={diceValues.length >= 2 ? diceValues : [1, 1]} 
                     color={diceColor} 
-                    offsetX={10} 
+                    offsetX={6} 
                     innerOffset={0}
                     isRolling={isDiceRolling}
                 />

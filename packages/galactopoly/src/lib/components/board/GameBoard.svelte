@@ -1,81 +1,111 @@
 <script lang="ts">
-    import type { GalactopolyGameStateData, BoardSpace as BoardSpaceType, Player } from '$lib/game/entities/gameTypes';
-    import { BOARD_LAYOUT } from '$lib/game/constants/boardLayout';
-    import { getPropertyById } from '$lib/game/constants/properties';
-    import { SPACEPORT_PROPERTIES, UTILITY_PROPERTIES } from '$lib/game/constants/boardLayout';
-    import BoardSpace from './BoardSpace.svelte';
-    import BoardCenter from './BoardCenter.svelte';
-    import { onMount } from 'svelte';
+import type { GalactopolyGameStateData, BoardSpace as BoardSpaceType, Player } from '$lib/game/entities/gameTypes';
+import { BOARD_LAYOUT } from '$lib/game/constants/boardLayout';
+import { getPropertyById } from '$lib/game/constants/properties';
+import { SPACEPORT_PROPERTIES, UTILITY_PROPERTIES } from '$lib/game/constants/boardLayout';
+import { getAnimatedPositionReactive, isPlayerAnimating, movementAnimations } from '$lib/client/stores/movementAnimationStore';
+import { get } from 'svelte/store';
+import BoardSpace from './BoardSpace.svelte';
+import BoardCenter from './BoardCenter.svelte';
+import { onMount } from 'svelte';
 
-    export let gameState: GalactopolyGameStateData | null = null;
-    export let playerSlotIndex: number = 0;
-    export let onRollDice: (() => void) | null = null;
-    export let onEndTurn: (() => void) | null = null;
-    export let isDiceRolling: boolean = false;
+    let {
+        gameState = $bindable(null),
+        playerSlotIndex = 0,
+        onRollDice = null,
+        onEndTurn = null,
+        isDiceRolling = false
+    }: {
+        gameState?: GalactopolyGameStateData | null;
+        playerSlotIndex?: number;
+        onRollDice?: (() => void) | null;
+        onEndTurn?: (() => void) | null;
+        isDiceRolling?: boolean;
+    } = $props();
 
-    $: board = gameState?.board || BOARD_LAYOUT;
-    $: players = gameState?.players || [];
-    $: playerPositions = gameState?.playerPositions || {};
+    const board = $derived(gameState?.board || BOARD_LAYOUT);
+    const players = $derived(gameState?.players || []);
+    const playerPositions = $derived(gameState?.playerPositions || {});
 
-    // Track previous positions for animation
-    let previousPositions: Record<number, number> = {};
-    let animatingPlayers: Set<number> = new Set();
-    let diagonalAnimations: Set<number> = new Set();
-
-    // Watch for position changes and trigger animations
-    // Create a reactive key from positions to ensure reactivity when positions change
-    $: positionsKey = gameState && playerPositions 
-        ? players.map(p => `${p.slotIndex}:${playerPositions[p.slotIndex] ?? 10}`).join(',')
-        : '';
+    // Subscribe to movement animations store for reactivity
+    // Use $state to track store value and $effect to subscribe
+    // Initialize with current store value to avoid race conditions
+    let animationsStore = $state(get(movementAnimations));
     
-    $: if (gameState && players.length > 0 && positionsKey) {
-        players.forEach(player => {
-            const currentPos = playerPositions[player.slotIndex] ?? 10;
-            const prevPos = previousPositions[player.slotIndex];
-            
-            if (prevPos !== undefined && prevPos !== currentPos) {
-                // Position changed - trigger animation
-                animatingPlayers.add(player.slotIndex);
-                
-                // Check if this is a diagonal move (go to prison from position 30 to 0)
-                if (prevPos === 30 && currentPos === 0) {
-                    diagonalAnimations.add(player.slotIndex);
-                }
-                
-                // Clear animation after duration (longer for better visibility)
-                setTimeout(() => {
-                    animatingPlayers.delete(player.slotIndex);
-                    diagonalAnimations.delete(player.slotIndex);
-                }, 2000);
-            }
-            
-            previousPositions[player.slotIndex] = currentPos;
+    $effect(() => {
+        const unsubscribe = movementAnimations.subscribe(value => {
+            animationsStore = value;
         });
-    }
-
-    // Initialize previous positions
-    onMount(() => {
-        if (gameState) {
-            players.forEach(player => {
-                previousPositions[player.slotIndex] = playerPositions[player.slotIndex] ?? 10;
-            });
-        }
+        return unsubscribe;
     });
 
+    // Create effective player positions that use animated positions when available
+    // This reactive statement will update whenever animations or playerPositions change
+    const effectivePlayerPositions = $derived((() => {
+        const effective: Record<number, number> = {};
+        // Access animations to make this reactive to store updates
+        const currentAnimations = animationsStore;
+        
+        players.forEach(player => {
+            // Check for active animation for this player
+            let animatedPos: number | null = null;
+            let useAnimatedPosition = false;
+            
+            for (const anim of currentAnimations.values()) {
+                if (anim.replay.playerSlotIndex === player.slotIndex && anim.phase !== 'done') {
+                    // If animation is in dice-rolling phase, use fromPosition to prevent jumping
+                    // If animation is in moving phase, use currentPosition for step-by-step movement
+                    if (anim.phase === 'dice-rolling') {
+                        // During dice rolling, keep piece at starting position
+                        animatedPos = anim.replay.fromPosition;
+                        useAnimatedPosition = true;
+                        console.log(`[GameBoard] Player ${player.slotIndex} animating (dice-rolling), using fromPosition: ${animatedPos}`);
+                    } else if (anim.phase === 'moving') {
+                        // During movement, use the current animated position
+                        animatedPos = anim.currentPosition;
+                        useAnimatedPosition = true;
+                        console.log(`[GameBoard] Player ${player.slotIndex} animating (moving), using currentPosition: ${animatedPos}`);
+                    }
+                    break;
+                }
+            }
+            
+            // If we have an active animation, use the animated position
+            // Otherwise, use the game state position
+            const gameStatePos = playerPositions[player.slotIndex] ?? 10;
+            const finalPos = useAnimatedPosition && animatedPos !== null
+                ? animatedPos
+                : gameStatePos;
+            
+            if (useAnimatedPosition && animatedPos !== null && finalPos !== gameStatePos) {
+                console.log(`[GameBoard] Player ${player.slotIndex} using animated pos ${finalPos} instead of gameState pos ${gameStatePos}`);
+            }
+            
+            effective[player.slotIndex] = finalPos;
+        });
+        
+        return effective;
+    })());
+
     function isAnimating(slotIndex: number): boolean {
-        return animatingPlayers.has(slotIndex);
+        return isPlayerAnimating(slotIndex);
     }
 
     function isDiagonalAnimation(slotIndex: number): boolean {
-        return diagonalAnimations.has(slotIndex);
+        // Check if there's an active animation that's diagonal
+        for (const anim of animationsStore.values()) {
+            if (anim.replay.playerSlotIndex === slotIndex && anim.phase !== 'done' && anim.replay.isDiagonal) {
+                return true;
+            }
+        }
+        return false;
     }
 
     // Dice display state
-    $: currentPlayer = gameState ? players.find(p => p.slotIndex === gameState.currentPlayerSlot) : null;
-    $: diceColor = currentPlayer?.color || '#60a5fa';
-    $: diceValues = gameState?.lastDiceRoll ? [gameState.lastDiceRoll.die1, gameState.lastDiceRoll.die2] : [];
-    $: showDice = gameState?.hasRolled && gameState?.lastDiceRoll && diceValues.length > 0;
-    
+    const currentPlayer = $derived(gameState ? players.find(p => p.slotIndex === gameState.currentPlayerSlot) : null);
+    const diceColor = $derived(currentPlayer?.color || '#60a5fa');
+    const diceValues = $derived(gameState?.lastDiceRoll ? [gameState.lastDiceRoll.die1, gameState.lastDiceRoll.die2] : []);
+    const showDice = $derived(gameState?.hasRolled && gameState?.lastDiceRoll && diceValues.length > 0);
 
     // Organize board spaces into rows for display
     // Standard Monopoly layout: corners in rows, columns are spaces between corners
@@ -84,10 +114,10 @@
     // Top row: positions 20-30 (11 spaces, corners at 20 and 30)
     // Left column: positions 31-39 (9 spaces, between corners 30 and 0)
 
-    $: topRow = board.filter(s => s.position >= 20 && s.position <= 30).sort((a, b) => a.position - b.position);
-    $: rightColumn = board.filter(s => s.position >= 11 && s.position <= 19).sort((a, b) => a.position - b.position);
-    $: bottomRow = board.filter(s => s.position >= 0 && s.position <= 10).sort((a, b) => a.position - b.position);
-    $: leftColumn = board.filter(s => s.position >= 31 && s.position <= 39).sort((a, b) => b.position - a.position);
+    const topRow = $derived(board.filter(s => s.position >= 20 && s.position <= 30).sort((a, b) => a.position - b.position));
+    const rightColumn = $derived(board.filter(s => s.position >= 11 && s.position <= 19).sort((a, b) => a.position - b.position));
+    const bottomRow = $derived(board.filter(s => s.position >= 0 && s.position <= 10).sort((a, b) => a.position - b.position));
+    const leftColumn = $derived(board.filter(s => s.position >= 31 && s.position <= 39).sort((a, b) => b.position - a.position));
 
     // Corner positions (square spaces)
     const CORNER_POSITIONS = [0, 10, 20, 30];
@@ -177,7 +207,7 @@
                 <BoardSpace
                     {space}
                     {players}
-                    {playerPositions}
+                    playerPositions={effectivePlayerPositions}
                     {isCorner}
                     {isAnimating}
                     {isDiagonalAnimation}
@@ -199,7 +229,7 @@
                     <BoardSpace
                         {space}
                         {players}
-                        {playerPositions}
+                        playerPositions={effectivePlayerPositions}
                         {isCorner}
                         {isAnimating}
                         {isDiagonalAnimation}
@@ -231,7 +261,7 @@
                     <BoardSpace
                         {space}
                         {players}
-                        {playerPositions}
+                        playerPositions={effectivePlayerPositions}
                         {isCorner}
                         {isAnimating}
                         {isDiagonalAnimation}
@@ -252,7 +282,7 @@
                 <BoardSpace
                     {space}
                     {players}
-                    {playerPositions}
+                    playerPositions={effectivePlayerPositions}
                     {isCorner}
                     {isAnimating}
                     {isDiagonalAnimation}

@@ -57,7 +57,7 @@
             opacity: 1;
         }
         50% {
-            transform: translateX(-50%) scale(1.2);
+            transform: translateX(-50%) scale(1.1);
             opacity: 0.8;
         }
     }

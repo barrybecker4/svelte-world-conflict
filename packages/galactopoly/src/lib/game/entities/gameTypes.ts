@@ -193,6 +193,22 @@ export interface GalactopolyGameStateData {
     // Timestamps
     createdAt: number;
     lastUpdateTime: number;
+    
+    // Movement replays for animation synchronization
+    recentMovementReplays: MovementReplay[];
+}
+
+export interface MovementReplay {
+    id: string;
+    playerSlotIndex: number;
+    fromPosition: number;
+    toPosition: number;
+    spaces: number;
+    diceRoll?: { die1: number; die2: number; total: number };
+    isDiagonal: boolean; // Whether it's a diagonal move (go to prison)
+    timestamp: number;
+    /** Has this replay been played on the client? */
+    played?: boolean;
 }
 
 export interface GameRecord {

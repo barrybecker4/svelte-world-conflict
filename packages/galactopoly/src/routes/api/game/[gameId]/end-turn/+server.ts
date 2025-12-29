@@ -101,9 +101,9 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             }
         }
 
-        // Get final game state
-        const finalGame = await gameStorage.getGame(gameId);
-        const finalGameState = finalGame?.gameState || game.gameState;
+        // Use the in-memory gameState which includes all movement replays from AI turns
+        // Don't retrieve from storage as it might be stale or missing replays
+        const finalGameState = gameState.toJSON();
 
         return json({
             success: true,
