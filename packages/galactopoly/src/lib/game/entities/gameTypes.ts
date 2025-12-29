@@ -45,9 +45,16 @@ export type TokenType =
     | 'astronaut'
     | 'alien';
 
-export interface Property {
-    id: number;
+export interface BoardSpace {
+    position: number; // 0-39
+    type: BoardSpaceType;
     name: string;
+    id?: number; // Only for property/spaceport/utility spaces
+}
+
+export interface Property extends BoardSpace {
+    id: number; // Required (not optional)
+    type: 'property';
     color: PropertyColor;
     price: number;
     baseRent: number;
@@ -56,14 +63,21 @@ export interface Property {
     houseCost: number; // Cost to build colony
     hotelCost: number; // Cost to build city (replaces 4 colonies)
     mortgageValue: number;
-    position: number; // Board position (0-39)
 }
 
-export interface BoardSpace {
-    position: number; // 0-39
-    type: BoardSpaceType;
-    name: string;
-    propertyId?: number; // If type is 'property', 'spaceport', or 'utility'
+export interface SpacePort extends BoardSpace {
+    id: number; // Required (not optional)
+    type: 'spaceport';
+    price: number;
+    rent: number[]; // Rent based on number of spaceports owned
+    mortgageValue: number;
+}
+
+export interface Utility extends BoardSpace {
+    id: number; // Required (not optional)
+    type: 'utility';
+    price: number;
+    mortgageValue: number;
 }
 
 export interface Card {
