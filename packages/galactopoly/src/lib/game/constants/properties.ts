@@ -10,6 +10,7 @@ export const PROPERTIES: Property[] = [
     // Light Blue System (3 planets)
     {
         id: 1,
+        type: 'property',
         name: generatePlanetName('light-blue', 2),
         color: 'light-blue',
         price: 120,
@@ -23,6 +24,7 @@ export const PROPERTIES: Property[] = [
     },
     {
         id: 2,
+        type: 'property',
         name: generatePlanetName('light-blue', 0),
         color: 'light-blue',
         price: 100,
@@ -36,6 +38,7 @@ export const PROPERTIES: Property[] = [
     },
     {
         id: 3,
+        type: 'property',
         name: generatePlanetName('light-blue', 1),
         color: 'light-blue',
         price: 100,
@@ -51,6 +54,7 @@ export const PROPERTIES: Property[] = [
     // Brown System (2 planets)
     {
         id: 4,
+        type: 'property',
         name: generatePlanetName('brown', 0),
         color: 'brown',
         price: 60,
@@ -64,6 +68,7 @@ export const PROPERTIES: Property[] = [
     },
     {
         id: 5,
+        type: 'property',
         name: generatePlanetName('brown', 1),
         color: 'brown',
         price: 60,
@@ -79,6 +84,7 @@ export const PROPERTIES: Property[] = [
     // Purple System (3 planets)
     {
         id: 6,
+        type: 'property',
         name: generatePlanetName('purple', 0),
         color: 'purple',
         price: 140,
@@ -88,10 +94,11 @@ export const PROPERTIES: Property[] = [
         houseCost: 100,
         hotelCost: 100,
         mortgageValue: 70,
-        position: 11
+        position: 31
     },
     {
         id: 7,
+        type: 'property',
         name: generatePlanetName('purple', 1),
         color: 'purple',
         price: 140,
@@ -101,10 +108,11 @@ export const PROPERTIES: Property[] = [
         houseCost: 100,
         hotelCost: 100,
         mortgageValue: 70,
-        position: 13
+        position: 33
     },
     {
         id: 8,
+        type: 'property',
         name: generatePlanetName('purple', 2),
         color: 'purple',
         price: 160,
@@ -114,12 +122,13 @@ export const PROPERTIES: Property[] = [
         houseCost: 100,
         hotelCost: 100,
         mortgageValue: 80,
-        position: 14
+        position: 34
     },
     
     // Orange System (3 planets)
     {
         id: 9,
+        type: 'property',
         name: generatePlanetName('orange', 0),
         color: 'orange',
         price: 180,
@@ -129,10 +138,11 @@ export const PROPERTIES: Property[] = [
         houseCost: 100,
         hotelCost: 100,
         mortgageValue: 90,
-        position: 16
+        position: 39
     },
     {
         id: 10,
+        type: 'property',
         name: generatePlanetName('orange', 1),
         color: 'orange',
         price: 180,
@@ -142,10 +152,11 @@ export const PROPERTIES: Property[] = [
         houseCost: 100,
         hotelCost: 100,
         mortgageValue: 90,
-        position: 18
+        position: 37
     },
     {
         id: 11,
+        type: 'property',
         name: generatePlanetName('orange', 2),
         color: 'orange',
         price: 200,
@@ -155,12 +166,13 @@ export const PROPERTIES: Property[] = [
         houseCost: 100,
         hotelCost: 100,
         mortgageValue: 100,
-        position: 19
+        position: 36
     },
     
     // Red System (3 planets)
     {
         id: 12,
+        type: 'property',
         name: generatePlanetName('red', 0),
         color: 'red',
         price: 220,
@@ -174,6 +186,7 @@ export const PROPERTIES: Property[] = [
     },
     {
         id: 13,
+        type: 'property',
         name: generatePlanetName('red', 1),
         color: 'red',
         price: 220,
@@ -187,6 +200,7 @@ export const PROPERTIES: Property[] = [
     },
     {
         id: 14,
+        type: 'property',
         name: generatePlanetName('red', 2),
         color: 'red',
         price: 240,
@@ -202,6 +216,7 @@ export const PROPERTIES: Property[] = [
     // Yellow System (3 planets)
     {
         id: 15,
+        type: 'property',
         name: generatePlanetName('yellow', 0),
         color: 'yellow',
         price: 260,
@@ -215,6 +230,7 @@ export const PROPERTIES: Property[] = [
     },
     {
         id: 16,
+        type: 'property',
         name: generatePlanetName('yellow', 1),
         color: 'yellow',
         price: 260,
@@ -228,6 +244,7 @@ export const PROPERTIES: Property[] = [
     },
     {
         id: 17,
+        type: 'property',
         name: generatePlanetName('yellow', 2),
         color: 'yellow',
         price: 280,
@@ -243,6 +260,7 @@ export const PROPERTIES: Property[] = [
     // Green System (3 planets)
     {
         id: 18,
+        type: 'property',
         name: generatePlanetName('green', 0),
         color: 'green',
         price: 300,
@@ -252,10 +270,11 @@ export const PROPERTIES: Property[] = [
         houseCost: 200,
         hotelCost: 200,
         mortgageValue: 150,
-        position: 31
+        position: 11
     },
     {
         id: 19,
+        type: 'property',
         name: generatePlanetName('green', 1),
         color: 'green',
         price: 300,
@@ -265,10 +284,11 @@ export const PROPERTIES: Property[] = [
         houseCost: 200,
         hotelCost: 200,
         mortgageValue: 150,
-        position: 32
+        position: 12
     },
     {
         id: 20,
+        type: 'property',
         name: generatePlanetName('green', 2),
         color: 'green',
         price: 320,
@@ -278,12 +298,13 @@ export const PROPERTIES: Property[] = [
         houseCost: 200,
         hotelCost: 200,
         mortgageValue: 160,
-        position: 34
+        position: 14
     },
     
     // Blue System (2 planets)
     {
         id: 21,
+        type: 'property',
         name: generatePlanetName('blue', 0),
         color: 'blue',
         price: 350,
@@ -293,10 +314,11 @@ export const PROPERTIES: Property[] = [
         houseCost: 200,
         hotelCost: 200,
         mortgageValue: 175,
-        position: 37
+        position: 17
     },
     {
         id: 22,
+        type: 'property',
         name: generatePlanetName('blue', 1),
         color: 'blue',
         price: 400,
@@ -306,7 +328,7 @@ export const PROPERTIES: Property[] = [
         houseCost: 200,
         hotelCost: 200,
         mortgageValue: 200,
-        position: 39
+        position: 19
     }
 ];
 

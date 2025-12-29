@@ -65,8 +65,8 @@
 
     // Get property color (solar system color) for banner
     function getPropertyColor(space: BoardSpace): string | null {
-        if (space.type !== 'property' || !space.propertyId) return null;
-        const property = getPropertyById(space.propertyId);
+        if (space.type !== 'property' || !space.id) return null;
+        const property = getPropertyById(space.id);
         if (!property) return null;
 
         // Map property colors to banner colors
@@ -85,16 +85,16 @@
 
     // Get property price
     function getPropertyPrice(space: BoardSpace): number | null {
-        if (space.type === 'property' && space.propertyId) {
-            const property = getPropertyById(space.propertyId);
+        if (space.type === 'property' && space.id) {
+            const property = getPropertyById(space.id);
             return property?.price || null;
         }
-        if (space.type === 'spaceport' && space.propertyId) {
-            const spaceport = SPACEPORT_PROPERTIES.find(sp => sp.id === space.propertyId);
+        if (space.type === 'spaceport' && space.id) {
+            const spaceport = SPACEPORT_PROPERTIES.find(sp => sp.id === space.id);
             return spaceport?.price || null;
         }
-        if (space.type === 'utility' && space.propertyId) {
-            const utility = UTILITY_PROPERTIES.find(u => u.id === space.propertyId);
+        if (space.type === 'utility' && space.id) {
+            const utility = UTILITY_PROPERTIES.find(u => u.id === space.id);
             return utility?.price || null;
         }
         return null;
@@ -170,7 +170,7 @@
                                     </filter>
                                 </defs>
                                 <!-- Arrow pointing diagonally down-left (toward position 0) -->
-                                <path d="M 80 20 L 20 80"
+                                <path d="M 85 25 L 35 70"
                                       stroke="#efd4d4"
                                       stroke-width="6"
                                       fill="none"
@@ -178,7 +178,7 @@
                                       stroke-linejoin="round"
                                       filter="url(#prison-arrow-glow-{space.position})"/>
                                 <!-- Arrowhead pointing down-left -->
-                                <polygon points="10,90 20,70 25,85"
+                                <polygon points="20,85 30,65 35,80"
                                          fill="#efd4d4"
                                          stroke="#efd4d4"
                                          stroke-width="2"
