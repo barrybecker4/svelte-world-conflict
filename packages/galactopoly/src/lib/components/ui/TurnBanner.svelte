@@ -3,6 +3,7 @@
     import type { Player } from '$lib/game/entities/gameTypes';
     import { getPlayerColor } from '$lib/game/constants/playerConfigs';
     import { GALACTOPOLY_CONSTANTS } from '$lib/game/constants/gameConstants';
+    import { audioSystem, SOUNDS } from '$lib/client/audio';
 
     let { player = null, isVisible = true, onComplete = () => {} }: {
         player?: Player | null;
@@ -10,32 +11,39 @@
         onComplete?: () => void;
     } = $props();
 
-    let animationComplete = false;
+    let animationComplete = $state(false);
     let timer: ReturnType<typeof setTimeout> | null = null;
-    let animating = false;
-    let fadingOut = false;
+    let animating = $state(false);
+    let fadingOut = $state(false);
 
-    $: if (player) {
-        animationComplete = false;
-        animating = false;
-        fadingOut = false;
+    $effect(() => {
+        if (player) {
+            animationComplete = false;
+            animating = false;
+            fadingOut = false;
 
-        setTimeout(() => {
-            animating = true;
-        }, 10);
+            // Play turn start sound
+            audioSystem.playSound(SOUNDS.TURN_START).catch(err => {
+                console.warn('Failed to play turn start sound:', err);
+            });
 
-        if (timer) {
-            clearTimeout(timer);
-        }
-
-        timer = setTimeout(() => {
-            fadingOut = true;
             setTimeout(() => {
-                animationComplete = true;
-                onComplete();
-            }, 500);
-        }, GALACTOPOLY_CONSTANTS.BANNER_TIME - 500);
-    }
+                animating = true;
+            }, 10);
+
+            if (timer) {
+                clearTimeout(timer);
+            }
+
+            timer = setTimeout(() => {
+                fadingOut = true;
+                setTimeout(() => {
+                    animationComplete = true;
+                    onComplete();
+                }, 500);
+            }, GALACTOPOLY_CONSTANTS.BANNER_TIME - 500);
+        }
+    });
 
     onMount(() => {
         return () => {
@@ -45,8 +53,8 @@
         };
     });
 
-    $: playerColor = player ? getPlayerColor(player.slotIndex) : '#60a5fa';
-    $: bannerText = player ? `${player.name}'s turn` : '';
+    const playerColor = $derived(player ? getPlayerColor(player.slotIndex) : '#60a5fa');
+    const bannerText = $derived(player ? `${player.name}'s turn` : '');
 
     function skipBanner() {
         if (timer) {
@@ -60,8 +68,8 @@
 {#if isVisible && !animationComplete && player}
     <div
         class="banner-container"
-        on:click={skipBanner}
-        on:keydown={e => e.key === 'Enter' && skipBanner()}
+        onclick={skipBanner}
+        onkeydown={e => e.key === 'Enter' && skipBanner()}
         role="button"
         tabindex="0"
     >

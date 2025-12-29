@@ -1,0 +1,49 @@
+<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+    <!-- Ground surface -->
+    <rect x="0" y="60" width="100" height="40" fill="#475569"/>
+    <rect x="0" y="60" width="100" height="5" fill="#64748b"/>
+    
+    <!-- Surface structures (bins/containers) -->
+    <rect x="20" y="45" width="15" height="15" fill="#334155" rx="2"/>
+    <rect x="22" y="47" width="11" height="11" fill="#1e293b"/>
+    
+    <rect x="65" y="45" width="15" height="15" fill="#334155" rx="2"/>
+    <rect x="67" y="47" width="11" height="11" fill="#1e293b"/>
+    
+    <!-- Main underground pipe (horizontal) -->
+    <rect x="10" y="75" width="80" height="12" fill="#3b82f6" rx="6"/>
+    <rect x="12" y="77" width="76" height="8" fill="#60a5fa" rx="4"/>
+    
+    <!-- Vertical pipes connecting to surface -->
+    <rect x="27" y="60" width="6" height="15" fill="#3b82f6"/>
+    <rect x="28" y="60" width="4" height="15" fill="#60a5fa"/>
+    
+    <rect x="72" y="60" width="6" height="15" fill="#3b82f6"/>
+    <rect x="73" y="60" width="4" height="15" fill="#60a5fa"/>
+    
+    <!-- Capsule moving through pipe (yellow) -->
+    <ellipse cx="35" cy="81" rx="8" ry="4" fill="#fbbf24"/>
+    <ellipse cx="35" cy="81" rx="6" ry="3" fill="#fcd34d"/>
+    <!-- Capsule details -->
+    <rect x="30" y="79" width="10" height="4" fill="#f59e0b" opacity="0.7"/>
+    
+    <!-- Airflow/propulsion lines (dashed) -->
+    <line x1="25" y1="81" x2="27" y2="81" stroke="#94a3b8" stroke-width="1" stroke-dasharray="2,2" opacity="0.6"/>
+    <line x1="43" y1="81" x2="50" y2="81" stroke="#94a3b8" stroke-width="1" stroke-dasharray="2,2" opacity="0.6"/>
+    
+    <!-- Additional pipe connections -->
+    <rect x="45" y="70" width="4" height="5" fill="#3b82f6"/>
+    <rect x="51" y="70" width="4" height="5" fill="#3b82f6"/>
+    
+    <!-- Surface access hatches -->
+    <circle cx="30" cy="60" r="3" fill="#64748b"/>
+    <circle cx="30" cy="60" r="2" fill="#94a3b8"/>
+    
+    <circle cx="75" cy="60" r="3" fill="#64748b"/>
+    <circle cx="75" cy="60" r="2" fill="#94a3b8"/>
+    
+    <!-- Warning/indicator lights -->
+    <circle cx="50" cy="50" r="2" fill="#ef4444" opacity="0.8"/>
+    <circle cx="50" cy="50" r="1.5" fill="#f87171"/>
+</svg>
+

@@ -8,6 +8,7 @@
 import { writable, get, type Writable } from 'svelte/store';
 import type { MovementReplay } from '$lib/game/entities/gameTypes';
 import { physicalToLogical, logicalToPhysical } from '$lib/game/constants/movementOrder';
+import { audioSystem, SOUNDS } from '$lib/client/audio';
 
 /**
  * Animation state for displaying a movement
@@ -158,6 +159,11 @@ async function animateStepwiseMovement(replayId: string): Promise<void> {
         // Update current position in animation state (using physical position)
         updateMovementAnimation(replayId, state => {
             state.currentPosition = currentPhysicalPosition;
+        });
+
+        // Play piece move sound for each step
+        audioSystem.playSound(SOUNDS.PIECE_MOVE).catch(err => {
+            console.warn('Failed to play piece move sound:', err);
         });
 
         // Wait for this step to complete

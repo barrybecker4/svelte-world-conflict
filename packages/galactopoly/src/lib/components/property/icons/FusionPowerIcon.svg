@@ -1,0 +1,43 @@
+<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+    <!-- Outer containment structure -->
+    <rect x="20" y="15" width="60" height="70" fill="#1e293b" rx="3"/>
+    <rect x="22" y="17" width="56" height="66" fill="#334155" rx="2"/>
+    
+    <!-- Top energy section (orange-red glow) -->
+    <rect x="25" y="20" width="50" height="15" fill="#dc2626" opacity="0.8"/>
+    <rect x="27" y="22" width="46" height="11" fill="#f97316" opacity="0.9"/>
+    
+    <!-- Central plasma core (bright blue hourglass shape) -->
+    <ellipse cx="50" cy="50" rx="20" ry="8" fill="#3b82f6" opacity="0.9"/>
+    <ellipse cx="50" cy="50" rx="15" ry="6" fill="#60a5fa" opacity="0.95"/>
+    <!-- Concentrated blue core center -->
+    <ellipse cx="50" cy="50" rx="8" ry="4" fill="#93c5fd" opacity="1"/>
+    
+    <!-- Bottom energy section (orange-red glow) -->
+    <rect x="25" y="65" width="50" height="15" fill="#dc2626" opacity="0.8"/>
+    <rect x="27" y="67" width="46" height="11" fill="#f97316" opacity="0.9"/>
+    
+    <!-- Structural rings/platforms -->
+    <ellipse cx="50" cy="30" rx="22" ry="3" fill="#475569" opacity="0.7"/>
+    <ellipse cx="50" cy="70" rx="22" ry="3" fill="#475569" opacity="0.7"/>
+    
+    <!-- Support structures/pipes -->
+    <rect x="15" y="40" width="8" height="20" fill="#64748b"/>
+    <rect x="77" y="40" width="8" height="20" fill="#64748b"/>
+    
+    <!-- Control panels (foreground) -->
+    <rect x="5" y="75" width="12" height="8" fill="#334155" rx="1"/>
+    <rect x="6" y="76" width="10" height="2" fill="#60a5fa" opacity="0.8"/>
+    <rect x="6" y="79" width="10" height="2" fill="#60a5fa" opacity="0.8"/>
+    
+    <rect x="83" y="75" width="12" height="8" fill="#334155" rx="1"/>
+    <rect x="84" y="76" width="10" height="2" fill="#60a5fa" opacity="0.8"/>
+    <rect x="84" y="79" width="10" height="2" fill="#60a5fa" opacity="0.8"/>
+    
+    <!-- Energy particles/beams in background -->
+    <line x1="10" y1="50" x2="20" y2="50" stroke="#3b82f6" stroke-width="1" opacity="0.5"/>
+    <line x1="80" y1="50" x2="90" y2="50" stroke="#3b82f6" stroke-width="1" opacity="0.5"/>
+    <circle cx="15" cy="45" r="1" fill="#60a5fa" opacity="0.6"/>
+    <circle cx="85" cy="55" r="1" fill="#60a5fa" opacity="0.6"/>
+</svg>
+
