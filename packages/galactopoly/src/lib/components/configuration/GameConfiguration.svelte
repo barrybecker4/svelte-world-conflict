@@ -1,6 +1,6 @@
 <script lang="ts">
     import { Button, Panel, Section } from 'shared-ui';
-    import { createEventDispatcher } from 'svelte';
+    import { createEventDispatcher, onMount } from 'svelte';
     import { NameInput } from 'shared-ui';
     import type { PlayerSlot, GameSettings } from '$lib/game/entities/gameTypes';
     import { GALACTOPOLY_CONSTANTS } from '$lib/game/constants/gameConstants';
@@ -12,6 +12,15 @@
     let playerName = '';
     let showNameInput = true;
     let playerSlots: PlayerSlot[] = [];
+
+    onMount(() => {
+        const storedName = loadPlayerName();
+        if (storedName && storedName.trim()) {
+            playerName = storedName.trim();
+            showNameInput = false;
+            initializeSlots();
+        }
+    });
     let settings: GameSettings = {
         planetsCostMultiple: GALACTOPOLY_CONSTANTS.DEFAULT_PLANETS_COST_MULTIPLE,
         fixedLotteryPayout: GALACTOPOLY_CONSTANTS.DEFAULT_FIXED_LOTTERY_PAYOUT,

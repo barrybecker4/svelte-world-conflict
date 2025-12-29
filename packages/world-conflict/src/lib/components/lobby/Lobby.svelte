@@ -30,8 +30,8 @@
 
         // Check if player has a name saved
         const storedName = loadPlayerName();
-        if (storedName) {
-            playerName = storedName;
+        if (storedName && storedName.trim()) {
+            playerName = storedName.trim();
             showNameInput = false;
             initializeGamesManager();
         }

@@ -1,7 +1,6 @@
 <script lang="ts">
     import { Button, Panel, Section } from 'shared-ui';
     import { createEventDispatcher, onMount } from 'svelte';
-    import { NameInput } from 'shared-ui';
     import PlayerSlots from './PlayerSlots.svelte';
     import GameSettingsPanel from './GameSettingsPanel.svelte';
     import MapPreviewPanel from '$lib/components/map/MapPreviewPanel.svelte';
@@ -37,7 +36,6 @@
 
     let creating = false;
     let error: string | null = null;
-    let showNameInput = true;
     let mapPreviewPanel: any;
 
     // Player slot state from PlayerSlotManager
@@ -63,7 +61,6 @@
         const storedName = loadPlayerName();
         if (storedName) {
             playerName = storedName;
-            showNameInput = false;
         }
     }
 
@@ -109,28 +106,6 @@
     function validateMapSize(value: string): string {
         const validOptions = ['Small', 'Medium', 'Large'];
         return validOptions.includes(value) ? value : defaultGameSettings.mapSize;
-    }
-
-    // Handle player name submission from the NameInput component
-    function handleNameSubmitted(event: CustomEvent<{ name: string }>) {
-        const { name } = event.detail;
-        playerName = name;
-        proceedWithName();
-    }
-
-    function proceedWithName() {
-        if (!playerName) {
-            error = 'Please enter a name';
-            return;
-        }
-
-        savePlayerName(playerName);
-        showNameInput = false;
-        error = null;
-    }
-
-    function changeName() {
-        showNameInput = true;
     }
 
     // Handle updates from PlayerSlots
@@ -225,55 +200,49 @@
 </script>
 
 <div class="game-configuration">
-    {#if showNameInput}
-        <div class="name-input-container">
-            <NameInput initialName={playerName} on:submit={handleNameSubmitted} {error} />
-        </div>
-    {:else}
-        <div class="configuration-main">
-            <!-- Left Panel: Configuration -->
-            <Panel variant="dark" blur={true} customClass="config-panel">
-                <Section title="Player {playerName} Setup" borderBottom={true} padding="8px"></Section>
+    <div class="configuration-main">
+        <!-- Left Panel: Configuration -->
+        <Panel variant="dark" blur={true} customClass="config-panel">
+            <Section title="Player {playerName} Setup" borderBottom={true} padding="8px"></Section>
 
-                <PlayerSlots
-                    bind:slots={playerSlots}
-                    bind:playerName
-                    on:update={handleSlotsUpdated}
-                    on:nameChange={handleNameChange}
-                />
-
-                <Section title="" borderBottom={true}>
-                    <GameSettingsPanel bind:gameSettings />
-                </Section>
-
-                <Section title="" borderBottom={false}>
-                    {#if error}
-                        <div class="error-message">{error}</div>
-                    {/if}
-
-                    <Button
-                        variant="primary"
-                        size="md"
-                        disabled={createGameDisabled}
-                        loading={creating}
-                        onclick={createGame}
-                        title={warning}
-                        data-testid="create-game-btn"
-                    >
-                        Create Game
-                    </Button>
-                </Section>
-            </Panel>
-
-            <!-- Right Panel: Map Preview -->
-            <MapPreviewPanel
-                bind:this={mapPreviewPanel}
-                mapSize={gameSettings.mapSize as 'Small' | 'Medium' | 'Large'}
-                playerCount={Math.max(activePlayerCount, 2)}
-                {playerSlots}
+            <PlayerSlots
+                bind:slots={playerSlots}
+                bind:playerName
+                on:update={handleSlotsUpdated}
+                on:nameChange={handleNameChange}
             />
-        </div>
-    {/if}
+
+            <Section title="" borderBottom={true}>
+                <GameSettingsPanel bind:gameSettings />
+            </Section>
+
+            <Section title="" borderBottom={false}>
+                {#if error}
+                    <div class="error-message">{error}</div>
+                {/if}
+
+                <Button
+                    variant="primary"
+                    size="md"
+                    disabled={createGameDisabled}
+                    loading={creating}
+                    onclick={createGame}
+                    title={warning}
+                    data-testid="create-game-btn"
+                >
+                    Create Game
+                </Button>
+            </Section>
+        </Panel>
+
+        <!-- Right Panel: Map Preview -->
+        <MapPreviewPanel
+            bind:this={mapPreviewPanel}
+            mapSize={gameSettings.mapSize as 'Small' | 'Medium' | 'Large'}
+            playerCount={Math.max(activePlayerCount, 2)}
+            {playerSlots}
+        />
+    </div>
 </div>
 
 <style>
