@@ -3,6 +3,7 @@
     import { Modal } from 'shared-ui';
     import { Button } from 'shared-ui';
     import type { Card } from '$lib/game/entities/gameTypes';
+    import { getBoardSpaceAtPosition } from '$lib/game/constants/boardLayout';
 
     const dispatch = createEventDispatcher();
 
@@ -17,6 +18,22 @@
 
     const cardTypeLabel = $derived(card?.type === 'random-events' ? 'Random Events' : 'Social Administration');
     const cardTypeColor = $derived(card?.type === 'random-events' ? '#e88171' : '#d4a574');
+    
+    // Get space name for move actions
+    const targetSpaceName = $derived(() => {
+        if (card?.action.type === 'move' && card.action.targetSpace !== undefined) {
+            const space = getBoardSpaceAtPosition(card.action.targetSpace);
+            return space?.name || `position ${card.action.targetSpace}`;
+        }
+        return null;
+    });
+    
+    const buttonText = $derived(() => {
+        if (card?.action.type === 'move' && card.action.targetSpace !== undefined && targetSpaceName) {
+            return `Move to ${targetSpaceName}`;
+        }
+        return 'OK';
+    });
 </script>
 
 <Modal {isOpen} title={cardTypeLabel} onclose={() => {}}>
@@ -37,7 +54,11 @@
                     </div>
                 {:else if card.action.type === 'move' && card.action.targetSpace !== undefined}
                     <div class="card-action-info">
-                        Move to position {card.action.targetSpace}
+                        {#if targetSpaceName}
+                            Move to {targetSpaceName}
+                        {:else}
+                            Move to position {card.action.targetSpace}
+                        {/if}
                     </div>
                 {:else if card.action.type === 'move' && card.action.value}
                     <div class="card-action-info">
@@ -58,7 +79,7 @@
     
     <div slot="footer" class="modal-footer">
         <Button variant="primary" onclick={handleAcknowledge}>
-            OK
+            {buttonText}
         </Button>
     </div>
 </Modal>
@@ -78,7 +99,7 @@
         margin: 0;
         font-size: 1.25rem;
         font-weight: 600;
-        color: #1e293b;
+        color: #0f172a;
     }
 
     .card-body {
@@ -87,8 +108,9 @@
 
     .card-description {
         margin: 0 0 1rem 0;
-        color: #475569;
+        color: #1e293b;
         line-height: 1.6;
+        font-weight: 500;
     }
 
     .card-action-info {

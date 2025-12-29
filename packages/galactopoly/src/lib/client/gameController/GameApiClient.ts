@@ -26,7 +26,7 @@ export class GameApiClient {
         });
 
         if (!response.ok) {
-            const error = await response.json();
+            const error = await response.json() as { error?: string };
             throw new Error(error.error || 'Failed to create game');
         }
 
@@ -37,7 +37,7 @@ export class GameApiClient {
         const response = await fetch(`/api/game/${this.gameId}`);
         
         if (!response.ok) {
-            const error = await response.json();
+            const error = await response.json() as { error?: string };
             throw new Error(error.error || 'Failed to get game state');
         }
 
@@ -52,7 +52,7 @@ export class GameApiClient {
         });
 
         if (!response.ok) {
-            const error = await response.json();
+            const error = await response.json() as { error?: string };
             throw new Error(error.error || 'Failed to roll dice');
         }
 
@@ -67,7 +67,7 @@ export class GameApiClient {
         });
 
         if (!response.ok) {
-            const error = await response.json();
+            const error = await response.json() as { error?: string };
             throw new Error(error.error || 'Failed to buy property');
         }
 
@@ -82,7 +82,7 @@ export class GameApiClient {
         });
 
         if (!response.ok) {
-            const error = await response.json();
+            const error = await response.json() as { error?: string };
             throw new Error(error.error || 'Failed to end turn');
         }
 
@@ -97,7 +97,7 @@ export class GameApiClient {
         });
 
         if (!response.ok) {
-            const error = await response.json();
+            const error = await response.json() as { error?: string };
             throw new Error(error.error || 'Failed to pay rent');
         }
 
@@ -112,8 +112,23 @@ export class GameApiClient {
         });
 
         if (!response.ok) {
-            const error = await response.json();
+            const error = await response.json() as { error?: string };
             throw new Error(error.error || 'Failed to draw card');
+        }
+
+        return response.json();
+    }
+
+    async executeCardAction(playerId: string, card: any): Promise<any> {
+        const response = await fetch(`/api/game/${this.gameId}/execute-card-action`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ playerId, card })
+        });
+
+        if (!response.ok) {
+            const error = await response.json() as { error?: string };
+            throw new Error(error.error || 'Failed to execute card action');
         }
 
         return response.json();

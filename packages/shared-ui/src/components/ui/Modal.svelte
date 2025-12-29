@@ -117,12 +117,12 @@
     left: 0;
     width: 100%;
     height: 100%;
-    background: var(--bg-overlay, rgba(0, 0, 0, 0.7));
+    background: var(--bg-overlay, rgba(0, 0, 0, 0.4));
     display: flex;
     align-items: center;
     justify-content: center;
     z-index: var(--z-modal, 2000);
-    backdrop-filter: blur(4px);
+    backdrop-filter: blur(1px);
   }
 
   :global(.modal-container) {

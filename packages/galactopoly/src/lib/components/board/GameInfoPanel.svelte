@@ -1,0 +1,165 @@
+<script lang="ts">
+    import type { GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
+    import { DiceDisplay } from 'shared-ui';
+
+    interface Props {
+        gameState: GalactopolyGameStateData;
+        playerSlotIndex: number;
+        onRollDice: (() => void) | null;
+        onEndTurn: (() => void) | null;
+        diceValues: number[];
+        diceColor: string;
+        showDice: boolean;
+        isDiceRolling?: boolean;
+    }
+
+    let { gameState, playerSlotIndex, onRollDice, onEndTurn, diceValues, diceColor, showDice, isDiceRolling = false }: Props = $props();
+</script>
+
+<div class="game-info-panel">
+    <div class="game-info-stats">
+        <div class="game-info-item">
+            <span class="game-info-label">Turn:</span>
+            <span class="game-info-value">{gameState.turnNumber}</span>
+        </div>
+        <div class="game-info-item">
+            <span class="game-info-label">Current Player:</span>
+            <span class="game-info-value">{gameState.players.find(p => p.slotIndex === gameState.currentPlayerSlot)?.name || 'Unknown'}</span>
+        </div>
+        <div class="game-info-item">
+            <span class="game-info-label">Your Credits:</span>
+            <span class="game-info-value">{gameState.playerCredits[playerSlotIndex] || 0}</span>
+        </div>
+    </div>
+
+    {#if showDice || isDiceRolling}
+        <div class="dice-display-container">
+            <svg width="80" height="100" viewBox="0 0 80 100" class="dice-svg">
+                <DiceDisplay 
+                    dice={isDiceRolling ? [1, 1] : diceValues} 
+                    color={diceColor} 
+                    offsetX={10} 
+                    innerOffset={0}
+                    isRolling={isDiceRolling}
+                />
+            </svg>
+            {#if gameState.lastDiceRoll && !isDiceRolling}
+                <div class="dice-total">
+                    {gameState.lastDiceRoll.die1} + {gameState.lastDiceRoll.die2} = {gameState.lastDiceRoll.total}
+                </div>
+            {:else if isDiceRolling}
+                <div class="dice-total">
+                    Rolling...
+                </div>
+            {/if}
+        </div>
+    {/if}
+
+    <div class="game-info-actions">
+        {#if gameState.currentPlayerSlot === playerSlotIndex && !gameState.hasRolled && onRollDice}
+            <button class="game-button game-button-primary" onclick={onRollDice}>Roll Dice</button>
+        {/if}
+
+        {#if gameState.currentPlayerSlot === playerSlotIndex && gameState.hasRolled && onRollDice}
+            {#if gameState.lastDiceRoll?.isDoubles && gameState.doublesCount > 0 && gameState.doublesCount < 3}
+                <button class="game-button game-button-primary" onclick={onRollDice}>Roll Again (Doubles!)</button>
+            {:else if onEndTurn}
+                <button class="game-button game-button-primary" onclick={onEndTurn}>End Turn</button>
+            {/if}
+        {/if}
+    </div>
+</div>
+
+<style>
+    .game-info-panel {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 1rem;
+        background-color: rgba(15, 23, 42, 0.7);
+        backdrop-filter: blur(8px);
+        border: 1px solid rgba(203, 213, 225, 0.2);
+        border-radius: 0.5rem;
+        padding: 1.5rem;
+        width: 100%;
+        max-width: 90%;
+    }
+
+    .game-info-stats {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+        width: 100%;
+    }
+
+    .game-info-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: clamp(0.65rem, 1.2vw, 0.9rem);
+        color: #cbd5e1;
+    }
+
+    .game-info-label {
+        font-weight: 600;
+        color: #94a3b8;
+    }
+
+    .game-info-value {
+        font-weight: 500;
+        color: #e2e8f0;
+    }
+
+    .dice-display-container {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.75rem 0;
+        width: 100%;
+    }
+
+    .dice-svg {
+        display: block;
+    }
+
+    .dice-total {
+        font-size: clamp(0.75rem, 1.2vw, 0.9rem);
+        font-weight: 600;
+        color: #e2e8f0;
+    }
+
+    .game-info-actions {
+        display: flex;
+        justify-content: center;
+        gap: 0.5rem;
+        width: 100%;
+    }
+
+    .game-button {
+        padding: 0.5rem 1rem;
+        border-radius: 0.375rem;
+        font-weight: 600;
+        font-size: clamp(0.7rem, 1.1vw, 0.85rem);
+        cursor: pointer;
+        border: none;
+        transition: all 0.2s;
+        text-shadow: none;
+    }
+
+    .game-button-primary {
+        background-color: #2563eb;
+        color: white;
+    }
+
+    .game-button-primary:hover {
+        background-color: #1d4ed8;
+        transform: translateY(-1px);
+        box-shadow: 0 4px 8px rgba(37, 99, 235, 0.4);
+    }
+
+    .game-button-primary:active {
+        transform: translateY(0);
+    }
+</style>
+
