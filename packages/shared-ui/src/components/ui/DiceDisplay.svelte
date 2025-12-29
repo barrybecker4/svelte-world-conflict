@@ -1,8 +1,15 @@
 <script lang="ts">
-    export let dice: number[] = [];
-    export let color: string;
-    export let offsetX: number = 0;
-    export let innerOffset: number = 0; // Additional offset for first die
+    let {
+        dice = [],
+        color,
+        offsetX = 0,
+        innerOffset = 0 // Additional offset for first die
+    }: {
+        dice?: number[];
+        color: string;
+        offsetX?: number;
+        innerOffset?: number;
+    } = $props();
 
     // Helper to get dice face symbol (using dots pattern)
     function getDiceDots(value: number): { cx: number; cy: number }[] {
@@ -55,3 +62,4 @@
         }
     }
 </style>
+

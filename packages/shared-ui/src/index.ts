@@ -13,6 +13,7 @@ export { default as StatDisplay } from './components/ui/StatDisplay.svelte';
 export { default as Tooltip } from './components/ui/Tooltip.svelte';
 export { default as AdBanner } from './components/ui/AdBanner.svelte';
 export { default as FloatingTextMessage } from './components/ui/FloatingTextMessage.svelte';
+export { default as DiceDisplay } from './components/ui/DiceDisplay.svelte';
 
 // Charts
 export { default as LineChart } from './components/charts/LineChart.svelte';

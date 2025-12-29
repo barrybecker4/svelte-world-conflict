@@ -3,6 +3,7 @@
     import { BOARD_LAYOUT } from '$lib/game/constants/boardLayout';
     import { getPropertyById } from '$lib/game/constants/properties';
     import { SPACEPORT_PROPERTIES, UTILITY_PROPERTIES } from '$lib/game/constants/boardLayout';
+    import { DiceDisplay } from 'shared-ui';
     import TokenIcon from './TokenIcon.svelte';
 
     export let gameState: GalactopolyGameStateData | null = null;
@@ -13,6 +14,12 @@
     $: board = gameState?.board || BOARD_LAYOUT;
     $: players = gameState?.players || [];
     $: playerPositions = gameState?.playerPositions || {};
+
+    // Dice display state
+    $: currentPlayer = gameState ? players.find(p => p.slotIndex === gameState.currentPlayerSlot) : null;
+    $: diceColor = currentPlayer?.color || '#60a5fa';
+    $: diceValues = gameState?.lastDiceRoll ? [gameState.lastDiceRoll.die1, gameState.lastDiceRoll.die2] : [];
+    $: showDice = gameState?.hasRolled && gameState?.lastDiceRoll && diceValues.length > 0;
 
     // Organize board spaces into rows for display
     // Standard Monopoly layout: corners in rows, columns are spaces between corners
@@ -277,13 +284,20 @@
                                     <span class="game-info-label">Your Credits:</span>
                                     <span class="game-info-value">{gameState.playerCredits[playerSlotIndex] || 0}</span>
                                 </div>
-                                {#if gameState.lastDiceRoll}
-                                    <div class="game-info-item">
-                                        <span class="game-info-label">Last Roll:</span>
-                                        <span class="game-info-value">{gameState.lastDiceRoll.die1} + {gameState.lastDiceRoll.die2} = {gameState.lastDiceRoll.total}</span>
-                                    </div>
-                                {/if}
                             </div>
+
+                            {#if showDice}
+                                <div class="dice-display-container">
+                                    <svg width="80" height="100" viewBox="0 0 80 100" class="dice-svg">
+                                        <DiceDisplay dice={diceValues} color={diceColor} offsetX={10} innerOffset={0} />
+                                    </svg>
+                                    {#if gameState.lastDiceRoll}
+                                        <div class="dice-total">
+                                            Total: {gameState.lastDiceRoll.total}
+                                        </div>
+                                    {/if}
+                                </div>
+                            {/if}
 
                             <div class="game-info-actions">
                                 {#if gameState.currentPlayerSlot === playerSlotIndex && !gameState.hasRolled && onRollDice}
@@ -800,6 +814,25 @@
 
     .game-info-value {
         font-weight: 500;
+        color: #e2e8f0;
+    }
+
+    .dice-display-container {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.75rem 0;
+        width: 100%;
+    }
+
+    .dice-svg {
+        display: block;
+    }
+
+    .dice-total {
+        font-size: clamp(0.75rem, 1.2vw, 0.9rem);
+        font-weight: 600;
         color: #e2e8f0;
     }
 
