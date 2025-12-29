@@ -40,7 +40,7 @@ import GameBoard from './board/GameBoard.svelte';
 
     onMount(async () => {
         await loadGame();
-        setupWebSocket();
+        await setupWebSocket();
     });
 
     onDestroy(() => {
@@ -49,16 +49,19 @@ import GameBoard from './board/GameBoard.svelte';
         }
     });
 
-    function setupWebSocket() {
+    async function setupWebSocket() {
         // Only setup WebSocket in browser (not during SSR)
         if (typeof window === 'undefined') return;
         
         try {
+            logger.debug(`[GalactopolyGame] Setting up WebSocket for game ${gameId}, player ${playerId}`);
+            
             wsClient = new WebSocketClient<GalactopolyGameStateData>(WEBSOCKET_CONFIG);
             messageHandler = new MessageHandler<GalactopolyGameStateData>();
 
             messageHandler.onGameUpdate(async (updatedState) => {
                 if (updatedState) {
+                    logger.debug('[GalactopolyGame] Received gameUpdate WebSocket message');
                     // Process movement replays before updating game state
                     // This ensures animations start before the game state updates
                     if (updatedState.recentMovementReplays && updatedState.recentMovementReplays.length > 0) {
@@ -72,10 +75,22 @@ import GameBoard from './board/GameBoard.svelte';
             });
 
             wsClient.setMessageHandler(messageHandler);
-            wsClient.connect();
+            
+            // Listen for connection state changes
+            wsClient.onConnectionChange((connected) => {
+                logger.debug(`[GalactopolyGame] WebSocket connection state changed: ${connected ? 'connected' : 'disconnected'}`);
+            });
+            
+            // Wait for connection to be established
+            await wsClient.connect();
+            logger.debug('[GalactopolyGame] WebSocket connected, subscribing...');
+            
+            // Subscribe to the game (this will send the subscribe message when connection is ready)
             wsClient.subscribe(gameId, playerId);
+            
+            logger.debug('[GalactopolyGame] WebSocket setup complete');
         } catch (error) {
-            logger.warn('WebSocket setup failed:', error);
+            logger.warn('[GalactopolyGame] WebSocket setup failed:', error);
         }
     }
 

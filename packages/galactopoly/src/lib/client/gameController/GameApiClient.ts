@@ -171,5 +171,22 @@ export class GameApiClient {
 
         return response.json();
     }
+
+    async startGame(): Promise<{
+        success: boolean;
+        gameState?: any;
+    }> {
+        const response = await fetch(`/api/game/${this.gameId}/start`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' }
+        });
+
+        if (!response.ok) {
+            const error = await response.json() as { error?: string };
+            throw new Error(error.error || 'Failed to start game');
+        }
+
+        return response.json();
+    }
 }
 

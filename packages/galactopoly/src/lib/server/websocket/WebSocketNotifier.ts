@@ -99,5 +99,36 @@ export class WebSocketNotifications {
             logger.warn('WebSocket gameStarted notification error:', error);
         }
     }
+
+    static async notifyPlayerJoined(gameId: string, game: any): Promise<void> {
+        try {
+            const workerUrl = `${WEBSOCKET_CONFIG.workerUrl}/notify`;
+            
+            const message = {
+                type: 'playerJoined',
+                gameId,
+                gameState: game
+            };
+
+            const payload = {
+                gameId,
+                message
+            };
+
+            const response = await fetch(workerUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            if (!response.ok) {
+                logger.warn(`WebSocket playerJoined notification failed: ${response.status} ${response.statusText}`);
+            } else {
+                logger.debug(`WebSocket playerJoined notification sent for game ${gameId}`);
+            }
+        } catch (error) {
+            logger.warn('WebSocket playerJoined notification error:', error);
+        }
+    }
 }
 

@@ -53,7 +53,7 @@
         background: rgba(55, 65, 81, 0.5);
         border: 1px solid rgba(75, 85, 99, 0.5);
         border-radius: 0.5rem;
-        padding: 1.5rem;
+        padding: 1.25rem;
         margin-bottom: 1rem;
         transition: all 0.2s;
     }
@@ -67,7 +67,7 @@
         display: flex;
         justify-content: space-between;
         align-items: center;
-        margin-bottom: 1rem;
+        margin-bottom: 0.875rem;
     }
 
     .game-title {
@@ -88,25 +88,28 @@
 
     .player-slots {
         display: grid;
-        grid-template-columns: repeat(4, 1fr);
-        gap: 0.75rem;
+        grid-template-columns: repeat(6, 1fr);
+        gap: 0.5rem;
     }
 
     .player-slot {
         display: flex;
         flex-direction: column;
         align-items: center;
-        gap: 0.5rem;
+        gap: 0.375rem;
     }
 
     .slot-label {
-        font-size: 0.8rem;
+        font-size: 0.75rem;
         color: #94a3b8;
         font-weight: 500;
     }
 
     :global(.slot-button) {
-        min-width: 120px;
+        min-width: 0;
+        width: 100%;
+        font-size: 0.875rem;
+        padding: 0.375rem 0.5rem;
         transition: all 0.2s;
     }
 

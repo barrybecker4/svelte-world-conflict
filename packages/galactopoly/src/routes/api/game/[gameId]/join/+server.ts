@@ -90,6 +90,14 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         await gameStorage.saveGame(game);
 
         // Send WebSocket notifications
+        // Always notify when a player joins (even if game doesn't start)
+        // Send both playerJoined and gameUpdate to ensure waiting rooms get the update
+        await WebSocketNotifications.notifyPlayerJoined(gameId, game);
+        // Also send gameUpdate for pending games so waiting rooms can refresh
+        if (!shouldStart) {
+            await WebSocketNotifications.notifyGameUpdate(gameId, game, 'playerJoined');
+        }
+        
         if (shouldStart) {
             logger.info('All open slots filled - auto-starting game');
             // Notify clients that the game has started
