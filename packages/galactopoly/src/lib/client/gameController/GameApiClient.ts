@@ -33,12 +33,50 @@ export class GameApiClient {
         return response.json();
     }
 
+    static async getOpenGames(): Promise<Array<{
+        gameId: string;
+        creator: string;
+        playerCount: number;
+        maxPlayers: number;
+        createdAt: number;
+        gameType: string;
+        pendingConfiguration?: any;
+        players: Array<{ slotIndex: number; name: string }>;
+    }>> {
+        const response = await fetch('/api/game/open');
+        
+        if (!response.ok) {
+            const error = await response.json() as { error?: string };
+            throw new Error(error.error || 'Failed to get open games');
+        }
+
+        return response.json();
+    }
+
     async getGameState(): Promise<any> {
         const response = await fetch(`/api/game/${this.gameId}`);
         
         if (!response.ok) {
             const error = await response.json() as { error?: string };
             throw new Error(error.error || 'Failed to get game state');
+        }
+
+        return response.json();
+    }
+
+    async joinGame(playerName: string, slotIndex: number): Promise<{
+        success: boolean;
+        player: { slotIndex: number; name: string };
+    }> {
+        const response = await fetch(`/api/game/${this.gameId}/join`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ playerName, slotIndex })
+        });
+
+        if (!response.ok) {
+            const error = await response.json() as { error?: string };
+            throw new Error(error.error || 'Failed to join game');
         }
 
         return response.json();

@@ -219,5 +219,6 @@ export interface GameRecord {
     createdAt: number;
     lastUpdateAt: number;
     gameType?: 'MULTIPLAYER' | 'AI';
+    pendingConfiguration?: PendingGameConfiguration;
 }
 

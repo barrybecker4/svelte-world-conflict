@@ -86,7 +86,7 @@ export class GameStorage {
                 gameId: game.gameId,
                 createdAt: game.createdAt,
                 players: game.players,
-                pendingConfiguration: (game as any).pendingConfiguration
+                pendingConfiguration: game.pendingConfiguration
             });
 
             // Keep only last 50 games
@@ -109,6 +109,21 @@ export class GameStorage {
             await this.kv.put('galactopoly_games:open', JSON.stringify(list));
         } catch (error) {
             logger.error('Error removing game from open games list:', error);
+        }
+    }
+
+    async deleteGame(gameId: string): Promise<void> {
+        try {
+            // Delete the game from KV storage
+            await this.kv.delete(`galactopoly_game:${gameId}`);
+            
+            // Remove from open games list
+            await this.removeFromOpenGamesList(gameId);
+            
+            logger.debug(`Deleted Galactopoly game: ${gameId}`);
+        } catch (error) {
+            logger.error(`Error deleting Galactopoly game ${gameId}:`, error);
+            throw error;
         }
     }
 }
