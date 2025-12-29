@@ -16,6 +16,10 @@
         dispatch('acknowledge');
     }
 
+    function handleClose() {
+        dispatch('acknowledge');
+    }
+
     const cardTypeLabel = $derived(card?.type === 'random-events' ? 'Random Events' : 'Social Administration');
     const cardTypeColor = $derived(card?.type === 'random-events' ? '#e88171' : '#d4a574');
     
@@ -29,14 +33,20 @@
     });
     
     const buttonText = $derived(() => {
+        if (card?.action.type === 'money' && card.action.value && card.action.value < 0) {
+            return `${card.action.value} credits`;
+        }
         if (card?.action.type === 'move' && card.action.targetSpace !== undefined && targetSpaceName) {
             return `Move to ${targetSpaceName}`;
+        }
+        if (card?.action.type === 'jail') {
+            return 'Go to Interstellar Prison';
         }
         return 'OK';
     });
 </script>
 
-<Modal {isOpen} title={cardTypeLabel} onclose={() => {}}>
+<Modal {isOpen} title={cardTypeLabel} onclose={handleClose} showCloseButton={false}>
     <div class="card-content">
         {#if card}
             <div class="card-header" style="background-color: {cardTypeColor}20; border-left: 4px solid {cardTypeColor}">
@@ -81,10 +91,31 @@
         <Button variant="primary" onclick={handleAcknowledge}>
             {buttonText}
         </Button>
+        <Button variant="secondary" onclick={handleClose}>
+            Close
+        </Button>
     </div>
 </Modal>
 
 <style>
+    :global(.modal-header-section) {
+        padding: 4px 12px !important;
+        min-height: auto !important;
+    }
+
+    :global(.modal-header-section .section-header) {
+        margin-bottom: 0 !important;
+        min-height: auto !important;
+        padding: 0 !important;
+    }
+
+    :global(.modal-header-section .section-title) {
+        margin: 0 !important;
+        font-size: 1rem !important;
+        line-height: 1.2 !important;
+        padding: 4px 0 !important;
+    }
+
     .card-content {
         padding: 1rem 0;
     }
@@ -99,7 +130,7 @@
         margin: 0;
         font-size: 1.25rem;
         font-weight: 600;
-        color: #0f172a;
+        color: #f8fafc;
     }
 
     .card-body {
@@ -108,17 +139,18 @@
 
     .card-description {
         margin: 0 0 1rem 0;
-        color: #1e293b;
+        color: #e2e8f0;
         line-height: 1.6;
         font-weight: 500;
     }
 
     .card-action-info {
         padding: 0.75rem;
-        background-color: #f1f5f9;
+        background-color: rgba(30, 41, 59, 0.6);
         border-radius: 0.375rem;
         font-weight: 600;
         text-align: center;
+        color: #e2e8f0;
     }
 
     .action-positive {

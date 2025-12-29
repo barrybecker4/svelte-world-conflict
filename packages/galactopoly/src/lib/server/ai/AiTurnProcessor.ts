@@ -11,6 +11,7 @@ import { RentCalculator } from '$lib/game/mechanics/RentCalculator';
 import { AiDecisionMaker, type AiAction } from './AiDecisionMaker';
 import { GameStorage } from '$lib/server/storage/GameStorage';
 import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifier';
+import { wouldPassHyperwarp } from '$lib/game/constants/movementOrder';
 import { logger } from 'multiplayer-framework/shared';
 
 export interface AiTurnResult {
@@ -76,7 +77,7 @@ export class AiTurnProcessor {
             // Check if passed Hyperwarp
             const oldPosition = gameState.getPlayerPosition(playerSlot);
             let passedHyperwarp = false;
-            if (oldPosition + roll.total >= 40) {
+            if (wouldPassHyperwarp(oldPosition, roll.total)) {
                 passedHyperwarp = true;
                 actions.push({
                     type: 'none',

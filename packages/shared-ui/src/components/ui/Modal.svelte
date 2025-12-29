@@ -82,7 +82,7 @@
       >
 
         {#if showHeader}
-          <Section title={title} borderBottom={true}>
+          <Section title={title} borderBottom={true} padding="8px 16px" customClass="modal-header-section">
             {#snippet actions()}
               {#if showCloseButton}
                 <IconButton variant="default" size="sm" title="Close" onclick={handleClose}>
@@ -134,5 +134,21 @@
     display: flex;
     gap: var(--space-3, 0.75rem);
     justify-content: flex-end;
+  }
+
+  :global(.modal-header-section) {
+    padding: 8px 16px !important;
+  }
+
+  :global(.modal-header-section .section-header) {
+    margin-bottom: 0 !important;
+    min-height: auto !important;
+    align-items: center !important;
+  }
+
+  :global(.modal-header-section .section-title) {
+    margin: 0 !important;
+    font-size: 1.1rem !important;
+    line-height: 1.2 !important;
   }
 </style>

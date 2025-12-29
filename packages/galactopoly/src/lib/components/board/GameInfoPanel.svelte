@@ -1,6 +1,7 @@
 <script lang="ts">
     import type { GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
     import { DiceDisplay } from 'shared-ui';
+    import { onMount } from 'svelte';
 
     interface Props {
         gameState: GalactopolyGameStateData;
@@ -14,6 +15,34 @@
     }
 
     let { gameState, playerSlotIndex, onRollDice, onEndTurn, diceValues, diceColor, showDice, isDiceRolling = false }: Props = $props();
+    
+    let previousCredits = $state<number | null>(null);
+    let creditChange = $state<number | null>(null);
+    let showCreditAnimation = $state(false);
+    
+    // Track credit changes and trigger animation
+    $effect(() => {
+        const currentCredits = gameState.playerCredits[playerSlotIndex] || 0;
+        
+        if (previousCredits !== null && previousCredits !== currentCredits) {
+            const change = currentCredits - previousCredits;
+            if (change < 0) {
+                creditChange = change;
+                showCreditAnimation = true;
+                // Clear animation after it completes
+                setTimeout(() => {
+                    showCreditAnimation = false;
+                    creditChange = null;
+                }, 1000);
+            }
+        }
+        
+        previousCredits = currentCredits;
+    });
+    
+    onMount(() => {
+        previousCredits = gameState.playerCredits[playerSlotIndex] || 0;
+    });
 </script>
 
 <div class="game-info-panel">
@@ -26,9 +55,14 @@
             <span class="game-info-label">Current Player:</span>
             <span class="game-info-value">{gameState.players.find(p => p.slotIndex === gameState.currentPlayerSlot)?.name || 'Unknown'}</span>
         </div>
-        <div class="game-info-item">
+        <div class="game-info-item credits-item">
             <span class="game-info-label">Your Credits:</span>
-            <span class="game-info-value">{gameState.playerCredits[playerSlotIndex] || 0}</span>
+            <span class="game-info-value credits-value" class:credit-shake={showCreditAnimation}>
+                {gameState.playerCredits[playerSlotIndex] || 0}
+            </span>
+            {#if showCreditAnimation && creditChange !== null}
+                <span class="credit-change-indicator">{creditChange}</span>
+            {/if}
         </div>
     </div>
 
@@ -160,6 +194,73 @@
 
     .game-button-primary:active {
         transform: translateY(0);
+    }
+
+    .credits-item {
+        position: relative;
+    }
+
+    .credits-value {
+        transition: color 0.3s ease;
+    }
+
+    .credits-value.credit-shake {
+        animation: credit-shake 0.6s ease-out;
+        color: #ef4444;
+    }
+
+    @keyframes credit-shake {
+        0%, 100% {
+            transform: translateX(0);
+        }
+        10% {
+            transform: translateX(-4px);
+        }
+        20% {
+            transform: translateX(4px);
+        }
+        30% {
+            transform: translateX(-3px);
+        }
+        40% {
+            transform: translateX(3px);
+        }
+        50% {
+            transform: translateX(-2px);
+        }
+        60% {
+            transform: translateX(2px);
+        }
+        70% {
+            transform: translateX(-1px);
+        }
+        80% {
+            transform: translateX(1px);
+        }
+    }
+
+    .credit-change-indicator {
+        position: absolute;
+        right: 0;
+        top: 50%;
+        transform: translateY(-50%);
+        margin-left: 0.5rem;
+        color: #ef4444;
+        font-weight: 700;
+        font-size: 0.9em;
+        animation: credit-fade-out 1s ease-out forwards;
+        pointer-events: none;
+    }
+
+    @keyframes credit-fade-out {
+        0% {
+            opacity: 1;
+            transform: translateY(-50%) translateX(0);
+        }
+        100% {
+            opacity: 0;
+            transform: translateY(-50%) translateX(20px);
+        }
     }
 </style>
 

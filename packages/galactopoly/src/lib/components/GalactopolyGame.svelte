@@ -117,8 +117,8 @@
 
             // Handle landing action after a brief delay to allow piece movement animation
             if (result.landingAction) {
-                // Wait a bit for piece movement animation to start
-                await new Promise(resolve => setTimeout(resolve, 500));
+                // Wait longer to show dice result before showing modal
+                await new Promise(resolve => setTimeout(resolve, 2000));
                 await handleLandingAction(result.landingAction, result.passedHyperwarp);
             }
             
@@ -240,8 +240,8 @@
     async function handleCardAcknowledge() {
         if (!currentCard) return;
         
-        // If card has a move action, execute it now
-        if (currentCard.action.type === 'move') {
+        // If card has a move, money, or jail action, execute it now
+        if (currentCard.action.type === 'move' || currentCard.action.type === 'money' || currentCard.action.type === 'jail') {
             try {
                 error = null;
                 const apiClient = new GameApiClient(gameId);
@@ -251,8 +251,19 @@
                     gameState = result.gameState;
                 }
                 
-                // Wait for piece movement animation to complete
-                await new Promise(resolve => setTimeout(resolve, 1500));
+                // If it was a money action, trigger credit animation
+                if (currentCard.action.type === 'money' && currentCard.action.value && currentCard.action.value < 0) {
+                    // Trigger credit animation by briefly highlighting the credits display
+                    // The animation will be handled by the GameInfoPanel component
+                }
+                
+                // Wait for piece movement animation to complete (if move or jail action)
+                if (currentCard.action.type === 'move' || currentCard.action.type === 'jail') {
+                    await new Promise(resolve => setTimeout(resolve, 1500));
+                } else {
+                    // For money actions, wait a bit for animation
+                    await new Promise(resolve => setTimeout(resolve, 800));
+                }
                 
                 // Handle any landing action after movement
                 if (result.landingAction) {
@@ -266,7 +277,7 @@
                 error = err instanceof Error ? err.message : 'Failed to execute card action';
             }
         } else {
-            // Non-move actions were already executed when card was drawn
+            // Non-move/money/jail actions were already executed when card was drawn
             hasPendingAction = false;
             pendingLandingAction = null;
         }
@@ -334,6 +345,7 @@
         isOpen={showBuyPropertyModal}
         propertyName={pendingLandingAction?.propertyName || ''}
         propertyPrice={pendingLandingAction?.propertyPrice || 0}
+        propertyId={pendingLandingAction?.propertyId}
         canAfford={canAffordProperty}
         onbuy={handleBuyProperty}
         ondecline={handleDeclineBuy}

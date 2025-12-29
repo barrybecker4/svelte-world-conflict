@@ -1,0 +1,106 @@
+/**
+ * Execute card action endpoint (for move actions that were deferred)
+ */
+import { json } from '@sveltejs/kit';
+import type { RequestHandler } from './$types';
+import { GameStorage } from '$lib/server/storage/GameStorage';
+import { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
+import { CardManager } from '$lib/game/mechanics/CardManager';
+import { LandingHandler } from '$lib/game/mechanics/LandingHandler';
+import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifier';
+import { logger } from 'multiplayer-framework/shared';
+import type { Card } from '$lib/game/entities/gameTypes';
+
+export const POST: RequestHandler = async ({ params, request, platform }) => {
+    try {
+        const { gameId } = params;
+        const body = (await request.json()) as { playerId: string; card: Card };
+
+        if (!gameId) {
+            return json({ error: 'Game ID is required' }, { status: 400 });
+        }
+
+        const gameStorage = GameStorage.create(platform!);
+        const game = await gameStorage.getGame(gameId);
+
+        if (!game || !game.gameState) {
+            return json({ error: 'Game not found' }, { status: 404 });
+        }
+
+        const gameState = GalactopolyGameState.fromJSON(game.gameState);
+        const playerSlot = parseInt(body.playerId);
+
+        // Only execute move and jail actions
+        if (body.card.action.type !== 'move' && body.card.action.type !== 'jail') {
+            return json({ error: 'Card action is not a move or jail action' }, { status: 400 });
+        }
+
+        // Get current position before move (for move actions)
+        const currentPos = gameState.getPlayerPosition(playerSlot);
+        
+        // Execute card action
+        const result = CardManager.executeCardAction(gameState, playerSlot, body.card);
+
+        if (!result.success) {
+            return json({ error: result.error }, { status: 400 });
+        }
+
+        // Check if passed Hyperwarp (for move to target space)
+        let passedHyperwarp = false;
+        if (body.card.action.type === 'move') {
+            if (body.card.action.targetSpace !== undefined) {
+                const newPos = result.newPosition || body.card.action.targetSpace;
+                // If moving forward and new position is less than current, we passed Hyperwarp (wrapped around)
+                // Also check if we're moving from a high position to a low position (wrapping around)
+                if (newPos < currentPos && currentPos > 10) {
+                    passedHyperwarp = true;
+                }
+            } else if (body.card.action.value !== undefined && body.card.action.value > 0) {
+                // For relative moves, check if we would pass Hyperwarp
+                const newPos = (currentPos + body.card.action.value) % 40;
+                if (currentPos + body.card.action.value >= 40) {
+                    passedHyperwarp = true;
+                }
+            }
+        }
+
+        // Handle landing on the new space (for move actions)
+        let landingAction = null;
+        if (body.card.action.type === 'move' && result.newPosition !== undefined) {
+            landingAction = LandingHandler.handleLanding(gameState, playerSlot, result.newPosition);
+        } else if (body.card.action.type === 'jail') {
+            // For jail actions, create a go-to-jail landing action
+            landingAction = {
+                type: 'go-to-jail',
+                space: gameState.getBoardSpaceAtPosition(0)
+            };
+        }
+
+        // Save game state
+        game.gameState = gameState.toJSON();
+        game.lastUpdateAt = Date.now();
+        await gameStorage.saveGame(game);
+
+        // Notify via WebSocket
+        try {
+            await WebSocketNotifications.notifyGameUpdate(gameId, game.gameState);
+        } catch (wsError) {
+            logger.warn('WebSocket notification failed:', wsError);
+        }
+
+        return json({
+            success: true,
+            result,
+            landingAction,
+            passedHyperwarp,
+            gameState: game.gameState
+        });
+    } catch (error) {
+        logger.error('Error executing card action:', error);
+        return json(
+            { error: error instanceof Error ? error.message : 'Failed to execute card action' },
+            { status: 500 }
+        );
+    }
+};
+

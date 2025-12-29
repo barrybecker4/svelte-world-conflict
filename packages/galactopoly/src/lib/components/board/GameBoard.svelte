@@ -23,31 +23,34 @@
     let diagonalAnimations: Set<number> = new Set();
 
     // Watch for position changes and trigger animations
-    $: {
-        if (gameState) {
-            players.forEach(player => {
-                const currentPos = playerPositions[player.slotIndex] ?? 10;
-                const prevPos = previousPositions[player.slotIndex];
+    // Create a reactive key from positions to ensure reactivity when positions change
+    $: positionsKey = gameState && playerPositions 
+        ? players.map(p => `${p.slotIndex}:${playerPositions[p.slotIndex] ?? 10}`).join(',')
+        : '';
+    
+    $: if (gameState && players.length > 0 && positionsKey) {
+        players.forEach(player => {
+            const currentPos = playerPositions[player.slotIndex] ?? 10;
+            const prevPos = previousPositions[player.slotIndex];
+            
+            if (prevPos !== undefined && prevPos !== currentPos) {
+                // Position changed - trigger animation
+                animatingPlayers.add(player.slotIndex);
                 
-                if (prevPos !== undefined && prevPos !== currentPos) {
-                    // Position changed - trigger animation
-                    animatingPlayers.add(player.slotIndex);
-                    
-                    // Check if this is a diagonal move (go to prison from position 30 to 0)
-                    if (prevPos === 30 && currentPos === 0) {
-                        diagonalAnimations.add(player.slotIndex);
-                    }
-                    
-                    // Clear animation after duration (longer for better visibility)
-                    setTimeout(() => {
-                        animatingPlayers.delete(player.slotIndex);
-                        diagonalAnimations.delete(player.slotIndex);
-                    }, 1500);
+                // Check if this is a diagonal move (go to prison from position 30 to 0)
+                if (prevPos === 30 && currentPos === 0) {
+                    diagonalAnimations.add(player.slotIndex);
                 }
                 
-                previousPositions[player.slotIndex] = currentPos;
-            });
-        }
+                // Clear animation after duration (longer for better visibility)
+                setTimeout(() => {
+                    animatingPlayers.delete(player.slotIndex);
+                    diagonalAnimations.delete(player.slotIndex);
+                }, 2000);
+            }
+            
+            previousPositions[player.slotIndex] = currentPos;
+        });
     }
 
     // Initialize previous positions

@@ -3,10 +3,12 @@
  * 40 spaces total: 28 properties + 4 spaceports + 2 utilities + 6 special spaces
  *
  * Corner positions (clockwise from bottom right):
- * - Position 10 (bottom right): Hyperwarp (Go)
+ * - Position 10 (bottom right): Hyperwarp (Go) - starting position
  * - Position 0 (bottom left): Interstellar Prison (Jail)
  * - Position 20 (top left): Lottery
  * - Position 30 (top right): Go to Interstellar Prison
+ * 
+ * Movement is clockwise: 10 → 11 → 12 → ... → 39 → 0 → 1 → ... → 9 → 10
  */
 import type { BoardSpace, BoardSpaceType, SpacePort, Utility } from '$lib/game/entities/gameTypes';
 import { PROPERTIES } from './properties';

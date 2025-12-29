@@ -32,9 +32,9 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             ? CardManager.drawChanceCard(gameState)
             : CardManager.drawSocialAdminCard(gameState);
 
-        // Execute card action (except move actions, which are executed when user clicks button)
+        // Execute card action (except move, money, and jail actions, which are executed when user clicks button)
         let result = null;
-        if (card.action.type !== 'move') {
+        if (card.action.type !== 'move' && card.action.type !== 'money' && card.action.type !== 'jail') {
             result = CardManager.executeCardAction(gameState, playerSlot, card);
             if (!result.success) {
                 return json({ error: result.error }, { status: 400 });
