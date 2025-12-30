@@ -5,6 +5,7 @@
     interface Props {
         gameState: GalactopolyGameStateData | null;
         playerSlotIndex: number;
+        currentTurnSlotIndex?: number;
         onRollDice: (() => void) | null;
         onEndTurn: (() => void) | null;
         diceValues: number[];
@@ -13,7 +14,7 @@
         isDiceRolling?: boolean;
     }
 
-    let { gameState, playerSlotIndex, onRollDice, onEndTurn, diceValues, diceColor, showDice, isDiceRolling = false }: Props = $props();
+    let { gameState, playerSlotIndex, currentTurnSlotIndex, onRollDice, onEndTurn, diceValues, diceColor, showDice, isDiceRolling = false }: Props = $props();
 </script>
 
 <div class="board-center">
@@ -23,6 +24,7 @@
             <GameInfoPanel 
                 {gameState}
                 {playerSlotIndex}
+                currentTurnSlotIndex={currentTurnSlotIndex ?? gameState.currentPlayerSlot}
                 {onRollDice}
                 {onEndTurn}
                 {diceValues}

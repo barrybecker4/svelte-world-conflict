@@ -76,7 +76,15 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
                 // Collect AI actions for response
                 aiActions.push(...aiResult.actions);
 
-                // Advance turn after AI completes
+                // Broadcast update with AI actions BEFORE advancing turn
+                // This ensures the client shows the AI as current player during their turn
+                try {
+                    await WebSocketNotifications.notifyAiAction(gameId, gameState.toJSON(), aiResult.actions);
+                } catch (wsError) {
+                    logger.warn('WebSocket notification failed:', wsError);
+                }
+
+                // Advance turn after AI completes (and after notifying)
                 TurnManager.advanceTurn(gameState);
 
                 // Save updated state
@@ -85,13 +93,6 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
                     updatedGame.gameState = gameState.toJSON();
                     updatedGame.lastUpdateAt = Date.now();
                     await gameStorage.saveGame(updatedGame);
-                }
-
-                // Broadcast update with AI actions
-                try {
-                    await WebSocketNotifications.notifyAiAction(gameId, gameState.toJSON(), aiResult.actions);
-                } catch (wsError) {
-                    logger.warn('WebSocket notification failed:', wsError);
                 }
 
                 turnCount++;
@@ -104,6 +105,16 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         // Use the in-memory gameState which includes all movement replays from AI turns
         // Don't retrieve from storage as it might be stale or missing replays
         const finalGameState = gameState.toJSON();
+
+        // If we processed any AI turns, send a final update with the current state
+        // This ensures the next player (human) is notified it's their turn
+        if (aiActions.length > 0) {
+            try {
+                await WebSocketNotifications.notifyGameUpdate(gameId, finalGameState);
+            } catch (wsError) {
+                logger.warn('WebSocket notification failed:', wsError);
+            }
+        }
 
         return json({
             success: true,
