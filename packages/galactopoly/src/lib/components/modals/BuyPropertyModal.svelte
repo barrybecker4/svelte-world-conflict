@@ -40,7 +40,7 @@
     const propertyColor = $derived(property?.color || 'light-blue');
 </script>
 
-<Modal {isOpen} title="Buy Property" onclose={handleDecline} width="500px">
+<Modal {isOpen} title="Buy Property" showCloseButton={false} onclose={handleDecline} width="500px">
     <div class="buy-property-content">
         {#if propertyId}
             <div 

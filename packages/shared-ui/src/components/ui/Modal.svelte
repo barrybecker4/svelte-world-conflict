@@ -11,6 +11,7 @@
     showCloseButton?: boolean;
     width?: string;
     height?: string;
+    customClass?: string;
     onclose?: () => void;
     children?: Snippet;
     footer?: Snippet;
@@ -23,6 +24,7 @@
     showCloseButton = true,
     width = '500px',
     height = '90vh',
+    customClass = '',
     onclose,
     children,
     footer
@@ -78,7 +80,7 @@
       <Panel
         variant="dark"
         padding={false}
-        customClass="modal-container"
+        customClass={`modal-container ${customClass}`.trim()}
       >
 
         {#if showHeader}
