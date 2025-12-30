@@ -86,7 +86,7 @@
 >
     {#if ownerPlayer}
         <div class="property-owner-icon" class:mortgaged={isMortgaged}>
-            <TokenIcon token={ownerPlayer.token} slotIndex={ownerPlayer.slotIndex} size="clamp(0.5rem, 0.8vw, 0.75rem)" />
+            <TokenIcon token={ownerPlayer.token} slotIndex={ownerPlayer.slotIndex} size="clamp(0.4em, 1.5em, 5em)" />
         </div>
     {/if}
     {#if space.type === 'property' && getPropertyColor(space)}
@@ -233,8 +233,8 @@
 
     .property-owner-icon {
         position: absolute;
-        top: 2px;
-        left: 2px;
+        top: 1;
+        left: 1;
         z-index: 20;
         pointer-events: none;
         user-select: none;
@@ -249,9 +249,9 @@
     /* Position player tokens to overlay on top of price */
     :global(.board-space .players-on-space) {
         position: absolute;
-        bottom: 0.5em;
-        left: 0.5em;
-        right: 0.5em;
+        bottom: clamp(2%, 0.5em, 5%);
+        left: clamp(2%, 0.5em, 5%);
+        right: clamp(2%, 0.5em, 5%);
         z-index: 30;
         pointer-events: none;
         display: flex;

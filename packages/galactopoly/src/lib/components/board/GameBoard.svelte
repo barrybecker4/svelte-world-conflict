@@ -312,7 +312,7 @@ import { onMount } from 'svelte';
         padding: 0;
         box-sizing: border-box;
         /* Set base font-size that scales with container size - use smaller of vw/vh to match board scaling */
-        font-size: clamp(0.35rem, min(1.5vw, 1.5vh), 0.75rem);
+        font-size: clamp(0.35rem, min(1.2vw, 1.2vh), 0.8rem);
     }
 
     .board-wrapper {

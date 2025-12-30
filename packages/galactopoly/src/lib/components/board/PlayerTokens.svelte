@@ -24,7 +24,7 @@
                 style={isCurrentPlayer(player.slotIndex) ? `--player-color: ${getPlayerColorBySlot(player.slotIndex)}` : ''}
                 title={player.name}
             >
-                <TokenIcon token={player.token} slotIndex={player.slotIndex} size="clamp(2rem, 1.5vw, 1.2rem)" />
+                <TokenIcon token={player.token} slotIndex={player.slotIndex} size="clamp(0.3em, 2.1em, 3em)" />
             </div>
         {/each}
     </div>
@@ -33,7 +33,7 @@
 <style>
     .players-on-space {
         display: flex;
-        gap: 2px;
+        gap: clamp(0em, 0.1em, 0.4em);
         flex-wrap: wrap;
     }
 
@@ -43,6 +43,7 @@
         justify-content: center;
         transition: transform 0.3s ease-out, opacity 0.2s ease;
         position: relative;
+        margin: clamp(-4em, -0.2em, 0.6em);  /* Negative margin on container */
         z-index: 20;
     }
 
