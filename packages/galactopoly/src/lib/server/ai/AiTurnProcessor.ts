@@ -8,6 +8,7 @@ import { LandingHandler } from '$lib/game/mechanics/LandingHandler';
 import { PropertyManager } from '$lib/game/mechanics/PropertyManager';
 import { CardManager } from '$lib/game/mechanics/CardManager';
 import { RentCalculator } from '$lib/game/mechanics/RentCalculator';
+import { TaxManager } from '$lib/game/mechanics/TaxManager';
 import { AiDecisionMaker, type AiAction } from './AiDecisionMaker';
 import { GameStorage } from '$lib/server/storage/GameStorage';
 import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifier';
@@ -232,6 +233,32 @@ export class AiTurnProcessor {
 
             case 'decline-property':
                 actions.push(decision);
+                break;
+
+            case 'pay-tax':
+                if (decision.taxType) {
+                    let result;
+                    if (decision.taxType === 'wealth-tax') {
+                        result = TaxManager.payWealthTax(gameState, playerSlot);
+                    } else {
+                        result = TaxManager.payLuxuryTax(gameState, playerSlot);
+                    }
+                    
+                    if (result.success) {
+                        const taxName = decision.taxType === 'wealth-tax' ? 'Wealth Tax' : 'Luxury Tax';
+                        actions.push({
+                            ...decision,
+                            taxAmount: result.amount,
+                            message: `${playerName} pays ${result.amount} credits in ${taxName}`
+                        });
+                    } else {
+                        actions.push({
+                            ...decision,
+                            taxAmount: result.amount,
+                            message: `${playerName} cannot pay tax: ${result.error}`
+                        });
+                    }
+                }
                 break;
 
             default:

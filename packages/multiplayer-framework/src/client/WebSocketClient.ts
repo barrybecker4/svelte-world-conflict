@@ -302,7 +302,7 @@ export class WebSocketClient<
   }
 
   // Delegate callback registration to MessageHandler with proper types
-  onGameUpdate(callback: (data: TGameState) => void): void {
+  onGameUpdate(callback: (data: TGameState, message?: any) => void): void {
     this.messageHandler.onGameUpdate(callback);
   }
 
