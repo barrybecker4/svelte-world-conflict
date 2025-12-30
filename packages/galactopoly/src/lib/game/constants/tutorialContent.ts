@@ -10,17 +10,15 @@ export const TUTORIAL_CARDS: TutorialCard[] = [
         icon: '🌌',
         content: [
             'Galactopoly is a <strong>space-themed Monopoly</strong> game for <strong>2-6 players</strong>.',
-            'Buy <strong>planets</strong>, build <strong>colonies and cities</strong>, and collect <strong>taxes</strong>.',
+            'Buy <strong>planets</strong>, build <strong>colonies and cities</strong>, and collect <strong>tax</strong>.',
             'Players start with <strong>1500 credits</strong> and move around the board using dice.',
-            'The last player standing or the one with the <strong>most assets</strong> wins!'
         ]
     },
     {
         title: 'Objective (2/11)',
         icon: '🎯',
         content: [
-            'Win by being the <strong>last player standing</strong> - eliminate all opponents.',
-            'If the game continues, the player with the <strong>most total assets</strong> wins.',
+            'Win by being the <strong>last player standing</strong>, or the one with <strong>most assets</strong> when time runs out.',
             'Assets include: <strong>credits</strong>, <strong>planets</strong>, <strong>colonies</strong>, and <strong>cities</strong>.',
             'Bankrupt players are eliminated and their assets return to the bank.'
         ]
@@ -39,10 +37,10 @@ export const TUTORIAL_CARDS: TutorialCard[] = [
         title: 'Planets (4/11)',
         icon: '🪐',
         content: [
-            '<strong>Planets</strong> are the properties you can buy - they replace streets in traditional Monopoly.',
+            '<strong>Planets</strong> are the properties you can buy.',
             'Planets are organized into <strong>solar systems</strong> (color groups) of 2-3 planets each.',
             'Owning all planets in a <strong>solar system</strong> allows you to build <strong>colonies and cities</strong>.',
-            'Each planet has a <strong>base rent</strong> that increases dramatically with colonies and cities.'
+            'Each planet has a <strong>base tax</strong> that increases dramatically with colonies and cities.'
         ]
     },
     {
@@ -58,10 +56,10 @@ export const TUTORIAL_CARDS: TutorialCard[] = [
         title: 'Rent & Taxes (6/11)',
         icon: '💸',
         content: [
-            'Landing on a planet owned by another player requires paying <strong>rent</strong> (taxes).',
-            'Rent is <strong>automatically deducted</strong> from your credits with visual feedback.',
-            'Base rent is low, but rent increases significantly with <strong>colonies</strong> and <strong>cities</strong>.',
-            'If you cannot afford rent, you must <strong>sell buildings</strong> or <strong>mortgage planets</strong> to pay.'
+            'Landing on a planet owned by another player requires paying <strong>tax</strong> to that player.',
+            'Tax is <strong>automatically deducted</strong> from your credits.',
+            'Base tax is low, but taxes increases significantly with <strong>colonies</strong> and <strong>cities</strong>.',
+            'If you cannot afford the tax, you must <strong>sell colonies</strong> or <strong>mortgage planets</strong> to pay.'
         ]
     },
     {
@@ -69,18 +67,18 @@ export const TUTORIAL_CARDS: TutorialCard[] = [
         icon: '🏗️',
         content: [
             'At the start of your turn, if you own a complete <strong>solar system</strong>, you can build before rolling.',
-            'Build <strong>colonies</strong> (replaces houses) - up to 4 per planet before building a city.',
-            'Build <strong>cities</strong> (replaces hotels) - replaces all 4 colonies on a planet.',
-            'Colonies and cities <strong>collect taxes</strong> instead of rent, dramatically increasing income from opponents.'
+            'Build <strong>colonies</strong> - up to 4 per planet before building a city.',
+            'Build <strong>cities</strong> - replaces all 4 colonies on a planet.',
+            'Colonies and cities <strong>collect taxes</strong> from players that land on them.'
         ]
     },
     {
         title: 'Spaceports (8/11)',
         icon: '🚀',
         content: [
-            '<strong>Spaceports</strong> replace railroads in traditional Monopoly.',
+            '<strong>Spaceports</strong> also collect revenue.',
             'There are 4 spaceports: <strong>Alpha</strong>, <strong>Beta</strong>, <strong>Gamma</strong>, and <strong>Delta</strong>.',
-            'Rent increases based on how many spaceports you own: 1 = 25 credits, 2 = 50, 3 = 100, 4 = 200.',
+            'Spaceport fees collected increases based on how many spaceports you own:<br>1 = 25 credits, 2 = 50, 3 = 100, 4 = 200.',
             'Spaceports are valuable investments and cannot have colonies or cities built on them.'
         ]
     },
@@ -89,20 +87,20 @@ export const TUTORIAL_CARDS: TutorialCard[] = [
         icon: '⚡',
         content: [
             'There are 2 utilities: <strong>Fusion Power Company</strong> and <strong>Waste Disposal</strong>.',
-            'Rent is based on the <strong>dice roll</strong> that landed the player on the utility.',
+            'Fees collected are based on the <strong>dice roll</strong> that landed the player on the utility.',
             'If you own 1 utility: rent = <strong>4x the dice roll</strong>.',
-            'If you own both utilities: rent = <strong>10x the dice roll</strong> - very profitable!'
+            'If you own both utilities: rent = <strong>10x the dice roll</strong>.'
         ]
     },
     {
         title: 'Special Spaces (10/11)',
         icon: '⭐',
         content: [
-            '<strong>Hyperwarp</strong> (Go) - Collect credits when passing or landing here.',
-            '<strong>Interstellar Prison</strong> (Jail) - Pay 50 credits or roll doubles to get out. Max 3 turns.',
-            '<strong>Lottery</strong> (Free Parking) - Collect a payout when landing here.',
-            '<strong>Random Events</strong> (Chance) - Movement and high-stakes opportunities.',
-            '<strong>Social Administration</strong> (Community Chest) - Credits and social welfare events.'
+            '<strong>Hyperwarp</strong> - Collect credits when passing or landing here.',
+            '<strong>Interstellar Prison</strong> - Pay 50 credits or roll doubles to get out.<br>If still there after 3 turns, you must pay 50 credits and move the amount of the 3rd roll.',
+            '<strong>Lottery</strong> - Collect a payout when landing here.',
+            '<strong>Random Events</strong> - Movement and high-stakes opportunities.',
+            '<strong>Social Administration</strong> - Credits and social welfare events.'
         ]
     },
     {
