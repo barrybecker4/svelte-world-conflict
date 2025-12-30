@@ -33,7 +33,6 @@
     let hasPendingAction = $state(false);
     let aiActionQueue = $state<AiAction[]>([]);
     let currentAiBanner = $state<AiAction | null>(null);
-    let isDiceRolling = $state(false);
     let pendingDiceResult: { gameState: GalactopolyGameStateData; landingAction?: LandingAction; passedHyperwarp?: boolean } | null = null;
 
     let wsClient: WebSocketClient<GalactopolyGameStateData> | null = null;
@@ -143,10 +142,9 @@
     }
 
     async function handleRollDice() {
-        if (!gameState || hasPendingAction || isDiceRolling) return;
+        if (!gameState || hasPendingAction) return;
         try {
             error = null;
-            isDiceRolling = true;
             // Play dice roll sound
             await playSound(SOUNDS.DICE_ROLL);
             const apiClient = new GameApiClient(gameId);
@@ -163,29 +161,13 @@
                 await tick();
             }
             
-            // DO NOT update game state yet - wait for dice roll animation to complete first
-            // The animation store will control the visual position during animation
-            // We'll update gameState after the dice roll animation completes
-
-            // Wait for dice roll animation to complete (~1 second)
-            // The piece movement will NOT start until after the dice roll completes
-            let waitTime = 0;
-            while (isPlayerInDiceRollingPhase(playerSlotIndex) && waitTime < 2000) {
-                await new Promise(resolve => setTimeout(resolve, 50));
-                waitTime += 50;
-            }
-
-            // Dice roll animation is complete, now update game state
-            // The animation store will continue to control visual position during piece movement
+            // Update game state immediately - dice roll happens instantly
             if (result.gameState) {
                 gameState = result.gameState;
             }
 
-            // Set isDiceRolling to false - piece movement animation will continue separately
-            isDiceRolling = false;
-
             // Wait for piece movement animation to complete
-            waitTime = 0;
+            let waitTime = 0;
             while (isPlayerAnimating(playerSlotIndex) && waitTime < 10000) {
                 await new Promise(resolve => setTimeout(resolve, 100));
                 waitTime += 100;
@@ -199,7 +181,6 @@
             pendingDiceResult = null;
         } catch (err) {
             error = err instanceof Error ? err.message : 'Failed to roll dice';
-            isDiceRolling = false;
             pendingDiceResult = null;
         }
     }
@@ -445,7 +426,6 @@
                     {playerSlotIndex}
                     onRollDice={handleRollDice}
                     onEndTurn={handleEndTurn}
-                    isDiceRolling={isDiceRolling}
                 />
             </div>
         </div>

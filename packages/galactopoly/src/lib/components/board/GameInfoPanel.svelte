@@ -14,10 +14,9 @@
         diceValues: number[];
         diceColor: string;
         showDice: boolean;
-        isDiceRolling?: boolean;
     }
 
-    let { gameState, playerSlotIndex, currentTurnSlotIndex, onRollDice, onEndTurn, diceValues, diceColor, showDice, isDiceRolling = false }: Props = $props();
+    let { gameState, playerSlotIndex, currentTurnSlotIndex, onRollDice, onEndTurn, diceValues, diceColor, showDice }: Props = $props();
 </script>
 
 <div class="game-info-panel">
@@ -41,7 +40,7 @@
         </div>
 
         <div class="game-info-right">
-            {#if isDiceRolling || showDice}
+            {#if showDice}
                 <div class="dice-display-container">
                     <svg width="60" height="100" viewBox="0 0 60 100" class="dice-svg">
                         <DiceDisplay
@@ -49,18 +48,17 @@
                             color={diceColor}
                             offsetX={6}
                             innerOffset={0}
-                            isRolling={isDiceRolling}
                         />
                     </svg>
                 </div>
             {/if}
 
             <div class="game-info-actions">
-                {#if currentTurnSlotIndex === playerSlotIndex && !gameState.hasRolled && onRollDice && !isDiceRolling}
+                {#if currentTurnSlotIndex === playerSlotIndex && !gameState.hasRolled && onRollDice}
                     <button class="game-button game-button-primary" onclick={onRollDice}>Roll Dice</button>
                 {/if}
 
-                {#if currentTurnSlotIndex === playerSlotIndex && gameState.hasRolled && onRollDice && !isDiceRolling}
+                {#if currentTurnSlotIndex === playerSlotIndex && gameState.hasRolled && onRollDice}
                     {#if gameState.lastDiceRoll?.isDoubles && gameState.doublesCount > 0 && gameState.doublesCount < 3}
                         <button class="game-button game-button-primary" onclick={onRollDice}>Roll Again (Doubles!)</button>
                     {:else if onEndTurn}
