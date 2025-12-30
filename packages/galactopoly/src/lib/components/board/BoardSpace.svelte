@@ -178,11 +178,55 @@
         width: 100%;
         flex-shrink: 0;
         border-radius: 0.5rem 0.5rem 0 0;
-        box-shadow: 
+        box-shadow:
             inset 0 2px 4px rgba(0, 0, 0, 0.1),
             inset 0 0 0 1px rgba(255, 255, 255, 0.2),
             0 1px 2px rgba(0, 0, 0, 0.05);
         position: relative;
+        overflow: hidden;
+    }
+
+    /* Space-themed texture overlay - starfield/nebula pattern */
+    .property-banner::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        border-radius: 0.5rem 0.5rem 0 0;
+        background:
+            /* Starfield pattern - multiple stars */
+            radial-gradient(circle at 15% 25%, rgba(255, 255, 255, 0.8) 1px, transparent 1px),
+            radial-gradient(circle at 35% 15%, rgba(255, 255, 255, 0.7) 0.8px, transparent 0.8px),
+            radial-gradient(circle at 55% 35%, rgba(255, 255, 255, 0.9) 1.2px, transparent 1.2px),
+            radial-gradient(circle at 75% 20%, rgba(255, 255, 255, 0.6) 0.9px, transparent 0.9px),
+            radial-gradient(circle at 25% 55%, rgba(255, 255, 255, 0.75) 1px, transparent 1px),
+            radial-gradient(circle at 45% 65%, rgba(255, 255, 255, 0.65) 0.8px, transparent 0.8px),
+            radial-gradient(circle at 65% 55%, rgba(255, 255, 255, 0.85) 1.1px, transparent 1.1px),
+            radial-gradient(circle at 85% 45%, rgba(255, 255, 255, 0.7) 0.9px, transparent 0.9px),
+            radial-gradient(circle at 20% 75%, rgba(255, 255, 255, 0.6) 0.8px, transparent 0.8px),
+            radial-gradient(circle at 50% 80%, rgba(255, 255, 255, 0.75) 1px, transparent 1px),
+            radial-gradient(circle at 80% 70%, rgba(255, 255, 255, 0.65) 0.9px, transparent 0.9px),
+            /* Nebula glow effect */
+            radial-gradient(ellipse 80% 60% at 30% 40%, rgba(255, 255, 255, 0.15) 0%, transparent 60%),
+            radial-gradient(ellipse 70% 50% at 70% 60%, rgba(255, 255, 255, 0.12) 0%, transparent 55%);
+        background-size:
+            100% 100%,
+            100% 100%,
+            100% 100%,
+            100% 100%,
+            100% 100%,
+            100% 100%,
+            100% 100%,
+            100% 100%,
+            100% 100%,
+            100% 100%,
+            100% 100%,
+            100% 100%,
+            100% 100%;
+        pointer-events: none;
+        opacity: 0.5;
     }
 
     .property-banner::after {
