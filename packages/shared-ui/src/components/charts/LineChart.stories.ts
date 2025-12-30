@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/svelte';
+import type { Meta, StoryObj } from '@storybook/svelte-vite';
 import LineChart from './LineChart.svelte';
 import type { Dataset } from '../../types';
 

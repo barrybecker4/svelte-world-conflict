@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/svelte';
+import type { Meta, StoryObj } from '@storybook/svelte-vite';
 import FloatingTextMessage from './FloatingTextMessage.svelte';
 import FloatingTextDemo from './FloatingTextDemo.svelte';
 import FloatingTextWrapper from './FloatingTextWrapper.svelte';
