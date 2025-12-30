@@ -1,4 +1,4 @@
-import type { Preview } from '@storybook/svelte';
+import type { Preview } from '@storybook/svelte-vite';
 
 const preview: Preview = {
   parameters: {
@@ -9,24 +9,25 @@ const preview: Preview = {
       },
     },
     backgrounds: {
-      default: 'dark',
-      values: [
-        {
+      options: {
+        dark: {
           name: 'dark',
           value: '#0f172a',
         },
-        {
+
+        darker: {
           name: 'darker',
           value: '#020617',
         },
-        {
+
+        light: {
           name: 'light',
           value: '#f1f5f9',
-        },
-      ],
+        }
+      }
     },
     viewport: {
-      viewports: {
+      options: {
         mobile: {
           name: 'Mobile',
           styles: {
@@ -51,6 +52,12 @@ const preview: Preview = {
       },
     },
   },
+
+  initialGlobals: {
+    backgrounds: {
+      value: 'dark'
+    }
+  }
 };
 
 export default preview;
