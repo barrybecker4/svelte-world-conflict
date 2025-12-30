@@ -18,10 +18,6 @@
         onacknowledge?.();
     }
 
-    function handleClose() {
-        onacknowledge?.();
-    }
-
     const cardTypeLabel = $derived(card?.type === 'random-events' ? 'Random Events' : 'Social Admin');
     const cardTypeColor = $derived(card?.type === 'random-events' ? '#e88171' : '#d4a574');
 
@@ -51,7 +47,7 @@
     });
 </script>
 
-<Modal {isOpen} title={cardTypeLabel} onclose={handleClose} showCloseButton={false}>
+<Modal {isOpen} title={cardTypeLabel} onclose={() => {}} showCloseButton={false}>
     {#snippet children()}
         <div class="card-content">
             {#if card}
@@ -101,9 +97,6 @@
     {#snippet footer()}
         <Button variant="primary" onclick={handleAcknowledge}>
             {buttonText}
-        </Button>
-        <Button variant="secondary" onclick={handleClose}>
-            Close
         </Button>
     {/snippet}
 </Modal>

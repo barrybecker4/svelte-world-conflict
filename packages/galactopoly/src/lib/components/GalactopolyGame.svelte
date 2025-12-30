@@ -278,7 +278,10 @@
     }
 
     async function handlePayRent() {
-        if (!pendingLandingAction?.propertyId || !pendingLandingAction.rent) return;
+        if (!pendingLandingAction?.propertyId || pendingLandingAction.rent === undefined) {
+            console.error('Cannot pay rent: missing propertyId or rent', pendingLandingAction);
+            return;
+        }
         try {
             error = null;
             const apiClient = new GameApiClient(gameId);
@@ -294,7 +297,9 @@
             hasPendingAction = false;
             pendingLandingAction = null;
         } catch (err) {
+            console.error('Error paying rent:', err);
             error = err instanceof Error ? err.message : 'Failed to pay rent';
+            // Keep modal open on error so user can see the error message
         }
     }
 

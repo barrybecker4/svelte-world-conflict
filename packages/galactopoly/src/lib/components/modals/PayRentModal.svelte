@@ -1,46 +1,31 @@
 <script lang="ts">
-    import { createEventDispatcher } from 'svelte';
     import { Modal } from 'shared-ui';
     import { Button } from 'shared-ui';
 
-    const dispatch = createEventDispatcher();
-
-    let { isOpen = false, propertyName = '', rent = 0, canAfford = true }: {
+    let { isOpen = false, propertyName = '', rent = 0, canAfford = true, onpay }: {
         isOpen?: boolean;
         propertyName?: string;
         rent?: number;
         canAfford?: boolean;
+        onpay?: () => void;
     } = $props();
 
     function handlePay() {
-        dispatch('pay');
-    }
-
-    function handleMortgage() {
-        dispatch('mortgage');
+        onpay?.();
     }
 </script>
 
-<Modal {isOpen} title="Pay Rent" onclose={() => {}}>
+<Modal {isOpen} title="Pay Tax" showCloseButton={false} customClass="pay-tax-modal" onclose={() => {}}>
     <div class="pay-rent-content">
         <p>You landed on <strong>{propertyName}</strong></p>
-        <p>Rent: <strong>{rent} credits</strong></p>
-        
-        {#if !canAfford}
-            <p class="error">Insufficient credits! You may need to mortgage properties.</p>
-            <Button variant="secondary" onclick={handleMortgage}>
-                Mortgage Properties
-            </Button>
-        {/if}
+        <p>Tax: <strong>{rent} credits</strong></p>
     </div>
     
-    <div slot="footer" class="modal-footer">
-        {#if canAfford}
-            <Button variant="primary" onclick={handlePay}>
-                Pay {rent} Credits
-            </Button>
-        {/if}
-    </div>
+    {#snippet footer()}
+        <Button variant="primary" onclick={handlePay}>
+            Pay
+        </Button>
+    {/snippet}
 </Modal>
 
 <style>
@@ -48,16 +33,20 @@
         padding: 1rem 0;
     }
 
-    .error {
-        color: #ef4444;
-        font-weight: 600;
-        margin: 1rem 0;
+    /* Reduce header height for this modal */
+    :global(.pay-tax-modal .modal-header-section) {
+        padding: 4px 16px !important;
     }
 
-    .modal-footer {
-        display: flex;
-        gap: 1rem;
-        justify-content: flex-end;
+    :global(.pay-tax-modal .modal-header-section .section-header) {
+        min-height: 32px !important;
+        margin-bottom: 0 !important;
+    }
+
+    :global(.pay-tax-modal .modal-header-section .section-title) {
+        font-size: 1rem !important;
+        line-height: 1.2 !important;
+        margin: 0 !important;
     }
 </style>
 
