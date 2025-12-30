@@ -171,11 +171,5 @@
     .action-negative {
         color: #dc2626;
     }
-
-    .modal-footer {
-        display: flex;
-        gap: 1rem;
-        justify-content: flex-end;
-    }
 </style>
 

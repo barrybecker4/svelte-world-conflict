@@ -319,7 +319,8 @@ import { onMount } from 'svelte';
         background-color: #1e293b;
         border-radius: 0.5rem;
         padding: 0.4%;
-        gap: 0.3%;
+        --board-gap: 0.3%;
+        gap: var(--board-gap);
         width: 100%;
         height: 100%;
         box-sizing: border-box;
@@ -327,29 +328,28 @@ import { onMount } from 'svelte';
 
     .board-row {
         display: flex;
-        gap: 0.3%;
+        gap: var(--board-gap);
         width: 100%;
         flex-shrink: 0;
     }
 
     /* All row spaces should be the same size - calculate based on 11 spaces with gaps */
     .board-row :global(.board-space) {
-        width: calc((100% - (10 * 0.3%)) / 11);
+        width: calc((100% - (10 * var(--board-gap))) / 11);
         flex-shrink: 0;
     }
 
     .board-middle {
         display: flex;
-        gap: 0.3%;
-        flex: 1;
+        gap: var(--board-gap);
         min-height: 0;
     }
 
     .board-column {
         display: flex;
         flex-direction: column;
-        gap: 0.3%;
-        width: calc((100% - (10 * 0.3%)) / 11);
+        gap: var(--board-gap);
+        width: calc((100% - (10 * var(--board-gap))) / 11);
         flex-shrink: 0;
     }
 
