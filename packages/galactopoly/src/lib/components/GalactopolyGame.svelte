@@ -470,6 +470,8 @@
                     {playerSlotIndex}
                     onRollDice={handleRollDice}
                     onEndTurn={handleEndTurn}
+                    {hasPendingAction}
+                    isProcessingDice={pendingDiceResult !== null}
                 />
             </div>
         </div>
