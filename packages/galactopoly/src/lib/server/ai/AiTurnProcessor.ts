@@ -7,10 +7,9 @@ import { DiceRoller } from '$lib/game/mechanics/DiceRoller';
 import { LandingHandler } from '$lib/game/mechanics/LandingHandler';
 import { PropertyManager } from '$lib/game/mechanics/PropertyManager';
 import { CardManager } from '$lib/game/mechanics/CardManager';
-import { RentCalculator } from '$lib/game/mechanics/RentCalculator';
 import { TaxManager } from '$lib/game/mechanics/TaxManager';
-import { GALACTOPOLY_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { AiDecisionMaker, type AiAction } from './AiDecisionMaker';
+import { AiJailHandler } from './AiJailHandler';
 import { GameStorage } from '$lib/server/storage/GameStorage';
 import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifier';
 import { wouldPassHyperwarp } from '$lib/game/constants/movementOrder';
@@ -47,6 +46,42 @@ export class AiTurnProcessor {
     }
 
     /**
+     * Create and store a movement replay in the game state
+     */
+    private static createAndStoreMovementReplay(
+        gameState: GalactopolyGameState,
+        gameId: string,
+        playerSlot: number,
+        rollStartPosition: number,
+        newPosition: number,
+        roll: { die1: number; die2: number; total: number },
+        isDiagonal: boolean
+    ): void {
+        const movementReplay: MovementReplay = {
+            id: `movement-${gameId}-${Date.now()}-${playerSlot}-${Math.random()}`,
+            playerSlotIndex: playerSlot,
+            fromPosition: rollStartPosition,
+            toPosition: newPosition,
+            spaces: isDiagonal ? 0 : roll.total,
+            diceRoll: {
+                die1: roll.die1,
+                die2: roll.die2,
+                total: roll.total
+            },
+            isDiagonal,
+            timestamp: Date.now()
+        };
+
+        if (!gameState.state.recentMovementReplays) {
+            gameState.state.recentMovementReplays = [];
+        }
+        gameState.state.recentMovementReplays.push(movementReplay);
+        if (gameState.state.recentMovementReplays.length > 10) {
+            gameState.state.recentMovementReplays.shift();
+        }
+    }
+
+    /**
      * Process a complete AI turn
      */
     static async processAiTurn(
@@ -67,145 +102,34 @@ export class AiTurnProcessor {
             };
         }
 
-        // Check if player is in jail
-        if (gameState.isPlayerInJail(playerSlot)) {
-            actions.push({
-                type: 'none',
-                message: `${player.name} is in Interstellar Prison`
-            });
+        // Handle jail turn if player is in jail
+        const jailResult = await AiJailHandler.processJailTurn(
+            gameState,
+            playerSlot,
+            player.name,
+            gameId,
+            gameStorage,
+            actions
+        );
+        gameState = jailResult.gameState;
 
-            const jailTurns = gameState.getJailStatus(playerSlot)?.turns ?? 0;
-            const hasJailCard = gameState.getGetOutOfJailCards(playerSlot) > 0;
-            const canAffordFine = gameState.canAfford(playerSlot, GALACTOPOLY_CONSTANTS.JAIL_FINE);
-
-            // Prefer using a card if available (fast path)
-            if (hasJailCard) {
-                const used = gameState.useGetOutOfJailCard(playerSlot);
-                if (used) {
-                    gameState.releaseFromJail(playerSlot);
-                    actions.push({
-                        type: 'none',
-                        message: `${player.name} uses a Get Out of Jail Free card`
-                    });
-                }
-            } else if (canAffordFine && jailTurns >= (GALACTOPOLY_CONSTANTS.MAX_JAIL_TURNS - 1)) {
-                // On the last allowed jail turn, pay if possible so the AI doesn't deadlock the game.
-                gameState.subtractCredits(playerSlot, GALACTOPOLY_CONSTANTS.JAIL_FINE);
-                gameState.releaseFromJail(playerSlot);
-                actions.push({
-                    type: 'none',
-                    message: `${player.name} pays ${GALACTOPOLY_CONSTANTS.JAIL_FINE} credits to get out of prison`
-                });
-            }
-
-            // If still in jail, attempt to roll doubles; if not doubles, the turn ends.
-            if (gameState.isPlayerInJail(playerSlot)) {
-                const roll = DiceRoller.roll(gameState);
-                gameState.state.lastDiceRoll = roll;
-
-                actions.push({
-                    type: 'none',
-                    message: `${player.name} tries to roll doubles to escape: ${roll.die1} and ${roll.die2} (total: ${roll.total})`
-                });
-
-                if (!roll.isDoubles) {
-                    gameState.incrementJailTurns(playerSlot);
-                    gameState.state.doublesCount = 0;
-                    gameState.state.hasRolled = true; // Turn consumed by jail attempt
-
-                    actions.push({
-                        type: 'none',
-                        message: `${player.name} doesn't roll doubles and remains in prison`
-                    });
-
-                    await this.persistAndNotify(gameState, gameId, gameStorage);
-
-                    return {
-                        success: true,
-                        actions,
-                        gameState
-                    };
-                }
-
-                // Rolled doubles: release and move using this roll, then end turn.
-                gameState.releaseFromJail(playerSlot);
-                gameState.state.doublesCount = 0;
-
-                actions.push({
-                    type: 'none',
-                    message: `${player.name} rolls doubles and escapes prison!`
-                });
-
-                const rollStartPosition = gameState.getPlayerPosition(playerSlot);
-                let newPosition = rollStartPosition;
-                let isDiagonal = false;
-                let passedHyperwarp = false;
-
-                if (wouldPassHyperwarp(rollStartPosition, roll.total)) {
-                    passedHyperwarp = true;
-                    actions.push({
-                        type: 'none',
-                        message: `${player.name} passes Hyperwarp and collects ${gameState.state.settings.hyperwarpPassingAmount} credits`
-                    });
-                }
-
-                newPosition = gameState.movePlayer(playerSlot, roll.total);
-
-                // Handle "go to prison" space
-                const space = gameState.getBoardSpaceAtPosition(newPosition);
-                if (space?.type === 'go-to-prison') {
-                    gameState.putPlayerInJail(playerSlot);
-                    const prisonPosition = 0;
-                    gameState.setPlayerPosition(playerSlot, prisonPosition);
-                    isDiagonal = true;
-                    newPosition = prisonPosition;
-                    actions.push({
-                        type: 'none',
-                        message: `${player.name} lands on Go to Interstellar Prison and is sent to prison`
-                    });
-                } else {
-                    const landingAction = LandingHandler.handleLanding(gameState, playerSlot, newPosition, roll.total);
-                    landingAction.passedHyperwarp = passedHyperwarp;
-                    const decision = AiDecisionMaker.makeDecision(gameState, playerSlot, landingAction);
-                    await this.executeDecision(gameState, playerSlot, decision, actions, player.name);
-                }
-
-                // Create movement replay for this roll
-                const movementReplay: MovementReplay = {
-                    id: `movement-${gameId}-${Date.now()}-${playerSlot}-${Math.random()}`,
-                    playerSlotIndex: playerSlot,
-                    fromPosition: rollStartPosition,
-                    toPosition: newPosition,
-                    spaces: isDiagonal ? 0 : roll.total,
-                    diceRoll: {
-                        die1: roll.die1,
-                        die2: roll.die2,
-                        total: roll.total
-                    },
-                    isDiagonal,
-                    timestamp: Date.now()
-                };
-
-                if (!gameState.state.recentMovementReplays) {
-                    gameState.state.recentMovementReplays = [];
-                }
-                gameState.state.recentMovementReplays.push(movementReplay);
-                if (gameState.state.recentMovementReplays.length > 10) {
-                    gameState.state.recentMovementReplays.shift();
-                }
-
-                gameState.state.hasRolled = true;
-
-                await this.persistAndNotify(gameState, gameId, gameStorage);
-
-                return {
-                    success: true,
-                    actions,
-                    gameState
-                };
-            }
-            // If we got out via card/fine, proceed with a normal turn below.
+        // If turn ended (still in jail or escaped and turn completed), return early
+        if (jailResult.turnEnded) {
+            return {
+                success: true,
+                actions,
+                gameState
+            };
         }
+        // If still in jail but turn didn't end (shouldn't happen, but handle gracefully)
+        if (jailResult.stillInJail) {
+            return {
+                success: true,
+                actions,
+                gameState
+            };
+        }
+        // If we got out via card/fine, proceed with a normal turn below.
 
         const initialPosition = gameState.getPlayerPosition(playerSlot);
         let currentPosition = initialPosition;
@@ -305,29 +229,15 @@ export class AiTurnProcessor {
             }
 
             // Create movement replay for this roll
-            const movementReplay: MovementReplay = {
-                id: `movement-${gameId}-${Date.now()}-${playerSlot}-${Math.random()}`,
-                playerSlotIndex: playerSlot,
-                fromPosition: rollStartPosition,
-                toPosition: newPosition,
-                spaces: isDiagonal ? 0 : roll.total, // For diagonal moves, spaces is 0
-                diceRoll: {
-                    die1: roll.die1,
-                    die2: roll.die2,
-                    total: roll.total
-                },
-                isDiagonal,
-                timestamp: Date.now()
-            };
-
-            // Add to recent movement replays (limit to last 10)
-            if (!gameState.state.recentMovementReplays) {
-                gameState.state.recentMovementReplays = [];
-            }
-            gameState.state.recentMovementReplays.push(movementReplay);
-            if (gameState.state.recentMovementReplays.length > 10) {
-                gameState.state.recentMovementReplays.shift();
-            }
+            this.createAndStoreMovementReplay(
+                gameState,
+                gameId,
+                playerSlot,
+                rollStartPosition,
+                newPosition,
+                roll,
+                isDiagonal
+            );
         }
 
         // Safety check: ensure turn is marked as complete
