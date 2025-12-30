@@ -9,8 +9,8 @@
 
     let { token, slotIndex, size = 'clamp(0.75rem, 1vw, 1rem)' }: Props = $props();
 
-    // Determine if token should be gold or silver (alternate by slot index)
-    const isGold = $derived(slotIndex % 2 === 0);
+    // All tokens are gold
+    const isGold = $derived(true);
     const fillColor = $derived(isGold ? '#FFD700' : '#C0C0C0'); // Gold or Silver
     const strokeColor = $derived(isGold ? '#B8860B' : '#808080'); // Darker gold or darker silver
 
@@ -26,7 +26,7 @@
         </svg>
     {:else if token === 'star-4'}
         <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M12 2L14.5 8.5L21 11L14.5 13.5L12 20L9.5 13.5L3 11L9.5 8.5L12 2Z" fill={fillColor} stroke={strokeColor} stroke-width="1.5"/>
+            <path d="M12 2L14.5 8.5L21 11L14.5 13.5L12 20L9.5 13.5L3 11L9.5 8.5L12 2Z" fill={fillColor} stroke={strokeColor} stroke-width="1.5" transform="translate(12,12) rotate(45) scale(1.15) translate(-12,-12)"/>
         </svg>
     {:else if token === 'star-5'}
         <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -41,8 +41,8 @@
         <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
             <circle cx="12" cy="8" r="4" fill={fillColor} stroke={strokeColor} stroke-width="1.5"/>
             <path d="M6 20C6 16 8.5 13 12 13C15.5 13 18 16 18 20" fill={fillColor} stroke={strokeColor} stroke-width="1.5"/>
-            <circle cx="10" cy="7" r="1" fill={strokeColor}/>
-            <circle cx="14" cy="7" r="1" fill={strokeColor}/>
+            <circle cx="10.5" cy="7" r="1" fill={strokeColor}/>
+            <circle cx="13.5" cy="7" r="1" fill={strokeColor}/>
         </svg>
     {:else if token === 'alien'}
         <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
