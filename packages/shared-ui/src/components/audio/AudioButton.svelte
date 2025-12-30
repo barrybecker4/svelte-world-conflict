@@ -34,6 +34,6 @@
   }
 </script>
 
-<IconButton title="Toggle Audio" onclick={toggleAudio} disabled={!isInitialized}>
+<IconButton title={isEnabled ? "Mute Audio" : "Enable Audio"} onclick={toggleAudio} disabled={!isInitialized}>
     {#if isEnabled}🔊{:else}🔇{/if}
 </IconButton>
