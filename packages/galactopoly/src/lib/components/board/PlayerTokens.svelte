@@ -44,6 +44,7 @@
         justify-content: center;
         transition: transform 0.3s ease-out, opacity 0.2s ease;
         position: relative;
+        z-index: 20;
     }
 
     .player-token-wrapper.animating {
