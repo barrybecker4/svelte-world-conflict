@@ -26,7 +26,7 @@
     const cardTypeColor = $derived(card?.type === 'random-events' ? '#e88171' : '#d4a574');
     
     // Get space name for move actions
-    const targetSpaceName = $derived(() => {
+    const targetSpaceName = $derived.by(() => {
         if (card?.action.type === 'move' && card.action.targetSpace !== undefined) {
             const space = getBoardSpaceAtPosition(card.action.targetSpace);
             return space?.name || `position ${card.action.targetSpace}`;
@@ -34,7 +34,7 @@
         return null;
     });
     
-    const buttonText = $derived(() => {
+    const buttonText = $derived.by(() => {
         if (card?.action.type === 'money' && card.action.value && card.action.value < 0) {
             return `${card.action.value} credits`;
         }
