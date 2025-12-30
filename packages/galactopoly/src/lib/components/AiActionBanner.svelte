@@ -1,6 +1,7 @@
 <script lang="ts">
     import { onMount } from 'svelte';
     import type { AiAction } from '$lib/server/ai/AiDecisionMaker';
+    import { formatCredits } from '$lib/formatUtils';
 
     let { action, onDismiss }: {
         action: AiAction;
@@ -44,7 +45,7 @@
             case 'buy-property':
                 return `AI buys ${action.propertyName || 'property'}`;
             case 'pay-rent':
-                return `AI pays ${action.rent || 0} credits in rent`;
+                return `AI pays ${formatCredits(action.rent || 0)} credits in rent`;
             case 'draw-card':
                 return `AI draws a card`;
             default:

@@ -3,6 +3,7 @@
     import { Button } from 'shared-ui';
     import type { Card } from '$lib/game/entities/gameTypes';
     import { getBoardSpaceAtPosition } from '$lib/game/constants/boardLayout';
+    import { formatCredits } from '$lib/formatUtils';
 
     let {
         isOpen = false,
@@ -32,7 +33,7 @@
 
     const buttonText = $derived.by(() => {
         if (card?.action.type === 'money' && card.action.value && card.action.value < 0) {
-            return `${card.action.value} credits`;
+            return `${formatCredits(card.action.value)} credits`;
         }
         if (card?.action.type === 'move' && card.action.targetSpace !== undefined && targetSpaceName) {
             return `Move to ${targetSpaceName}`;
@@ -41,7 +42,7 @@
             return 'Go to Interstellar Prison';
         }
         if (card?.action.type === 'lottery' && card.action.value) {
-            return `Collect ${card.action.value} credits`;
+            return `Collect ${formatCredits(card.action.value)} credits`;
         }
         return 'OK';
     });
@@ -59,9 +60,9 @@
                     {#if card.action.type === 'money' && card.action.value}
                         <div class="card-action-info">
                             {#if card.action.value > 0}
-                                <span class="action-positive">+{card.action.value} credits</span>
+                                <span class="action-positive">+{formatCredits(card.action.value)} credits</span>
                             {:else}
-                                <span class="action-negative">{card.action.value} credits</span>
+                                <span class="action-negative">{formatCredits(card.action.value)} credits</span>
                             {/if}
                         </div>
                     {:else if card.action.type === 'move' && card.action.targetSpace !== undefined}
@@ -86,7 +87,7 @@
                         </div>
                     {:else if card.action.type === 'lottery' && card.action.value}
                         <div class="card-action-info action-positive">
-                            Collect {card.action.value} credits
+                            Collect {formatCredits(card.action.value)} credits
                         </div>
                     {/if}
                 </div>

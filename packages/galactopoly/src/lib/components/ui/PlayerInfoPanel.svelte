@@ -1,6 +1,7 @@
 <script lang="ts">
     import type { GalactopolyGameStateData, Player } from '$lib/game/entities/gameTypes';
     import { Panel, Section } from 'shared-ui';
+    import { formatCredits } from '$lib/formatUtils';
 
     let { gameState, currentPlayerSlot }: {
         gameState: GalactopolyGameStateData;
@@ -20,7 +21,7 @@
                     {currentPlayer.name}
                 </div>
                 <div class="player-credits">
-                    {playerCredits} credits
+                    {formatCredits(playerCredits)} credits
                 </div>
             </div>
             
