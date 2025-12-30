@@ -2,6 +2,7 @@
     import type { GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
     import { DiceDisplay } from 'shared-ui';
     import { onMount } from 'svelte';
+    import TokenIcon from './TokenIcon.svelte';
 
     interface Props {
         gameState: GalactopolyGameStateData;
@@ -15,6 +16,8 @@
     }
 
     let { gameState, playerSlotIndex, onRollDice, onEndTurn, diceValues, diceColor, showDice, isDiceRolling = false }: Props = $props();
+
+    const currentPlayer = $derived(gameState.players.find(p => p.slotIndex === gameState.currentPlayerSlot));
 
     let previousCredits = $state<number | null>(null);
     let creditChange = $state<number | null>(null);
@@ -46,52 +49,59 @@
 </script>
 
 <div class="game-info-panel">
-    <div class="game-info-stats">
-        <div class="game-info-item">
-            <span class="game-info-label">Turn:</span>
-            <span class="game-info-value">{gameState.turnNumber}</span>
+    <div class="game-info-content">
+        <div class="game-info-stats">
+            <div class="game-info-item">
+                <span class="game-info-label">Current Player:</span>
+                <span class="game-info-value player-name">
+                    {#if currentPlayer}
+                        <TokenIcon token={currentPlayer.token} slotIndex={currentPlayer.slotIndex} size="clamp(0.75rem, 1.2vw, 1rem)" />
+                        <span>{currentPlayer.name}</span>
+                    {:else}
+                        <span>Unknown</span>
+                    {/if}
+                </span>
+            </div>
+            <div class="game-info-item credits-item">
+                <span class="game-info-label">Your Credits:</span>
+                <span class="game-info-value credits-value" class:credit-shake={showCreditAnimation}>
+                    {gameState.playerCredits[playerSlotIndex] || 0}
+                </span>
+                {#if showCreditAnimation && creditChange !== null}
+                    <span class="credit-change-indicator">{creditChange}</span>
+                {/if}
+            </div>
         </div>
-        <div class="game-info-item">
-            <span class="game-info-label">Current Player:</span>
-            <span class="game-info-value">{gameState.players.find(p => p.slotIndex === gameState.currentPlayerSlot)?.name || 'Unknown'}</span>
-        </div>
-        <div class="game-info-item credits-item">
-            <span class="game-info-label">Your Credits:</span>
-            <span class="game-info-value credits-value" class:credit-shake={showCreditAnimation}>
-                {gameState.playerCredits[playerSlotIndex] || 0}
-            </span>
-            {#if showCreditAnimation && creditChange !== null}
-                <span class="credit-change-indicator">{creditChange}</span>
+
+        <div class="game-info-right">
+            {#if isDiceRolling || showDice}
+                <div class="dice-display-container">
+                    <svg width="60" height="100" viewBox="0 0 60 100" class="dice-svg">
+                        <DiceDisplay
+                            dice={diceValues.length >= 2 ? diceValues : [1, 1]}
+                            color={diceColor}
+                            offsetX={6}
+                            innerOffset={0}
+                            isRolling={isDiceRolling}
+                        />
+                    </svg>
+                </div>
             {/if}
+
+            <div class="game-info-actions">
+                {#if gameState.currentPlayerSlot === playerSlotIndex && !gameState.hasRolled && onRollDice && !isDiceRolling}
+                    <button class="game-button game-button-primary" onclick={onRollDice}>Roll Dice</button>
+                {/if}
+
+                {#if gameState.currentPlayerSlot === playerSlotIndex && gameState.hasRolled && onRollDice && !isDiceRolling}
+                    {#if gameState.lastDiceRoll?.isDoubles && gameState.doublesCount > 0 && gameState.doublesCount < 3}
+                        <button class="game-button game-button-primary" onclick={onRollDice}>Roll Again (Doubles!)</button>
+                    {:else if onEndTurn}
+                        <button class="game-button game-button-primary" onclick={onEndTurn}>End Turn</button>
+                    {/if}
+                {/if}
+            </div>
         </div>
-    </div>
-
-    {#if showDice || isDiceRolling}
-        <div class="dice-display-container">
-            <svg width="60" height="100" viewBox="0 0 60 100" class="dice-svg">
-                <DiceDisplay
-                    dice={diceValues.length >= 2 ? diceValues : [1, 1]}
-                    color={diceColor}
-                    offsetX={6}
-                    innerOffset={0}
-                    isRolling={isDiceRolling}
-                />
-            </svg>
-        </div>
-    {/if}
-
-    <div class="game-info-actions">
-        {#if gameState.currentPlayerSlot === playerSlotIndex && !gameState.hasRolled && onRollDice}
-            <button class="game-button game-button-primary" onclick={onRollDice}>Roll Dice</button>
-        {/if}
-
-        {#if gameState.currentPlayerSlot === playerSlotIndex && gameState.hasRolled && onRollDice}
-            {#if gameState.lastDiceRoll?.isDoubles && gameState.doublesCount > 0 && gameState.doublesCount < 3}
-                <button class="game-button game-button-primary" onclick={onRollDice}>Roll Again (Doubles!)</button>
-            {:else if onEndTurn}
-                <button class="game-button game-button-primary" onclick={onEndTurn}>End Turn</button>
-            {/if}
-        {/if}
     </div>
 </div>
 
@@ -110,11 +120,29 @@
         max-width: 90%;
     }
 
+    .game-info-content {
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        gap: 1.5rem;
+        width: 100%;
+        justify-content: space-between;
+    }
+
     .game-info-stats {
         display: flex;
         flex-direction: column;
         gap: 0.5rem;
-        width: 100%;
+        flex: 1;
+    }
+
+    .game-info-right {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 1rem;
+        flex: 1;
     }
 
     .game-info-item {
@@ -123,6 +151,12 @@
         align-items: center;
         font-size: clamp(0.65rem, 1.2vw, 0.9rem);
         color: #cbd5e1;
+    }
+
+    .player-name {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
     }
 
     .game-info-label {
@@ -141,7 +175,6 @@
         align-items: center;
         gap: 0.5rem;
         padding: 0.75rem 0;
-        width: 100%;
     }
 
     .dice-svg {
@@ -152,7 +185,6 @@
         display: flex;
         justify-content: center;
         gap: 0.5rem;
-        width: 100%;
     }
 
     .game-button {

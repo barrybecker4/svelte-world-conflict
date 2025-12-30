@@ -16,7 +16,7 @@ export class CardManager {
     }
 
     /**
-     * Draw a Social Administration card
+     * Draw a Social Admin card
      */
     static drawSocialAdminCard(state: GalactopolyGameState): Card {
         const card = state.state.socialAdminCards[state.state.socialAdminDeckIndex];
@@ -40,12 +40,12 @@ export class CardManager {
                     // Move to specific space
                     const currentPos = state.getPlayerPosition(playerSlot);
                     let newPos = action.targetSpace;
-                    
+
                     // Check if passing Hyperwarp
                     if (newPos < currentPos && action.value) {
                         state.addCredits(playerSlot, action.value);
                     }
-                    
+
                     state.setPlayerPosition(playerSlot, newPos);
                     return { success: true, newPosition: newPos, credits: action.value };
                 } else if (action.value !== undefined) {
@@ -81,10 +81,10 @@ export class CardManager {
                 // Calculate repair costs
                 let totalCost = 0;
                 const playerProps = state.getPlayerProperties(playerSlot);
-                
+
                 for (const propId of playerProps) {
                     if (state.isPropertyMortgaged(propId)) continue;
-                    
+
                     const { colonies, cities } = state.getBuildingCount(propId);
                     if (action.perHouse && colonies > 0) {
                         totalCost += colonies * action.perHouse;
@@ -93,7 +93,7 @@ export class CardManager {
                         totalCost += cities * action.perHotel;
                     }
                 }
-                
+
                 if (totalCost > 0) {
                     if (!state.subtractCredits(playerSlot, totalCost)) {
                         return { success: false, error: 'Insufficient credits' };

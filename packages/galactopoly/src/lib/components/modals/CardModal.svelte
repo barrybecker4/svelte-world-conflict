@@ -22,9 +22,9 @@
         onacknowledge?.();
     }
 
-    const cardTypeLabel = $derived(card?.type === 'random-events' ? 'Random Events' : 'Social Administration');
+    const cardTypeLabel = $derived(card?.type === 'random-events' ? 'Random Events' : 'Social Admin');
     const cardTypeColor = $derived(card?.type === 'random-events' ? '#e88171' : '#d4a574');
-    
+
     // Get space name for move actions
     const targetSpaceName = $derived.by(() => {
         if (card?.action.type === 'move' && card.action.targetSpace !== undefined) {
@@ -33,7 +33,7 @@
         }
         return null;
     });
-    
+
     const buttonText = $derived.by(() => {
         if (card?.action.type === 'money' && card.action.value && card.action.value < 0) {
             return `${card.action.value} credits`;
@@ -97,7 +97,7 @@
             {/if}
         </div>
     {/snippet}
-    
+
     {#snippet footer()}
         <Button variant="primary" onclick={handleAcknowledge}>
             {buttonText}

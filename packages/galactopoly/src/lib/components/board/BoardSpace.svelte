@@ -24,18 +24,18 @@
         isLastCorner?: boolean;
     }
 
-    let { 
-        space, 
+    let {
+        space,
         players,
         gameState = null,
-        playerPositions, 
-        isCorner, 
-        isAnimating, 
-        isDiagonalAnimation, 
+        playerPositions,
+        isCorner,
+        isAnimating,
+        isDiagonalAnimation,
         isCurrentPlayer,
-        getPropertyColor, 
-        getPropertyPrice, 
-        getSpaceTypeColor, 
+        getPropertyColor,
+        getPropertyPrice,
+        getSpaceTypeColor,
         getSpaceportBannerColor,
         getPlayerColorBySlot,
         isLastCorner = false
@@ -48,7 +48,7 @@
     // Get property owner and mortgage status
     const propertyOwner = $derived.by(() => {
         if (!gameState || !space.id) return null;
-        
+
         // Check if property is owned
         for (const [slotIndex, properties] of Object.entries(gameState.playerProperties)) {
             if (properties.includes(space.id)) {
@@ -116,7 +116,7 @@
             <div class="space-price">${getPropertyPrice(space)}</div>
         {/if}
     </div>
-    <PlayerTokens 
+    <PlayerTokens
         players={getPlayersAtPosition(space.position)}
         {isAnimating}
         {isDiagonalAnimation}
@@ -197,7 +197,7 @@
         font-weight: 600;
         line-height: 1.2;
         word-break: break-word;
-        font-size: clamp(0.7em, 1.2em, 1.4em);
+        font-size: clamp(0.5em, min(1vw, 1vh), 1.4em);
         color: #1e293b;
     }
 
@@ -206,7 +206,7 @@
     }
 
     .space-price {
-        font-size: clamp(0.6em, 1em, 1.2em);
+        font-size: clamp(0.45em, min(0.85vw, 0.85vh), 1em);
         font-weight: 500;
         color: #1e293b;
         margin-top: 0.25rem;
