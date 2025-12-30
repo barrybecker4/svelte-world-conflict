@@ -35,7 +35,6 @@
         display: flex;
         gap: 2px;
         flex-wrap: wrap;
-        margin-top: 0.25rem;
     }
 
     .player-token-wrapper {
