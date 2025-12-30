@@ -3,6 +3,7 @@
     import { DiceDisplay } from 'shared-ui';
     import { onMount } from 'svelte';
     import TokenIcon from './TokenIcon.svelte';
+    import { formatCredits } from '$lib/formatUtils';
 
     interface Props {
         gameState: GalactopolyGameStateData;
@@ -65,10 +66,10 @@
             <div class="game-info-item credits-item">
                 <span class="game-info-label">Your Credits:</span>
                 <span class="game-info-value credits-value" class:credit-shake={showCreditAnimation}>
-                    {gameState.playerCredits[playerSlotIndex] || 0}
+                    {formatCredits(gameState.playerCredits[playerSlotIndex] || 0)}
                 </span>
                 {#if showCreditAnimation && creditChange !== null}
-                    <span class="credit-change-indicator">{creditChange}</span>
+                    <span class="credit-change-indicator">{formatCredits(creditChange)}</span>
                 {/if}
             </div>
         </div>

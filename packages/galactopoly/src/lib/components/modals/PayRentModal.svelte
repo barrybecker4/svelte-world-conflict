@@ -1,6 +1,7 @@
 <script lang="ts">
     import { Modal } from 'shared-ui';
     import { Button } from 'shared-ui';
+    import { formatCredits } from '$lib/formatUtils';
 
     let { isOpen = false, propertyName = '', rent = 0, canAfford = true, onpay }: {
         isOpen?: boolean;
@@ -18,7 +19,7 @@
 <Modal {isOpen} title="Pay Tax" showCloseButton={false} customClass="pay-tax-modal" onclose={() => {}}>
     <div class="pay-rent-content">
         <p>You landed on <strong>{propertyName}</strong></p>
-        <p>Tax: <strong>{rent} credits</strong></p>
+        <p>Tax: <strong>{formatCredits(rent)} credits</strong></p>
     </div>
     
     {#snippet footer()}

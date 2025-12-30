@@ -4,6 +4,7 @@
     import { getPropertyById } from '$lib/game/constants/properties';
     import { SPACEPORT_PROPERTIES, UTILITY_PROPERTIES } from '$lib/game/constants/boardLayout';
     import PropertyIcon from '$lib/components/property/PropertyIcon.svelte';
+    import { formatCredits } from '$lib/formatUtils';
 
     interface Props {
         isOpen?: boolean;
@@ -61,7 +62,7 @@
         {/if}
         <div class="property-info">
             <p class="landing-message">You landed on <strong>{propertyName}</strong></p>
-            <p class="price-message">Price: <strong>{propertyPrice} credits</strong></p>
+            <p class="price-message">Price: <strong>{formatCredits(propertyPrice)} credits</strong></p>
 
             {#if !canAfford}
                 <p class="error">Insufficient credits!</p>
