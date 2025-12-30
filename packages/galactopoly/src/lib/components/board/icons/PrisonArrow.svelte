@@ -36,8 +36,8 @@
         top: 50%;
         left: 50%;
         transform: translate(-50%, -40%);
-        width: clamp(3rem, 5vw, 5rem);
-        height: clamp(3rem, 5vw, 5rem);
+        width: 65%;
+        height: 65%;
         z-index: 10;
         pointer-events: none;
     }

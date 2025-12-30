@@ -19,14 +19,12 @@
 <style>
     .prison-astronaut {
         position: absolute;
-        top: 50%;
+        top: 60%;
         left: 50%;
         transform: translate(-50%, calc(-50% + 5px));
         z-index: 10;
-        width: 50%;
-        height: 50%;
-        max-width: 56px;
-        max-height: 56px;
+        width: 65%;
+        height: 65%;
         pointer-events: none;
     }
 

@@ -4,18 +4,22 @@
     interface Props {
         token: TokenType;
         slotIndex: number;
-        size?: number;
+        size?: string | number;
     }
 
-    let { token, slotIndex, size = 16 }: Props = $props();
+    let { token, slotIndex, size = 'clamp(0.75rem, 1vw, 1rem)' }: Props = $props();
 
     // Determine if token should be gold or silver (alternate by slot index)
     const isGold = $derived(slotIndex % 2 === 0);
     const fillColor = $derived(isGold ? '#FFD700' : '#C0C0C0'); // Gold or Silver
     const strokeColor = $derived(isGold ? '#B8860B' : '#808080'); // Darker gold or darker silver
+
+    // Convert size to CSS value - if number, treat as pixels for backward compatibility
+    // Otherwise use the string directly (for relative units)
+    const sizeValue = $derived(typeof size === 'number' ? `${size}px` : size);
 </script>
 
-<div class="token-icon" style="width: {size}px; height: {size}px;">
+<div class="token-icon" style="width: {sizeValue}; height: {sizeValue};">
     {#if token === 'crescent-moon'}
         <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
             <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" fill={fillColor} stroke={strokeColor} stroke-width="1.5"/>

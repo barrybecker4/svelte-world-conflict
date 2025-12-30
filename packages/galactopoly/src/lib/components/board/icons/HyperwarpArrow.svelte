@@ -14,7 +14,7 @@
             </filter>
         </defs>
         <!-- Backwards L: top-right, down right edge, along bottom edge, arrowhead left -->
-        <path d="M 95 5 L 95 90 L 15 90"
+        <path d="M 95 20 L 95 90 L 15 90"
               stroke="white"
               stroke-width="8"
               fill="none"
@@ -33,11 +33,11 @@
 <style>
     .hyperwarp-arrow {
         position: absolute;
-        top: 5%;
+        top: 30%;
         left: 50%;
         transform: translateX(-50%);
-        width: clamp(2rem, 4vw, 4rem);
-        height: clamp(2rem, 4vw, 4rem);
+        width: 55%;
+        height: 55%;
         z-index: 10;
         animation: pulse-arrow 2s ease-in-out infinite;
         pointer-events: none;

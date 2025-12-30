@@ -31,7 +31,7 @@ import { onMount } from 'svelte';
     // Use $state to track store value and $effect to subscribe
     // Initialize with current store value to avoid race conditions
     let animationsStore = $state(get(movementAnimations));
-    
+
     $effect(() => {
         const unsubscribe = movementAnimations.subscribe(value => {
             animationsStore = value;
@@ -45,12 +45,12 @@ import { onMount } from 'svelte';
         const effective: Record<number, number> = {};
         // Access animations to make this reactive to store updates
         const currentAnimations = animationsStore;
-        
+
         players.forEach(player => {
             // Check for active animation for this player
             let animatedPos: number | null = null;
             let useAnimatedPosition = false;
-            
+
             for (const anim of currentAnimations.values()) {
                 if (anim.replay.playerSlotIndex === player.slotIndex && anim.phase !== 'done') {
                     // If animation is in dice-rolling phase, use fromPosition to prevent jumping
@@ -69,21 +69,21 @@ import { onMount } from 'svelte';
                     break;
                 }
             }
-            
+
             // If we have an active animation, use the animated position
             // Otherwise, use the game state position
             const gameStatePos = playerPositions[player.slotIndex] ?? 10;
             const finalPos = useAnimatedPosition && animatedPos !== null
                 ? animatedPos
                 : gameStatePos;
-            
+
             if (useAnimatedPosition && animatedPos !== null && finalPos !== gameStatePos) {
                 console.log(`[GameBoard] Player ${player.slotIndex} using animated pos ${finalPos} instead of gameState pos ${gameStatePos}`);
             }
-            
+
             effective[player.slotIndex] = finalPos;
         });
-        
+
         return effective;
     })());
 
@@ -191,7 +191,7 @@ import { onMount } from 'svelte';
         }
         return null;
     }
-    
+
     // Get player color by slot index
     function getPlayerColorBySlot(slotIndex: number): string {
         const player = players.find(p => p.slotIndex === slotIndex);
@@ -306,24 +306,27 @@ import { onMount } from 'svelte';
 <style>
     .board-container {
         width: 100%;
-        max-width: min(calc(100vh - 12rem), calc(100vw - 1rem), 1200px);
+        max-width: min(calc(100vh - 1rem), calc(100vw - 1rem), 1600px);
         aspect-ratio: 1 / 1;
         margin: 0;
         padding: 0;
         box-sizing: border-box;
+        /* Set base font-size that scales with container size - use smaller of vw/vh to match board scaling */
+        font-size: clamp(0.35rem, min(1.5vw, 1.5vh), 0.75rem);
     }
 
     .board-wrapper {
         display: flex;
         flex-direction: column;
         background-color: #1e293b;
-        border-radius: 0.5rem;
-        padding: 0.4%;
+        border-radius: 0;
+        padding: 0;
         --board-gap: 0.3%;
         gap: var(--board-gap);
         width: 100%;
         height: 100%;
         box-sizing: border-box;
+        overflow: hidden;
     }
 
     .board-row {
@@ -331,6 +334,11 @@ import { onMount } from 'svelte';
         gap: var(--board-gap);
         width: 100%;
         flex-shrink: 0;
+        margin: 0;
+    }
+
+    .board-row.bottom-row {
+        margin-bottom: 0;
     }
 
     /* All row spaces should be the same size - calculate based on 11 spaces with gaps */
