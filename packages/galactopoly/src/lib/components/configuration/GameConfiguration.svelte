@@ -1,17 +1,18 @@
 <script lang="ts">
-    import { Button, Panel, Section, AudioButton } from 'shared-ui';
+    import { Button, Panel, Section, AudioButton, SoundTestModal } from 'shared-ui';
     import { createEventDispatcher, onMount } from 'svelte';
     import { NameInput } from 'shared-ui';
     import type { PlayerSlot, GameSettings } from '$lib/game/entities/gameTypes';
     import { GALACTOPOLY_CONSTANTS } from '$lib/game/constants/gameConstants';
     import { loadPlayerName, savePlayerName } from '$lib/client/stores/clientStorage';
-    import { audioSystem, SOUNDS } from '$lib/client/audio';
+    import { audioSystem, SOUNDS, SOUND_ICONS } from '$lib/client/audio';
 
     const dispatch = createEventDispatcher();
 
     let playerName = '';
     let showNameInput = true;
     let playerSlots: PlayerSlot[] = [];
+    let showSoundTestModal = false;
 
     onMount(() => {
         const storedName = loadPlayerName();
@@ -95,6 +96,26 @@
     function close() {
         dispatch('close');
     }
+
+    // Convert SNAKE_CASE to Title Case
+    function formatSoundName(key: string): string {
+        return key
+            .split('_')
+            .map(word => word.charAt(0) + word.slice(1).toLowerCase())
+            .join(' ');
+    }
+
+    // Generate sound list from SOUNDS constant
+    $: soundList = Object.keys(SOUNDS).map(key => ({
+        key,
+        name: formatSoundName(key),
+        icon: SOUND_ICONS[key] || '🔊'
+    }));
+
+    async function handlePlaySound(soundKey: string) {
+        const soundType = SOUNDS[soundKey as keyof typeof SOUNDS];
+        await audioSystem.playSound(soundType);
+    }
 </script>
 
 {#if showNameInput}
@@ -156,6 +177,16 @@
                         <h4>Audio</h4>
                         <div class="audio-controls">
                             <AudioButton {audioSystem} testSound={SOUNDS.CLICK} />
+                            {#if import.meta.env.DEV}
+                                <Button 
+                                    variant="secondary" 
+                                    size="sm" 
+                                    onclick={() => showSoundTestModal = true}
+                                    title="Test all game sounds"
+                                >
+                                    🎵 Test Sounds
+                                </Button>
+                            {/if}
                         </div>
                     </div>
                     <label>
@@ -203,6 +234,15 @@
             </Section>
         </Panel>
     </div>
+{/if}
+
+{#if import.meta.env.DEV && showSoundTestModal}
+    <SoundTestModal 
+        isOpen={showSoundTestModal} 
+        onclose={() => showSoundTestModal = false}
+        {soundList}
+        onPlaySound={handlePlaySound}
+    />
 {/if}
 
 <style>
