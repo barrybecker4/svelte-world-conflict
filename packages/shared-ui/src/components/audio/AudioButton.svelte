@@ -14,7 +14,9 @@
   let isInitialized = $state(false);
 
   onMount(async () => {
-    isEnabled = audioSystem.isAudioEnabled();
+    // Use getIsEnabled() to get the actual enabled state (defaults to true)
+    // rather than isAudioEnabled() which requires initialization
+    isEnabled = audioSystem.getIsEnabled?.() ?? audioSystem.isAudioEnabled();
     isInitialized = true;
   });
 
