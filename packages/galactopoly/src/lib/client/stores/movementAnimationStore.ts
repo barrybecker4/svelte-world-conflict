@@ -1,6 +1,6 @@
 /**
  * Movement Animation Store
- * 
+ *
  * Plays back movement replays received from the server
  * Each replay contains the movement sequence (dice roll, piece movement)
  */
@@ -91,39 +91,48 @@ async function playMovementAnimation(replayId: string): Promise<void> {
 
     console.log(`[MovementAnimation] Starting animation for player ${replay.playerSlotIndex}`);
 
-    // Phase 1: Dice rolling animation (~1 second)
-    if (replay.diceRoll) {
+    try {
+        // Phase 1: Dice rolling animation (~1 second)
+        if (replay.diceRoll) {
+            updateMovementAnimation(replayId, state => {
+                state.phase = 'dice-rolling';
+            });
+
+            // Wait for dice animation to complete (1 second)
+            await delay(1000);
+        }
+
+        // Phase 2: Piece movement animation
         updateMovementAnimation(replayId, state => {
-            state.phase = 'dice-rolling';
+            state.phase = 'moving';
         });
 
-        // Wait for dice animation to complete (1 second)
-        await delay(1000);
+        // Animate piece step-by-step through each space
+        if (replay.isDiagonal) {
+            // Diagonal movement (go to prison) - animate directly
+            await animateDiagonalMovement(replayId);
+        } else {
+            // Normal movement - animate through each space
+            await animateStepwiseMovement(replayId);
+        }
+
+        // Mark as done
+        updateMovementAnimation(replayId, state => {
+            state.phase = 'done';
+            state.currentPosition = state.targetPosition;
+        });
+    } catch (err) {
+        // Never leave an animation stuck "active" (it pins turn UI).
+        console.error('[MovementAnimation] Unhandled error during animation playback:', err);
+        updateMovementAnimation(replayId, state => {
+            state.phase = 'done';
+            state.currentPosition = state.targetPosition;
+        });
+    } finally {
+        // Keep animation visible for a bit, then clean up (even on error)
+        await delay(500);
+        removeMovementAnimation(replayId);
     }
-
-    // Phase 2: Piece movement animation
-    updateMovementAnimation(replayId, state => {
-        state.phase = 'moving';
-    });
-
-    // Animate piece step-by-step through each space
-    if (replay.isDiagonal) {
-        // Diagonal movement (go to prison) - animate directly
-        await animateDiagonalMovement(replayId);
-    } else {
-        // Normal movement - animate through each space
-        await animateStepwiseMovement(replayId);
-    }
-
-    // Mark as done
-    updateMovementAnimation(replayId, state => {
-        state.phase = 'done';
-        state.currentPosition = state.targetPosition;
-    });
-
-    // Keep animation visible for a bit, then clean up
-    await delay(500);
-    removeMovementAnimation(replayId);
 }
 
 /**
@@ -150,7 +159,7 @@ async function animateStepwiseMovement(replayId: string): Promise<void> {
     for (let i = 0; i < spaces; i++) {
         // Move forward in logical space (counterclockwise on the board)
         currentLogicalPosition = (currentLogicalPosition + 1) % 40;
-        
+
         // Convert back to physical position for display
         const currentPhysicalPosition = logicalToPhysical(currentLogicalPosition);
 
