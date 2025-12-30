@@ -3,14 +3,12 @@
         dice = [],
         color,
         offsetX = 0,
-        innerOffset = 0, // Additional offset for first die
-        isRolling = false
+        innerOffset = 0 // Additional offset for first die
     }: {
         dice?: number[];
         color: string;
         offsetX?: number;
         innerOffset?: number;
-        isRolling?: boolean;
     } = $props();
 
     // Helper to get dice face symbol (using dots pattern)
@@ -31,7 +29,7 @@
 {#if dice.length > 0}
     <g transform="translate({offsetX}, 50)">
         {#each dice as die, i}
-            <g transform="translate({i * 28 + innerOffset}, 0)" class="die" class:rolling={isRolling}>
+            <g transform="translate({i * 28 + innerOffset}, 0)" class="die">
                 <rect
                     x="0" y="0"
                     width="24" height="24"
@@ -51,10 +49,6 @@
 <style>
     .die {
         animation: roll-in 0.3s ease-out;
-    }
-    
-    .die.rolling {
-        animation: dice-roll 0.15s ease-in-out infinite;
     }
     
     @keyframes roll-in {

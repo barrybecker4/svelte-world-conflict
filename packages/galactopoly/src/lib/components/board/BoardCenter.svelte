@@ -11,10 +11,9 @@
         diceValues: number[];
         diceColor: string;
         showDice: boolean;
-        isDiceRolling?: boolean;
     }
 
-    let { gameState, playerSlotIndex, currentTurnSlotIndex, onRollDice, onEndTurn, diceValues, diceColor, showDice, isDiceRolling = false }: Props = $props();
+    let { gameState, playerSlotIndex, currentTurnSlotIndex, onRollDice, onEndTurn, diceValues, diceColor, showDice }: Props = $props();
 </script>
 
 <div class="board-center">
@@ -30,7 +29,6 @@
                 {diceValues}
                 {diceColor}
                 {showDice}
-                {isDiceRolling}
             />
         {/if}
     </div>
