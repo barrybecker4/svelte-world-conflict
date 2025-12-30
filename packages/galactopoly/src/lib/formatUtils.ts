@@ -8,6 +8,6 @@
  * @returns Formatted string with locale-specific number formatting
  */
 export function formatCredits(credits: number): string {
-    return credits.toLocaleString();
+    return '$' + credits.toLocaleString();
 }
 
