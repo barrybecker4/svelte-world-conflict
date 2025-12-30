@@ -55,15 +55,15 @@
 
             <div class="game-info-actions">
                 {#if currentTurnSlotIndex === playerSlotIndex && !gameState.hasRolled && onRollDice}
-                    <button class="game-button game-button-primary" onclick={onRollDice}>Roll Dice</button>
+                    {#if gameState.lastDiceRoll?.isDoubles && gameState.doublesCount > 0 && gameState.doublesCount < 3}
+                        <button class="game-button game-button-primary" onclick={onRollDice}>You had double {gameState.lastDiceRoll.die1}'s, Roll again</button>
+                    {:else}
+                        <button class="game-button game-button-primary" onclick={onRollDice}>Roll Dice</button>
+                    {/if}
                 {/if}
 
-                {#if currentTurnSlotIndex === playerSlotIndex && gameState.hasRolled && onRollDice}
-                    {#if gameState.lastDiceRoll?.isDoubles && gameState.doublesCount > 0 && gameState.doublesCount < 3}
-                        <button class="game-button game-button-primary" onclick={onRollDice}>Roll Again (Doubles!)</button>
-                    {:else if onEndTurn}
-                        <button class="game-button game-button-primary" onclick={onEndTurn}>End Turn</button>
-                    {/if}
+                {#if currentTurnSlotIndex === playerSlotIndex && gameState.hasRolled && onEndTurn}
+                    <button class="game-button game-button-primary" onclick={onEndTurn}>End Turn</button>
                 {/if}
             </div>
         </div>

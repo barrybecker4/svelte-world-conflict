@@ -26,7 +26,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             return json({ error: 'Game not found' }, { status: 404 });
         }
 
-        const gameState = GalactopolyGameState.fromJSON(game.gameState);
+        let gameState = GalactopolyGameState.fromJSON(game.gameState);
         const playerSlot = parseInt(body.playerId);
 
         // Validate turn
@@ -74,6 +74,10 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             );
 
             if (aiResult.success) {
+                // Use the gameState from the AI turn processor result to ensure we have the latest state
+                // The AI turn processor may have updated the state during its execution
+                gameState = aiResult.gameState;
+
                 // Collect AI actions for response
                 aiActions.push(...aiResult.actions);
 
@@ -83,6 +87,12 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
                     await WebSocketNotifications.notifyAiAction(gameId, gameState.toJSON(), aiResult.actions);
                 } catch (wsError) {
                     logger.warn('WebSocket notification failed:', wsError);
+                }
+
+                // Verify the AI turn is complete before advancing
+                if (!gameState.state.hasRolled) {
+                    logger.warn(`AI turn completed but hasRolled is false for player ${currentPlayer.slotIndex}, setting it now`);
+                    gameState.state.hasRolled = true;
                 }
 
                 // Advance turn after AI completes (and after notifying)
@@ -98,10 +108,11 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
 
                 turnCount++;
 
-                // Add delay before next AI turn (except after the last AI turn)
-                // This makes AI players appear to play one after another, not all at once
+                // Check if next player is AI before adding delay
                 const nextPlayer = gameState.getCurrentPlayer();
                 if (nextPlayer?.isAI && turnCount < maxAiTurns) {
+                    // Add delay before next AI turn
+                    // This makes AI players appear to play one after another, not all at once
                     await new Promise(resolve => setTimeout(resolve, AI_TURN_DELAY_MS));
                 }
             } else {
@@ -114,14 +125,13 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         // Don't retrieve from storage as it might be stale or missing replays
         const finalGameState = gameState.toJSON();
 
-        // If we processed any AI turns, send a final update with the current state
-        // This ensures the next player (human) is notified it's their turn
-        if (aiActions.length > 0) {
-            try {
-                await WebSocketNotifications.notifyGameUpdate(gameId, finalGameState);
-            } catch (wsError) {
-                logger.warn('WebSocket notification failed:', wsError);
-            }
+        // Always send a final update with the current state
+        // This ensures the next player (human or AI) is notified it's their turn
+        // This is especially important when transitioning from AI to human player
+        try {
+            await WebSocketNotifications.notifyGameUpdate(gameId, finalGameState);
+        } catch (wsError) {
+            logger.warn('WebSocket notification failed:', wsError);
         }
 
         return json({

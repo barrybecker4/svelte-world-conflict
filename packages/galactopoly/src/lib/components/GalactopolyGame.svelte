@@ -63,7 +63,55 @@
 
             await wsClient.connect(gameId);
 
-            wsClient.onGameUpdate(async (updatedState, rawMessage?: any) => {
+            // The multiplayer-framework WebSocket client does not await async onGameUpdate handlers.
+            // If we await inside this callback, updates can apply out-of-order (older AI messages finishing later),
+            // leaving the UI "stuck" on the last AI turn until a refresh.
+            // So: apply state updates synchronously, and run banner logic in a serialized async queue.
+            let aiBannerWork: Promise<void> = Promise.resolve();
+
+            const waitForPlayerAnimations = async (slotIndex: number | undefined, maxWaitMs = 10000) => {
+                if (slotIndex === undefined) return;
+                let waited = 0;
+                while (isPlayerAnimating(slotIndex) && waited < maxWaitMs) {
+                    await new Promise(resolve => setTimeout(resolve, 100));
+                    waited += 100;
+                }
+            };
+
+            const enqueueAiBanners = (updatedState: GalactopolyGameStateData, rawMessage?: any) => {
+                if (!rawMessage?.aiActions || !Array.isArray(rawMessage.aiActions)) return;
+
+                const actions = rawMessage.aiActions as AiAction[];
+                // Filter out dice roll messages
+                const filteredActions = actions.filter((action: AiAction) => {
+                    if (action.type === 'none' && action.message) {
+                        const lowerMessage = action.message.toLowerCase();
+                        return !(lowerMessage.includes('rolls') && lowerMessage.includes('and'));
+                    }
+                    return true;
+                });
+
+                if (filteredActions.length === 0) return;
+
+                aiBannerWork = aiBannerWork
+                    .then(async () => {
+                        // Wait for movement animation to complete before showing banners
+                        await waitForPlayerAnimations(updatedState.currentPlayerSlot, 10000);
+
+                        filteredActions.forEach((action: AiAction) => {
+                            aiActionQueue.push(action);
+                        });
+
+                        if (!currentAiBanner) {
+                            showNextAiBanner();
+                        }
+                    })
+                    .catch(err => {
+                        logger.warn('[GalactopolyGame] Failed processing AI banner queue:', err);
+                    });
+            };
+
+            wsClient.onGameUpdate((updatedState, rawMessage?: any) => {
                 if (!updatedState) return;
 
                 logger.debug('[GalactopolyGame] Received gameUpdate WebSocket message', {
@@ -72,56 +120,20 @@
                     turnNumber: updatedState.turnNumber
                 });
 
-                // Handle AI actions if present in the message
-                if (rawMessage?.aiActions && Array.isArray(rawMessage.aiActions)) {
-                    const actions = rawMessage.aiActions as AiAction[];
-                    logger.debug('[GalactopolyGame] Received AI actions:', actions.length);
-
-                    // Filter out dice roll messages
-                    const filteredActions = actions.filter((action: AiAction) => {
-                        if (action.type === 'none' && action.message) {
-                            const lowerMessage = action.message.toLowerCase();
-                            return !(lowerMessage.includes('rolls') && lowerMessage.includes('and'));
-                        }
-                        return true;
-                    });
-
-                    if (filteredActions.length > 0) {
-                        // Wait for movement animation to complete before showing banners
-                        const currentPlayerSlot = updatedState.currentPlayerSlot;
-                        if (currentPlayerSlot !== undefined) {
-                            let waitTime = 0;
-                            const maxWait = 10000; // 10 seconds max
-                            while (isPlayerAnimating(currentPlayerSlot) && waitTime < maxWait) {
-                                await new Promise(resolve => setTimeout(resolve, 100));
-                                waitTime += 100;
-                            }
-                        }
-
-                        // Add all actions to the queue
-                        filteredActions.forEach((action: AiAction) => {
-                            aiActionQueue.push(action);
-                        });
-
-                        // If no banner is currently showing, show the next one
-                        if (!currentAiBanner) {
-                            showNextAiBanner();
-                        }
-                    }
-                }
-
-                // Process movement replays before updating game state
+                // Process movement replays immediately (no awaits) so animations start promptly.
                 if (updatedState.recentMovementReplays && updatedState.recentMovementReplays.length > 0) {
                     processNewMovementReplays(updatedState.recentMovementReplays);
-                    await tick();
                 }
 
-                // Update game state
+                // Update game state immediately (no awaits) to avoid out-of-order overwrites.
                 const newState = { ...updatedState };
                 if (Array.isArray(newState.mortgagedProperties)) {
                     newState.mortgagedProperties = new Set(newState.mortgagedProperties);
                 }
                 gameState = newState;
+
+                // Handle AI banners in a separate serialized async queue.
+                enqueueAiBanners(updatedState, rawMessage);
             });
 
             wsClient.onError((err) => {
