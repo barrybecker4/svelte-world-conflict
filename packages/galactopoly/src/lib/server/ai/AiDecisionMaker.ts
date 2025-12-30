@@ -103,7 +103,7 @@ export class AiDecisionMaker {
         // Check property value (rent vs price ratio)
         const baseRent = property.baseRent;
         const rentToPriceRatio = baseRent / price;
-        
+
         // Buy if rent-to-price ratio is reasonable (at least 0.05 or 5%)
         return rentToPriceRatio >= 0.05;
     }
@@ -193,7 +193,7 @@ export class AiDecisionMaker {
                 return {
                     type: 'draw-card',
                     cardType: landingAction.cardType,
-                    message: `${player.name} draws a ${landingAction.cardType === 'random-events' ? 'Random Events' : 'Social Administration'} card`
+                    message: `${player.name} draws a ${landingAction.cardType === 'random-events' ? 'Random Events' : 'Social Admin'} card`
                 };
 
             default:

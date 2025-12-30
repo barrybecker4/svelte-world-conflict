@@ -7,7 +7,7 @@
  * - Position 0 (bottom left): Interstellar Prison (Jail)
  * - Position 20 (top left): Lottery
  * - Position 30 (top right): Go to Interstellar Prison
- * 
+ *
  * Movement is clockwise: 10 → 11 → 12 → ... → 39 → 0 → 1 → ... → 9 → 10
  */
 import type { BoardSpace, BoardSpaceType, SpacePort, Utility } from '$lib/game/entities/gameTypes';
@@ -52,8 +52,8 @@ export const BOARD_LAYOUT: BoardSpace[] = [
     // Position 7: Property (Brown)
     PROPERTIES.find(p => p.id === 4)!,
 
-    // Position 8: Social Administration
-    { position: 8, type: 'social-admin', name: 'Social Administration' },
+    // Position 8: Social Admin
+    { position: 8, type: 'social-admin', name: 'Social Admin' },
 
     // Position 9: Property (Brown)
     PROPERTIES.find(p => p.id === 5)!,
@@ -67,8 +67,8 @@ export const BOARD_LAYOUT: BoardSpace[] = [
     // Position 12: Property (Green)
     PROPERTIES.find(p => p.id === 19)!,
 
-    // Position 13: Social Administration
-    { position: 13, type: 'social-admin', name: 'Social Administration' },
+    // Position 13: Social Admin
+    { position: 13, type: 'social-admin', name: 'Social Admin' },
 
     // Position 14: Property (Green)
     PROPERTIES.find(p => p.id === 20)!,
@@ -142,8 +142,8 @@ export const BOARD_LAYOUT: BoardSpace[] = [
     // Position 37: Property (Orange)
     PROPERTIES.find(p => p.id === 10)!,
 
-    // Position 38: Social Administration
-    { position: 38, type: 'social-admin', name: 'Social Administration' },
+    // Position 38: Social Admin
+    { position: 38, type: 'social-admin', name: 'Social Admin' },
 
     // Position 39: Property (Orange)
     PROPERTIES.find(p => p.id === 9)!

@@ -1,5 +1,5 @@
 /**
- * Social Administration Cards (Community Chest equivalent)
+ * Social Admin Cards (Community Chest equivalent)
  * Space-themed cards focused on credits and community welfare
  */
 import type { Card } from '$lib/game/entities/gameTypes';
@@ -62,7 +62,7 @@ export const SOCIAL_ADMIN_CARDS: Card[] = [
         description: 'You won second prize in a beauty contest. Collect 10 credits.',
         action: { type: 'money', value: 10 }
     },
-    
+
     // Money loss cards
     {
         id: 9,
@@ -99,7 +99,7 @@ export const SOCIAL_ADMIN_CARDS: Card[] = [
         description: 'Pay 200 credits.',
         action: { type: 'money', value: -200 }
     },
-    
+
     // Special cards
     {
         id: 14,

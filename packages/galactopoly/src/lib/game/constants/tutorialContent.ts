@@ -100,7 +100,7 @@ export const TUTORIAL_CARDS: TutorialCard[] = [
             '<strong>Interstellar Prison</strong> - Pay 50 credits or roll doubles to get out.<br>If still there after 3 turns, you must pay 50 credits and move the amount of the 3rd roll.',
             '<strong>Lottery</strong> - Collect a payout when landing here.',
             '<strong>Random Events</strong> - Movement and high-stakes opportunities.',
-            '<strong>Social Administration</strong> - Credits and social welfare events.'
+            '<strong>Social Admin</strong> - Credits and social welfare events.'
         ]
     },
     {
