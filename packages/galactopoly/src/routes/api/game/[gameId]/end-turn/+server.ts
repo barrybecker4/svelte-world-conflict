@@ -57,6 +57,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         const aiActions: any[] = [];
         let maxAiTurns = 10; // Prevent infinite loops
         let turnCount = 0;
+        const AI_TURN_DELAY_MS = 4000; // Delay between AI turns to make them appear sequential
 
         while (turnCount < maxAiTurns) {
             const currentPlayer = gameState.getCurrentPlayer();
@@ -96,6 +97,13 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
                 }
 
                 turnCount++;
+
+                // Add delay before next AI turn (except after the last AI turn)
+                // This makes AI players appear to play one after another, not all at once
+                const nextPlayer = gameState.getCurrentPlayer();
+                if (nextPlayer?.isAI && turnCount < maxAiTurns) {
+                    await new Promise(resolve => setTimeout(resolve, AI_TURN_DELAY_MS));
+                }
             } else {
                 logger.error(`AI turn failed: ${aiResult.error}`);
                 break;

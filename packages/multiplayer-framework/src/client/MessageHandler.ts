@@ -5,7 +5,7 @@ import type { StandardMessage } from '../shared';
  * @template TGameState - The type of the game state
  */
 export interface MessageCallbacks<TGameState = unknown> {
-  gameUpdate?: (data: TGameState) => void;
+  gameUpdate?: (data: TGameState, message?: StandardMessage<TGameState>) => void;
   gameStarted?: (data: TGameState) => void;
   playerJoined?: (data: TGameState) => void;
   gameEnded?: (data: TGameState) => void;
@@ -44,7 +44,7 @@ export class MessageHandler<TGameState = unknown> {
           break;
 
         case 'gameUpdate':
-          this.callbacks.gameUpdate?.(message.gameState);
+          this.callbacks.gameUpdate?.(message.gameState, message);
           break;
 
         case 'gameStarted':
@@ -97,7 +97,7 @@ export class MessageHandler<TGameState = unknown> {
   /**
    * Register callback for game updates
    */
-  onGameUpdate(callback: (data: TGameState) => void): void {
+  onGameUpdate(callback: (data: TGameState, message?: StandardMessage<TGameState>) => void): void {
     this.callbacks.gameUpdate = callback;
   }
 

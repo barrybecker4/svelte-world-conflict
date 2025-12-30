@@ -55,15 +55,15 @@
     async function setupWebSocket() {
         // Only setup WebSocket in browser (not during SSR)
         if (typeof window === 'undefined') return;
-        
+
         try {
             logger.debug(`[GalactopolyGame] Setting up WebSocket for game ${gameId}, player ${playerId}`);
-            
-            // WebSocketClient auto-subscribes on connect(gameId)
-            // Pass playerId so the server can track disconnects.
+
             wsClient = new WebSocketClient<GalactopolyGameStateData>(WEBSOCKET_CONFIG, playerId);
 
-            wsClient.onGameUpdate(async (updatedState) => {
+            await wsClient.connect(gameId);
+
+            wsClient.onGameUpdate(async (updatedState, rawMessage?: any) => {
                 if (!updatedState) return;
 
                 logger.debug('[GalactopolyGame] Received gameUpdate WebSocket message', {
@@ -72,17 +72,52 @@
                     turnNumber: updatedState.turnNumber
                 });
 
+                // Handle AI actions if present in the message
+                if (rawMessage?.aiActions && Array.isArray(rawMessage.aiActions)) {
+                    const actions = rawMessage.aiActions as AiAction[];
+                    logger.debug('[GalactopolyGame] Received AI actions:', actions.length);
+
+                    // Filter out dice roll messages
+                    const filteredActions = actions.filter((action: AiAction) => {
+                        if (action.type === 'none' && action.message) {
+                            const lowerMessage = action.message.toLowerCase();
+                            return !(lowerMessage.includes('rolls') && lowerMessage.includes('and'));
+                        }
+                        return true;
+                    });
+
+                    if (filteredActions.length > 0) {
+                        // Wait for movement animation to complete before showing banners
+                        const currentPlayerSlot = updatedState.currentPlayerSlot;
+                        if (currentPlayerSlot !== undefined) {
+                            let waitTime = 0;
+                            const maxWait = 10000; // 10 seconds max
+                            while (isPlayerAnimating(currentPlayerSlot) && waitTime < maxWait) {
+                                await new Promise(resolve => setTimeout(resolve, 100));
+                                waitTime += 100;
+                            }
+                        }
+
+                        // Add all actions to the queue
+                        filteredActions.forEach((action: AiAction) => {
+                            aiActionQueue.push(action);
+                        });
+
+                        // If no banner is currently showing, show the next one
+                        if (!currentAiBanner) {
+                            showNextAiBanner();
+                        }
+                    }
+                }
+
                 // Process movement replays before updating game state
-                // This ensures animations start before the game state updates
                 if (updatedState.recentMovementReplays && updatedState.recentMovementReplays.length > 0) {
                     processNewMovementReplays(updatedState.recentMovementReplays);
-                    // Wait for Svelte to process the store update so reactive statements see it
                     await tick();
                 }
 
-                // Update game state - create a new object to ensure Svelte reactivity
+                // Update game state
                 const newState = { ...updatedState };
-                // Convert mortgagedProperties array back to Set if needed (some components handle both)
                 if (Array.isArray(newState.mortgagedProperties)) {
                     newState.mortgagedProperties = new Set(newState.mortgagedProperties);
                 }
@@ -92,16 +127,13 @@
             wsClient.onError((err) => {
                 logger.warn('[GalactopolyGame] WebSocket error:', err);
             });
-            
-            // Listen for connection state changes
+
             wsClient.onConnectionChange((connected) => {
                 logger.debug(`[GalactopolyGame] WebSocket connection state changed: ${connected ? 'connected' : 'disconnected'}`);
             });
-            
-            // Wait for connection to be established
-            await wsClient.connect(gameId);
+
             wsClient.startKeepAlive();
-            
+
             logger.debug('[GalactopolyGame] WebSocket setup complete');
         } catch (error) {
             logger.warn('[GalactopolyGame] WebSocket setup failed:', error);
@@ -110,16 +142,24 @@
 
     function showNextAiBanner() {
         if (aiActionQueue.length > 0) {
-            currentAiBanner = aiActionQueue.shift() || null;
+            const nextAction = aiActionQueue.shift();
+            if (nextAction) {
+                logger.debug('[GalactopolyGame] Showing next AI banner from queue:', nextAction.type, 'Remaining:', aiActionQueue.length);
+                currentAiBanner = nextAction;
+            } else {
+                currentAiBanner = null;
+            }
         } else {
+            logger.debug('[GalactopolyGame] No more AI banners in queue');
             currentAiBanner = null;
         }
     }
 
     function handleAiBannerDismiss() {
+        logger.debug('[GalactopolyGame] AI banner dismissed, showing next');
         currentAiBanner = null;
-        // Show next banner after a short delay
-        setTimeout(() => showNextAiBanner(), 500);
+        // Show next banner immediately (no delay needed since AI turns are already spaced out)
+        showNextAiBanner();
     }
 
     async function loadGame() {
@@ -149,10 +189,10 @@
             await playSound(SOUNDS.DICE_ROLL);
             const apiClient = new GameApiClient(gameId);
             const result = await apiClient.rollDice(playerId);
-            
+
             // Store result for after animation
             pendingDiceResult = result;
-            
+
             // Process movement replays BEFORE updating game state
             // This ensures the animation state is set before the reactive statement runs
             if (result.gameState?.recentMovementReplays && result.gameState.recentMovementReplays.length > 0) {
@@ -160,7 +200,7 @@
                 // Wait for Svelte to process the store update so reactive statements see it
                 await tick();
             }
-            
+
             // Update game state immediately - dice roll happens instantly
             if (result.gameState) {
                 gameState = result.gameState;
@@ -177,7 +217,7 @@
             if (result.landingAction) {
                 await handleLandingAction(result.landingAction, result.passedHyperwarp);
             }
-            
+
             pendingDiceResult = null;
         } catch (err) {
             error = err instanceof Error ? err.message : 'Failed to roll dice';
@@ -321,24 +361,24 @@
 
     async function handleCardAcknowledge() {
         if (!currentCard) return;
-        
+
         // If card has a move, money, or jail action, execute it now
         if (currentCard.action.type === 'move' || currentCard.action.type === 'money' || currentCard.action.type === 'jail') {
             try {
                 error = null;
                 const apiClient = new GameApiClient(gameId);
                 const result = await apiClient.executeCardAction(playerId, currentCard);
-                
+
                 if (result.gameState) {
                     gameState = result.gameState;
                 }
-                
+
                 // If it was a money action, trigger credit animation
                 if (currentCard.action.type === 'money' && currentCard.action.value && currentCard.action.value < 0) {
                     // Trigger credit animation by briefly highlighting the credits display
                     // The animation will be handled by the GameInfoPanel component
                 }
-                
+
                 // Wait for piece movement animation to complete (if move or jail action)
                 if (currentCard.action.type === 'move' || currentCard.action.type === 'jail') {
                     await new Promise(resolve => setTimeout(resolve, 1500));
@@ -346,7 +386,7 @@
                     // For money actions, wait a bit for animation
                     await new Promise(resolve => setTimeout(resolve, 800));
                 }
-                
+
                 // Handle any landing action after movement
                 if (result.landingAction) {
                     await handleLandingAction(result.landingAction, result.passedHyperwarp);
@@ -363,7 +403,7 @@
             hasPendingAction = false;
             pendingLandingAction = null;
         }
-        
+
         showCardModal = false;
         currentCard = null;
     }
@@ -374,7 +414,7 @@
             error = null;
             const apiClient = new GameApiClient(gameId);
             const result = await apiClient.endTurn(playerId);
-            
+
             // Process movement replays before updating game state
             // This ensures animations start before the game state updates
             if (result.gameState?.recentMovementReplays && result.gameState.recentMovementReplays.length > 0) {
@@ -382,18 +422,10 @@
                 // Wait for Svelte to process the store update so reactive statements see it
                 await tick();
             }
-            
+
             // Update game state - animation store will control visual position during animation
             if (result.gameState) {
                 gameState = result.gameState;
-            }
-            
-            // Handle AI actions from response
-            if (result.aiActions && Array.isArray(result.aiActions)) {
-                aiActionQueue.push(...result.aiActions);
-                if (!currentAiBanner) {
-                    showNextAiBanner();
-                }
             }
         } catch (err) {
             error = err instanceof Error ? err.message : 'Failed to end turn';
@@ -401,7 +433,7 @@
     }
 
     const canAffordProperty = $derived(
-        pendingLandingAction?.propertyPrice !== undefined 
+        pendingLandingAction?.propertyPrice !== undefined
             ? (gameState?.playerCredits[playerSlotIndex] || 0) >= pendingLandingAction.propertyPrice
             : true
     );
@@ -421,8 +453,8 @@
     {:else if gameState}
         <div class="game-layout">
             <div class="board-section">
-                <GameBoard 
-                    {gameState} 
+                <GameBoard
+                    {gameState}
                     {playerSlotIndex}
                     onRollDice={handleRollDice}
                     onEndTurn={handleEndTurn}

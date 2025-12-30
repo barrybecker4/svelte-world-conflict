@@ -9,13 +9,15 @@ import { RentCalculator } from '$lib/game/mechanics/RentCalculator';
 export type AiDifficulty = 'easy' | 'medium' | 'hard';
 
 export interface AiAction {
-    type: 'buy-property' | 'decline-property' | 'pay-rent' | 'draw-card' | 'none';
+    type: 'buy-property' | 'decline-property' | 'pay-rent' | 'pay-tax' | 'draw-card' | 'none';
     propertyId?: number;
     propertyName?: string;
     rent?: number;
     ownerSlot?: number;
     ownerName?: string;
     cardType?: 'random-events' | 'social-admin';
+    taxAmount?: number;
+    taxType?: 'wealth-tax' | 'luxury-tax';
     message?: string;
 }
 
@@ -194,6 +196,16 @@ export class AiDecisionMaker {
                     type: 'draw-card',
                     cardType: landingAction.cardType,
                     message: `${player.name} draws a ${landingAction.cardType === 'random-events' ? 'Random Events' : 'Social Admin'} card`
+                };
+
+            case 'tax':
+                const space = landingAction.space;
+                const taxType = space?.type === 'wealth-tax' ? 'wealth-tax' : 'luxury-tax';
+                return {
+                    type: 'pay-tax',
+                    taxAmount: landingAction.taxAmount || 0, // Placeholder, will be recalculated in executeDecision
+                    taxType
+                    // Message will be set in executeDecision with actual calculated amount
                 };
 
             default:

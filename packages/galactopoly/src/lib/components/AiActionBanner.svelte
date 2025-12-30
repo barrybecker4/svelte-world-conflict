@@ -16,6 +16,8 @@
                 return '🏠';
             case 'pay-rent':
                 return '💰';
+            case 'pay-tax':
+                return '💸';
             case 'draw-card':
                 return '🎴';
             case 'decline-property':
@@ -31,6 +33,8 @@
                 return '#10b981'; // Green
             case 'pay-rent':
                 return '#f59e0b'; // Amber
+            case 'pay-tax':
+                return '#ef4444'; // Red
             case 'draw-card':
                 return '#8b5cf6'; // Purple
             case 'decline-property':
@@ -46,6 +50,9 @@
                 return `AI buys ${action.propertyName || 'property'}`;
             case 'pay-rent':
                 return `AI pays ${formatCredits(action.rent || 0)} credits in rent`;
+            case 'pay-tax':
+                const taxName = action.taxType === 'wealth-tax' ? 'Wealth Tax' : 'Luxury Tax';
+                return `AI pays ${formatCredits(action.taxAmount || 0)} credits in ${taxName}`;
             case 'draw-card':
                 return `AI draws a card`;
             default:
@@ -87,7 +94,7 @@
 <style>
     .banner {
         position: fixed;
-        top: 2rem;
+        top: calc(50% + 10rem);
         left: 50%;
         transform: translateX(-50%);
         background: linear-gradient(135deg, var(--banner-color), color-mix(in srgb, var(--banner-color) 80%, black));
