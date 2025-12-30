@@ -2,6 +2,7 @@
 
 export interface AudioSystem {
   isAudioEnabled: () => boolean;
+  getIsEnabled: () => boolean;
   toggle: () => Promise<boolean>;
   playSound: (sound: string) => Promise<void>;
 }
@@ -12,6 +13,7 @@ export function implementsAudioSystem(obj: any): obj is AudioSystem {
     typeof obj === 'object' &&
     obj !== null &&
     typeof obj.isAudioEnabled === 'function' &&
+    typeof obj.getIsEnabled === 'function' &&
     typeof obj.toggle === 'function' &&
     typeof obj.playSound === 'function'
   );

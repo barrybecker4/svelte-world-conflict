@@ -22,6 +22,7 @@ const createMockAudioSystem = (initialState: boolean = false): AudioSystem => {
   
   return {
     isAudioEnabled: () => enabled,
+    getIsEnabled: () => enabled,
     toggle: async () => {
       enabled = !enabled;
       console.log('Audio toggled:', enabled ? 'ON' : 'OFF');
