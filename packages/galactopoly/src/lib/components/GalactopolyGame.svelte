@@ -4,7 +4,7 @@
     import type { GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
     import type { LandingAction } from '$lib/game/mechanics/LandingHandler';
     import type { AiAction } from '$lib/server/ai/AiDecisionMaker';
-    import { WebSocketClient, MessageHandler } from 'multiplayer-framework/client';
+    import { WebSocketClient } from 'multiplayer-framework/client';
     import { logger } from 'multiplayer-framework/shared';
     import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
     import { processNewMovementReplays, isPlayerAnimating, isPlayerInDiceRollingPhase } from '$lib/client/stores/movementAnimationStore';
@@ -37,7 +37,6 @@
     let pendingDiceResult: { gameState: GalactopolyGameStateData; landingAction?: LandingAction; passedHyperwarp?: boolean } | null = null;
 
     let wsClient: WebSocketClient<GalactopolyGameStateData> | null = null;
-    let messageHandler: MessageHandler<GalactopolyGameStateData> | null = null;
 
     // Audio system
     const { initializeAudio, playSound } = useAudio();
@@ -61,25 +60,39 @@
         try {
             logger.debug(`[GalactopolyGame] Setting up WebSocket for game ${gameId}, player ${playerId}`);
             
-            wsClient = new WebSocketClient<GalactopolyGameStateData>(WEBSOCKET_CONFIG);
-            messageHandler = new MessageHandler<GalactopolyGameStateData>();
+            // WebSocketClient auto-subscribes on connect(gameId)
+            // Pass playerId so the server can track disconnects.
+            wsClient = new WebSocketClient<GalactopolyGameStateData>(WEBSOCKET_CONFIG, playerId);
 
-            messageHandler.onGameUpdate(async (updatedState) => {
-                if (updatedState) {
-                    logger.debug('[GalactopolyGame] Received gameUpdate WebSocket message');
-                    // Process movement replays before updating game state
-                    // This ensures animations start before the game state updates
-                    if (updatedState.recentMovementReplays && updatedState.recentMovementReplays.length > 0) {
-                        processNewMovementReplays(updatedState.recentMovementReplays);
-                        // Wait for Svelte to process the store update so reactive statements see it
-                        await tick();
-                    }
-                    // Update game state - animation store will control visual position during animation
-                    gameState = updatedState;
+            wsClient.onGameUpdate(async (updatedState) => {
+                if (!updatedState) return;
+
+                logger.debug('[GalactopolyGame] Received gameUpdate WebSocket message', {
+                    currentPlayerSlot: updatedState.currentPlayerSlot,
+                    hasRolled: updatedState.hasRolled,
+                    turnNumber: updatedState.turnNumber
+                });
+
+                // Process movement replays before updating game state
+                // This ensures animations start before the game state updates
+                if (updatedState.recentMovementReplays && updatedState.recentMovementReplays.length > 0) {
+                    processNewMovementReplays(updatedState.recentMovementReplays);
+                    // Wait for Svelte to process the store update so reactive statements see it
+                    await tick();
                 }
+
+                // Update game state - create a new object to ensure Svelte reactivity
+                const newState = { ...updatedState };
+                // Convert mortgagedProperties array back to Set if needed (some components handle both)
+                if (Array.isArray(newState.mortgagedProperties)) {
+                    newState.mortgagedProperties = new Set(newState.mortgagedProperties);
+                }
+                gameState = newState;
             });
 
-            wsClient.setMessageHandler(messageHandler);
+            wsClient.onError((err) => {
+                logger.warn('[GalactopolyGame] WebSocket error:', err);
+            });
             
             // Listen for connection state changes
             wsClient.onConnectionChange((connected) => {
@@ -87,11 +100,8 @@
             });
             
             // Wait for connection to be established
-            await wsClient.connect();
-            logger.debug('[GalactopolyGame] WebSocket connected, subscribing...');
-            
-            // Subscribe to the game (this will send the subscribe message when connection is ready)
-            wsClient.subscribe(gameId, playerId);
+            await wsClient.connect(gameId);
+            wsClient.startKeepAlive();
             
             logger.debug('[GalactopolyGame] WebSocket setup complete');
         } catch (error) {

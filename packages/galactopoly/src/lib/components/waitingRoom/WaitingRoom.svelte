@@ -2,7 +2,7 @@
     import { Button } from 'shared-ui';
     import { createEventDispatcher, onMount, onDestroy } from 'svelte';
     import type { PendingGameData } from '$lib/game/entities/gameTypes';
-    import { WebSocketClient, MessageHandler } from 'multiplayer-framework/client';
+    import { WebSocketClient } from 'multiplayer-framework/client';
     import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
     import { logger } from 'multiplayer-framework/shared';
     import { loadGameCreator } from '$lib/client/stores/clientStorage';
@@ -15,7 +15,6 @@
 
     let game = $state<PendingGameData | null>(null);
     let wsClient: WebSocketClient<GalactopolyGameStateData> | null = null;
-    let messageHandler: MessageHandler<GalactopolyGameStateData> | null = null;
     let isCreator = $state(false);
     let pollInterval: ReturnType<typeof setInterval> | null = null;
     
@@ -55,7 +54,6 @@
                 logger.debug('[WaitingRoom] Cleaning up WebSocket connection');
                 wsClient.disconnect();
                 wsClient = null;
-                messageHandler = null;
             }
             // Cleanup polling
             if (pollInterval) {
@@ -109,17 +107,18 @@
 
             logger.debug(`[WaitingRoom] Setting up WebSocket for game ${gameId}, player ${playerId}`);
             
-            wsClient = new WebSocketClient<GalactopolyGameStateData>(WEBSOCKET_CONFIG);
-            messageHandler = new MessageHandler<GalactopolyGameStateData>();
+            // WebSocketClient auto-subscribes on connect(gameId)
+            // Pass playerId so the server can track disconnects.
+            wsClient = new WebSocketClient<GalactopolyGameStateData>(WEBSOCKET_CONFIG, playerId);
 
             // Listen for game started messages
-            messageHandler.onGameStarted(() => {
+            wsClient.onGameStarted(() => {
                 logger.debug('[WaitingRoom] Received gameStarted WebSocket message');
                 dispatch('gameStarted', { gameId });
             });
 
             // Listen for player joined messages
-            messageHandler.onPlayerJoined(async (data: any) => {
+            wsClient.onPlayerJoined(async (data: any) => {
                 logger.debug('[WaitingRoom] Received playerJoined WebSocket message', data);
                 // Refresh game state to show updated player list
                 if (typeof window !== 'undefined') {
@@ -128,7 +127,7 @@
             });
 
             // Listen for game update messages (for pending games, this can indicate player list changes)
-            messageHandler.onGameUpdate(async (data: any) => {
+            wsClient.onGameUpdate(async (data: any) => {
                 logger.debug('[WaitingRoom] Received gameUpdate WebSocket message', data);
                 if (typeof window !== 'undefined') {
                     // Check if game has started
@@ -141,8 +140,6 @@
                     }
                 }
             });
-
-            wsClient.setMessageHandler(messageHandler);
             
             // Listen for connection state changes
             wsClient.onConnectionChange((connected) => {
@@ -156,11 +153,8 @@
             });
             
             // Wait for connection to be established
-            await wsClient.connect();
-            logger.debug('[WaitingRoom] WebSocket connected, subscribing...');
-            
-            // Subscribe to the game (this will send the subscribe message when connection is ready)
-            wsClient.subscribe(gameId, playerId);
+            await wsClient.connect(gameId);
+            wsClient.startKeepAlive();
             
             logger.debug('[WaitingRoom] WebSocket setup complete');
         } catch (error) {
