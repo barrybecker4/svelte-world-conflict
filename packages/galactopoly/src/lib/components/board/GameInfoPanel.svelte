@@ -148,12 +148,6 @@
         display: block;
     }
 
-    .dice-total {
-        font-size: clamp(0.75rem, 1.2vw, 0.9rem);
-        font-weight: 600;
-        color: #e2e8f0;
-    }
-
     .game-info-actions {
         display: flex;
         justify-content: center;
