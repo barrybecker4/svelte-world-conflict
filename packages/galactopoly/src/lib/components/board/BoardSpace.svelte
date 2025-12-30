@@ -115,14 +115,14 @@
         {#if space.type === 'spaceport' && getPropertyPrice(space)}
             <div class="space-price">${getPropertyPrice(space)}</div>
         {/if}
-        <PlayerTokens 
-            players={getPlayersAtPosition(space.position)}
-            {isAnimating}
-            {isDiagonalAnimation}
-            {isCurrentPlayer}
-            {getPlayerColorBySlot}
-        />
     </div>
+    <PlayerTokens 
+        players={getPlayersAtPosition(space.position)}
+        {isAnimating}
+        {isDiagonalAnimation}
+        {isCurrentPlayer}
+        {getPlayerColorBySlot}
+    />
     {#if import.meta.env.DEV}
         <div class="debug-space-number">#{space.position}</div>
     {/if}
@@ -244,6 +244,19 @@
     .property-owner-icon.mortgaged {
         filter: grayscale(100%) brightness(0.5);
         opacity: 0.6;
+    }
+
+    /* Position player tokens to overlay on top of price */
+    :global(.board-space .players-on-space) {
+        position: absolute;
+        bottom: 0.5em;
+        left: 0.5em;
+        right: 0.5em;
+        z-index: 30;
+        pointer-events: none;
+        display: flex;
+        justify-content: center;
+        align-items: center;
     }
 </style>
 
