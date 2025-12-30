@@ -102,10 +102,37 @@ import { onMount } from 'svelte';
     }
 
     // Dice display state
-    const currentPlayer = $derived(gameState ? players.find(p => p.slotIndex === gameState.currentPlayerSlot) : null);
-    const diceColor = $derived(currentPlayer?.color || '#60a5fa');
-    const diceValues = $derived(gameState?.lastDiceRoll ? [gameState.lastDiceRoll.die1, gameState.lastDiceRoll.die2] : []);
-    const showDice = $derived(gameState?.hasRolled && gameState?.lastDiceRoll && diceValues.length > 0);
+    // When an animation is active (AI/human movement), keep the UI "current player"
+    // pinned to the animating player's slot until the animation completes.
+    const activeMovementReplay = $derived.by(() => {
+        const anims = animationsStore;
+        let newest: import('$lib/game/entities/gameTypes').MovementReplay | null = null;
+        for (const anim of anims.values()) {
+            if (anim.phase === 'done') continue;
+            if (!newest || anim.replay.timestamp > newest.timestamp) {
+                newest = anim.replay;
+            }
+        }
+        return newest;
+    });
+
+    const currentTurnSlotIndex = $derived.by(() => {
+        if (activeMovementReplay) return activeMovementReplay.playerSlotIndex;
+        return gameState?.currentPlayerSlot ?? 0;
+    });
+
+    const currentTurnPlayer = $derived(players.find(p => p.slotIndex === currentTurnSlotIndex) || null);
+    const diceColor = $derived(currentTurnPlayer?.color || '#60a5fa');
+    const diceValues = $derived.by(() => {
+        if (activeMovementReplay?.diceRoll) {
+            return [activeMovementReplay.diceRoll.die1, activeMovementReplay.diceRoll.die2];
+        }
+        return gameState?.lastDiceRoll ? [gameState.lastDiceRoll.die1, gameState.lastDiceRoll.die2] : [];
+    });
+    const showDice = $derived.by(() => {
+        if (activeMovementReplay?.diceRoll) return true;
+        return !!(gameState?.hasRolled && gameState?.lastDiceRoll && diceValues.length > 0);
+    });
 
     // Organize board spaces into rows for display
     // Standard Monopoly layout: corners in rows, columns are spaces between corners
@@ -249,6 +276,7 @@ import { onMount } from 'svelte';
             <BoardCenter
                 {gameState}
                 {playerSlotIndex}
+                currentTurnSlotIndex={currentTurnSlotIndex}
                 {onRollDice}
                 {onEndTurn}
                 {diceValues}

@@ -7,6 +7,8 @@
     interface Props {
         gameState: GalactopolyGameStateData;
         playerSlotIndex: number;
+        /** Which player should be considered "taking their turn" for UI purposes (can be overridden during animations). */
+        currentTurnSlotIndex: number;
         onRollDice: (() => void) | null;
         onEndTurn: (() => void) | null;
         diceValues: number[];
@@ -15,9 +17,7 @@
         isDiceRolling?: boolean;
     }
 
-    let { gameState, playerSlotIndex, onRollDice, onEndTurn, diceValues, diceColor, showDice, isDiceRolling = false }: Props = $props();
-
-    const currentPlayer = $derived(gameState.players.find(p => p.slotIndex === gameState.currentPlayerSlot));
+    let { gameState, playerSlotIndex, currentTurnSlotIndex, onRollDice, onEndTurn, diceValues, diceColor, showDice, isDiceRolling = false }: Props = $props();
 </script>
 
 <div class="game-info-panel">
@@ -25,7 +25,7 @@
         <div class="game-info-stats">
             <div class="players-list">
                 {#each gameState.players as player}
-                    {@const isCurrentPlayer = player.slotIndex === gameState.currentPlayerSlot}
+                    {@const isCurrentPlayer = player.slotIndex === currentTurnSlotIndex}
                     {@const playerCredits = gameState.playerCredits[player.slotIndex] || 0}
                     <div class="player-row" class:current-player={isCurrentPlayer}>
                         <div class="player-row-name">
@@ -56,11 +56,11 @@
             {/if}
 
             <div class="game-info-actions">
-                {#if gameState.currentPlayerSlot === playerSlotIndex && !gameState.hasRolled && onRollDice && !isDiceRolling}
+                {#if currentTurnSlotIndex === playerSlotIndex && !gameState.hasRolled && onRollDice && !isDiceRolling}
                     <button class="game-button game-button-primary" onclick={onRollDice}>Roll Dice</button>
                 {/if}
 
-                {#if gameState.currentPlayerSlot === playerSlotIndex && gameState.hasRolled && onRollDice && !isDiceRolling}
+                {#if currentTurnSlotIndex === playerSlotIndex && gameState.hasRolled && onRollDice && !isDiceRolling}
                     {#if gameState.lastDiceRoll?.isDoubles && gameState.doublesCount > 0 && gameState.doublesCount < 3}
                         <button class="game-button game-button-primary" onclick={onRollDice}>Roll Again (Doubles!)</button>
                     {:else if onEndTurn}
