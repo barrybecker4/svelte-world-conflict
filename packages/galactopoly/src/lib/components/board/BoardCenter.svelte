@@ -11,9 +11,11 @@
         diceValues: number[];
         diceColor: string;
         showDice: boolean;
+        hasPendingAction?: boolean;
+        isProcessingDice?: boolean;
     }
 
-    let { gameState, playerSlotIndex, currentTurnSlotIndex, onRollDice, onEndTurn, diceValues, diceColor, showDice }: Props = $props();
+    let { gameState, playerSlotIndex, currentTurnSlotIndex, onRollDice, onEndTurn, diceValues, diceColor, showDice, hasPendingAction = false, isProcessingDice = false }: Props = $props();
 </script>
 
 <div class="board-center">
@@ -29,6 +31,8 @@
                 {diceValues}
                 {diceColor}
                 {showDice}
+                {hasPendingAction}
+                {isProcessingDice}
             />
         {/if}
     </div>

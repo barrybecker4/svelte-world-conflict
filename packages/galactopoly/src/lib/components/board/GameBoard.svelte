@@ -13,12 +13,16 @@ import { onMount } from 'svelte';
         gameState = $bindable(null),
         playerSlotIndex = 0,
         onRollDice = null,
-        onEndTurn = null
+        onEndTurn = null,
+        hasPendingAction = false,
+        isProcessingDice = false
     }: {
         gameState?: GalactopolyGameStateData | null;
         playerSlotIndex?: number;
         onRollDice?: (() => void) | null;
         onEndTurn?: (() => void) | null;
+        hasPendingAction?: boolean;
+        isProcessingDice?: boolean;
     } = $props();
 
     const board = $derived(gameState?.board || BOARD_LAYOUT);
@@ -280,6 +284,8 @@ import { onMount } from 'svelte';
                 {diceValues}
                 {diceColor}
                 {showDice}
+                {hasPendingAction}
+                {isProcessingDice}
             />
 
             <!-- Right column -->

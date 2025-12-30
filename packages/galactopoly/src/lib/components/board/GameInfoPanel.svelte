@@ -3,6 +3,8 @@
     import { DiceDisplay } from 'shared-ui';
     import TokenIcon from './TokenIcon.svelte';
     import { formatCredits } from '$lib/formatUtils';
+    import { movementAnimations } from '$lib/client/stores/movementAnimationStore';
+    import { get } from 'svelte/store';
 
     interface Props {
         gameState: GalactopolyGameStateData;
@@ -14,9 +16,67 @@
         diceValues: number[];
         diceColor: string;
         showDice: boolean;
+        hasPendingAction?: boolean;
+        isProcessingDice?: boolean;
     }
 
-    let { gameState, playerSlotIndex, currentTurnSlotIndex, onRollDice, onEndTurn, diceValues, diceColor, showDice }: Props = $props();
+    let { gameState, playerSlotIndex, currentTurnSlotIndex, onRollDice, onEndTurn, diceValues, diceColor, showDice, hasPendingAction = false, isProcessingDice = false }: Props = $props();
+
+    // Subscribe to movement animations store for reactivity
+    let animationsStore = $state(get(movementAnimations));
+
+    $effect(() => {
+        const unsubscribe = movementAnimations.subscribe(value => {
+            animationsStore = value;
+        });
+        return unsubscribe;
+    });
+
+    // Check if player can end turn based on game rules
+    const canEndTurn = $derived.by(() => {
+        // Must be the player's turn
+        if (currentTurnSlotIndex !== playerSlotIndex) {
+            return false;
+        }
+
+        // Must have rolled
+        if (!gameState.hasRolled) {
+            return false;
+        }
+
+        // If rolled doubles, can roll again (unless 3 doubles = jail)
+        // Compute isDoubles from dice values if not available
+        const lastRoll = gameState.lastDiceRoll;
+        const isDoubles = lastRoll ? (lastRoll.die1 === lastRoll.die2) : false;
+        if (isDoubles && gameState.doublesCount < 3) {
+            return false; // Can roll again
+        }
+
+        return true;
+    });
+
+    // Check if player is currently animating (dice roll or movement)
+    const isPlayerCurrentlyAnimating = $derived.by(() => {
+        const animations = animationsStore;
+        for (const anim of animations.values()) {
+            if (anim.replay.playerSlotIndex === playerSlotIndex && anim.phase !== 'done') {
+                return true;
+            }
+        }
+        return false;
+    });
+
+    // End Turn button should be disabled if:
+    // - There are pending actions
+    // - Dice is being processed (rolled but landing action not yet handled)
+    // - Player is currently animating
+    // - Turn cannot be ended based on game rules
+    const isEndTurnDisabled = $derived(
+        hasPendingAction || 
+        isProcessingDice || 
+        isPlayerCurrentlyAnimating || 
+        !canEndTurn
+    );
 </script>
 
 <div class="game-info-panel">
@@ -63,7 +123,14 @@
                 {/if}
 
                 {#if currentTurnSlotIndex === playerSlotIndex && gameState.hasRolled && onEndTurn}
-                    <button class="game-button game-button-primary" onclick={onEndTurn}>End Turn</button>
+                    <button 
+                        class="game-button game-button-primary" 
+                        class:disabled={isEndTurnDisabled}
+                        disabled={isEndTurnDisabled}
+                        onclick={onEndTurn}
+                    >
+                        End Turn
+                    </button>
                 {/if}
             </div>
         </div>
@@ -199,6 +266,21 @@
 
     .game-button-primary:active {
         transform: translateY(0);
+    }
+
+    .game-button-primary:disabled,
+    .game-button-primary.disabled {
+        background-color: #475569;
+        color: #94a3b8;
+        cursor: not-allowed;
+        opacity: 0.6;
+    }
+
+    .game-button-primary:disabled:hover,
+    .game-button-primary.disabled:hover {
+        background-color: #475569;
+        transform: none;
+        box-shadow: none;
     }
 
 </style>
