@@ -69,19 +69,33 @@ export function buildWebSocketUrl(gameId: string, config: WebSocketConfig): stri
     throw new Error(error);
   }
 
-  const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-  const isLocal = isLocalDevelopment();
+  // Local dev is supported when a local worker is actually running.
+  // If the app is running on localhost but `localHost` is not provided,
+  // we should still connect to the configured production workerUrl.
+  const useLocalHost = isLocalDevelopment() && !!config.localHost;
 
   // Validate workerUrl for production
-  if (!isLocal && !config.workerUrl) {
+  if (!useLocalHost && !config.workerUrl) {
     const error = 'workerUrl is not defined in WebSocketConfig. Please set WEBSOCKET_WORKER_URL in websocket-config.ts';
     console.error('[buildWebSocketUrl]', error, {config});
     throw new Error(error);
   }
 
-  const host = isLocal
-    ? config.localHost || 'localhost:8787'
+  const host = useLocalHost
+    ? config.localHost!
     : config.workerUrl.replace('https://', '').replace('http://', '');
+
+  // In local dev the app often runs on http:, but the production worker requires wss:.
+  // Using ws: against an https worker host will fail and causes clients to miss game updates.
+  let protocol: 'ws:' | 'wss:';
+  if (useLocalHost) {
+    protocol = 'ws:';
+  } else if (config.workerUrl.startsWith('http://')) {
+    protocol = 'ws:';
+  } else {
+    // Default to secure websockets for production (covers https:// and protocol-less hostnames)
+    protocol = 'wss:';
+  }
 
   const url = `${protocol}//${host}/websocket?gameId=${encodeURIComponent(gameId)}`;
 

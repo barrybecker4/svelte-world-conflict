@@ -3,4 +3,6 @@
  */
 
 export { WebSocketClient } from './WebSocketClient';
-export { MessageHandler, type MessageCallbacks, type CustomMessageHandler } from './MessageHandler';
+// Note: MessageHandler is an internal implementation detail of WebSocketClient.
+// Exporting it encouraged apps to wire an outdated API (setMessageHandler/subscribe),
+// so we keep it private to avoid confusion. Use WebSocketClient's `onGameUpdate`, `onGameStarted`, etc.
