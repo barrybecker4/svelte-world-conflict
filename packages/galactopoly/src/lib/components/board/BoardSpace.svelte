@@ -86,7 +86,7 @@
 >
     {#if ownerPlayer}
         <div class="property-owner-icon" class:mortgaged={isMortgaged}>
-            <TokenIcon token={ownerPlayer.token} slotIndex={ownerPlayer.slotIndex} size={12} />
+            <TokenIcon token={ownerPlayer.token} slotIndex={ownerPlayer.slotIndex} size="clamp(0.5rem, 0.8vw, 0.75rem)" />
         </div>
     {/if}
     {#if space.type === 'property' && getPropertyColor(space)}
@@ -136,7 +136,7 @@
         display: flex;
         flex-direction: column;
         position: relative;
-        font-size: clamp(0.5rem, 1vw, 0.75rem);
+        font-size: 1em;
         border-radius: 0.25rem;
         overflow: hidden;
         box-sizing: border-box;
@@ -184,7 +184,7 @@
         display: flex;
         flex-direction: column;
         justify-content: space-between;
-        padding: clamp(0.25rem, 0.5vw, 0.5rem);
+        padding: 0.5em;
         color: #1e293b;
         min-height: 0;
     }
@@ -197,7 +197,7 @@
         font-weight: 600;
         line-height: 1.2;
         word-break: break-word;
-        font-size: clamp(0.5rem, 0.9vw, 0.7rem);
+        font-size: clamp(0.7em, 1.2em, 1.4em);
         color: #1e293b;
     }
 
@@ -206,7 +206,7 @@
     }
 
     .space-price {
-        font-size: clamp(0.45rem, 0.8vw, 0.65rem);
+        font-size: clamp(0.6em, 1em, 1.2em);
         font-weight: 500;
         color: #1e293b;
         margin-top: 0.25rem;

@@ -16,7 +16,7 @@
 {#if players.length > 0}
     <div class="players-on-space">
         {#each players as player (player.slotIndex)}
-            <div 
+            <div
                 class="player-token-wrapper"
                 class:animating={isAnimating(player.slotIndex)}
                 class:diagonal={isDiagonalAnimation(player.slotIndex)}
@@ -24,7 +24,7 @@
                 style={isCurrentPlayer(player.slotIndex) ? `--player-color: ${getPlayerColorBySlot(player.slotIndex)}` : ''}
                 title={player.name}
             >
-                <TokenIcon token={player.token} slotIndex={player.slotIndex} size={18} />
+                <TokenIcon token={player.token} slotIndex={player.slotIndex} size="clamp(2rem, 1.5vw, 1.2rem)" />
             </div>
         {/each}
     </div>
@@ -118,7 +118,7 @@
             transform: scale(1.15);
         }
     }
-    
+
     /* Apply player color to glow effect */
     .player-token-wrapper.current-player {
         color: var(--player-color, currentColor);

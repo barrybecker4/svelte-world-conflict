@@ -472,14 +472,17 @@
 <style>
     .game-container {
         min-height: 100vh;
-        padding: 2rem;
+        padding: 0.5rem;
+        display: flex;
+        flex-direction: column;
     }
 
     .game-layout {
         display: flex;
         flex-direction: column;
         width: 100%;
-        height: 100%;
+        flex: 1;
+        min-height: 0;
         max-width: 1400px;
         margin: 0 auto;
     }
