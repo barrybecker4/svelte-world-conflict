@@ -95,17 +95,19 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
                     type: 'go-to-jail',
                     space: gameState.getBoardSpaceAtPosition(0)
                 };
+                // Turn ends immediately when going to jail, regardless of doubles
+                gameState.state.hasRolled = true;
             } else {
                 // Handle landing on space
                 landingAction = LandingHandler.handleLanding(gameState, playerSlot, newPosition, roll.total);
                 landingAction.passedHyperwarp = passedHyperwarp;
-            }
-            
-            // Set hasRolled based on whether doubles were rolled
-            // If doubles and not 3rd doubles, player can roll again (hasRolled stays false)
-            // Otherwise, turn is done (hasRolled = true)
-            if (!roll.isDoubles || gameState.state.doublesCount >= 3) {
-                gameState.state.hasRolled = true;
+                
+                // Set hasRolled based on whether doubles were rolled
+                // If doubles and not 3rd doubles, player can roll again (hasRolled stays false)
+                // Otherwise, turn is done (hasRolled = true)
+                if (!roll.isDoubles || gameState.state.doublesCount >= 3) {
+                    gameState.state.hasRolled = true;
+                }
             }
         }
 

@@ -4,7 +4,6 @@
     import { NameInput } from 'shared-ui';
     import type { PlayerSlot, GameSettings } from '$lib/game/entities/gameTypes';
     import { GALACTOPOLY_CONSTANTS } from '$lib/game/constants/gameConstants';
-    import { getPlayerConfig } from '$lib/game/constants/playerConfigs';
     import { loadPlayerName, savePlayerName } from '$lib/client/stores/clientStorage';
     import { audioSystem, SOUNDS } from '$lib/client/audio';
 
@@ -110,10 +109,35 @@
                     <h3>Players ({activePlayerCount}/{GALACTOPOLY_CONSTANTS.MAX_PLAYERS})</h3>
                     <div class="player-slots">
                         {#each playerSlots as slot (slot.slotIndex)}
-                            <div class="slot-row">
-                                <span>Slot {slot.slotIndex}: {slot.type} {slot.name || ''}</span>
+                            <div class="player-card" class:current={slot.slotIndex === 0}>
+                                <div class="slot-info">
+                                    <span class="slot-name">
+                                        <span class="slot-icon">
+                                            {#if slot.type === 'Set'}
+                                                👤
+                                            {:else if slot.type === 'AI'}
+                                                🤖
+                                            {:else}
+                                                🔓
+                                            {/if}
+                                        </span>
+                                        {#if slot.type === 'Set'}
+                                            {slot.name || slot.defaultName || 'Player'}
+                                        {:else if slot.type === 'AI'}
+                                            {slot.name || slot.defaultName || 'AI Player'}
+                                        {:else if slot.type === 'Open'}
+                                            <span class="open-text">Open</span>
+                                        {/if}
+                                    </span>
+                                </div>
                                 {#if slot.slotIndex !== 0}
-                                    <Button variant="ghost" size="sm" onclick={() => removeSlot(slot.slotIndex)}>Remove</Button>
+                                    <button
+                                        class="remove-btn"
+                                        on:click={() => removeSlot(slot.slotIndex)}
+                                        title="Remove player"
+                                    >
+                                        ×
+                                    </button>
                                 {/if}
                             </div>
                         {/each}
@@ -201,18 +225,83 @@
 
     .player-slots {
         display: flex;
-        flex-direction: column;
-        gap: 0.5rem;
+        flex-wrap: wrap;
+        gap: 0.75rem;
         margin: 1rem 0;
     }
 
-    .slot-row {
+    .player-card {
+        position: relative;
         display: flex;
-        justify-content: space-between;
         align-items: center;
-        padding: 0.5rem;
-        background: rgba(55, 65, 81, 0.5);
-        border-radius: 0.25rem;
+        gap: 0.75rem;
+        padding: 0.75rem;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid #374151;
+        border-radius: 8px;
+        transition: all 0.2s;
+        min-width: 120px;
+    }
+
+    .player-card.current {
+        border-color: #a855f7;
+        background: rgba(168, 85, 247, 0.1);
+    }
+
+    .slot-info {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .slot-name {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-weight: 500;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        font-size: 0.9rem;
+    }
+
+    .slot-icon {
+        font-size: 1rem;
+        flex-shrink: 0;
+    }
+
+    .open-text {
+        color: #9ca3af;
+    }
+
+    .remove-btn {
+        position: absolute;
+        top: -6px;
+        right: -6px;
+        width: 20px;
+        height: 20px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #374151;
+        border: 1px solid #4b5563;
+        border-radius: 50%;
+        color: #9ca3af;
+        font-size: 1rem;
+        line-height: 1;
+        cursor: pointer;
+        transition: all 0.2s;
+        opacity: 0;
+        padding: 0;
+    }
+
+    .player-card:hover .remove-btn {
+        opacity: 1;
+    }
+
+    .remove-btn:hover {
+        background: #ef4444;
+        border-color: #ef4444;
+        color: white;
     }
 
     .slot-actions {
