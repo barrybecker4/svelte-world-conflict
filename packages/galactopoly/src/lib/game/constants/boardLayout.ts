@@ -16,9 +16,9 @@ import { PROPERTIES } from './properties';
 // Spaceport properties (not in main properties array, handled separately)
 export const SPACEPORT_PROPERTIES: SpacePort[] = [
     { id: 23, type: 'spaceport', name: 'Alpha Spaceport', price: 200, rent: [25, 50, 100, 200], mortgageValue: 100, position: 5 },
-    { id: 24, type: 'spaceport', name: 'Beta Spaceport', price: 200, rent: [25, 50, 100, 200], mortgageValue: 100, position: 15 },
+    { id: 28, type: 'spaceport', name: 'Delta Spaceport', price: 200, rent: [25, 50, 100, 200], mortgageValue: 100, position: 15 },
     { id: 26, type: 'spaceport', name: 'Gamma Spaceport', price: 200, rent: [25, 50, 100, 200], mortgageValue: 100, position: 25 },
-    { id: 28, type: 'spaceport', name: 'Delta Spaceport', price: 200, rent: [25, 50, 100, 200], mortgageValue: 100, position: 35 }
+    { id: 24, type: 'spaceport', name: 'Beta Spaceport', price: 200, rent: [25, 50, 100, 200], mortgageValue: 100, position: 35 }
 ];
 
 // Utility properties
@@ -74,7 +74,7 @@ export const BOARD_LAYOUT: BoardSpace[] = [
     PROPERTIES.find(p => p.id === 20)!,
 
     // Position 15: Spaceport 2
-    SPACEPORT_PROPERTIES.find(sp => sp.id === 24)!,
+    SPACEPORT_PROPERTIES.find(sp => sp.id === 28)!,
 
     // Position 16: Random Events
     { position: 16, type: 'random-events', name: 'Random Events' },
@@ -134,7 +134,7 @@ export const BOARD_LAYOUT: BoardSpace[] = [
     PROPERTIES.find(p => p.id === 8)!,
 
     // Position 35: Spaceport 4
-    SPACEPORT_PROPERTIES.find(sp => sp.id === 28)!,
+    SPACEPORT_PROPERTIES.find(sp => sp.id === 24)!,
 
     // Position 36: Property (Orange)
     PROPERTIES.find(p => p.id === 11)!,
