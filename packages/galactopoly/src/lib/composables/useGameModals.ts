@@ -87,8 +87,8 @@ async function handleCardActionResult(
  * Composable for managing game modals
  */
 export function useGameModals(
-    gameId: string,
-    playerId: string,
+    getGameId: () => string,
+    getPlayerId: () => string,
     state: UseGameModalsState,
     getPendingLandingAction: () => LandingAction | null,
     callbacks: UseGameModalsCallbacks
@@ -100,6 +100,8 @@ export function useGameModals(
         if (!pendingLandingAction?.propertyId) return;
         try {
             callbacks.onError('');
+            const gameId = getGameId();
+            const playerId = getPlayerId();
             const apiClient = new GameApiClient(gameId);
             const result = await apiClient.buyProperty(playerId, pendingLandingAction.propertyId);
             if (result.gameState) {
@@ -125,6 +127,8 @@ export function useGameModals(
         }
         try {
             callbacks.onError('');
+            const gameId = getGameId();
+            const playerId = getPlayerId();
             const apiClient = new GameApiClient(gameId);
             const result = await apiClient.payRent(
                 playerId,
@@ -146,6 +150,8 @@ export function useGameModals(
     const drawAndShowCard = async (cardType: 'random-events' | 'social-admin'): Promise<void> => {
         try {
             callbacks.onError('');
+            const gameId = getGameId();
+            const playerId = getPlayerId();
             const apiClient = new GameApiClient(gameId);
             const result = await apiClient.drawCard(playerId, cardType);
             // Play card draw sound
@@ -172,6 +178,8 @@ export function useGameModals(
 
         // If card has a move, money, or jail action, execute it now
         if (state.currentCard.action.type === 'move' || state.currentCard.action.type === 'money' || state.currentCard.action.type === 'jail') {
+            const gameId = getGameId();
+            const playerId = getPlayerId();
             const result = await executeCardAction(
                 gameId,
                 playerId,

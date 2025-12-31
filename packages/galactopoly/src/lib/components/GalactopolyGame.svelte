@@ -75,8 +75,8 @@
 
     // Initialize modals (needs gameId and playerId from props - these are stable)
     const modals = useGameModals(
-        gameId,
-        playerId,
+        () => gameId,
+        () => playerId,
         modalState,
         () => landingActionsState.pendingLandingAction,
         modalCallbacks
@@ -84,8 +84,8 @@
 
     // Initialize websocket (needs gameId and playerId from props - these are stable)
     const websocket = useGameWebSocket(
-        gameId,
-        playerId,
+        () => gameId,
+        () => playerId,
         websocketState,
         {
             onGameStateUpdate: (newState: GalactopolyGameStateData) => { gameState = newState; }
