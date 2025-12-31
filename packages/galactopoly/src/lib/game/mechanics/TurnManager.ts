@@ -2,7 +2,6 @@
  * Turn management for Galactopoly
  */
 import type { GalactopolyGameState } from '../state/GalactopolyGameState';
-import { GALACTOPOLY_CONSTANTS } from '../constants/gameConstants';
 
 export class TurnManager {
     /**

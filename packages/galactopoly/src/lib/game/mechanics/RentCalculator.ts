@@ -2,7 +2,6 @@
  * Rent calculation for Galactopoly
  */
 import type { GalactopolyGameState } from '../state/GalactopolyGameState';
-import type { Property } from '../entities/gameTypes';
 import { getPropertyById } from '../constants/properties';
 import { SPACEPORT_PROPERTIES, UTILITY_PROPERTIES } from '../constants/boardLayout';
 

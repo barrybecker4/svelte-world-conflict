@@ -4,7 +4,6 @@
  */
 import type { GalactopolyGameState } from '../state/GalactopolyGameState';
 import type { BoardSpace } from '../entities/gameTypes';
-import { getBoardSpaceAtPosition } from '../constants/boardLayout';
 import { SPACEPORT_PROPERTIES, UTILITY_PROPERTIES } from '../constants/boardLayout';
 import { getPropertyById } from '../constants/properties';
 import { PropertyManager } from './PropertyManager';

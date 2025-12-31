@@ -3,7 +3,6 @@
  */
 import type { GalactopolyGameState } from '../state/GalactopolyGameState';
 import type { Card } from '../entities/gameTypes';
-import { GALACTOPOLY_CONSTANTS } from '../constants/gameConstants';
 
 export class CardManager {
     /**

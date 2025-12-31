@@ -80,7 +80,8 @@ export class JailManager {
                 jailStatus.canPay = true;
                 // Force payment if can afford
                 if (state.canAfford(playerSlot, GALACTOPOLY_CONSTANTS.JAIL_FINE)) {
-                    return this.payToGetOut(state, playerSlot);
+                    const result = this.payToGetOut(state, playerSlot);
+                    return { ...result, isDoubles: false };
                 }
             }
             
