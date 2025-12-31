@@ -8,6 +8,8 @@ import { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
 import { CardManager } from '$lib/game/mechanics/CardManager';
 import { LandingHandler } from '$lib/game/mechanics/LandingHandler';
 import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifier';
+import { calculateSpacesBetween } from '$lib/game/constants/movementOrder';
+import { GALACTOPOLY_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { logger } from 'multiplayer-framework/shared';
 import type { Card, MovementReplay } from '$lib/game/entities/gameTypes';
 
@@ -57,8 +59,8 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
                 }
             } else if (body.card.action.value !== undefined && body.card.action.value > 0) {
                 // For relative moves, check if we would pass Hyperwarp
-                const newPos = (currentPos + body.card.action.value) % 40;
-                if (currentPos + body.card.action.value >= 40) {
+                const newPos = (currentPos + body.card.action.value) % GALACTOPOLY_CONSTANTS.BOARD_SIZE;
+                if (currentPos + body.card.action.value >= GALACTOPOLY_CONSTANTS.BOARD_SIZE) {
                     passedHyperwarp = true;
                 }
             }
@@ -85,16 +87,27 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
 
         // Create movement replay for card actions that move players
         if (body.card.action.type === 'move' || body.card.action.type === 'jail') {
-            const spaces = body.card.action.type === 'move' && body.card.action.value !== undefined
-                ? body.card.action.value
-                : (isDiagonal ? 0 : Math.abs(newPosition - currentPos));
+            let spaces: number;
+            if (isDiagonal) {
+                spaces = 0;
+            } else if (body.card.action.type === 'move' && body.card.action.value !== undefined) {
+                // For relative moves, use the action value directly
+                spaces = body.card.action.value;
+            } else {
+                // For absolute moves (targetSpace), calculate spaces using movement order logic
+                spaces = calculateSpacesBetween(currentPos, newPosition);
+                if (spaces < 0) {
+                    logger.error(`[execute-card-action] Invalid position calculation: from=${currentPos}, to=${newPosition}`);
+                    return json({ error: 'Invalid position calculation' }, { status: 500 });
+                }
+            }
             
             const movementReplay: MovementReplay = {
                 id: `movement-${gameId}-${Date.now()}-${playerSlot}`,
                 playerSlotIndex: playerSlot,
                 fromPosition: currentPos,
                 toPosition: newPosition,
-                spaces: isDiagonal ? 0 : spaces,
+                spaces,
                 isDiagonal,
                 timestamp: Date.now()
             };
