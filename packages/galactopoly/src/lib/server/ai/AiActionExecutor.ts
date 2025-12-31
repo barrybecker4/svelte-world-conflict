@@ -100,7 +100,7 @@ export class AiActionExecutor {
                 type: 'decline-property',
                 propertyId: decision.propertyId,
                 propertyName: decision.propertyName,
-                message: `${playerName} cannot buy ${decision.propertyName}: ${result.error}`
+                message: `<strong>${playerName}</strong> cannot buy <strong>${decision.propertyName}</strong>: ${result.error}`
             });
         }
     }
@@ -130,7 +130,7 @@ export class AiActionExecutor {
                 propertyId: decision.propertyId,
                 rent: decision.rent,
                 ownerSlot: decision.ownerSlot,
-                message: `${playerName} cannot afford rent of ${decision.rent} credits`
+                message: `<strong>${playerName}</strong> cannot afford rent of ${decision.rent} credits`
             });
         }
     }
@@ -156,7 +156,7 @@ export class AiActionExecutor {
             actions.push({
                 type: 'draw-card',
                 cardType: decision.cardType,
-                message: `${playerName} draws ${card.title}: ${card.description}`
+                message: `<strong>${playerName}</strong> draws <strong>${card.title}</strong>: ${card.description}`
             });
         }
     }
@@ -183,13 +183,13 @@ export class AiActionExecutor {
             actions.push({
                 ...decision,
                 taxAmount: result.amount,
-                message: `${playerName} pays ${result.amount} credits in ${taxName}`
+                message: `<strong>${playerName}</strong> pays ${result.amount} credits in ${taxName}`
             });
         } else {
             actions.push({
                 ...decision,
                 taxAmount: result.amount,
-                message: `${playerName} cannot pay tax: ${result.error}`
+                message: `<strong>${playerName}</strong> cannot pay tax: ${result.error}`
             });
         }
     }

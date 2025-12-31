@@ -48,7 +48,6 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         await gameStorage.saveGame(game);
 
         const player = gameState.getPlayerBySlot(playerSlot);
-        const cardTypeName = body.cardType === 'random-events' ? 'Random Events' : 'Social Admin';
         const playerEvent = player
             ? {
                   id: `pe-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
@@ -57,7 +56,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
                   playerName: player.name,
                   playerToken: player.token,
                   eventType: 'draw-card' as const,
-                  message: `<strong>${player.name}</strong> draws a ${cardTypeName} card`
+                  message: `<strong>${player.name}</strong> draws <strong>${card.title}</strong>: ${card.description}`
               }
             : undefined;
 
