@@ -343,7 +343,7 @@ import { onMount } from 'svelte';
         max-width: min(calc(100vh - 1rem), calc(100vw - 1rem), 1600px);
         aspect-ratio: 1 / 1;
         margin: 0;
-        padding: 0%;
+        padding: 0;
         box-sizing: border-box;
         overflow: visible;
         /* Set base font-size that scales with container size - use smaller of vw/vh to match board scaling */
@@ -353,13 +353,13 @@ import { onMount } from 'svelte';
     .board-wrapper {
         display: flex;
         flex-direction: column;
-        background-color: #1e293b;
+        /*background-color: #1e293b;*/
         border-radius: 0;
-        padding: 0;
+        padding: 0.8%;
         --board-gap: 0.3%;
         gap: var(--board-gap);
         width: 100%;
-        height: 100%;
+        /*height: 100%;*/
         box-sizing: border-box;
         overflow: visible;
     }
