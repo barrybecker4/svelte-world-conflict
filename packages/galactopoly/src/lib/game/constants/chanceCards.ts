@@ -10,7 +10,7 @@ export const CHANCE_CARDS: Card[] = [
         id: 1,
         type: 'random-events',
         title: 'Wormhole Discovery',
-        description: 'Advance to Hyperwarp. If you pass Hyperwarp, collect 200 credits.',
+        description: 'Advance to Hyperwarp. Collect 200 credits.',
         action: { type: 'move', targetSpace: 0, value: 200 }
     },
     {

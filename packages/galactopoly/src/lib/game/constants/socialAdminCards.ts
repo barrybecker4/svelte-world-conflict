@@ -120,7 +120,7 @@ export const SOCIAL_ADMIN_CARDS: Card[] = [
         type: 'social-admin',
         title: 'Advance to Hyperwarp',
         description: 'Go to Hyperwarp. Collect 200 credits.',
-        action: { type: 'move', targetSpace: 0, value: 200 }
+        action: { type: 'move', targetSpace: 10, value: 200 }
     }
 ];
 
