@@ -14,6 +14,7 @@
     import PayRentModal from './modals/PayRentModal.svelte';
     import CardModal from './modals/CardModal.svelte';
     import AiActionBanner from './AiActionBanner.svelte';
+    import NotificationBanner from './ui/NotificationBanner.svelte';
 
     let { gameId, playerId, playerSlotIndex }: {
         gameId: string;
@@ -46,6 +47,13 @@
         aiActionQueue: [] as any[],
         currentAiPlayerSlot: null as number | null,
         aiBannerKey: 0
+    });
+
+    // Notification banner state
+    const notificationState = $state({
+        message: '',
+        isVisible: false,
+        key: 0
     });
 
     // Audio system
@@ -153,6 +161,12 @@
 
             // Handle landing action after animation completes
             if (result.landingAction) {
+                // Show notification if there's a message (e.g., triple doubles)
+                if (result.landingAction.message) {
+                    notificationState.message = result.landingAction.message;
+                    notificationState.isVisible = true;
+                    notificationState.key++;
+                }
                 await landingActions.handleLandingAction(result.landingAction, result.passedHyperwarp);
             }
 
@@ -274,6 +288,21 @@
             <AiActionBanner
                 action={websocketState.currentAiBanner}
                 onDismiss={websocket.handleAiBannerDismiss}
+            />
+        {/key}
+    {/if}
+
+    {#if notificationState.isVisible && notificationState.message}
+        {#key notificationState.key}
+            <NotificationBanner
+                message={notificationState.message}
+                isVisible={notificationState.isVisible}
+                color="#ef4444"
+                duration={4000}
+                onComplete={() => {
+                    notificationState.isVisible = false;
+                    notificationState.message = '';
+                }}
             />
         {/key}
     {/if}

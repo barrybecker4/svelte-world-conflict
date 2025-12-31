@@ -45,6 +45,12 @@
             return false;
         }
 
+        // If player is in jail and has rolled, they can end turn
+        // (This handles the case where they went to jail from triple doubles)
+        if (isPlayerInJail) {
+            return true;
+        }
+
         // If rolled doubles, can roll again (unless 3 doubles = jail)
         // Compute isDoubles from dice values if not available
         const lastRoll = gameState.lastDiceRoll;

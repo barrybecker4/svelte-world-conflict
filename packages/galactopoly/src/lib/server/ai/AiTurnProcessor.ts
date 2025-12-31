@@ -154,20 +154,32 @@ export class AiTurnProcessor {
                     // Execute decision
                     await AiActionExecutor.executeDecision(gameState, playerSlot, decision, actions, player.name);
 
-                    // Check if we should continue rolling
-                    // After checkTripleDoubles, doublesCount has been incremented if it was doubles
-                    // So if doublesCount is now 1 or 2, we can continue (it will become 2 or 3 on next roll)
-                    // If doublesCount is 3, we already handled triple doubles above
-                    if (roll.isDoubles && gameState.state.doublesCount < 3) {
-                        // Can roll again - don't set hasRolled, continue loop
+                    // Check if player was sent to jail by a card action
+                    // If so, turn ends immediately regardless of doubles
+                    if (gameState.isPlayerInJail(playerSlot)) {
+                        gameState.state.hasRolled = true;
+                        gameState.state.doublesCount = 0; // Reset doubles count so turn can end
+                        turnEnded = true;
                         actions.push({
                             type: 'none',
-                            message: `${player.name} rolled doubles and gets another roll!`
+                            message: `${player.name} was sent to Interstellar Prison and the turn ends`
                         });
                     } else {
-                        // No doubles or already at 3 doubles - turn ends
-                        gameState.state.hasRolled = true;
-                        turnEnded = true;
+                        // Check if we should continue rolling
+                        // After checkTripleDoubles, doublesCount has been incremented if it was doubles
+                        // So if doublesCount is now 1 or 2, we can continue (it will become 2 or 3 on next roll)
+                        // If doublesCount is 3, we already handled triple doubles above
+                        if (roll.isDoubles && gameState.state.doublesCount < 3) {
+                            // Can roll again - don't set hasRolled, continue loop
+                            actions.push({
+                                type: 'none',
+                                message: `${player.name} rolled doubles and gets another roll!`
+                            });
+                        } else {
+                            // No doubles or already at 3 doubles - turn ends
+                            gameState.state.hasRolled = true;
+                            turnEnded = true;
+                        }
                     }
                 }
             }

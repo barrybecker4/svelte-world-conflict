@@ -71,9 +71,12 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             newPosition = 0;
             gameState.setPlayerPosition(playerSlot, newPosition);
             isDiagonal = true; // Diagonal move to prison
+            const player = gameState.getPlayerBySlot(playerSlot);
+            const playerName = player?.name || `Player ${playerSlot + 1}`;
             landingAction = {
                 type: 'go-to-jail',
-                space: gameState.getBoardSpaceAtPosition(0)
+                space: gameState.getBoardSpaceAtPosition(0),
+                message: 'Doubles rolled 3 times - Go to Prison'
             };
         } else {
             // Check if player will pass Hyperwarp
