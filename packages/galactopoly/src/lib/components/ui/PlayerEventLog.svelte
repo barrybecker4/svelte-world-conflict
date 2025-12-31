@@ -30,7 +30,7 @@
         unsubscribeEvents = playerEvents.subscribe(value => {
             const previousCount = events.length;
             events = value;
-            
+
             // Auto-scroll to top if new events added and user hasn't manually scrolled
             if (!userHasScrolled && events.length > previousCount && scrollContainer) {
                 requestAnimationFrame(() => {
@@ -57,11 +57,7 @@
 </script>
 
 <div class="event-log-container">
-    <div class="event-log-header">
-        <span class="header-text">Events</span>
-    </div>
-
-    <div 
+    <div
         class="event-log-expanded"
         bind:this={scrollContainer}
         onscroll={handleScroll}
@@ -73,16 +69,16 @@
             <div class="empty-state">No events yet</div>
         {:else}
             {#each events as event, index (event.id)}
-                <div 
-                    class="event-row" 
+                <div
+                    class="event-row"
                     class:is-new={event.isNew}
                     class:is-most-recent={index === 0}
                 >
                     <div class="event-token">
-                        <TokenIcon 
-                            token={event.playerToken} 
+                        <TokenIcon
+                            token={event.playerToken}
                             slotIndex={event.playerSlotIndex}
-                            size="1.25rem"
+                            size="clamp(0.5rem, 1vmin, 1.4rem)"
                         />
                     </div>
                     <div class="event-message">{@html event.message}</div>
@@ -114,14 +110,14 @@
     .header-text {
         font-weight: 600;
         color: #cbd5e1;
-        font-size: clamp(0.7rem, 1vw, 0.85rem);
+        font-size: clamp(0.7rem, 1vmin, 0.85rem);
     }
 
     .event-log-expanded {
         max-height: 300px;
         overflow-y: auto;
         overflow-x: hidden;
-        padding: 0.5rem;
+        padding: clamp(0.25rem, 0.8vmin, 0.5rem);
     }
 
     .event-log-expanded::-webkit-scrollbar {
@@ -145,13 +141,13 @@
     .event-row {
         display: flex;
         align-items: center;
-        gap: 0.75rem;
-        padding: 0.5rem 0.75rem;
+        gap: clamp(0.1rem, 0.8vmin, 0.75rem);
+        padding: clamp(0.1rem, 0.6vmin, 0.5rem) clamp(0.1rem, 0.8vmin, 0.75rem);
         border-radius: 0.375rem;
-        font-size: clamp(0.65rem, 1vw, 0.85rem);
+        font-size: clamp(0.5rem, 0.8vmin, 0.85rem);
         transition: all 0.3s ease;
         background-color: rgba(30, 41, 59, 0.2);
-        margin-bottom: 0.25rem;
+        margin-bottom: clamp(0.05rem, 1vmin, 0.25rem);
     }
 
     .event-row:last-child {
@@ -210,7 +206,7 @@
         padding: 1rem;
         text-align: center;
         color: #94a3b8;
-        font-size: clamp(0.65rem, 1vw, 0.85rem);
+        font-size: clamp(0.65rem, 1vmin, 0.85rem);
         font-style: italic;
     }
 </style>

@@ -23,7 +23,7 @@
     <div class="center-content">
         <div class="center-title">Galactopoly</div>
         {#if gameState}
-            <GameInfoPanel 
+            <GameInfoPanel
                 {gameState}
                 {playerSlotIndex}
                 currentTurnSlotIndex={currentTurnSlotIndex ?? gameState.currentPlayerSlot}
@@ -55,7 +55,7 @@
         min-height: 0;
         position: relative;
         overflow: hidden;
-        padding: 2.5rem 2rem;
+        padding: clamp(0rem, 1.1vmin, 2rem) clamp(0rem, 1vmin, 2rem);
     }
 
     .board-center::before {
@@ -109,13 +109,13 @@
         display: flex;
         flex-direction: column;
         align-items: center;
-        gap: 2.5rem;
+        gap: 0.5rem;
         width: 100%;
         padding: 0 2rem;
     }
 
     .center-title {
-        font-size: clamp(2.5rem, 4vw, 5rem);
+        font-size: clamp(2rem, 4vw, 6rem);
         font-weight: bold;
         background: linear-gradient(135deg, #a78bfa 0%, #60a5fa 50%, #a78bfa 100%);
         -webkit-background-clip: text;
@@ -123,6 +123,7 @@
         background-clip: text;
         background-size: 200% 200%;
         animation: gradient-shift 3s ease infinite;
+        padding: clamp(0rem, 3vmin, 2rem);
     }
 
     @keyframes gradient-shift {
