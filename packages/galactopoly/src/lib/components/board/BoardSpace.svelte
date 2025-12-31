@@ -72,6 +72,20 @@
         if (ownerSlot === null) return null;
         return players.find(p => p.slotIndex === ownerSlot) || null;
     });
+
+    // Check if any player at this position is currently animating (landing)
+    const hasAnimatingPiece = $derived.by(() => {
+        const playersAtPosition = getPlayersAtPosition(space.position);
+        return playersAtPosition.some(player => isAnimating(player.slotIndex));
+    });
+
+    // Check if the current player has landed on this space (not animating, but is current player)
+    const hasCurrentPlayerLanded = $derived.by(() => {
+        const playersAtPosition = getPlayersAtPosition(space.position);
+        return playersAtPosition.some(player =>
+            isCurrentPlayer(player.slotIndex) && !isAnimating(player.slotIndex)
+        );
+    });
 </script>
 
 <div
@@ -80,6 +94,8 @@
     class:last-corner={isCorner(space.position) && isLastCorner}
     class:special={space.type !== 'property' && space.type !== 'spaceport'}
     class:spaceport={space.type === 'spaceport'}
+    class:piece-landing={hasAnimatingPiece}
+    class:current-player-landed={hasCurrentPlayerLanded}
     style="--space-color: {getSpaceTypeColor(space.type)}; --property-color: {getPropertyColor(space) || 'transparent'}"
 >
     {#if ownerPlayer}
@@ -139,6 +155,31 @@
         overflow: hidden;
         box-sizing: border-box;
         aspect-ratio: 1 / 1;
+        transition: transform 0.3s ease-out;
+    }
+
+    /* Enlarge space when piece is landing */
+    .board-space.piece-landing {
+        animation: spaceLanding 0.6s ease-out;
+        z-index: 10;
+    }
+
+    /* Keep space enlarged when current player has landed */
+    .board-space.current-player-landed {
+        transform: scale(1.05);
+        z-index: 10;
+    }
+
+    @keyframes spaceLanding {
+        0% {
+            transform: scale(1);
+        }
+        50% {
+            transform: scale(1.08);
+        }
+        100% {
+            transform: scale(1.05);
+        }
     }
 
     .board-space.special {
