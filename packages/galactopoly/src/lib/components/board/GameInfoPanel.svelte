@@ -80,9 +80,9 @@
     // - Player is currently animating
     // - Turn cannot be ended based on game rules
     const isEndTurnDisabled = $derived(
-        hasPendingAction || 
-        isProcessingDice || 
-        isPlayerCurrentlyAnimating || 
+        hasPendingAction ||
+        isProcessingDice ||
+        isPlayerCurrentlyAnimating ||
         !canEndTurn
     );
 
@@ -121,7 +121,7 @@
                     {@const playerCredits = gameState.playerCredits[player.slotIndex] || 0}
                     <div class="player-row" class:current-player={isCurrentPlayer}>
                         <div class="player-row-name">
-                            <TokenIcon token={player.token} slotIndex={player.slotIndex} size="clamp(0.75rem, 1.2vw, 1rem)" />
+                            <TokenIcon token={player.token} slotIndex={player.slotIndex} size="clamp(0.7rem, 1.4vw, 2rem)" />
                             <span>{player.name}</span>
                         </div>
                         <div class="player-row-credits">
@@ -150,16 +150,16 @@
                 {#if isPlayerInJail && currentTurnSlotIndex === playerSlotIndex && !gameState.hasRolled && onJailAction}
                     <!-- Jail action buttons -->
                     <div class="jail-actions">
-                        <button 
-                            class="game-button game-button-primary" 
+                        <button
+                            class="game-button game-button-primary"
                             onclick={() => onJailAction?.('roll-doubles')}
                             disabled={isProcessingDice || hasPendingAction}
                         >
                             Roll Doubles
                         </button>
                         {#if jailStatus?.canPay && canAffordJailFine}
-                            <button 
-                                class="game-button game-button-primary" 
+                            <button
+                                class="game-button game-button-primary"
                                 onclick={() => onJailAction?.('pay')}
                                 disabled={isProcessingDice || hasPendingAction}
                             >
@@ -167,8 +167,8 @@
                             </button>
                         {/if}
                         {#if hasGetOutOfJailCard}
-                            <button 
-                                class="game-button game-button-primary" 
+                            <button
+                                class="game-button game-button-primary"
                                 onclick={() => onJailAction?.('use-card')}
                                 disabled={isProcessingDice || hasPendingAction}
                             >
@@ -186,8 +186,8 @@
                 {/if}
 
                 {#if currentTurnSlotIndex === playerSlotIndex && gameState.hasRolled && onEndTurn}
-                    <button 
-                        class="game-button game-button-primary" 
+                    <button
+                        class="game-button game-button-primary"
                         class:disabled={isEndTurnDisabled}
                         disabled={isEndTurnDisabled}
                         onclick={onEndTurn}
@@ -211,8 +211,8 @@
         gap: 1rem;
         background-color: rgba(15, 23, 42, 0.7);
         backdrop-filter: blur(8px);
-        border: 1px solid rgba(203, 213, 225, 0.2);
-        border-radius: 0.5rem;
+        border: clamp(0.5px, 0.2vmin, 1px) solid rgba(203, 213, 225, 0.2);
+        border-radius: clamp(0.25rem, 0.8vmin, 0.5rem);
         padding: 1.5rem;
         width: 100%;
         max-width: 90%;
@@ -237,16 +237,16 @@
     .players-list {
         display: flex;
         flex-direction: column;
-        gap: 0.5rem;
+        gap: clamp(0rem, 0.6vmin, 2rem);
     }
 
     .player-row {
         display: flex;
         justify-content: space-between;
         align-items: center;
-        padding: 0.5rem 0.75rem;
+        padding: 0.1rem 0.4rem;
         border-radius: 0.375rem;
-        font-size: clamp(0.65rem, 1.2vw, 0.9rem);
+        font-size: clamp(0.75rem, 1.3vmin, 1.2rem);
         transition: all 0.2s;
         background-color: rgba(30, 41, 59, 0.3);
     }
@@ -321,7 +321,7 @@
         padding: 0.5rem 1rem;
         border-radius: 0.375rem;
         font-weight: 600;
-        font-size: clamp(0.7rem, 1.1vw, 0.85rem);
+        font-size: clamp(0.6rem, 1.1vmin, 0.9rem);
         cursor: pointer;
         border: none;
         transition: all 0.2s;
