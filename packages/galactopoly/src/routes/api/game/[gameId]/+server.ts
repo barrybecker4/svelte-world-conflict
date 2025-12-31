@@ -15,7 +15,14 @@ export const GET: RequestHandler = async ({ params, platform }) => {
             return json({ error: 'Game ID is required' }, { status: 400 });
         }
 
-        const gameStorage = GameStorage.create(platform!);
+        if (!platform?.env?.GALACTOPOLY_KV) {
+            return json(
+                { error: 'GALACTOPOLY_KV is not available. In local dev, run `npm run dev:wrangler` from packages/galactopoly.' },
+                { status: 500 }
+            );
+        }
+
+        const gameStorage = GameStorage.create(platform);
         const game = await gameStorage.getGame(gameId);
 
         if (!game) {

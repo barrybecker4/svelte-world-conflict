@@ -65,7 +65,7 @@ export class GameApiClient {
         players: Array<{ slotIndex: number; name: string }>;
     }>> {
         const response = await fetch('/api/game/open');
-        
+
         if (!response.ok) {
             const error = await response.json() as { error?: string };
             throw new Error(error.error || 'Failed to get open games');
@@ -76,7 +76,7 @@ export class GameApiClient {
 
     async getGameState(): Promise<any> {
         const response = await fetch(`/api/game/${this.gameId}`);
-        
+
         if (!response.ok) {
             const error = await response.json() as { error?: string };
             throw new Error(error.error || 'Failed to get game state');

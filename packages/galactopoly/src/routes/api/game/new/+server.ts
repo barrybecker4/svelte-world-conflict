@@ -20,6 +20,13 @@ function createPlayer(name: string, slotIndex: number, isAI: boolean = false, di
 
 export const POST: RequestHandler = async ({ request, platform }) => {
     try {
+        if (!platform?.env?.GALACTOPOLY_KV) {
+            return json(
+                { error: 'GALACTOPOLY_KV is not available. In local dev, run `npm run dev:wrangler` from packages/galactopoly.' },
+                { status: 500 }
+            );
+        }
+
         const body = (await request.json()) as {
             playerName: string;
             playerSlots: PlayerSlot[];
@@ -90,7 +97,7 @@ export const POST: RequestHandler = async ({ request, platform }) => {
         };
 
         // Save game
-        const gameStorage = GameStorage.create(platform!);
+        const gameStorage = GameStorage.create(platform);
         await gameStorage.saveGame(gameRecord);
 
         // Find creator player

@@ -7,6 +7,13 @@ import type { Card } from '$lib/game/entities/gameTypes';
 import { GameApiClient } from '$lib/client/gameController/GameApiClient';
 import { useAudio, SOUNDS } from '$lib/client/audio';
 import { waitForPlayerAnimations } from '$lib/client/utils/gameStateUtils';
+import { addEvent } from '$lib/client/stores/playerEventStore';
+import { 
+    createBuyPropertyEvent, 
+    createPayRentEvent, 
+    createDrawCardEvent,
+    getPlayerBySlot 
+} from '$lib/client/utils/eventDetection';
 
 export interface UseGameModalsState {
     showBuyPropertyModal: boolean;
@@ -109,9 +116,22 @@ export function useGameModals(
             callbacks.onError('');
             const gameId = getGameId();
             const playerId = getPlayerId();
+            const playerSlotIndex = parseInt(playerId, 10);
             const apiClient = new GameApiClient(gameId);
             const result = await apiClient.buyProperty(playerId, pendingLandingAction.propertyId);
             if (result.gameState) {
+                // Add event for buying property
+                const player = getPlayerBySlot(result.gameState, playerSlotIndex);
+                if (player && pendingLandingAction.propertyName && pendingLandingAction.propertyPrice !== undefined) {
+                    const event = createBuyPropertyEvent(
+                        playerSlotIndex,
+                        player.name,
+                        player.token,
+                        pendingLandingAction.propertyName,
+                        pendingLandingAction.propertyPrice
+                    );
+                    addEvent(event);
+                }
                 callbacks.onGameStateUpdate(result.gameState);
             }
             state.showBuyPropertyModal = false;
@@ -136,6 +156,7 @@ export function useGameModals(
             callbacks.onError('');
             const gameId = getGameId();
             const playerId = getPlayerId();
+            const playerSlotIndex = parseInt(playerId, 10);
             const apiClient = new GameApiClient(gameId);
             const result = await apiClient.payRent(
                 playerId,
@@ -143,6 +164,19 @@ export function useGameModals(
                 pendingLandingAction.diceRoll
             );
             if (result.gameState) {
+                // Add event for paying rent
+                const player = getPlayerBySlot(result.gameState, playerSlotIndex);
+                if (player && pendingLandingAction.ownerName && pendingLandingAction.rent !== undefined) {
+                    const event = createPayRentEvent(
+                        playerSlotIndex,
+                        player.name,
+                        player.token,
+                        pendingLandingAction.ownerName,
+                        pendingLandingAction.rent,
+                        pendingLandingAction.propertyName
+                    );
+                    addEvent(event);
+                }
                 callbacks.onGameStateUpdate(result.gameState);
             }
             state.showPayRentModal = false;
@@ -159,6 +193,7 @@ export function useGameModals(
             callbacks.onError('');
             const gameId = getGameId();
             const playerId = getPlayerId();
+            const playerSlotIndex = parseInt(playerId, 10);
             const apiClient = new GameApiClient(gameId);
             const result = await apiClient.drawCard(playerId, cardType);
             // Play card draw sound
@@ -172,6 +207,17 @@ export function useGameModals(
                 state.showCardModal = true;
             }
             if (result.gameState) {
+                // Add event for drawing card
+                const player = getPlayerBySlot(result.gameState, playerSlotIndex);
+                if (player) {
+                    const event = createDrawCardEvent(
+                        playerSlotIndex,
+                        player.name,
+                        player.token,
+                        cardType
+                    );
+                    addEvent(event);
+                }
                 callbacks.onGameStateUpdate(result.gameState);
             }
         } catch (err) {
