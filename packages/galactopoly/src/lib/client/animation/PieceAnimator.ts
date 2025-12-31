@@ -3,6 +3,8 @@
  * Handles animation of player pieces moving across the board
  */
 
+import { GALACTOPOLY_CONSTANTS } from '$lib/game/constants/gameConstants';
+
 export interface AnimationOptions {
     duration?: number; // Animation duration in milliseconds
     diagonal?: boolean; // Whether to use diagonal movement (for "go to prison")
@@ -46,7 +48,7 @@ export class PieceAnimator {
         let currentPosition = fromPosition;
 
         for (let i = 0; i < spaces; i++) {
-            currentPosition = (currentPosition + 1) % 40;
+            currentPosition = (currentPosition + 1) % GALACTOPOLY_CONSTANTS.BOARD_SIZE;
             
             // Calculate position on board
             const position = this.getBoardCoordinates(currentPosition);

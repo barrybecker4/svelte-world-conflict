@@ -8,6 +8,7 @@
 import { writable, get, type Writable } from 'svelte/store';
 import type { MovementReplay } from '$lib/game/entities/gameTypes';
 import { physicalToLogical, logicalToPhysical } from '$lib/game/constants/movementOrder';
+import { GALACTOPOLY_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { audioSystem, SOUNDS } from '$lib/client/audio';
 
 /**
@@ -55,6 +56,18 @@ export function queueMovementReplay(replay: MovementReplay): void {
         console.log(`[MovementAnimation] Skipping already processed replay: ${replay.id}`);
         return;
     }
+
+    // Validate replay data - fail fast on invalid data
+    if (replay.spaces < 0 || replay.spaces > GALACTOPOLY_CONSTANTS.BOARD_SIZE) {
+        throw new Error(`[MovementAnimation] Invalid spaces value: ${replay.spaces} (expected 0-${GALACTOPOLY_CONSTANTS.BOARD_SIZE}). Replay: ${JSON.stringify(replay)}`);
+    }
+
+    // Validate positions are within board bounds (0 to BOARD_SIZE-1)
+    if (replay.fromPosition < 0 || replay.fromPosition >= GALACTOPOLY_CONSTANTS.BOARD_SIZE || 
+        replay.toPosition < 0 || replay.toPosition >= GALACTOPOLY_CONSTANTS.BOARD_SIZE) {
+        throw new Error(`[MovementAnimation] Invalid position values: from=${replay.fromPosition}, to=${replay.toPosition}. Replay: ${JSON.stringify(replay)}`);
+    }
+
     processedReplayIds.add(replay.id);
 
     console.log(`[MovementAnimation] Queueing replay for player ${replay.playerSlotIndex}: ${replay.fromPosition} -> ${replay.toPosition} (${replay.spaces} spaces)`);
@@ -76,6 +89,8 @@ export function queueMovementReplay(replay: MovementReplay): void {
     // The state is already set, so reactive components will see it immediately
     playMovementAnimation(replay.id).catch(err => {
         console.error('[MovementAnimation] Error playing animation:', err);
+        // Ensure cleanup on error
+        removeMovementAnimation(replay.id);
     });
 }
 
@@ -85,7 +100,10 @@ export function queueMovementReplay(replay: MovementReplay): void {
 async function playMovementAnimation(replayId: string): Promise<void> {
     const getState = () => get(movementAnimations).get(replayId);
     const state = getState();
-    if (!state) return;
+    if (!state) {
+        console.warn(`[MovementAnimation] No state found for replay ${replayId} at start of animation`);
+        return;
+    }
 
     const { replay } = state;
 
@@ -102,6 +120,12 @@ async function playMovementAnimation(replayId: string): Promise<void> {
             await delay(1000);
         }
 
+        // Check if animation was cancelled during dice roll
+        if (!get(movementAnimations).has(replayId)) {
+            console.log(`[MovementAnimation] Animation ${replayId} was cancelled during dice roll`);
+            return;
+        }
+
         // Phase 2: Piece movement animation
         updateMovementAnimation(replayId, state => {
             state.phase = 'moving';
@@ -114,6 +138,12 @@ async function playMovementAnimation(replayId: string): Promise<void> {
         } else {
             // Normal movement - animate through each space
             await animateStepwiseMovement(replayId);
+        }
+
+        // Check if animation was cancelled during movement
+        if (!get(movementAnimations).has(replayId)) {
+            console.log(`[MovementAnimation] Animation ${replayId} was cancelled during movement`);
+            return;
         }
 
         // Mark as done
@@ -151,6 +181,11 @@ async function animateStepwiseMovement(replayId: string): Promise<void> {
     const spaces = replay.spaces;
     const stepDuration = 300; // 300ms per space for better visibility
 
+    // Validate spaces value - fail fast if invalid
+    if (spaces <= 0 || spaces > GALACTOPOLY_CONSTANTS.BOARD_SIZE) {
+        throw new Error(`[MovementAnimation] Invalid spaces value: ${spaces} (expected 1-${GALACTOPOLY_CONSTANTS.BOARD_SIZE}). Replay: ${JSON.stringify(replay)}`);
+    }
+
     console.log(`[MovementAnimation] Starting stepwise movement: ${spaces} spaces from ${replay.fromPosition} to ${replay.toPosition}`);
 
     // Start from the logical position of the starting physical position
@@ -158,7 +193,7 @@ async function animateStepwiseMovement(replayId: string): Promise<void> {
 
     for (let i = 0; i < spaces; i++) {
         // Move forward in logical space (counterclockwise on the board)
-        currentLogicalPosition = (currentLogicalPosition + 1) % 40;
+        currentLogicalPosition = (currentLogicalPosition + 1) % GALACTOPOLY_CONSTANTS.BOARD_SIZE;
 
         // Convert back to physical position for display
         const currentPhysicalPosition = logicalToPhysical(currentLogicalPosition);
@@ -231,7 +266,13 @@ export function clearAllMovementAnimations(): void {
 export function processNewMovementReplays(replays: MovementReplay[]): void {
     for (const replay of replays) {
         if (!processedReplayIds.has(replay.id)) {
-            queueMovementReplay(replay);
+            try {
+                queueMovementReplay(replay);
+            } catch (error) {
+                // Fail fast - log error and rethrow to surface the bug
+                console.error('[MovementAnimation] Failed to queue replay:', error);
+                throw error;
+            }
         }
     }
 }

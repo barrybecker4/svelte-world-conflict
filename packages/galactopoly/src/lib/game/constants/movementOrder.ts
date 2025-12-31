@@ -9,6 +9,8 @@
  * 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 11, 12, 13, 14, 15, 16, 17, 18, 19
  */
 
+import { GALACTOPOLY_CONSTANTS } from './gameConstants';
+
 /**
  * Maps logical position (0-39) to physical board position
  * Logical position 0 = Hyperwarp (physical position 10)
@@ -41,7 +43,8 @@ export function physicalToLogical(physicalPosition: number): number {
  */
 export function logicalToPhysical(logicalPosition: number): number {
     // Ensure logical position is within valid range
-    const normalized = ((logicalPosition % 40) + 40) % 40;
+    const boardSize = GALACTOPOLY_CONSTANTS.BOARD_SIZE;
+    const normalized = ((logicalPosition % boardSize) + boardSize) % boardSize;
     return MOVEMENT_ORDER[normalized];
 }
 
@@ -53,8 +56,44 @@ export function logicalToPhysical(logicalPosition: number): number {
  */
 export function moveFromPhysical(currentPhysicalPosition: number, spaces: number): number {
     const logicalPos = physicalToLogical(currentPhysicalPosition);
-    const newLogicalPos = ((logicalPos + spaces) % 40 + 40) % 40;
+    const boardSize = GALACTOPOLY_CONSTANTS.BOARD_SIZE;
+    const newLogicalPos = ((logicalPos + spaces) % boardSize + boardSize) % boardSize;
     return logicalToPhysical(newLogicalPos);
+}
+
+/**
+ * Calculate the number of spaces between two physical positions
+ * Uses movement order logic to correctly handle board wrapping
+ * @param fromPhysicalPosition The starting physical position (0-39)
+ * @param toPhysicalPosition The destination physical position (0-39)
+ * @returns The number of spaces moved (0-39), or -1 if positions are invalid
+ */
+export function calculateSpacesBetween(fromPhysicalPosition: number, toPhysicalPosition: number): number {
+    const boardSize = GALACTOPOLY_CONSTANTS.BOARD_SIZE;
+    
+    // Validate positions
+    if (fromPhysicalPosition < 0 || fromPhysicalPosition >= boardSize ||
+        toPhysicalPosition < 0 || toPhysicalPosition >= boardSize) {
+        return -1;
+    }
+
+    // Convert to logical positions
+    const fromLogical = physicalToLogical(fromPhysicalPosition);
+    const toLogical = physicalToLogical(toPhysicalPosition);
+
+    // If positions are the same, no movement
+    if (fromLogical === toLogical) {
+        return 0;
+    }
+
+    // Calculate the difference in logical space
+    // Handle wrapping: if moving forward, toLogical might be less than fromLogical (wrapped around)
+    let spaces = toLogical - fromLogical;
+    if (spaces < 0) {
+        spaces += boardSize; // Wrap around
+    }
+
+    return spaces;
 }
 
 /**
@@ -67,6 +106,6 @@ export function wouldPassHyperwarp(currentPhysicalPosition: number, spaces: numb
     const logicalPos = physicalToLogical(currentPhysicalPosition);
     const newLogicalPos = logicalPos + spaces;
     // Hyperwarp is at logical position 0 (physical position 10)
-    // We pass Hyperwarp if we cross from logical 39 to 0 or beyond
-    return newLogicalPos >= 40;
+    // We pass Hyperwarp if we cross from logical (BOARD_SIZE-1) to 0 or beyond
+    return newLogicalPos >= GALACTOPOLY_CONSTANTS.BOARD_SIZE;
 }
