@@ -293,7 +293,7 @@
         width: 100%;
         flex: 1;
         min-height: 0;
-        max-width: 1400px;
+        max-width: 1600px;
         margin: 0 auto;
     }
 
