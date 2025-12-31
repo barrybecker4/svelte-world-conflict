@@ -4,8 +4,7 @@
  */
 import type { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
 import { DiceRoller } from '$lib/game/mechanics/DiceRoller';
-import { LandingHandler } from '$lib/game/mechanics/LandingHandler';
-import { AiDecisionMaker, type AiAction } from './AiDecisionMaker';
+import type { AiAction } from './AiDecisionMaker';
 import { AiJailHandler } from './AiJailHandler';
 import { AiActionExecutor } from './AiActionExecutor';
 import { GameStorage } from '$lib/server/storage/GameStorage';
@@ -130,29 +129,23 @@ export class AiTurnProcessor {
                 if (space?.type === 'go-to-prison') {
                     // Store the "go to prison" position before we move to prison
                     goToPrisonPosition = newPosition; // Position 30 (go to prison space)
-                    gameState.putPlayerInJail(playerSlot);
-                    const prisonPosition = 0;
-                    gameState.setPlayerPosition(playerSlot, prisonPosition);
-                    isDiagonal = true; // Diagonal move to prison
-                    newPosition = prisonPosition;
-                    currentPosition = prisonPosition;
+                    const result = AiActionExecutor.handleGoToPrisonSpace(gameState, playerSlot, player.name, actions);
+                    isDiagonal = result.isDiagonal;
+                    newPosition = result.newPosition;
+                    currentPosition = result.newPosition;
                     gameState.state.hasRolled = true; // Turn ends immediately when going to jail
-                    gameState.state.doublesCount = 0; // Reset doubles count so turn can end
                     turnEnded = true;
-                    actions.push({
-                        type: 'none',
-                        message: `${player.name} lands on Go to Interstellar Prison and is sent to prison`
-                    });
                 } else {
                     // Handle landing on space
-                    const landingAction = LandingHandler.handleLanding(gameState, playerSlot, newPosition, roll.total);
-                    landingAction.passedHyperwarp = passedHyperwarp;
-
-                    // Make decision based on landing action
-                    const decision = AiDecisionMaker.makeDecision(gameState, playerSlot, landingAction);
-
-                    // Execute decision
-                    await AiActionExecutor.executeDecision(gameState, playerSlot, decision, actions, player.name);
+                    await AiActionExecutor.handleNormalLanding(
+                        gameState,
+                        playerSlot,
+                        player.name,
+                        newPosition,
+                        roll.total,
+                        passedHyperwarp,
+                        actions
+                    );
 
                     // Check if player was sent to jail by a card action
                     // If so, turn ends immediately regardless of doubles
@@ -189,29 +182,13 @@ export class AiTurnProcessor {
             // 1. Stepwise movement from starting position to "go to prison" space (position 30)
             // 2. Diagonal movement from "go to prison" to prison (position 0)
             if (isDiagonal && goToPrisonPosition !== null) {
-                // First replay: Stepwise movement to "go to prison" space
-                AiActionExecutor.createAndStoreMovementReplay(
+                AiActionExecutor.createGoToPrisonMovementReplays(
                     gameState,
                     gameId,
                     playerSlot,
                     rollStartPosition,
                     goToPrisonPosition,
-                    roll,
-                    false // Not diagonal
-                );
-                
-                // Second replay: Diagonal movement from "go to prison" to prison
-                // Use a slightly later timestamp to ensure proper ordering
-                const baseTimestamp = Date.now();
-                AiActionExecutor.createAndStoreMovementReplay(
-                    gameState,
-                    gameId,
-                    playerSlot,
-                    goToPrisonPosition,
-                    0, // Prison
-                    roll,
-                    true, // Diagonal
-                    baseTimestamp + 1 // Slightly later timestamp
+                    roll
                 );
             } else {
                 // Normal movement replay

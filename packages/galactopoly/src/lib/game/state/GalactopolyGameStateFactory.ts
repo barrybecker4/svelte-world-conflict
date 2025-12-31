@@ -11,11 +11,10 @@ import { GalactopolyGameState } from './GalactopolyGameState';
 import { GALACTOPOLY_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { BOARD_LAYOUT } from '$lib/game/constants/boardLayout';
 import { PROPERTIES } from '$lib/game/constants/properties';
-import { CHANCE_CARDS, shuffleChanceCards } from '$lib/game/constants/chanceCards';
-import { SOCIAL_ADMIN_CARDS, shuffleSocialAdminCards } from '$lib/game/constants/socialAdminCards';
+import { shuffleChanceCards } from '$lib/game/constants/chanceCards';
+import { shuffleSocialAdminCards } from '$lib/game/constants/socialAdminCards';
 import { createPlayerWithConfig } from '$lib/game/constants/playerConfigs';
 import { RandomNumberGenerator } from 'multiplayer-framework/shared';
-import { logger } from 'multiplayer-framework/shared';
 
 export class GalactopolyGameStateFactory {
     static createInitialState(
@@ -87,7 +86,8 @@ export class GalactopolyGameStateFactory {
             eliminatedPlayers: [],
             rngSeed,
             createdAt: Date.now(),
-            lastUpdateTime: Date.now()
+            lastUpdateTime: Date.now(),
+            recentMovementReplays: []
         };
 
         return new GalactopolyGameState(stateData);
