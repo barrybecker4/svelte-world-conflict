@@ -163,11 +163,14 @@ export class AiDecisionMaker {
                     );
 
                     if (shouldBuy) {
+                        // Calculate the actual purchase price (with multiplier)
+                        const basePrice = PropertyManager.getPropertyPrice(state, landingAction.propertyId);
+                        const adjustedPrice = Math.floor(basePrice * state.state.settings.planetsCostMultiple);
                         return {
                             type: 'buy-property',
                             propertyId: landingAction.propertyId,
                             propertyName: landingAction.propertyName,
-                            message: `<strong>${player.name}</strong> buys <strong>${landingAction.propertyName}</strong> for ${landingAction.propertyPrice} credits`
+                            message: `<strong>${player.name}</strong> buys <strong>${landingAction.propertyName}</strong> for ${adjustedPrice} credits`
                         };
                     } else {
                         return {

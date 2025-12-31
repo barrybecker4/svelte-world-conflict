@@ -99,20 +99,6 @@
         overflow: hidden;
     }
 
-    .event-log-header {
-        display: flex;
-        align-items: center;
-        padding: 0.5rem 0.75rem;
-        background-color: rgba(30, 41, 59, 0.3);
-        border-bottom: 1px solid rgba(203, 213, 225, 0.1);
-    }
-
-    .header-text {
-        font-weight: 600;
-        color: #cbd5e1;
-        font-size: clamp(0.7rem, 1vmin, 0.85rem);
-    }
-
     .event-log-expanded {
         max-height: 300px;
         overflow-y: auto;
