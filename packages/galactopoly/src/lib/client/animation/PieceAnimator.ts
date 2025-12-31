@@ -1,5 +1,4 @@
 /**
- * Piece Animator
  * Handles animation of player pieces moving across the board
  */
 

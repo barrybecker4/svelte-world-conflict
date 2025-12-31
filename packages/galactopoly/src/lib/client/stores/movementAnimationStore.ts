@@ -1,6 +1,4 @@
 /**
- * Movement Animation Store
- *
  * Plays back movement replays received from the server
  * Each replay contains the movement sequence (dice roll, piece movement)
  */
