@@ -45,24 +45,28 @@ function formatAiActionMessage(
             const propertyPrice = action.propertyId 
                 ? getPropertyPrice(gameState, action.propertyId)
                 : 0;
-            return `${player.name} buys ${action.propertyName || 'property'} for ${formatCredits(propertyPrice)}`;
+            const propertyName = action.propertyName || 'property';
+            return `<strong>${player.name}</strong> buys <strong>${propertyName}</strong> for ${formatCredits(propertyPrice)}`;
         
         case 'decline-property':
-            return `${player.name} declines to buy ${action.propertyName || 'property'}`;
+            const declinedPropertyName = action.propertyName || 'property';
+            return `<strong>${player.name}</strong> declines to buy <strong>${declinedPropertyName}</strong>`;
         
         case 'pay-rent':
-            return `${player.name} pays ${action.ownerName || 'player'} ${formatCredits(action.rent || 0)} credits in rent${action.propertyName ? ` for ${action.propertyName}` : ''}`;
+            const ownerName = action.ownerName || 'player';
+            const rentPropertyName = action.propertyName ? ` for <strong>${action.propertyName}</strong>` : '';
+            return `<strong>${player.name}</strong> pays <strong>${ownerName}</strong> ${formatCredits(action.rent || 0)} credits in rent${rentPropertyName}`;
         
         case 'pay-tax':
             const taxName = action.taxType === 'wealth-tax' ? 'Wealth Tax' : 'Luxury Tax';
-            return `${player.name} pays ${formatCredits(action.taxAmount || 0)} credits in ${taxName}`;
+            return `<strong>${player.name}</strong> pays ${formatCredits(action.taxAmount || 0)} credits in ${taxName}`;
         
         case 'draw-card':
             const cardTypeName = action.cardType === 'random-events' ? 'Random Events' : 'Social Admin';
-            return `${player.name} draws a ${cardTypeName} card`;
+            return `<strong>${player.name}</strong> draws a ${cardTypeName} card`;
         
         default:
-            return `${player.name} takes action`;
+            return `<strong>${player.name}</strong> takes action`;
     }
 }
 
@@ -93,7 +97,7 @@ export function createBuyPropertyEvent(
         playerName,
         playerToken,
         eventType: 'buy-property',
-        message: `${playerName} buys ${propertyName} for ${formatCredits(price)}`
+        message: `<strong>${playerName}</strong> buys <strong>${propertyName}</strong> for ${formatCredits(price)}`
     };
 }
 
@@ -111,7 +115,7 @@ export function createDeclinePropertyEvent(
         playerName,
         playerToken,
         eventType: 'decline-property',
-        message: `${playerName} declines to buy ${propertyName}`
+        message: `<strong>${playerName}</strong> declines to buy <strong>${propertyName}</strong>`
     };
 }
 
@@ -126,12 +130,13 @@ export function createPayRentEvent(
     rent: number,
     propertyName?: string
 ): Omit<PlayerEvent, 'id' | 'timestamp' | 'isNew'> {
+    const propertyPart = propertyName ? ` for <strong>${propertyName}</strong>` : '';
     return {
         playerSlotIndex,
         playerName,
         playerToken,
         eventType: 'pay-rent',
-        message: `${playerName} pays ${ownerName} ${formatCredits(rent)} credits in rent${propertyName ? ` for ${propertyName}` : ''}`
+        message: `<strong>${playerName}</strong> pays <strong>${ownerName}</strong> ${formatCredits(rent)} credits in rent${propertyPart}`
     };
 }
 
@@ -151,7 +156,7 @@ export function createPayTaxEvent(
         playerName,
         playerToken,
         eventType: 'pay-tax',
-        message: `${playerName} pays ${formatCredits(taxAmount)} credits in ${taxName}`
+        message: `<strong>${playerName}</strong> pays ${formatCredits(taxAmount)} credits in ${taxName}`
     };
 }
 
@@ -170,7 +175,7 @@ export function createDrawCardEvent(
         playerName,
         playerToken,
         eventType: 'draw-card',
-        message: `${playerName} draws a ${cardTypeName} card`
+        message: `<strong>${playerName}</strong> draws a ${cardTypeName} card`
     };
 }
 
@@ -186,15 +191,15 @@ export function createJailActionEvent(
 ): Omit<PlayerEvent, 'id' | 'timestamp' | 'isNew'> {
     let message: string;
     if (action === 'pay') {
-        message = `${playerName} pays 50 credits to get out of jail`;
+        message = `<strong>${playerName}</strong> pays 50 credits to get out of jail`;
     } else if (action === 'use-card') {
-        message = `${playerName} uses a Get Out of Jail Free card`;
+        message = `<strong>${playerName}</strong> uses a Get Out of Jail Free card`;
     } else {
         // roll-doubles
         if (success) {
-            message = `${playerName} rolls doubles and gets out of jail`;
+            message = `<strong>${playerName}</strong> rolls doubles and gets out of jail`;
         } else {
-            message = `${playerName} attempts to roll doubles`;
+            message = `<strong>${playerName}</strong> attempts to roll doubles`;
         }
     }
     
