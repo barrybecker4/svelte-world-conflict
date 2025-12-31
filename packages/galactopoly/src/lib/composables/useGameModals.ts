@@ -90,12 +90,13 @@ export function useGameModals(
     gameId: string,
     playerId: string,
     state: UseGameModalsState,
-    pendingLandingAction: LandingAction | null,
+    getPendingLandingAction: () => LandingAction | null,
     callbacks: UseGameModalsCallbacks
 ): UseGameModalsReturn {
     const { playSound } = useAudio();
 
     const handleBuyProperty = async (): Promise<void> => {
+        const pendingLandingAction = getPendingLandingAction();
         if (!pendingLandingAction?.propertyId) return;
         try {
             callbacks.onError('');
@@ -117,6 +118,7 @@ export function useGameModals(
     };
 
     const handlePayRent = async (): Promise<void> => {
+        const pendingLandingAction = getPendingLandingAction();
         if (!pendingLandingAction?.propertyId) {
             console.error('Cannot pay rent: missing propertyId', pendingLandingAction);
             return;

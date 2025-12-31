@@ -6,8 +6,9 @@ import { logger } from 'multiplayer-framework/shared';
 import type { GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
 import type { AiAction } from '$lib/server/ai/AiDecisionMaker';
 import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
-import { processNewMovementReplays, isPlayerAnimating } from '$lib/client/stores/movementAnimationStore';
-import { normalizeGameState, waitForPlayerAnimations } from '$lib/client/utils/gameStateUtils';
+import { processNewMovementReplays } from '$lib/client/stores/movementAnimationStore';
+import { normalizeGameState } from '$lib/client/gameController/GameApiClient';
+import { waitForPlayerAnimations } from '$lib/client/utils/gameStateUtils';
 
 export interface UseGameWebSocketState {
     currentAiBanner: AiAction | null;
@@ -102,32 +103,33 @@ function setupWebSocketHandlers(
     callbacks: UseGameWebSocketCallbacks,
     enqueueAiBanners: (updatedState: GalactopolyGameStateData, rawMessage?: any) => void
 ): void {
+    // Wrap the callback to normalize gameState before calling the actual callback
     wsClient.onGameUpdate((updatedState, rawMessage?: any) => {
         if (!updatedState) return;
 
+        // Normalize gameState immediately - converts mortgagedProperties from Array (JSON) to Set (in-memory)
+        const normalizedState = normalizeGameState(updatedState);
+
         logger.debug('[useGameWebSocket] Received gameUpdate WebSocket message', {
-            currentPlayerSlot: updatedState.currentPlayerSlot,
-            hasRolled: updatedState.hasRolled,
-            turnNumber: updatedState.turnNumber
+            currentPlayerSlot: normalizedState.currentPlayerSlot,
+            hasRolled: normalizedState.hasRolled,
+            turnNumber: normalizedState.turnNumber
         });
 
         // Process movement replays immediately (no awaits) so animations start promptly.
-        if (updatedState.recentMovementReplays && updatedState.recentMovementReplays.length > 0) {
-            processNewMovementReplays(updatedState.recentMovementReplays);
+        if (normalizedState.recentMovementReplays && normalizedState.recentMovementReplays.length > 0) {
+            processNewMovementReplays(normalizedState.recentMovementReplays);
         }
 
-        // Update game state immediately (no awaits) to avoid out-of-order overwrites.
-        const newState = normalizeGameState(updatedState);
-        
         // Clear AI action queue if the turn has ended (current player is no longer the AI player)
-        if (state.currentAiPlayerSlot !== null && newState.currentPlayerSlot !== state.currentAiPlayerSlot) {
+        if (state.currentAiPlayerSlot !== null && normalizedState.currentPlayerSlot !== state.currentAiPlayerSlot) {
             logger.debug('[useGameWebSocket] AI turn ended, clearing action queue');
             state.aiActionQueue = [];
             state.currentAiPlayerSlot = null;
             // The current banner will dismiss itself via the effect in AiActionBanner
         }
-        
-        callbacks.onGameStateUpdate(newState);
+
+        callbacks.onGameStateUpdate(normalizedState);
 
         // Handle AI banners in a separate serialized async queue.
         enqueueAiBanners(updatedState, rawMessage);

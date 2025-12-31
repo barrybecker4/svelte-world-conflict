@@ -5,7 +5,7 @@
     import type { LandingAction } from '$lib/game/mechanics/LandingHandler';
     import { processNewMovementReplays, isPlayerAnimating } from '$lib/client/stores/movementAnimationStore';
     import { useAudio, SOUNDS } from '$lib/client/audio';
-    import { normalizeGameState, waitForPlayerAnimations } from '$lib/client/utils/gameStateUtils';
+    import { waitForPlayerAnimations } from '$lib/client/utils/gameStateUtils';
     import { useLandingActions } from '$lib/composables/useLandingActions';
     import { useGameModals } from '$lib/composables/useGameModals';
     import { useGameWebSocket } from '$lib/composables/useGameWebSocket';
@@ -78,7 +78,7 @@
         gameId,
         playerId,
         modalState,
-        landingActionsState.pendingLandingAction,
+        () => landingActionsState.pendingLandingAction,
         modalCallbacks
     );
 
@@ -113,7 +113,7 @@
                 if (response.gameState.recentMovementReplays && response.gameState.recentMovementReplays.length > 0) {
                     processNewMovementReplays(response.gameState.recentMovementReplays);
                 }
-                gameState = normalizeGameState(response.gameState);
+                gameState = response.gameState;
             }
         } catch (err) {
             error = err instanceof Error ? err.message : 'Failed to load game';
@@ -144,7 +144,7 @@
 
             // Update game state immediately - dice roll happens instantly
             if (result.gameState) {
-                gameState = normalizeGameState(result.gameState);
+                gameState = result.gameState;
             }
 
             // Wait for piece movement animation to complete
@@ -180,7 +180,7 @@
 
             // Update game state - animation store will control visual position during animation
             if (result.gameState) {
-                gameState = normalizeGameState(result.gameState);
+                gameState = result.gameState;
             }
         } catch (err) {
             error = err instanceof Error ? err.message : 'Failed to end turn';
