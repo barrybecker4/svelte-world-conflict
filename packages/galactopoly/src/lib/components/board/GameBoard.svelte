@@ -343,8 +343,9 @@ import { onMount } from 'svelte';
         max-width: min(calc(100vh - 1rem), calc(100vw - 1rem), 1600px);
         aspect-ratio: 1 / 1;
         margin: 0;
-        padding: 0;
+        padding: 0%;
         box-sizing: border-box;
+        overflow: visible;
         /* Set base font-size that scales with container size - use smaller of vw/vh to match board scaling */
         font-size: clamp(0.35rem, min(1.2vw, 1.2vh), 0.8rem);
     }
@@ -360,7 +361,7 @@ import { onMount } from 'svelte';
         width: 100%;
         height: 100%;
         box-sizing: border-box;
-        overflow: hidden;
+        overflow: visible;
     }
 
     .board-row {
