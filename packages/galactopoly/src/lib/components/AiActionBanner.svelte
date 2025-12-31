@@ -65,7 +65,7 @@
         const timer = setTimeout(() => {
             isVisible = false;
             setTimeout(() => onDismiss(), 300); // Wait for fade out
-        }, 4000);
+        }, 6000);
 
         return () => clearTimeout(timer);
     });

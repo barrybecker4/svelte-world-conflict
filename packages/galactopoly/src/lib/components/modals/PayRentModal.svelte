@@ -2,23 +2,43 @@
     import { Modal } from 'shared-ui';
     import { Button } from 'shared-ui';
     import { formatCredits } from '$lib/formatUtils';
+    import type { GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
+    import TokenIcon from '../board/TokenIcon.svelte';
 
-    let { isOpen = false, propertyName = '', rent = 0, canAfford = true, onpay }: {
+    let { isOpen = false, propertyName = '', rent = 0, canAfford = true, ownerSlot, ownerName, gameState, onpay }: {
         isOpen?: boolean;
         propertyName?: string;
         rent?: number;
         canAfford?: boolean;
+        ownerSlot?: number;
+        ownerName?: string;
+        gameState?: GalactopolyGameStateData | null;
         onpay?: () => void;
     } = $props();
 
     function handlePay() {
         onpay?.();
     }
+
+    // Get owner player to access token
+    const ownerPlayer = $derived.by(() => {
+        if (ownerSlot === undefined || !gameState) return null;
+        return gameState.players.find(p => p.slotIndex === ownerSlot);
+    });
 </script>
 
-<Modal {isOpen} title="Pay Tax" showCloseButton={false} customClass="pay-tax-modal" onclose={() => {}}>
+<Modal {isOpen} title="Pay Rent" showCloseButton={false} customClass="pay-tax-modal" onclose={() => {}}>
     <div class="pay-rent-content">
-        <p>You landed on <strong>{propertyName}</strong></p>
+        <p>
+            You landed on <strong>{propertyName}</strong>
+            {#if ownerPlayer && ownerName}
+                {' '}owned by{' '}
+                <span class="owner-info">
+                    <TokenIcon token={ownerPlayer.token} slotIndex={ownerPlayer.slotIndex} size="1em" />
+                    <strong>{ownerName}</strong>
+                </span>
+            {/if}
+        </p>
         <p>Tax: <strong>{formatCredits(rent)} credits</strong></p>
     </div>
     
@@ -32,6 +52,13 @@
 <style>
     .pay-rent-content {
         padding: 1rem 0;
+    }
+
+    .owner-info {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.375rem;
+        vertical-align: middle;
     }
 
     /* Reduce header height for this modal */

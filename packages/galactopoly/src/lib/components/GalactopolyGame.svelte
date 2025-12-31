@@ -33,6 +33,7 @@
     let hasPendingAction = $state(false);
     let aiActionQueue = $state<AiAction[]>([]);
     let currentAiBanner = $state<AiAction | null>(null);
+    let currentAiPlayerSlot = $state<number | null>(null);
     let pendingDiceResult: { gameState: GalactopolyGameStateData; landingAction?: LandingAction; passedHyperwarp?: boolean } | null = null;
 
     let wsClient: WebSocketClient<GalactopolyGameStateData> | null = null;
@@ -93,6 +94,9 @@
 
                 if (filteredActions.length === 0) return;
 
+                // Track the AI player slot for this batch of actions
+                const aiPlayerSlot = updatedState.currentPlayerSlot;
+
                 aiBannerWork = aiBannerWork
                     .then(async () => {
                         // Wait for movement animation to complete before showing banners
@@ -101,6 +105,11 @@
                         filteredActions.forEach((action: AiAction) => {
                             aiActionQueue.push(action);
                         });
+
+                        // Set the AI player slot if this is the first banner in the queue
+                        if (currentAiPlayerSlot === null) {
+                            currentAiPlayerSlot = aiPlayerSlot;
+                        }
 
                         if (!currentAiBanner) {
                             showNextAiBanner();
@@ -130,6 +139,15 @@
                 if (Array.isArray(newState.mortgagedProperties)) {
                     newState.mortgagedProperties = new Set(newState.mortgagedProperties);
                 }
+                
+                // Clear AI action queue if the turn has ended (current player is no longer the AI player)
+                if (currentAiPlayerSlot !== null && newState.currentPlayerSlot !== currentAiPlayerSlot) {
+                    logger.debug('[GalactopolyGame] AI turn ended, clearing action queue');
+                    aiActionQueue = [];
+                    currentAiPlayerSlot = null;
+                    // The current banner will dismiss itself via the effect in AiActionBanner
+                }
+                
                 gameState = newState;
 
                 // Handle AI banners in a separate serialized async queue.
@@ -172,6 +190,10 @@
         currentAiBanner = null;
         // Show next banner immediately (no delay needed since AI turns are already spaced out)
         showNextAiBanner();
+        // Clear AI player slot if queue is empty
+        if (aiActionQueue.length === 0 && !currentAiBanner) {
+            currentAiPlayerSlot = null;
+        }
     }
 
     async function loadGame() {
@@ -321,8 +343,8 @@
     }
 
     async function handlePayRent() {
-        if (!pendingLandingAction?.propertyId || pendingLandingAction.rent === undefined) {
-            console.error('Cannot pay rent: missing propertyId or rent', pendingLandingAction);
+        if (!pendingLandingAction?.propertyId) {
+            console.error('Cannot pay rent: missing propertyId', pendingLandingAction);
             return;
         }
         try {
@@ -331,7 +353,7 @@
             const result = await apiClient.payRent(
                 playerId,
                 pendingLandingAction.propertyId,
-                pendingLandingAction.rent
+                pendingLandingAction.diceRoll
             );
             if (result.gameState) {
                 gameState = result.gameState;
@@ -492,6 +514,9 @@
         isOpen={showPayRentModal}
         propertyName={pendingLandingAction?.propertyName || ''}
         rent={pendingLandingAction?.rent || 0}
+        ownerSlot={pendingLandingAction?.ownerSlot}
+        ownerName={pendingLandingAction?.ownerName}
+        gameState={gameState}
         canAfford={canAffordRent}
         onpay={handlePayRent}
     />
@@ -502,9 +527,11 @@
         onacknowledge={handleCardAcknowledge}
     />
 
-    {#if currentAiBanner}
+    {#if currentAiBanner && gameState}
         <AiActionBanner
             action={currentAiBanner}
+            gameState={gameState}
+            aiPlayerSlot={currentAiPlayerSlot}
             onDismiss={handleAiBannerDismiss}
         />
     {/if}
