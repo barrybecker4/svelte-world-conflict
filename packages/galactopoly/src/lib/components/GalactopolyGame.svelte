@@ -7,7 +7,7 @@
     import { WebSocketClient } from 'multiplayer-framework/client';
     import { logger } from 'multiplayer-framework/shared';
     import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
-    import { processNewMovementReplays, isPlayerAnimating, isPlayerInDiceRollingPhase } from '$lib/client/stores/movementAnimationStore';
+    import { processNewMovementReplays, isPlayerAnimating } from '$lib/client/stores/movementAnimationStore';
     import { useAudio, SOUNDS } from '$lib/client/audio';
     import GameBoard from './board/GameBoard.svelte';
     import BuyPropertyModal from './modals/BuyPropertyModal.svelte';
@@ -34,7 +34,7 @@
     let aiActionQueue = $state<AiAction[]>([]);
     let currentAiBanner = $state<AiAction | null>(null);
     let currentAiPlayerSlot = $state<number | null>(null);
-    let pendingDiceResult: { gameState: GalactopolyGameStateData; landingAction?: LandingAction; passedHyperwarp?: boolean } | null = null;
+    let pendingDiceResult = $state<{ gameState: GalactopolyGameStateData; landingAction?: LandingAction; passedHyperwarp?: boolean } | null>(null);
 
     let wsClient: WebSocketClient<GalactopolyGameStateData> | null = null;
 
@@ -530,8 +530,6 @@
     {#if currentAiBanner && gameState}
         <AiActionBanner
             action={currentAiBanner}
-            gameState={gameState}
-            aiPlayerSlot={currentAiPlayerSlot}
             onDismiss={handleAiBannerDismiss}
         />
     {/if}
@@ -574,4 +572,3 @@
         color: #dc2626;
     }
 </style>
-
