@@ -177,7 +177,7 @@ export interface GalactopolyGameStateData {
     settings: GameSettings;
     
     // Turn state
-    lastDiceRoll?: { die1: number; die2: number; total: number };
+    lastDiceRoll?: { die1: number; die2: number; total: number; isDoubles: boolean };
     hasRolled: boolean;
     doublesCount: number; // Consecutive doubles (3 = go to jail)
     canBuild: boolean; // Whether player can build this turn
