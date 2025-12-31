@@ -9,12 +9,11 @@ import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
 import { processNewMovementReplays } from '$lib/client/stores/movementAnimationStore';
 import { normalizeGameState } from '$lib/client/gameController/GameApiClient';
 import { waitForPlayerAnimations } from '$lib/client/utils/gameStateUtils';
+import { addEvent } from '$lib/client/stores/playerEventStore';
+import { aiActionToPlayerEvent, getPlayerBySlot } from '$lib/client/utils/eventDetection';
 
 export interface UseGameWebSocketState {
-    currentAiBanner: AiAction | null;
-    aiActionQueue: AiAction[];
-    currentAiPlayerSlot: number | null;
-    aiBannerKey: number; // Counter to force component recreation
+    // State interface kept for backward compatibility but no longer used for banners
 }
 
 export interface UseGameWebSocketCallbacks {
@@ -25,21 +24,6 @@ export interface UseGameWebSocketReturn {
     wsClient: WebSocketClient<GalactopolyGameStateData> | null;
     setupWebSocket: () => Promise<void>;
     disconnect: () => void;
-    showNextAiBanner: () => void;
-    handleAiBannerDismiss: () => void;
-}
-
-/**
- * Filter out dice roll messages from AI actions
- */
-function filterAiActions(actions: AiAction[]): AiAction[] {
-    return actions.filter((action: AiAction) => {
-        if (action.type === 'none' && action.message) {
-            const lowerMessage = action.message.toLowerCase();
-            return !(lowerMessage.includes('rolls') && lowerMessage.includes('and'));
-        }
-        return true;
-    });
 }
 
 /**
@@ -50,49 +34,41 @@ function createWebSocketClient(playerId: string): WebSocketClient<GalactopolyGam
 }
 
 /**
- * Create AI banner queue manager
+ * Process AI actions and add them to the event store
  */
-function createAiBannerQueue(
-    state: UseGameWebSocketState,
-    onShowNextBanner: () => void
-) {
-    let aiBannerWork: Promise<void> = Promise.resolve();
+function processAiActions(
+    updatedState: GalactopolyGameStateData,
+    rawMessage?: any
+): void {
+    if (!rawMessage?.aiActions || !Array.isArray(rawMessage.aiActions)) return;
 
-    const enqueueAiBanners = (updatedState: GalactopolyGameStateData, rawMessage?: any) => {
-        if (!rawMessage?.aiActions || !Array.isArray(rawMessage.aiActions)) return;
+    const actions = rawMessage.aiActions as AiAction[];
+    
+    // Process each AI action and add to event store
+    actions.forEach((action: AiAction) => {
+        // Skip 'none' type actions
+        if (action.type === 'none') return;
 
-        const actions = rawMessage.aiActions as AiAction[];
-        const filteredActions = filterAiActions(actions);
-
-        if (filteredActions.length === 0) return;
-
-        // Track the AI player slot for this batch of actions
-        const aiPlayerSlot = updatedState.currentPlayerSlot;
-
-        aiBannerWork = aiBannerWork
-            .then(async () => {
-                // Wait for movement animation to complete before showing banners
-                await waitForPlayerAnimations(updatedState.currentPlayerSlot, 10000);
-
-                filteredActions.forEach((action: AiAction) => {
-                    state.aiActionQueue.push(action);
-                });
-
-                // Set the AI player slot if this is the first banner in the queue
-                if (state.currentAiPlayerSlot === null) {
-                    state.currentAiPlayerSlot = aiPlayerSlot;
-                }
-
-                if (!state.currentAiBanner) {
-                    onShowNextBanner();
-                }
-            })
-            .catch(err => {
-                logger.warn('[useGameWebSocket] Failed processing AI banner queue:', err);
+        // Get the player for this action (should be the current player)
+        const player = getPlayerBySlot(updatedState, updatedState.currentPlayerSlot);
+        if (!player) {
+            logger.warn('[useGameWebSocket] Could not find player for AI action', {
+                slotIndex: updatedState.currentPlayerSlot,
+                actionType: action.type
             });
-    };
+            return;
+        }
 
-    return { enqueueAiBanners };
+        // Convert AI action to player event
+        const event = aiActionToPlayerEvent(action, player, updatedState);
+        if (event) {
+            addEvent(event);
+            logger.debug('[useGameWebSocket] Added AI action to event store', {
+                playerName: player.name,
+                eventType: action.type
+            });
+        }
+    });
 }
 
 /**
@@ -100,9 +76,7 @@ function createAiBannerQueue(
  */
 function setupWebSocketHandlers(
     wsClient: WebSocketClient<GalactopolyGameStateData>,
-    state: UseGameWebSocketState,
-    callbacks: UseGameWebSocketCallbacks,
-    enqueueAiBanners: (updatedState: GalactopolyGameStateData, rawMessage?: any) => void
+    callbacks: UseGameWebSocketCallbacks
 ): void {
     // Wrap the callback to normalize gameState before calling the actual callback
     wsClient.onGameUpdate((updatedState, rawMessage?: any) => {
@@ -122,18 +96,19 @@ function setupWebSocketHandlers(
             processNewMovementReplays(normalizedState.recentMovementReplays);
         }
 
-        // Clear AI action queue if the turn has ended (current player is no longer the AI player)
-        if (state.currentAiPlayerSlot !== null && normalizedState.currentPlayerSlot !== state.currentAiPlayerSlot) {
-            logger.debug('[useGameWebSocket] AI turn ended, clearing action queue');
-            state.aiActionQueue = [];
-            state.currentAiPlayerSlot = null;
-            // The current banner will dismiss itself via the effect in AiActionBanner
-        }
-
         callbacks.onGameStateUpdate(normalizedState);
 
-        // Handle AI banners in a separate serialized async queue.
-        enqueueAiBanners(updatedState, rawMessage);
+        // Process AI actions and add to event store
+        // Wait for animations to complete before processing events
+        waitForPlayerAnimations(normalizedState.currentPlayerSlot, 10000)
+            .then(() => {
+                processAiActions(normalizedState, rawMessage);
+            })
+            .catch(err => {
+                logger.warn('[useGameWebSocket] Failed waiting for animations before processing AI actions:', err);
+                // Still process events even if animation wait fails
+                processAiActions(normalizedState, rawMessage);
+            });
     });
 
     wsClient.onError((err) => {
@@ -156,36 +131,6 @@ export function useGameWebSocket(
 ): UseGameWebSocketReturn {
     let wsClient: WebSocketClient<GalactopolyGameStateData> | null = null;
 
-    const showNextAiBanner = () => {
-        if (state.aiActionQueue.length > 0) {
-            const nextAction = state.aiActionQueue.shift();
-            if (nextAction) {
-                logger.debug('[useGameWebSocket] Showing next AI banner from queue:', nextAction.type, 'Remaining:', state.aiActionQueue.length);
-                state.currentAiBanner = nextAction;
-                // Increment key to force component recreation
-                state.aiBannerKey = (state.aiBannerKey || 0) + 1;
-            } else {
-                state.currentAiBanner = null;
-            }
-        } else {
-            logger.debug('[useGameWebSocket] No more AI banners in queue');
-            state.currentAiBanner = null;
-        }
-    };
-
-    const handleAiBannerDismiss = () => {
-        logger.debug('[useGameWebSocket] AI banner dismissed, showing next');
-        state.currentAiBanner = null;
-        // Small delay to ensure component unmounts before showing next
-        setTimeout(() => {
-            showNextAiBanner();
-            // Clear AI player slot if queue is empty
-            if (state.aiActionQueue.length === 0 && !state.currentAiBanner) {
-                state.currentAiPlayerSlot = null;
-            }
-        }, 50);
-    };
-
     const setupWebSocket = async (): Promise<void> => {
         // Only setup WebSocket in browser (not during SSR)
         if (typeof window === 'undefined') return;
@@ -193,22 +138,33 @@ export function useGameWebSocket(
         try {
             const gameId = getGameId();
             const playerId = getPlayerId();
+            
+            if (!gameId || !playerId) {
+                logger.warn('[useGameWebSocket] Missing gameId or playerId, skipping WebSocket setup');
+                return;
+            }
+            
             logger.debug(`[useGameWebSocket] Setting up WebSocket for game ${gameId}, player ${playerId}`);
 
             wsClient = createWebSocketClient(playerId);
-            await wsClient.connect(gameId);
-
-            // Create AI banner queue manager
-            const { enqueueAiBanners } = createAiBannerQueue(state, showNextAiBanner);
+            
+            // Add timeout to prevent hanging
+            const connectPromise = wsClient.connect(gameId);
+            const timeoutPromise = new Promise((_, reject) => 
+                setTimeout(() => reject(new Error('WebSocket connection timeout')), 10000)
+            );
+            
+            await Promise.race([connectPromise, timeoutPromise]);
 
             // Setup WebSocket handlers
-            setupWebSocketHandlers(wsClient, state, callbacks, enqueueAiBanners);
+            setupWebSocketHandlers(wsClient, callbacks);
 
             wsClient.startKeepAlive();
 
             logger.debug('[useGameWebSocket] WebSocket setup complete');
         } catch (error) {
             logger.warn('[useGameWebSocket] WebSocket setup failed:', error);
+            // Don't throw - allow game to continue without WebSocket
         }
     };
 
@@ -221,9 +177,7 @@ export function useGameWebSocket(
     return {
         wsClient,
         setupWebSocket,
-        disconnect,
-        showNextAiBanner,
-        handleAiBannerDismiss
+        disconnect
     };
 }
 

@@ -9,12 +9,12 @@
     import { useLandingActions } from '$lib/composables/useLandingActions';
     import { useGameModals } from '$lib/composables/useGameModals';
     import { useGameWebSocket } from '$lib/composables/useGameWebSocket';
+    import { addEvent } from '$lib/client/stores/playerEventStore';
+    import { createJailActionEvent, getPlayerBySlot } from '$lib/client/utils/eventDetection';
     import GameBoard from './board/GameBoard.svelte';
     import BuyPropertyModal from './modals/BuyPropertyModal.svelte';
     import PayRentModal from './modals/PayRentModal.svelte';
     import CardModal from './modals/CardModal.svelte';
-    import AiActionBanner from './AiActionBanner.svelte';
-    import NotificationBanner from './ui/NotificationBanner.svelte';
 
     let { gameId, playerId, playerSlotIndex }: {
         gameId: string;
@@ -41,20 +41,8 @@
         currentCard: null as any
     });
 
-    // WebSocket state
-    const websocketState = $state({
-        currentAiBanner: null as any,
-        aiActionQueue: [] as any[],
-        currentAiPlayerSlot: null as number | null,
-        aiBannerKey: 0
-    });
-
-    // Notification banner state
-    const notificationState = $state({
-        message: '',
-        isVisible: false,
-        key: 0
-    });
+    // WebSocket state (kept for backward compatibility with useGameWebSocket interface)
+    const websocketState = $state({});
 
     // Audio system
     const { initializeAudio, playSound } = useAudio();
@@ -102,9 +90,18 @@
     );
 
     onMount(async () => {
-        await initializeAudio();
-        await loadGame();
-        await websocket.setupWebSocket();
+        try {
+            await initializeAudio();
+            await loadGame();
+            // Don't await websocket setup - it can happen in background
+            websocket.setupWebSocket().catch(err => {
+                console.warn('WebSocket setup failed:', err);
+            });
+        } catch (err) {
+            console.error('Error in onMount:', err);
+            error = err instanceof Error ? err.message : 'Failed to initialize game';
+            loading = false;
+        }
     });
 
     onDestroy(() => {
@@ -115,17 +112,28 @@
     async function loadGame() {
         try {
             loading = true;
+            error = null;
             const apiClient = new GameApiClient(gameId);
             const response = await apiClient.getGameState();
+            
+            if (!response) {
+                throw new Error('No response from server');
+            }
+            
             if (response.gameState) {
                 // Process any movement replays in the initial state
                 if (response.gameState.recentMovementReplays && response.gameState.recentMovementReplays.length > 0) {
                     processNewMovementReplays(response.gameState.recentMovementReplays);
                 }
                 gameState = response.gameState;
+            } else if (response.status === 'PENDING') {
+                error = 'Game has not started yet';
+            } else {
+                error = 'Game state not available';
             }
         } catch (err) {
             error = err instanceof Error ? err.message : 'Failed to load game';
+            console.error('Error loading game:', err);
         } finally {
             loading = false;
         }
@@ -161,12 +169,6 @@
 
             // Handle landing action after animation completes
             if (result.landingAction) {
-                // Show notification if there's a message (e.g., triple doubles)
-                if (result.landingAction.message) {
-                    notificationState.message = result.landingAction.message;
-                    notificationState.isVisible = true;
-                    notificationState.key++;
-                }
                 await landingActions.handleLandingAction(result.landingAction, result.passedHyperwarp);
             }
 
@@ -211,6 +213,21 @@
 
             // Update game state
             if (result.gameState) {
+                // Add event for jail action
+                const player = getPlayerBySlot(result.gameState, playerSlotIndex);
+                if (player) {
+                    // Check if player is still in jail to determine success
+                    const stillInJail = result.gameState.playersInJail?.[playerSlotIndex] !== undefined;
+                    const success = action === 'roll-doubles' ? !stillInJail : true;
+                    const event = createJailActionEvent(
+                        playerSlotIndex,
+                        player.name,
+                        player.token,
+                        action,
+                        success
+                    );
+                    addEvent(event);
+                }
                 gameState = result.gameState;
             }
 
@@ -282,30 +299,6 @@
         card={modalState.currentCard}
         onacknowledge={modals.handleCardAcknowledge}
     />
-
-    {#if websocketState.currentAiBanner && gameState}
-        {#key websocketState.aiBannerKey}
-            <AiActionBanner
-                action={websocketState.currentAiBanner}
-                onDismiss={websocket.handleAiBannerDismiss}
-            />
-        {/key}
-    {/if}
-
-    {#if notificationState.isVisible && notificationState.message}
-        {#key notificationState.key}
-            <NotificationBanner
-                message={notificationState.message}
-                isVisible={notificationState.isVisible}
-                color="#ef4444"
-                duration={4000}
-                onComplete={() => {
-                    notificationState.isVisible = false;
-                    notificationState.message = '';
-                }}
-            />
-        {/key}
-    {/if}
 </div>
 
 <style>

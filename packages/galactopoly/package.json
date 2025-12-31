@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite dev",
-    "dev:wrangler": "wrangler pages dev --local --kv GALACTOPOLY_KV -- vite dev --port 5174",
+    "dev:wrangler": "concurrently -k -n VITE,WRANGLER -c cyan,magenta \"vite dev --port 5174\" \"wrangler pages dev --local --kv GALACTOPOLY_KV --proxy 5174\"",
     "prebuild": "cd ../multiplayer-framework && npm run build",
     "build": "vite build",
     "preview": "wrangler pages dev dist",

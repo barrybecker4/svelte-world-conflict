@@ -26,24 +26,31 @@
     }
 
     async function handleGameCreated(event: CustomEvent) {
-        const gameConfig = event.detail;
-        const humanPlayer = extractHumanPlayer(gameConfig);
+        try {
+            const gameConfig = event.detail;
+            const humanPlayer = extractHumanPlayer(gameConfig);
 
-        const result = await GameApiClient.createGame({
-            playerName: humanPlayer.name,
-            playerSlots: gameConfig.playerSlots,
-            settings: gameConfig.settings
-        });
+            const result = await GameApiClient.createGame({
+                playerName: humanPlayer.name,
+                playerSlots: gameConfig.playerSlots,
+                settings: gameConfig.settings
+            });
 
-        const player = result.player || { slotIndex: 0, name: humanPlayer.name };
+            const player = result.player || { slotIndex: 0, name: humanPlayer.name };
 
-        saveGameCreator(result.gameId, {
-            playerId: player.slotIndex.toString(),
-            playerSlotIndex: player.slotIndex,
-            playerName: player.name
-        });
+            saveGameCreator(result.gameId, {
+                playerId: player.slotIndex.toString(),
+                playerSlotIndex: player.slotIndex,
+                playerName: player.name
+            });
 
-        await goto(`/game/${result.gameId}`);
+            await goto(`/game/${result.gameId}`);
+        } catch (err) {
+            const message = err instanceof Error ? err.message : String(err);
+            console.error('Failed to create game:', err);
+            // Minimal user-facing feedback (avoids silent infinite spinner)
+            alert(`Failed to create game: ${message}`);
+        }
     }
 
     function extractHumanPlayer(gameConfig: any) {

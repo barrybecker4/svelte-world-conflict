@@ -8,7 +8,14 @@ import { GALACTOPOLY_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { logger } from 'multiplayer-framework/shared';
 
 export const GET: RequestHandler = async ({ platform }) => {
-    const gameStorage = GameStorage.create(platform!);
+    if (!platform?.env?.GALACTOPOLY_KV) {
+        return json(
+            { error: 'GALACTOPOLY_KV is not available. In local dev, run `npm run dev:wrangler` from packages/galactopoly.' },
+            { status: 500 }
+        );
+    }
+
+    const gameStorage = GameStorage.create(platform);
 
     try {
         const openGames = await gameStorage.getOpenGames();

@@ -5,6 +5,7 @@
     import { formatCredits } from '$lib/formatUtils';
     import { movementAnimations } from '$lib/client/stores/movementAnimationStore';
     import { get } from 'svelte/store';
+    import PlayerEventLog from '../ui/PlayerEventLog.svelte';
 
     interface Props {
         gameState: GalactopolyGameStateData;
@@ -197,6 +198,9 @@
             </div>
         </div>
     </div>
+    {#if gameState}
+        <PlayerEventLog {gameState} />
+    {/if}
 </div>
 
 <style>

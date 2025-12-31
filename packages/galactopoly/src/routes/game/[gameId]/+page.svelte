@@ -24,15 +24,22 @@
             error = null;
 
             const gameId = $page.params.gameId as string;
+            if (!gameId) {
+                throw new Error('Game ID is required');
+            }
+
             currentPlayer = loadGameCreator(gameId);
+            if (!currentPlayer) {
+                console.warn('No player data found, redirecting to lobby');
+                await goto('/');
+                return;
+            }
 
             const apiClient = new GameApiClient(gameId);
             game = await apiClient.getGameState();
 
-            // If player data doesn't exist, redirect to lobby
-            if (!currentPlayer) {
-                await goto('/');
-                return;
+            if (!game) {
+                throw new Error('Failed to load game data');
             }
 
             if (game.status === 'PENDING') {
@@ -43,6 +50,7 @@
                 throw new Error(`Unexpected game status: ${game.status}`);
             }
         } catch (err) {
+            console.error('Error loading game data:', err);
             error = err instanceof Error ? err.message : String(err);
             gameState = 'error';
         } finally {
