@@ -46,6 +46,7 @@
         display: flex;
         align-items: flex-start;
         justify-content: center;
+        container-type: size;
         background:
             radial-gradient(circle at 20% 30%, rgba(139, 92, 246, 0.3) 0%, transparent 50%),
             radial-gradient(circle at 80% 70%, rgba(59, 130, 246, 0.3) 0%, transparent 50%),

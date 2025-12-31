@@ -27,7 +27,7 @@
 </script>
 
 {#if dice.length > 0}
-    <g transform="translate({offsetX}, 50)">
+    <g transform="translate({offsetX}, 20)">
         {#each dice as die, i}
             <g transform="translate({i * 28 + innerOffset}, 0)" class="die">
                 <rect

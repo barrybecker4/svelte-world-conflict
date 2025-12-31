@@ -135,7 +135,7 @@
         <div class="game-info-right">
             {#if showDice}
                 <div class="dice-display-container">
-                    <svg viewBox="0 0 60 90" class="dice-svg">
+                    <svg viewBox="0 0 60 50" class="dice-svg" aria-label="Dice roll">
                         <DiceDisplay
                             dice={diceValues.length >= 2 ? diceValues : [1, 1]}
                             color={diceColor}
