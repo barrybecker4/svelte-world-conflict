@@ -6,21 +6,18 @@ import type { Card } from '../entities/gameTypes';
 
 export class CardManager {
     /**
-     * Draw a Random Events card
+     * Draw a card from the specified deck
      */
-    static drawChanceCard(state: GalactopolyGameState): Card {
-        const card = state.state.chanceCards[state.state.chanceDeckIndex];
-        state.state.chanceDeckIndex = (state.state.chanceDeckIndex + 1) % state.state.chanceCards.length;
-        return card;
-    }
-
-    /**
-     * Draw a Social Admin card
-     */
-    static drawSocialAdminCard(state: GalactopolyGameState): Card {
-        const card = state.state.socialAdminCards[state.state.socialAdminDeckIndex];
-        state.state.socialAdminDeckIndex = (state.state.socialAdminDeckIndex + 1) % state.state.socialAdminCards.length;
-        return card;
+    static drawCard(state: GalactopolyGameState, deckType: 'random-events' | 'social-admin'): Card {
+        if (deckType === 'random-events') {
+            const card = state.state.chanceCards[state.state.chanceDeckIndex];
+            state.state.chanceDeckIndex = (state.state.chanceDeckIndex + 1) % state.state.chanceCards.length;
+            return card;
+        } else {
+            const card = state.state.socialAdminCards[state.state.socialAdminDeckIndex];
+            state.state.socialAdminDeckIndex = (state.state.socialAdminDeckIndex + 1) % state.state.socialAdminCards.length;
+            return card;
+        }
     }
 
     /**
@@ -35,84 +32,142 @@ export class CardManager {
 
         switch (action.type) {
             case 'move':
-                if (action.targetSpace !== undefined) {
-                    // Move to specific space
-                    const currentPos = state.getPlayerPosition(playerSlot);
-                    let newPos = action.targetSpace;
-
-                    // Check if passing Hyperwarp
-                    if (newPos < currentPos && action.value) {
-                        state.addCredits(playerSlot, action.value);
-                    }
-
-                    state.setPlayerPosition(playerSlot, newPos);
-                    return { success: true, newPosition: newPos, credits: action.value };
-                } else if (action.value !== undefined) {
-                    // Move relative (backward if negative)
-                    const newPos = state.movePlayer(playerSlot, action.value);
-                    return { success: true, newPosition: newPos };
-                }
-                break;
-
+                return this.handleMoveAction(state, playerSlot, action);
             case 'money':
-                if (action.value !== undefined) {
-                    if (action.value > 0) {
-                        state.addCredits(playerSlot, action.value);
-                    } else {
-                        const amount = Math.abs(action.value);
-                        if (!state.subtractCredits(playerSlot, amount)) {
-                            return { success: false, error: 'Insufficient credits' };
-                        }
-                    }
-                    return { success: true, credits: action.value };
-                }
-                break;
-
+                return this.handleMoneyAction(state, playerSlot, action);
             case 'jail':
-                state.putPlayerInJail(playerSlot);
-                return { success: true };
-
+                return this.handleJailAction(state, playerSlot);
             case 'get-out-of-jail':
-                state.addGetOutOfJailCard(playerSlot);
-                return { success: true };
-
+                return this.handleGetOutOfJailAction(state, playerSlot);
             case 'repairs':
-                // Calculate repair costs
-                let totalCost = 0;
-                const playerProps = state.getPlayerProperties(playerSlot);
-
-                for (const propId of playerProps) {
-                    if (state.isPropertyMortgaged(propId)) continue;
-
-                    const { colonies, cities } = state.getBuildingCount(propId);
-                    if (action.perHouse && colonies > 0) {
-                        totalCost += colonies * action.perHouse;
-                    }
-                    if (action.perHotel && cities > 0) {
-                        totalCost += cities * action.perHotel;
-                    }
-                }
-
-                if (totalCost > 0) {
-                    if (!state.subtractCredits(playerSlot, totalCost)) {
-                        return { success: false, error: 'Insufficient credits' };
-                    }
-                }
-                return { success: true, credits: -totalCost };
-
+                return this.handleRepairsAction(state, playerSlot, action);
             case 'lottery':
-                // Add to lottery pool or give to player
-                if (action.value) {
-                    if (state.state.settings.lotteryIncludesFees) {
-                        state.state.lotteryPool += action.value;
-                    } else {
-                        state.addCredits(playerSlot, action.value);
-                    }
-                }
-                return { success: true, credits: action.value };
+                return this.handleLotteryAction(state, playerSlot, action);
+            default:
+                return { success: false, error: 'Unknown card action' };
+        }
+    }
+
+    /**
+     * Handle move action
+     */
+    private static handleMoveAction(
+        state: GalactopolyGameState,
+        playerSlot: number,
+        action: { targetSpace?: number; value?: number }
+    ): { success: boolean; newPosition?: number; credits?: number; error?: string } {
+        if (action.targetSpace !== undefined) {
+            // Move to specific space
+            const currentPos = state.getPlayerPosition(playerSlot);
+            const newPos = action.targetSpace;
+
+            // Check if passing Hyperwarp
+            if (newPos < currentPos && action.value) {
+                state.addCredits(playerSlot, action.value);
+            }
+
+            state.setPlayerPosition(playerSlot, newPos);
+            return { success: true, newPosition: newPos, credits: action.value };
+        } else if (action.value !== undefined) {
+            // Move relative (backward if negative)
+            const newPos = state.movePlayer(playerSlot, action.value);
+            return { success: true, newPosition: newPos };
+        }
+        return { success: false, error: 'Invalid move action' };
+    }
+
+    /**
+     * Handle money action
+     */
+    private static handleMoneyAction(
+        state: GalactopolyGameState,
+        playerSlot: number,
+        action: { value?: number }
+    ): { success: boolean; credits?: number; error?: string } {
+        if (action.value === undefined) {
+            return { success: false, error: 'Invalid money action' };
         }
 
-        return { success: false, error: 'Unknown card action' };
+        if (action.value > 0) {
+            state.addCredits(playerSlot, action.value);
+        } else {
+            const amount = Math.abs(action.value);
+            if (!state.subtractCredits(playerSlot, amount)) {
+                return { success: false, error: 'Insufficient credits' };
+            }
+        }
+        return { success: true, credits: action.value };
+    }
+
+    /**
+     * Handle jail action
+     */
+    private static handleJailAction(
+        state: GalactopolyGameState,
+        playerSlot: number
+    ): { success: boolean } {
+        state.putPlayerInJail(playerSlot);
+        return { success: true };
+    }
+
+    /**
+     * Handle get out of jail action
+     */
+    private static handleGetOutOfJailAction(
+        state: GalactopolyGameState,
+        playerSlot: number
+    ): { success: boolean } {
+        state.addGetOutOfJailCard(playerSlot);
+        return { success: true };
+    }
+
+    /**
+     * Handle repairs action
+     */
+    private static handleRepairsAction(
+        state: GalactopolyGameState,
+        playerSlot: number,
+        action: { perHouse?: number; perHotel?: number }
+    ): { success: boolean; credits?: number; error?: string } {
+        let totalCost = 0;
+        const playerProps = state.getPlayerProperties(playerSlot);
+
+        for (const propId of playerProps) {
+            if (state.isPropertyMortgaged(propId)) continue;
+
+            const { colonies, cities } = state.getBuildingCount(propId);
+            if (action.perHouse && colonies > 0) {
+                totalCost += colonies * action.perHouse;
+            }
+            if (action.perHotel && cities > 0) {
+                totalCost += cities * action.perHotel;
+            }
+        }
+
+        if (totalCost > 0) {
+            if (!state.subtractCredits(playerSlot, totalCost)) {
+                return { success: false, error: 'Insufficient credits' };
+            }
+        }
+        return { success: true, credits: -totalCost };
+    }
+
+    /**
+     * Handle lottery action
+     */
+    private static handleLotteryAction(
+        state: GalactopolyGameState,
+        playerSlot: number,
+        action: { value?: number }
+    ): { success: boolean; credits?: number } {
+        if (action.value) {
+            if (state.state.settings.lotteryIncludesFees) {
+                state.state.lotteryPool += action.value;
+            } else {
+                state.addCredits(playerSlot, action.value);
+            }
+        }
+        return { success: true, credits: action.value };
     }
 }
 

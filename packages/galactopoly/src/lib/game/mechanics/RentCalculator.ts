@@ -2,10 +2,25 @@
  * Rent calculation for Galactopoly
  */
 import type { GalactopolyGameState } from '../state/GalactopolyGameState';
-import { getPropertyById } from '../constants/properties';
 import { SPACEPORT_PROPERTIES, UTILITY_PROPERTIES } from '../constants/boardLayout';
+import { getPropertyByAnyType } from './propertyUtils';
+import type { Property, SpacePort, Utility } from '../entities/gameTypes';
 
 export class RentCalculator {
+    /**
+     * Count owned properties of a specific type that are not mortgaged
+     */
+    private static countOwnedPropertiesOfType(
+        state: GalactopolyGameState,
+        ownerSlot: number,
+        propertyList: Array<SpacePort | Utility>
+    ): number {
+        return propertyList.filter(prop => {
+            const owner = state.getPropertyOwner(prop.id);
+            return owner === ownerSlot && !state.isPropertyMortgaged(prop.id);
+        }).length;
+    }
+
     /**
      * Calculate rent for a property
      */
@@ -15,21 +30,28 @@ export class RentCalculator {
         ownerSlot: number,
         diceRoll?: number
     ): number {
-        // Check if it's a spaceport or utility first
-        const spaceport = SPACEPORT_PROPERTIES.find(sp => sp.id === propertyId);
-        if (spaceport) {
-            return this.calculateSpaceportRent(state, propertyId, ownerSlot);
-        }
-        
-        const utility = UTILITY_PROPERTIES.find(u => u.id === propertyId);
-        if (utility) {
-            return this.calculateUtilityRent(state, propertyId, ownerSlot, diceRoll || 7);
-        }
-        
-        const property = getPropertyById(propertyId);
+        const property = getPropertyByAnyType(propertyId);
         if (!property) {
             return 0;
         }
+
+        // Check if mortgaged
+        if (state.isPropertyMortgaged(propertyId)) {
+            return 0;
+        }
+
+        // Handle spaceports
+        if (property.type === 'spaceport') {
+            return this.calculateSpaceportRent(state, propertyId, ownerSlot);
+        }
+        
+        // Handle utilities
+        if (property.type === 'utility') {
+            return this.calculateUtilityRent(state, propertyId, ownerSlot, diceRoll || 7);
+        }
+        
+        // Handle regular properties
+        const regularProperty = property as Property;
 
         // Check if mortgaged
         if (state.isPropertyMortgaged(propertyId)) {
@@ -41,21 +63,21 @@ export class RentCalculator {
 
         // If has city, return city rent
         if (cities > 0) {
-            return property.rentWithCity;
+            return regularProperty.rentWithCity;
         }
 
         // If has colonies, return colony rent
         if (colonies > 0) {
-            return property.rentWithColony[colonies - 1] || property.baseRent;
+            return regularProperty.rentWithColony[colonies - 1] || regularProperty.baseRent;
         }
 
         // Check if owner has all properties of same color
-        const hasMonopoly = this.hasColorMonopoly(state, property.color, ownerSlot);
+        const hasMonopoly = this.hasColorMonopoly(state, regularProperty.color, ownerSlot);
         if (hasMonopoly) {
-            return property.baseRent * 2; // Double rent if monopoly
+            return regularProperty.baseRent * 2; // Double rent if monopoly
         }
 
-        return property.baseRent;
+        return regularProperty.baseRent;
     }
 
     /**
@@ -83,17 +105,8 @@ export class RentCalculator {
         const spaceport = SPACEPORT_PROPERTIES.find(sp => sp.id === propertyId);
         if (!spaceport) return 0;
 
-        if (state.isPropertyMortgaged(propertyId)) {
-            return 0;
-        }
-
-        // Count owned spaceports
-        const ownedSpaceports = SPACEPORT_PROPERTIES.filter(sp => {
-            const owner = state.getPropertyOwner(sp.id);
-            return owner === ownerSlot && !state.isPropertyMortgaged(sp.id);
-        }).length;
-
-        return spaceport.rent[ownedSpaceports - 1] || spaceport.rent[0];
+        const ownedCount = this.countOwnedPropertiesOfType(state, ownerSlot, SPACEPORT_PROPERTIES);
+        return spaceport.rent[ownedCount - 1] || spaceport.rent[0];
     }
 
     /**
@@ -108,18 +121,9 @@ export class RentCalculator {
         const utility = UTILITY_PROPERTIES.find(u => u.id === propertyId);
         if (!utility) return 0;
 
-        if (state.isPropertyMortgaged(propertyId)) {
-            return 0;
-        }
-
-        // Count owned utilities
-        const ownedUtilities = UTILITY_PROPERTIES.filter(u => {
-            const owner = state.getPropertyOwner(u.id);
-            return owner === ownerSlot && !state.isPropertyMortgaged(u.id);
-        }).length;
-
+        const ownedCount = this.countOwnedPropertiesOfType(state, ownerSlot, UTILITY_PROPERTIES);
         // Rent is 4x dice roll for 1 utility, 10x for 2 utilities
-        const multiplier = ownedUtilities === 2 ? 10 : 4;
+        const multiplier = ownedCount === 2 ? 10 : 4;
         return diceRoll * multiplier;
     }
 }

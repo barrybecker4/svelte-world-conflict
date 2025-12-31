@@ -147,9 +147,7 @@ export class AiActionExecutor {
     ): Promise<void> {
         if (!decision.cardType) return;
 
-        const card = decision.cardType === 'random-events'
-            ? CardManager.drawChanceCard(gameState)
-            : CardManager.drawSocialAdminCard(gameState);
+        const card = CardManager.drawCard(gameState, decision.cardType);
 
         const result = CardManager.executeCardAction(gameState, playerSlot, card);
         if (result.success) {

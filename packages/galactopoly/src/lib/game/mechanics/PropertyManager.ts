@@ -2,9 +2,10 @@
  * Property buying, selling, and mortgaging mechanics
  */
 import type { GalactopolyGameState } from '../state/GalactopolyGameState';
-import { getPropertyById } from '../constants/properties';
-import { SPACEPORT_PROPERTIES, UTILITY_PROPERTIES } from '../constants/boardLayout';
 import { GALACTOPOLY_CONSTANTS } from '../constants/gameConstants';
+import { getPropertyPrice as getPropertyPriceUtil, getMortgageValue as getMortgageValueUtil } from './propertyUtils';
+import { validateOwnership } from './validationHelpers';
+import { getPropertyById } from '../constants/properties';
 
 export class PropertyManager {
     /**
@@ -46,22 +47,7 @@ export class PropertyManager {
      * Get property price (with cost multiple applied)
      */
     static getPropertyPrice(state: GalactopolyGameState, propertyId: number): number {
-        const property = getPropertyById(propertyId);
-        if (property) {
-            return property.price;
-        }
-
-        const spaceport = SPACEPORT_PROPERTIES.find(sp => sp.id === propertyId);
-        if (spaceport) {
-            return spaceport.price;
-        }
-
-        const utility = UTILITY_PROPERTIES.find(u => u.id === propertyId);
-        if (utility) {
-            return utility.price;
-        }
-
-        return 0;
+        return getPropertyPriceUtil(propertyId);
     }
 
     /**
@@ -73,9 +59,9 @@ export class PropertyManager {
         propertyId: number
     ): { success: boolean; error?: string; amount?: number } {
         // Check ownership
-        const owner = state.getPropertyOwner(propertyId);
-        if (owner !== playerSlot) {
-            return { success: false, error: 'You do not own this property' };
+        const ownershipError = validateOwnership(state, playerSlot, propertyId);
+        if (ownershipError) {
+            return { success: false, error: ownershipError };
         }
 
         // Check if already mortgaged
@@ -90,7 +76,7 @@ export class PropertyManager {
         }
 
         // Get mortgage value
-        const amount = this.getMortgageValue(propertyId);
+        const amount = getMortgageValueUtil(propertyId);
         if (amount === 0) {
             return { success: false, error: 'Invalid property' };
         }
@@ -111,9 +97,9 @@ export class PropertyManager {
         propertyId: number
     ): { success: boolean; error?: string; cost?: number } {
         // Check ownership
-        const owner = state.getPropertyOwner(propertyId);
-        if (owner !== playerSlot) {
-            return { success: false, error: 'You do not own this property' };
+        const ownershipError = validateOwnership(state, playerSlot, propertyId);
+        if (ownershipError) {
+            return { success: false, error: ownershipError };
         }
 
         // Check if mortgaged
@@ -122,7 +108,7 @@ export class PropertyManager {
         }
 
         // Calculate unmortgage cost (mortgage value + 10% interest)
-        const mortgageValue = this.getMortgageValue(propertyId);
+        const mortgageValue = getMortgageValueUtil(propertyId);
         const cost = Math.floor(mortgageValue * (1 + GALACTOPOLY_CONSTANTS.MORTGAGE_INTEREST));
 
         // Check if player can afford
@@ -141,22 +127,7 @@ export class PropertyManager {
      * Get mortgage value for a property
      */
     static getMortgageValue(propertyId: number): number {
-        const property = getPropertyById(propertyId);
-        if (property) {
-            return property.mortgageValue;
-        }
-
-        const spaceport = SPACEPORT_PROPERTIES.find(sp => sp.id === propertyId);
-        if (spaceport) {
-            return spaceport.mortgageValue;
-        }
-
-        const utility = UTILITY_PROPERTIES.find(u => u.id === propertyId);
-        if (utility) {
-            return utility.mortgageValue;
-        }
-
-        return 0;
+        return getMortgageValueUtil(propertyId);
     }
 
     /**
@@ -169,9 +140,9 @@ export class PropertyManager {
         count: number
     ): { success: boolean; error?: string; amount?: number } {
         // Check ownership
-        const owner = state.getPropertyOwner(propertyId);
-        if (owner !== playerSlot) {
-            return { success: false, error: 'You do not own this property' };
+        const ownershipError = validateOwnership(state, playerSlot, propertyId);
+        if (ownershipError) {
+            return { success: false, error: ownershipError };
         }
 
         const { colonies, cities } = state.getBuildingCount(propertyId);
