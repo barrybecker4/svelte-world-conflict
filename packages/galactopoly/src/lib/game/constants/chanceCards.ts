@@ -11,7 +11,7 @@ export const CHANCE_CARDS: Card[] = [
         type: 'random-events',
         title: 'Wormhole Discovery',
         description: 'Advance to Hyperwarp. Collect 200 credits.',
-        action: { type: 'move', targetSpace: 0, value: 200 }
+        action: { type: 'move', targetSpace: 10, value: 200 }
     },
     {
         id: 2,
@@ -32,7 +32,7 @@ export const CHANCE_CARDS: Card[] = [
         type: 'random-events',
         title: 'Gravity Well',
         description: 'Advance to Interstellar Prison. Do not pass Hyperwarp. Do not collect 200 credits.',
-        action: { type: 'move', targetSpace: 10 }
+        action: { type: 'move', targetSpace: 0 }
     },
     {
         id: 5,
