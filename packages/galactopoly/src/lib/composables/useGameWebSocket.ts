@@ -148,8 +148,8 @@ function setupWebSocketHandlers(
  * Composable for managing game WebSocket connection
  */
 export function useGameWebSocket(
-    gameId: string,
-    playerId: string,
+    getGameId: () => string,
+    getPlayerId: () => string,
     state: UseGameWebSocketState,
     callbacks: UseGameWebSocketCallbacks
 ): UseGameWebSocketReturn {
@@ -186,6 +186,8 @@ export function useGameWebSocket(
         if (typeof window === 'undefined') return;
 
         try {
+            const gameId = getGameId();
+            const playerId = getPlayerId();
             logger.debug(`[useGameWebSocket] Setting up WebSocket for game ${gameId}, player ${playerId}`);
 
             wsClient = createWebSocketClient(playerId);
