@@ -6,6 +6,7 @@ import type { RequestHandler } from './$types';
 import { GameStorage } from '$lib/server/storage/GameStorage';
 import { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
 import { JailManager } from '$lib/game/mechanics/JailManager';
+import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifier';
 import { logger } from 'multiplayer-framework/shared';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
@@ -47,7 +48,9 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             return json({ error: 'Invalid jail action' }, { status: 400 });
         }
 
-        if (!result.success) {
+        // For roll-doubles, even if they didn't roll doubles, it's still a valid action
+        // (they just didn't get out of jail). Only return error for actual errors.
+        if (!result.success && result.error) {
             return json({ error: result.error }, { status: 400 });
         }
 
@@ -56,9 +59,17 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         game.lastUpdateAt = Date.now();
         await gameStorage.saveGame(game);
 
+        // Notify via WebSocket
+        try {
+            await WebSocketNotifications.notifyGameUpdate(gameId, game.gameState);
+        } catch (wsError) {
+            logger.warn('WebSocket notification failed:', wsError);
+        }
+
         return json({
             success: true,
-            isDoubles: (result as any).isDoubles,
+            isDoubles: (result as any).isDoubles || false,
+            stillInJail: gameState.isPlayerInJail(playerSlot),
             gameState: game.gameState
         });
     } catch (error) {

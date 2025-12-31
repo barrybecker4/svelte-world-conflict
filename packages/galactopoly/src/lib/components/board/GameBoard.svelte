@@ -14,6 +14,7 @@ import { onMount } from 'svelte';
         playerSlotIndex = 0,
         onRollDice = null,
         onEndTurn = null,
+        onJailAction = null,
         hasPendingAction = false,
         isProcessingDice = false
     }: {
@@ -21,6 +22,7 @@ import { onMount } from 'svelte';
         playerSlotIndex?: number;
         onRollDice?: (() => void) | null;
         onEndTurn?: (() => void) | null;
+        onJailAction?: ((action: 'pay' | 'use-card' | 'roll-doubles') => void) | null;
         hasPendingAction?: boolean;
         isProcessingDice?: boolean;
     } = $props();
@@ -281,6 +283,7 @@ import { onMount } from 'svelte';
                 currentTurnSlotIndex={currentTurnSlotIndex}
                 {onRollDice}
                 {onEndTurn}
+                {onJailAction}
                 {diceValues}
                 {diceColor}
                 {showDice}

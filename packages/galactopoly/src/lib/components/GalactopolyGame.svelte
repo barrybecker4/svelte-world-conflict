@@ -188,6 +188,25 @@
         }
     }
 
+    async function handleJailAction(action: 'pay' | 'use-card' | 'roll-doubles') {
+        if (!gameState || landingActionsState.hasPendingAction) return;
+        try {
+            error = null;
+            const apiClient = new GameApiClient(gameId);
+            const result = await apiClient.jailAction(playerId, action);
+
+            // Update game state
+            if (result.gameState) {
+                gameState = result.gameState;
+            }
+
+            // If player rolled doubles and got out, they can now roll again to move
+            // The UI will show the "Roll Dice" button since they're no longer in jail
+        } catch (err) {
+            error = err instanceof Error ? err.message : 'Failed to execute jail action';
+        }
+    }
+
     const canAffordProperty = $derived(
         landingActionsState.pendingLandingAction?.propertyPrice !== undefined
             ? (gameState?.playerCredits[playerSlotIndex] || 0) >= landingActionsState.pendingLandingAction.propertyPrice
@@ -214,6 +233,7 @@
                     {playerSlotIndex}
                     onRollDice={handleRollDice}
                     onEndTurn={handleEndTurn}
+                    onJailAction={handleJailAction}
                     hasPendingAction={landingActionsState.hasPendingAction}
                     isProcessingDice={pendingDiceResult !== null}
                 />

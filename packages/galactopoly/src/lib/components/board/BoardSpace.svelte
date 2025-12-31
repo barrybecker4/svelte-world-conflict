@@ -175,10 +175,10 @@
             transform: scale(1);
         }
         50% {
-            transform: scale(1.08);
+            transform: scale(1.06);
         }
         100% {
-            transform: scale(1.05);
+            transform: scale(1.2);
         }
     }
 
