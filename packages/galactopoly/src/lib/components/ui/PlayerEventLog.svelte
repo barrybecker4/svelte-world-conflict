@@ -103,7 +103,7 @@
                                 size="1.25rem"
                             />
                         </div>
-                        <div class="event-message">{event.message}</div>
+                        <div class="event-message">{@html event.message}</div>
                     </div>
                 {/each}
             {/if}
@@ -118,7 +118,7 @@
                         size="1.25rem"
                     />
                 </div>
-                <div class="event-message">{mostRecentEvent.message}</div>
+                <div class="event-message">{@html mostRecentEvent.message}</div>
             </div>
         </div>
     {/if}
@@ -250,6 +250,7 @@
         flex: 1;
         color: #e2e8f0;
         line-height: 1.4;
+        text-align: left;
     }
 
     .event-row.is-new .event-message {
