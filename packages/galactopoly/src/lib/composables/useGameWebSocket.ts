@@ -14,6 +14,7 @@ export interface UseGameWebSocketState {
     currentAiBanner: AiAction | null;
     aiActionQueue: AiAction[];
     currentAiPlayerSlot: number | null;
+    aiBannerKey: number; // Counter to force component recreation
 }
 
 export interface UseGameWebSocketCallbacks {
@@ -161,6 +162,8 @@ export function useGameWebSocket(
             if (nextAction) {
                 logger.debug('[useGameWebSocket] Showing next AI banner from queue:', nextAction.type, 'Remaining:', state.aiActionQueue.length);
                 state.currentAiBanner = nextAction;
+                // Increment key to force component recreation
+                state.aiBannerKey = (state.aiBannerKey || 0) + 1;
             } else {
                 state.currentAiBanner = null;
             }
@@ -173,12 +176,14 @@ export function useGameWebSocket(
     const handleAiBannerDismiss = () => {
         logger.debug('[useGameWebSocket] AI banner dismissed, showing next');
         state.currentAiBanner = null;
-        // Show next banner immediately (no delay needed since AI turns are already spaced out)
-        showNextAiBanner();
-        // Clear AI player slot if queue is empty
-        if (state.aiActionQueue.length === 0 && !state.currentAiBanner) {
-            state.currentAiPlayerSlot = null;
-        }
+        // Small delay to ensure component unmounts before showing next
+        setTimeout(() => {
+            showNextAiBanner();
+            // Clear AI player slot if queue is empty
+            if (state.aiActionQueue.length === 0 && !state.currentAiBanner) {
+                state.currentAiPlayerSlot = null;
+            }
+        }, 50);
     };
 
     const setupWebSocket = async (): Promise<void> => {

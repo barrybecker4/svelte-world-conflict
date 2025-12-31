@@ -44,7 +44,8 @@
     const websocketState = $state({
         currentAiBanner: null as any,
         aiActionQueue: [] as any[],
-        currentAiPlayerSlot: null as number | null
+        currentAiPlayerSlot: null as number | null,
+        aiBannerKey: 0
     });
 
     // Audio system
@@ -249,10 +250,12 @@
     />
 
     {#if websocketState.currentAiBanner && gameState}
-        <AiActionBanner
-            action={websocketState.currentAiBanner}
-            onDismiss={websocket.handleAiBannerDismiss}
-        />
+        {#key websocketState.aiBannerKey}
+            <AiActionBanner
+                action={websocketState.currentAiBanner}
+                onDismiss={websocket.handleAiBannerDismiss}
+            />
+        {/key}
     {/if}
 </div>
 
