@@ -135,7 +135,7 @@
         <div class="game-info-right">
             {#if showDice}
                 <div class="dice-display-container">
-                    <svg width="60" height="100" viewBox="0 0 60 100" class="dice-svg">
+                    <svg viewBox="0 0 60 90" class="dice-svg">
                         <DiceDisplay
                             dice={diceValues.length >= 2 ? diceValues : [1, 1]}
                             color={diceColor}
@@ -285,27 +285,28 @@
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        gap: 1rem;
+        gap: 0.1rem;
         flex: 1;
     }
-
 
     .dice-display-container {
         display: flex;
         flex-direction: column;
         align-items: center;
-        gap: 0.5rem;
-        padding: 0.75rem 0;
+        gap: 0.1rem;
+        padding: 0 0;
     }
 
     .dice-svg {
         display: block;
+        width: clamp(40px, 8vw, 120px);
+        height: auto;
     }
 
     .game-info-actions {
         display: flex;
         justify-content: center;
-        gap: 0.5rem;
+        gap: 0.1rem;
         flex-wrap: wrap;
     }
 

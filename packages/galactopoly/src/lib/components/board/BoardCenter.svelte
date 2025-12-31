@@ -109,9 +109,9 @@
         display: flex;
         flex-direction: column;
         align-items: center;
-        gap: 0.5rem;
+        gap: 0.0rem;
         width: 100%;
-        padding: 0 2rem;
+        padding: 0 clamp(0rem, 2vmin, 2rem);
     }
 
     .center-title {
