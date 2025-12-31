@@ -61,6 +61,7 @@ async function executeCardAction(
 async function handleCardActionResult(
     result: { gameState?: GalactopolyGameStateData; landingAction?: LandingAction; passedHyperwarp?: boolean } | null,
     card: Card,
+    playerSlotIndex: number | undefined,
     onLandingAction: (action: LandingAction, passedHyperwarp?: boolean) => Promise<void>,
     onClearPendingAction: () => void
 ): Promise<void> {
@@ -68,7 +69,13 @@ async function handleCardActionResult(
 
     // Wait for piece movement animation to complete (if move or jail action)
     if (card.action.type === 'move' || card.action.type === 'jail') {
-        await new Promise(resolve => setTimeout(resolve, 1500));
+        // Wait for the actual animation to complete, with a fallback timeout
+        if (playerSlotIndex !== undefined) {
+            await waitForPlayerAnimations(playerSlotIndex, 5000);
+        } else {
+            // Fallback to fixed timeout if player slot is not available
+            await new Promise(resolve => setTimeout(resolve, 1500));
+        }
     } else {
         // For money actions, wait a bit for animation
         await new Promise(resolve => setTimeout(resolve, 800));
@@ -176,27 +183,37 @@ export function useGameModals(
     const handleCardAcknowledge = async (): Promise<void> => {
         if (!state.currentCard) return;
 
+        // Store card reference before closing modal
+        const card = state.currentCard;
+        const playerId = getPlayerId();
+        const playerSlotIndex = parseInt(playerId, 10);
+
+        // Close modal immediately when user clicks button (before executing action)
+        // This ensures the user sees the action being executed
+        state.showCardModal = false;
+        state.currentCard = null;
+
         // If card has a move, money, or jail action, execute it now
-        if (state.currentCard.action.type === 'move' || state.currentCard.action.type === 'money' || state.currentCard.action.type === 'jail') {
+        if (card.action.type === 'move' || card.action.type === 'money' || card.action.type === 'jail') {
             const gameId = getGameId();
-            const playerId = getPlayerId();
             const result = await executeCardAction(
                 gameId,
                 playerId,
-                state.currentCard,
+                card,
                 callbacks.onError,
                 callbacks.onGameStateUpdate
             );
 
             // If it was a money action, trigger credit animation
-            if (state.currentCard.action.type === 'money' && state.currentCard.action.value && state.currentCard.action.value < 0) {
+            if (card.action.type === 'money' && card.action.value && card.action.value < 0) {
                 // Trigger credit animation by briefly highlighting the credits display
                 // The animation will be handled by the GameInfoPanel component
             }
 
             await handleCardActionResult(
                 result,
-                state.currentCard,
+                card,
+                isNaN(playerSlotIndex) ? undefined : playerSlotIndex,
                 callbacks.onLandingAction,
                 callbacks.onClearPendingAction
             );
@@ -204,9 +221,6 @@ export function useGameModals(
             // Non-move/money/jail actions were already executed when card was drawn
             callbacks.onClearPendingAction();
         }
-
-        state.showCardModal = false;
-        state.currentCard = null;
     };
 
     return {

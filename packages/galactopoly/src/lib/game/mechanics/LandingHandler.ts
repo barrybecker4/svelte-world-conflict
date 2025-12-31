@@ -23,6 +23,7 @@ export interface LandingAction {
     cardType?: 'random-events' | 'social-admin';
     taxAmount?: number;
     passedHyperwarp?: boolean;
+    message?: string; // Optional message to display to the player
 }
 
 export class LandingHandler {

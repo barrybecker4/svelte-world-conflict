@@ -82,6 +82,9 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
                 type: 'go-to-jail',
                 space: gameState.getBoardSpaceAtPosition(0)
             };
+            // Turn ends immediately when going to jail via card, regardless of doubles
+            gameState.state.hasRolled = true;
+            gameState.state.doublesCount = 0; // Reset doubles count so turn can end
         }
         // Money actions don't require landing actions or movement
 

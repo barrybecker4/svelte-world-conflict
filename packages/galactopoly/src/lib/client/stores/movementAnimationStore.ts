@@ -72,7 +72,7 @@ export function queueMovementReplay(replay: MovementReplay): void {
     }
 
     // Validate positions are within board bounds (0 to BOARD_SIZE-1)
-    if (replay.fromPosition < 0 || replay.fromPosition >= GALACTOPOLY_CONSTANTS.BOARD_SIZE || 
+    if (replay.fromPosition < 0 || replay.fromPosition >= GALACTOPOLY_CONSTANTS.BOARD_SIZE ||
         replay.toPosition < 0 || replay.toPosition >= GALACTOPOLY_CONSTANTS.BOARD_SIZE) {
         throw new Error(`[MovementAnimation] Invalid position values: from=${replay.fromPosition}, to=${replay.toPosition}. Replay: ${JSON.stringify(replay)}`);
     }
@@ -96,7 +96,7 @@ export function queueMovementReplay(replay: MovementReplay): void {
 
     // Check if this player already has an active animation
     const hasActiveAnimation = activePlayerAnimations.has(replay.playerSlotIndex);
-    
+
     if (hasActiveAnimation) {
         // Queue this replay to start after the current one completes
         console.log(`[MovementAnimation] Player ${replay.playerSlotIndex} has active animation, queueing replay ${replay.id}`);
@@ -121,7 +121,7 @@ function startAnimation(replayId: string): void {
     }
 
     const { replay } = state;
-    
+
     // Mark this player as having an active animation
     activePlayerAnimations.set(replay.playerSlotIndex, replayId);
 
@@ -132,14 +132,17 @@ function startAnimation(replayId: string): void {
         removeMovementAnimation(replayId);
     }).finally(() => {
         // When animation completes, check for queued replays
-        handleNextQueuedReplay(replay.playerSlotIndex);
+        // Call async function without await - it will handle the delay internally
+        handleNextQueuedReplay(replay.playerSlotIndex).catch(err => {
+            console.error('[MovementAnimation] Error handling next queued replay:', err);
+        });
     });
 }
 
 /**
  * Handle the next queued replay for a player
  */
-function handleNextQueuedReplay(playerSlotIndex: number): void {
+async function handleNextQueuedReplay(playerSlotIndex: number): Promise<void> {
     // Remove the completed animation from active tracking
     activePlayerAnimations.delete(playerSlotIndex);
 
@@ -148,12 +151,16 @@ function handleNextQueuedReplay(playerSlotIndex: number): void {
     if (queue && queue.length > 0) {
         const nextReplayId = queue.shift()!;
         console.log(`[MovementAnimation] Starting next queued replay ${nextReplayId} for player ${playerSlotIndex}`);
-        
+
         // Clean up empty queues
         if (queue.length === 0) {
             playerReplayQueues.delete(playerSlotIndex);
         }
-        
+
+        // Small delay to ensure previous animation's position update is rendered
+        // This is especially important for diagonal animations that follow stepwise animations
+        await delay(100);
+
         // Start the next animation
         startAnimation(nextReplayId);
     }
@@ -298,13 +305,31 @@ async function animateDiagonalMovement(replayId: string): Promise<void> {
 
     const { replay } = state;
 
-    // Animate directly to target position
+    // Ensure piece is at starting position (fromPosition) at the start of diagonal animation
+    // This is important when this animation follows a stepwise animation
+    updateMovementAnimation(replayId, state => {
+        state.currentPosition = replay.fromPosition;
+    });
+
+    // Small delay to ensure the position update is rendered before CSS animation starts
+    await delay(50);
+
+    // Keep piece at starting position during most of the animation
+    // The CSS animation (pieceMoveDiagonal) provides the visual effect
+    // Only update to target position near the end to ensure smooth transition
+    console.log(`[MovementAnimation] Starting diagonal movement from ${replay.fromPosition} to ${replay.toPosition}`);
+
+    // Wait for most of the diagonal animation (1.3 seconds)
+    // The piece stays at fromPosition during this time, allowing CSS animation to show
+    await delay(1300);
+
+    // Update to target position near the end of animation
     updateMovementAnimation(replayId, state => {
         state.currentPosition = replay.toPosition;
     });
 
-    // Wait for diagonal animation to complete (1 second)
-    await delay(1000);
+    // Wait a bit more for the final transition
+    await delay(200);
 }
 
 /**
@@ -313,7 +338,7 @@ async function animateDiagonalMovement(replayId: string): Promise<void> {
 export function removeMovementAnimation(replayId: string): void {
     const state = get(movementAnimations).get(replayId);
     const playerSlotIndex = state?.replay.playerSlotIndex;
-    
+
     movementAnimations.update(map => {
         map.delete(replayId);
         return new Map(map);
@@ -321,7 +346,10 @@ export function removeMovementAnimation(replayId: string): void {
 
     // If this was an active animation, handle the next queued replay
     if (playerSlotIndex !== undefined && activePlayerAnimations.get(playerSlotIndex) === replayId) {
-        handleNextQueuedReplay(playerSlotIndex);
+        // Call async function without await - it will handle the delay internally
+        handleNextQueuedReplay(playerSlotIndex).catch(err => {
+            console.error('[MovementAnimation] Error handling next queued replay:', err);
+        });
     }
 }
 
