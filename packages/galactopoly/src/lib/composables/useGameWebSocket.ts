@@ -72,6 +72,19 @@ function processAiActions(
 }
 
 /**
+ * Process broadcast player events (usually from human actions) and add them to the event store
+ */
+function processPlayerEvents(rawMessage?: any): void {
+    if (!rawMessage?.playerEvents || !Array.isArray(rawMessage.playerEvents)) return;
+
+    rawMessage.playerEvents.forEach((evt: any) => {
+        // Expecting server/broadcast payload with id+timestamp
+        if (!evt || !evt.id) return;
+        addEvent(evt);
+    });
+}
+
+/**
  * Setup WebSocket handlers
  */
 function setupWebSocketHandlers(
@@ -102,11 +115,13 @@ function setupWebSocketHandlers(
         // Wait for animations to complete before processing events
         waitForPlayerAnimations(normalizedState.currentPlayerSlot, 10000)
             .then(() => {
+                processPlayerEvents(rawMessage);
                 processAiActions(normalizedState, rawMessage);
             })
             .catch(err => {
                 logger.warn('[useGameWebSocket] Failed waiting for animations before processing AI actions:', err);
                 // Still process events even if animation wait fails
+                processPlayerEvents(rawMessage);
                 processAiActions(normalizedState, rawMessage);
             });
     });

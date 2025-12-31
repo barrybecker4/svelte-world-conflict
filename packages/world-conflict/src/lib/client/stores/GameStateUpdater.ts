@@ -157,7 +157,8 @@ export class GameStateUpdater {
 
         // Set flag to prevent animation states from contaminating game state
         GameStateUpdater.isReplayingMoves = true;
-        await this.moveReplayer.replayMoves(updatedState, currentState);
+        // Use cleanState which preserves turnMoves and other replay data
+        await this.moveReplayer.replayMoves(cleanState, currentState);
         GameStateUpdater.isReplayingMoves = false;
 
         turnManager.updateGameState(cleanState);
@@ -293,8 +294,18 @@ export class GameStateUpdater {
             return;
         }
 
+        // Check if we have turnMoves to replay - this indicates another player's moves
+        // turnMoves are sent when a player ends their turn, so we should replay them
+        // if they're from a different player (previousPlayerSlot !== this.playerSlotIndex)
+        const hasTurnMovesToReplay = cleanState.turnMoves && cleanState.turnMoves.length > 0;
+        const turnMovesFromOtherPlayer = hasTurnMovesToReplay && 
+            previousPlayerSlot !== undefined && 
+            previousPlayerSlot !== this.playerSlotIndex;
+
         // Handle other player's moves - show THEIR banner before replaying moves
-        if (isOtherPlayerMove && previousPlayerSlot !== undefined) {
+        // Use turnMovesFromOtherPlayer to catch cases where isOtherPlayerMove might be false
+        // but we still have turnMoves from another player
+        if ((isOtherPlayerMove || turnMovesFromOtherPlayer) && previousPlayerSlot !== undefined) {
             await this.handleOtherPlayerMove(
                 cleanState,
                 updatedState,

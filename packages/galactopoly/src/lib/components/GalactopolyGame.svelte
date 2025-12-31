@@ -10,7 +10,6 @@
     import { useGameModals } from '$lib/composables/useGameModals';
     import { useGameWebSocket } from '$lib/composables/useGameWebSocket';
     import { addEvent } from '$lib/client/stores/playerEventStore';
-    import { createJailActionEvent, getPlayerBySlot } from '$lib/client/utils/eventDetection';
     import GameBoard from './board/GameBoard.svelte';
     import BuyPropertyModal from './modals/BuyPropertyModal.svelte';
     import PayRentModal from './modals/PayRentModal.svelte';
@@ -213,21 +212,7 @@
 
             // Update game state
             if (result.gameState) {
-                // Add event for jail action
-                const player = getPlayerBySlot(result.gameState, playerSlotIndex);
-                if (player) {
-                    // Check if player is still in jail to determine success
-                    const stillInJail = result.gameState.playersInJail?.[playerSlotIndex] !== undefined;
-                    const success = action === 'roll-doubles' ? !stillInJail : true;
-                    const event = createJailActionEvent(
-                        playerSlotIndex,
-                        player.name,
-                        player.token,
-                        action,
-                        success
-                    );
-                    addEvent(event);
-                }
+                if (result.playerEvent) addEvent(result.playerEvent);
                 gameState = result.gameState;
             }
 

@@ -7,6 +7,8 @@ import { GameStorage } from '$lib/server/storage/GameStorage';
 import { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
 import { RentCalculator } from '$lib/game/mechanics/RentCalculator';
 import { SPACEPORT_PROPERTIES, UTILITY_PROPERTIES } from '$lib/game/constants/boardLayout';
+import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifier';
+import { formatCredits } from '$lib/formatUtils';
 import { logger } from 'multiplayer-framework/shared';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
@@ -68,10 +70,46 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         game.lastUpdateAt = Date.now();
         await gameStorage.saveGame(game);
 
+        // Build + broadcast player event
+        const payer = gameState.getPlayerBySlot(playerSlot);
+        const ownerPlayer = gameState.getPlayerBySlot(owner);
+        const propertyName =
+            gameState.state.properties.find(p => p.id === body.propertyId)?.name ||
+            SPACEPORT_PROPERTIES.find(p => p.id === body.propertyId)?.name ||
+            UTILITY_PROPERTIES.find(p => p.id === body.propertyId)?.name ||
+            undefined;
+
+        const playerEvent = payer
+            ? {
+                  id: `pe-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
+                  timestamp: Date.now(),
+                  playerSlotIndex: playerSlot,
+                  playerName: payer.name,
+                  playerToken: payer.token,
+                  eventType: 'pay-rent' as const,
+                  message:
+                      `<strong>${payer.name}</strong> pays <strong>${ownerPlayer?.name || 'player'}</strong> ` +
+                      `${formatCredits(rent)} credits in rent` +
+                      (propertyName ? ` for <strong>${propertyName}</strong>` : '')
+              }
+            : undefined;
+
+        try {
+            await WebSocketNotifications.notifyGameUpdate(
+                gameId,
+                game.gameState,
+                'pay-rent',
+                playerEvent ? [playerEvent] : undefined
+            );
+        } catch (wsError) {
+            logger.warn('WebSocket notification failed:', wsError);
+        }
+
         return json({
             success: true,
             rent,
-            gameState: game.gameState
+            gameState: game.gameState,
+            playerEvent
         });
     } catch (error) {
         logger.error('Error paying rent:', error);

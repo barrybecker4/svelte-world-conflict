@@ -48,13 +48,31 @@ function generateEventId(): string {
  * Add a new event to the store
  * Events are added to the top (beginning) of the array
  */
-export function addEvent(event: Omit<PlayerEvent, 'id' | 'timestamp' | 'isNew'>): void {
+type AddEventInput =
+    | Omit<PlayerEvent, 'id' | 'timestamp' | 'isNew'>
+    | Omit<PlayerEvent, 'isNew'>; // server/broadcast payload includes id+timestamp
+
+/**
+ * Track ids we've already shown to avoid duplicates (e.g. API response + WebSocket echo)
+ */
+const seenEventIds = new Set<string>();
+
+export function addEvent(event: AddEventInput): PlayerEvent | null {
+    const eventWithIds = event as Partial<Pick<PlayerEvent, 'id' | 'timestamp'>>;
+    const id = eventWithIds.id || generateEventId();
+    const timestamp = eventWithIds.timestamp || Date.now();
+
+    if (seenEventIds.has(id)) {
+        return null;
+    }
+
     const newEvent: PlayerEvent = {
-        ...event,
-        id: generateEventId(),
-        timestamp: Date.now(),
+        ...(event as any),
+        id,
+        timestamp,
         isNew: true
     };
+    seenEventIds.add(id);
 
     playerEvents.update(events => {
         // Add to beginning of array (newest first)
@@ -70,6 +88,7 @@ export function addEvent(event: Omit<PlayerEvent, 'id' | 'timestamp' | 'isNew'>)
                     clearTimeout(timeout);
                     eventTimeouts.delete(e.id);
                 }
+                seenEventIds.delete(e.id);
             });
             return updated.slice(0, MAX_EVENTS);
         }
@@ -83,6 +102,8 @@ export function addEvent(event: Omit<PlayerEvent, 'id' | 'timestamp' | 'isNew'>)
     }, 3000);
     
     eventTimeouts.set(newEvent.id, timeout);
+
+    return newEvent;
 }
 
 /**
@@ -112,6 +133,7 @@ export function clearEvents(): void {
     // Clear all timeouts
     eventTimeouts.forEach(timeout => clearTimeout(timeout));
     eventTimeouts.clear();
+    seenEventIds.clear();
     
     playerEvents.set([]);
 }
