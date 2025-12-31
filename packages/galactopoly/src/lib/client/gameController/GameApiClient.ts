@@ -208,6 +208,26 @@ export class GameApiClient {
         return data;
     }
 
+    async declineProperty(playerId: string, propertyId: number): Promise<any> {
+        const response = await fetch(`/api/game/${this.gameId}/decline-property`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ playerId, propertyId })
+        });
+
+        if (!response.ok) {
+            const error = (await response.json()) as { error?: string };
+            throw new Error(error.error || 'Failed to decline property');
+        }
+
+        const data = (await response.json()) as any;
+        // Normalize gameState if present
+        if (data.gameState) {
+            data.gameState = normalizeGameState(data.gameState);
+        }
+        return data;
+    }
+
     async executeCardAction(playerId: string, card: any): Promise<any> {
         const response = await fetch(`/api/game/${this.gameId}/execute-card-action`, {
             method: 'POST',

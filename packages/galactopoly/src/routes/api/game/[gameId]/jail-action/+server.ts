@@ -59,9 +59,36 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         game.lastUpdateAt = Date.now();
         await gameStorage.saveGame(game);
 
+        const player = gameState.getPlayerBySlot(playerSlot);
+        const stillInJail = gameState.isPlayerInJail(playerSlot);
+        const success = body.action === 'roll-doubles' ? !stillInJail : true;
+        const playerEvent = player
+            ? {
+                  id: `pe-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
+                  timestamp: Date.now(),
+                  playerSlotIndex: playerSlot,
+                  playerName: player.name,
+                  playerToken: player.token,
+                  eventType: 'jail-action' as const,
+                  message:
+                      body.action === 'pay'
+                          ? `<strong>${player.name}</strong> pays 50 credits to get out of jail`
+                          : body.action === 'use-card'
+                            ? `<strong>${player.name}</strong> uses a Get Out of Jail Free card`
+                            : success
+                              ? `<strong>${player.name}</strong> rolls doubles and gets out of jail`
+                              : `<strong>${player.name}</strong> attempts to roll doubles`
+              }
+            : undefined;
+
         // Notify via WebSocket
         try {
-            await WebSocketNotifications.notifyGameUpdate(gameId, game.gameState);
+            await WebSocketNotifications.notifyGameUpdate(
+                gameId,
+                game.gameState,
+                'jail-action',
+                playerEvent ? [playerEvent] : undefined
+            );
         } catch (wsError) {
             logger.warn('WebSocket notification failed:', wsError);
         }
@@ -69,8 +96,9 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         return json({
             success: true,
             isDoubles: (result as any).isDoubles || false,
-            stillInJail: gameState.isPlayerInJail(playerSlot),
-            gameState: game.gameState
+            stillInJail,
+            gameState: game.gameState,
+            playerEvent
         });
     } catch (error) {
         logger.error('Error executing jail action:', error);

@@ -12,7 +12,6 @@
 
     let { gameState }: Props = $props();
 
-    let isExpanded = $state(false);
     // Initialize with current store value to avoid race conditions
     let events = $state<PlayerEvent[]>([]);
     let scrollContainer = $state<HTMLDivElement | null>(null);
@@ -33,7 +32,7 @@
             events = value;
             
             // Auto-scroll to top if new events added and user hasn't manually scrolled
-            if (!userHasScrolled && events.length > previousCount && scrollContainer && isExpanded) {
+            if (!userHasScrolled && events.length > previousCount && scrollContainer) {
                 requestAnimationFrame(() => {
                     if (scrollContainer) {
                         scrollContainer.scrollTop = 0;
@@ -49,79 +48,48 @@
         unsubscribeEvents = null;
     });
 
-    function toggleExpanded() {
-        isExpanded = !isExpanded;
-        // Reset scroll tracking when expanding
-        if (isExpanded) {
-            userHasScrolled = false;
-        }
-    }
-
     function handleScroll() {
         if (scrollContainer) {
             // Track if user has scrolled away from top
             userHasScrolled = scrollContainer.scrollTop > 10;
         }
     }
-
-    const mostRecentEvent = $derived(events.length > 0 ? events[0] : null);
 </script>
 
 <div class="event-log-container">
     <div class="event-log-header">
-        <button 
-            class="toggle-button" 
-            onclick={toggleExpanded}
-            aria-label={isExpanded ? 'Collapse event log' : 'Expand event log'}
-        >
-            <span class="toggle-icon" class:expanded={isExpanded}>▼</span>
-            <span class="header-text">Events</span>
-        </button>
+        <span class="header-text">Events</span>
     </div>
 
-    {#if isExpanded}
-        <div 
-            class="event-log-expanded"
-            bind:this={scrollContainer}
-            onscroll={handleScroll}
-            role="log"
-            aria-live="polite"
-            aria-label="Player event log"
-        >
-            {#if events.length === 0}
-                <div class="empty-state">No events yet</div>
-            {:else}
-                {#each events as event (event.id)}
-                    <div 
-                        class="event-row" 
-                        class:is-new={event.isNew}
-                    >
-                        <div class="event-token">
-                            <TokenIcon 
-                                token={event.playerToken} 
-                                slotIndex={event.playerSlotIndex}
-                                size="1.25rem"
-                            />
-                        </div>
-                        <div class="event-message">{@html event.message}</div>
+    <div 
+        class="event-log-expanded"
+        bind:this={scrollContainer}
+        onscroll={handleScroll}
+        role="log"
+        aria-live="polite"
+        aria-label="Player event log"
+    >
+        {#if events.length === 0}
+            <div class="empty-state">No events yet</div>
+        {:else}
+            {#each events as event, index (event.id)}
+                <div 
+                    class="event-row" 
+                    class:is-new={event.isNew}
+                    class:is-most-recent={index === 0}
+                >
+                    <div class="event-token">
+                        <TokenIcon 
+                            token={event.playerToken} 
+                            slotIndex={event.playerSlotIndex}
+                            size="1.25rem"
+                        />
                     </div>
-                {/each}
-            {/if}
-        </div>
-    {:else if mostRecentEvent}
-        <div class="event-log-collapsed">
-            <div class="event-row">
-                <div class="event-token">
-                    <TokenIcon 
-                        token={mostRecentEvent.playerToken} 
-                        slotIndex={mostRecentEvent.playerSlotIndex}
-                        size="1.25rem"
-                    />
+                    <div class="event-message">{@html event.message}</div>
                 </div>
-                <div class="event-message">{@html mostRecentEvent.message}</div>
-            </div>
-        </div>
-    {/if}
+            {/each}
+        {/if}
+    </div>
 </div>
 
 <style>
@@ -143,37 +111,10 @@
         border-bottom: 1px solid rgba(203, 213, 225, 0.1);
     }
 
-    .toggle-button {
-        display: flex;
-        align-items: center;
-        gap: 0.5rem;
-        background: none;
-        border: none;
-        color: #cbd5e1;
-        cursor: pointer;
-        padding: 0.25rem;
-        font-size: clamp(0.7rem, 1vw, 0.85rem);
-        transition: color 0.2s;
-        width: 100%;
-        text-align: left;
-    }
-
-    .toggle-button:hover {
-        color: #ffffff;
-    }
-
-    .toggle-icon {
-        font-size: 0.7rem;
-        transition: transform 0.2s;
-        display: inline-block;
-    }
-
-    .toggle-icon.expanded {
-        transform: rotate(180deg);
-    }
-
     .header-text {
         font-weight: 600;
+        color: #cbd5e1;
+        font-size: clamp(0.7rem, 1vw, 0.85rem);
     }
 
     .event-log-expanded {
@@ -201,10 +142,6 @@
         background: rgba(203, 213, 225, 0.5);
     }
 
-    .event-log-collapsed {
-        padding: 0.5rem;
-    }
-
     .event-row {
         display: flex;
         align-items: center;
@@ -226,6 +163,17 @@
         border: 1px solid rgba(37, 99, 235, 0.6);
         box-shadow: 0 0 12px rgba(37, 99, 235, 0.3);
         animation: highlightPulse 0.5s ease-out;
+    }
+
+    .event-row.is-most-recent {
+        background-color: rgba(37, 99, 235, 0.4);
+        border: 1px solid rgba(37, 99, 235, 0.6);
+        box-shadow: 0 0 12px rgba(37, 99, 235, 0.3);
+    }
+
+    .event-row.is-most-recent .event-message {
+        color: #ffffff;
+        font-weight: 500;
     }
 
     @keyframes highlightPulse {

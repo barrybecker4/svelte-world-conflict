@@ -6,15 +6,21 @@ import type { GameUpdateMessage } from 'multiplayer-framework/shared';
 import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
 
 export class WebSocketNotifications {
-    static async notifyGameUpdate(gameId: string, gameState: any, actionType?: string): Promise<void> {
+    static async notifyGameUpdate(
+        gameId: string,
+        gameState: any,
+        actionType?: string,
+        playerEvents?: any[]
+    ): Promise<void> {
         try {
             const workerUrl = `${WEBSOCKET_CONFIG.workerUrl}/notify`;
             
-            const message: GameUpdateMessage = {
+            const message: GameUpdateMessage & { playerEvents?: any[] } = {
                 type: 'gameUpdate',
                 gameId,
                 gameState,
-                ...(actionType && { actionType })
+                ...(actionType && { actionType }),
+                ...(playerEvents && playerEvents.length > 0 ? { playerEvents } : {})
             };
 
             const payload = {

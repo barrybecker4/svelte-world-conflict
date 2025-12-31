@@ -6,6 +6,8 @@ import type { RequestHandler } from './$types';
 import { GameStorage } from '$lib/server/storage/GameStorage';
 import { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
 import { PropertyManager } from '$lib/game/mechanics/PropertyManager';
+import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifier';
+import { formatCredits } from '$lib/formatUtils';
 import { logger } from 'multiplayer-framework/shared';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
@@ -44,9 +46,38 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         game.lastUpdateAt = Date.now();
         await gameStorage.saveGame(game);
 
+        // Build + broadcast player event (so other humans see it)
+        const player = gameState.getPlayerBySlot(playerSlot);
+        const property = gameState.state.properties.find(p => p.id === body.propertyId);
+        const propertyName = property?.name || 'property';
+        const price = Math.floor((property?.price || 0) * (gameState.state.settings?.planetsCostMultiple || 1));
+        const playerEvent = player
+            ? {
+                  id: `pe-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
+                  timestamp: Date.now(),
+                  playerSlotIndex: playerSlot,
+                  playerName: player.name,
+                  playerToken: player.token,
+                  eventType: 'buy-property' as const,
+                  message: `<strong>${player.name}</strong> buys <strong>${propertyName}</strong> for ${formatCredits(price)}`
+              }
+            : undefined;
+
+        try {
+            await WebSocketNotifications.notifyGameUpdate(
+                gameId,
+                game.gameState,
+                'buy-property',
+                playerEvent ? [playerEvent] : undefined
+            );
+        } catch (wsError) {
+            logger.warn('WebSocket notification failed:', wsError);
+        }
+
         return json({
             success: true,
-            gameState: game.gameState
+            gameState: game.gameState,
+            playerEvent
         });
     } catch (error) {
         logger.error('Error buying property:', error);

@@ -8,12 +8,6 @@ import { GameApiClient } from '$lib/client/gameController/GameApiClient';
 import { useAudio, SOUNDS } from '$lib/client/audio';
 import { waitForPlayerAnimations } from '$lib/client/utils/gameStateUtils';
 import { addEvent } from '$lib/client/stores/playerEventStore';
-import { 
-    createBuyPropertyEvent, 
-    createPayRentEvent, 
-    createDrawCardEvent,
-    getPlayerBySlot 
-} from '$lib/client/utils/eventDetection';
 
 export interface UseGameModalsState {
     showBuyPropertyModal: boolean;
@@ -31,7 +25,7 @@ export interface UseGameModalsCallbacks {
 
 export interface UseGameModalsReturn {
     handleBuyProperty: () => Promise<void>;
-    handleDeclineBuy: () => void;
+    handleDeclineBuy: () => Promise<void>;
     handlePayRent: () => Promise<void>;
     handleCardAcknowledge: () => Promise<void>;
     drawAndShowCard: (cardType: 'random-events' | 'social-admin') => Promise<void>;
@@ -120,18 +114,7 @@ export function useGameModals(
             const apiClient = new GameApiClient(gameId);
             const result = await apiClient.buyProperty(playerId, pendingLandingAction.propertyId);
             if (result.gameState) {
-                // Add event for buying property
-                const player = getPlayerBySlot(result.gameState, playerSlotIndex);
-                if (player && pendingLandingAction.propertyName && pendingLandingAction.propertyPrice !== undefined) {
-                    const event = createBuyPropertyEvent(
-                        playerSlotIndex,
-                        player.name,
-                        player.token,
-                        pendingLandingAction.propertyName,
-                        pendingLandingAction.propertyPrice
-                    );
-                    addEvent(event);
-                }
+                if (result.playerEvent) addEvent(result.playerEvent);
                 callbacks.onGameStateUpdate(result.gameState);
             }
             state.showBuyPropertyModal = false;
@@ -141,9 +124,23 @@ export function useGameModals(
         }
     };
 
-    const handleDeclineBuy = (): void => {
+    const handleDeclineBuy = async (): Promise<void> => {
+        const pendingLandingAction = getPendingLandingAction();
         state.showBuyPropertyModal = false;
         callbacks.onClearPendingAction();
+
+        if (!pendingLandingAction?.propertyId) return;
+
+        try {
+            const gameId = getGameId();
+            const playerId = getPlayerId();
+            const apiClient = new GameApiClient(gameId);
+            const result = await apiClient.declineProperty(playerId, pendingLandingAction.propertyId);
+            if (result?.playerEvent) addEvent(result.playerEvent);
+        } catch (err) {
+            // Non-fatal: declining doesn't affect game state, but we want best-effort event broadcast
+            console.warn('Failed to broadcast decline-property event:', err);
+        }
     };
 
     const handlePayRent = async (): Promise<void> => {
@@ -164,19 +161,7 @@ export function useGameModals(
                 pendingLandingAction.diceRoll
             );
             if (result.gameState) {
-                // Add event for paying rent
-                const player = getPlayerBySlot(result.gameState, playerSlotIndex);
-                if (player && pendingLandingAction.ownerName && pendingLandingAction.rent !== undefined) {
-                    const event = createPayRentEvent(
-                        playerSlotIndex,
-                        player.name,
-                        player.token,
-                        pendingLandingAction.ownerName,
-                        pendingLandingAction.rent,
-                        pendingLandingAction.propertyName
-                    );
-                    addEvent(event);
-                }
+                if (result.playerEvent) addEvent(result.playerEvent);
                 callbacks.onGameStateUpdate(result.gameState);
             }
             state.showPayRentModal = false;
@@ -193,7 +178,6 @@ export function useGameModals(
             callbacks.onError('');
             const gameId = getGameId();
             const playerId = getPlayerId();
-            const playerSlotIndex = parseInt(playerId, 10);
             const apiClient = new GameApiClient(gameId);
             const result = await apiClient.drawCard(playerId, cardType);
             // Play card draw sound
@@ -207,17 +191,7 @@ export function useGameModals(
                 state.showCardModal = true;
             }
             if (result.gameState) {
-                // Add event for drawing card
-                const player = getPlayerBySlot(result.gameState, playerSlotIndex);
-                if (player) {
-                    const event = createDrawCardEvent(
-                        playerSlotIndex,
-                        player.name,
-                        player.token,
-                        cardType
-                    );
-                    addEvent(event);
-                }
+                if (result.playerEvent) addEvent(result.playerEvent);
                 callbacks.onGameStateUpdate(result.gameState);
             }
         } catch (err) {
