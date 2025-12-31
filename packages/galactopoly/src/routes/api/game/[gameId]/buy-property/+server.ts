@@ -9,6 +9,8 @@ import { PropertyManager } from '$lib/game/mechanics/PropertyManager';
 import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifier';
 import { formatCredits } from '$lib/formatUtils';
 import { logger } from 'multiplayer-framework/shared';
+import { getPropertyById } from '$lib/game/constants/properties';
+import { SPACEPORT_PROPERTIES, UTILITY_PROPERTIES } from '$lib/game/constants/boardLayout';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {
@@ -48,9 +50,33 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
 
         // Build + broadcast player event (so other humans see it)
         const player = gameState.getPlayerBySlot(playerSlot);
-        const property = gameState.state.properties.find(p => p.id === body.propertyId);
-        const propertyName = property?.name || 'property';
-        const price = Math.floor((property?.price || 0) * (gameState.state.settings?.planetsCostMultiple || 1));
+        
+        // Get property name and base price (handles all property types: regular, spaceport, utility)
+        let propertyName = 'property';
+        const basePrice = PropertyManager.getPropertyPrice(gameState, body.propertyId);
+        
+        if (basePrice > 0) {
+            // Try to get property name from regular properties
+            const property = getPropertyById(body.propertyId);
+            if (property) {
+                propertyName = property.name;
+            } else {
+                // Check spaceports
+                const spaceport = SPACEPORT_PROPERTIES.find(sp => sp.id === body.propertyId);
+                if (spaceport) {
+                    propertyName = spaceport.name;
+                } else {
+                    // Check utilities
+                    const utility = UTILITY_PROPERTIES.find(u => u.id === body.propertyId);
+                    if (utility) {
+                        propertyName = utility.name;
+                    }
+                }
+            }
+        }
+        
+        // Calculate adjusted price with multiplier
+        const price = Math.floor(basePrice * (gameState.state.settings?.planetsCostMultiple || 1));
         const playerEvent = player
             ? {
                   id: `pe-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
