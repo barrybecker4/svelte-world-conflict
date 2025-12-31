@@ -177,7 +177,7 @@
                     </div>
                 {:else if currentTurnSlotIndex === playerSlotIndex && !gameState.hasRolled && onRollDice && !isPlayerInJail}
                     <!-- Normal roll dice button -->
-                    {#if gameState.lastDiceRoll?.isDoubles && gameState.doublesCount > 0 && gameState.doublesCount < 3}
+                    {#if gameState.lastDiceRoll?.isDoubles && gameState.doublesCount > 0 && gameState.doublesCount < 3 && !isPlayerInJail}
                         <button class="game-button game-button-primary" onclick={onRollDice}>You had double {gameState.lastDiceRoll.die1}'s, Roll again</button>
                     {:else}
                         <button class="game-button game-button-primary" onclick={onRollDice}>Roll Dice</button>

@@ -129,7 +129,7 @@
                 <div class="settings-section">
                     <h3>Players ({activePlayerCount}/{GALACTOPOLY_CONSTANTS.MAX_PLAYERS})</h3>
                     <div class="player-slots">
-                        {#each playerSlots as slot (slot.slotIndex)}
+                        {#each playerSlots as slot, index (index)}
                             <div class="player-card" class:current={slot.slotIndex === 0}>
                                 <div class="slot-info">
                                     <span class="slot-name">
