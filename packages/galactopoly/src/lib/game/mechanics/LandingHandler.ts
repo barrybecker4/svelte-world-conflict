@@ -19,6 +19,7 @@ export interface LandingAction {
     ownerSlot?: number;
     ownerName?: string;
     rent?: number;
+    diceRoll?: number;
     cardType?: 'random-events' | 'social-admin';
     taxAmount?: number;
     passedHyperwarp?: boolean;
@@ -197,7 +198,8 @@ export class LandingHandler {
             propertyName,
             ownerSlot,
             ownerName,
-            rent
+            rent,
+            diceRoll
         };
     }
 }

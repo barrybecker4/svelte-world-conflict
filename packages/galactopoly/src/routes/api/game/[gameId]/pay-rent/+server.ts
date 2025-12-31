@@ -6,6 +6,7 @@ import type { RequestHandler } from './$types';
 import { GameStorage } from '$lib/server/storage/GameStorage';
 import { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
 import { RentCalculator } from '$lib/game/mechanics/RentCalculator';
+import { SPACEPORT_PROPERTIES, UTILITY_PROPERTIES } from '$lib/game/constants/boardLayout';
 import { logger } from 'multiplayer-framework/shared';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
@@ -27,10 +28,20 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         const gameState = GalactopolyGameState.fromJSON(game.gameState);
         const playerSlot = parseInt(body.playerId);
 
+        // Validate property exists (check regular properties, spaceports, and utilities)
+        const property = gameState.state.properties.find(p => p.id === body.propertyId);
+        const isSpaceport = SPACEPORT_PROPERTIES.some(sp => sp.id === body.propertyId);
+        const isUtility = UTILITY_PROPERTIES.some(u => u.id === body.propertyId);
+        if (!property && !isSpaceport && !isUtility) {
+            return json({ error: 'Invalid property ID' }, { status: 400 });
+        }
+
         // Get property owner
         const owner = gameState.getPropertyOwner(body.propertyId);
-        if (!owner) {
-            return json({ error: 'Property is not owned' }, { status: 400 });
+        if (owner === undefined) {
+            return json({ 
+                error: 'Property is not owned. It may have been sold or the game state may be out of sync.' 
+            }, { status: 400 });
         }
 
         if (owner === playerSlot) {

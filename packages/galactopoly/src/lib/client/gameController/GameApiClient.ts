@@ -127,11 +127,11 @@ export class GameApiClient {
         return response.json();
     }
 
-    async payRent(playerId: string, propertyId: number, rent: number): Promise<any> {
+    async payRent(playerId: string, propertyId: number, diceRoll?: number): Promise<any> {
         const response = await fetch(`/api/game/${this.gameId}/pay-rent`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ playerId, propertyId, rent })
+            body: JSON.stringify({ playerId, propertyId, diceRoll })
         });
 
         if (!response.ok) {
