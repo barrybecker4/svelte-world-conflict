@@ -46,8 +46,8 @@ export const BOARD_LAYOUT: BoardSpace[] = [
     // Position 5: Spaceport 1
     SPACEPORT_PROPERTIES.find(sp => sp.id === 23)!,
 
-    // Position 6: Income Tax
-    { position: 6, type: 'wealth-tax', name: 'Income Tax' },
+    // Position 6: Wealth Tax
+    { position: 6, type: 'wealth-tax', name: 'Wealth Tax' },
 
     // Position 7: Property (Brown)
     PROPERTIES.find(p => p.id === 4)!,

@@ -9,6 +9,67 @@ import { TurnManager } from '$lib/game/mechanics/TurnManager';
 import { AiTurnProcessor } from '$lib/server/ai/AiTurnProcessor';
 import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifier';
 import { logger } from 'multiplayer-framework/shared';
+import type { MovementReplay } from '$lib/game/entities/gameTypes';
+
+/**
+ * Animation duration constants matching the client-side animation timings
+ * These must match the values in movementAnimationStore.ts
+ */
+const ANIMATION_CONSTANTS = {
+    DICE_ROLL_DURATION_MS: 1000, // Dice rolling animation duration
+    STEP_DURATION_MS: 300, // Per-space movement duration for stepwise movement
+    DIAGONAL_DURATION_MS: 1500, // Diagonal movement duration (go to prison: 1300ms + 200ms)
+    CLEANUP_DELAY_MS: 500, // Cleanup delay after animation completes
+    MINIMUM_TURN_DELAY_MS: 1500, // Minimum delay to ensure smooth transitions
+    ANIMATION_BUFFER_MS: 500 // Safety buffer to account for network/rendering delays
+} as const;
+
+/**
+ * Calculate the expected animation duration for a single movement replay
+ * This matches the client-side animation timing in movementAnimationStore.ts
+ */
+function calculateReplayDuration(replay: MovementReplay): number {
+    let duration = 0;
+
+    // Phase 1: Dice rolling animation (if present)
+    if (replay.diceRoll) {
+        duration += ANIMATION_CONSTANTS.DICE_ROLL_DURATION_MS;
+    }
+
+    // Phase 2: Piece movement animation
+    if (replay.isDiagonal) {
+        duration += ANIMATION_CONSTANTS.DIAGONAL_DURATION_MS;
+    } else {
+        // Stepwise movement: 300ms per space
+        duration += replay.spaces * ANIMATION_CONSTANTS.STEP_DURATION_MS;
+    }
+
+    // Phase 3: Cleanup delay after animation
+    duration += ANIMATION_CONSTANTS.CLEANUP_DELAY_MS;
+
+    return duration;
+}
+
+/**
+ * Calculate the expected total animation duration for all movement replays in a turn
+ * This is proportional to the actual movement distance and number of rolls
+ */
+function calculateExpectedAnimationDuration(replays: MovementReplay[]): number {
+    if (replays.length === 0) {
+        return ANIMATION_CONSTANTS.MINIMUM_TURN_DELAY_MS;
+    }
+
+    let totalDuration = 0;
+    for (const replay of replays) {
+        totalDuration += calculateReplayDuration(replay);
+    }
+
+    // Add buffer for network delays and rendering
+    totalDuration += ANIMATION_CONSTANTS.ANIMATION_BUFFER_MS;
+
+    // Ensure minimum delay for smooth transitions
+    return Math.max(totalDuration, ANIMATION_CONSTANTS.MINIMUM_TURN_DELAY_MS);
+}
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {
@@ -57,13 +118,15 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         const aiActions: any[] = [];
         let maxAiTurns = 10; // Prevent infinite loops
         let turnCount = 0;
-        const AI_TURN_DELAY_MS = 4000; // Delay between AI turns to make them appear sequential
 
         while (turnCount < maxAiTurns) {
             const currentPlayer = gameState.getCurrentPlayer();
             if (!currentPlayer || !currentPlayer.isAI) {
                 break; // Next player is human, stop processing
             }
+
+            // Track timestamp before processing to identify replays created during this turn
+            const turnStartTimestamp = Date.now() - 100; // Small buffer to account for any timing differences
 
             // Process AI turn
             const aiResult = await AiTurnProcessor.processAiTurn(
@@ -95,6 +158,20 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
                     gameState.state.hasRolled = true;
                 }
 
+                // Calculate expected animation duration based on movement replays created during this turn
+                // Filter replays by current player and timestamp to only count replays from this turn
+                const allReplays = gameState.state.recentMovementReplays || [];
+                const currentPlayerReplays = allReplays.filter(
+                    replay => 
+                        replay.playerSlotIndex === currentPlayer.slotIndex &&
+                        replay.timestamp >= turnStartTimestamp
+                );
+                
+                // Calculate precise animation duration proportional to movement distance
+                const animationDelay = calculateExpectedAnimationDuration(currentPlayerReplays);
+
+                logger.debug(`[end-turn] AI player ${currentPlayer.slotIndex} has ${currentPlayerReplays.length} movement replays, calculated animation delay: ${animationDelay}ms`);
+
                 // Advance turn after AI completes (and after notifying)
                 TurnManager.advanceTurn(gameState);
 
@@ -111,9 +188,9 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
                 // Check if next player is AI before adding delay
                 const nextPlayer = gameState.getCurrentPlayer();
                 if (nextPlayer?.isAI && turnCount < maxAiTurns) {
-                    // Add delay before next AI turn
-                    // This makes AI players appear to play one after another, not all at once
-                    await new Promise(resolve => setTimeout(resolve, AI_TURN_DELAY_MS));
+                    // Wait for animations to complete before processing next AI player
+                    // This ensures the previous AI's animations (including doubles rolls) finish first
+                    await new Promise(resolve => setTimeout(resolve, animationDelay));
                 }
             } else {
                 logger.error(`AI turn failed: ${aiResult.error}`);

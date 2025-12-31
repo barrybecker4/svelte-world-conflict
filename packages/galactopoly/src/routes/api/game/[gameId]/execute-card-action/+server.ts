@@ -77,6 +77,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         } else if (body.card.action.type === 'jail') {
             // For jail actions, create a go-to-jail landing action
             newPosition = 0;
+            gameState.setPlayerPosition(playerSlot, newPosition); // Set player position to prison
             isDiagonal = true; // Diagonal move to prison
             landingAction = {
                 type: 'go-to-jail',
@@ -93,11 +94,19 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             let spaces: number;
             if (isDiagonal) {
                 spaces = 0;
+            } else if (body.card.action.type === 'move' && body.card.action.targetSpace !== undefined) {
+                // For absolute moves (targetSpace), calculate spaces using movement order logic
+                // Note: action.value is for money (like Hyperwarp passing bonus), not for spaces
+                spaces = calculateSpacesBetween(currentPos, newPosition);
+                if (spaces < 0) {
+                    logger.error(`[execute-card-action] Invalid position calculation: from=${currentPos}, to=${newPosition}`);
+                    return json({ error: 'Invalid position calculation' }, { status: 500 });
+                }
             } else if (body.card.action.type === 'move' && body.card.action.value !== undefined) {
-                // For relative moves, use the action value directly
+                // For relative moves (no targetSpace), use the action value directly
                 spaces = body.card.action.value;
             } else {
-                // For absolute moves (targetSpace), calculate spaces using movement order logic
+                // Fallback: calculate spaces using movement order logic
                 spaces = calculateSpacesBetween(currentPos, newPosition);
                 if (spaces < 0) {
                     logger.error(`[execute-card-action] Invalid position calculation: from=${currentPos}, to=${newPosition}`);
