@@ -1,7 +1,19 @@
 /**
  * API client for Galactopoly game actions
  */
-import type { GameSettings, PlayerSlot } from '$lib/game/entities/gameTypes';
+import type { GameSettings, PlayerSlot, GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
+
+/**
+ * Normalize game state by converting mortgagedProperties array to Set
+ * This is needed because JSON serialization converts Sets to arrays
+ */
+export function normalizeGameState(state: GalactopolyGameStateData): GalactopolyGameStateData {
+    const newState = { ...state };
+    if (Array.isArray(newState.mortgagedProperties)) {
+        newState.mortgagedProperties = new Set(newState.mortgagedProperties);
+    }
+    return newState;
+}
 
 export class GameApiClient {
     private gameId: string;
@@ -30,7 +42,16 @@ export class GameApiClient {
             throw new Error(error.error || 'Failed to create game');
         }
 
-        return response.json();
+        const result = await response.json() as {
+            gameId: string;
+            player: { slotIndex: number; name: string };
+            gameState?: any;
+        };
+        // Normalize gameState if present
+        if (result.gameState) {
+            result.gameState = normalizeGameState(result.gameState);
+        }
+        return result;
     }
 
     static async getOpenGames(): Promise<Array<{
@@ -61,7 +82,12 @@ export class GameApiClient {
             throw new Error(error.error || 'Failed to get game state');
         }
 
-        return response.json();
+        const data = await response.json() as any;
+        // Normalize gameState if present
+        if (data.gameState) {
+            data.gameState = normalizeGameState(data.gameState);
+        }
+        return data;
     }
 
     async joinGame(playerName: string, slotIndex: number): Promise<{
@@ -94,7 +120,12 @@ export class GameApiClient {
             throw new Error(error.error || 'Failed to roll dice');
         }
 
-        return response.json();
+        const data = await response.json() as any;
+        // Normalize gameState if present
+        if (data.gameState) {
+            data.gameState = normalizeGameState(data.gameState);
+        }
+        return data;
     }
 
     async buyProperty(playerId: string, propertyId: number): Promise<any> {
@@ -109,7 +140,12 @@ export class GameApiClient {
             throw new Error(error.error || 'Failed to buy property');
         }
 
-        return response.json();
+        const data = await response.json() as any;
+        // Normalize gameState if present
+        if (data.gameState) {
+            data.gameState = normalizeGameState(data.gameState);
+        }
+        return data;
     }
 
     async endTurn(playerId: string): Promise<any> {
@@ -124,7 +160,12 @@ export class GameApiClient {
             throw new Error(error.error || 'Failed to end turn');
         }
 
-        return response.json();
+        const data = await response.json() as any;
+        // Normalize gameState if present
+        if (data.gameState) {
+            data.gameState = normalizeGameState(data.gameState);
+        }
+        return data;
     }
 
     async payRent(playerId: string, propertyId: number, diceRoll?: number): Promise<any> {
@@ -139,7 +180,12 @@ export class GameApiClient {
             throw new Error(error.error || 'Failed to pay rent');
         }
 
-        return response.json();
+        const data = await response.json() as any;
+        // Normalize gameState if present
+        if (data.gameState) {
+            data.gameState = normalizeGameState(data.gameState);
+        }
+        return data;
     }
 
     async drawCard(playerId: string, cardType: 'random-events' | 'social-admin'): Promise<any> {
@@ -154,7 +200,12 @@ export class GameApiClient {
             throw new Error(error.error || 'Failed to draw card');
         }
 
-        return response.json();
+        const data = await response.json() as any;
+        // Normalize gameState if present
+        if (data.gameState) {
+            data.gameState = normalizeGameState(data.gameState);
+        }
+        return data;
     }
 
     async executeCardAction(playerId: string, card: any): Promise<any> {
@@ -169,7 +220,15 @@ export class GameApiClient {
             throw new Error(error.error || 'Failed to execute card action');
         }
 
-        return response.json();
+        const data = await response.json() as {
+            success: boolean;
+            gameState?: any;
+        };
+        // Normalize gameState if present
+        if (data.gameState) {
+            data.gameState = normalizeGameState(data.gameState);
+        }
+        return data;
     }
 
     async startGame(): Promise<{
@@ -186,7 +245,15 @@ export class GameApiClient {
             throw new Error(error.error || 'Failed to start game');
         }
 
-        return response.json();
+        const data = await response.json() as {
+            success: boolean;
+            gameState?: any;
+        };
+        // Normalize gameState if present
+        if (data.gameState) {
+            data.gameState = normalizeGameState(data.gameState);
+        }
+        return data;
     }
 }
 
