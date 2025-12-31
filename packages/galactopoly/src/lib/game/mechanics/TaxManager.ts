@@ -3,8 +3,7 @@
  * Handles wealth tax and luxury tax calculations
  */
 import type { GalactopolyGameState } from '../state/GalactopolyGameState';
-import { getPropertyById } from '../constants/properties';
-import { SPACEPORT_PROPERTIES, UTILITY_PROPERTIES } from '../constants/boardLayout';
+import { getPropertyPrice } from './propertyUtils';
 
 export class TaxManager {
     /**
@@ -25,30 +24,10 @@ export class TaxManager {
         const credits = state.getPlayerCredits(playerSlot);
         
         // Calculate total property value (face cost)
-        let propertyValue = 0;
         const playerProps = state.getPlayerProperties(playerSlot);
-        
-        for (const propId of playerProps) {
-            // Check if it's a regular property
-            const property = getPropertyById(propId);
-            if (property) {
-                propertyValue += property.price;
-                continue;
-            }
-            
-            // Check if it's a spaceport
-            const spaceport = SPACEPORT_PROPERTIES.find(sp => sp.id === propId);
-            if (spaceport) {
-                propertyValue += spaceport.price;
-                continue;
-            }
-            
-            // Check if it's a utility
-            const utility = UTILITY_PROPERTIES.find(u => u.id === propId);
-            if (utility) {
-                propertyValue += utility.price;
-            }
-        }
+        const propertyValue = playerProps.reduce((total, propId) => {
+            return total + getPropertyPrice(propId);
+        }, 0);
         
         const totalWealth = credits + propertyValue;
         const wealthAbove1000 = Math.max(0, totalWealth - 1000);
@@ -56,16 +35,31 @@ export class TaxManager {
     }
 
     /**
+     * Common payment logic for taxes
+     */
+    private static payTax(
+        state: GalactopolyGameState,
+        playerSlot: number,
+        amount: number,
+        taxName: string
+    ): { success: boolean; amount: number; error?: string } {
+        if (amount === 0) {
+            return { success: true, amount: 0 };
+        }
+        
+        if (!state.subtractCredits(playerSlot, amount)) {
+            return { success: false, amount, error: `Insufficient credits to pay ${taxName}` };
+        }
+        
+        return { success: true, amount };
+    }
+
+    /**
      * Pay wealth tax
      */
     static payWealthTax(state: GalactopolyGameState, playerSlot: number): { success: boolean; amount: number; error?: string } {
         const amount = this.calculateWealthTax(state, playerSlot);
-        
-        if (!state.subtractCredits(playerSlot, amount)) {
-            return { success: false, amount, error: 'Insufficient credits to pay wealth tax' };
-        }
-        
-        return { success: true, amount };
+        return this.payTax(state, playerSlot, amount, 'wealth tax');
     }
 
     /**
@@ -73,17 +67,7 @@ export class TaxManager {
      */
     static payLuxuryTax(state: GalactopolyGameState, playerSlot: number): { success: boolean; amount: number; error?: string } {
         const amount = this.calculateLuxuryTax(state, playerSlot);
-        
-        if (amount === 0) {
-            // No tax if wealth is $1000 or less
-            return { success: true, amount: 0 };
-        }
-        
-        if (!state.subtractCredits(playerSlot, amount)) {
-            return { success: false, amount, error: 'Insufficient credits to pay luxury tax' };
-        }
-        
-        return { success: true, amount };
+        return this.payTax(state, playerSlot, amount, 'luxury tax');
     }
 }
 

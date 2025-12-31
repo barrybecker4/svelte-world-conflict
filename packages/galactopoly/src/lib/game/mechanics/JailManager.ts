@@ -4,8 +4,20 @@
 import type { GalactopolyGameState } from '../state/GalactopolyGameState';
 import { GALACTOPOLY_CONSTANTS } from '../constants/gameConstants';
 import { DiceRoller } from './DiceRoller';
+import { validatePlayerInJail } from './validationHelpers';
 
 export class JailManager {
+    /**
+     * Core payment logic to get out of jail (without validation checks)
+     */
+    private static performJailPayment(
+        state: GalactopolyGameState,
+        playerSlot: number
+    ): void {
+        state.subtractCredits(playerSlot, GALACTOPOLY_CONSTANTS.JAIL_FINE);
+        state.releaseFromJail(playerSlot);
+    }
+
     /**
      * Pay to get out of jail
      */
@@ -13,8 +25,9 @@ export class JailManager {
         state: GalactopolyGameState,
         playerSlot: number
     ): { success: boolean; error?: string } {
-        if (!state.isPlayerInJail(playerSlot)) {
-            return { success: false, error: 'Player is not in jail' };
+        const jailError = validatePlayerInJail(state, playerSlot);
+        if (jailError) {
+            return { success: false, error: jailError };
         }
 
         const jailStatus = state.getJailStatus(playerSlot);
@@ -26,9 +39,7 @@ export class JailManager {
             return { success: false, error: 'Insufficient credits' };
         }
 
-        state.subtractCredits(playerSlot, GALACTOPOLY_CONSTANTS.JAIL_FINE);
-        state.releaseFromJail(playerSlot);
-
+        this.performJailPayment(state, playerSlot);
         return { success: true };
     }
 
@@ -39,8 +50,9 @@ export class JailManager {
         state: GalactopolyGameState,
         playerSlot: number
     ): { success: boolean; error?: string } {
-        if (!state.isPlayerInJail(playerSlot)) {
-            return { success: false, error: 'Player is not in jail' };
+        const jailError = validatePlayerInJail(state, playerSlot);
+        if (jailError) {
+            return { success: false, error: jailError };
         }
 
         if (state.getGetOutOfJailCards(playerSlot) === 0) {
@@ -60,8 +72,9 @@ export class JailManager {
         state: GalactopolyGameState,
         playerSlot: number
     ): { success: boolean; isDoubles: boolean; error?: string } {
-        if (!state.isPlayerInJail(playerSlot)) {
-            return { success: false, isDoubles: false, error: 'Player is not in jail' };
+        const jailError = validatePlayerInJail(state, playerSlot);
+        if (jailError) {
+            return { success: false, isDoubles: false, error: jailError };
         }
 
         const roll = DiceRoller.roll(state);
@@ -78,10 +91,10 @@ export class JailManager {
             // If 3 turns, must pay
             if (jailStatus && jailStatus.turns >= GALACTOPOLY_CONSTANTS.MAX_JAIL_TURNS) {
                 jailStatus.canPay = true;
-                // Force payment if can afford
+                // Force payment if can afford (use core payment logic to avoid circular dependency)
                 if (state.canAfford(playerSlot, GALACTOPOLY_CONSTANTS.JAIL_FINE)) {
-                    const result = this.payToGetOut(state, playerSlot);
-                    return { ...result, isDoubles: false };
+                    this.performJailPayment(state, playerSlot);
+                    return { success: true, isDoubles: false };
                 }
             }
             

@@ -5,6 +5,7 @@ import type { GalactopolyGameState } from '../state/GalactopolyGameState';
 import { getPropertyById } from '../constants/properties';
 import { RentCalculator } from './RentCalculator';
 import { GALACTOPOLY_CONSTANTS } from '../constants/gameConstants';
+import { validateBasicBuildingRequirements } from './validationHelpers';
 
 export class BuildingManager {
     /**
@@ -15,21 +16,12 @@ export class BuildingManager {
         playerSlot: number,
         propertyId: number
     ): { canBuild: boolean; error?: string } {
-        // Check ownership
-        const owner = state.getPropertyOwner(propertyId);
-        if (owner !== playerSlot) {
-            return { canBuild: false, error: 'You do not own this property' };
+        const basicError = validateBasicBuildingRequirements(state, playerSlot, propertyId);
+        if (basicError) {
+            return { canBuild: false, error: basicError };
         }
 
-        // Check if mortgaged
-        if (state.isPropertyMortgaged(propertyId)) {
-            return { canBuild: false, error: 'Cannot build on mortgaged property' };
-        }
-
-        const property = getPropertyById(propertyId);
-        if (!property) {
-            return { canBuild: false, error: 'Invalid property' };
-        }
+        const property = getPropertyById(propertyId)!;
 
         // Check if player has monopoly (all properties of same color)
         const hasMonopoly = RentCalculator.hasColorMonopoly(state, property.color, playerSlot);
@@ -62,15 +54,7 @@ export class BuildingManager {
             return { success: false, error: canBuildResult.error };
         }
 
-        const property = getPropertyById(propertyId);
-        if (!property) {
-            return { success: false, error: 'Invalid property' };
-        }
-
-        const { colonies } = state.getBuildingCount(propertyId);
-        if (colonies >= GALACTOPOLY_CONSTANTS.MAX_COLONIES) {
-            return { success: false, error: 'Maximum colonies reached' };
-        }
+        const property = getPropertyById(propertyId)!; // Safe because canBuild already validated
 
         // Check if player can afford
         if (!state.canAfford(playerSlot, property.houseCost)) {
@@ -92,20 +76,12 @@ export class BuildingManager {
         playerSlot: number,
         propertyId: number
     ): { success: boolean; error?: string; cost?: number } {
-        // Check ownership
-        const owner = state.getPropertyOwner(propertyId);
-        if (owner !== playerSlot) {
-            return { success: false, error: 'You do not own this property' };
+        const basicError = validateBasicBuildingRequirements(state, playerSlot, propertyId);
+        if (basicError) {
+            return { success: false, error: basicError };
         }
 
-        if (state.isPropertyMortgaged(propertyId)) {
-            return { success: false, error: 'Cannot build on mortgaged property' };
-        }
-
-        const property = getPropertyById(propertyId);
-        if (!property) {
-            return { success: false, error: 'Invalid property' };
-        }
+        const property = getPropertyById(propertyId)!; // Safe because validateBasicBuildingRequirements checked it
 
         // Check if has 4 colonies
         const { colonies, cities } = state.getBuildingCount(propertyId);
@@ -136,25 +112,25 @@ export class BuildingManager {
         playerSlot: number
     ): Array<{ color: string; properties: number[] }> {
         const playerProps = state.getPlayerProperties(playerSlot);
-        const colorGroups: Record<string, number[]> = {};
+        const buildableGroups: Array<{ color: string; properties: number[] }> = [];
 
-        // Group properties by color
+        // Get unique colors from player's non-mortgaged properties
+        const colorSet = new Set<string>();
         for (const propId of playerProps) {
             const property = getPropertyById(propId);
             if (property && !state.isPropertyMortgaged(propId)) {
-                if (!colorGroups[property.color]) {
-                    colorGroups[property.color] = [];
-                }
-                colorGroups[property.color].push(propId);
+                colorSet.add(property.color);
             }
         }
 
-        // Check which groups are complete (monopoly)
-        const buildableGroups: Array<{ color: string; properties: number[] }> = [];
-        for (const [color, props] of Object.entries(colorGroups)) {
-            const allPropsOfColor = state.state.properties.filter(p => p.color === color);
-            if (allPropsOfColor.every(p => props.includes(p.id))) {
-                buildableGroups.push({ color, properties: props });
+        // Check each color for monopoly
+        for (const color of colorSet) {
+            if (RentCalculator.hasColorMonopoly(state, color, playerSlot)) {
+                const propsOfColor = playerProps.filter(propId => {
+                    const prop = getPropertyById(propId);
+                    return prop?.color === color && !state.isPropertyMortgaged(propId);
+                });
+                buildableGroups.push({ color, properties: propsOfColor });
             }
         }
 

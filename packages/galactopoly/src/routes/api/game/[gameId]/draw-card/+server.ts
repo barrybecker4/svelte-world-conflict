@@ -29,9 +29,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         const playerSlot = parseInt(body.playerId);
 
         // Draw card
-        const card = body.cardType === 'random-events'
-            ? CardManager.drawChanceCard(gameState)
-            : CardManager.drawSocialAdminCard(gameState);
+        const card = CardManager.drawCard(gameState, body.cardType);
 
         // Execute card action (except move, money, and jail actions, which are executed when user clicks button)
         let result = null;

@@ -5,9 +5,9 @@
 import type { GalactopolyGameState } from '../state/GalactopolyGameState';
 import type { BoardSpace } from '../entities/gameTypes';
 import { SPACEPORT_PROPERTIES, UTILITY_PROPERTIES } from '../constants/boardLayout';
-import { getPropertyById } from '../constants/properties';
 import { PropertyManager } from './PropertyManager';
 import { RentCalculator } from './RentCalculator';
+import { getPropertyByAnyType } from './propertyUtils';
 
 export interface LandingAction {
     type: 'buy-property' | 'pay-rent' | 'draw-card' | 'go-to-jail' | 'hyperwarp' | 'lottery' | 'tax' | 'none';
@@ -26,6 +26,47 @@ export interface LandingAction {
 }
 
 export class LandingHandler {
+    /**
+     * Extract property information from a space
+     * Returns property ID, name, and price, or undefined if not found
+     */
+    private static extractPropertyInfo(
+        state: GalactopolyGameState,
+        space: BoardSpace
+    ): { propertyId: number; propertyName: string; propertyPrice: number } | undefined {
+        // Try to get property ID from space directly
+        let propertyId: number | undefined;
+        
+        if ('id' in space && typeof space.id === 'number') {
+            propertyId = space.id;
+        } else if (space.type === 'spaceport') {
+            const spaceport = SPACEPORT_PROPERTIES.find(sp => sp.position === space.position);
+            propertyId = spaceport?.id;
+        } else if (space.type === 'utility') {
+            const utility = UTILITY_PROPERTIES.find(u => u.position === space.position);
+            propertyId = utility?.id;
+        } else if (space.type === 'property') {
+            // Fallback: find property by position
+            const property = state.state.properties.find(p => p.position === space.position);
+            propertyId = property?.id;
+        }
+
+        if (!propertyId) {
+            return undefined;
+        }
+
+        const property = getPropertyByAnyType(propertyId);
+        if (!property) {
+            return undefined;
+        }
+
+        return {
+            propertyId,
+            propertyName: property.name,
+            propertyPrice: PropertyManager.getPropertyPrice(state, propertyId)
+        };
+    }
+
     /**
      * Handle player landing on a space
      */
@@ -123,49 +164,12 @@ export class LandingHandler {
         space: BoardSpace,
         diceRoll?: number
     ): LandingAction {
-        // Get property ID from space
-        let propertyId: number | undefined;
-        let propertyName: string = space.name;
-        let propertyPrice: number = 0;
-
-        // Determine property ID and price based on space type
-        if (space.type === 'property') {
-            // Properties in board layout have id field
-            if ('id' in space && typeof space.id === 'number') {
-                propertyId = space.id;
-                const property = getPropertyById(propertyId);
-                if (property) {
-                    propertyName = property.name;
-                    propertyPrice = PropertyManager.getPropertyPrice(state, propertyId);
-                }
-            } else {
-                // Fallback: find property by position
-                const property = state.state.properties.find(p => p.position === space.position);
-                if (property) {
-                    propertyId = property.id;
-                    propertyName = property.name;
-                    propertyPrice = PropertyManager.getPropertyPrice(state, propertyId);
-                }
-            }
-        } else if (space.type === 'spaceport') {
-            const spaceport = SPACEPORT_PROPERTIES.find(sp => sp.position === space.position);
-            if (spaceport) {
-                propertyId = spaceport.id;
-                propertyName = spaceport.name;
-                propertyPrice = PropertyManager.getPropertyPrice(state, propertyId);
-            }
-        } else if (space.type === 'utility') {
-            const utility = UTILITY_PROPERTIES.find(u => u.position === space.position);
-            if (utility) {
-                propertyId = utility.id;
-                propertyName = utility.name;
-                propertyPrice = PropertyManager.getPropertyPrice(state, propertyId);
-            }
-        }
-
-        if (!propertyId) {
+        const propertyInfo = this.extractPropertyInfo(state, space);
+        if (!propertyInfo) {
             return { type: 'none', space };
         }
+
+        const { propertyId, propertyName, propertyPrice } = propertyInfo;
 
         // Check if property is owned
         const ownerSlot = state.getPropertyOwner(propertyId);
