@@ -55,7 +55,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         }
 
         const gameStorage = GameStorage.create(platform!);
-        
+
         const result = await withRetry(async () => {
             const { gameRecord, gameState, expectedLastUpdateAt } = await loadActiveGame(gameStorage, gameId);
 
@@ -63,7 +63,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             const sourcePlanet = gameState.getPlanet(sourcePlanetId);
             const destinationPlanet = gameState.getPlanet(destinationPlanetId);
 
-            const { sourcePlanet: validatedSource, destinationPlanet: validatedDestination } = 
+            const { sourcePlanet: validatedSource, destinationPlanet: validatedDestination } =
                 validatePath(sourcePlanet, destinationPlanet, playerId, shipCount);
 
             // Remove ships from source planet

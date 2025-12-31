@@ -50,7 +50,7 @@
     .die {
         animation: roll-in 0.3s ease-out;
     }
-    
+
     @keyframes roll-in {
         0% {
             transform: scale(0) rotate(-180deg);
@@ -61,7 +61,7 @@
             opacity: 1;
         }
     }
-    
+
     @keyframes dice-roll {
         0%, 100% {
             transform: translateX(0) translateY(0) rotate(0deg);
