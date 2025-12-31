@@ -167,14 +167,14 @@ export class AiDecisionMaker {
                             type: 'buy-property',
                             propertyId: landingAction.propertyId,
                             propertyName: landingAction.propertyName,
-                            message: `${player.name} buys ${landingAction.propertyName} for ${landingAction.propertyPrice} credits`
+                            message: `<strong>${player.name}</strong> buys <strong>${landingAction.propertyName}</strong> for ${landingAction.propertyPrice} credits`
                         };
                     } else {
                         return {
                             type: 'decline-property',
                             propertyId: landingAction.propertyId,
                             propertyName: landingAction.propertyName,
-                            message: `${player.name} declines to buy ${landingAction.propertyName}`
+                            message: `<strong>${player.name}</strong> declines to buy <strong>${landingAction.propertyName}</strong>`
                         };
                     }
                 }
@@ -188,14 +188,14 @@ export class AiDecisionMaker {
                     rent: landingAction.rent,
                     ownerSlot: landingAction.ownerSlot,
                     ownerName: landingAction.ownerName,
-                    message: `${player.name} pays ${landingAction.ownerName} ${landingAction.rent} credits in rent for ${landingAction.propertyName}`
+                    message: `<strong>${player.name}</strong> pays <strong>${landingAction.ownerName}</strong> ${landingAction.rent} credits in rent for <strong>${landingAction.propertyName}</strong>`
                 };
 
             case 'draw-card':
                 return {
                     type: 'draw-card',
                     cardType: landingAction.cardType,
-                    message: `${player.name} draws a ${landingAction.cardType === 'random-events' ? 'Random Events' : 'Social Admin'} card`
+                    message: `<strong>${player.name}</strong> draws a ${landingAction.cardType === 'random-events' ? 'Random Events' : 'Social Admin'} card`
                 };
 
             case 'tax':
