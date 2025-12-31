@@ -194,6 +194,7 @@ export class AiTurnProcessor {
                     newPosition = prisonPosition;
                     currentPosition = prisonPosition;
                     gameState.state.hasRolled = true; // Turn ends immediately when going to jail
+                    gameState.state.doublesCount = 0; // Reset doubles count so turn can end
                     turnEnded = true;
                     actions.push({
                         type: 'none',

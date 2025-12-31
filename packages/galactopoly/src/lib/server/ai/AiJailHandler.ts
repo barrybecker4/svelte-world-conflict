@@ -281,6 +281,7 @@ export class AiJailHandler {
         gameState.putPlayerInJail(playerSlot);
         const prisonPosition = 0;
         gameState.setPlayerPosition(playerSlot, prisonPosition);
+        gameState.state.doublesCount = 0; // Reset doubles count so turn can end
         actions.push({
             type: 'none',
             message: `${playerName} lands on Go to Interstellar Prison and is sent to prison`
