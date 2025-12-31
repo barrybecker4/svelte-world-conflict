@@ -8,15 +8,13 @@ import type {
     Property,
     BoardSpace,
     Building,
-    JailStatus,
-    GameSettings
+    JailStatus
 } from '$lib/game/entities/gameTypes';
 import { GALACTOPOLY_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { BOARD_LAYOUT } from '$lib/game/constants/boardLayout';
 import { PROPERTIES } from '$lib/game/constants/properties';
 import { moveFromPhysical, wouldPassHyperwarp } from '$lib/game/constants/movementOrder';
 import { RandomNumberGenerator } from 'multiplayer-framework/shared';
-import { logger } from 'multiplayer-framework/shared';
 
 export class GalactopolyGameState {
     public state: GalactopolyGameStateData;
@@ -69,7 +67,7 @@ export class GalactopolyGameState {
      * Convert to JSON (for storage)
      */
     toJSON(): any {
-        const json = { ...this.state };
+        const json: any = { ...this.state };
         // Convert Set to Array for JSON serialization
         if (json.mortgagedProperties instanceof Set) {
             json.mortgagedProperties = Array.from(json.mortgagedProperties);

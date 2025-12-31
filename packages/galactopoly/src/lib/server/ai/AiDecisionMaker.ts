@@ -23,6 +23,34 @@ export interface AiAction {
 
 export class AiDecisionMaker {
     /**
+     * Get the adjusted property price (base price * multiplier)
+     */
+    private static getAdjustedPropertyPrice(
+        state: GalactopolyGameState,
+        propertyId: number
+    ): number {
+        const propertyPrice = PropertyManager.getPropertyPrice(state, propertyId);
+        return Math.floor(propertyPrice * state.state.settings.planetsCostMultiple);
+    }
+
+    /**
+     * Get properties of the same color that the player already owns
+     */
+    private static getSameColorProperties(
+        state: GalactopolyGameState,
+        playerSlot: number,
+        propertyId: number
+    ): number[] {
+        const property = state.getPropertyById(propertyId);
+        if (!property) return [];
+
+        const playerProps = state.getPlayerProperties(playerSlot);
+        return state.state.properties
+            .filter(p => p.color === property.color && playerProps.includes(p.id))
+            .map(p => p.id);
+    }
+
+    /**
      * Determine if AI should buy a property
      */
     static shouldBuyProperty(
@@ -35,8 +63,7 @@ export class AiDecisionMaker {
         if (!player) return false;
 
         const currentCredits = state.getPlayerCredits(playerSlot);
-        const propertyPrice = PropertyManager.getPropertyPrice(state, propertyId);
-        const adjustedPrice = Math.floor(propertyPrice * state.state.settings.planetsCostMultiple);
+        const adjustedPrice = this.getAdjustedPropertyPrice(state, propertyId);
 
         // Check if can afford
         if (currentCredits < adjustedPrice) {
@@ -89,13 +116,7 @@ export class AiDecisionMaker {
         price: number
     ): boolean {
         // Check if player already owns properties in same color group (monopoly potential)
-        const property = state.getPropertyById(propertyId);
-        if (!property) return false;
-
-        const playerProps = state.getPlayerProperties(playerSlot);
-        const sameColorProps = state.state.properties.filter(
-            p => p.color === property.color && playerProps.includes(p.id)
-        );
+        const sameColorProps = this.getSameColorProperties(state, playerSlot, propertyId);
 
         // If player has properties in same color, more likely to buy
         if (sameColorProps.length > 0) {
@@ -103,6 +124,9 @@ export class AiDecisionMaker {
         }
 
         // Check property value (rent vs price ratio)
+        const property = state.getPropertyById(propertyId);
+        if (!property) return false;
+
         const baseRent = property.baseRent;
         const rentToPriceRatio = baseRent / price;
 
@@ -120,13 +144,7 @@ export class AiDecisionMaker {
         price: number
     ): boolean {
         // Medium AI is more selective - check monopoly potential
-        const property = state.getPropertyById(propertyId);
-        if (!property) return false;
-
-        const playerProps = state.getPlayerProperties(playerSlot);
-        const sameColorProps = state.state.properties.filter(
-            p => p.color === property.color && playerProps.includes(p.id)
-        );
+        const sameColorProps = this.getSameColorProperties(state, playerSlot, propertyId);
 
         // If player has properties in same color, buy
         if (sameColorProps.length > 0) {
@@ -164,8 +182,7 @@ export class AiDecisionMaker {
 
                     if (shouldBuy) {
                         // Calculate the actual purchase price (with multiplier)
-                        const basePrice = PropertyManager.getPropertyPrice(state, landingAction.propertyId);
-                        const adjustedPrice = Math.floor(basePrice * state.state.settings.planetsCostMultiple);
+                        const adjustedPrice = this.getAdjustedPropertyPrice(state, landingAction.propertyId);
                         return {
                             type: 'buy-property',
                             propertyId: landingAction.propertyId,

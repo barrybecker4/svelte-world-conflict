@@ -6,11 +6,12 @@ import type { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState'
 import { PropertyManager } from '$lib/game/mechanics/PropertyManager';
 import { CardManager } from '$lib/game/mechanics/CardManager';
 import { TaxManager } from '$lib/game/mechanics/TaxManager';
+import { LandingHandler } from '$lib/game/mechanics/LandingHandler';
 import { GameStorage } from '$lib/server/storage/GameStorage';
 import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifier';
 import { logger } from 'multiplayer-framework/shared';
 import type { MovementReplay } from '$lib/game/entities/gameTypes';
-import type { AiAction } from './AiDecisionMaker';
+import { AiDecisionMaker, type AiAction } from './AiDecisionMaker';
 
 export class AiActionExecutor {
     /**
@@ -78,6 +79,86 @@ export class AiActionExecutor {
         if (gameState.state.recentMovementReplays.length > 10) {
             gameState.state.recentMovementReplays.shift();
         }
+    }
+
+    /**
+     * Create movement replays for "go to prison" scenario
+     * When landing on "go to prison", creates two replays:
+     * 1. Stepwise movement from starting position to "go to prison" space
+     * 2. Diagonal movement from "go to prison" to prison
+     */
+    static createGoToPrisonMovementReplays(
+        gameState: GalactopolyGameState,
+        gameId: string,
+        playerSlot: number,
+        rollStartPosition: number,
+        goToPrisonPosition: number,
+        roll: { die1: number; die2: number; total: number }
+    ): void {
+        // First replay: Stepwise movement to "go to prison" space
+        this.createAndStoreMovementReplay(
+            gameState,
+            gameId,
+            playerSlot,
+            rollStartPosition,
+            goToPrisonPosition,
+            roll,
+            false // Not diagonal
+        );
+        
+        // Second replay: Diagonal movement from "go to prison" to prison
+        // Use a slightly later timestamp to ensure proper ordering
+        const baseTimestamp = Date.now();
+        this.createAndStoreMovementReplay(
+            gameState,
+            gameId,
+            playerSlot,
+            goToPrisonPosition,
+            0, // Prison
+            roll,
+            true, // Diagonal
+            baseTimestamp + 1 // Slightly later timestamp
+        );
+    }
+
+    /**
+     * Handle landing on "go to prison" space
+     * Puts player in jail, sets position to prison, and resets doubles count
+     */
+    static handleGoToPrisonSpace(
+        gameState: GalactopolyGameState,
+        playerSlot: number,
+        playerName: string,
+        actions: AiAction[]
+    ): { newPosition: number; isDiagonal: boolean } {
+        gameState.putPlayerInJail(playerSlot);
+        const prisonPosition = 0;
+        gameState.setPlayerPosition(playerSlot, prisonPosition);
+        gameState.state.doublesCount = 0; // Reset doubles count so turn can end
+        actions.push({
+            type: 'none',
+            message: `${playerName} lands on Go to Interstellar Prison and is sent to prison`
+        });
+        return { newPosition: prisonPosition, isDiagonal: true };
+    }
+
+    /**
+     * Handle normal landing on a space
+     * Processes landing action, makes AI decision, and executes it
+     */
+    static async handleNormalLanding(
+        gameState: GalactopolyGameState,
+        playerSlot: number,
+        playerName: string,
+        newPosition: number,
+        rollTotal: number,
+        passedHyperwarp: boolean,
+        actions: AiAction[]
+    ): Promise<void> {
+        const landingAction = LandingHandler.handleLanding(gameState, playerSlot, newPosition, rollTotal);
+        landingAction.passedHyperwarp = passedHyperwarp;
+        const decision = AiDecisionMaker.makeDecision(gameState, playerSlot, landingAction);
+        await this.executeDecision(gameState, playerSlot, decision, actions, playerName);
     }
 
     /**
