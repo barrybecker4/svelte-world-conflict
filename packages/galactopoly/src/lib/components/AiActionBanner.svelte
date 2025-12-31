@@ -1,5 +1,4 @@
 <script lang="ts">
-    import { onMount } from 'svelte';
     import type { AiAction } from '$lib/server/ai/AiDecisionMaker';
     import { formatCredits } from '$lib/formatUtils';
 
@@ -9,6 +8,33 @@
     } = $props();
 
     let isVisible = $state(true);
+    let dismissTimer: ReturnType<typeof setTimeout> | null = null;
+
+    // Reset visibility and timer when action changes
+    // Explicitly reference action to ensure the effect tracks it
+    $effect(() => {
+        // Access action to make it a dependency
+        const currentAction = action;
+        isVisible = true;
+
+        if (dismissTimer) {
+            clearTimeout(dismissTimer);
+            dismissTimer = null;
+        }
+
+        dismissTimer = setTimeout(() => {
+            isVisible = false;
+            setTimeout(() => onDismiss(), 300); // Wait for fade out
+        }, 5000);
+
+        // Cleanup function
+        return () => {
+            if (dismissTimer) {
+                clearTimeout(dismissTimer);
+                dismissTimer = null;
+            }
+        };
+    });
 
     function getActionIcon(type: string): string {
         switch (type) {
@@ -60,17 +86,11 @@
         }
     }
 
-    onMount(() => {
-        // Auto-dismiss after 4 seconds
-        const timer = setTimeout(() => {
-            isVisible = false;
-            setTimeout(() => onDismiss(), 300); // Wait for fade out
-        }, 6000);
-
-        return () => clearTimeout(timer);
-    });
-
     function handleDismiss() {
+        if (dismissTimer) {
+            clearTimeout(dismissTimer);
+            dismissTimer = null;
+        }
         isVisible = false;
         setTimeout(() => onDismiss(), 300);
     }
