@@ -8,6 +8,7 @@
         currentTurnSlotIndex?: number;
         onRollDice: (() => void) | null;
         onEndTurn: (() => void) | null;
+        onJailAction: ((action: 'pay' | 'use-card' | 'roll-doubles') => void) | null;
         diceValues: number[];
         diceColor: string;
         showDice: boolean;
@@ -15,7 +16,7 @@
         isProcessingDice?: boolean;
     }
 
-    let { gameState, playerSlotIndex, currentTurnSlotIndex, onRollDice, onEndTurn, diceValues, diceColor, showDice, hasPendingAction = false, isProcessingDice = false }: Props = $props();
+    let { gameState, playerSlotIndex, currentTurnSlotIndex, onRollDice, onEndTurn, onJailAction, diceValues, diceColor, showDice, hasPendingAction = false, isProcessingDice = false }: Props = $props();
 </script>
 
 <div class="board-center">
@@ -28,6 +29,7 @@
                 currentTurnSlotIndex={currentTurnSlotIndex ?? gameState.currentPlayerSlot}
                 {onRollDice}
                 {onEndTurn}
+                {onJailAction}
                 {diceValues}
                 {diceColor}
                 {showDice}

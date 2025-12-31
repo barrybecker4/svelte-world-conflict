@@ -32,6 +32,17 @@ export const movementAnimations: Writable<Map<string, MovementAnimationState>> =
 const processedReplayIds = new Set<string>();
 
 /**
+ * Queue for pending replays per player (to handle sequential animations)
+ * Maps playerSlotIndex -> array of replay IDs waiting to be animated
+ */
+const playerReplayQueues = new Map<number, string[]>();
+
+/**
+ * Track which player currently has an active animation
+ */
+const activePlayerAnimations = new Map<number, string>(); // playerSlotIndex -> replayId
+
+/**
  * Helper function to update a movement animation state
  */
 function updateMovementAnimation(
@@ -85,13 +96,69 @@ export function queueMovementReplay(replay: MovementReplay): void {
         return new Map(map);
     });
 
+    // Check if this player already has an active animation
+    const hasActiveAnimation = activePlayerAnimations.has(replay.playerSlotIndex);
+    
+    if (hasActiveAnimation) {
+        // Queue this replay to start after the current one completes
+        console.log(`[MovementAnimation] Player ${replay.playerSlotIndex} has active animation, queueing replay ${replay.id}`);
+        if (!playerReplayQueues.has(replay.playerSlotIndex)) {
+            playerReplayQueues.set(replay.playerSlotIndex, []);
+        }
+        playerReplayQueues.get(replay.playerSlotIndex)!.push(replay.id);
+    } else {
+        // Start the animation immediately
+        startAnimation(replay.id);
+    }
+}
+
+/**
+ * Start an animation for a replay
+ */
+function startAnimation(replayId: string): void {
+    const state = get(movementAnimations).get(replayId);
+    if (!state) {
+        console.warn(`[MovementAnimation] No state found for replay ${replayId}`);
+        return;
+    }
+
+    const { replay } = state;
+    
+    // Mark this player as having an active animation
+    activePlayerAnimations.set(replay.playerSlotIndex, replayId);
+
     // Start the animation sequence asynchronously
-    // The state is already set, so reactive components will see it immediately
-    playMovementAnimation(replay.id).catch(err => {
+    playMovementAnimation(replayId).catch(err => {
         console.error('[MovementAnimation] Error playing animation:', err);
         // Ensure cleanup on error
-        removeMovementAnimation(replay.id);
+        removeMovementAnimation(replayId);
+    }).finally(() => {
+        // When animation completes, check for queued replays
+        handleNextQueuedReplay(replay.playerSlotIndex);
     });
+}
+
+/**
+ * Handle the next queued replay for a player
+ */
+function handleNextQueuedReplay(playerSlotIndex: number): void {
+    // Remove the completed animation from active tracking
+    activePlayerAnimations.delete(playerSlotIndex);
+
+    // Check if there's a queued replay for this player
+    const queue = playerReplayQueues.get(playerSlotIndex);
+    if (queue && queue.length > 0) {
+        const nextReplayId = queue.shift()!;
+        console.log(`[MovementAnimation] Starting next queued replay ${nextReplayId} for player ${playerSlotIndex}`);
+        
+        // Clean up empty queues
+        if (queue.length === 0) {
+            playerReplayQueues.delete(playerSlotIndex);
+        }
+        
+        // Start the next animation
+        startAnimation(nextReplayId);
+    }
 }
 
 /**
@@ -246,10 +313,18 @@ async function animateDiagonalMovement(replayId: string): Promise<void> {
  * Remove a movement animation
  */
 export function removeMovementAnimation(replayId: string): void {
+    const state = get(movementAnimations).get(replayId);
+    const playerSlotIndex = state?.replay.playerSlotIndex;
+    
     movementAnimations.update(map => {
         map.delete(replayId);
         return new Map(map);
     });
+
+    // If this was an active animation, handle the next queued replay
+    if (playerSlotIndex !== undefined && activePlayerAnimations.get(playerSlotIndex) === replayId) {
+        handleNextQueuedReplay(playerSlotIndex);
+    }
 }
 
 /**
@@ -258,6 +333,8 @@ export function removeMovementAnimation(replayId: string): void {
 export function clearAllMovementAnimations(): void {
     movementAnimations.set(new Map());
     processedReplayIds.clear();
+    playerReplayQueues.clear();
+    activePlayerAnimations.clear();
 }
 
 /**

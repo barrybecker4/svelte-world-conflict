@@ -5,16 +5,11 @@
 import type { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
 import { DiceRoller } from '$lib/game/mechanics/DiceRoller';
 import { LandingHandler } from '$lib/game/mechanics/LandingHandler';
-import { PropertyManager } from '$lib/game/mechanics/PropertyManager';
-import { CardManager } from '$lib/game/mechanics/CardManager';
-import { TaxManager } from '$lib/game/mechanics/TaxManager';
 import { GALACTOPOLY_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { AiDecisionMaker, type AiAction } from './AiDecisionMaker';
+import { AiActionExecutor } from './AiActionExecutor';
 import { GameStorage } from '$lib/server/storage/GameStorage';
-import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifier';
 import { wouldPassHyperwarp } from '$lib/game/constants/movementOrder';
-import { logger } from 'multiplayer-framework/shared';
-import type { MovementReplay } from '$lib/game/entities/gameTypes';
 
 export interface JailTurnResult {
     stillInJail: boolean;
@@ -23,195 +18,6 @@ export interface JailTurnResult {
 }
 
 export class AiJailHandler {
-    private static async persistAndNotify(
-        gameState: GalactopolyGameState,
-        gameId: string,
-        gameStorage: GameStorage
-    ): Promise<void> {
-        // Save game state
-        const game = await gameStorage.getGame(gameId);
-        if (game) {
-            game.gameState = gameState.toJSON();
-            game.lastUpdateAt = Date.now();
-            await gameStorage.saveGame(game);
-        }
-
-        // Broadcast update
-        try {
-            await WebSocketNotifications.notifyGameUpdate(gameId, gameState.toJSON());
-        } catch (wsError) {
-            logger.warn('WebSocket notification failed:', wsError);
-        }
-    }
-
-    private static async handleBuyProperty(
-        gameState: GalactopolyGameState,
-        playerSlot: number,
-        decision: AiAction,
-        actions: AiAction[],
-        playerName: string
-    ): Promise<void> {
-        if (!decision.propertyId) return;
-
-        const result = PropertyManager.buyProperty(gameState, playerSlot, decision.propertyId);
-        if (result.success) {
-            actions.push(decision);
-        } else {
-            actions.push({
-                type: 'decline-property',
-                propertyId: decision.propertyId,
-                propertyName: decision.propertyName,
-                message: `${playerName} cannot buy ${decision.propertyName}: ${result.error}`
-            });
-        }
-    }
-
-    private static async handlePayRent(
-        gameState: GalactopolyGameState,
-        playerSlot: number,
-        decision: AiAction,
-        actions: AiAction[],
-        playerName: string
-    ): Promise<void> {
-        if (!decision.propertyId || decision.rent === undefined || decision.ownerSlot === undefined) {
-            return;
-        }
-
-        if (gameState.canAfford(playerSlot, decision.rent)) {
-            gameState.subtractCredits(playerSlot, decision.rent);
-            gameState.addCredits(decision.ownerSlot, decision.rent);
-            actions.push(decision);
-        } else {
-            // TODO: Handle bankruptcy
-            actions.push({
-                type: 'pay-rent',
-                propertyId: decision.propertyId,
-                rent: decision.rent,
-                ownerSlot: decision.ownerSlot,
-                message: `${playerName} cannot afford rent of ${decision.rent} credits`
-            });
-        }
-    }
-
-    private static async handleDrawCard(
-        gameState: GalactopolyGameState,
-        playerSlot: number,
-        decision: AiAction,
-        actions: AiAction[],
-        playerName: string
-    ): Promise<void> {
-        if (!decision.cardType) return;
-
-        const card = decision.cardType === 'random-events'
-            ? CardManager.drawChanceCard(gameState)
-            : CardManager.drawSocialAdminCard(gameState);
-
-        const result = CardManager.executeCardAction(gameState, playerSlot, card);
-        if (result.success) {
-            actions.push({
-                type: 'draw-card',
-                cardType: decision.cardType,
-                message: `${playerName} draws ${card.title}: ${card.description}`
-            });
-        }
-    }
-
-    private static async handlePayTax(
-        gameState: GalactopolyGameState,
-        playerSlot: number,
-        decision: AiAction,
-        actions: AiAction[],
-        playerName: string
-    ): Promise<void> {
-        if (!decision.taxType) return;
-
-        const result = decision.taxType === 'wealth-tax'
-            ? TaxManager.payWealthTax(gameState, playerSlot)
-            : TaxManager.payLuxuryTax(gameState, playerSlot);
-
-        const taxName = decision.taxType === 'wealth-tax' ? 'Wealth Tax' : 'Luxury Tax';
-        
-        if (result.success) {
-            actions.push({
-                ...decision,
-                taxAmount: result.amount,
-                message: `${playerName} pays ${result.amount} credits in ${taxName}`
-            });
-        } else {
-            actions.push({
-                ...decision,
-                taxAmount: result.amount,
-                message: `${playerName} cannot pay tax: ${result.error}`
-            });
-        }
-    }
-
-    private static async executeDecision(
-        gameState: GalactopolyGameState,
-        playerSlot: number,
-        decision: AiAction,
-        actions: AiAction[],
-        playerName: string
-    ): Promise<void> {
-        switch (decision.type) {
-            case 'buy-property':
-                await this.handleBuyProperty(gameState, playerSlot, decision, actions, playerName);
-                break;
-
-            case 'pay-rent':
-                await this.handlePayRent(gameState, playerSlot, decision, actions, playerName);
-                break;
-
-            case 'draw-card':
-                await this.handleDrawCard(gameState, playerSlot, decision, actions, playerName);
-                break;
-
-            case 'decline-property':
-                actions.push(decision);
-                break;
-
-            case 'pay-tax':
-                await this.handlePayTax(gameState, playerSlot, decision, actions, playerName);
-                break;
-
-            default:
-                // No action needed
-                break;
-        }
-    }
-
-    private static createAndStoreMovementReplay(
-        gameState: GalactopolyGameState,
-        gameId: string,
-        playerSlot: number,
-        rollStartPosition: number,
-        newPosition: number,
-        roll: { die1: number; die2: number; total: number },
-        isDiagonal: boolean
-    ): void {
-        const movementReplay: MovementReplay = {
-            id: `movement-${gameId}-${Date.now()}-${playerSlot}-${Math.random()}`,
-            playerSlotIndex: playerSlot,
-            fromPosition: rollStartPosition,
-            toPosition: newPosition,
-            spaces: isDiagonal ? 0 : roll.total,
-            diceRoll: {
-                die1: roll.die1,
-                die2: roll.die2,
-                total: roll.total
-            },
-            isDiagonal,
-            timestamp: Date.now()
-        };
-
-        if (!gameState.state.recentMovementReplays) {
-            gameState.state.recentMovementReplays = [];
-        }
-        gameState.state.recentMovementReplays.push(movementReplay);
-        if (gameState.state.recentMovementReplays.length > 10) {
-            gameState.state.recentMovementReplays.shift();
-        }
-    }
 
     private static tryEscapeWithCard(
         gameState: GalactopolyGameState,
@@ -301,7 +107,7 @@ export class AiJailHandler {
         const landingAction = LandingHandler.handleLanding(gameState, playerSlot, newPosition, rollTotal);
         landingAction.passedHyperwarp = passedHyperwarp;
         const decision = AiDecisionMaker.makeDecision(gameState, playerSlot, landingAction);
-        await this.executeDecision(gameState, playerSlot, decision, actions, playerName);
+        await AiActionExecutor.executeDecision(gameState, playerSlot, decision, actions, playerName);
     }
 
     private static async handleMovementAfterDoublesEscape(
@@ -311,10 +117,11 @@ export class AiJailHandler {
         rollStartPosition: number,
         roll: { die1: number; die2: number; total: number },
         actions: AiAction[]
-    ): Promise<{ newPosition: number; isDiagonal: boolean; passedHyperwarp: boolean }> {
+    ): Promise<{ newPosition: number; isDiagonal: boolean; passedHyperwarp: boolean; goToPrisonPosition: number | null }> {
         let newPosition = rollStartPosition;
         let isDiagonal = false;
         let passedHyperwarp = false;
+        let goToPrisonPosition: number | null = null;
 
         if (wouldPassHyperwarp(rollStartPosition, roll.total)) {
             passedHyperwarp = true;
@@ -329,6 +136,8 @@ export class AiJailHandler {
         // Handle "go to prison" space
         const space = gameState.getBoardSpaceAtPosition(newPosition);
         if (space?.type === 'go-to-prison') {
+            // Store the "go to prison" position before we move to prison
+            goToPrisonPosition = newPosition; // Position 30 (go to prison space)
             const result = this.handleGoToPrisonSpace(gameState, playerSlot, playerName, actions);
             newPosition = result.newPosition;
             isDiagonal = result.isDiagonal;
@@ -344,7 +153,7 @@ export class AiJailHandler {
             );
         }
 
-        return { newPosition, isDiagonal, passedHyperwarp };
+        return { newPosition, isDiagonal, passedHyperwarp, goToPrisonPosition };
     }
 
     private static async attemptDoublesRoll(
@@ -365,7 +174,7 @@ export class AiJailHandler {
 
         if (!roll.isDoubles) {
             this.handleFailedDoublesRoll(gameState, playerSlot, playerName, actions);
-            await this.persistAndNotify(gameState, gameId, gameStorage);
+            await AiActionExecutor.persistAndNotify(gameState, gameId, gameStorage);
 
             return {
                 stillInJail: true,
@@ -384,7 +193,7 @@ export class AiJailHandler {
         });
 
         const rollStartPosition = gameState.getPlayerPosition(playerSlot);
-        const { newPosition, isDiagonal } = await this.handleMovementAfterDoublesEscape(
+        const { newPosition, isDiagonal, goToPrisonPosition } = await this.handleMovementAfterDoublesEscape(
             gameState,
             playerSlot,
             playerName,
@@ -393,19 +202,50 @@ export class AiJailHandler {
             actions
         );
 
-        // Create movement replay for this roll
-        this.createAndStoreMovementReplay(
-            gameState,
-            gameId,
-            playerSlot,
-            rollStartPosition,
-            newPosition,
-            roll,
-            isDiagonal
-        );
+        // Create movement replay(s) for this roll
+        // When landing on "go to prison", create two replays:
+        // 1. Stepwise movement from starting position to "go to prison" space (position 30)
+        // 2. Diagonal movement from "go to prison" to prison (position 0)
+        if (isDiagonal && goToPrisonPosition !== null) {
+            // First replay: Stepwise movement to "go to prison" space
+            AiActionExecutor.createAndStoreMovementReplay(
+                gameState,
+                gameId,
+                playerSlot,
+                rollStartPosition,
+                goToPrisonPosition,
+                roll,
+                false // Not diagonal
+            );
+            
+            // Second replay: Diagonal movement from "go to prison" to prison
+            // Use a slightly later timestamp to ensure proper ordering
+            const baseTimestamp = Date.now();
+            AiActionExecutor.createAndStoreMovementReplay(
+                gameState,
+                gameId,
+                playerSlot,
+                goToPrisonPosition,
+                0, // Prison
+                roll,
+                true, // Diagonal
+                baseTimestamp + 1 // Slightly later timestamp
+            );
+        } else {
+            // Normal movement replay
+            AiActionExecutor.createAndStoreMovementReplay(
+                gameState,
+                gameId,
+                playerSlot,
+                rollStartPosition,
+                newPosition,
+                roll,
+                isDiagonal
+            );
+        }
 
         gameState.state.hasRolled = true;
-        await this.persistAndNotify(gameState, gameId, gameStorage);
+        await AiActionExecutor.persistAndNotify(gameState, gameId, gameStorage);
 
         return {
             stillInJail: gameState.isPlayerInJail(playerSlot),

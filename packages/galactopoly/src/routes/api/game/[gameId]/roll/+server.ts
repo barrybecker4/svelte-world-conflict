@@ -38,10 +38,10 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         }
 
         // Allow rolling again if doubles were rolled (unless 3 doubles = jail)
-        const canRollAgain = gameState.state.lastDiceRoll?.isDoubles && 
-                            gameState.state.doublesCount > 0 && 
+        const canRollAgain = gameState.state.lastDiceRoll?.isDoubles &&
+                            gameState.state.doublesCount > 0 &&
                             gameState.state.doublesCount < 3;
-        
+
         if (gameState.state.hasRolled && !canRollAgain) {
             return json({ error: 'Already rolled this turn' }, { status: 400 });
         }
@@ -60,6 +60,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         const oldPosition = gameState.getPlayerPosition(playerSlot);
         let newPosition = oldPosition;
         let isDiagonal = false;
+        let goToPrisonPosition: number | null = null; // Store the "go to prison" space position when landing on it
 
         // Check for triple doubles (go to jail)
         if (DiceRoller.checkTripleDoubles(gameState, roll.isDoubles)) {
@@ -82,10 +83,12 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
 
             // Move player
             newPosition = gameState.movePlayer(playerSlot, roll.total);
-            
+
             // Handle "go to prison" space
             const space = gameState.getBoardSpaceAtPosition(newPosition);
             if (space?.type === 'go-to-prison') {
+                // Store the "go to prison" position before we move to prison
+                goToPrisonPosition = newPosition;
                 gameState.putPlayerInJail(playerSlot);
                 const prisonPosition = 0;
                 gameState.setPlayerPosition(playerSlot, prisonPosition);
@@ -102,7 +105,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
                 // Handle landing on space
                 landingAction = LandingHandler.handleLanding(gameState, playerSlot, newPosition, roll.total);
                 landingAction.passedHyperwarp = passedHyperwarp;
-                
+
                 // Set hasRolled based on whether doubles were rolled
                 // If doubles and not 3rd doubles, player can roll again (hasRolled stays false)
                 // Otherwise, turn is done (hasRolled = true)
@@ -112,27 +115,67 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             }
         }
 
-        // Create movement replay
-        const movementReplay: MovementReplay = {
-            id: `movement-${gameId}-${Date.now()}-${playerSlot}`,
-            playerSlotIndex: playerSlot,
-            fromPosition: oldPosition,
-            toPosition: newPosition,
-            spaces: isDiagonal ? 0 : roll.total, // For diagonal moves, spaces is 0
-            diceRoll: {
-                die1: roll.die1,
-                die2: roll.die2,
-                total: roll.total
-            },
-            isDiagonal,
-            timestamp: Date.now()
-        };
+        // Create movement replay(s)
+        // When landing on "go to prison", create two replays:
+        // 1. Stepwise movement from starting position to "go to prison" space (position 30)
+        // 2. Diagonal movement from "go to prison" to prison (position 0)
+        const movementReplays: MovementReplay[] = [];
+
+        if (isDiagonal && goToPrisonPosition !== null) {
+            // First replay: Stepwise movement to "go to prison" space
+            const stepwiseReplay: MovementReplay = {
+                id: `movement-${gameId}-${Date.now()}-${playerSlot}-stepwise`,
+                playerSlotIndex: playerSlot,
+                fromPosition: oldPosition,
+                toPosition: goToPrisonPosition, // Position 30 (go to prison space)
+                spaces: roll.total,
+                diceRoll: {
+                    die1: roll.die1,
+                    die2: roll.die2,
+                    total: roll.total
+                },
+                isDiagonal: false,
+                timestamp: Date.now()
+            };
+
+            // Second replay: Diagonal movement from "go to prison" to prison
+            const diagonalReplay: MovementReplay = {
+                id: `movement-${gameId}-${Date.now() + 1}-${playerSlot}-diagonal`,
+                playerSlotIndex: playerSlot,
+                fromPosition: goToPrisonPosition,
+                toPosition: 0, // Prison
+                spaces: 0,
+                isDiagonal: true,
+                timestamp: Date.now() + 1 // Slightly later timestamp to ensure proper ordering
+            };
+
+            movementReplays.push(stepwiseReplay, diagonalReplay);
+        } else {
+            // Normal movement replay
+            const movementReplay: MovementReplay = {
+                id: `movement-${gameId}-${Date.now()}-${playerSlot}`,
+                playerSlotIndex: playerSlot,
+                fromPosition: oldPosition,
+                toPosition: newPosition,
+                spaces: isDiagonal ? 0 : roll.total, // For diagonal moves, spaces is 0
+                diceRoll: {
+                    die1: roll.die1,
+                    die2: roll.die2,
+                    total: roll.total
+                },
+                isDiagonal,
+                timestamp: Date.now()
+            };
+            movementReplays.push(movementReplay);
+        }
 
         // Add to recent movement replays (limit to last 10)
         if (!gameState.state.recentMovementReplays) {
             gameState.state.recentMovementReplays = [];
         }
-        gameState.state.recentMovementReplays.push(movementReplay);
+        for (const replay of movementReplays) {
+            gameState.state.recentMovementReplays.push(replay);
+        }
         if (gameState.state.recentMovementReplays.length > 10) {
             gameState.state.recentMovementReplays.shift();
         }

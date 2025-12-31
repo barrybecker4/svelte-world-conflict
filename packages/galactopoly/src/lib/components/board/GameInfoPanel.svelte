@@ -13,6 +13,7 @@
         currentTurnSlotIndex: number;
         onRollDice: (() => void) | null;
         onEndTurn: (() => void) | null;
+        onJailAction: ((action: 'pay' | 'use-card' | 'roll-doubles') => void) | null;
         diceValues: number[];
         diceColor: string;
         showDice: boolean;
@@ -20,7 +21,7 @@
         isProcessingDice?: boolean;
     }
 
-    let { gameState, playerSlotIndex, currentTurnSlotIndex, onRollDice, onEndTurn, diceValues, diceColor, showDice, hasPendingAction = false, isProcessingDice = false }: Props = $props();
+    let { gameState, playerSlotIndex, currentTurnSlotIndex, onRollDice, onEndTurn, onJailAction, diceValues, diceColor, showDice, hasPendingAction = false, isProcessingDice = false }: Props = $props();
 
     // Subscribe to movement animations store for reactivity
     let animationsStore = $state(get(movementAnimations));
@@ -77,6 +78,31 @@
         isPlayerCurrentlyAnimating || 
         !canEndTurn
     );
+
+    // Check if current player is in jail
+    const isPlayerInJail = $derived.by(() => {
+        if (currentTurnSlotIndex !== playerSlotIndex) return false;
+        return playerSlotIndex in (gameState.playersInJail || {});
+    });
+
+    // Get jail status for current player
+    const jailStatus = $derived.by(() => {
+        if (!isPlayerInJail) return null;
+        return gameState.playersInJail?.[playerSlotIndex] || null;
+    });
+
+    // Check if player has "Get Out of Jail Free" card
+    const hasGetOutOfJailCard = $derived.by(() => {
+        if (currentTurnSlotIndex !== playerSlotIndex) return false;
+        return (gameState.getOutOfJailCards?.[playerSlotIndex] || 0) > 0;
+    });
+
+    // Check if player can afford jail fine
+    const canAffordJailFine = $derived.by(() => {
+        if (currentTurnSlotIndex !== playerSlotIndex) return false;
+        const playerCredits = gameState.playerCredits?.[playerSlotIndex] || 0;
+        return playerCredits >= 50; // JAIL_FINE constant
+    });
 </script>
 
 <div class="game-info-panel">
@@ -114,7 +140,37 @@
             {/if}
 
             <div class="game-info-actions">
-                {#if currentTurnSlotIndex === playerSlotIndex && !gameState.hasRolled && onRollDice}
+                {#if isPlayerInJail && currentTurnSlotIndex === playerSlotIndex && !gameState.hasRolled && onJailAction}
+                    <!-- Jail action buttons -->
+                    <div class="jail-actions">
+                        <button 
+                            class="game-button game-button-primary" 
+                            onclick={() => onJailAction?.('roll-doubles')}
+                            disabled={isProcessingDice || hasPendingAction}
+                        >
+                            Roll Doubles
+                        </button>
+                        {#if jailStatus?.canPay && canAffordJailFine}
+                            <button 
+                                class="game-button game-button-primary" 
+                                onclick={() => onJailAction?.('pay')}
+                                disabled={isProcessingDice || hasPendingAction}
+                            >
+                                Pay $50 to Get Out
+                            </button>
+                        {/if}
+                        {#if hasGetOutOfJailCard}
+                            <button 
+                                class="game-button game-button-primary" 
+                                onclick={() => onJailAction?.('use-card')}
+                                disabled={isProcessingDice || hasPendingAction}
+                            >
+                                Use Get Out of Jail Card
+                            </button>
+                        {/if}
+                    </div>
+                {:else if currentTurnSlotIndex === playerSlotIndex && !gameState.hasRolled && onRollDice && !isPlayerInJail}
+                    <!-- Normal roll dice button -->
                     {#if gameState.lastDiceRoll?.isDoubles && gameState.doublesCount > 0 && gameState.doublesCount < 3}
                         <button class="game-button game-button-primary" onclick={onRollDice}>You had double {gameState.lastDiceRoll.die1}'s, Roll again</button>
                     {:else}
@@ -240,6 +296,15 @@
         display: flex;
         justify-content: center;
         gap: 0.5rem;
+        flex-wrap: wrap;
+    }
+
+    .jail-actions {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+        width: 100%;
+        align-items: center;
     }
 
     .game-button {

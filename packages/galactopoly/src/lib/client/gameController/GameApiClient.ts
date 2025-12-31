@@ -255,5 +255,25 @@ export class GameApiClient {
         }
         return data;
     }
+
+    async jailAction(playerId: string, action: 'pay' | 'use-card' | 'roll-doubles'): Promise<any> {
+        const response = await fetch(`/api/game/${this.gameId}/jail-action`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ playerId, action })
+        });
+
+        if (!response.ok) {
+            const error = await response.json() as { error?: string };
+            throw new Error(error.error || 'Failed to execute jail action');
+        }
+
+        const data = await response.json() as any;
+        // Normalize gameState if present
+        if (data.gameState) {
+            data.gameState = normalizeGameState(data.gameState);
+        }
+        return data;
+    }
 }
 
