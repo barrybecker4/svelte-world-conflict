@@ -8,8 +8,10 @@ import { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
 import { DiceRoller } from '$lib/game/mechanics/DiceRoller';
 import { TurnManager } from '$lib/game/mechanics/TurnManager';
 import { LandingHandler } from '$lib/game/mechanics/LandingHandler';
+import { TaxManager } from '$lib/game/mechanics/TaxManager';
 import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifier';
 import { wouldPassHyperwarp } from '$lib/game/constants/movementOrder';
+import { formatCredits } from '$lib/formatUtils';
 import { logger } from 'multiplayer-framework/shared';
 import type { MovementReplay } from '$lib/game/entities/gameTypes';
 
@@ -183,6 +185,67 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             gameState.state.recentMovementReplays.shift();
         }
 
+        // Process tax and lottery actions automatically
+        const player = gameState.getPlayerBySlot(playerSlot);
+        let playerEvent: any = undefined;
+
+        if (landingAction?.type === 'tax' && landingAction.space) {
+            // Determine tax type and calculate actual tax amount
+            const spaceType = landingAction.space.type;
+            let taxResult: { success: boolean; amount: number; error?: string };
+            let taxType: 'wealth-tax' | 'luxury-tax';
+
+            if (spaceType === 'wealth-tax') {
+                taxType = 'wealth-tax';
+                taxResult = TaxManager.payWealthTax(gameState, playerSlot);
+            } else if (spaceType === 'luxury-tax') {
+                taxType = 'luxury-tax';
+                taxResult = TaxManager.payLuxuryTax(gameState, playerSlot);
+            } else {
+                taxResult = { success: false, amount: 0, error: 'Unknown tax type' };
+                taxType = 'wealth-tax'; // fallback
+            }
+
+            if (taxResult.success && taxResult.amount > 0 && player) {
+                const taxName = taxType === 'wealth-tax' ? 'Wealth Tax' : 'Luxury Tax';
+                playerEvent = {
+                    id: `pe-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
+                    timestamp: Date.now(),
+                    playerSlotIndex: playerSlot,
+                    playerName: player.name,
+                    playerToken: player.token,
+                    eventType: 'pay-tax' as const,
+                    message: `<strong>${player.name}</strong> pays ${formatCredits(taxResult.amount)} credits in ${taxName}`
+                };
+            }
+        } else if (landingAction?.type === 'lottery' && player) {
+            // Calculate lottery payout
+            // Use fixedLotteryPayout if set, otherwise use lotteryPool
+            const payout = gameState.state.settings.fixedLotteryPayout > 0
+                ? gameState.state.settings.fixedLotteryPayout
+                : gameState.state.lotteryPool;
+
+            if (payout > 0) {
+                // Give player the payout
+                gameState.addCredits(playerSlot, payout);
+
+                // If using lottery pool, reset it after payout
+                if (gameState.state.settings.fixedLotteryPayout === 0) {
+                    gameState.state.lotteryPool = 0;
+                }
+
+                playerEvent = {
+                    id: `pe-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
+                    timestamp: Date.now(),
+                    playerSlotIndex: playerSlot,
+                    playerName: player.name,
+                    playerToken: player.token,
+                    eventType: 'lottery' as const,
+                    message: `<strong>${player.name}</strong> collects ${formatCredits(payout)} credits from the Lottery`
+                };
+            }
+        }
+
         // Save game state
         game.gameState = gameState.toJSON();
         game.lastUpdateAt = Date.now();
@@ -190,7 +253,12 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
 
         // Notify via WebSocket
         try {
-            await WebSocketNotifications.notifyGameUpdate(gameId, game.gameState);
+            await WebSocketNotifications.notifyGameUpdate(
+                gameId,
+                game.gameState,
+                landingAction?.type,
+                playerEvent ? [playerEvent] : undefined
+            );
         } catch (wsError) {
             logger.warn('WebSocket notification failed:', wsError);
         }

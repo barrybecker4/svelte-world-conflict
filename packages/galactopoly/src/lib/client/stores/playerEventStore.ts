@@ -12,7 +12,8 @@ export type PlayerEventType =
     | 'pay-rent' 
     | 'pay-tax' 
     | 'draw-card' 
-    | 'jail-action';
+    | 'jail-action'
+    | 'lottery';
 
 export interface PlayerEvent {
     id: string;
