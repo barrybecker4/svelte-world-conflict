@@ -97,6 +97,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
                 };
                 // Turn ends immediately when going to jail, regardless of doubles
                 gameState.state.hasRolled = true;
+                gameState.state.doublesCount = 0; // Reset doubles count so turn can end
             } else {
                 // Handle landing on space
                 landingAction = LandingHandler.handleLanding(gameState, playerSlot, newPosition, roll.total);
