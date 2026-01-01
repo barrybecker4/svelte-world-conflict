@@ -103,7 +103,6 @@
         max-height: 300px;
         overflow-y: auto;
         overflow-x: hidden;
-        padding: clamp(0.25rem, 0.8vmin, 0.5rem);
     }
 
     .event-log-expanded::-webkit-scrollbar {

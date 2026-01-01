@@ -15,6 +15,7 @@ import { onMount } from 'svelte';
         onRollDice = null,
         onEndTurn = null,
         onJailAction = null,
+        onBankrupt = null,
         hasPendingAction = false,
         isProcessingDice = false
     }: {
@@ -23,6 +24,7 @@ import { onMount } from 'svelte';
         onRollDice?: (() => void) | null;
         onEndTurn?: (() => void) | null;
         onJailAction?: ((action: 'pay' | 'use-card' | 'roll-doubles') => void) | null;
+        onBankrupt?: (() => void) | null;
         hasPendingAction?: boolean;
         isProcessingDice?: boolean;
     } = $props();
@@ -284,6 +286,7 @@ import { onMount } from 'svelte';
                 {onRollDice}
                 {onEndTurn}
                 {onJailAction}
+                {onBankrupt}
                 {diceValues}
                 {diceColor}
                 {showDice}

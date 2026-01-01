@@ -6,6 +6,8 @@
     import { movementAnimations } from '$lib/client/stores/movementAnimationStore';
     import { get } from 'svelte/store';
     import PlayerEventLog from '../ui/PlayerEventLog.svelte';
+    import BankruptcyIcon from './icons/BankruptcyIcon.svg?raw';
+    import BankruptcyConfirmModal from '../modals/BankruptcyConfirmModal.svelte';
 
     interface Props {
         gameState: GalactopolyGameStateData;
@@ -15,6 +17,7 @@
         onRollDice: (() => void) | null;
         onEndTurn: (() => void) | null;
         onJailAction: ((action: 'pay' | 'use-card' | 'roll-doubles') => void) | null;
+        onBankrupt: (() => void) | null;
         diceValues: number[];
         diceColor: string;
         showDice: boolean;
@@ -22,7 +25,7 @@
         isProcessingDice?: boolean;
     }
 
-    let { gameState, playerSlotIndex, currentTurnSlotIndex, onRollDice, onEndTurn, onJailAction, diceValues, diceColor, showDice, hasPendingAction = false, isProcessingDice = false }: Props = $props();
+    let { gameState, playerSlotIndex, currentTurnSlotIndex, onRollDice, onEndTurn, onJailAction, onBankrupt, diceValues, diceColor, showDice, hasPendingAction = false, isProcessingDice = false }: Props = $props();
 
     // Subscribe to movement animations store for reactivity
     let animationsStore = $state(get(movementAnimations));
@@ -110,6 +113,35 @@
         const playerCredits = gameState.playerCredits?.[playerSlotIndex] || 0;
         return playerCredits >= 50; // JAIL_FINE constant
     });
+
+    // Check if current player is eliminated
+    const isCurrentPlayerEliminated = $derived(
+        (gameState.eliminatedPlayers || []).includes(playerSlotIndex)
+    );
+
+    // Extract SVG content from imported SVG string
+    function extractSvgContent(svgString: string): string {
+        const match = svgString.match(/<svg[^>]*>(.*?)<\/svg>/s);
+        return match ? match[1] : svgString;
+    }
+
+    const bankruptcyIconContent = $derived(extractSvgContent(BankruptcyIcon));
+
+    // Bankruptcy confirmation modal state
+    let showBankruptcyModal = $state(false);
+
+    function handleBankruptcyClick() {
+        showBankruptcyModal = true;
+    }
+
+    function handleBankruptcyConfirm() {
+        showBankruptcyModal = false;
+        onBankrupt?.();
+    }
+
+    function handleBankruptcyCancel() {
+        showBankruptcyModal = false;
+    }
 </script>
 
 <div class="game-info-panel">
@@ -119,7 +151,8 @@
                 {#each gameState.players as player}
                     {@const isCurrentPlayer = player.slotIndex === currentTurnSlotIndex}
                     {@const playerCredits = gameState.playerCredits[player.slotIndex] || 0}
-                    <div class="player-row" class:current-player={isCurrentPlayer}>
+                    {@const isEliminated = (gameState.eliminatedPlayers || []).includes(player.slotIndex)}
+                    <div class="player-row" class:current-player={isCurrentPlayer} class:eliminated={isEliminated}>
                         <div class="player-row-name">
                             <TokenIcon token={player.token} slotIndex={player.slotIndex} size="clamp(0.7rem, 1.4vw, 2rem)" />
                             <span>{player.name}</span>
@@ -196,12 +229,34 @@
                     </button>
                 {/if}
             </div>
+
+            <!-- Bankruptcy button - always visible for current player, positioned in lower right -->
+            {#if currentTurnSlotIndex === playerSlotIndex && onBankrupt && !isCurrentPlayerEliminated}
+                <button
+                    class="game-button game-button-bankrupt"
+                    title="Click this when you have no more money and assets, or if you just want to quit"
+                    onclick={handleBankruptcyClick}
+                    disabled={hasPendingAction || isProcessingDice}
+                >
+                    <svg class="bankruptcy-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">
+                        {@html bankruptcyIconContent}
+                    </svg>
+                </button>
+            {/if}
         </div>
     </div>
     {#if gameState}
         <PlayerEventLog {gameState} />
     {/if}
 </div>
+
+{#if onBankrupt}
+    <BankruptcyConfirmModal
+        isOpen={showBankruptcyModal}
+        onConfirm={handleBankruptcyConfirm}
+        onCancel={handleBankruptcyCancel}
+    />
+{/if}
 
 <style>
     .game-info-panel {
@@ -213,7 +268,7 @@
         backdrop-filter: blur(8px);
         border: clamp(0.5px, 0.2vmin, 1px) solid rgba(203, 213, 225, 0.2);
         border-radius: clamp(0.25rem, 0.8vmin, 0.5rem);
-        padding: 1.5rem;
+        padding: clamp(0.2rem, 1.8vw, 4rem);
         width: 100%;
         max-width: 90%;
     }
@@ -280,6 +335,15 @@
         font-weight: 600;
     }
 
+    .player-row.eliminated {
+        opacity: 0.5;
+    }
+
+    .player-row.eliminated .player-row-name,
+    .player-row.eliminated .player-row-credits {
+        text-decoration: line-through;
+    }
+
     .game-info-right {
         display: flex;
         flex-direction: column;
@@ -287,6 +351,7 @@
         justify-content: center;
         gap: 0.1rem;
         flex: 1;
+        position: relative;
     }
 
     .dice-display-container {
@@ -319,7 +384,7 @@
     }
 
     .game-button {
-        padding: 0.5rem 1rem;
+        padding: 0.4rem 0.6rem;
         border-radius: 0.375rem;
         font-weight: 600;
         font-size: clamp(0.6rem, 1.1vmin, 0.9rem);
@@ -357,6 +422,57 @@
         background-color: #475569;
         transform: none;
         box-shadow: none;
+    }
+
+    .game-button-bankrupt {
+        position: absolute;
+        bottom: clamp(0.1rem, 0.4vw, 0.2rem);
+        right: clamp(0.1rem, 0.4vw, 0.2rem);
+        padding: clamp(0.1rem, 0.4vw, 0.2rem);
+        border-radius: clamp(0.25rem, 0.8vmin, 0.375rem);
+        background-color: #dc2626;
+        color: white;
+        border: none;
+        cursor: pointer;
+        transition: all 0.2s;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: clamp(0.6rem, 3vw, 2rem);
+        height: clamp(0.6rem, 3vw, 2rem);
+        min-width: 0.6rem;
+        min-height: 0.6rem;
+    }
+
+    .game-button-bankrupt:hover {
+        background-color: #b91c1c;
+        transform: translateY(-1px);
+        box-shadow: 0 4px 8px rgba(220, 38, 38, 0.4);
+    }
+
+    .game-button-bankrupt:active {
+        transform: translateY(0);
+    }
+
+    .game-button-bankrupt:disabled {
+        background-color: #475569;
+        color: #94a3b8;
+        cursor: not-allowed;
+        opacity: 0.6;
+    }
+
+    .game-button-bankrupt:disabled:hover {
+        background-color: #475569;
+        transform: none;
+        box-shadow: none;
+    }
+
+    .bankruptcy-icon {
+        width: 100%;
+        height: 100%;
+        stroke: currentColor;
+        fill: none;
+        display: block;
     }
 
 </style>
