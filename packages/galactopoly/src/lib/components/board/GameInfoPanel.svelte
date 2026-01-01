@@ -8,6 +8,7 @@
     import PlayerEventLog from '../ui/PlayerEventLog.svelte';
     import BankruptcyIcon from './icons/BankruptcyIcon.svg?raw';
     import BankruptcyConfirmModal from '../modals/BankruptcyConfirmModal.svelte';
+    import { goto } from '$app/navigation';
 
     interface Props {
         gameState: GalactopolyGameStateData;
@@ -142,6 +143,10 @@
     function handleBankruptcyCancel() {
         showBankruptcyModal = false;
     }
+
+    function handleLeave() {
+        goto('/');
+    }
 </script>
 
 <div class="game-info-panel">
@@ -218,7 +223,15 @@
                     {/if}
                 {/if}
 
-                {#if currentTurnSlotIndex === playerSlotIndex && gameState.hasRolled && onEndTurn}
+                {#if isCurrentPlayerEliminated && currentTurnSlotIndex === playerSlotIndex && gameState.hasRolled}
+                    <!-- Show Leave button for eliminated players -->
+                    <button
+                        class="game-button game-button-primary"
+                        onclick={handleLeave}
+                    >
+                        Leave
+                    </button>
+                {:else if currentTurnSlotIndex === playerSlotIndex && gameState.hasRolled && onEndTurn}
                     <button
                         class="game-button game-button-primary"
                         class:disabled={isEndTurnDisabled}

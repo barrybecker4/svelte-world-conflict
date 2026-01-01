@@ -142,8 +142,12 @@
                     <CityIcon size="1.2em" color="white" />
                 </div>
             {:else if buildingCount.colonies > 0}
-                <div class="building-icon">
-                    <ColonyIcon size="1.2em" color="white" />
+                <div class="colonies-container">
+                    {#each Array(buildingCount.colonies) as _, i}
+                        <div class="colony-icon">
+                            <ColonyIcon size="1.6em" color="white" />
+                        </div>
+                    {/each}
                 </div>
             {/if}
         </div>
@@ -279,7 +283,9 @@
         overflow: hidden;
         display: flex;
         align-items: center;
-        justify-content: center;
+        justify-content: flex-start;
+        padding-left: 1.3em;
+        padding-right: 0.15em;
     }
 
     .building-icon {
@@ -288,6 +294,23 @@
         left: 50%;
         transform: translate(-50%, -50%);
         z-index: 10;
+        filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.3));
+    }
+
+    .colonies-container {
+        position: relative;
+        z-index: 10;
+        display: flex;
+        align-items: center;
+        flex-direction: row;
+        gap: 0.08em;
+        flex-wrap: nowrap;
+        width: 100%;
+        justify-content: flex-start;
+    }
+
+    .colony-icon {
+        flex-shrink: 0;
         filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.3));
     }
 

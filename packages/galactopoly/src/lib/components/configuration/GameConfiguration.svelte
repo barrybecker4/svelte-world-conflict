@@ -26,7 +26,8 @@
         planetsCostMultiple: GALACTOPOLY_CONSTANTS.DEFAULT_PLANETS_COST_MULTIPLE,
         fixedLotteryPayout: GALACTOPOLY_CONSTANTS.DEFAULT_FIXED_LOTTERY_PAYOUT,
         lotteryIncludesFees: GALACTOPOLY_CONSTANTS.DEFAULT_LOTTERY_INCLUDES_FEES,
-        hyperwarpPassingAmount: GALACTOPOLY_CONSTANTS.DEFAULT_HYPERWARP_PASSING_AMOUNT
+        hyperwarpPassingAmount: GALACTOPOLY_CONSTANTS.DEFAULT_HYPERWARP_PASSING_AMOUNT,
+        randomPropertyDistribution: false
     };
 
     $: activePlayerCount = playerSlots.filter(s => s.type === 'Set' || s.type === 'AI' || s.type === 'Open').length;
@@ -165,8 +166,8 @@
                     </div>
                     <div class="slot-actions">
                         {#if activePlayerCount < GALACTOPOLY_CONSTANTS.MAX_PLAYERS}
-                            <Button variant="secondary" size="sm" onclick={addAIPlayer}>Add AI</Button>
-                            <Button variant="secondary" size="sm" onclick={addOpenSlot}>Add Open Slot</Button>
+                            <Button variant="secondary" size="sm" onclick={addAIPlayer} title="Add a computer-controlled player">Add AI</Button>
+                            <Button variant="secondary" size="sm" onclick={addOpenSlot} title="Add an open slot that other players can join">Add Open Slot</Button>
                         {/if}
                     </div>
                 </div>
@@ -189,7 +190,7 @@
                             {/if}
                         </div>
                     </div>
-                    <label>
+                    <label title="Multiplies the cost of all properties. Lower values make properties cheaper, higher values make them more expensive.">
                         Planets Cost Multiple: {settings.planetsCostMultiple}x
                         <input
                             type="range"
@@ -199,7 +200,7 @@
                             bind:value={settings.planetsCostMultiple}
                         />
                     </label>
-                    <label>
+                    <label title="The fixed amount of credits awarded when landing on the Lottery space. Higher values make the lottery more rewarding.">
                         Fixed Lottery Payout: {settings.fixedLotteryPayout}
                         <input
                             type="range"
@@ -208,11 +209,15 @@
                             bind:value={settings.fixedLotteryPayout}
                         />
                     </label>
-                    <label>
+                    <label title="If enabled, the lottery payout includes all fees collected from players (taxes, rent, etc.). If disabled, the lottery pays a fixed amount regardless of fees.">
                         <input type="checkbox" bind:checked={settings.lotteryIncludesFees} />
                         Lottery Includes Fees
                     </label>
-                    <label>
+                    <label title="If enabled, all properties are randomly distributed evenly among players at the start of the game. If disabled, properties start unowned and must be purchased normally.">
+                        <input type="checkbox" bind:checked={settings.randomPropertyDistribution} />
+                        Random Property Distribution
+                    </label>
+                    <label title="The amount of credits awarded each time a player passes or lands on the Hyperwarp (Go) space. Higher values provide more income per lap around the board.">
                         Hyperwarp Passing Amount: {settings.hyperwarpPassingAmount}
                         <input
                             type="range"
