@@ -193,4 +193,8 @@ When adding new shared components:
 
 ## 📄 License
 
-MIT - Part of the Svelte Multiplayer Games Monorepo
+This project is licensed under the GNU Affero General Public License v3.0 - see the [LICENSE](../../LICENSE) file for details.
+
+**Important:** If you run this software as a network service (hosting it online for users), you must make your source code available under AGPL-3.0.
+
+For commercial licensing options, contact: barrybecker4@yahoo.com (GitHub: [@barrybecker4](https://github.com/barrybecker4))
