@@ -1,0 +1,22 @@
+<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+    <!-- Isometric cube with question marks - minimalist outline style -->
+
+    <!-- Top face (white with black outline) -->
+    <polygon points="30,35 50,25 70,35 50,45" fill="#ffffff" stroke="#000000" stroke-width="3" stroke-linejoin="miter"/>
+
+    <!-- Right face (white with black outline) -->
+    <polygon points="70,35 70,65 50,75 50,45" fill="#ffffff" stroke="#000000" stroke-width="3" stroke-linejoin="miter"/>
+
+    <!-- Left face (white with black outline) -->
+    <polygon points="30,35 50,45 50,75 30,65" fill="#ffffff" stroke="#000000" stroke-width="3" stroke-linejoin="miter"/>
+
+    <!-- Question mark on top face (rotated 45 degrees left) -->
+    <text x="51" y="36" font-family="Arial, sans-serif" font-size="14" font-weight="bold" fill="#000000" text-anchor="middle" dominant-baseline="middle" transform="rotate(-45 50 38)">?</text>
+
+    <!-- Question mark on right face -->
+    <text x="60" y="55" font-family="Arial, sans-serif" font-size="12" font-weight="bold" fill="#000000" text-anchor="middle" dominant-baseline="middle" transform="rotate(0 0 0)">?</text>
+
+    <!-- Question mark on left face -->
+    <text x="40" y="55" font-family="Arial, sans-serif" font-size="12" font-weight="bold" fill="#000000" text-anchor="middle" dominant-baseline="middle" transform="rotate(0 1 2)">?</text>
+</svg>
+

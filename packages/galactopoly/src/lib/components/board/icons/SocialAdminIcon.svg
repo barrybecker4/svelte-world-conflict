@@ -1,0 +1,58 @@
+<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+    <!-- Community/group icon with circular outline and human silhouettes -->
+
+    <!-- Circular outline (open at bottom) -->
+    <path d="M 50,15 Q 20,15 20,45 Q 20,60 30,70 Q 35,75 40,78 Q 45,80 50,80 Q 55,80 60,78 Q 65,75 70,70 Q 80,60 80,45 Q 80,15 50,15 Z"
+          fill="#d0cbcc"
+          stroke="#6095f0"
+          stroke-width="4"
+          stroke-linecap="round"
+          stroke-linejoin="round"/>
+
+    <!-- Horizontal bar at bottom opening -->
+    <line x1="35" y1="78" x2="65" y2="78" stroke="#6095fa" stroke-width="4" stroke-linecap="round"/>
+
+    <!-- Central larger figure -->
+    <g transform="translate(54, 50)">
+        <!-- Head -->
+        <circle cx="0" cy="-8" r="5" fill="#6095fa"/>
+        <!-- Torso -->
+        <path d="M -4,0 Q -4,-2 0,-2 Q 4,-2 4,0 L 4,12 Q 4,14 2,14 L -2,14 Q -4,14 -4,12 Z" fill="#6095fa"/>
+    </g>
+
+    <!-- Left smaller figure -->
+    <g transform="translate(30, 55)">
+        <!-- Head -->
+        <circle cx="0" cy="-6" r="3.5" fill="#60a5fa"/>
+        <!-- Torso -->
+        <path d="M -3,0 Q -3,-1.5 0,-1.5 Q 3,-1.5 3,0 L 3,9 Q 3,10 1.5,10 L -1.5,10 Q -3,10 -3,9 Z" fill="#6095fa"/>
+    </g>
+    <!-- second Left smaller figure -->
+    <g transform="translate(40, 50)">
+        <!-- Head -->
+        <circle cx="0" cy="-6" r="3.5" fill="#60a5fa"/>
+        <!-- Torso -->
+        <path d="M -3,0 Q -3,-1.5 0,-1.5 Q 3,-1.5 3,0 L 3,9 Q 3,10 1.5,10 L -1.5,10 Q -3,10 -3,9 Z" fill="#6095fa"/>
+    </g>
+
+
+    <!-- Right smaller figure -->
+    <g transform="translate(68, 55)">
+        <!-- Head -->
+        <circle cx="0" cy="-6" r="3.5" fill="#60a5fa"/>
+        <!-- Torso -->
+        <path d="M -3,0 Q -3,-1.5 0,-1.5 Q 3,-1.5 3,0 L 3,9 Q 3,10 1.5,10 L -1.5,10 Q -3,10 -3,9 Z" fill="#6095fa"/>
+    </g>
+
+    <!-- Small circles below (suggesting additional members) -->
+    <circle cx="25" cy="85" r="3" fill="#6085fa" opacity="0.8"/>
+    <circle cx="35" cy="88" r="2.5" fill="#6085fa" opacity="0.8"/>
+    <circle cx="50" cy="90" r="3" fill="#6085fa" opacity="0.8"/>
+    <circle cx="65" cy="88" r="2.5" fill="#6085fa" opacity="0.8"/>
+    <circle cx="75" cy="85" r="3" fill="#6085fa" opacity="0.8"/>
+    <circle cx="72" cy="91" r="3" fill="#6085fa" opacity="0.8"/>
+    <circle cx="37" cy="94" r="3" fill="#6085fa" opacity="0.8"/>
+    <circle cx="28" cy="91" r="3" fill="#6085fa" opacity="0.8"/>
+    <circle cx="58" cy="95" r="3" fill="#6085fa" opacity="0.8"/>
+</svg>
+
