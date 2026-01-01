@@ -22,6 +22,7 @@
     "durable-objects",
     "game-framework"
   ],
+  "license": "AGPL-3.0-only",
   "dependencies": {
     "@cloudflare/workers-types": "^4.20250614.0",
     "seedrandom": "^3.0.5"
