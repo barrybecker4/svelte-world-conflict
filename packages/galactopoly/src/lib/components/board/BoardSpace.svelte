@@ -22,6 +22,7 @@
         getSpaceportBannerColor: () => string;
         getPlayerColorBySlot: (slotIndex: number) => string;
         isLastCorner?: boolean;
+        onPropertyClick?: (propertyId: number) => void;
     }
 
     let {
@@ -38,7 +39,8 @@
         getSpaceTypeColor,
         getSpaceportBannerColor,
         getPlayerColorBySlot,
-        isLastCorner = false
+        isLastCorner = false,
+        onPropertyClick
     }: Props = $props();
 
     function getPlayersAtPosition(position: number): Player[] {
@@ -47,8 +49,8 @@
         }
         // Filter out eliminated players - their pieces are removed from the board
         const eliminatedPlayers = gameState.eliminatedPlayers || [];
-        return players.filter(player => 
-            playerPositions[player.slotIndex] === position && 
+        return players.filter(player =>
+            playerPositions[player.slotIndex] === position &&
             !eliminatedPlayers.includes(player.slotIndex)
         );
     }
@@ -104,7 +106,15 @@
     class:spaceport={space.type === 'spaceport'}
     class:piece-landing={hasAnimatingPiece}
     class:current-player-landed={hasCurrentPlayerLanded}
+    class:clickable={space.id !== undefined && (space.type === 'property' || space.type === 'spaceport' || space.type === 'utility')}
     style="--space-color: {getSpaceTypeColor(space.type)}; --property-color: {getPropertyColor(space) || 'transparent'}"
+    onclick={() => {
+        if (space.id !== undefined && (space.type === 'property' || space.type === 'spaceport' || space.type === 'utility') && onPropertyClick) {
+            onPropertyClick(space.id);
+        }
+    }}
+    role={space.id !== undefined && (space.type === 'property' || space.type === 'spaceport' || space.type === 'utility') ? 'button' : undefined}
+    tabindex={space.id !== undefined && (space.type === 'property' || space.type === 'spaceport' || space.type === 'utility') ? 0 : undefined}
 >
     {#if ownerPlayer}
         <div class="property-owner-icon" class:mortgaged={isMortgaged}>
@@ -327,13 +337,27 @@
         color: white;
     }
 
+    .board-space.clickable {
+        cursor: pointer;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .board-space.clickable:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+    }
+
+    .board-space.clickable:active {
+        transform: translateY(0);
+    }
+
     .debug-space-number {
         position: absolute;
-        bottom: 2px;
-        right: 2px;
-        font-size: 8px;
-        color: rgba(0, 0, 0, 0.6);
-        padding: 1px 3px;
+        bottom: 1px;
+        right: 1px;
+        font-size: 6px;
+        color: rgba(0, 0, 0, 0.8);
+        padding: 1px 2px;
         border-radius: 2px;
         font-family: monospace;
         font-weight: bold;
