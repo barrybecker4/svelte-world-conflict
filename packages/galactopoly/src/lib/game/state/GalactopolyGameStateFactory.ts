@@ -9,7 +9,7 @@ import type {
 } from '$lib/game/entities/gameTypes';
 import { GalactopolyGameState } from './GalactopolyGameState';
 import { GALACTOPOLY_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { BOARD_LAYOUT } from '$lib/game/constants/boardLayout';
+import { BOARD_LAYOUT, SPACEPORT_PROPERTIES, UTILITY_PROPERTIES } from '$lib/game/constants/boardLayout';
 import { PROPERTIES } from '$lib/game/constants/properties';
 import { shuffleChanceCards } from '$lib/game/constants/chanceCards';
 import { shuffleSocialAdminCards } from '$lib/game/constants/socialAdminCards';
@@ -54,6 +54,11 @@ export class GalactopolyGameStateFactory {
             getOutOfJailCards[player.slotIndex] = 0;
         }
 
+        // Random property distribution if enabled
+        if (settings.randomPropertyDistribution && players.length > 0) {
+            this.distributePropertiesRandomly(players, playerProperties, rng);
+        }
+
         // Shuffle card decks
         const chanceCards = shuffleChanceCards(rngSeed);
         const socialAdminCards = shuffleSocialAdminCards(rngSeed);
@@ -91,6 +96,34 @@ export class GalactopolyGameStateFactory {
         };
 
         return new GalactopolyGameState(stateData);
+    }
+
+    /**
+     * Distributes all properties randomly and evenly among players
+     */
+    private static distributePropertiesRandomly(
+        players: Player[],
+        playerProperties: Record<number, number[]>,
+        rng: RandomNumberGenerator
+    ): void {
+        // Collect all property IDs: regular properties, spaceports, and utilities
+        const allPropertyIds: number[] = [
+            ...PROPERTIES.map(p => p.id),
+            ...SPACEPORT_PROPERTIES.map(sp => sp.id),
+            ...UTILITY_PROPERTIES.map(u => u.id)
+        ];
+
+        // Shuffle properties using RNG for deterministic randomness
+        const shuffledPropertyIds = rng.shuffle([...allPropertyIds]);
+
+        // Distribute properties evenly among players
+        const playerCount = players.length;
+        for (let i = 0; i < shuffledPropertyIds.length; i++) {
+            const propertyId = shuffledPropertyIds[i];
+            const playerIndex = i % playerCount;
+            const playerSlot = players[playerIndex].slotIndex;
+            playerProperties[playerSlot].push(propertyId);
+        }
     }
 }
 

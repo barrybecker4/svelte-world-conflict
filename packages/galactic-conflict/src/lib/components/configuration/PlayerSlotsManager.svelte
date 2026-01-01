@@ -19,6 +19,7 @@
             class="add-btn add-open"
             on:click={onAddOpenSlot}
             disabled={!canAddMorePlayers}
+            title="Add an open slot that other players can join"
         >
             <span class="add-icon">+</span>
             Add Open Slot
@@ -27,6 +28,7 @@
             class="add-btn add-ai"
             on:click={onAddAIPlayer}
             disabled={!canAddMorePlayers}
+            title="Add a computer-controlled player"
         >
             <span class="add-icon">+</span>
             Add AI Player

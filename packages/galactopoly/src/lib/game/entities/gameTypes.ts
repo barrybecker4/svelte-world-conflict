@@ -101,6 +101,7 @@ export interface GameSettings {
     fixedLotteryPayout: number; // 100-1000
     lotteryIncludesFees: boolean;
     hyperwarpPassingAmount: number; // 100-300
+    randomPropertyDistribution?: boolean; // If true, randomly distribute all properties evenly among players at game start
 }
 
 export interface PlayerSlot {
