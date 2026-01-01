@@ -223,6 +223,22 @@
         }
     }
 
+    async function handleBankrupt() {
+        if (!gameState) return;
+        try {
+            error = null;
+            const apiClient = new GameApiClient(gameId);
+            const result = await apiClient.bankrupt(playerId);
+
+            // Update game state
+            if (result.gameState) {
+                gameState = result.gameState;
+            }
+        } catch (err) {
+            error = err instanceof Error ? err.message : 'Failed to declare bankruptcy';
+        }
+    }
+
     const canAffordProperty = $derived(
         landingActionsState.pendingLandingAction?.propertyPrice !== undefined
             ? (gameState?.playerCredits[playerSlotIndex] || 0) >= landingActionsState.pendingLandingAction.propertyPrice
@@ -250,6 +266,7 @@
                     onRollDice={handleRollDice}
                     onEndTurn={handleEndTurn}
                     onJailAction={handleJailAction}
+                    onBankrupt={handleBankrupt}
                     hasPendingAction={landingActionsState.hasPendingAction}
                     isProcessingDice={pendingDiceResult !== null}
                 />

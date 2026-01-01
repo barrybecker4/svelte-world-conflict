@@ -295,5 +295,25 @@ export class GameApiClient {
         }
         return data;
     }
+
+    async bankrupt(playerId: string): Promise<any> {
+        const response = await fetch(`/api/game/${this.gameId}/bankrupt`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ playerId })
+        });
+
+        if (!response.ok) {
+            const error = await response.json() as { error?: string };
+            throw new Error(error.error || 'Failed to declare bankruptcy');
+        }
+
+        const data = await response.json() as any;
+        // Normalize gameState if present
+        if (data.gameState) {
+            data.gameState = normalizeGameState(data.gameState);
+        }
+        return data;
+    }
 }
 

@@ -42,7 +42,15 @@
     }: Props = $props();
 
     function getPlayersAtPosition(position: number): Player[] {
-        return players.filter(player => playerPositions[player.slotIndex] === position);
+        if (!gameState) {
+            return players.filter(player => playerPositions[player.slotIndex] === position);
+        }
+        // Filter out eliminated players - their pieces are removed from the board
+        const eliminatedPlayers = gameState.eliminatedPlayers || [];
+        return players.filter(player => 
+            playerPositions[player.slotIndex] === position && 
+            !eliminatedPlayers.includes(player.slotIndex)
+        );
     }
 
     // Get property owner and mortgage status
