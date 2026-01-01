@@ -97,7 +97,9 @@
         }
         // regular property
         const regularProperty = property as unknown as { color: string; baseRent: number };
-        const hasMonopoly = RentCalculator.hasColorMonopoly(state, regularProperty.color, ownerSlot);
+        if (!regularProperty.color) return 0;
+        // ownerSlot is guaranteed to be non-null here due to early return above
+        const hasMonopoly = RentCalculator.hasColorMonopoly(state, regularProperty.color, ownerSlot as number);
         return hasMonopoly ? regularProperty.baseRent * 2 : regularProperty.baseRent;
     });
 
@@ -247,75 +249,75 @@
                         {/if}
                     </div>
 
-                    <div class="meta-row">
-                        <span class="meta-label">
-                            <span class="mini-icon" aria-hidden="true">
-                                <svg viewBox="0 0 24 24" fill="none">
-                                    <path d="M12 3v18" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-                                    <path d="M17 7H9.5a3.5 3.5 0 0 0 0 7H14a3.5 3.5 0 0 1 0 7H6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-                                </svg>
+                    {#if !isUtility}
+                        <div class="meta-row">
+                            <span class="meta-label">
+                                <span class="mini-icon" aria-hidden="true">
+                                    <svg viewBox="0 0 24 24" fill="none">
+                                        <path d="M12 3v18" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+                                        <path d="M17 7H9.5a3.5 3.5 0 0 0 0 7H14a3.5 3.5 0 0 1 0 7H6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                                    </svg>
+                                </span>
+                                BaseTax
                             </span>
-                            BaseTax
-                        </span>
-                        <span class="meta-value">{formatCredits(baseTax)}</span>
-                    </div>
+                            <span class="meta-value">{formatCredits(baseTax)}</span>
+                        </div>
+                    {/if}
 
-                    <div class="meta-row">
-                        <span class="meta-label">
-                            <span class="mini-icon" aria-hidden="true">
-                                <svg viewBox="0 0 24 24" fill="none">
-                                    <path d="M3 10l9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H10v7H4a1 1 0 0 1-1-1V10Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
-                                </svg>
+                    {#if isRegularProperty}
+                        <div class="meta-row">
+                            <span class="meta-label">
+                                <span class="mini-icon" aria-hidden="true">
+                                    <svg viewBox="0 0 24 24" fill="none">
+                                        <path d="M3 10l9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H10v7H4a1 1 0 0 1-1-1V10Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
+                                    </svg>
+                                </span>
+                                Buildings
                             </span>
-                            Buildings
-                        </span>
-                        <div class="meta-value-with-actions">
-                            {#if isRegularProperty}
+                            <div class="meta-value-with-actions">
                                 {#if buildingCount.cities > 0}
                                     <span class="meta-value">1 City</span>
                                 {:else}
                                     <span class="meta-value">{buildingCount.colonies}/4 Colonies</span>
                                 {/if}
-                            {:else}
-                                <span class="meta-value muted">—</span>
-                            {/if}
-                            {#if canTakeActions && isRegularProperty && !isMortgaged}
-                                <div class="action-buttons">
-                                    {#if buildingCount.cities === 0 && buildingCount.colonies < 4}
-                                        <IconButton
-                                            variant="primary"
-                                            size="sm"
-                                            onclick={handleBuildColony}
-                                            disabled={!canBuildColony}
-                                            title={!canBuildColony ? 'Cannot build colony (need monopoly and credits)' : `Build Colony (${formatCredits(colonyCost)})`}
-                                        >
-                                            ↑
-                                        </IconButton>
-                                    {:else if buildingCount.colonies >= 4 && buildingCount.cities === 0}
-                                        <IconButton
-                                            variant="primary"
-                                            size="sm"
-                                            onclick={handleBuildCity}
-                                            disabled={!canBuildCity}
-                                            title={!canBuildCity ? 'Cannot build city (need credits)' : `Build City (${formatCredits(cityCost)})`}
-                                        >
-                                            ↑
-                                        </IconButton>
-                                    {/if}
-                                    {#if canSellBuilding}
-                                        <IconButton
-                                            variant="default"
-                                            size="sm"
-                                            onclick={handleSellBuilding}
-                                            title="Sell one building for half price"
-                                        >
-                                            ↓
-                                        </IconButton>
-                                    {/if}
-                                </div>
-                            {/if}
+                                {#if canTakeActions && !isMortgaged}
+                                    <div class="action-buttons">
+                                        {#if buildingCount.cities === 0 && buildingCount.colonies < 4}
+                                            <IconButton
+                                                variant="primary"
+                                                size="sm"
+                                                onclick={handleBuildColony}
+                                                disabled={!canBuildColony}
+                                                title={!canBuildColony ? 'Cannot build colony (need monopoly and credits)' : `Build Colony (${formatCredits(colonyCost)})`}
+                                            >
+                                                ↑
+                                            </IconButton>
+                                        {:else if buildingCount.colonies >= 4 && buildingCount.cities === 0}
+                                            <IconButton
+                                                variant="primary"
+                                                size="sm"
+                                                onclick={handleBuildCity}
+                                                disabled={!canBuildCity}
+                                                title={!canBuildCity ? 'Cannot build city (need credits)' : `Build City (${formatCredits(cityCost)})`}
+                                            >
+                                                ↑
+                                            </IconButton>
+                                        {/if}
+                                        {#if canSellBuilding}
+                                            <IconButton
+                                                variant="default"
+                                                size="sm"
+                                                onclick={handleSellBuilding}
+                                                title="Sell one building for half price"
+                                            >
+                                                ↓
+                                            </IconButton>
+                                        {/if}
+                                    </div>
+                                {/if}
+                            </div>
                         </div>
-                    </div>
+                    {/if}
 
                     <div class="meta-row">
                         <span class="meta-label">
@@ -434,7 +436,7 @@
                                 <path d="M7 14l-3 8 8-3 8 3-3-8" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
                             </svg>
                         </span>
-                        SpaceportTax
+                        Spaceport Tax
                     </div>
                     <div class="kv">
                         {#each spaceportTaxSchedule as tax, index}
@@ -465,12 +467,11 @@
                             <span class="k">2 Utilities</span>
                             <span class="v">10× Dice</span>
                         </div>
-                        <div class="kv-row">
-                            <span class="k">Baseline (7)</span>
-                            <span class="v">{formatCredits(baseTax)}</span>
-                        </div>
                     </div>
-                    <div class="hint">Utility tax is based on the dice roll and owned utilities (non-mortgaged).</div>
+                    <div class="hint">
+                        Utility tax is based on the dice roll and owned utilities (non-mortgaged). 
+                        For example, if you have one utility and someone lands on it after having rolled a 7, then they pay you $28.
+                    </div>
                 </div>
             {/if}
         </div>
@@ -479,13 +480,38 @@
 </Modal>
 
 <style>
-    /* Compact modal header */
+    /* Compact modal header - title and close button on same line, X on right */
     :global(.property-dialog-modal .modal-header-section) {
-        padding: 6px 12px !important;
+        padding: 4px 12px !important;
+        display: flex !important;
+        flex-direction: row !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        gap: 8px !important;
+    }
+    :global(.property-dialog-modal .modal-header-section .section-header) {
+        margin-bottom: 0 !important;
+        min-height: auto !important;
+        display: flex !important;
+        align-items: center !important;
+        gap: 8px !important;
+        flex: 0 0 auto !important;
     }
     :global(.property-dialog-modal .modal-header-section .section-title) {
         font-size: 1rem !important;
         line-height: 1.2 !important;
+        margin: 0 !important;
+    }
+    :global(.property-dialog-modal .modal-header-section .section-content) {
+        display: none !important;
+    }
+    :global(.property-dialog-modal .modal-header-section .section-actions) {
+        margin-top: 0 !important;
+        margin-left: auto !important;
+        display: flex !important;
+        align-items: center !important;
+        gap: 0 !important;
+        flex: 0 0 auto !important;
     }
 
     .property-dialog {
