@@ -42,6 +42,126 @@
         onSellProperty
     }: Props = $props();
 
+    // Drag state
+    let dragPosition = $state({ x: 0, y: 0 });
+    let isDragging = $state(false);
+    let dragStart = $state({ x: 0, y: 0 });
+
+    function handleMouseDown(event: MouseEvent) {
+        isDragging = true;
+        dragStart.x = event.clientX - dragPosition.x;
+        dragStart.y = event.clientY - dragPosition.y;
+        event.preventDefault();
+    }
+
+    function handleMouseMove(event: MouseEvent) {
+        if (!isDragging) return;
+        dragPosition.x = event.clientX - dragStart.x;
+        dragPosition.y = event.clientY - dragStart.y;
+    }
+
+    function handleMouseUp() {
+        isDragging = false;
+    }
+
+    // Reset position when modal closes
+    $effect(() => {
+        if (!isOpen) {
+            dragPosition.x = 0;
+            dragPosition.y = 0;
+        }
+    });
+
+    // Action to make element draggable
+    function makeDraggable(node: HTMLElement) {
+        function onMouseDown(event: MouseEvent) {
+            isDragging = true;
+            dragStart.x = event.clientX - dragPosition.x;
+            dragStart.y = event.clientY - dragPosition.y;
+            event.preventDefault();
+        }
+
+        node.addEventListener('mousedown', onMouseDown);
+        node.style.cursor = 'move';
+
+        return {
+            destroy() {
+                node.removeEventListener('mousedown', onMouseDown);
+            }
+        };
+    }
+
+    // Attach drag handlers when modal opens (with delay to ensure DOM is ready)
+    let headerCleanup: (() => void) | null = null;
+    
+    $effect(() => {
+        if (!isOpen) {
+            if (headerCleanup) {
+                headerCleanup();
+                headerCleanup = null;
+            }
+            return;
+        }
+
+        // Use a small delay to ensure the modal is in the DOM
+        const timeoutId = setTimeout(() => {
+            const header = document.querySelector('.property-dialog-modal .modal-header-section') as HTMLElement;
+            
+            if (header) {
+                const onMouseDown = (event: MouseEvent) => {
+                    // Don't drag if clicking the close button
+                    const target = event.target as HTMLElement;
+                    if (target.closest('button')) {
+                        return;
+                    }
+                    isDragging = true;
+                    dragStart.x = event.clientX - dragPosition.x;
+                    dragStart.y = event.clientY - dragPosition.y;
+                    event.preventDefault();
+                    event.stopPropagation();
+                };
+                header.addEventListener('mousedown', onMouseDown, true);
+                header.style.cursor = 'move';
+                header.style.pointerEvents = 'auto';
+
+                headerCleanup = () => {
+                    header.removeEventListener('mousedown', onMouseDown, true);
+                };
+            }
+        }, 10);
+
+        return () => {
+            clearTimeout(timeoutId);
+            if (headerCleanup) {
+                headerCleanup();
+                headerCleanup = null;
+            }
+        };
+    });
+
+    // Update transform when drag position changes
+    $effect(() => {
+        if (!isOpen) return;
+
+        // Access dragPosition and isDragging to make this reactive
+        const x = dragPosition.x;
+        const y = dragPosition.y;
+        const dragging = isDragging;
+
+        // Find the modal wrapper via the dialog's panel element (more robust than :has() selectors in JS)
+        const panel = document.querySelector('.property-dialog-modal') as HTMLElement | null;
+        const wrapper = panel?.closest('.modal-wrapper') as HTMLElement | null;
+
+        if (wrapper) {
+            // Use CSS custom properties since CSS has !important on transform
+            wrapper.style.setProperty('--drag-x', `${x}px`);
+            wrapper.style.setProperty('--drag-y', `${y}px`);
+
+            // Avoid "laggy" feel while dragging
+            wrapper.style.transition = dragging ? 'none' : '';
+        }
+    });
+
     // Extract inner content from SVG string (remove outer <svg> tag and white background, replace black with currentColor)
     function extractSvgContent(svgString: string): string {
         const match = svgString.match(/<svg[^>]*>(.*?)<\/svg>/s);
@@ -217,6 +337,8 @@
         await onSellProperty(propertyId);
     }
 </script>
+
+<svelte:window onmousemove={handleMouseMove} onmouseup={handleMouseUp} />
 
 <Modal
     {isOpen}
@@ -504,6 +626,28 @@
 </Modal>
 
 <style>
+    /* Position modal at bottom right of screen to avoid covering player credits */
+    :global(.modal-backdrop:has(.property-dialog-modal)) {
+        align-items: flex-end !important;
+        justify-content: flex-end !important;
+        padding-bottom: 1rem !important;
+        padding-right: 1rem !important;
+        overflow: visible !important;
+    }
+
+    :global(.modal-backdrop:has(.property-dialog-modal) .modal-wrapper) {
+        height: auto !important;
+        width: min(440px, calc(100vw - 2rem)) !important;
+        max-width: min(440px, calc(100vw - 2rem)) !important;
+        margin-bottom: 0 !important;
+        margin-right: 0 !important;
+        overflow: visible !important;
+        box-sizing: border-box !important;
+        position: relative !important;
+        pointer-events: auto !important;
+        transform: translate(var(--drag-x, 0px), var(--drag-y, 0px)) !important;
+    }
+
     /* Compact modal header - title and close button on same line, X on right */
     :global(.property-dialog-modal .modal-header-section) {
         padding: 4px 12px !important;
@@ -512,7 +656,10 @@
         align-items: center !important;
         justify-content: space-between !important;
         gap: 8px !important;
+        cursor: move !important;
+        user-select: none !important;
     }
+
     :global(.property-dialog-modal .modal-header-section .section-header) {
         margin-bottom: 0 !important;
         min-height: auto !important;

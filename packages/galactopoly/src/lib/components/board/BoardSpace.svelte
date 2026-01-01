@@ -145,7 +145,7 @@
                 <div class="colonies-container">
                     {#each Array(buildingCount.colonies) as _, i}
                         <div class="colony-icon">
-                            <ColonyIcon size="1.6em" color="white" />
+                            <ColonyIcon size="1.9em" color="white" />
                         </div>
                     {/each}
                 </div>
@@ -303,7 +303,7 @@
         display: flex;
         align-items: center;
         flex-direction: row;
-        gap: 0.08em;
+        gap: 0.02em;
         flex-wrap: nowrap;
         width: 100%;
         justify-content: flex-start;
@@ -311,7 +311,7 @@
 
     .colony-icon {
         flex-shrink: 0;
-        filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.3));
+        filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.2));
     }
 
     /* Space-themed texture overlay - starfield/nebula pattern */
