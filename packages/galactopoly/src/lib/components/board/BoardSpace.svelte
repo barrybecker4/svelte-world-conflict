@@ -10,6 +10,9 @@
     import SocialAdminIcon from './icons/SocialAdminIcon.svelte';
     import PlayerTokens from './PlayerTokens.svelte';
     import TokenIcon from './TokenIcon.svelte';
+    import ColonyIcon from './icons/ColonyIcon.svelte';
+    import CityIcon from './icons/CityIcon.svelte';
+    import { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
 
     interface Props {
         space: BoardSpace;
@@ -100,6 +103,13 @@
             isCurrentPlayer(player.slotIndex) && !isAnimating(player.slotIndex)
         );
     });
+
+    // Get building count for this property
+    const buildingCount = $derived.by(() => {
+        if (!gameState || !space.id || space.type !== 'property') return { colonies: 0, cities: 0 };
+        const state = GalactopolyGameState.fromJSON(gameState);
+        return state.getBuildingCount(space.id);
+    });
 </script>
 
 <div
@@ -126,7 +136,17 @@
         </div>
     {/if}
     {#if space.type === 'property' && getPropertyColor(space)}
-        <div class="property-banner" style="background-color: {getPropertyColor(space)}"></div>
+        <div class="property-banner" style="background-color: {getPropertyColor(space)}">
+            {#if buildingCount.cities > 0}
+                <div class="building-icon">
+                    <CityIcon size="1.2em" color="white" />
+                </div>
+            {:else if buildingCount.colonies > 0}
+                <div class="building-icon">
+                    <ColonyIcon size="1.2em" color="white" />
+                </div>
+            {/if}
+        </div>
     {/if}
     {#if space.type === 'spaceport'}
         <div class="property-banner" style="background-color: {getSpaceportBannerColor()}"></div>
@@ -257,6 +277,18 @@
             0 1px 2px rgba(0, 0, 0, 0.05);
         position: relative;
         overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .building-icon {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        z-index: 10;
+        filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.3));
     }
 
     /* Space-themed texture overlay - starfield/nebula pattern */

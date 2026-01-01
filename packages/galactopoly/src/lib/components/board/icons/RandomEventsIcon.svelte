@@ -19,14 +19,14 @@
 <style>
     .random-events-icon {
         position: absolute;
-        top: 60%;
+        top: 65%;
         left: 50%;
         transform: translate(-50%, -50%);
         width: 105%;
         height: 105%;
         z-index: 10;
         pointer-events: none;
-        opacity: 0.6;
+        opacity: 0.3;
     }
 
     .random-events-icon-svg {
