@@ -6,7 +6,7 @@ import type { RequestHandler } from './$types';
 import { GameStorage } from '$lib/server/storage/GameStorage';
 import { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
 import { CardManager } from '$lib/game/mechanics/CardManager';
-import { LandingHandler } from '$lib/game/mechanics/LandingHandler';
+import { LandingHandler, type LandingAction } from '$lib/game/mechanics/LandingHandler';
 import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifier';
 import { calculateSpacesBetween } from '$lib/game/constants/movementOrder';
 import { GALACTOPOLY_CONSTANTS } from '$lib/game/constants/gameConstants';
@@ -67,7 +67,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         }
 
         // Handle landing on the new space (for move and jail actions only)
-        let landingAction = null;
+        let landingAction: LandingAction | null = null;
         let newPosition = currentPos;
         let isDiagonal = false;
         
