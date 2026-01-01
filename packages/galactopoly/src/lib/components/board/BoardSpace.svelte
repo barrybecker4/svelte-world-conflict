@@ -4,6 +4,10 @@
     import LotteryDollar from './icons/LotteryDollar.svelte';
     import PrisonArrow from './icons/PrisonArrow.svelte';
     import PrisonAstronaut from './icons/PrisonAstronaut.svelte';
+    import UtilityIcon from './icons/UtilityIcon.svelte';
+    import SpaceportIcon from './icons/SpaceportIcon.svelte';
+    import RandomEventsIcon from './icons/RandomEventsIcon.svelte';
+    import SocialAdminIcon from './icons/SocialAdminIcon.svelte';
     import PlayerTokens from './PlayerTokens.svelte';
     import TokenIcon from './TokenIcon.svelte';
 
@@ -138,6 +142,18 @@
     {/if}
     {#if space.type === 'interstellar-prison' && space.position === 0}
         <PrisonAstronaut />
+    {/if}
+    {#if space.type === 'utility' && space.id}
+        <UtilityIcon propertyId={space.id} />
+    {/if}
+    {#if space.type === 'spaceport'}
+        <SpaceportIcon />
+    {/if}
+    {#if space.type === 'random-events'}
+        <RandomEventsIcon />
+    {/if}
+    {#if space.type === 'social-admin'}
+        <SocialAdminIcon />
     {/if}
     <div class="space-content">
         <div class="space-name">{space.name}</div>
