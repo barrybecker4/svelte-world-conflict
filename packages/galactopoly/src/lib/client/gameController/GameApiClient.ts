@@ -315,5 +315,105 @@ export class GameApiClient {
         }
         return data;
     }
+
+    async mortgageProperty(playerId: string, propertyId: number, action: 'mortgage' | 'unmortgage'): Promise<any> {
+        const response = await fetch(`/api/game/${this.gameId}/mortgage`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ playerId, propertyId, action })
+        });
+
+        if (!response.ok) {
+            const error = await response.json() as { error?: string };
+            throw new Error(error.error || 'Failed to mortgage property');
+        }
+
+        const data = await response.json() as any;
+        // Normalize gameState if present
+        if (data.gameState) {
+            data.gameState = normalizeGameState(data.gameState);
+        }
+        return data;
+    }
+
+    async buildColony(playerId: string, propertyId: number): Promise<any> {
+        const response = await fetch(`/api/game/${this.gameId}/build`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ playerId, propertyId, action: 'buildColony' })
+        });
+
+        if (!response.ok) {
+            const error = await response.json() as { error?: string };
+            throw new Error(error.error || 'Failed to build colony');
+        }
+
+        const data = await response.json() as any;
+        // Normalize gameState if present
+        if (data.gameState) {
+            data.gameState = normalizeGameState(data.gameState);
+        }
+        return data;
+    }
+
+    async buildCity(playerId: string, propertyId: number): Promise<any> {
+        const response = await fetch(`/api/game/${this.gameId}/build`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ playerId, propertyId, action: 'buildCity' })
+        });
+
+        if (!response.ok) {
+            const error = await response.json() as { error?: string };
+            throw new Error(error.error || 'Failed to build city');
+        }
+
+        const data = await response.json() as any;
+        // Normalize gameState if present
+        if (data.gameState) {
+            data.gameState = normalizeGameState(data.gameState);
+        }
+        return data;
+    }
+
+    async sellBuilding(playerId: string, propertyId: number): Promise<any> {
+        const response = await fetch(`/api/game/${this.gameId}/build`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ playerId, propertyId, action: 'sellBuilding' })
+        });
+
+        if (!response.ok) {
+            const error = await response.json() as { error?: string };
+            throw new Error(error.error || 'Failed to sell building');
+        }
+
+        const data = await response.json() as any;
+        // Normalize gameState if present
+        if (data.gameState) {
+            data.gameState = normalizeGameState(data.gameState);
+        }
+        return data;
+    }
+
+    async sellPropertyToBank(playerId: string, propertyId: number): Promise<any> {
+        const response = await fetch(`/api/game/${this.gameId}/sell-property`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ playerId, propertyId })
+        });
+
+        if (!response.ok) {
+            const error = await response.json() as { error?: string };
+            throw new Error(error.error || 'Failed to sell property');
+        }
+
+        const data = await response.json() as any;
+        // Normalize gameState if present
+        if (data.gameState) {
+            data.gameState = normalizeGameState(data.gameState);
+        }
+        return data;
+    }
 }
 

@@ -136,5 +136,81 @@ export class BuildingManager {
 
         return buildableGroups;
     }
+
+    /**
+     * Sell one building (colony or city) for half price
+     * Sells city first if present, otherwise sells a colony
+     */
+    static sellBuilding(
+        state: GalactopolyGameState,
+        playerSlot: number,
+        propertyId: number
+    ): { success: boolean; error?: string; amount?: number } {
+        // Check ownership
+        const property = getPropertyById(propertyId);
+        if (!property) {
+            return { success: false, error: 'Invalid property' };
+        }
+
+        const owner = state.getPropertyOwner(propertyId);
+        if (owner === undefined || owner !== playerSlot) {
+            return { success: false, error: 'You do not own this property' };
+        }
+
+        // Check if mortgaged
+        if (state.isPropertyMortgaged(propertyId)) {
+            return { success: false, error: 'Cannot sell buildings on mortgaged property' };
+        }
+
+        const { colonies, cities } = state.getBuildingCount(propertyId);
+
+        // Check if has buildings
+        if (colonies === 0 && cities === 0) {
+            return { success: false, error: 'No buildings to sell' };
+        }
+
+        // Calculate sell value - sell city first if present
+        let sellAmount = 0;
+        
+        // Get buildings array directly from state to ensure we're modifying the actual state
+        if (!state.state.buildings[playerSlot]) {
+            return { success: false, error: 'No buildings found' };
+        }
+        
+        const buildings = state.state.buildings[playerSlot];
+        const building = buildings.find(b => b.propertyId === propertyId);
+
+        if (!building) {
+            return { success: false, error: 'Building not found' };
+        }
+
+        if (cities > 0) {
+            // Sell city - get half of hotel cost
+            sellAmount = Math.floor(property.hotelCost / 2);
+            // Remove city building entry
+            const index = buildings.findIndex(b => b.propertyId === propertyId);
+            if (index !== -1) {
+                buildings.splice(index, 1);
+            }
+        } else if (colonies > 0) {
+            // Sell one colony - get half of house cost
+            sellAmount = Math.floor(property.houseCost / 2);
+            // Decrease colony count
+            if (building.count > 1) {
+                building.count -= 1;
+            } else {
+                // Remove building entry if no colonies left
+                const index = buildings.findIndex(b => b.propertyId === propertyId);
+                if (index !== -1) {
+                    buildings.splice(index, 1);
+                }
+            }
+        }
+
+        // Add credits
+        state.addCredits(playerSlot, sellAmount);
+
+        return { success: true, amount: sellAmount };
+    }
 }
 

@@ -14,6 +14,7 @@
     import BuyPropertyModal from './modals/BuyPropertyModal.svelte';
     import PayRentModal from './modals/PayRentModal.svelte';
     import CardModal from './modals/CardModal.svelte';
+    import PropertyDialog from './modals/PropertyDialog.svelte';
 
     let { gameId, playerId, playerSlotIndex }: {
         gameId: string;
@@ -40,11 +41,103 @@
         currentCard: null as any
     });
 
+    // Property dialog state
+    const propertyDialogState = $state({
+        isOpen: false,
+        propertyId: undefined as number | undefined
+    });
+
     // WebSocket state (kept for backward compatibility with useGameWebSocket interface)
     const websocketState = $state({});
 
     // Audio system
     const { initializeAudio, playSound } = useAudio();
+
+    // Property dialog handlers
+    async function handlePropertyClick(propertyId: number) {
+        propertyDialogState.propertyId = propertyId;
+        propertyDialogState.isOpen = true;
+    }
+
+    async function handleMortgage(propertyId: number) {
+        try {
+            error = '';
+            const apiClient = new GameApiClient(gameId);
+            const result = await apiClient.mortgageProperty(playerId, propertyId, 'mortgage');
+            if (result.gameState) {
+                gameState = result.gameState;
+            }
+        } catch (err) {
+            error = err instanceof Error ? err.message : 'Failed to mortgage property';
+        }
+    }
+
+    async function handleUnmortgage(propertyId: number) {
+        try {
+            error = '';
+            const apiClient = new GameApiClient(gameId);
+            const result = await apiClient.mortgageProperty(playerId, propertyId, 'unmortgage');
+            if (result.gameState) {
+                gameState = result.gameState;
+            }
+        } catch (err) {
+            error = err instanceof Error ? err.message : 'Failed to unmortgage property';
+        }
+    }
+
+    async function handleBuildColony(propertyId: number) {
+        try {
+            error = '';
+            const apiClient = new GameApiClient(gameId);
+            const result = await apiClient.buildColony(playerId, propertyId);
+            if (result.gameState) {
+                gameState = result.gameState;
+            }
+        } catch (err) {
+            error = err instanceof Error ? err.message : 'Failed to build colony';
+        }
+    }
+
+    async function handleBuildCity(propertyId: number) {
+        try {
+            error = '';
+            const apiClient = new GameApiClient(gameId);
+            const result = await apiClient.buildCity(playerId, propertyId);
+            if (result.gameState) {
+                gameState = result.gameState;
+            }
+        } catch (err) {
+            error = err instanceof Error ? err.message : 'Failed to build city';
+        }
+    }
+
+    async function handleSellBuilding(propertyId: number) {
+        try {
+            error = '';
+            const apiClient = new GameApiClient(gameId);
+            const result = await apiClient.sellBuilding(playerId, propertyId);
+            if (result.gameState) {
+                gameState = result.gameState;
+            }
+        } catch (err) {
+            error = err instanceof Error ? err.message : 'Failed to sell building';
+        }
+    }
+
+    async function handleSellProperty(propertyId: number) {
+        try {
+            error = '';
+            const apiClient = new GameApiClient(gameId);
+            const result = await apiClient.sellPropertyToBank(playerId, propertyId);
+            if (result.gameState) {
+                gameState = result.gameState;
+                // Close dialog after selling property
+                propertyDialogState.isOpen = false;
+            }
+        } catch (err) {
+            error = err instanceof Error ? err.message : 'Failed to sell property';
+        }
+    }
 
     // Initialize composables - handle circular dependency
     // Note: gameId and playerId are props that don't change, so capturing them is safe
@@ -269,6 +362,7 @@
                     onBankrupt={handleBankrupt}
                     hasPendingAction={landingActionsState.hasPendingAction}
                     isProcessingDice={pendingDiceResult !== null}
+                    onPropertyClick={handlePropertyClick}
                 />
             </div>
         </div>
@@ -300,6 +394,20 @@
         isOpen={modalState.showCardModal}
         card={modalState.currentCard}
         onacknowledge={modals.handleCardAcknowledge}
+    />
+
+    <PropertyDialog
+        isOpen={propertyDialogState.isOpen}
+        propertyId={propertyDialogState.propertyId}
+        {gameState}
+        {playerSlotIndex}
+        onclose={() => { propertyDialogState.isOpen = false; }}
+        onMortgage={handleMortgage}
+        onUnmortgage={handleUnmortgage}
+        onBuildColony={handleBuildColony}
+        onBuildCity={handleBuildCity}
+        onSellBuilding={handleSellBuilding}
+        onSellProperty={handleSellProperty}
     />
 </div>
 

@@ -179,5 +179,41 @@ export class PropertyManager {
 
         return { success: true, amount: totalValue };
     }
+
+    /**
+     * Sell property back to bank
+     * Only allowed if all buildings have been sold
+     */
+    static sellPropertyToBank(
+        state: GalactopolyGameState,
+        playerSlot: number,
+        propertyId: number
+    ): { success: boolean; error?: string; amount?: number } {
+        // Check ownership
+        const ownershipError = validateOwnership(state, playerSlot, propertyId);
+        if (ownershipError) {
+            return { success: false, error: ownershipError };
+        }
+
+        // Check that all buildings are sold
+        const { colonies, cities } = state.getBuildingCount(propertyId);
+        if (colonies > 0 || cities > 0) {
+            return { success: false, error: 'Must sell all buildings before selling property' };
+        }
+
+        // Get original purchase price (with cost multiple applied)
+        const basePrice = this.getPropertyPrice(state, propertyId);
+        if (basePrice === 0) {
+            return { success: false, error: 'Invalid property' };
+        }
+
+        const adjustedPrice = Math.floor(basePrice * state.state.settings.planetsCostMultiple);
+
+        // Remove property from player and add credits
+        state.removeProperty(playerSlot, propertyId);
+        state.addCredits(playerSlot, adjustedPrice);
+
+        return { success: true, amount: adjustedPrice };
+    }
 }
 

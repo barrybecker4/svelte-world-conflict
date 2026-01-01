@@ -17,7 +17,8 @@ import { onMount } from 'svelte';
         onJailAction = null,
         onBankrupt = null,
         hasPendingAction = false,
-        isProcessingDice = false
+        isProcessingDice = false,
+        onPropertyClick = null
     }: {
         gameState?: GalactopolyGameStateData | null;
         playerSlotIndex?: number;
@@ -27,6 +28,7 @@ import { onMount } from 'svelte';
         onBankrupt?: (() => void) | null;
         hasPendingAction?: boolean;
         isProcessingDice?: boolean;
+        onPropertyClick?: ((propertyId: number) => void) | null;
     } = $props();
 
     const board = $derived(gameState?.board || BOARD_LAYOUT);
@@ -252,6 +254,7 @@ import { onMount } from 'svelte';
                     getSpaceportBannerColor={getSpaceportBannerColor}
                     {getPlayerColorBySlot}
                     isLastCorner={isCorner(space.position) && index === topRow.length - 1}
+                    {onPropertyClick}
                 />
             {/each}
         </div>
@@ -274,6 +277,7 @@ import { onMount } from 'svelte';
                         {getSpaceTypeColor}
                         getSpaceportBannerColor={getSpaceportBannerColor}
                         {getPlayerColorBySlot}
+                        {onPropertyClick}
                     />
                 {/each}
             </div>
@@ -311,6 +315,7 @@ import { onMount } from 'svelte';
                         {getSpaceTypeColor}
                         getSpaceportBannerColor={getSpaceportBannerColor}
                         {getPlayerColorBySlot}
+                        {onPropertyClick}
                     />
                 {/each}
             </div>
@@ -334,6 +339,7 @@ import { onMount } from 'svelte';
                     getSpaceportBannerColor={getSpaceportBannerColor}
                     {getPlayerColorBySlot}
                     isLastCorner={isCorner(space.position) && index === bottomRow.length - 1}
+                    {onPropertyClick}
                 />
             {/each}
         </div>
