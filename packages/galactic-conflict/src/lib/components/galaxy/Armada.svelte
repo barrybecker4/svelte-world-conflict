@@ -10,7 +10,7 @@
 
     $: position = getArmadaCurrentPosition(armada, sourcePlanet, destinationPlanet, currentTime);
     $: color = getPlayerColor(armada.ownerId);
-    
+
     // Calculate angle for arrow direction
     $: angle = Math.atan2(
         destinationPlanet.position.y - sourcePlanet.position.y,
@@ -45,15 +45,16 @@
     />
 
     <!-- Ship count badge -->
-    <g transform="translate(0, -12)">
+    <g transform="translate(0, -14) rotate({-angle})">
         <rect
             x="-12"
             y="-8"
             width="24"
             height="14"
             rx="3"
-            fill="rgba(0, 0, 0, 0.8)"
+            fill="rgba(0, 0, 0, 0.2)"
             stroke={color}
+            stroke-opacity="0.5"
             stroke-width="1"
         />
         <text

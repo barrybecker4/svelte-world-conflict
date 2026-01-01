@@ -62,7 +62,7 @@
     }
 
     .number-input {
-        width: 60px;
+        width: 80px;
         padding: 0.5rem;
         background: #1f1f2e;
         border: 1px solid #374151;
