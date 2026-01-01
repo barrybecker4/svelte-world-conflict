@@ -10,6 +10,9 @@
     import { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
     import PropertyIcon from '$lib/components/property/PropertyIcon.svelte';
     import TokenIcon from '../board/TokenIcon.svelte';
+    import ColonyIcon from '../board/icons/ColonyIcon.svelte';
+    import CityIcon from '../board/icons/CityIcon.svelte';
+    import TrashIcon from '../board/icons/TrashIcon.svg?raw';
 
     interface Props {
         isOpen?: boolean;
@@ -38,6 +41,19 @@
         onSellBuilding,
         onSellProperty
     }: Props = $props();
+
+    // Extract inner content from SVG string (remove outer <svg> tag and white background, replace black with currentColor)
+    function extractSvgContent(svgString: string): string {
+        const match = svgString.match(/<svg[^>]*>(.*?)<\/svg>/s);
+        if (!match) return svgString;
+        // Remove the white background rect and replace black fills/strokes with currentColor
+        return match[1]
+            .replace(/<rect[^>]*fill="#fff"[^>]*\/>/g, '')
+            .replace(/fill="#000"/g, 'fill="currentColor"')
+            .replace(/stroke="#000"/g, 'stroke="currentColor"');
+    }
+
+    const trashIconContent = $derived(extractSvgContent(TrashIcon));
 
     const property = $derived(propertyId ? getPropertyByAnyType(propertyId) : null);
     const isSpaceport = $derived(propertyId ? SPACEPORT_PROPERTIES.some(sp => sp.id === propertyId) : false);
@@ -360,12 +376,14 @@
                                         </IconButton>
                                         {#if canSellProperty}
                                             <IconButton
-                                                variant="danger"
+                                                variant="default"
                                                 size="sm"
                                                 onclick={handleSellProperty}
                                                 title="Sell property back to bank for original price"
                                             >
-                                                🗑️
+                                                <svg viewBox="20 20 60 60" width="1em" height="1em" fill="none" xmlns="http://www.w3.org/2000/svg" style="display: block;">
+                                                    {@html trashIconContent}
+                                                </svg>
                                             </IconButton>
                                         {/if}
                                     {/if}
@@ -418,11 +436,17 @@
                     </div>
                     <div class="kv">
                         <div class="kv-row">
-                            <span class="k">Colony</span>
+                            <span class="k">
+                                <ColonyIcon size="1em" />
+                                Colony
+                            </span>
                             <span class="v">{formatCredits(colonyCost)}</span>
                         </div>
                         <div class="kv-row">
-                            <span class="k">City</span>
+                            <span class="k">
+                                <CityIcon size="1em" />
+                                City
+                            </span>
                             <span class="v">{formatCredits(cityCost)}</span>
                         </div>
                     </div>
@@ -469,7 +493,7 @@
                         </div>
                     </div>
                     <div class="hint">
-                        Utility tax is based on the dice roll and owned utilities (non-mortgaged). 
+                        Utility tax is based on the dice roll and owned utilities (non-mortgaged).
                         For example, if you have one utility and someone lands on it after having rolled a 7, then they pay you $28.
                     </div>
                 </div>
@@ -675,6 +699,9 @@
     .k {
         color: rgba(203, 213, 225, 0.95);
         font-size: 0.9rem;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
     }
     .v {
         color: #f8fafc;
