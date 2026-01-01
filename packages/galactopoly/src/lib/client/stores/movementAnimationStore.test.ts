@@ -576,7 +576,7 @@ describe('movementAnimationStore', () => {
             expect(typeof store.subscribe).toBe('function');
         });
 
-        it('should update when position changes', (done) => {
+        it('should update when position changes', async () => {
             const replay = createMockReplay({
                 id: 'reactive-test',
                 playerSlotIndex: 0,
@@ -596,13 +596,14 @@ describe('movementAnimationStore', () => {
                     expect(position).not.toBeNull();
                     expect(position).toBeGreaterThanOrEqual(0);
                     expect(position).toBeLessThan(GALACTOPOLY_CONSTANTS.BOARD_SIZE);
-                    // Use setTimeout to ensure unsubscribe is available
-                    setTimeout(() => {
-                        unsubscribe();
-                        done();
-                    }, 0);
                 }
             });
+            
+            // Advance timers to allow any async updates
+            vi.advanceTimersByTime(0);
+            await vi.runAllTimersAsync();
+            
+            unsubscribe();
         });
     });
 
