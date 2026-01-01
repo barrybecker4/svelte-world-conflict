@@ -440,17 +440,25 @@
                                             >
                                                 ↑
                                             </IconButton>
-                                        {/if}
-                                        {#if canSellBuilding}
+                                        {:else if buildingCount.cities > 0}
                                             <IconButton
-                                                variant="default"
+                                                variant="primary"
                                                 size="sm"
-                                                onclick={handleSellBuilding}
-                                                title="Sell one building for half price"
+                                                disabled={true}
+                                                title="Cannot build more buildings"
                                             >
-                                                ↓
+                                                ↑
                                             </IconButton>
                                         {/if}
+                                        <IconButton
+                                            variant="default"
+                                            size="sm"
+                                            onclick={handleSellBuilding}
+                                            disabled={!canSellBuilding}
+                                            title={!canSellBuilding ? 'No buildings to sell' : 'Sell one building for half price'}
+                                        >
+                                            ↓
+                                        </IconButton>
                                     </div>
                                 {/if}
                             </div>
