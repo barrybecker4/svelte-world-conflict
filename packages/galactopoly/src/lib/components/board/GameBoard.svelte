@@ -1,13 +1,12 @@
 <script lang="ts">
-import type { GalactopolyGameStateData, BoardSpace as BoardSpaceType, Player } from '$lib/game/entities/gameTypes';
+import type { GalactopolyGameStateData, BoardSpace as BoardSpaceType } from '$lib/game/entities/gameTypes';
 import { BOARD_LAYOUT } from '$lib/game/constants/boardLayout';
 import { getPropertyById } from '$lib/game/constants/properties';
 import { SPACEPORT_PROPERTIES, UTILITY_PROPERTIES } from '$lib/game/constants/boardLayout';
-import { getAnimatedPositionReactive, isPlayerAnimating, movementAnimations } from '$lib/client/stores/movementAnimationStore';
+import { isPlayerAnimating, movementAnimations } from '$lib/client/stores/movementAnimationStore';
 import { get } from 'svelte/store';
 import BoardSpace from './BoardSpace.svelte';
 import BoardCenter from './BoardCenter.svelte';
-import { onMount } from 'svelte';
 
     let {
         gameState = $bindable(null),
@@ -254,7 +253,7 @@ import { onMount } from 'svelte';
                     getSpaceportBannerColor={getSpaceportBannerColor}
                     {getPlayerColorBySlot}
                     isLastCorner={isCorner(space.position) && index === topRow.length - 1}
-                    {onPropertyClick}
+                    onPropertyClick={onPropertyClick ?? undefined}
                 />
             {/each}
         </div>
@@ -277,7 +276,7 @@ import { onMount } from 'svelte';
                         {getSpaceTypeColor}
                         getSpaceportBannerColor={getSpaceportBannerColor}
                         {getPlayerColorBySlot}
-                        {onPropertyClick}
+                        onPropertyClick={onPropertyClick ?? undefined}
                     />
                 {/each}
             </div>
@@ -315,7 +314,7 @@ import { onMount } from 'svelte';
                         {getSpaceTypeColor}
                         getSpaceportBannerColor={getSpaceportBannerColor}
                         {getPlayerColorBySlot}
-                        {onPropertyClick}
+                        onPropertyClick={onPropertyClick ?? undefined}
                     />
                 {/each}
             </div>
@@ -339,7 +338,7 @@ import { onMount } from 'svelte';
                     getSpaceportBannerColor={getSpaceportBannerColor}
                     {getPlayerColorBySlot}
                     isLastCorner={isCorner(space.position) && index === bottomRow.length - 1}
-                    {onPropertyClick}
+                    onPropertyClick={onPropertyClick ?? undefined}
                 />
             {/each}
         </div>

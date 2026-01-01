@@ -118,7 +118,7 @@
     }
 
     .center-title {
-        font-size: clamp(2rem, 4vw, 6rem);
+        font-size: clamp(1.2rem, 2vw, 5rem);
         font-weight: bold;
         background: linear-gradient(135deg, #a78bfa 0%, #60a5fa 50%, #a78bfa 100%);
         -webkit-background-clip: text;
@@ -126,7 +126,7 @@
         background-clip: text;
         background-size: 200% 200%;
         animation: gradient-shift 3s ease infinite;
-        padding: clamp(0rem, 3vmin, 2rem);
+        padding: clamp(0rem, 3vmin, 1.5rem);
     }
 
     @keyframes gradient-shift {
