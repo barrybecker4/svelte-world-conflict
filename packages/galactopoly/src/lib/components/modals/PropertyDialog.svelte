@@ -307,6 +307,19 @@
         return credits >= unmortgageCost;
     });
 
+    // Determine which tax row should be highlighted based on current building state
+    const highlightedTaxRow = $derived.by(() => {
+        if (!isRegularProperty) return null;
+        const { colonies, cities } = buildingCount;
+        if (cities > 0) {
+            return 'city';
+        } else if (colonies > 0) {
+            return `colony-${colonies}`;
+        } else {
+            return 'base';
+        }
+    });
+
     async function handleMortgage() {
         if (!propertyId || !onMortgage) return;
         await onMortgage(propertyId);
@@ -538,17 +551,17 @@
                     </div>
 
                     <div class="kv">
-                        <div class="kv-row">
+                        <div class="kv-row" class:highlighted={highlightedTaxRow === 'base'}>
                             <span class="k">Base</span>
                             <span class="v">{formatCredits(baseTax)}</span>
                         </div>
                         {#each taxWithColonies as tax, index}
-                            <div class="kv-row">
+                            <div class="kv-row" class:highlighted={highlightedTaxRow === `colony-${index + 1}`}>
                                 <span class="k">{index + 1} {index + 1 === 1 ? 'Colony' : 'Colonies'}</span>
                                 <span class="v">{formatCredits(tax)}</span>
                             </div>
                         {/each}
-                        <div class="kv-row">
+                        <div class="kv-row" class:highlighted={highlightedTaxRow === 'city'}>
                             <span class="k">City</span>
                             <span class="v">{formatCredits(taxWithCity)}</span>
                         </div>
@@ -849,6 +862,18 @@
     }
     .kv-row:last-child {
         border-bottom: none;
+    }
+    .kv-row.highlighted {
+        background: rgba(59, 130, 246, 0.15);
+        border-radius: 6px;
+        padding: 6px 8px;
+        margin: 0 -8px;
+        border-bottom: 1px solid rgba(59, 130, 246, 0.3);
+    }
+    .kv-row.highlighted .k,
+    .kv-row.highlighted .v {
+        color: #93c5fd;
+        font-weight: 700;
     }
 
     .k {
