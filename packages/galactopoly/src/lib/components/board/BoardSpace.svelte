@@ -3,7 +3,6 @@
     import HyperwarpArrow from './icons/HyperwarpArrow.svelte';
     import LotteryDollar from './icons/LotteryDollar.svelte';
     import PrisonArrow from './icons/PrisonArrow.svelte';
-    import PrisonAstronaut from './icons/PrisonAstronaut.svelte';
     import PrisonBars from './icons/PrisonBars.svelte';
     import UtilityIcon from './icons/UtilityIcon.svelte';
     import SpaceportIcon from './icons/SpaceportIcon.svelte';
@@ -182,11 +181,7 @@
         <PrisonArrow position={space.position} />
     {/if}
     {#if isPrisonSpace}
-        {#if hasPrisoners}
-            <PrisonBars />
-        {:else}
-            <PrisonAstronaut />
-        {/if}
+        <PrisonBars />
     {/if}
     {#if space.type === 'utility' && space.id}
         <UtilityIcon propertyId={space.id} />
