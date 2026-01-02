@@ -1,11 +1,6 @@
 <script lang="ts">
     import SocialAdminIconSvg from './SocialAdminIcon.svg?raw';
-
-    // Extract inner content from SVG string (remove outer <svg> tag)
-    function extractSvgContent(svgString: string): string {
-        const match = svgString.match(/<svg[^>]*>(.*?)<\/svg>/s);
-        return match ? match[1] : svgString;
-    }
+    import { extractSvgContent } from '$lib/utils/svgUtils';
 
     const socialAdminContent = $derived(extractSvgContent(SocialAdminIconSvg));
 </script>

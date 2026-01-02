@@ -1,7 +1,7 @@
 <script lang="ts">
     import type { GalactopolyGameStateData, Player } from '$lib/game/entities/gameTypes';
     import { Panel, Section } from 'shared-ui';
-    import { formatCredits } from '$lib/formatUtils';
+    import { formatCredits } from '$lib/utils/formatUtils';
 
     let { gameState, currentPlayerSlot }: {
         gameState: GalactopolyGameStateData;

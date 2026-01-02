@@ -11,7 +11,7 @@ import { LandingHandler } from '$lib/game/mechanics/LandingHandler';
 import { TaxManager } from '$lib/game/mechanics/TaxManager';
 import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifier';
 import { wouldPassHyperwarp } from '$lib/game/constants/movementOrder';
-import { formatCredits } from '$lib/formatUtils';
+import { formatCredits } from '$lib/utils/formatUtils';
 import { logger } from 'multiplayer-framework/shared';
 import type { MovementReplay } from '$lib/game/entities/gameTypes';
 

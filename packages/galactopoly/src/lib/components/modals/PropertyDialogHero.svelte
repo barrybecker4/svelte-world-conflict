@@ -1,6 +1,6 @@
 <script lang="ts">
     import { IconButton } from 'shared-ui';
-    import { formatCredits } from '$lib/formatUtils';
+    import { formatCredits } from '$lib/utils/formatUtils';
     import PropertyIcon from '$lib/components/property/PropertyIcon.svelte';
     import TokenIcon from '../board/TokenIcon.svelte';
     import TrashIcon from '../board/icons/TrashIcon.svg?raw';
