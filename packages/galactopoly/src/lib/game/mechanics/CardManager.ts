@@ -99,17 +99,17 @@ export class CardManager {
             
             const totalAmount = amount * otherPlayers.length;
             
+            // Check if player can afford the total amount
+            if (!state.canAfford(playerSlot, totalAmount)) {
+                return { success: false, error: 'Insufficient credits' };
+            }
+            
             // Deduct total amount from current player
-            state.forceSubtractCredits(playerSlot, totalAmount);
+            state.subtractCredits(playerSlot, totalAmount);
             
             // Add amount to each other player
             for (const otherPlayer of otherPlayers) {
                 state.addCredits(otherPlayer.slotIndex, amount);
-            }
-            
-            // Set timer if credits are now negative
-            if (state.getPlayerCredits(playerSlot) < 0) {
-                state.setNegativeCreditsTimer(playerSlot, Date.now());
             }
             
             return { success: true, credits: -totalAmount };
@@ -120,12 +120,9 @@ export class CardManager {
             state.addCredits(playerSlot, action.value);
         } else {
             const amount = Math.abs(action.value);
-            // Card payments are mandatory - allow negative credits
-            state.forceSubtractCredits(playerSlot, amount);
-            
-            // Set timer if credits are now negative
-            if (state.getPlayerCredits(playerSlot) < 0) {
-                state.setNegativeCreditsTimer(playerSlot, Date.now());
+            // Check if player can afford the payment
+            if (!state.subtractCredits(playerSlot, amount)) {
+                return { success: false, error: 'Insufficient credits' };
             }
         }
         return { success: true, credits: action.value };
@@ -177,13 +174,12 @@ export class CardManager {
         }
 
         if (totalCost > 0) {
-            // Repairs are mandatory - allow negative credits
-            state.forceSubtractCredits(playerSlot, totalCost);
-            
-            // Set timer if credits are now negative
-            if (state.getPlayerCredits(playerSlot) < 0) {
-                state.setNegativeCreditsTimer(playerSlot, Date.now());
+            // Check if player can afford the repairs
+            if (!state.canAfford(playerSlot, totalCost)) {
+                return { success: false, error: 'Insufficient credits' };
             }
+            
+            state.subtractCredits(playerSlot, totalCost);
         }
         return { success: true, credits: -totalCost };
     }
