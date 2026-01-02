@@ -6,7 +6,7 @@
 import type { AiAction } from '$lib/server/ai/AiDecisionMaker';
 import type { GalactopolyGameStateData, Player, TokenType } from '$lib/game/entities/gameTypes';
 import type { PlayerEvent, PlayerEventType } from '$lib/client/stores/playerEventStore';
-import { formatCredits } from '$lib/formatUtils';
+import { formatCredits } from '$lib/utils/formatUtils';
 
 /**
  * Convert an AI action to a player event

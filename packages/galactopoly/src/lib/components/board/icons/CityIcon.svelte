@@ -1,5 +1,6 @@
 <script lang="ts">
     import CityIconSvg from './CityIcon.svg?raw';
+    import { extractSvgContent } from '$lib/utils/svgUtils';
 
     interface Props {
         size?: string;
@@ -7,12 +8,6 @@
     }
 
     let { size = '1em', color = 'currentColor' }: Props = $props();
-
-    // Extract inner content from SVG string (remove outer <svg> tag)
-    function extractSvgContent(svgString: string): string {
-        const match = svgString.match(/<svg[^>]*>(.*?)<\/svg>/s);
-        return match ? match[1] : svgString;
-    }
 
     const cityContent = $derived(extractSvgContent(CityIconSvg));
 </script>

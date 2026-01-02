@@ -3,7 +3,7 @@
     import { Button } from 'shared-ui';
     import type { Card } from '$lib/game/entities/gameTypes';
     import { getBoardSpaceAtPosition } from '$lib/game/constants/boardLayout';
-    import { formatCredits } from '$lib/formatUtils';
+    import { formatCredits } from '$lib/utils/formatUtils';
 
     let {
         isOpen = false,

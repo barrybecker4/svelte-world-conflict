@@ -4,7 +4,7 @@
     import { getPropertyById } from '$lib/game/constants/properties';
     import { SPACEPORT_PROPERTIES, UTILITY_PROPERTIES } from '$lib/game/constants/boardLayout';
     import PropertyIcon from '$lib/components/property/PropertyIcon.svelte';
-    import { formatCredits } from '$lib/formatUtils';
+    import { formatCredits } from '$lib/utils/formatUtils';
 
     interface Props {
         isOpen?: boolean;

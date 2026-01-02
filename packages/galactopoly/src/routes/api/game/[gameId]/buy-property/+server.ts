@@ -7,7 +7,7 @@ import { GameStorage } from '$lib/server/storage/GameStorage';
 import { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
 import { PropertyManager } from '$lib/game/mechanics/PropertyManager';
 import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifier';
-import { formatCredits } from '$lib/formatUtils';
+import { formatCredits } from '$lib/utils/formatUtils';
 import { logger } from 'multiplayer-framework/shared';
 import { getPropertyById } from '$lib/game/constants/properties';
 import { SPACEPORT_PROPERTIES, UTILITY_PROPERTIES } from '$lib/game/constants/boardLayout';

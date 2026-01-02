@@ -1,7 +1,7 @@
 <script lang="ts">
     import { Modal } from 'shared-ui';
     import { Button } from 'shared-ui';
-    import { formatCredits } from '$lib/formatUtils';
+    import { formatCredits } from '$lib/utils/formatUtils';
     import type { GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
     import TokenIcon from '../board/TokenIcon.svelte';
 

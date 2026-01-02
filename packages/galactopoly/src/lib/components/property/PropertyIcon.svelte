@@ -4,6 +4,7 @@
     import SpaceportIcon from './icons/SpaceportIcon.svg?raw';
     import FusionPowerIcon from './icons/FusionPowerIcon.svg?raw';
     import WasteDisposalIcon from './icons/WasteDisposalIcon.svg?raw';
+    import { extractSvgContent } from '$lib/utils/svgUtils';
 
     interface Props {
         propertyId?: number;
@@ -19,12 +20,6 @@
     // Fusion Power Company: id 25, Waste Disposal: id 27
     const isFusionPower = $derived(propertyId === 25);
     const isWasteDisposal = $derived(propertyId === 27);
-
-    // Extract inner content from SVG string (remove outer <svg> tag)
-    function extractSvgContent(svgString: string): string {
-        const match = svgString.match(/<svg[^>]*>(.*?)<\/svg>/s);
-        return match ? match[1] : svgString;
-    }
 
     const spaceportContent = $derived(extractSvgContent(SpaceportIcon));
     const fusionPowerContent = $derived(extractSvgContent(FusionPowerIcon));

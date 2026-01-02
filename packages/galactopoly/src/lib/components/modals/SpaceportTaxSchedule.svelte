@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { formatCredits } from '$lib/formatUtils';
+    import { formatCredits } from '$lib/utils/formatUtils';
 
     interface Props {
         spaceportTaxSchedule: number[];

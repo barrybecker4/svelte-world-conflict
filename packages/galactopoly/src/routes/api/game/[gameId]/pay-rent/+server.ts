@@ -8,7 +8,7 @@ import { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
 import { RentCalculator } from '$lib/game/mechanics/RentCalculator';
 import { SPACEPORT_PROPERTIES, UTILITY_PROPERTIES } from '$lib/game/constants/boardLayout';
 import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifier';
-import { formatCredits } from '$lib/formatUtils';
+import { formatCredits } from '$lib/utils/formatUtils';
 import { logger } from 'multiplayer-framework/shared';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {

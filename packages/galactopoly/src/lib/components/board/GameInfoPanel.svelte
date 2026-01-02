@@ -2,7 +2,7 @@
     import type { GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
     import { DiceDisplay } from 'shared-ui';
     import TokenIcon from './TokenIcon.svelte';
-    import { formatCredits } from '$lib/formatUtils';
+    import { formatCredits } from '$lib/utils/formatUtils';
     import { movementAnimations } from '$lib/client/stores/movementAnimationStore';
     import { get } from 'svelte/store';
     import PlayerEventLog from '../ui/PlayerEventLog.svelte';
@@ -11,6 +11,7 @@
     import { goto } from '$app/navigation';
     import CreditChangeFloatingText from '../ui/CreditChangeFloatingText.svelte';
     import { GALACTOPOLY_CONSTANTS } from '$lib/game/constants/gameConstants';
+    import { extractSvgContent } from '$lib/utils/svgUtils';
 
     interface Props {
         gameState: GalactopolyGameStateData;
@@ -184,12 +185,6 @@
     const isCurrentPlayerEliminated = $derived(
         (gameState.eliminatedPlayers || []).includes(playerSlotIndex)
     );
-
-    // Extract SVG content from imported SVG string
-    function extractSvgContent(svgString: string): string {
-        const match = svgString.match(/<svg[^>]*>(.*?)<\/svg>/s);
-        return match ? match[1] : svgString;
-    }
 
     const bankruptcyIconContent = $derived(extractSvgContent(BankruptcyIcon));
 

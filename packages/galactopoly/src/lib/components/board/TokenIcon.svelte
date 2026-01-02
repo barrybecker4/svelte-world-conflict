@@ -6,6 +6,7 @@
     import RocketIcon from './icons/tokens/Rocket.svg?raw';
     import AstronautIcon from './icons/tokens/Astronaut.svg?raw';
     import AlienIcon from './icons/tokens/Alien.svg?raw';
+    import { extractSvgContent } from '$lib/utils/svgUtils';
 
     interface Props {
         token: TokenType;
@@ -23,12 +24,6 @@
     // Convert size to CSS value - if number, treat as pixels for backward compatibility
     // Otherwise use the string directly (for relative units)
     const sizeValue = $derived(typeof size === 'number' ? `${size}px` : size);
-
-    // Extract inner content from SVG string (remove outer <svg> tag)
-    function extractSvgContent(svgString: string): string {
-        const match = svgString.match(/<svg[^>]*>(.*?)<\/svg>/s);
-        return match ? match[1] : svgString;
-    }
 
     // Replace colors in SVG content
     function replaceSvgColors(svgContent: string, fill: string, stroke: string): string {
