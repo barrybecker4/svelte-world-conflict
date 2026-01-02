@@ -348,7 +348,7 @@ import BoardCenter from './BoardCenter.svelte';
 <style>
     .board-container {
         width: 100%;
-        max-width: min(calc(100vh - 1rem), calc(100vw - 1rem), 1600px);
+        max-width: min(calc(100vh - 1rem), calc(100vw - 1rem));
         aspect-ratio: 1 / 1;
         margin: 0;
         padding: 0;
