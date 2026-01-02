@@ -18,7 +18,7 @@ export const SOCIAL_ADMIN_CARDS: Card[] = [
         type: 'social-admin',
         title: 'Birthday Gift',
         description: 'It is your birthday. Collect 10 credits from each player.',
-        action: { type: 'money', value: 10 } // Per player
+        action: { type: 'money', value: 10, collectFromEachPlayer: true }
     },
     {
         id: 3,

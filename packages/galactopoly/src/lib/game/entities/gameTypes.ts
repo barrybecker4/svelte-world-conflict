@@ -95,6 +95,7 @@ export interface CardAction {
     perHouse?: number; // For repairs
     perHotel?: number; // For repairs
     payEachPlayer?: boolean; // If true, pay value to each other player (current player pays N * value)
+    collectFromEachPlayer?: boolean; // If true, collect value from each other player (current player collects N * value)
 }
 
 export interface GameSettings {
