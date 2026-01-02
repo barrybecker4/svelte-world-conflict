@@ -94,6 +94,7 @@ export interface CardAction {
     targetSpace?: number; // For move actions
     perHouse?: number; // For repairs
     perHotel?: number; // For repairs
+    payEachPlayer?: boolean; // If true, pay value to each other player (current player pays N * value)
 }
 
 export interface GameSettings {

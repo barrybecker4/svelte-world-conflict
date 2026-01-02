@@ -69,7 +69,7 @@ export const CHANCE_CARDS: Card[] = [
         type: 'random-events',
         title: 'Mining Rights',
         description: 'You have been elected Chairman of the Mining Guild. Pay each player 50 credits.',
-        action: { type: 'money', value: -50 } // Per player, handled in game
+        action: { type: 'money', value: -50, payEachPlayer: true }
     },
     {
         id: 10,
@@ -118,7 +118,7 @@ export const CHANCE_CARDS: Card[] = [
         type: 'random-events',
         title: 'Wormhole Collapse',
         description: 'Pay each player 50 credits for emergency evacuation.',
-        action: { type: 'money', value: -50 } // Per player
+        action: { type: 'money', value: -50, payEachPlayer: true }
     }
 ];
 

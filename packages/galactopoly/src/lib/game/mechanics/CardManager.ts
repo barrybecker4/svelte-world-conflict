@@ -82,12 +82,40 @@ export class CardManager {
     private static handleMoneyAction(
         state: GalactopolyGameState,
         playerSlot: number,
-        action: { value?: number }
+        action: { value?: number; payEachPlayer?: boolean }
     ): { success: boolean; credits?: number; error?: string } {
         if (action.value === undefined) {
             return { success: false, error: 'Invalid money action' };
         }
 
+        // Handle "pay each player" actions
+        if (action.payEachPlayer && action.value < 0) {
+            const amount = Math.abs(action.value);
+            
+            // Get all other active players (excluding current player and eliminated players)
+            const otherPlayers = state.players.filter(
+                p => p.slotIndex !== playerSlot && !state.isPlayerEliminated(p.slotIndex)
+            );
+            
+            const totalAmount = amount * otherPlayers.length;
+            
+            // Deduct total amount from current player
+            state.forceSubtractCredits(playerSlot, totalAmount);
+            
+            // Add amount to each other player
+            for (const otherPlayer of otherPlayers) {
+                state.addCredits(otherPlayer.slotIndex, amount);
+            }
+            
+            // Set timer if credits are now negative
+            if (state.getPlayerCredits(playerSlot) < 0) {
+                state.setNegativeCreditsTimer(playerSlot, Date.now());
+            }
+            
+            return { success: true, credits: -totalAmount };
+        }
+
+        // Handle regular money actions
         if (action.value > 0) {
             state.addCredits(playerSlot, action.value);
         } else {
