@@ -38,6 +38,9 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             return json({ error: 'Player is already eliminated' }, { status: 400 });
         }
 
+        // Clear negative credits timer
+        gameState.clearNegativeCreditsTimer(playerSlot);
+
         // Eliminate the player (this handles properties, buildings, and turn advancement)
         TurnManager.eliminatePlayer(gameState, playerSlot);
 

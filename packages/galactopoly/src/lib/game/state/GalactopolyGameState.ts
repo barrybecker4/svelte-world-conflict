@@ -40,6 +40,7 @@ export class GalactopolyGameState {
         if (!this.state.doublesCount) this.state.doublesCount = 0;
         if (!this.state.canBuild) this.state.canBuild = false;
         if (!this.state.recentMovementReplays) this.state.recentMovementReplays = [];
+        if (!this.state.negativeCreditsTimer) this.state.negativeCreditsTimer = {};
 
         // Initialize RNG
         if (this.state.rngSeed && this.state.rngState) {
@@ -183,6 +184,15 @@ export class GalactopolyGameState {
             return true;
         }
         return false;
+    }
+
+    /**
+     * Force subtract credits, allowing negative values
+     * Used for mandatory payments like rent and taxes
+     */
+    forceSubtractCredits(slotIndex: number, amount: number): void {
+        const current = this.getPlayerCredits(slotIndex);
+        this.state.playerCredits[slotIndex] = current - amount;
     }
 
     canAfford(slotIndex: number, amount: number): boolean {
@@ -339,6 +349,33 @@ export class GalactopolyGameState {
 
     getBoardSpaceAtPosition(position: number): BoardSpace | undefined {
         return this.state.board.find(space => space.position === position);
+    }
+
+    // ==================== NEGATIVE CREDITS TIMER MANAGEMENT ====================
+
+    setNegativeCreditsTimer(playerSlot: number, timestamp: number): void {
+        if (!this.state.negativeCreditsTimer) {
+            this.state.negativeCreditsTimer = {};
+        }
+        this.state.negativeCreditsTimer[playerSlot] = timestamp;
+    }
+
+    clearNegativeCreditsTimer(playerSlot: number): void {
+        if (this.state.negativeCreditsTimer) {
+            delete this.state.negativeCreditsTimer[playerSlot];
+        }
+    }
+
+    getNegativeCreditsTimer(playerSlot: number): number | undefined {
+        return this.state.negativeCreditsTimer?.[playerSlot];
+    }
+
+    shouldAutoBankrupt(playerSlot: number, timeoutMs: number): boolean {
+        const timer = this.getNegativeCreditsTimer(playerSlot);
+        if (!timer) return false;
+        
+        const elapsed = Date.now() - timer;
+        return elapsed >= timeoutMs;
     }
 }
 

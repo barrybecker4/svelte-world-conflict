@@ -45,12 +45,49 @@ export class TurnManager {
             return false;
         }
 
+        // If player is in jail and has rolled, they can end turn
+        // (This handles the case where they went to jail from "go to prison" space or triple doubles)
+        if (state.isPlayerInJail(playerSlot)) {
+            // Cannot end turn with negative credits even in jail
+            if (state.getPlayerCredits(playerSlot) < 0) {
+                return false;
+            }
+            return true;
+        }
+
         // If rolled doubles, can roll again (unless 3 doubles = jail)
         if (state.state.lastDiceRoll?.isDoubles && state.state.doublesCount < 3) {
             return false; // Can roll again
         }
 
+        // Cannot end turn with negative credits
+        if (state.getPlayerCredits(playerSlot) < 0) {
+            return false;
+        }
+
         return true;
+    }
+
+    /**
+     * Check and auto-bankrupt players with expired timers
+     * Returns array of player slots that were auto-bankrupted
+     */
+    static checkAndAutoBankrupt(state: GalactopolyGameState, timeoutMs: number): number[] {
+        const bankruptedSlots: number[] = [];
+        const activePlayers = state.players.filter(p => !state.isPlayerEliminated(p.slotIndex));
+        
+        for (const player of activePlayers) {
+            const playerSlot = player.slotIndex;
+            if (state.getPlayerCredits(playerSlot) < 0 && state.shouldAutoBankrupt(playerSlot, timeoutMs)) {
+                // Auto-bankrupt this player
+                this.eliminatePlayer(state, playerSlot);
+                state.state.playerCredits[playerSlot] = 0;
+                state.clearNegativeCreditsTimer(playerSlot);
+                bankruptedSlots.push(playerSlot);
+            }
+        }
+        
+        return bankruptedSlots;
     }
 
     /**

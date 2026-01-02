@@ -47,8 +47,12 @@ export class TaxManager {
             return { success: true, amount: 0 };
         }
         
-        if (!state.subtractCredits(playerSlot, amount)) {
-            return { success: false, amount, error: `Insufficient credits to pay ${taxName}` };
+        // Taxes are mandatory - allow negative credits
+        state.forceSubtractCredits(playerSlot, amount);
+        
+        // Set timer if credits are now negative
+        if (state.getPlayerCredits(playerSlot) < 0) {
+            state.setNegativeCreditsTimer(playerSlot, Date.now());
         }
         
         return { success: true, amount };

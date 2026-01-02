@@ -68,5 +68,8 @@ export const GALACTOPOLY_CONSTANTS = {
 
     // Timeout for stale open games (30 minutes) - games not joined within this time are removed
     STALE_GAME_TIMEOUT_MS: 30 * 60 * 1000, // 30 minutes
+
+    // Negative credits timer - time before auto-bankruptcy (2 minutes)
+    NEGATIVE_CREDITS_TIMEOUT_MS: 120000, // 2 minutes
 };
 

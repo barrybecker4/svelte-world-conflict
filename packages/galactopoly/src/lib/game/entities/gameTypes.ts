@@ -197,6 +197,9 @@ export interface GalactopolyGameStateData {
     
     // Movement replays for animation synchronization
     recentMovementReplays: MovementReplay[];
+    
+    // Negative credits timer (for auto-bankruptcy)
+    negativeCreditsTimer?: Record<number, number>; // slotIndex -> timestamp when credits went negative
 }
 
 export interface MovementReplay {

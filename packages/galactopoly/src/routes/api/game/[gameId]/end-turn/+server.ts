@@ -10,6 +10,7 @@ import { AiTurnProcessor } from '$lib/server/ai/AiTurnProcessor';
 import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifier';
 import { logger } from 'multiplayer-framework/shared';
 import type { MovementReplay } from '$lib/game/entities/gameTypes';
+import { GALACTOPOLY_CONSTANTS } from '$lib/game/constants/gameConstants';
 
 /**
  * Animation duration constants matching the client-side animation timings
@@ -96,7 +97,35 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         }
 
         if (!TurnManager.canEndTurn(gameState, playerSlot)) {
+            const credits = gameState.getPlayerCredits(playerSlot);
+            if (credits < 0) {
+                return json({ error: 'Cannot end turn with negative credits. You must recover or go bankrupt.' }, { status: 400 });
+            }
             return json({ error: 'Cannot end turn yet' }, { status: 400 });
+        }
+
+        // Check for expired timers and auto-bankrupt before ending turn
+        const bankruptedSlots = TurnManager.checkAndAutoBankrupt(gameState, GALACTOPOLY_CONSTANTS.NEGATIVE_CREDITS_TIMEOUT_MS);
+        
+        // If current player was auto-bankrupted, don't proceed with turn end
+        if (bankruptedSlots.includes(playerSlot)) {
+            // Save state and notify
+            game.gameState = gameState.toJSON();
+            game.lastUpdateAt = Date.now();
+            await gameStorage.saveGame(game);
+            
+            try {
+                await WebSocketNotifications.notifyGameUpdate(gameId, game.gameState);
+            } catch (wsError) {
+                logger.warn('WebSocket notification failed:', wsError);
+            }
+            
+            return json({ error: 'You were automatically bankrupted due to negative credits timeout' }, { status: 400 });
+        }
+
+        // Clear timer if credits are non-negative
+        if (gameState.getPlayerCredits(playerSlot) >= 0) {
+            gameState.clearNegativeCreditsTimer(playerSlot);
         }
 
         // Advance turn
