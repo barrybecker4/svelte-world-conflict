@@ -18,7 +18,7 @@
 </script>
 
 <svg
-    viewBox="0 0 95 95"
+    viewBox="0 0 90 95"
     width={size}
     height={size}
     fill="none"

@@ -144,7 +144,7 @@
         }
     }}
     role={space.id !== undefined && (space.type === 'property' || space.type === 'spaceport' || space.type === 'utility') ? 'button' : undefined}
-    tabindex={space.id !== undefined && (space.type === 'property' || space.type === 'spaceport' || space.type === 'utility') ? 0 : undefined}
+    {...(space.id !== undefined && (space.type === 'property' || space.type === 'spaceport' || space.type === 'utility') ? { tabindex: 0 } : {})}
 >
     {#if ownerPlayer}
         <div class="property-owner-icon" class:mortgaged={isMortgaged}>
@@ -325,7 +325,7 @@
         display: flex;
         align-items: center;
         justify-content: flex-start;
-        padding-left: 1.3em;
+        padding-left: 1.2em;
         padding-right: 0.15em;
     }
 

@@ -25,5 +25,8 @@ export { default as AudioButton } from './components/audio/AudioButton.svelte';
 export { default as SoundTestModal } from './components/modals/SoundTestModal.svelte';
 export { default as GameInstructionsModal } from './components/modals/GameInstructionsModal.svelte';
 
+// Composables
+export { useDraggableModal } from './composables/useDraggableModal.svelte';
+
 // Types
 export type { AudioSystem, SoundItem, Dataset, TutorialCard } from './types';
