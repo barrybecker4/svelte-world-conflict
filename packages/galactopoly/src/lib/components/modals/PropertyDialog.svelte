@@ -307,17 +307,45 @@
         return credits >= unmortgageCost;
     });
 
+    // Count owned spaceports (non-mortgaged) for the owner
+    const ownedSpaceportCount = $derived.by(() => {
+        if (!gameState || !isSpaceport || ownerSlot === null) return 0;
+        const state = GalactopolyGameState.fromJSON(gameState);
+        return SPACEPORT_PROPERTIES.filter(prop => {
+            const owner = state.getPropertyOwner(prop.id);
+            return owner === ownerSlot && !state.isPropertyMortgaged(prop.id);
+        }).length;
+    });
+
+    // Count owned utilities (non-mortgaged) for the owner
+    const ownedUtilityCount = $derived.by(() => {
+        if (!gameState || !isUtility || ownerSlot === null) return 0;
+        const state = GalactopolyGameState.fromJSON(gameState);
+        return UTILITY_PROPERTIES.filter(prop => {
+            const owner = state.getPropertyOwner(prop.id);
+            return owner === ownerSlot && !state.isPropertyMortgaged(prop.id);
+        }).length;
+    });
+
     // Determine which tax row should be highlighted based on current building state
     const highlightedTaxRow = $derived.by(() => {
-        if (!isRegularProperty) return null;
-        const { colonies, cities } = buildingCount;
-        if (cities > 0) {
-            return 'city';
-        } else if (colonies > 0) {
-            return `colony-${colonies}`;
-        } else {
-            return 'base';
+        if (isSpaceport) {
+            // For spaceports, highlight the row corresponding to owned count (1-indexed)
+            return ownedSpaceportCount > 0 ? `spaceport-${ownedSpaceportCount}` : null;
+        } else if (isUtility) {
+            // For utilities, highlight the row corresponding to owned count
+            return ownedUtilityCount > 0 ? `utility-${ownedUtilityCount}` : null;
+        } else if (isRegularProperty) {
+            const { colonies, cities } = buildingCount;
+            if (cities > 0) {
+                return 'city';
+            } else if (colonies > 0) {
+                return `colony-${colonies}`;
+            } else {
+                return 'base';
+            }
         }
+        return null;
     });
 
     async function handleMortgage() {
@@ -607,7 +635,7 @@
                     </div>
                     <div class="kv">
                         {#each spaceportTaxSchedule as tax, index}
-                            <div class="kv-row">
+                            <div class="kv-row" class:highlighted={highlightedTaxRow === `spaceport-${index + 1}`}>
                                 <span class="k">{index + 1} Spaceports</span>
                                 <span class="v">{formatCredits(tax)}</span>
                             </div>
@@ -626,11 +654,11 @@
                         UtilityTax
                     </div>
                     <div class="kv">
-                        <div class="kv-row">
+                        <div class="kv-row" class:highlighted={highlightedTaxRow === 'utility-1'}>
                             <span class="k">1 Utility</span>
                             <span class="v">4× Dice</span>
                         </div>
-                        <div class="kv-row">
+                        <div class="kv-row" class:highlighted={highlightedTaxRow === 'utility-2'}>
                             <span class="k">2 Utilities</span>
                             <span class="v">10× Dice</span>
                         </div>
