@@ -308,14 +308,36 @@
             const apiClient = new GameApiClient(gameId);
             const result = await apiClient.jailAction(playerId, action);
 
+            // Process movement replays BEFORE updating game state
+            // This ensures the animation state is set before the reactive statement runs
+            if (result.gameState?.recentMovementReplays && result.gameState.recentMovementReplays.length > 0) {
+                processNewMovementReplays(result.gameState.recentMovementReplays);
+                // Wait for Svelte to process the store update so reactive statements see it
+                await tick();
+            }
+
             // Update game state
             if (result.gameState) {
-                if (result.playerEvent) addEvent(result.playerEvent);
+                if (result.playerEvent) {
+                    // Handle both single event and array of events
+                    if (Array.isArray(result.playerEvent)) {
+                        for (const event of result.playerEvent) {
+                            addEvent(event);
+                        }
+                    } else {
+                        addEvent(result.playerEvent);
+                    }
+                }
                 gameState = result.gameState;
             }
 
-            // If player rolled doubles and got out, they can now roll again to move
-            // The UI will show the "Roll Dice" button since they're no longer in jail
+            // Wait for piece movement animation to complete (if movement occurred)
+            if (result.landingAction) {
+                await waitForPlayerAnimations(playerSlotIndex, 10000);
+                
+                // Handle landing action after animation completes
+                await landingActions.handleLandingAction(result.landingAction, result.passedHyperwarp);
+            }
         } catch (err) {
             error = err instanceof Error ? err.message : 'Failed to execute jail action';
         }
