@@ -1,6 +1,6 @@
 <script lang="ts">
     import type { GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
-    import { DiceDisplay } from 'shared-ui';
+    import { DiceDisplay, FloatingTextMessage } from 'shared-ui';
     import TokenIcon from './TokenIcon.svelte';
     import { formatCredits } from '$lib/formatUtils';
     import { movementAnimations } from '$lib/client/stores/movementAnimationStore';
@@ -9,6 +9,7 @@
     import BankruptcyIcon from './icons/BankruptcyIcon.svg?raw';
     import BankruptcyConfirmModal from '../modals/BankruptcyConfirmModal.svelte';
     import { goto } from '$app/navigation';
+    import { tick } from 'svelte';
 
     interface Props {
         gameState: GalactopolyGameStateData;
@@ -131,6 +132,145 @@
     // Bankruptcy confirmation modal state
     let showBankruptcyModal = $state(false);
 
+    // Credit change tracking for floating text animations
+    interface FloatingTextAnimation {
+        id: string;
+        slotIndex: number;
+        amount: number;
+        x: number;
+        y: number;
+    }
+
+    // Track previous credit values to detect changes
+    let previousCredits = $state<Record<number, number>>({});
+
+    // Track active floating text animations
+    let floatingTexts = $state<FloatingTextAnimation[]>([]);
+
+    // Map to store refs to credit display elements
+    // Use a Map to store refs keyed by slot index
+    let creditElementRefs = $state(new Map<number, HTMLDivElement>());
+
+    // Action function to set ref for a player slot
+    function setCreditRef(element: HTMLDivElement, slotIndex: number) {
+        creditElementRefs.set(slotIndex, element);
+        return {
+            destroy() {
+                creditElementRefs.delete(slotIndex);
+            }
+        };
+    }
+
+    // Track if this is the initial load (don't show animations on initial load)
+    let isInitialLoad = $state(true);
+
+    // Watch for credit changes and trigger animations
+    $effect(() => {
+        // Access reactive dependencies at the top level to ensure tracking
+        const currentPlayerCredits = gameState?.playerCredits;
+        const players = gameState?.players;
+
+        // Skip on initial load
+        if (isInitialLoad) {
+            // Initialize previous credits without triggering animations
+            if (currentPlayerCredits) {
+                const initialCredits: Record<number, number> = {};
+                for (const player of players || []) {
+                    initialCredits[player.slotIndex] = currentPlayerCredits[player.slotIndex] || 0;
+                }
+                previousCredits = initialCredits;
+                console.log('[GameInfoPanel] Initial credits:', initialCredits);
+            }
+            isInitialLoad = false;
+            return;
+        }
+
+        console.log('[GameInfoPanel] Effect triggered, checking credits...');
+
+        // Detect credit changes and trigger animations (synchronously for reactivity)
+        if (currentPlayerCredits && players) {
+            // Use tick() and schedule animation creation, but do comparison synchronously
+            for (const player of players) {
+                const slotIndex = player.slotIndex;
+                const currentCredits = currentPlayerCredits[slotIndex] || 0;
+                const previousCredit = previousCredits[slotIndex] ?? currentCredits;
+
+                // Only trigger animation if credits changed
+                if (currentCredits !== previousCredit) {
+                    const difference = currentCredits - previousCredit;
+
+                    // Only show animation if difference is non-zero
+                    if (difference !== 0) {
+                        console.log(`[GameInfoPanel] Credit change detected for slot ${slotIndex}: ${previousCredit} -> ${currentCredits} (${difference > 0 ? '+' : ''}${difference})`);
+
+                        // Schedule the animation creation after DOM update
+                        tick().then(() => {
+                            // Get the credit element for positioning
+                            let x = 0;
+                            let y = 0;
+                            let foundElement = false;
+
+                            const creditElement = creditElementRefs.get(slotIndex);
+
+                            if (creditElement) {
+                                const rect = creditElement.getBoundingClientRect();
+                                // Position to the right of the credits display
+                                // FloatingTextMessage uses transform: translate(-50%, -50%) which centers on x,y
+                                // So if we want the text to start at rect.right + padding, we need to position
+                                // the center at rect.right + padding + (estimated_text_width / 2)
+                                // For text like "-80" (~40-50px) or "+200" (~60-70px), estimate ~60px width
+                                // Position center at rect.right + 20 + 30 = rect.right + 50
+                                // But to be safe and ensure no overlap, use rect.right + 80
+                                x = rect.right + 40;
+                                // Center vertically with the credits text
+                                y = rect.top + rect.height / 2;
+                                foundElement = true;
+                            } else {
+                                // Fallback: try to find element by querying DOM
+                                // This handles cases where refs aren't set yet
+                                const playerRow = document.querySelector(`[data-player-slot="${slotIndex}"]`);
+                                if (playerRow) {
+                                    const creditsDiv = playerRow.querySelector('.player-row-credits') as HTMLElement;
+                                    if (creditsDiv) {
+                                        const rect = creditsDiv.getBoundingClientRect();
+                                        x = rect.right + 40;
+                                        y = rect.top + rect.height / 2;
+                                        foundElement = true;
+                                    }
+                                }
+                            }
+
+                            // Only create animation if we found a position
+                            if (foundElement && x > 0 && y > 0) {
+                                // Create new floating text animation
+                                const animationId = `credit-${slotIndex}-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+                                const newAnimation: FloatingTextAnimation = {
+                                    id: animationId,
+                                    slotIndex,
+                                    amount: difference,
+                                    x,
+                                    y
+                                };
+
+                                floatingTexts = [...floatingTexts, newAnimation];
+
+                                // Remove animation after it completes
+                                setTimeout(() => {
+                                    floatingTexts = floatingTexts.filter(ft => ft.id !== animationId);
+                                }, 5000);
+                            } else {
+                                console.warn(`[GameInfoPanel] Could not find element or position for slot ${slotIndex}, x=${x}, y=${y}, foundElement=${foundElement}`);
+                            }
+                        });
+                    }
+
+                    // Update previous credits
+                    previousCredits[slotIndex] = currentCredits;
+                }
+            }
+        }
+    });
+
     function handleBankruptcyClick() {
         showBankruptcyModal = true;
     }
@@ -157,12 +297,15 @@
                     {@const isCurrentPlayer = player.slotIndex === currentTurnSlotIndex}
                     {@const playerCredits = gameState.playerCredits[player.slotIndex] || 0}
                     {@const isEliminated = (gameState.eliminatedPlayers || []).includes(player.slotIndex)}
-                    <div class="player-row" class:current-player={isCurrentPlayer} class:eliminated={isEliminated}>
+                    <div class="player-row" class:current-player={isCurrentPlayer} class:eliminated={isEliminated} data-player-slot={player.slotIndex}>
                         <div class="player-row-name">
                             <TokenIcon token={player.token} slotIndex={player.slotIndex} size="clamp(0.7rem, 1.4vw, 2rem)" />
                             <span>{player.name}</span>
                         </div>
-                        <div class="player-row-credits">
+                        <div
+                            class="player-row-credits"
+                            use:setCreditRef={player.slotIndex}
+                        >
                             {formatCredits(playerCredits)}
                         </div>
                     </div>
@@ -270,6 +413,18 @@
         onCancel={handleBankruptcyCancel}
     />
 {/if}
+
+<!-- Floating text animations for credit adjustments -->
+<!-- Debug: floatingTexts.length = {floatingTexts.length} -->
+{#each floatingTexts as floatingText (floatingText.id)}
+    <FloatingTextMessage
+        x={floatingText.x}
+        y={floatingText.y}
+        text={floatingText.amount > 0 ? `+${floatingText.amount}` : `${floatingText.amount}`}
+        color={floatingText.amount > 0 ? '#22c55e' : '#ef4444'}
+        duration={2500}
+    />
+{/each}
 
 <style>
     .game-info-panel {
