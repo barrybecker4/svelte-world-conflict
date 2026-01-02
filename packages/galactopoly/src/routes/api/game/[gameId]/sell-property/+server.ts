@@ -39,6 +39,11 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             return json({ error: result.error }, { status: 400 });
         }
 
+        // Clear timer if credits are now non-negative
+        if (gameState.getPlayerCredits(playerSlot) >= 0) {
+            gameState.clearNegativeCreditsTimer(playerSlot);
+        }
+
         // Save game state
         game.gameState = gameState.toJSON();
         game.lastUpdateAt = Date.now();

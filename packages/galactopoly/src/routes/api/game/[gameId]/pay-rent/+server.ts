@@ -58,12 +58,14 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             body.diceRoll
         );
 
-        // Pay rent
-        if (!gameState.subtractCredits(playerSlot, rent)) {
-            return json({ error: 'Insufficient credits to pay rent' }, { status: 400 });
-        }
-
+        // Pay rent (allow negative credits)
+        gameState.forceSubtractCredits(playerSlot, rent);
         gameState.addCredits(owner, rent);
+
+        // Set timer if credits are now negative
+        if (gameState.getPlayerCredits(playerSlot) < 0) {
+            gameState.setNegativeCreditsTimer(playerSlot, Date.now());
+        }
 
         // Save game state
         game.gameState = gameState.toJSON();

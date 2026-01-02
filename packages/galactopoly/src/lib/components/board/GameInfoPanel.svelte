@@ -10,6 +10,7 @@
     import BankruptcyConfirmModal from '../modals/BankruptcyConfirmModal.svelte';
     import { goto } from '$app/navigation';
     import CreditChangeFloatingText from '../ui/CreditChangeFloatingText.svelte';
+    import { GALACTOPOLY_CONSTANTS } from '$lib/game/constants/gameConstants';
 
     interface Props {
         gameState: GalactopolyGameStateData;
@@ -79,16 +80,79 @@
         return false;
     });
 
+    // Check if current player has negative credits
+    const hasNegativeCredits = $derived.by(() => {
+        if (currentTurnSlotIndex !== playerSlotIndex) return false;
+        const credits = gameState.playerCredits?.[playerSlotIndex] || 0;
+        return credits < 0;
+    });
+
+    // Get timer for negative credits
+    const NEGATIVE_CREDITS_TIMEOUT_MS = GALACTOPOLY_CONSTANTS.NEGATIVE_CREDITS_TIMEOUT_MS;
+    const negativeCreditsTimer = $derived.by(() => {
+        if (!hasNegativeCredits) return null;
+        const timer = gameState.negativeCreditsTimer?.[playerSlotIndex];
+        if (!timer) return null;
+        return timer;
+    });
+
+    // Current time state - updated by interval to trigger reactivity
+    let currentTime = $state(Date.now());
+
+    // Calculate remaining time
+    const timeRemaining = $derived.by(() => {
+        if (!negativeCreditsTimer) return null;
+        const elapsed = currentTime - negativeCreditsTimer;
+        const remaining = Math.max(0, NEGATIVE_CREDITS_TIMEOUT_MS - elapsed);
+        return remaining;
+    });
+
+    // Format time remaining as MM:SS
+    const timeRemainingFormatted = $derived.by(() => {
+        if (timeRemaining === null) return null;
+        const seconds = Math.floor(timeRemaining / 1000);
+        const minutes = Math.floor(seconds / 60);
+        const secs = seconds % 60;
+        return `${minutes}:${secs.toString().padStart(2, '0')}`;
+    });
+
+    // Update timer display every second
+    let timerUpdateInterval: ReturnType<typeof setInterval> | null = $state(null);
+    
+    $effect(() => {
+        if (hasNegativeCredits && negativeCreditsTimer) {
+            // Start interval to update timer display
+            timerUpdateInterval = setInterval(() => {
+                // Update currentTime to trigger reactivity
+                currentTime = Date.now();
+            }, 1000);
+        } else {
+            // Clear interval when not needed
+            if (timerUpdateInterval) {
+                clearInterval(timerUpdateInterval);
+                timerUpdateInterval = null;
+            }
+        }
+        
+        return () => {
+            if (timerUpdateInterval) {
+                clearInterval(timerUpdateInterval);
+            }
+        };
+    });
+
     // End Turn button should be disabled if:
     // - There are pending actions
     // - Dice is being processed (rolled but landing action not yet handled)
     // - Player is currently animating
     // - Turn cannot be ended based on game rules
+    // - Player has negative credits
     const isEndTurnDisabled = $derived(
         hasPendingAction ||
         isProcessingDice ||
         isPlayerCurrentlyAnimating ||
-        !canEndTurn
+        !canEndTurn ||
+        hasNegativeCredits
     );
 
     // Check if current player is in jail
@@ -180,6 +244,7 @@
                         </div>
                         <div
                             class="player-row-credits"
+                            class:negative-credits={playerCredits < 0}
                             use:setCreditRef={player.slotIndex}
                         >
                             {formatCredits(playerCredits)}
@@ -203,6 +268,20 @@
                 </div>
             {/if}
 
+            <!-- Negative credits warning -->
+            {#if hasNegativeCredits && currentTurnSlotIndex === playerSlotIndex}
+                <div class="negative-credits-warning">
+                    <p class="warning-text">
+                        ⚠️ You have negative credits! You must recover or go bankrupt.
+                    </p>
+                    {#if timeRemainingFormatted !== null}
+                        <p class="timer-text">
+                            Time remaining: <strong>{timeRemainingFormatted}</strong>
+                        </p>
+                    {/if}
+                </div>
+            {/if}
+
             <div class="game-info-actions">
                 {#if isPlayerInJail && currentTurnSlotIndex === playerSlotIndex && !gameState.hasRolled && onJailAction}
                     <!-- Jail action buttons -->
@@ -212,7 +291,7 @@
                             onclick={() => onJailAction?.('roll-doubles')}
                             disabled={isProcessingDice || hasPendingAction}
                         >
-                            Roll Doubles
+                            Try to Roll Doubles
                         </button>
                         {#if jailStatus?.canPay && canAffordJailFine}
                             <button
@@ -369,6 +448,16 @@
         font-weight: 600;
     }
 
+    .player-row-credits.negative-credits {
+        color: #ef4444;
+        font-weight: 600;
+    }
+
+    .player-row.current-player .player-row-credits.negative-credits {
+        color: #fca5a5;
+        font-weight: 700;
+    }
+
     .player-row.eliminated {
         opacity: 0.5;
     }
@@ -507,6 +596,33 @@
         stroke: currentColor;
         fill: none;
         display: block;
+    }
+
+    .negative-credits-warning {
+        background-color: rgba(239, 68, 68, 0.2);
+        border: 1px solid rgba(239, 68, 68, 0.5);
+        border-radius: 0.375rem;
+        padding: 0.5rem;
+        margin-bottom: 0.5rem;
+        text-align: center;
+    }
+
+    .warning-text {
+        color: #fca5a5;
+        font-size: clamp(0.6rem, 1vmin, 0.85rem);
+        font-weight: 600;
+        margin: 0 0 0.25rem 0;
+    }
+
+    .timer-text {
+        color: #fca5a5;
+        font-size: clamp(0.55rem, 0.9vmin, 0.75rem);
+        margin: 0;
+    }
+
+    .timer-text strong {
+        color: #ffffff;
+        font-size: 1.1em;
     }
 
 </style>

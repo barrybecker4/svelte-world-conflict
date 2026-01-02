@@ -47,6 +47,13 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             return json({ error: result.error }, { status: 400 });
         }
 
+        // Handle timer for money actions (CardManager already sets timer if negative, clear if positive)
+        if (body.card.action.type === 'money') {
+            if (gameState.getPlayerCredits(playerSlot) >= 0) {
+                gameState.clearNegativeCreditsTimer(playerSlot);
+            }
+        }
+
         // Check if passed Hyperwarp (for move to target space)
         let passedHyperwarp = false;
         if (body.card.action.type === 'move') {

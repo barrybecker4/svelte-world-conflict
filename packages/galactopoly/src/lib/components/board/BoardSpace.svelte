@@ -155,13 +155,13 @@
         <div class="property-banner" style="background-color: {getPropertyColor(space)}">
             {#if buildingCount.cities > 0}
                 <div class="building-icon">
-                    <CityIcon size="1.2em" color="white" />
+                    <CityIcon size="2.2em" color="white" />
                 </div>
             {:else if buildingCount.colonies > 0}
                 <div class="colonies-container">
                     {#each Array(buildingCount.colonies) as _, i}
                         <div class="colony-icon">
-                            <ColonyIcon size="1.9em" color="white" />
+                            <ColonyIcon size="1.5em" color="white" />
                         </div>
                     {/each}
                 </div>
@@ -344,7 +344,7 @@
         display: flex;
         align-items: center;
         flex-direction: row;
-        gap: 0.02em;
+        gap: 0em;
         flex-wrap: nowrap;
         width: 100%;
         justify-content: flex-start;
