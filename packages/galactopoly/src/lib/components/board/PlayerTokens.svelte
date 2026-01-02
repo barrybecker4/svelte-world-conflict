@@ -8,13 +8,14 @@
         isDiagonalAnimation: (slotIndex: number) => boolean;
         isCurrentPlayer: (slotIndex: number) => boolean;
         getPlayerColorBySlot: (slotIndex: number) => string;
+        positionMode?: 'normal' | 'visiting' | 'prison';
     }
 
-    let { players, isAnimating, isDiagonalAnimation, isCurrentPlayer, getPlayerColorBySlot }: Props = $props();
+    let { players, isAnimating, isDiagonalAnimation, isCurrentPlayer, getPlayerColorBySlot, positionMode = 'normal' }: Props = $props();
 </script>
 
 {#if players.length > 0}
-    <div class="players-on-space">
+    <div class="players-on-space" class:visiting={positionMode === 'visiting'} class:prison={positionMode === 'prison'}>
         {#each players as player (player.slotIndex)}
             <div
                 class="player-token-wrapper"

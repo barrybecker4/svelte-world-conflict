@@ -30,7 +30,7 @@ export class PieceAnimator {
         }
 
         // Normal movement - animate through intermediate positions
-        return this.animateStepwise(element, fromPosition, toPosition, spaces, duration);
+        return this.animateStepwise(element, fromPosition, spaces, duration);
     }
 
     /**
@@ -39,7 +39,6 @@ export class PieceAnimator {
     private static async animateStepwise(
         element: HTMLElement,
         fromPosition: number,
-        toPosition: number,
         spaces: number,
         duration: number
     ): Promise<void> {

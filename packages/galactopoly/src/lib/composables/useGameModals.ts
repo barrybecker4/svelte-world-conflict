@@ -126,8 +126,9 @@ export function useGameModals(
 
     const handleDeclineBuy = async (): Promise<void> => {
         const pendingLandingAction = getPendingLandingAction();
-        state.showBuyPropertyModal = false;
+        // Clear pending action FIRST before closing modal to ensure state is updated
         callbacks.onClearPendingAction();
+        state.showBuyPropertyModal = false;
 
         if (!pendingLandingAction?.propertyId) return;
 

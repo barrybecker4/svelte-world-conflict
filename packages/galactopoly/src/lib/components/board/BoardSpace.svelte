@@ -4,6 +4,7 @@
     import LotteryDollar from './icons/LotteryDollar.svelte';
     import PrisonArrow from './icons/PrisonArrow.svelte';
     import PrisonAstronaut from './icons/PrisonAstronaut.svelte';
+    import PrisonBars from './icons/PrisonBars.svelte';
     import UtilityIcon from './icons/UtilityIcon.svelte';
     import SpaceportIcon from './icons/SpaceportIcon.svelte';
     import RandomEventsIcon from './icons/RandomEventsIcon.svelte';
@@ -110,6 +111,22 @@
         const state = GalactopolyGameState.fromJSON(gameState);
         return state.getBuildingCount(space.id);
     });
+
+    // Separate visiting players from prisoners at interstellar prison
+    const isPrisonSpace = $derived(space.type === 'interstellar-prison' && space.position === 0);
+    const playersAtPrison = $derived.by(() => {
+        if (!isPrisonSpace) return [];
+        return getPlayersAtPosition(0);
+    });
+    const prisoners = $derived.by(() => {
+        if (!isPrisonSpace || !gameState) return [];
+        return playersAtPrison.filter(p => gameState.playersInJail?.[p.slotIndex]);
+    });
+    const visitors = $derived.by(() => {
+        if (!isPrisonSpace || !gameState) return [];
+        return playersAtPrison.filter(p => !gameState.playersInJail?.[p.slotIndex]);
+    });
+    const hasPrisoners = $derived(prisoners.length > 0);
 </script>
 
 <div
@@ -164,8 +181,12 @@
     {#if space.type === 'go-to-prison'}
         <PrisonArrow position={space.position} />
     {/if}
-    {#if space.type === 'interstellar-prison' && space.position === 0}
-        <PrisonAstronaut />
+    {#if isPrisonSpace}
+        {#if hasPrisoners}
+            <PrisonBars />
+        {:else}
+            <PrisonAstronaut />
+        {/if}
     {/if}
     {#if space.type === 'utility' && space.id}
         <UtilityIcon propertyId={space.id} />
@@ -188,13 +209,38 @@
             <div class="space-price">${getPropertyPrice(space)}</div>
         {/if}
     </div>
-    <PlayerTokens
-        players={getPlayersAtPosition(space.position)}
-        {isAnimating}
-        {isDiagonalAnimation}
-        {isCurrentPlayer}
-        {getPlayerColorBySlot}
-    />
+    {#if isPrisonSpace}
+        <!-- Prisoners behind bars -->
+        {#if hasPrisoners}
+            <PlayerTokens
+                players={prisoners}
+                {isAnimating}
+                {isDiagonalAnimation}
+                {isCurrentPlayer}
+                {getPlayerColorBySlot}
+                positionMode="prison"
+            />
+        {/if}
+        <!-- Visitors above bars -->
+        {#if visitors.length > 0}
+            <PlayerTokens
+                players={visitors}
+                {isAnimating}
+                {isDiagonalAnimation}
+                {isCurrentPlayer}
+                {getPlayerColorBySlot}
+                positionMode="visiting"
+            />
+        {/if}
+    {:else}
+        <PlayerTokens
+            players={getPlayersAtPosition(space.position)}
+            {isAnimating}
+            {isDiagonalAnimation}
+            {isCurrentPlayer}
+            {getPlayerColorBySlot}
+        />
+    {/if}
     {#if import.meta.env.DEV}
         <div class="debug-space-number">#{space.position}</div>
     {/if}
@@ -379,6 +425,8 @@
         padding: 0.5em;
         color: #1e293b;
         min-height: 0;
+        position: relative;
+        z-index: 1;
     }
 
     .board-space.special .space-content {
@@ -463,6 +511,29 @@
         display: flex;
         justify-content: center;
         align-items: center;
+    }
+
+    /* Visiting players at prison - above bars and title */
+    :global(.board-space .players-on-space.visiting) {
+        top: 0;
+        bottom: auto;
+        z-index: 40;
+        padding-top: 0.2em;
+        justify-content: center;
+    }
+
+    /* Prisoners behind bars */
+    :global(.board-space .players-on-space.prison) {
+        top: 60%;
+        left: 50%;
+        transform: translate(-50%, calc(-50% + 5px));
+        bottom: auto;
+        right: auto;
+        z-index: 5;
+        width: 75%;
+        height: auto;
+        justify-content: center;
+        gap: clamp(0.2em, 0.3em, 0.5em);
     }
 </style>
 
