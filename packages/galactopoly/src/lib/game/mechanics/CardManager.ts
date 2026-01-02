@@ -82,7 +82,7 @@ export class CardManager {
     private static handleMoneyAction(
         state: GalactopolyGameState,
         playerSlot: number,
-        action: { value?: number; payEachPlayer?: boolean }
+        action: { value?: number; payEachPlayer?: boolean; collectFromEachPlayer?: boolean }
     ): { success: boolean; credits?: number; error?: string } {
         if (action.value === undefined) {
             return { success: false, error: 'Invalid money action' };
@@ -113,6 +113,41 @@ export class CardManager {
             }
             
             return { success: true, credits: -totalAmount };
+        }
+
+        // Handle "collect from each player" actions
+        if (action.collectFromEachPlayer && action.value > 0) {
+            const amount = action.value;
+            
+            // Get all other active players (excluding current player and eliminated players)
+            const otherPlayers = state.players.filter(
+                p => p.slotIndex !== playerSlot && !state.isPlayerEliminated(p.slotIndex)
+            );
+            
+            let totalCollected = 0;
+            
+            // Collect amount from each other player
+            for (const otherPlayer of otherPlayers) {
+                // Check if other player can afford the payment
+                if (state.canAfford(otherPlayer.slotIndex, amount)) {
+                    state.subtractCredits(otherPlayer.slotIndex, amount);
+                    totalCollected += amount;
+                } else {
+                    // If player can't afford full amount, collect what they have
+                    const playerCredits = state.getPlayerCredits(otherPlayer.slotIndex);
+                    if (playerCredits > 0) {
+                        state.subtractCredits(otherPlayer.slotIndex, playerCredits);
+                        totalCollected += playerCredits;
+                    }
+                }
+            }
+            
+            // Add total collected to current player
+            if (totalCollected > 0) {
+                state.addCredits(playerSlot, totalCollected);
+            }
+            
+            return { success: true, credits: totalCollected };
         }
 
         // Handle regular money actions
