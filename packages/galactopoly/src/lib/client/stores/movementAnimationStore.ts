@@ -251,7 +251,7 @@ async function animateStepwiseMovement(replayId: string): Promise<void> {
 
     const { replay } = state;
     const spaces = replay.spaces;
-    const stepDuration = 300; // 300ms per space for better visibility
+    const stepDuration = 100;
 
     // Validate spaces value - fail fast if invalid
     if (spaces <= 0 || spaces > GALACTOPOLY_CONSTANTS.BOARD_SIZE) {

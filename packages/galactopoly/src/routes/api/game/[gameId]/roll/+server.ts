@@ -44,6 +44,9 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
                             gameState.state.doublesCount > 0 &&
                             gameState.state.doublesCount < 3;
 
+        // If hasRolled is true and player cannot roll again, reject the request
+        // If hasRolled is false, player can always roll (first roll of turn or after doubles)
+        // If hasRolled is true but canRollAgain is true, allow the roll (doubles from previous roll)
         if (gameState.state.hasRolled && !canRollAgain) {
             return json({ error: 'Already rolled this turn' }, { status: 400 });
         }

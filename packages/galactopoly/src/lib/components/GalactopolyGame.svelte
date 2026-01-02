@@ -232,7 +232,12 @@
     }
 
     async function handleRollDice() {
-        if (!gameState || landingActionsState.hasPendingAction) return;
+        if (!gameState || landingActionsState.hasPendingAction) {
+            if (landingActionsState.hasPendingAction) {
+                console.warn('Cannot roll dice: pending action not resolved', landingActionsState.pendingLandingAction);
+            }
+            return;
+        }
         try {
             error = null;
             // Play dice roll sound
