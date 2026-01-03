@@ -7,6 +7,7 @@ import type { RequestHandler } from './$types';
 import { GameStorage } from '$lib/server/storage/GameStorage';
 import { generatePlayerId, validatePlayerSetup, handleApiError } from '$lib/server/api-utils';
 import { createCompany } from '$lib/game/companyInit';
+import { startGameLoop } from '$lib/server/game/GameLoopService';
 import type { PlayerSetup, GameRecord, PlayerRecord } from '$lib/game/types';
 import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifications';
 import { logger } from 'multiplayer-framework/shared';
@@ -87,6 +88,16 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
 
         // Save game
         await storage.saveGame(game);
+
+        // Start game loop if game just became active
+        if (shouldStart) {
+            try {
+                await startGameLoop(gameId, storage);
+            } catch (error) {
+                logger.error(`Failed to start game loop for ${gameId}:`, error);
+                // Don't fail the request if loop start fails
+            }
+        }
 
         // Notify clients
         await WebSocketNotifications.playerJoined(gameId, game);

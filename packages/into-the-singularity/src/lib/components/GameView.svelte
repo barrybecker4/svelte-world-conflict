@@ -1,14 +1,27 @@
 <script lang="ts">
     import { onMount, onDestroy } from 'svelte';
+    import { page } from '$app/stores';
     import { gameState, currentCompany, macroState, formatGameDate, updateGameState } from '$lib/stores/gameState';
     import { currencyMode, toggleCurrencyMode } from '$lib/stores/currencyDisplay';
     import { CurrencyDisplay } from '$lib/game/currencyDisplay';
     import { calculateLoanCost, calculateCreditAvailability } from '$lib/game/loans';
-    import { SimulationEngine } from '$lib/game/SimulationEngine';
-    import type { GameState, Company } from '$lib/game/types';
+    import { GameWebSocketClient } from '$lib/client/websocket/GameWebSocketClient';
+    import type { GameState, Company, GameStateData } from '$lib/game/types';
+    import { logger } from 'multiplayer-framework/shared';
+    import DashboardPage from './pages/DashboardPage.svelte';
+    import CompanyPage from './pages/CompanyPage.svelte';
+    import AllocatePage from './pages/AllocatePage.svelte';
+    import WorkforcePage from './pages/WorkforcePage.svelte';
+    import ResearchPage from './pages/ResearchPage.svelte';
+    import MarketsPage from './pages/MarketsPage.svelte';
+    import WorldPage from './pages/WorldPage.svelte';
 
-    let engine: SimulationEngine | null = null;
+    let wsClient: GameWebSocketClient | null = null;
     let timeRate = 5;
+    let gameId: string | null = null;
+    let playerId: string | null = null;
+    let tickInterval: ReturnType<typeof setInterval> | null = null;
+    let currentPage: 'dashboard' | 'company' | 'allocate' | 'workforce' | 'research' | 'markets' | 'world' = 'dashboard';
 
     $: state = $gameState;
     $: company = $currentCompany;
@@ -22,32 +35,123 @@
     $: formattedCash = macro ? currencyDisplay.format(company?.cash || 0, currencyDisplay.getBtcPrice(macro)) : `$${(company?.cash || 0).toFixed(2)}`;
     $: formattedNetWorth = macro ? currencyDisplay.format(company?.netWorth || 0, currencyDisplay.getBtcPrice(macro)) : `$${(company?.netWorth || 0).toFixed(2)}`;
 
-    onMount(() => {
+    onMount(async () => {
+        // Get gameId from route
+        gameId = $page.params.gameId;
+        
+        // Get playerId from localStorage or game state
+        if (typeof window !== 'undefined') {
+            const stored = localStorage.getItem(`its_player_${gameId}`);
+            if (stored) {
+                const data = JSON.parse(stored);
+                playerId = data.playerId;
+            }
+        }
+        
+        // If no playerId, try to get from first company
+        if (!playerId && state) {
+            const firstCompany = Array.from(state.companies.values())[0];
+            if (firstCompany) {
+                playerId = firstCompany.founderId;
+            }
+        }
+
+        // Update time rate from state
         if (state) {
-            engine = new SimulationEngine(state, (updatedState) => {
-                updateGameState(updatedState);
-            });
-            engine.start();
-            
-            // Update time rate from state
             timeRate = state.timeControl.calculateActualRate();
+        }
+
+        // Connect websocket if we have gameId
+        if (gameId && typeof window !== 'undefined') {
+            try {
+                wsClient = new GameWebSocketClient(playerId || undefined);
+                
+                // Handle game state updates
+                wsClient.onGameUpdate((gameStateData: GameStateData) => {
+                    if (gameStateData) {
+                        updateGameState(gameStateData);
+                        // Update time rate
+                        if (gameStateData.timeControl) {
+                            timeRate = gameStateData.timeControl.actualRate || gameStateData.timeControl.baseRate;
+                        }
+                    }
+                });
+
+                // Handle connection events
+                wsClient.onConnected(() => {
+                    logger.info('[GameView] WebSocket connected');
+                });
+
+                wsClient.onDisconnected(() => {
+                    logger.warn('[GameView] WebSocket disconnected');
+                });
+
+                wsClient.onError((error) => {
+                    logger.error('[GameView] WebSocket error:', error);
+                });
+
+                // Connect to game
+                await wsClient.connect(gameId);
+                logger.info(`[GameView] Connected to game ${gameId}`);
+                
+                // Start periodic tick processing (every 100ms to match server loop)
+                // This ensures the server-side game loop processes time
+                tickInterval = setInterval(async () => {
+                    if (gameId) {
+                        try {
+                            await fetch(`/api/game/${gameId}/tick`, {
+                                method: 'POST'
+                            });
+                        } catch (error) {
+                            // Silently fail - server may not be processing ticks yet
+                        }
+                    }
+                }, 100);
+            } catch (error) {
+                logger.error(`[GameView] Failed to connect websocket:`, error);
+                // Continue without websocket - game will work but won't receive real-time updates
+            }
         }
     });
 
     onDestroy(() => {
-        if (engine) {
-            engine.stop();
+        if (tickInterval) {
+            clearInterval(tickInterval);
+            tickInterval = null;
+        }
+        if (wsClient) {
+            wsClient.disconnect();
+            wsClient = null;
         }
     });
 
-    function handleTimeRateChange(event: Event) {
+    async function handleTimeRateChange(event: Event) {
         const target = event.target as HTMLInputElement;
         const newRate = parseFloat(target.value);
         timeRate = newRate;
         
-        if (state && company) {
-            // Update player's time vote
-            state.timeControl.setPlayerVote(company.founderId, newRate);
+        if (state && company && gameId && playerId) {
+            // Update player's time vote locally
+            state.timeControl.setPlayerVote(playerId, newRate);
+            
+            // Send vote to server
+            try {
+                const response = await fetch(`/api/game/${gameId}/action`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        action: 'time_vote',
+                        playerId: playerId,
+                        data: { rate: newRate }
+                    })
+                });
+                
+                if (!response.ok) {
+                    logger.error(`Failed to send time vote: ${await response.text()}`);
+                }
+            } catch (error) {
+                logger.error('Error sending time vote:', error);
+            }
         }
     }
 
@@ -115,313 +219,68 @@
             <div class="w-64 bg-gray-800 border-r border-gray-700 p-4">
                 <nav class="space-y-2">
                     <div class="text-xs uppercase text-gray-500 font-semibold mb-2">Navigation</div>
-                    <a href="#" class="block px-3 py-2 rounded bg-gray-700 text-blue-400">Dashboard</a>
-                    <a href="#" class="block px-3 py-2 rounded hover:bg-gray-700">Company</a>
-                    <a href="#" class="block px-3 py-2 rounded hover:bg-gray-700">Allocate</a>
-                    <a href="#" class="block px-3 py-2 rounded hover:bg-gray-700">Workforce</a>
-                    <a href="#" class="block px-3 py-2 rounded hover:bg-gray-700">Research</a>
-                    <a href="#" class="block px-3 py-2 rounded hover:bg-gray-700">Markets</a>
-                    <a href="#" class="block px-3 py-2 rounded hover:bg-gray-700">World</a>
+                    <button
+                        on:click={() => currentPage = 'dashboard'}
+                        class="w-full text-left block px-3 py-2 rounded {currentPage === 'dashboard' ? 'bg-gray-700 text-blue-400' : 'hover:bg-gray-700'}"
+                    >
+                        Dashboard
+                    </button>
+                    <button
+                        on:click={() => currentPage = 'company'}
+                        class="w-full text-left block px-3 py-2 rounded {currentPage === 'company' ? 'bg-gray-700 text-blue-400' : 'hover:bg-gray-700'}"
+                    >
+                        Company
+                    </button>
+                    <button
+                        on:click={() => currentPage = 'allocate'}
+                        class="w-full text-left block px-3 py-2 rounded {currentPage === 'allocate' ? 'bg-gray-700 text-blue-400' : 'hover:bg-gray-700'}"
+                    >
+                        Allocate
+                    </button>
+                    <button
+                        on:click={() => currentPage = 'workforce'}
+                        class="w-full text-left block px-3 py-2 rounded {currentPage === 'workforce' ? 'bg-gray-700 text-blue-400' : 'hover:bg-gray-700'}"
+                    >
+                        Workforce
+                    </button>
+                    <button
+                        on:click={() => currentPage = 'research'}
+                        class="w-full text-left block px-3 py-2 rounded {currentPage === 'research' ? 'bg-gray-700 text-blue-400' : 'hover:bg-gray-700'}"
+                    >
+                        Research
+                    </button>
+                    <button
+                        on:click={() => currentPage = 'markets'}
+                        class="w-full text-left block px-3 py-2 rounded {currentPage === 'markets' ? 'bg-gray-700 text-blue-400' : 'hover:bg-gray-700'}"
+                    >
+                        Markets
+                    </button>
+                    <button
+                        on:click={() => currentPage = 'world'}
+                        class="w-full text-left block px-3 py-2 rounded {currentPage === 'world' ? 'bg-gray-700 text-blue-400' : 'hover:bg-gray-700'}"
+                    >
+                        World
+                    </button>
                 </nav>
             </div>
 
             <!-- Main Panel -->
             <div class="flex-1 overflow-y-auto p-6">
-                <div class="max-w-4xl mx-auto space-y-6">
-                    <!-- Company Overview -->
-                    <div class="game-panel p-6">
-                        <h2 class="text-2xl font-bold mb-4">Company Overview</h2>
-                        <div class="grid grid-cols-2 gap-4">
-                            <div>
-                                <div class="text-sm text-gray-400">Company Name</div>
-                                <div class="text-lg font-semibold">{company.name}</div>
-                            </div>
-                            <div>
-                                <div class="text-sm text-gray-400">Industry</div>
-                                <div class="text-lg font-semibold">{company.industry}</div>
-                            </div>
-                            <div>
-                                <div class="text-sm text-gray-400">Location</div>
-                                <div class="text-lg font-semibold">{company.location}</div>
-                            </div>
-                            <div>
-                                <div class="text-sm text-gray-400">Status</div>
-                                <div class="text-lg font-semibold capitalize">{company.status}</div>
-                            </div>
-                            <div>
-                                <div class="text-sm text-gray-400">Market Share</div>
-                                <div class="text-lg font-semibold">{company.marketShare.toFixed(3)}%</div>
-                            </div>
-                            <div>
-                                <div class="text-sm text-gray-400">Product Quality</div>
-                                <div class="text-lg font-semibold">{company.productQuality.toFixed(1)}/100</div>
-                            </div>
-                            <div>
-                                <div class="text-sm text-gray-400">Brand Strength</div>
-                                <div class="text-lg font-semibold">{company.brandStrength.toFixed(1)}/100</div>
-                            </div>
-                            <div>
-                                <div class="text-sm text-gray-400">Revenue Growth</div>
-                                <div class="text-lg font-semibold">
-                                    {(company.revenueGrowthRate * 100).toFixed(1)}%
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Financials -->
-                    <div class="game-panel p-6">
-                        <h2 class="text-2xl font-bold mb-4">Financials</h2>
-                        <div class="grid grid-cols-3 gap-4">
-                            <div>
-                                <div class="text-sm text-gray-400">Daily Revenue</div>
-                                <div class="text-lg font-semibold text-green-400">
-                                    {mode && formatCurrencyReactive(company.dailyRevenue)}
-                                </div>
-                            </div>
-                            <div>
-                                <div class="text-sm text-gray-400">Daily Costs</div>
-                                <div class="text-lg font-semibold text-red-400">
-                                    {mode && formatCurrencyReactive(company.dailyCosts.total)}
-                                </div>
-                            </div>
-                            <div>
-                                <div class="text-sm text-gray-400">Daily Profit</div>
-                                <div class="text-lg font-semibold">
-                                    {mode && formatCurrencyReactive(company.dailyRevenue - company.dailyCosts.total)}
-                                </div>
-                            </div>
-                            <div>
-                                <div class="text-sm text-gray-400">Valuation</div>
-                                <div class="text-lg font-semibold">{mode && formatCurrencyReactive(company.valuation)}</div>
-                            </div>
-                            <div>
-                                <div class="text-sm text-gray-400">Share Price</div>
-                                <div class="text-lg font-semibold">${company.sharePrice.toFixed(2)}</div>
-                            </div>
-                            <div>
-                                <div class="text-sm text-gray-400">Profit Margin</div>
-                                <div class="text-lg font-semibold">
-                                    {(company.profitMargin * 100).toFixed(1)}%
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Workforce -->
-                    <div class="game-panel p-6">
-                        <h2 class="text-2xl font-bold mb-4">Workforce</h2>
-                        <div class="grid grid-cols-2 gap-4">
-                            <div>
-                                <div class="text-sm text-gray-400">Human Employees</div>
-                                <div class="text-lg font-semibold">{company.humanEmployees}</div>
-                                <div class="text-xs text-gray-500 mt-1">
-                                    Morale: {company.humanWorkforce.morale}/100
-                                </div>
-                            </div>
-                            <div>
-                                <div class="text-sm text-gray-400">AI Employees</div>
-                                <div class="text-lg font-semibold">
-                                    {company.aiEmployees.assistants + 
-                                     company.aiEmployees.workers + 
-                                     company.aiEmployees.managers + 
-                                     company.aiEmployees.executives}
-                                </div>
-                                <div class="text-xs text-gray-500 mt-1">
-                                    Assistants: {company.aiEmployees.assistants} | 
-                                    Workers: {company.aiEmployees.workers} | 
-                                    Managers: {company.aiEmployees.managers} | 
-                                    Executives: {company.aiEmployees.executives}
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Portfolio -->
-                    <div class="game-panel p-6">
-                        <h2 class="text-2xl font-bold mb-4">Portfolio</h2>
-                        <div class="grid grid-cols-3 gap-4">
-                            <div>
-                                <div class="text-sm text-gray-400">Stock Index</div>
-                                <div class="text-lg font-semibold">
-                                    {company.portfolio.stock_index.toFixed(2)} shares
-                                </div>
-                                <div class="text-xs text-gray-500">
-                                    {mode && formatCurrencyReactive(company.portfolio.stock_index * (macro?.assetPrices.stockIndex || 0))}
-                                </div>
-                            </div>
-                            <div>
-                                <div class="text-sm text-gray-400">Bond Index</div>
-                                <div class="text-lg font-semibold">
-                                    {company.portfolio.bond_index.toFixed(2)} shares
-                                </div>
-                                <div class="text-xs text-gray-500">
-                                    {mode && formatCurrencyReactive(company.portfolio.bond_index * (macro?.assetPrices.bondIndex || 0))}
-                                </div>
-                            </div>
-                            <div>
-                                <div class="text-sm text-gray-400">Gold</div>
-                                <div class="text-lg font-semibold">
-                                    {company.portfolio.gold.toFixed(2)} oz
-                                </div>
-                                <div class="text-xs text-gray-500">
-                                    {mode && formatCurrencyReactive(company.portfolio.gold * (macro?.assetPrices.gold || 0))}
-                                </div>
-                            </div>
-                            <div>
-                                <div class="text-sm text-gray-400">Bitcoin</div>
-                                <div class="text-lg font-semibold">
-                                    {company.portfolio.bitcoin.toFixed(4)} ₿
-                                </div>
-                                <div class="text-xs text-gray-500">
-                                    {mode && formatCurrencyReactive(company.portfolio.bitcoin * (macro?.assetPrices.bitcoin || 0))}
-                                </div>
-                            </div>
-                            <div>
-                                <div class="text-sm text-gray-400">Real Estate</div>
-                                <div class="text-lg font-semibold">
-                                    {company.portfolio.real_estate.toFixed(2)} units
-                                </div>
-                                <div class="text-xs text-gray-500">
-                                    {mode && formatCurrencyReactive(company.portfolio.real_estate * (macro?.assetPrices.realEstate || 0))}
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Credit & Loans -->
-                    {#if macro}
-                        {@const loanAnalysis = calculateLoanCost(1_000_000, macro.interestRate + 0.02, macro)}
-                        {@const availableCredit = calculateCreditAvailability(company, macro)}
-                        <div class="game-panel p-6">
-                            <h2 class="text-2xl font-bold mb-4">Credit & Loans</h2>
-                            <div class="grid grid-cols-3 gap-4">
-                                <div>
-                                    <div class="text-sm text-gray-400">Credit Line</div>
-                                    <div class="text-lg font-semibold">{mode && formatCurrencyReactive(company.creditLine)}</div>
-                                    <div class="text-xs text-gray-500">
-                                        Available: {mode && formatCurrencyReactive(company.creditLine - company.creditUsed)}
-                                    </div>
-                                </div>
-                                <div>
-                                    <div class="text-sm text-gray-400">Total Debt</div>
-                                    <div class="text-lg font-semibold">{mode && formatCurrencyReactive(company.totalDebt)}</div>
-                                    <div class="text-xs text-gray-500">
-                                        Interest Rate: {(macro.interestRate * 100).toFixed(1)}%
-                                    </div>
-                                </div>
-                                <div>
-                                    <div class="text-sm text-gray-400">Loan Attractiveness</div>
-                                    <div class="text-lg font-semibold">
-                                        {loanAnalysis.attractive ? '✓ Attractive' : '✗ Expensive'}
-                                    </div>
-                                    <div class="text-xs text-gray-500">
-                                        Real Cost: {(loanAnalysis.realCost * 100).toFixed(1)}%
-                                    </div>
-                                </div>
-                            </div>
-                            {#if macro.monetaryStandard === 'bitcoin'}
-                                <div class="mt-4 p-3 bg-orange-900/30 border border-orange-700 rounded">
-                                    <div class="text-sm text-orange-300">
-                                        ⚠️ Under Bitcoin standard, borrowing is expensive. Real cost includes BTC appreciation.
-                                        Credit requires Bitcoin collateral.
-                                    </div>
-                                </div>
-                            {/if}
-                        </div>
-                    {/if}
-
-                    <!-- Macro Indicators -->
-                    {#if macro}
-                        <div class="game-panel p-6">
-                            <h2 class="text-2xl font-bold mb-4">World Economy</h2>
-                            <div class="grid grid-cols-4 gap-4">
-                                <div>
-                                    <div class="text-sm text-gray-400">GDP Growth</div>
-                                    <div class="text-lg font-semibold">
-                                        {(macro.gdpGrowthRate * 100).toFixed(1)}%
-                                    </div>
-                                </div>
-                                <div>
-                                    <div class="text-sm text-gray-400">
-                                        {macro.monetaryStandard === 'bitcoin' ? 'Deflation' : 'Inflation'}
-                                    </div>
-                                    <div class="text-lg font-semibold">
-                                        {macro.monetaryStandard === 'bitcoin' 
-                                            ? `-${(macro.btcDeflationRate * 100).toFixed(1)}%`
-                                            : `+${(macro.inflationRate * 100).toFixed(1)}%`}
-                                    </div>
-                                </div>
-                                <div>
-                                    <div class="text-sm text-gray-400">Unemployment</div>
-                                    <div class="text-lg font-semibold">
-                                        {(macro.unemploymentRate * 100).toFixed(1)}%
-                                    </div>
-                                </div>
-                                <div>
-                                    <div class="text-sm text-gray-400">Monetary Standard</div>
-                                    <div class="text-lg font-semibold capitalize flex items-center gap-2">
-                                        {macro.monetaryStandard === 'bitcoin' ? '₿' : macro.monetaryStandard === 'transitional' ? '⚡' : '$'}
-                                        {macro.monetaryStandard}
-                                    </div>
-                                </div>
-                                <div>
-                                    <div class="text-sm text-gray-400">Market Sentiment</div>
-                                    <div class="text-lg font-semibold">
-                                        {(macro.marketSentiment * 100).toFixed(0)}/100
-                                    </div>
-                                </div>
-                                <div>
-                                    <div class="text-sm text-gray-400">Bitcoin Adoption</div>
-                                    <div class="text-lg font-semibold">
-                                        {macro.bitcoinAdoption.toFixed(1)}%
-                                    </div>
-                                </div>
-                                <div>
-                                    <div class="text-sm text-gray-400">Fiat Confidence</div>
-                                    <div class="text-lg font-semibold">
-                                        {macro.fiatConfidence.toFixed(1)}/100
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                        
-                        <!-- Asset Prices -->
-                        <div class="game-panel p-6">
-                            <h2 class="text-2xl font-bold mb-4">Asset Prices</h2>
-                            <div class="grid grid-cols-5 gap-4">
-                                <div>
-                                    <div class="text-sm text-gray-400">Stock Index</div>
-                                    <div class="text-lg font-semibold">
-                                        {mode && formatCurrencyReactive(macro.assetPrices.stockIndex)}
-                                    </div>
-                                </div>
-                                <div>
-                                    <div class="text-sm text-gray-400">Bond Index</div>
-                                    <div class="text-lg font-semibold">
-                                        {mode && formatCurrencyReactive(macro.assetPrices.bondIndex)}
-                                    </div>
-                                </div>
-                                <div>
-                                    <div class="text-sm text-gray-400">Gold (oz)</div>
-                                    <div class="text-lg font-semibold">
-                                        {mode && formatCurrencyReactive(macro.assetPrices.gold)}
-                                    </div>
-                                </div>
-                                <div>
-                                    <div class="text-sm text-gray-400">Bitcoin</div>
-                                    <div class="text-lg font-semibold">
-                                        {mode && formatCurrencyReactive(macro.assetPrices.bitcoin)}
-                                    </div>
-                                </div>
-                                <div>
-                                    <div class="text-sm text-gray-400">Real Estate</div>
-                                    <div class="text-lg font-semibold">
-                                        {mode && formatCurrencyReactive(macro.assetPrices.realEstate)}
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
+                <div class="max-w-4xl mx-auto">
+                    {#if currentPage === 'dashboard'}
+                        <DashboardPage />
+                    {:else if currentPage === 'company'}
+                        <CompanyPage />
+                    {:else if currentPage === 'allocate'}
+                        <AllocatePage />
+                    {:else if currentPage === 'workforce'}
+                        <WorkforcePage />
+                    {:else if currentPage === 'research'}
+                        <ResearchPage />
+                    {:else if currentPage === 'markets'}
+                        <MarketsPage />
+                    {:else if currentPage === 'world'}
+                        <WorldPage />
                     {/if}
                 </div>
             </div>
