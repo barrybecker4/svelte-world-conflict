@@ -16,13 +16,13 @@
     <div class="property-banner" style="background-color: {propertyColor}">
         {#if buildingCount.cities > 0}
             <div class="building-icon">
-                <CityIcon size="2.2em" color="white" />
+                <CityIcon size="3em" />
             </div>
         {:else if buildingCount.colonies > 0}
             <div class="colonies-container" style="--colony-count: {buildingCount.colonies}">
                 {#each Array(buildingCount.colonies) as _, i}
                     <div class="colony-icon">
-                        <ColonyIcon size="var(--colony-size)" color="white" />
+                        <ColonyIcon size="var(--colony-size)" />
                     </div>
                 {/each}
             </div>
@@ -47,7 +47,7 @@
         display: flex;
         align-items: center;
         justify-content: flex-start;
-        padding-left: 1.5em;
+        padding-left: clamp(0.9em, min(1.5vw, 1.5vh), 2.1em);
         padding-right: 0.15em;
     }
 
@@ -71,7 +71,7 @@
         width: 100%;
         height: 100%;
         justify-content: flex-start;
-        --colony-size: clamp(0.8em, min(1.5vw, 1.5vh), 4em);
+        --colony-size: clamp(0.8em, min(1.7vw, 1.7vh), 4em);
     }
 
     .colony-icon {
