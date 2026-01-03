@@ -7,7 +7,7 @@
     $: company = $currentCompany;
     $: macro = $macroState;
     $: mode = $currencyMode;
-    
+
     $: currencyDisplay = new CurrencyDisplay(mode);
     $: gameYear = macro ? new Date().getFullYear() + macro.yearsElapsed : new Date().getFullYear();
 
@@ -39,8 +39,8 @@
                     <div class="text-sm text-gray-400">Morale</div>
                     <div class="text-lg font-semibold">{company.humanWorkforce.morale.toFixed(1)}/100</div>
                     <div class="w-full bg-gray-700 rounded-full h-2 mt-2">
-                        <div 
-                            class="bg-green-500 h-2 rounded-full" 
+                        <div
+                            class="bg-green-500 h-2 rounded-full"
                             style="width: {company.humanWorkforce.morale}%"
                         ></div>
                     </div>
@@ -115,4 +115,3 @@
         <div class="text-center text-gray-400">Loading workforce data...</div>
     </div>
 {/if}
-

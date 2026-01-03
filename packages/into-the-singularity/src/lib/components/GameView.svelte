@@ -27,10 +27,10 @@
     $: company = $currentCompany;
     $: macro = $macroState;
     $: mode = $currencyMode;
-    
+
     // Create reactive currency display instance
     $: currencyDisplay = new CurrencyDisplay(mode);
-    
+
     // Pre-compute formatted values for top bar (ensures reactivity)
     $: formattedCash = macro ? currencyDisplay.format(company?.cash || 0, currencyDisplay.getBtcPrice(macro)) : `$${(company?.cash || 0).toFixed(2)}`;
     $: formattedNetWorth = macro ? currencyDisplay.format(company?.netWorth || 0, currencyDisplay.getBtcPrice(macro)) : `$${(company?.netWorth || 0).toFixed(2)}`;
@@ -38,7 +38,7 @@
     onMount(async () => {
         // Get gameId from route
         gameId = $page.params.gameId;
-        
+
         // Get playerId from localStorage or game state
         if (typeof window !== 'undefined') {
             const stored = localStorage.getItem(`its_player_${gameId}`);
@@ -47,7 +47,7 @@
                 playerId = data.playerId;
             }
         }
-        
+
         // If no playerId, try to get from first company
         if (!playerId && state) {
             const firstCompany = Array.from(state.companies.values())[0];
@@ -65,7 +65,7 @@
         if (gameId && typeof window !== 'undefined') {
             try {
                 wsClient = new GameWebSocketClient(playerId || undefined);
-                
+
                 // Handle game state updates
                 wsClient.onGameUpdate((gameStateData: GameStateData) => {
                     if (gameStateData) {
@@ -93,7 +93,7 @@
                 // Connect to game
                 await wsClient.connect(gameId);
                 logger.info(`[GameView] Connected to game ${gameId}`);
-                
+
                 // Start periodic tick processing (every 100ms to match server loop)
                 // This ensures the server-side game loop processes time
                 tickInterval = setInterval(async () => {
@@ -129,11 +129,11 @@
         const target = event.target as HTMLInputElement;
         const newRate = parseFloat(target.value);
         timeRate = newRate;
-        
+
         if (state && company && gameId && playerId) {
             // Update player's time vote locally
             state.timeControl.setPlayerVote(playerId, newRate);
-            
+
             // Send vote to server
             try {
                 const response = await fetch(`/api/game/${gameId}/action`, {
@@ -145,7 +145,7 @@
                         data: { rate: newRate }
                     })
                 });
-                
+
                 if (!response.ok) {
                     logger.error(`Failed to send time vote: ${await response.text()}`);
                 }
@@ -291,4 +291,3 @@
         <div>Loading game...</div>
     </div>
 {/if}
-

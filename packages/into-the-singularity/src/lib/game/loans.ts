@@ -53,7 +53,7 @@ export function calculateCreditAvailability(company: Company, macro: MacroState)
     // Get base credit line from starting tier (need to determine tier from company)
     // For now, use company's existing creditLine as base
     const baseCreditLine = company.creditLine || 5_000_000;
-    
+
     if (macro.monetaryStandard === 'fiat') {
         // Credit scales with valuation
         return baseCreditLine * Math.max(1, company.valuation / 10_000_000);
@@ -63,7 +63,7 @@ export function calculateCreditAvailability(company: Company, macro: MacroState)
         const btcReserves = company.portfolio?.bitcoin || 0;
         const btcValue = btcReserves * macro.assetPrices.bitcoin;
         const collateralRatio = btcValue / company.valuation;
-        
+
         // Only 10% of base credit line, and only if significant BTC collateral
         return baseCreditLine * 0.1 * Math.min(1, collateralRatio * 2);
     }
@@ -88,7 +88,7 @@ export function calculateWageNegotiation(
         const expectedCut = macro.btcDeflationRate * 0.8;
         const resistance = (100 - workerMorale) / 100;
         const actualCut = expectedCut * (1 - resistance * 0.5);
-        
+
         return {
             newWage: currentWage * (1 - actualCut),
             difficulty: workerMorale > 70 ? 'easy' : 'hard',
@@ -103,7 +103,7 @@ export function calculateWageNegotiation(
 export function updateCreditLine(company: Company, macro: MacroState): void {
     const newCreditLine = calculateCreditAvailability(company, macro);
     company.creditLine = newCreditLine;
-    
+
     // If credit used exceeds new limit, force repayment
     if (company.creditUsed > company.creditLine) {
         const excess = company.creditUsed - company.creditLine;
@@ -111,4 +111,3 @@ export function updateCreditLine(company: Company, macro: MacroState): void {
         company.creditUsed = company.creditLine;
     }
 }
-

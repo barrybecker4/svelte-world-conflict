@@ -16,41 +16,41 @@ export function calculateDailyRevenue(
 ): number {
     const industry = INDUSTRIES[company.industry];
     const location = LOCATIONS[company.location];
-    
+
     // Base revenue from market share
     const currentTAM = CorporateCalculator.calculateCurrentTAM(company.industry, macro);
     const baseRevenue = (company.marketShare / 100) * currentTAM;
-    
+
     // Quality multiplier (from R&D): 0.5x - 1.5x
     const qualityMultiplier = 0.5 + (company.productQuality / 100);
-    
+
     // Brand multiplier (from marketing): 0.7x - 1.3x
     const brandMultiplier = 0.7 + (company.brandStrength / 100) * 0.6;
-    
+
     // Economic conditions: ~0.9x - 1.1x
     const economyMultiplier = 1 + macro.gdpGrowthRate;
-    
+
     // Location bonus
     const locationMultiplier = location.revenueMultiplier;
     const industryBonus = location.industryBonuses[company.industry] || 0;
     const totalLocationMultiplier = locationMultiplier * (1 + industryBonus);
-    
+
     // Daily variance
     const randomFactor = 0.95 + Math.random() * 0.1;
-    
+
     // Monetary standard adjustment
     let standardMultiplier = 1.0;
     if (macro.monetaryStandard === 'bitcoin') {
         standardMultiplier = 1 - macro.btcDeflationRate;
     }
-    
-    const annualRevenue = baseRevenue 
-        * qualityMultiplier 
-        * brandMultiplier 
-        * economyMultiplier 
+
+    const annualRevenue = baseRevenue
+        * qualityMultiplier
+        * brandMultiplier
+        * economyMultiplier
         * totalLocationMultiplier
         * standardMultiplier;
-    
+
     return (annualRevenue / 365) * randomFactor;
 }
 
@@ -61,39 +61,39 @@ export function calculateDailyRevenue(
 export function calculateDailyCosts(company: Company, macro: MacroState): DailyCosts {
     const location = LOCATIONS[company.location];
     const gameYear = new Date().getFullYear() + macro.yearsElapsed;
-    
+
     // === PAYROLL (Human) ===
     const baseAnnualSalary = 100_000 * location.costMultiplier;
     let humanPayroll = company.humanEmployees * baseAnnualSalary;
-    
+
     if (macro.monetaryStandard === 'fiat') {
         humanPayroll *= (1 + macro.cumulativeInflation);
     } else {
         // Bitcoin standard: nominal wages decline
         humanPayroll *= Math.pow(1 - macro.btcDeflationRate, macro.yearsOnBtcStandard);
     }
-    
+
     // High unemployment = wage pressure down
     const unemploymentDiscount = 1 - (macro.unemploymentRate * 0.3);
     humanPayroll *= Math.max(0.7, unemploymentDiscount);
-    
+
     // === AI SERVICES ===
     const aiMonthlyCosts = CorporateCalculator.calculateAICosts(company.aiEmployees, macro);
     const aiDailyCosts = aiMonthlyCosts / 30;
-    
+
     // === INFRASTRUCTURE ===
     const infraPerEmployee = 10_000 * location.costMultiplier;
     const totalHeadcount = CorporateCalculator.calculateTotalHeadcount(company);
     const infrastructure = totalHeadcount * infraPerEmployee;
-    
+
     // === DEBT SERVICE ===
     const creditSpread = 0.02; // 2% default spread
     const effectiveRate = macro.interestRate + creditSpread;
     const annualDebtService = company.totalDebt * effectiveRate;
-    
+
     // === DISCRETIONARY (from weekly budget, /7 for daily) ===
     const weeklyDiscretionary = CorporateCalculator.calculateDiscretionaryBudget(company);
-    
+
     const costs: DailyCosts = {
         payroll: humanPayroll / 365,
         aiServices: aiDailyCosts,
@@ -104,9 +104,9 @@ export function calculateDailyCosts(company: Company, macro: MacroState): DailyC
         lobbyingSpend: weeklyDiscretionary * (company.weeklyBudget.lobbyingPercent / 100) / 7,
         total: 0,
     };
-    
+
     // Calculate total
-    costs.total = 
+    costs.total =
         costs.payroll +
         costs.aiServices +
         costs.infrastructure +
@@ -114,7 +114,7 @@ export function calculateDailyCosts(company: Company, macro: MacroState): DailyC
         costs.rdSpend +
         costs.marketingSpend +
         costs.lobbyingSpend;
-    
+
     return costs;
 }
 
@@ -125,23 +125,23 @@ export function calculateDailyCosts(company: Company, macro: MacroState): DailyC
 export function calculateValuation(company: Company, macro: MacroState): number {
     const annualRevenue = company.trailingAnnualRevenue;
     if (annualRevenue <= 0) return 0;
-    
+
     const basePSRatio = CorporateCalculator.getIndustryPSRatio(company.industry, macro);
-    
+
     // Growth premium: 0.5x - 3x
     const growthRate = CorporateCalculator.calculateRevenueGrowthRate(company);
     const growthPremium = Math.max(0.5, Math.min(3, 1 + growthRate * 2));
-    
+
     // Profitability factor
     const profitFactor = company.profitMargin > 0 ? 1.2 : 0.8;
-    
+
     // Tech leadership premium
     const techAdvantage = CorporateCalculator.calculateTechAdvantage(company, macro);
     const techPremium = 1 + (techAdvantage * 0.5);
-    
+
     // Market sentiment
     const sentimentFactor = 1 + (macro.marketSentiment * 0.3);
-    
+
     // Monetary standard: P/E compression under Bitcoin
     let standardAdjustment = 1.0;
     if (macro.monetaryStandard === 'bitcoin') {
@@ -149,13 +149,12 @@ export function calculateValuation(company: Company, macro: MacroState): number 
     } else if (macro.monetaryStandard === 'transitional') {
         standardAdjustment = 0.6;
     }
-    
-    return annualRevenue 
-        * basePSRatio 
-        * growthPremium 
+
+    return annualRevenue
+        * basePSRatio
+        * growthPremium
         * profitFactor
         * techPremium
         * sentimentFactor
         * standardAdjustment;
 }
-

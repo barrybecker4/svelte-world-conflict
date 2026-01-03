@@ -108,7 +108,7 @@ export async function processGameTick(gameId: string, storage: GameStorage): Pro
  */
 export async function processAllTicks(storage: GameStorage): Promise<void> {
     const gameIds = Array.from(activeLoops.keys());
-    
+
     for (const gameId of gameIds) {
         try {
             await processGameTick(gameId, storage);
@@ -134,4 +134,3 @@ export function getGameState(gameId: string): GameState | null {
 export function isGameLoopRunning(gameId: string): boolean {
     return activeLoops.has(gameId);
 }
-

@@ -39,14 +39,14 @@ export function createEmptyPortfolio(): Portfolio {
  */
 export function calculatePortfolioValue(portfolio: Portfolio, macro: MacroState, companies: Map<string, Company>): number {
     let total = 0;
-    
+
     // Standard assets
     total += portfolio.stock_index * macro.assetPrices.stockIndex;
     total += portfolio.bond_index * macro.assetPrices.bondIndex;
     total += portfolio.gold * macro.assetPrices.gold;
     total += portfolio.bitcoin * macro.assetPrices.bitcoin;
     total += portfolio.real_estate * macro.assetPrices.realEstate;
-    
+
     // Player company shares
     for (const [playerId, shares] of portfolio.player_companies) {
         const company = companies.get(playerId);
@@ -54,7 +54,7 @@ export function calculatePortfolioValue(portfolio: Portfolio, macro: MacroState,
             total += shares * company.sharePrice;
         }
     }
-    
+
     return total;
 }
 
@@ -69,7 +69,7 @@ function executeMarketOrder(
 ): { success: boolean; error?: string; executedPrice?: number; quantity?: number } {
     let price = 0;
     let quantity = 0;
-    
+
     // Get current price
     if (typeof order.asset === 'string') {
         // Standard asset
@@ -85,17 +85,17 @@ function executeMarketOrder(
         }
         price = targetCompany.sharePrice;
     }
-    
+
     if (order.side === 'buy') {
         // Buy: amount is dollar amount
         quantity = order.amount / price;
-        
+
         if (company.cash < order.amount) {
             return { success: false, error: 'Insufficient cash' };
         }
-        
+
         company.cash -= order.amount;
-        
+
         // Add to portfolio
         if (typeof order.asset === 'string') {
             (company.portfolio as Portfolio)[order.asset] += quantity;
@@ -107,7 +107,7 @@ function executeMarketOrder(
         // Sell: amount is quantity
         quantity = order.amount;
         const saleValue = quantity * price;
-        
+
         // Check if we have enough
         if (typeof order.asset === 'string') {
             if ((company.portfolio as Portfolio)[order.asset] < quantity) {
@@ -121,10 +121,10 @@ function executeMarketOrder(
             }
             (company.portfolio as Portfolio).player_companies.set(order.asset.playerId, currentShares - quantity);
         }
-        
+
         company.cash += saleValue;
     }
-    
+
     return { success: true, executedPrice: price, quantity };
 }
 
@@ -137,7 +137,7 @@ function shouldExecuteLimitOrder(
     companies: Map<string, Company>
 ): boolean {
     let currentPrice = 0;
-    
+
     if (typeof order.asset === 'string') {
         currentPrice = macro.assetPrices[order.asset] || 0;
     } else {
@@ -145,9 +145,9 @@ function shouldExecuteLimitOrder(
         if (!targetCompany) return false;
         currentPrice = targetCompany.sharePrice;
     }
-    
+
     if (!order.limitPrice) return false;
-    
+
     if (order.side === 'buy') {
         // Buy limit: execute when price <= limit
         return currentPrice <= order.limitPrice;
@@ -170,11 +170,11 @@ export function processInvestmentOrders(
     if (!company.portfolio || typeof company.portfolio !== 'object') {
         company.portfolio = createEmptyPortfolio();
     }
-    
+
     const portfolio = company.portfolio as Portfolio;
     const orders = company.weeklyBudget.investmentOrders;
     const executedOrders: InvestmentOrder[] = [];
-    
+
     // Process market orders immediately
     for (const order of orders) {
         if (order.type === 'market') {
@@ -184,7 +184,7 @@ export function processInvestmentOrders(
             }
         }
     }
-    
+
     // Check limit orders
     for (const order of orders) {
         if (order.type === 'limit' && shouldExecuteLimitOrder(order, macro, companies)) {
@@ -194,8 +194,7 @@ export function processInvestmentOrders(
             }
         }
     }
-    
+
     // Remove executed orders
     company.weeklyBudget.investmentOrders = orders.filter(o => !executedOrders.includes(o));
 }
-

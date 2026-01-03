@@ -12,7 +12,7 @@ export function processBlackSwanEvents(
 ): ActiveEvent[] {
     const triggeredEvents: ActiveEvent[] = [];
     const gameYear = state.currentDate.getFullYear();
-    
+
     // Get available events (prerequisites met)
     const availableEvents = getAvailableEvents(
         {
@@ -21,28 +21,28 @@ export function processBlackSwanEvents(
         },
         gameYear
     );
-    
+
     // Check each event for triggering
     for (const event of availableEvents) {
         // Skip if already active
         if (state.macro.activeEvents.some(e => e.id === event.id)) {
             continue;
         }
-        
+
         // Calculate daily probability
         const adjustedProbability = event.baseProbability * state.config.blackSwanMultiplier;
         const dailyProbability = adjustedProbability / 365;
-        
+
         // Roll for trigger
         if (Math.random() < dailyProbability) {
             const activeEvent = triggerEvent(event, state);
             triggeredEvents.push(activeEvent);
-            
+
             // Apply primary effects
             for (const effect of event.primaryEffects) {
                 applyEventEffect(effect, state.macro);
             }
-            
+
             // Roll for secondary effects
             for (const secondary of event.secondaryEffects) {
                 if (Math.random() < secondary.probability) {
@@ -50,7 +50,7 @@ export function processBlackSwanEvents(
                     activeEvent.appliedEffects.push(secondary.effect);
                 }
             }
-            
+
             // Queue cascade events
             for (const cascade of event.cascadeTriggers) {
                 if (Math.random() < cascade.probability) {
@@ -59,13 +59,13 @@ export function processBlackSwanEvents(
             }
         }
     }
-    
+
     // Check for pending cascades
     checkPendingCascades(state);
-    
+
     // Clean up expired events
     cleanupExpiredEvents(state);
-    
+
     return triggeredEvents;
 }
 
@@ -77,7 +77,7 @@ function triggerEvent(
     state: GameState
 ): ActiveEvent {
     const endDate = calculateEndDate(state.currentDate, event.duration);
-    
+
     const activeEvent: ActiveEvent = {
         id: event.id,
         name: event.name,
@@ -87,9 +87,9 @@ function triggerEvent(
         severity: event.severity,
         appliedEffects: [...event.primaryEffects],
     };
-    
+
     state.macro.activeEvents.push(activeEvent);
-    
+
     return activeEvent;
 }
 
@@ -100,9 +100,9 @@ function calculateEndDate(startDate: Date, duration: EventDuration): Date | null
     if (duration.type === 'instant') {
         return null;
     }
-    
+
     const endDate = new Date(startDate);
-    
+
     switch (duration.type) {
         case 'days':
             endDate.setDate(endDate.getDate() + duration.count);
@@ -117,7 +117,7 @@ function calculateEndDate(startDate: Date, duration: EventDuration): Date | null
             endDate.setFullYear(endDate.getFullYear() + duration.count);
             break;
     }
-    
+
     return endDate;
 }
 
@@ -133,39 +133,39 @@ function applyEventEffect(effect: EventEffect, macro: MacroState): void {
                 macro.assetPrices.stock_index *= effect.factor || 1.0;
             }
             break;
-            
+
         case 'gdp_change':
             macro.gdpGrowthRate += effect.absolute || 0;
             break;
-            
+
         case 'unemployment_change':
             macro.unemploymentRate = Math.max(0, Math.min(1, macro.unemploymentRate + (effect.absolute || 0)));
             break;
-            
+
         case 'inflation_change':
             macro.inflationRate += effect.absolute || 0;
             break;
-            
+
         case 'fiat_confidence_change':
             macro.fiatConfidence = Math.max(0, Math.min(100, macro.fiatConfidence + (effect.absolute || 0)));
             break;
-            
+
         case 'bitcoin_price_change':
             macro.assetPrices.bitcoin *= effect.factor || 1.0;
             break;
-            
+
         case 'bitcoin_adoption_change':
             macro.bitcoinAdoption = Math.max(0, Math.min(1, macro.bitcoinAdoption + (effect.absolute || 0)));
             break;
-            
+
         case 'market_sentiment_change':
             macro.marketSentiment = Math.max(-100, Math.min(100, macro.marketSentiment + (effect.absolute || 0)));
             break;
-            
+
         case 'fear_index_change':
             macro.fearIndex = Math.max(0, Math.min(100, macro.fearIndex + (effect.absolute || 0)));
             break;
-            
+
         case 'industry_tam_multiply':
             // Industry TAM changes are handled in revenue calculations
             // Store as a modifier in macro state (simplified)
@@ -177,7 +177,7 @@ function applyEventEffect(effect: EventEffect, macro: MacroState): void {
                 macro.industryTAMModifiers[effect.target] = current * (effect.factor || 1.0);
             }
             break;
-            
+
         case 'industry_tam_collapse':
             if (!macro.industryTAMModifiers) {
                 macro.industryTAMModifiers = {};
@@ -186,20 +186,20 @@ function applyEventEffect(effect: EventEffect, macro: MacroState): void {
                 macro.industryTAMModifiers[effect.target] = 0.01; // Near collapse
             }
             break;
-            
+
         case 'political_stability_change':
             macro.politicalStability = Math.max(0, Math.min(100, macro.politicalStability + (effect.absolute || 0)));
             break;
-            
+
         case 'regulatory_change':
             // Apply to all industries (simplified)
             for (const industry of Object.keys(macro.regulatoryEnvironment) as Array<keyof typeof macro.regulatoryEnvironment>) {
-                macro.regulatoryEnvironment[industry] = Math.max(0, Math.min(1, 
+                macro.regulatoryEnvironment[industry] = Math.max(0, Math.min(1,
                     macro.regulatoryEnvironment[industry] + (effect.absolute || 0)
                 ));
             }
             break;
-            
+
         case 'ai_adoption_change':
             // Increase global AI population growth
             if (macro.globalAIPopulation && typeof macro.globalAIPopulation === 'object') {
@@ -209,7 +209,7 @@ function applyEventEffect(effect: EventEffect, macro: MacroState): void {
                 }
             }
             break;
-            
+
         case 'energy_cost_change':
             macro.energyCostMultiplier *= effect.factor || 1.0;
             break;
@@ -238,18 +238,18 @@ function queueCascadeEvent(
 function checkPendingCascades(state: GameState): void {
     const now = state.currentDate;
     const toTrigger: PendingCascade[] = [];
-    
+
     for (const cascade of state.macro.pendingCascades) {
         if (cascade.triggerDate <= now) {
             toTrigger.push(cascade);
         }
     }
-    
+
     // Remove triggered cascades
     state.macro.pendingCascades = state.macro.pendingCascades.filter(
         c => !toTrigger.some(t => t.eventId === c.eventId && t.triggerDate.getTime() === c.triggerDate.getTime())
     );
-    
+
     // Trigger cascade events
     for (const cascade of toTrigger) {
         const event = BLACK_SWAN_EVENTS.find(e => e.id === cascade.eventId);
@@ -275,4 +275,3 @@ function cleanupExpiredEvents(state: GameState): void {
         return event.endDate > now;
     });
 }
-

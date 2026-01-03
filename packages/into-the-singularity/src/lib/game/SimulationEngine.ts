@@ -23,7 +23,7 @@ export class SimulationEngine {
     private playerRecords?: Map<string, PlayerRecord>; // Map company founderId to player record
 
     constructor(
-        state: GameState, 
+        state: GameState,
         onStateUpdate?: (state: GameState) => void,
         playerRecords?: Map<string, PlayerRecord>
     ) {
@@ -31,7 +31,7 @@ export class SimulationEngine {
         this.lastTickTime = Date.now();
         this.onStateUpdate = onStateUpdate;
         this.playerRecords = playerRecords;
-        
+
         // Initialize events list if empty
         if (this.state.events.length === 0) {
             this.state.events = BLACK_SWAN_EVENTS;
@@ -97,20 +97,20 @@ export class SimulationEngine {
         if (newEvents.length > 0) {
             // Events triggered - could notify players here
         }
-        
+
         // 2. Update macro economy
         updateMacroEconomy(this.state.macro, this.state);
-        
+
         // 3. Update market prices
         updateMarketPrices(this.state.macro);
-        
+
         // 4. Advance global tech
         advanceGlobalTech(this.state.macro, this.state.currentDate);
-        
+
         // 5. Update global AI population
         const gameYear = this.state.currentDate.getFullYear();
         updateGlobalAIPopulation(this.state.macro, gameYear);
-        
+
         // 6. Update each company
         for (const company of this.state.companies.values()) {
             if (company.status === 'active') {
@@ -165,7 +165,7 @@ export class SimulationEngine {
         // Update net worth (cash + valuation + portfolio - debt)
         const portfolioValue = calculatePortfolioValue(company.portfolio, this.state.macro, this.state.companies);
         company.netWorth = company.cash + company.valuation + portfolioValue - company.totalDebt;
-        
+
         // Update revenue growth rate
         company.revenueGrowthRate = CorporateCalculator.calculateRevenueGrowthRate(company);
     }
@@ -176,23 +176,23 @@ export class SimulationEngine {
     private processWeeklyUpdates(): void {
         for (const company of this.state.companies.values()) {
             if (company.status !== 'active') continue;
-            
+
             // Check if this is an AI player and generate budget if needed
             const isAI = this.playerRecords?.get(company.founderId)?.isAI || false;
             if (isAI && this.needsAIBudgetUpdate(company)) {
                 // Generate AI budget decisions
                 const aiBudget = generateAIBudget(company, this.state, this.state.config.aiDifficulty);
                 company.weeklyBudget = aiBudget;
-                
+
                 // Set R&D focus if not set
                 if (!company.techState.rdFocus) {
                     company.techState.rdFocus = decideRDFocus(company, this.state.macro);
                 }
             }
-            
+
             // 1. Process hiring/firing
             this.processWorkforceChanges(company);
-            
+
             // 2. Apply R&D spending
             const weeklyRD = this.calculateWeeklySpending(company, 'rd');
             if (weeklyRD > 0) {
@@ -202,25 +202,25 @@ export class SimulationEngine {
                     applyRDInvestment(company, weeklyRD, company.techState.rdFocus, this.state.macro);
                 }
             }
-            
+
             // 3. Apply marketing spending
             const weeklyMarketing = this.calculateWeeklySpending(company, 'marketing');
             if (weeklyMarketing > 0) {
                 CorporateCalculator.updateBrandStrength(company, weeklyMarketing);
             }
-            
+
             // 4. Apply lobbying spending (Phase 5: affects regulatory environment)
             const weeklyLobbying = this.calculateWeeklySpending(company, 'lobbying');
             if (weeklyLobbying > 0) {
                 this.applyLobbyingEffects(company, weeklyLobbying);
             }
-            
+
             // 5. Process investment orders
             processInvestmentOrders(company, this.state.macro, this.state.companies);
-            
+
             // 6. Update credit line (may change with valuation/monetary standard)
             updateCreditLine(company, this.state.macro);
-            
+
             // 7. Process loan requests/repayments
             if (company.weeklyBudget.loanRequest > 0) {
                 this.processLoanRequest(company);
@@ -228,15 +228,15 @@ export class SimulationEngine {
             if (company.weeklyBudget.loanRepayment > 0) {
                 this.processLoanRepayment(company);
             }
-            
+
             // 8. Decay quality and brand (slowly if no spending)
             this.decayQualityAndBrand(company);
-            
+
             // 9. Reset weekly revenue tracking
             company.weeklyRevenue = 0;
         }
     }
-    
+
     /**
      * Check if AI company needs budget update (every week)
      */
@@ -244,25 +244,25 @@ export class SimulationEngine {
         // Always update AI budgets weekly
         return true;
     }
-    
+
     /**
      * Apply lobbying effects to regulatory environment
      */
     private applyLobbyingEffects(company: Company, lobbyingSpend: number): void {
         // Diminishing returns
         const effectiveness = Math.log10(lobbyingSpend + 1) / 10;
-        
+
         // Influence regulatory environment for company's industry
         const currentReg = this.state.macro.regulatoryEnvironment[company.industry];
         const improvement = effectiveness * 0.01;
         this.state.macro.regulatoryEnvironment[company.industry] = Math.min(1, currentReg + improvement);
-        
+
         // Track for humanity score
         if (lobbyingSpend > company.dailyRevenue * 7 * 0.1) { // > 10% of weekly revenue
             company.humanityMetrics.excessiveLobbying += effectiveness * 10;
         }
     }
-    
+
     /**
      * Process workforce changes (hiring/firing)
      */
@@ -270,7 +270,7 @@ export class SimulationEngine {
         const plan = company.weeklyBudget.hiringPlan;
         const location = LOCATIONS[company.location];
         const baseSalary = 100_000 * location.costMultiplier;
-        
+
         // Hire/fire humans
         if (plan.humans !== 0) {
             const cost = Math.abs(plan.humans) * baseSalary / 52; // Weekly cost
@@ -288,7 +288,7 @@ export class SimulationEngine {
                 }
             }
         }
-        
+
         // Hire AI (simplified - just add to counts)
         // AI costs are handled in daily cost calculation
         company.aiEmployees.assistants = Math.max(0, company.aiEmployees.assistants + plan.aiAssistants);
@@ -296,7 +296,7 @@ export class SimulationEngine {
         company.aiEmployees.managers = Math.max(0, company.aiEmployees.managers + plan.aiManagers);
         company.aiEmployees.executives = Math.max(0, company.aiEmployees.executives + plan.aiExecutives);
     }
-    
+
     /**
      * Calculate weekly spending for a category
      */
@@ -311,7 +311,7 @@ export class SimulationEngine {
                 return weeklyDiscretionary * (company.weeklyBudget.lobbyingPercent / 100);
         }
     }
-    
+
     /**
      * Calculate weekly discretionary budget
      */
@@ -319,7 +319,7 @@ export class SimulationEngine {
         // Use CorporateCalculator
         return CorporateCalculator.calculateDiscretionaryBudget(company);
     }
-    
+
     /**
      * Process loan request
      */
@@ -333,7 +333,7 @@ export class SimulationEngine {
         }
         company.weeklyBudget.loanRequest = 0;
     }
-    
+
     /**
      * Process loan repayment
      */
@@ -346,7 +346,7 @@ export class SimulationEngine {
         }
         company.weeklyBudget.loanRepayment = 0;
     }
-    
+
     /**
      * Decay quality and brand if no spending
      */
@@ -355,13 +355,13 @@ export class SimulationEngine {
         if (company.weeklyBudget.rdPercent === 0) {
             company.productQuality = Math.max(0, company.productQuality - 1 / 4); // 1/4 point per week
         }
-        
+
         // Brand decays 0.5 points per month if no marketing
         if (company.weeklyBudget.marketingPercent === 0) {
             company.brandStrength = Math.max(0, company.brandStrength - 0.5 / 4); // 0.5/4 point per week
         }
     }
-    
+
 
     /**
      * Process yearly updates
@@ -387,4 +387,3 @@ export class SimulationEngine {
         return this.state;
     }
 }
-

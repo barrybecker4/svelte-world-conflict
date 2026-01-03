@@ -12,7 +12,7 @@
         // For Phase 1, game state should already be initialized from the lobby
         // If not, redirect back to lobby
         $gameState;
-        
+
         // Check if game state exists
         if (!$gameState) {
             error = 'No game state found. Please create a new game.';
@@ -39,4 +39,3 @@
 {:else}
     <GameView />
 {/if}
-

@@ -23,8 +23,8 @@ export const POST: RequestHandler = async ({ params, platform }) => {
         const storage = GameStorage.create(platform);
         const stateChanged = await processGameTick(gameId, storage);
 
-        return json({ 
-            success: true, 
+        return json({
+            success: true,
             stateChanged,
             message: stateChanged ? 'Tick processed, state updated' : 'Tick processed, no changes'
         });
@@ -32,4 +32,3 @@ export const POST: RequestHandler = async ({ params, platform }) => {
         return handleApiError(error, 'processing game tick', { gameId: params.gameId, platform });
     }
 };
-

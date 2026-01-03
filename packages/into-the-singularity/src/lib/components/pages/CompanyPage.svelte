@@ -8,9 +8,9 @@
     $: company = $currentCompany;
     $: macro = $macroState;
     $: mode = $currencyMode;
-    
+
     $: currencyDisplay = new CurrencyDisplay(mode);
-    
+
     // Reactive currency formatter - updates when mode changes
     $: formatCurrency = (amount: number): string => {
         if (!macro) return `$${amount.toFixed(2)}`;
@@ -180,8 +180,8 @@
                     <div class="text-sm text-gray-400">Product Quality</div>
                     <div class="text-lg font-semibold">{company.productQuality.toFixed(1)}/100</div>
                     <div class="w-full bg-gray-700 rounded-full h-2 mt-2">
-                        <div 
-                            class="bg-blue-500 h-2 rounded-full" 
+                        <div
+                            class="bg-blue-500 h-2 rounded-full"
                             style="width: {company.productQuality}%"
                         ></div>
                     </div>
@@ -190,8 +190,8 @@
                     <div class="text-sm text-gray-400">Brand Strength</div>
                     <div class="text-lg font-semibold">{company.brandStrength.toFixed(1)}/100</div>
                     <div class="w-full bg-gray-700 rounded-full h-2 mt-2">
-                        <div 
-                            class="bg-purple-500 h-2 rounded-full" 
+                        <div
+                            class="bg-purple-500 h-2 rounded-full"
                             style="width: {company.brandStrength}%"
                         ></div>
                     </div>
@@ -208,4 +208,3 @@
         <div class="text-center text-gray-400">Loading company data...</div>
     </div>
 {/if}
-

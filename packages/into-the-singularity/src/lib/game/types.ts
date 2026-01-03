@@ -1,6 +1,6 @@
 // Core game type definitions for Into the Singularity
 
-export type Industry = 
+export type Industry =
     | 'ai_ml'
     | 'robotics'
     | 'biotech'
@@ -10,7 +10,7 @@ export type Industry =
     | 'consumer_tech'
     | 'defense';
 
-export type Location = 
+export type Location =
     | 'san_francisco'
     | 'austin'
     | 'new_york'
@@ -22,7 +22,7 @@ export type Location =
 
 export type StartingTier = 'seed' | 'seriesA' | 'established';
 
-export type EndCondition = 
+export type EndCondition =
     | { type: 'singularity' }
     | { type: 'lastPlayerStanding' }
     | { type: 'timeLimit'; years: number }
@@ -37,17 +37,17 @@ export interface GameConfiguration {
     maxPlayers: number;                    // 2-100
     aiPlayerCount: number;                 // 0 to (maxPlayers - 1)
     aiDifficulty: 'easy' | 'medium' | 'hard';
-    
+
     // Time settings
     startDate: Date;
     endCondition: EndCondition;
     baseTimeRate: number;                  // 1-10 game-days per real second
-    
+
     // Economic settings
     startingTier: StartingTier;
     startingCapitalRange: [number, number];
     startingEmployeeRange: [number, number];
-    
+
     // Asset starting prices
     initialAssetPrices: {
         stockIndex: number;
@@ -56,10 +56,10 @@ export interface GameConfiguration {
         bitcoinPrice: number;
         realEstateIndex: number;
     };
-    
+
     // Event settings
     blackSwanMultiplier: number;           // 0.0 - 1.0, default 1.0
-    
+
     // Victory settings
     wealthWeight: number;                  // 0.0 - 1.0, default 0.7
     humanityWeight: number;                // 0.0 - 1.0, default 0.3
@@ -115,7 +115,7 @@ export interface WeeklyBudget {
     marketingPercent: number;
     lobbyingPercent: number;
     maWarChestPercent: number;
-    
+
     // Workforce changes
     hiringPlan: {
         humans: number;                      // Positive = hire, negative = fire
@@ -124,10 +124,10 @@ export interface WeeklyBudget {
         aiManagers: number;
         aiExecutives: number;
     };
-    
+
     // Investment orders
     investmentOrders: InvestmentOrder[];
-    
+
     // Financing
     loanRequest: number;
     loanRepayment: number;
@@ -149,21 +149,21 @@ export interface CompanyFinancials {
     cash: number;
     creditLine: number;
     creditUsed: number;
-    
+
     // Revenue tracking
     dailyRevenue: number;
     weeklyRevenue: number;
     trailingAnnualRevenue: number;
     revenueGrowthRate: number;
-    
+
     // Cost tracking
     dailyCosts: DailyCosts;
     weeklyBudget: WeeklyBudget;
-    
+
     // Valuation
     marketCap: number;
     sharePrice: number;            // marketCap / 1,000,000
-    
+
     // Performance
     profitMargin: number;
     netWorth: number;
@@ -186,7 +186,7 @@ export interface HumanityMetrics {
     openResearch: number;
     crisisMitigation: number;
     survivalBonus: number;
-    
+
     // Negative
     massLayoffs: number;
     workerExploitation: number;
@@ -201,7 +201,7 @@ export interface Company {
     industry: Industry;
     location: Location;
     status: 'active' | 'bankrupt' | 'acquired';
-    
+
     // Financials
     cash: number;
     creditLine: number;
@@ -211,25 +211,25 @@ export interface Company {
     revenueGrowthRate: number;
     valuation: number;
     sharePrice: number;
-    
+
     // Market position
     marketShare: number;
     productQuality: number;
     brandStrength: number;
-    
+
     // Workforce
     humanEmployees: number;
     aiEmployees: AIEmployeeCounts;
     humanWorkforce: HumanWorkforce;
-    
+
     // Budget & Investments
     weeklyBudget: WeeklyBudget;
     portfolio: Portfolio;
-    
+
     // Tech & Metrics
     techState: CompanyTechState;
     humanityMetrics: HumanityMetrics;
-    
+
     // Time control
     timeVote: number;
 }
@@ -242,12 +242,12 @@ export interface MacroState {
     unemploymentRate: number;
     debtToGdp: number;
     laborForce: number;
-    
+
     // Markets
     assetPrices: Record<string, number>;
     marketSentiment: number;
     fearIndex: number;
-    
+
     // Monetary
     monetaryStandard: MonetaryStandard;
     fiatConfidence: number;
@@ -255,30 +255,30 @@ export interface MacroState {
     btcDeflationRate: number;
     cumulativeInflation: number;
     yearsOnBtcStandard: number;
-    
+
     // Tech
     achievedMilestones: string[];
     globalAIPopulation: any;               // Simplified for Phase 1
     aiProductivityGain: number;
     energyCostMultiplier: number;
-    
+
     // Social
     globalPopulation: number;
     lifeExpectancy: number;
     ubiAmount: number;
     politicalStability: number;
-    
+
     // Political (simplified for Phase 1)
     political: any;
     regulatoryEnvironment: Record<Industry, number>;
-    
+
     // Industry modifiers (from events)
     industryTAMModifiers?: Record<Industry, number>;
-    
+
     // Events
     activeEvents: ActiveEvent[];
     pendingCascades: PendingCascade[];
-    
+
     // Game progress
     yearsElapsed: number;
     singularityReached: boolean;
@@ -286,7 +286,7 @@ export interface MacroState {
 
 // Multiplayer & Negotiation Types
 
-export type ProposalType = 
+export type ProposalType =
     | 'acquisition'
     | 'stake_purchase'
     | 'alliance'
@@ -304,21 +304,21 @@ export interface ProposalTerms {
     // For acquisitions
     acquisitionPrice?: number;
     stockVsCash?: number;                  // 0 = all cash, 1 = all stock
-    
+
     // For stake purchases
     sharesRequested?: number;
     pricePerShare?: number;
-    
+
     // For alliances
     allianceDuration?: number;             // In game-days
     sharedResearch?: boolean;
     nonAggression?: boolean;
     tradeBenefits?: boolean;
-    
+
     // For joint ventures
     contributionSplit?: [number, number];  // [fromPlayer, toPlayer]
     revenueSplit?: [number, number];
-    
+
     // For trades
     offering?: TradeItem[];
     requesting?: TradeItem[];
@@ -402,14 +402,14 @@ export interface GameStateData {
 
 // Event System Types
 
-export type EventDuration = 
+export type EventDuration =
     | { type: 'instant' }
     | { type: 'days'; count: number }
     | { type: 'weeks'; count: number }
     | { type: 'months'; count: number }
     | { type: 'years'; count: number };
 
-export type EventEffectType = 
+export type EventEffectType =
     | 'stock_change'
     | 'gdp_change'
     | 'unemployment_change'
@@ -486,4 +486,3 @@ export interface GameState {
     tickCount: number;
     timeControl: TimeControl;
 }
-

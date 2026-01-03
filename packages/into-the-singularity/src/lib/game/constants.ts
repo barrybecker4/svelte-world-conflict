@@ -244,4 +244,3 @@ export function getAIMonthlyCost(tier: AITier, gameYear: number): number {
     const yearsAvailable = Math.max(0, gameYear - config.availableFrom);
     return config.baseMonthlyCost * Math.pow(0.85, yearsAvailable);
 }
-

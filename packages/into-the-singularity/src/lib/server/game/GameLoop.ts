@@ -35,20 +35,20 @@ export class GameLoop {
         if (newEvents.length > 0) {
             logger.info(`[GameLoop] ${newEvents.length} new events triggered`);
         }
-        
+
         // 2. Update macro economy
         updateMacroEconomy(this.state.macro, this.state);
-        
+
         // 3. Update market prices
         updateMarketPrices(this.state.macro);
-        
+
         // 4. Advance global tech
         advanceGlobalTech(this.state.macro, this.state.currentDate);
-        
+
         // 5. Update global AI population
         const gameYear = this.state.currentDate.getFullYear();
         updateGlobalAIPopulation(this.state.macro, gameYear);
-        
+
         // 6. Update each company
         for (const company of this.state.companies.values()) {
             if (company.status === 'active') {
@@ -80,7 +80,7 @@ export class GameLoop {
      */
     processTime(elapsedSeconds: number): boolean {
         const daysToProcess = this.state.timeControl.getDaysToProcess(elapsedSeconds);
-        
+
         if (daysToProcess < 1) {
             return false; // Not enough time elapsed for a full day
         }
@@ -132,8 +132,8 @@ export class GameLoop {
         company.netWorth = company.cash + company.valuation + portfolioValue - company.totalDebt;
 
         // Update profit margin
-        company.profitMargin = dailyRevenue > 0 
-            ? (dailyRevenue - dailyCosts.total) / dailyRevenue 
+        company.profitMargin = dailyRevenue > 0
+            ? (dailyRevenue - dailyCosts.total) / dailyRevenue
             : 0;
 
         // Update revenue growth rate
@@ -146,21 +146,21 @@ export class GameLoop {
     private processWeeklyUpdates(): void {
         for (const company of this.state.companies.values()) {
             if (company.status !== 'active') continue;
-            
+
             // Check if this is an AI player and generate budget if needed
             // Note: AI player detection would need player records, simplified for now
             // if (isAI && this.needsAIBudgetUpdate(company)) {
             //     const aiBudget = generateAIBudget(company, this.state, this.state.config.aiDifficulty);
             //     company.weeklyBudget = aiBudget;
-            //     
+            //
             //     if (!company.techState.rdFocus) {
             //         company.techState.rdFocus = decideRDFocus(company, this.state.macro);
             //     }
             // }
-            
+
             // 1. Process hiring/firing
             this.processWorkforceChanges(company);
-            
+
             // 2. Apply R&D spending
             const weeklyRD = this.calculateWeeklySpending(company, 'rd');
             if (weeklyRD > 0) {
@@ -170,25 +170,25 @@ export class GameLoop {
                     applyRDInvestment(company, weeklyRD, company.techState.rdFocus, this.state.macro);
                 }
             }
-            
+
             // 3. Apply marketing spending
             const weeklyMarketing = this.calculateWeeklySpending(company, 'marketing');
             if (weeklyMarketing > 0) {
                 CorporateCalculator.updateBrandStrength(company, weeklyMarketing);
             }
-            
+
             // 4. Apply lobbying spending
             const weeklyLobbying = this.calculateWeeklySpending(company, 'lobbying');
             if (weeklyLobbying > 0) {
                 this.applyLobbyingEffects(company, weeklyLobbying);
             }
-            
+
             // 5. Process investment orders
             if (company.weeklyBudget.investmentOrders.length > 0) {
                 processInvestmentOrders(company, company.weeklyBudget.investmentOrders, this.state.macro);
                 company.weeklyBudget.investmentOrders = []; // Clear processed orders
             }
-            
+
             // 6. Process loans
             if (company.weeklyBudget.loanRequest > 0) {
                 const availableCredit = company.creditLine - company.creditUsed;
@@ -200,7 +200,7 @@ export class GameLoop {
                 }
                 company.weeklyBudget.loanRequest = 0;
             }
-            
+
             if (company.weeklyBudget.loanRepayment > 0) {
                 const repayment = Math.min(company.weeklyBudget.loanRepayment, company.totalDebt, company.cash);
                 company.cash -= repayment;
@@ -208,10 +208,10 @@ export class GameLoop {
                 company.creditUsed = Math.max(0, company.creditUsed - repayment);
                 company.weeklyBudget.loanRepayment = 0;
             }
-            
+
             // 7. Update credit line
             updateCreditLine(company, this.state.macro);
-            
+
             // 8. Reset weekly revenue counter
             company.weeklyRevenue = 0;
         }
@@ -223,7 +223,7 @@ export class GameLoop {
     private processYearlyUpdates(): void {
         // Update macro years elapsed
         this.state.macro.yearsElapsed++;
-        
+
         // Check for game end conditions
         if (this.state.macro.singularityReached) {
             // Game end logic would go here
@@ -236,18 +236,18 @@ export class GameLoop {
     private applyLobbyingEffects(company: Company, lobbyingSpend: number): void {
         // Diminishing returns
         const effectiveness = Math.log10(lobbyingSpend + 1) / 10;
-        
+
         // Influence regulatory environment
         const currentReg = this.state.macro.regulatoryEnvironment[company.industry];
         const improvement = effectiveness * 0.01;
         this.state.macro.regulatoryEnvironment[company.industry] = Math.min(1, currentReg + improvement);
-        
+
         // Track for humanity score
         if (lobbyingSpend > company.weeklyRevenue * 0.1) {
             company.humanityMetrics.excessiveLobbying += effectiveness * 10;
         }
     }
-    
+
     /**
      * Process workforce changes (hiring/firing)
      */
@@ -255,7 +255,7 @@ export class GameLoop {
         const plan = company.weeklyBudget.hiringPlan;
         const location = LOCATIONS[company.location];
         const baseSalary = 100_000 * location.costMultiplier;
-        
+
         // Hire/fire humans
         if (plan.humans !== 0) {
             const cost = Math.abs(plan.humans) * baseSalary / 52; // Weekly cost
@@ -273,14 +273,14 @@ export class GameLoop {
                 }
             }
         }
-        
+
         // Hire AI (simplified - just add to counts)
         company.aiEmployees.assistants = Math.max(0, company.aiEmployees.assistants + plan.aiAssistants);
         company.aiEmployees.workers = Math.max(0, company.aiEmployees.workers + plan.aiWorkers);
         company.aiEmployees.managers = Math.max(0, company.aiEmployees.managers + plan.aiManagers);
         company.aiEmployees.executives = Math.max(0, company.aiEmployees.executives + plan.aiExecutives);
     }
-    
+
     /**
      * Calculate weekly spending for a category
      */
@@ -308,4 +308,3 @@ export class GameLoop {
         return this.state;
     }
 }
-

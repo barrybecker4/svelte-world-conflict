@@ -15,20 +15,20 @@ export function createCompany(
 ): Company {
     const tier = STARTING_TIERS[config.startingTier];
     const location = LOCATIONS[setup.location];
-    
+
     // Random starting capital within range
     const capitalRange = tier.capitalRange;
     const startingCapital = capitalRange[0] + Math.random() * (capitalRange[1] - capitalRange[0]);
-    
+
     // Random starting employee count within range
     const employeeRange = tier.employeeRange;
     const startingEmployees = Math.floor(
         employeeRange[0] + Math.random() * (employeeRange[1] - employeeRange[0])
     );
-    
+
     // Calculate average salary based on location
     const baseAnnualSalary = 100_000 * location.costMultiplier;
-    
+
     const company: Company = {
         id: uuidv4(),
         name: setup.companyName,
@@ -36,7 +36,7 @@ export function createCompany(
         industry: setup.industry,
         location: setup.location,
         status: 'active',
-        
+
         // Financials
         cash: startingCapital,
         creditLine: tier.creditLimit,
@@ -48,12 +48,12 @@ export function createCompany(
         revenueGrowthRate: 0,
         valuation: startingCapital * 5, // Stub: 5x capital as initial valuation
         sharePrice: (startingCapital * 5) / 1_000_000,
-        
+
         // Market position
         marketShare: 0.1, // Start with 0.1% market share
         productQuality: 50, // Start at 50/100
         brandStrength: 50, // Start at 50/100
-        
+
         // Workforce
         humanEmployees: startingEmployees,
         aiEmployees: {
@@ -69,7 +69,7 @@ export function createCompany(
             productivity: 1.0,
             attritionRate: 0.02, // 2% monthly
         },
-        
+
         // Budget & Investments
         weeklyBudget: {
             rdPercent: 20,
@@ -88,7 +88,7 @@ export function createCompany(
             loanRepayment: 0,
         },
         portfolio: createEmptyPortfolio(),
-        
+
         // Tech & Metrics
         techState: {
             cumulativeRDSpend: 0,
@@ -110,11 +110,11 @@ export function createCompany(
             excessiveLobbying: 0,
             crisisProfiteering: 0,
         },
-        
+
         // Time control
         timeVote: config.baseTimeRate,
     };
-    
+
     // Calculate initial costs
     company.dailyCosts = {
         payroll: (startingEmployees * baseAnnualSalary) / 365,
@@ -126,18 +126,17 @@ export function createCompany(
         lobbyingSpend: 0,
         total: 0,
     };
-    company.dailyCosts.total = 
+    company.dailyCosts.total =
         company.dailyCosts.payroll +
         company.dailyCosts.aiServices +
         company.dailyCosts.infrastructure +
         company.dailyCosts.debtService;
-    
+
     // Calculate initial profit margin (will be updated when revenue is calculated)
     company.profitMargin = 0;
-    
+
     // Calculate net worth
     company.netWorth = company.cash + company.valuation - company.totalDebt;
-    
+
     return company;
 }
-

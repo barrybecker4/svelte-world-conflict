@@ -138,7 +138,7 @@ export class GameRoom {
             await this.broadcastUpdate();
         }
 
-        return new Response(JSON.stringify({ 
+        return new Response(JSON.stringify({
             message: 'Tick processed',
             stateChanged,
             currentDate: this.gameLoop.getState().currentDate.toISOString()
@@ -220,7 +220,7 @@ export class GameRoom {
         }
 
         this.gameRecord = await this.gameStorage.getGame(this.gameId);
-        
+
         if (!this.gameRecord || !this.gameRecord.gameState) {
             throw new Error(`Game ${this.gameId} not found or has no game state`);
         }
@@ -239,7 +239,7 @@ export class GameRoom {
 
         const gameState = this.gameLoop.getState();
         this.gameRecord.gameState = serializeGameState(gameState);
-        
+
         await this.gameStorage.saveGame(this.gameRecord);
     }
 
@@ -258,4 +258,3 @@ export class GameRoom {
         }
     }
 }
-

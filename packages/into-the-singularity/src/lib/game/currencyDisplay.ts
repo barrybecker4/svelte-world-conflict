@@ -63,4 +63,3 @@ export class CurrencyDisplay {
         return macro.assetPrices.bitcoin || 100_000;
     }
 }
-

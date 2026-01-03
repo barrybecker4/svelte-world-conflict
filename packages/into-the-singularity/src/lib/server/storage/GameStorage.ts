@@ -38,12 +38,12 @@ export class GameStorage {
             if (!game) {
                 return null;
             }
-            
+
             // Deserialize game state if it exists
             if (game.gameState) {
                 game.gameState = deserializeGameState(game.gameState);
             }
-            
+
             return game;
         } catch (error) {
             logger.error(`Error getting game ${gameId}:`, error);
@@ -83,7 +83,7 @@ export class GameStorage {
         try {
             const result = await this.storage.list('its_game:');
             const games: GameRecord[] = [];
-            
+
             for (const key of result.keys) {
                 const game = await this.storage.get<GameRecord>(key.name);
                 if (game && game.status === 'PENDING') {
@@ -94,7 +94,7 @@ export class GameStorage {
                     games.push(game);
                 }
             }
-            
+
             return games.sort((a, b) => b.createdAt - a.createdAt);
         } catch (error) {
             logger.error('Error listing open games:', error);
@@ -138,4 +138,3 @@ export class GameStorage {
         await this.saveGame(game);
     }
 }
-

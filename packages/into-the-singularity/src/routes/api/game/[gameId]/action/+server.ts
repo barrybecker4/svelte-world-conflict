@@ -48,7 +48,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             case 'budget_update':
                 company.weeklyBudget = data as WeeklyBudget;
                 break;
-            
+
             case 'time_vote':
                 const rate = data.rate as number;
                 if (rate < 0 || rate > 10) {
@@ -58,12 +58,12 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
                 game.gameState.timeControl.setPlayerVote(playerId, rate);
                 company.timeVote = rate;
                 break;
-            
+
             case 'investment_order':
                 const order = data as InvestmentOrder;
                 company.weeklyBudget.investmentOrders.push(order);
                 break;
-            
+
             default:
                 return json({ error: 'Invalid action' }, { status: 400 });
         }
@@ -80,4 +80,3 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         return handleApiError(error, 'executing action', { gameId: params.gameId, platform });
     }
 };
-

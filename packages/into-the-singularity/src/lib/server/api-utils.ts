@@ -29,9 +29,9 @@ export function handleApiError(
 ): Response {
     const errorMessage = error instanceof Error ? error.message : 'Unknown error';
     logger.error(`Error ${operation}:`, error, context);
-    
+
     return new Response(
-        JSON.stringify({ 
+        JSON.stringify({
             error: errorMessage,
             operation,
             ...context
@@ -86,4 +86,3 @@ export function validatePlayerSetup(setup: any): { valid: boolean; error?: strin
 
     return { valid: true };
 }
-

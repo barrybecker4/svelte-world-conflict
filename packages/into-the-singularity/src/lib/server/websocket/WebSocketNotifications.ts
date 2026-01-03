@@ -9,8 +9,8 @@ import { logger } from 'multiplayer-framework/shared';
 import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
 import { serializeGameState } from '$lib/game/gameStateSerializer';
 
-const WORKER_URL = typeof window === 'undefined' 
-    ? WEBSOCKET_CONFIG.workerUrl 
+const WORKER_URL = typeof window === 'undefined'
+    ? WEBSOCKET_CONFIG.workerUrl
     : WEBSOCKET_CONFIG.localHost || WEBSOCKET_CONFIG.workerUrl;
 
 /**
@@ -104,4 +104,3 @@ export const WebSocketNotifications = {
     gameStarted,
     playerJoined
 };
-

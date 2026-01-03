@@ -45,8 +45,8 @@ function serializeGameStateForResponse(gameState: any): any {
         ...gameState,
         companies: Object.fromEntries(gameState.companies),
         proposals: Object.fromEntries(gameState.proposals || new Map()),
-        currentDate: gameState.currentDate instanceof Date 
-            ? gameState.currentDate.toISOString() 
+        currentDate: gameState.currentDate instanceof Date
+            ? gameState.currentDate.toISOString()
             : gameState.currentDate,
         timeControl: {
             baseRate: gameState.timeControl.baseRate,
@@ -55,4 +55,3 @@ function serializeGameStateForResponse(gameState: any): any {
         }
     };
 }
-

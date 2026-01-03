@@ -107,7 +107,7 @@
             }
 
             const data = await response.json();
-            
+
             // Store playerId for later use
             if (typeof window !== 'undefined' && data.playerId) {
                 localStorage.setItem(`its_player_${data.gameId}`, JSON.stringify({
@@ -115,7 +115,7 @@
                     gameId: data.gameId
                 }));
             }
-            
+
             // Initialize store with game state
             initializeGameState(data.gameState);
 
@@ -164,7 +164,7 @@
             }
 
             const data = await response.json();
-            
+
             // Store playerId for later use
             if (typeof window !== 'undefined' && data.playerId) {
                 localStorage.setItem(`its_player_${data.gameId}`, JSON.stringify({
@@ -172,7 +172,7 @@
                     gameId: data.gameId
                 }));
             }
-            
+
             // Initialize store with game state
             initializeGameState(data.gameState);
 
@@ -391,4 +391,3 @@
         {/if}
     </div>
 </div>
-

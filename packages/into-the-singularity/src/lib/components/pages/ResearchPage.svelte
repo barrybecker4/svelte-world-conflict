@@ -6,9 +6,9 @@
     $: company = $currentCompany;
     $: macro = $macroState;
     $: mode = $currencyMode;
-    
+
     $: currencyDisplay = new CurrencyDisplay(mode);
-    
+
     // Reactive currency formatter - updates when mode changes
     $: formatCurrency = (amount: number): string => {
         if (!macro) return `$${amount.toFixed(2)}`;
@@ -68,4 +68,3 @@
         <div class="text-center text-gray-400">Loading research data...</div>
     </div>
 {/if}
-
