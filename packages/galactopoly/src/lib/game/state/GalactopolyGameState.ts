@@ -11,10 +11,10 @@ import type {
     JailStatus
 } from '$lib/game/entities/gameTypes';
 import { GALACTOPOLY_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { BOARD_LAYOUT } from '$lib/game/constants/boardLayout';
-import { PROPERTIES } from '$lib/game/constants/properties';
 import { moveFromPhysical, wouldPassHyperwarp } from '$lib/game/constants/movementOrder';
 import { RandomNumberGenerator } from 'multiplayer-framework/shared';
+import { initializeDefaultValues, initializeRNG } from './GameStateInitializer';
+import { serializeGameState, deserializeGameState } from './GameStateSerialization';
 
 export class GalactopolyGameState {
     public state: GalactopolyGameStateData;
@@ -24,60 +24,25 @@ export class GalactopolyGameState {
         this.state = { ...data };
 
         // Initialize default values
-        if (!this.state.players) this.state.players = [];
-        if (!this.state.board) this.state.board = BOARD_LAYOUT;
-        if (!this.state.properties) this.state.properties = PROPERTIES;
-        if (!this.state.playerPositions) this.state.playerPositions = {};
-        if (!this.state.playerCredits) this.state.playerCredits = {};
-        if (!this.state.playerProperties) this.state.playerProperties = {};
-        if (!this.state.mortgagedProperties) this.state.mortgagedProperties = new Set();
-        if (!this.state.buildings) this.state.buildings = {};
-        if (!this.state.playersInJail) this.state.playersInJail = {};
-        if (!this.state.getOutOfJailCards) this.state.getOutOfJailCards = {};
-        if (!this.state.eliminatedPlayers) this.state.eliminatedPlayers = [];
-        if (!this.state.lotteryPool) this.state.lotteryPool = 0;
-        if (!this.state.hasRolled) this.state.hasRolled = false;
-        if (!this.state.doublesCount) this.state.doublesCount = 0;
-        if (!this.state.canBuild) this.state.canBuild = false;
-        if (!this.state.recentMovementReplays) this.state.recentMovementReplays = [];
-        if (!this.state.negativeCreditsTimer) this.state.negativeCreditsTimer = {};
+        initializeDefaultValues(this.state);
 
         // Initialize RNG
-        if (this.state.rngSeed && this.state.rngState) {
-            this.rng = new RandomNumberGenerator(this.state.rngSeed, this.state.rngState);
-        } else if (this.state.rngSeed) {
-            this.rng = new RandomNumberGenerator(this.state.rngSeed);
-        } else {
-            this.state.rngSeed = `galactopoly-${Date.now()}`;
-            this.rng = new RandomNumberGenerator(this.state.rngSeed);
-        }
+        this.rng = initializeRNG(this.state);
     }
 
     /**
      * Create from JSON data
      */
     static fromJSON(data: GalactopolyGameStateData | any): GalactopolyGameState {
-        // Convert Set to Array for JSON serialization
-        if (data.mortgagedProperties && Array.isArray(data.mortgagedProperties)) {
-            data.mortgagedProperties = new Set(data.mortgagedProperties);
-        }
-        return new GalactopolyGameState(data);
+        const preparedData = deserializeGameState(data);
+        return new GalactopolyGameState(preparedData);
     }
 
     /**
      * Convert to JSON (for storage)
      */
     toJSON(): any {
-        const json: any = { ...this.state };
-        // Convert Set to Array for JSON serialization
-        if (json.mortgagedProperties instanceof Set) {
-            json.mortgagedProperties = Array.from(json.mortgagedProperties);
-        }
-        // Save RNG state - getState() returns { seed, state }, we need to save them separately
-        const rngState = this.rng.getState();
-        json.rngSeed = rngState.seed;
-        json.rngState = rngState.state;
-        return json;
+        return serializeGameState(this.state, this.rng);
     }
 
     /**
@@ -378,4 +343,3 @@ export class GalactopolyGameState {
         return elapsed >= timeoutMs;
     }
 }
-

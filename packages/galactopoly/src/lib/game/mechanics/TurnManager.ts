@@ -2,13 +2,14 @@
  * Turn management for Galactopoly
  */
 import type { GalactopolyGameState } from '../state/GalactopolyGameState';
+import { getActivePlayers } from './playerUtils';
 
 export class TurnManager {
     /**
      * Advance to next player's turn
      */
     static advanceTurn(state: GalactopolyGameState): void {
-        const activePlayers = state.players.filter(p => !state.isPlayerEliminated(p.slotIndex));
+        const activePlayers = getActivePlayers(state);
         
         if (activePlayers.length <= 1) {
             // Game over
@@ -74,7 +75,7 @@ export class TurnManager {
      */
     static checkAndAutoBankrupt(state: GalactopolyGameState, timeoutMs: number): number[] {
         const bankruptedSlots: number[] = [];
-        const activePlayers = state.players.filter(p => !state.isPlayerEliminated(p.slotIndex));
+        const activePlayers = getActivePlayers(state);
         
         for (const player of activePlayers) {
             const playerSlot = player.slotIndex;
