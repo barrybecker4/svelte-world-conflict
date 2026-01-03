@@ -3,6 +3,7 @@
 import { v4 as uuidv4 } from 'uuid';
 import type { Company, PlayerSetup, GameConfiguration, Industry, Location } from './types';
 import { STARTING_TIERS, LOCATIONS } from './constants';
+import { createEmptyPortfolio } from './investments';
 
 /**
  * Create a new company from player setup
@@ -86,7 +87,7 @@ export function createCompany(
             loanRequest: 0,
             loanRepayment: 0,
         },
-        portfolio: {},
+        portfolio: createEmptyPortfolio(),
         
         // Tech & Metrics
         techState: {

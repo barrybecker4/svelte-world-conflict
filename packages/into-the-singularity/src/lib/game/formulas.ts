@@ -1,55 +1,161 @@
 // Revenue and cost calculation formulas
-// Phase 1: Stub implementations that return fixed values
 // Phase 2: Full implementation with all multipliers
 
 import type { Company, MacroState, DailyCosts } from './types';
+import { INDUSTRIES, LOCATIONS } from './constants';
+import { CorporateCalculator } from './CorporateCalculator';
 
 /**
  * Calculate daily revenue for a company
- * Phase 1: Returns a fixed stub value
- * Phase 2: Will implement full formula with market share, TAM, quality, brand, etc.
+ * Full formula: (marketShare/100) * industryTAM * qualityMult * brandMult * economyMult * locationMult
  */
 export function calculateDailyRevenue(
     company: Company,
     macro: MacroState,
     gameDate: Date
 ): number {
-    // Phase 1 stub: Return fixed revenue based on industry
-    // Phase 2 will implement: (marketShare/100) * industryTAM * qualityMult * brandMult * economyMult * locationMult
-    const baseRevenue = 10_000; // $10k per day stub
-    return baseRevenue;
+    const industry = INDUSTRIES[company.industry];
+    const location = LOCATIONS[company.location];
+    
+    // Base revenue from market share
+    const currentTAM = CorporateCalculator.calculateCurrentTAM(company.industry, macro);
+    const baseRevenue = (company.marketShare / 100) * currentTAM;
+    
+    // Quality multiplier (from R&D): 0.5x - 1.5x
+    const qualityMultiplier = 0.5 + (company.productQuality / 100);
+    
+    // Brand multiplier (from marketing): 0.7x - 1.3x
+    const brandMultiplier = 0.7 + (company.brandStrength / 100) * 0.6;
+    
+    // Economic conditions: ~0.9x - 1.1x
+    const economyMultiplier = 1 + macro.gdpGrowthRate;
+    
+    // Location bonus
+    const locationMultiplier = location.revenueMultiplier;
+    const industryBonus = location.industryBonuses[company.industry] || 0;
+    const totalLocationMultiplier = locationMultiplier * (1 + industryBonus);
+    
+    // Daily variance
+    const randomFactor = 0.95 + Math.random() * 0.1;
+    
+    // Monetary standard adjustment
+    let standardMultiplier = 1.0;
+    if (macro.monetaryStandard === 'bitcoin') {
+        standardMultiplier = 1 - macro.btcDeflationRate;
+    }
+    
+    const annualRevenue = baseRevenue 
+        * qualityMultiplier 
+        * brandMultiplier 
+        * economyMultiplier 
+        * totalLocationMultiplier
+        * standardMultiplier;
+    
+    return (annualRevenue / 365) * randomFactor;
 }
 
 /**
  * Calculate daily costs for a company
- * Phase 1: Returns a fixed stub value
- * Phase 2: Will implement full formula with payroll, AI services, infrastructure, debt, etc.
+ * Full formula with payroll, AI services, infrastructure, debt, discretionary spending
  */
 export function calculateDailyCosts(company: Company, macro: MacroState): DailyCosts {
-    // Phase 1 stub: Return fixed costs
-    // Phase 2 will implement full cost calculation
-    const stubTotal = 5_000; // $5k per day stub
+    const location = LOCATIONS[company.location];
+    const gameYear = new Date().getFullYear() + macro.yearsElapsed;
     
-    return {
-        payroll: stubTotal * 0.4,
-        aiServices: stubTotal * 0.1,
-        infrastructure: stubTotal * 0.2,
-        debtService: stubTotal * 0.1,
-        rdSpend: stubTotal * 0.1,
-        marketingSpend: stubTotal * 0.05,
-        lobbyingSpend: stubTotal * 0.05,
-        total: stubTotal,
+    // === PAYROLL (Human) ===
+    const baseAnnualSalary = 100_000 * location.costMultiplier;
+    let humanPayroll = company.humanEmployees * baseAnnualSalary;
+    
+    if (macro.monetaryStandard === 'fiat') {
+        humanPayroll *= (1 + macro.cumulativeInflation);
+    } else {
+        // Bitcoin standard: nominal wages decline
+        humanPayroll *= Math.pow(1 - macro.btcDeflationRate, macro.yearsOnBtcStandard);
+    }
+    
+    // High unemployment = wage pressure down
+    const unemploymentDiscount = 1 - (macro.unemploymentRate * 0.3);
+    humanPayroll *= Math.max(0.7, unemploymentDiscount);
+    
+    // === AI SERVICES ===
+    const aiMonthlyCosts = CorporateCalculator.calculateAICosts(company.aiEmployees, macro);
+    const aiDailyCosts = aiMonthlyCosts / 30;
+    
+    // === INFRASTRUCTURE ===
+    const infraPerEmployee = 10_000 * location.costMultiplier;
+    const totalHeadcount = CorporateCalculator.calculateTotalHeadcount(company);
+    const infrastructure = totalHeadcount * infraPerEmployee;
+    
+    // === DEBT SERVICE ===
+    const creditSpread = 0.02; // 2% default spread
+    const effectiveRate = macro.interestRate + creditSpread;
+    const annualDebtService = company.totalDebt * effectiveRate;
+    
+    // === DISCRETIONARY (from weekly budget, /7 for daily) ===
+    const weeklyDiscretionary = CorporateCalculator.calculateDiscretionaryBudget(company);
+    
+    const costs: DailyCosts = {
+        payroll: humanPayroll / 365,
+        aiServices: aiDailyCosts,
+        infrastructure: infrastructure / 365,
+        debtService: annualDebtService / 365,
+        rdSpend: weeklyDiscretionary * (company.weeklyBudget.rdPercent / 100) / 7,
+        marketingSpend: weeklyDiscretionary * (company.weeklyBudget.marketingPercent / 100) / 7,
+        lobbyingSpend: weeklyDiscretionary * (company.weeklyBudget.lobbyingPercent / 100) / 7,
+        total: 0,
     };
+    
+    // Calculate total
+    costs.total = 
+        costs.payroll +
+        costs.aiServices +
+        costs.infrastructure +
+        costs.debtService +
+        costs.rdSpend +
+        costs.marketingSpend +
+        costs.lobbyingSpend;
+    
+    return costs;
 }
 
 /**
  * Calculate company valuation
- * Phase 1: Returns a stub value
- * Phase 2: Will implement full formula with P/S ratios, growth premium, etc.
+ * Full formula: annualRevenue * industryPSRatio * growthPremium * profitFactor * techPremium * sentiment * standardAdjustment
  */
 export function calculateValuation(company: Company, macro: MacroState): number {
-    // Phase 1 stub: Simple multiple of annual revenue
-    // Phase 2 will implement: annualRevenue * industryPSRatio * growthPremium * profitFactor * techPremium
-    return company.trailingAnnualRevenue * 5; // 5x revenue stub
+    const annualRevenue = company.trailingAnnualRevenue;
+    if (annualRevenue <= 0) return 0;
+    
+    const basePSRatio = CorporateCalculator.getIndustryPSRatio(company.industry, macro);
+    
+    // Growth premium: 0.5x - 3x
+    const growthRate = CorporateCalculator.calculateRevenueGrowthRate(company);
+    const growthPremium = Math.max(0.5, Math.min(3, 1 + growthRate * 2));
+    
+    // Profitability factor
+    const profitFactor = company.profitMargin > 0 ? 1.2 : 0.8;
+    
+    // Tech leadership premium
+    const techAdvantage = CorporateCalculator.calculateTechAdvantage(company, macro);
+    const techPremium = 1 + (techAdvantage * 0.5);
+    
+    // Market sentiment
+    const sentimentFactor = 1 + (macro.marketSentiment * 0.3);
+    
+    // Monetary standard: P/E compression under Bitcoin
+    let standardAdjustment = 1.0;
+    if (macro.monetaryStandard === 'bitcoin') {
+        standardAdjustment = 0.25;  // 20x → 5x P/S ratio
+    } else if (macro.monetaryStandard === 'transitional') {
+        standardAdjustment = 0.6;
+    }
+    
+    return annualRevenue 
+        * basePSRatio 
+        * growthPremium 
+        * profitFactor
+        * techPremium
+        * sentimentFactor
+        * standardAdjustment;
 }
 
