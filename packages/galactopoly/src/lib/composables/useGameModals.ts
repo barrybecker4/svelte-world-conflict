@@ -4,7 +4,7 @@
 import type { GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
 import type { LandingAction } from '$lib/game/mechanics/LandingHandler';
 import type { Card } from '$lib/game/entities/gameTypes';
-import { GameApiClient } from '$lib/client/gameController/GameApiClient';
+import { createApiClient, handleGameStateApiCall } from './utils/apiHelpers';
 import { useAudio, SOUNDS } from '$lib/client/audio';
 import { waitForPlayerAnimations } from '$lib/client/utils/gameStateUtils';
 import { addEvent } from '$lib/client/stores/playerEventStore';
@@ -41,19 +41,13 @@ async function executeCardAction(
     onError: (error: string) => void,
     onGameStateUpdate: (gameState: GalactopolyGameStateData) => void
 ): Promise<{ gameState?: GalactopolyGameStateData; landingAction?: LandingAction; passedHyperwarp?: boolean } | null> {
-    try {
-        const apiClient = new GameApiClient(gameId);
-        const result = await apiClient.executeCardAction(playerId, card);
-        
-        if (result.gameState) {
-            onGameStateUpdate(result.gameState);
-        }
-        
-        return result;
-    } catch (err) {
-        onError(err instanceof Error ? err.message : 'Failed to execute card action');
-        return null;
-    }
+    const apiClient = createApiClient(gameId);
+    return await handleGameStateApiCall(
+        () => apiClient.executeCardAction(playerId, card),
+        onError,
+        onGameStateUpdate,
+        'Failed to execute card action'
+    );
 }
 
 /**
@@ -106,21 +100,24 @@ export function useGameModals(
     const handleBuyProperty = async (): Promise<void> => {
         const pendingLandingAction = getPendingLandingAction();
         if (!pendingLandingAction?.propertyId) return;
-        try {
-            callbacks.onError('');
-            const gameId = getGameId();
-            const playerId = getPlayerId();
-            const playerSlotIndex = parseInt(playerId, 10);
-            const apiClient = new GameApiClient(gameId);
-            const result = await apiClient.buyProperty(playerId, pendingLandingAction.propertyId);
-            if (result.gameState) {
-                if (result.playerEvent) addEvent(result.playerEvent);
-                callbacks.onGameStateUpdate(result.gameState);
-            }
+        
+        const gameId = getGameId();
+        const playerId = getPlayerId();
+        const apiClient = createApiClient(gameId);
+        
+        const result = await handleGameStateApiCall(
+            () => apiClient.buyProperty(playerId, pendingLandingAction.propertyId),
+            callbacks.onError,
+            callbacks.onGameStateUpdate,
+            'Failed to buy property'
+        );
+        
+        if (result?.playerEvent) {
+            addEvent(result.playerEvent);
+        }
+        if (result?.gameState) {
             state.showBuyPropertyModal = false;
             callbacks.onClearPendingAction();
-        } catch (err) {
-            callbacks.onError(err instanceof Error ? err.message : 'Failed to buy property');
         }
     };
 
@@ -135,7 +132,7 @@ export function useGameModals(
         try {
             const gameId = getGameId();
             const playerId = getPlayerId();
-            const apiClient = new GameApiClient(gameId);
+            const apiClient = createApiClient(gameId);
             const result = await apiClient.declineProperty(playerId, pendingLandingAction.propertyId);
             if (result?.playerEvent) addEvent(result.playerEvent);
         } catch (err) {
@@ -150,54 +147,64 @@ export function useGameModals(
             console.error('Cannot pay rent: missing propertyId', pendingLandingAction);
             return;
         }
-        try {
-            callbacks.onError('');
-            const gameId = getGameId();
-            const playerId = getPlayerId();
-            const playerSlotIndex = parseInt(playerId, 10);
-            const apiClient = new GameApiClient(gameId);
-            const result = await apiClient.payRent(
+        
+        const gameId = getGameId();
+        const playerId = getPlayerId();
+        const apiClient = createApiClient(gameId);
+        
+        const result = await handleGameStateApiCall(
+            () => apiClient.payRent(
                 playerId,
                 pendingLandingAction.propertyId,
                 pendingLandingAction.diceRoll
-            );
-            if (result.gameState) {
-                if (result.playerEvent) addEvent(result.playerEvent);
-                callbacks.onGameStateUpdate(result.gameState);
-            }
+            ),
+            callbacks.onError,
+            callbacks.onGameStateUpdate,
+            'Failed to pay rent'
+        );
+        
+        if (result?.playerEvent) {
+            addEvent(result.playerEvent);
+        }
+        if (result?.gameState) {
             state.showPayRentModal = false;
             callbacks.onClearPendingAction();
-        } catch (err) {
-            console.error('Error paying rent:', err);
-            callbacks.onError(err instanceof Error ? err.message : 'Failed to pay rent');
+        } else if (!result) {
             // Keep modal open on error so user can see the error message
+            console.error('Error paying rent');
         }
     };
 
     const drawAndShowCard = async (cardType: 'random-events' | 'social-admin'): Promise<void> => {
-        try {
-            callbacks.onError('');
-            const gameId = getGameId();
-            const playerId = getPlayerId();
-            const apiClient = new GameApiClient(gameId);
-            const result = await apiClient.drawCard(playerId, cardType);
-            // Play card draw sound
-            if (cardType === 'random-events') {
-                await playSound(SOUNDS.CARD_DRAW_RANDOM);
-            } else {
-                await playSound(SOUNDS.CARD_DRAW_SOCIAL);
-            }
-            if (result.card) {
-                state.currentCard = result.card;
-                state.showCardModal = true;
-            }
-            if (result.gameState) {
-                if (result.playerEvent) addEvent(result.playerEvent);
-                callbacks.onGameStateUpdate(result.gameState);
-            }
-        } catch (err) {
-            callbacks.onError(err instanceof Error ? err.message : 'Failed to draw card');
+        const gameId = getGameId();
+        const playerId = getPlayerId();
+        const apiClient = createApiClient(gameId);
+        
+        const result = await handleGameStateApiCall(
+            () => apiClient.drawCard(playerId, cardType),
+            callbacks.onError,
+            callbacks.onGameStateUpdate,
+            'Failed to draw card'
+        );
+        
+        if (!result) {
             callbacks.onClearPendingAction();
+            return;
+        }
+        
+        // Play card draw sound
+        if (cardType === 'random-events') {
+            await playSound(SOUNDS.CARD_DRAW_RANDOM);
+        } else {
+            await playSound(SOUNDS.CARD_DRAW_SOCIAL);
+        }
+        
+        if (result.card) {
+            state.currentCard = result.card;
+            state.showCardModal = true;
+        }
+        if (result.playerEvent) {
+            addEvent(result.playerEvent);
         }
     };
 
@@ -252,4 +259,3 @@ export function useGameModals(
         drawAndShowCard
     };
 }
-

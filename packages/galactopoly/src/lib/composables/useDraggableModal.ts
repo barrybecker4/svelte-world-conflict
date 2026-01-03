@@ -105,4 +105,3 @@ export function useDraggableModal(isOpen: () => boolean, modalClass: string) {
         handleMouseUp
     };
 }
-
