@@ -244,3 +244,38 @@ export function getAIMonthlyCost(tier: AITier, gameYear: number): number {
     const yearsAvailable = Math.max(0, gameYear - config.availableFrom);
     return config.baseMonthlyCost * Math.pow(0.85, yearsAvailable);
 }
+
+// ==================== DEFAULT GAME CONFIGURATION ====================
+
+/** Default maximum number of players in a game */
+export const DEFAULT_MAX_PLAYERS = 4;
+
+/** Minimum number of players allowed in a game */
+export const DEFAULT_MIN_PLAYERS = 2;
+
+/** Maximum number of players allowed in a game */
+export const DEFAULT_MAX_PLAYERS_LIMIT = 100;
+
+/** Default AI difficulty level */
+export const DEFAULT_AI_DIFFICULTY: 'easy' | 'medium' | 'hard' = 'medium';
+
+/** Default base time rate (game-days per real second) */
+export const DEFAULT_BASE_TIME_RATE = 1;
+
+/** Default initial asset prices */
+export const DEFAULT_INITIAL_ASSET_PRICES = {
+    stockIndex: 5000,
+    bondIndex: 100,
+    goldPerOz: 2800,
+    bitcoinPrice: 100000,
+    realEstateIndex: 400,
+} as const;
+
+/** Default black swan event multiplier (0.0 - 1.0) */
+export const DEFAULT_BLACK_SWAN_MULTIPLIER = 1.0;
+
+/** Default wealth weight for victory calculation (0.0 - 1.0) */
+export const DEFAULT_WEALTH_WEIGHT = 0.7;
+
+/** Default humanity weight for victory calculation (0.0 - 1.0) */
+export const DEFAULT_HUMANITY_WEIGHT = 0.3;

@@ -2,7 +2,20 @@
     import { goto } from '$app/navigation';
     import { onMount } from 'svelte';
     import type { Industry, Location, StartingTier, GameConfiguration, PlayerSetup } from '$lib/game/types';
-    import { INDUSTRIES, LOCATIONS } from '$lib/game/constants';
+    import { 
+        INDUSTRIES, 
+        LOCATIONS, 
+        STARTING_TIERS,
+        DEFAULT_MAX_PLAYERS,
+        DEFAULT_MIN_PLAYERS,
+        DEFAULT_MAX_PLAYERS_LIMIT,
+        DEFAULT_AI_DIFFICULTY,
+        DEFAULT_BASE_TIME_RATE,
+        DEFAULT_INITIAL_ASSET_PRICES,
+        DEFAULT_BLACK_SWAN_MULTIPLIER,
+        DEFAULT_WEALTH_WEIGHT,
+        DEFAULT_HUMANITY_WEIGHT
+    } from '$lib/game/constants';
     import { initializeGameState } from '$lib/stores/gameState';
 
     let companyName = '';
@@ -15,7 +28,7 @@
     let openGames: any[] = [];
     let loadingGames = false;
     let selectedGameId: string | null = null;
-    let maxPlayers = 4;
+    let maxPlayers = DEFAULT_MAX_PLAYERS;
     let gameName = '';
 
     const industries = Object.entries(INDUSTRIES).map(([key, value]) => ({
@@ -60,27 +73,28 @@
 
         try {
             // Create game configuration
+            const tierConfig = STARTING_TIERS[selectedTier];
             const config: GameConfiguration = {
                 gameName: gameName.trim(),
                 maxPlayers,
                 aiPlayerCount: 0,
-                aiDifficulty: 'medium',
+                aiDifficulty: DEFAULT_AI_DIFFICULTY,
                 startDate: new Date(),
                 endCondition: { type: 'any' },
-                baseTimeRate: 1,
+                baseTimeRate: DEFAULT_BASE_TIME_RATE,
                 startingTier: selectedTier,
-                startingCapitalRange: [1_000_000, 5_000_000],
-                startingEmployeeRange: [10, 50],
+                startingCapitalRange: tierConfig.capitalRange,
+                startingEmployeeRange: tierConfig.employeeRange,
                 initialAssetPrices: {
-                    stockIndex: 5000,
-                    bondIndex: 100,
-                    goldPerOz: 2800,
-                    bitcoinPrice: 100000,
-                    realEstateIndex: 400,
+                    stockIndex: DEFAULT_INITIAL_ASSET_PRICES.stockIndex,
+                    bondIndex: DEFAULT_INITIAL_ASSET_PRICES.bondIndex,
+                    goldPerOz: DEFAULT_INITIAL_ASSET_PRICES.goldPerOz,
+                    bitcoinPrice: DEFAULT_INITIAL_ASSET_PRICES.bitcoinPrice,
+                    realEstateIndex: DEFAULT_INITIAL_ASSET_PRICES.realEstateIndex,
                 },
-                blackSwanMultiplier: 1.0,
-                wealthWeight: 0.7,
-                humanityWeight: 0.3,
+                blackSwanMultiplier: DEFAULT_BLACK_SWAN_MULTIPLIER,
+                wealthWeight: DEFAULT_WEALTH_WEIGHT,
+                humanityWeight: DEFAULT_HUMANITY_WEIGHT,
             };
 
             // Create player setup
@@ -232,8 +246,8 @@
                         id="maxPlayers"
                         type="number"
                         bind:value={maxPlayers}
-                        min="2"
-                        max="100"
+                        min={DEFAULT_MIN_PLAYERS}
+                        max={DEFAULT_MAX_PLAYERS_LIMIT}
                         class="w-full px-4 py-2 bg-gray-800 border border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                         required
                     />

@@ -205,6 +205,7 @@ export interface Company {
     // Financials
     cash: number;
     creditLine: number;
+    creditUsed: number;
     totalDebt: number;
     dailyRevenue: number;
     trailingAnnualRevenue: number;

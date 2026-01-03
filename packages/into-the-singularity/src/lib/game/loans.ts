@@ -1,7 +1,6 @@
 // Loan and credit calculations under different monetary standards
 
 import type { Company, MacroState } from './types';
-import { STARTING_TIERS } from './constants';
 
 export interface LoanAnalysis {
     nominalRate: number;
