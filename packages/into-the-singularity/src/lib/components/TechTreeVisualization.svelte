@@ -1,0 +1,242 @@
+<script lang="ts">
+    import type { Company, MacroState } from '$lib/game/types';
+    import {
+        TECH_MILESTONES,
+        calculateTechTreeLayout,
+        getMilestoneUnlockStatus,
+        getMilestoneProgress,
+        getMilestonesByCategory,
+        type TechMilestone,
+    } from '$lib/game/techTree';
+    import TechMilestoneNode from './TechMilestoneNode.svelte';
+    
+    interface Props {
+        company: Company;
+        macro: MacroState;
+    }
+    
+    let { company, macro }: Props = $props();
+    
+    const layout = $derived(calculateTechTreeLayout(TECH_MILESTONES));
+    const milestonesByCategory = $derived(getMilestonesByCategory());
+    
+    // Calculate SVG dimensions with padding
+    const paddingX = 150;
+    const paddingY = 150;
+    const maxX = $derived(Math.max(...layout.map(n => n.x), 0) + paddingX);
+    const maxY = $derived(Math.max(...layout.map(n => n.y), 0) + paddingY);
+    const svgWidth = $derived(Math.max(1200, maxX));
+    const svgHeight = $derived(Math.max(800, maxY));
+    
+    // Build prerequisite connections
+    const connections = $derived(() => {
+        const conns: Array<{ from: { x: number; y: number }; to: { x: number; y: number } }> = [];
+        const nodePositions = new Map<string, { x: number; y: number }>();
+        
+        for (const node of layout) {
+            nodePositions.set(node.milestone.id, { x: node.x, y: node.y });
+        }
+        
+        for (const node of layout) {
+            for (const prereqId of node.milestone.prerequisites) {
+                const prereqPos = nodePositions.get(prereqId);
+                if (prereqPos) {
+                    conns.push({
+                        from: prereqPos,
+                        to: { x: node.x, y: node.y },
+                    });
+                }
+            }
+        }
+        
+        return conns;
+    });
+    
+    // Filter controls
+    let selectedCategory: string | null = $state(null);
+    let selectedStatus: string | null = $state(null);
+    
+    const categories = $derived(Array.from(milestonesByCategory.keys()));
+    
+    const filteredLayout = $derived(() => {
+        let filtered = layout;
+        
+        if (selectedCategory && selectedCategory !== 'all') {
+            filtered = filtered.filter(n => n.milestone.category === selectedCategory);
+        }
+        
+        if (selectedStatus && selectedStatus !== 'all') {
+            filtered = filtered.filter(n => {
+                const status = getMilestoneUnlockStatus(n.milestone, company, macro);
+                return status === selectedStatus;
+            });
+        }
+        
+        return filtered;
+    });
+    
+    // Zoom and pan
+    let zoom = $state(1);
+    let panX = $state(0);
+    let panY = $state(0);
+    let isDragging = $state(false);
+    let dragStart = $state({ x: 0, y: 0 });
+    
+    function handleWheel(event: WheelEvent) {
+        event.preventDefault();
+        const delta = event.deltaY > 0 ? 0.9 : 1.1;
+        zoom = Math.max(0.5, Math.min(2, zoom * delta));
+    }
+    
+    function handleMouseDown(event: MouseEvent) {
+        if (event.button === 0) {
+            isDragging = true;
+            dragStart = { x: event.clientX - panX, y: event.clientY - panY };
+        }
+    }
+    
+    function handleMouseMove(event: MouseEvent) {
+        if (isDragging) {
+            panX = event.clientX - dragStart.x;
+            panY = event.clientY - dragStart.y;
+        }
+    }
+    
+    function handleMouseUp() {
+        isDragging = false;
+    }
+    
+    function resetView() {
+        zoom = 1;
+        panX = 0;
+        panY = 0;
+    }
+</script>
+
+<div class="tech-tree-container relative w-full h-full bg-gray-900 rounded-lg overflow-hidden">
+    <!-- Controls -->
+    <div class="absolute top-4 left-4 z-10 flex gap-2 flex-wrap">
+        <select
+            bind:value={selectedCategory}
+            class="px-3 py-1 bg-gray-800 border border-gray-700 rounded text-sm"
+        >
+            <option value="all">All Categories</option>
+            {#each categories as category}
+                <option value={category}>{category}</option>
+            {/each}
+        </select>
+        
+        <select
+            bind:value={selectedStatus}
+            class="px-3 py-1 bg-gray-800 border border-gray-700 rounded text-sm"
+        >
+            <option value="all">All Status</option>
+            <option value="unlocked">Unlocked</option>
+            <option value="in_progress">In Progress</option>
+            <option value="available">Available</option>
+            <option value="locked">Locked</option>
+        </select>
+        
+        <button
+            onclick={resetView}
+            class="px-3 py-1 bg-gray-800 border border-gray-700 rounded text-sm hover:bg-gray-700"
+        >
+            Reset View
+        </button>
+    </div>
+    
+    <!-- Legend -->
+    <div class="absolute top-4 right-4 z-10 bg-gray-800/90 border border-gray-700 rounded p-3 text-xs">
+        <div class="font-semibold mb-2">Status</div>
+        <div class="space-y-1">
+            <div class="flex items-center gap-2">
+                <div class="w-4 h-4 bg-purple-500/20 border-2 border-purple-500/50 rounded"></div>
+                <span>Unlocked</span>
+            </div>
+            <div class="flex items-center gap-2">
+                <div class="w-4 h-4 bg-purple-500/20 border-2 border-purple-500/50 rounded opacity-90"></div>
+                <span>In Progress</span>
+            </div>
+            <div class="flex items-center gap-2">
+                <div class="w-4 h-4 bg-purple-500/20 border-2 border-purple-500/50 rounded opacity-70 grayscale-[30%]"></div>
+                <span>Available</span>
+            </div>
+            <div class="flex items-center gap-2">
+                <div class="w-4 h-4 bg-gray-500/20 border-2 border-gray-500/50 rounded opacity-40 grayscale-100"></div>
+                <span>Locked</span>
+            </div>
+        </div>
+    </div>
+    
+    <!-- SVG Container for connections -->
+    <svg
+        class="absolute inset-0 w-full h-full pointer-events-none"
+        style="transform: translate({panX}px, {panY}px) scale({zoom}); transform-origin: 0 0;"
+    >
+        {#each connections() as conn}
+            <line
+                x1={conn.from.x}
+                y1={conn.from.y}
+                x2={conn.to.x}
+                y2={conn.to.y}
+                stroke="rgba(100, 100, 100, 0.3)"
+                stroke-width="2"
+                marker-end="url(#arrowhead)"
+            />
+        {/each}
+        <defs>
+            <marker
+                id="arrowhead"
+                markerWidth="10"
+                markerHeight="10"
+                refX="9"
+                refY="3"
+                orient="auto"
+            >
+                <polygon points="0 0, 10 3, 0 6" fill="rgba(100, 100, 100, 0.3)" />
+            </marker>
+        </defs>
+    </svg>
+    
+    <!-- Nodes Container -->
+    <div
+        class="absolute inset-0 overflow-auto"
+        onwheel={handleWheel}
+        onmousedown={handleMouseDown}
+        onmousemove={handleMouseMove}
+        onmouseup={handleMouseUp}
+        onmouseleave={handleMouseUp}
+        style="transform: translate({panX}px, {panY}px) scale({zoom}); transform-origin: 0 0;"
+    >
+        <div class="relative" style="width: {svgWidth}px; height: {svgHeight}px;">
+            {#each filteredLayout() as node}
+                {@const status = getMilestoneUnlockStatus(node.milestone, company, macro)}
+                {@const progress = getMilestoneProgress(node.milestone, company, macro)}
+                {@const isCompanyUnlocked = company.techState.unlockedMilestones.includes(node.milestone.id)}
+                {@const isGlobalUnlocked = macro.achievedMilestones.includes(node.milestone.id)}
+                
+                <TechMilestoneNode
+                    milestone={node.milestone}
+                    unlockStatus={status}
+                    progress={progress}
+                    isCompanyUnlocked={isCompanyUnlocked}
+                    isGlobalUnlocked={isGlobalUnlocked}
+                    x={node.x}
+                    y={node.y}
+                />
+            {/each}
+        </div>
+    </div>
+    
+    <!-- Zoom indicator -->
+    <div class="absolute bottom-4 left-4 z-10 text-xs text-gray-400">
+        Zoom: {Math.round(zoom * 100)}% | Scroll to zoom, drag to pan
+    </div>
+</div>
+
+<style>
+    .tech-tree-container {
+        min-height: 600px;
+    }
+</style>
+

@@ -16,6 +16,10 @@ declare global {
                     delete(key: string): Promise<void>;
                     list(options?: { prefix?: string }): Promise<{ keys: Array<{ name: string }> }>;
                 };
+                GAME_ROOM: {
+                    idFromName(name: string): DurableObjectId;
+                    get(id: DurableObjectId): DurableObjectStub;
+                };
                 WEBSOCKET_HIBERNATION_SERVER: {
                     idFromName(name: string): any;
                     get(id: any): any;

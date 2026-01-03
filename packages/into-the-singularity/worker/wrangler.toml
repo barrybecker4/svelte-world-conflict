@@ -1,0 +1,15 @@
+name = "into-the-singularity-game-room"
+main = "index.ts"
+compatibility_date = "2024-05-15"
+
+# Durable Objects
+[[durable_objects.bindings]]
+name = "GAME_ROOM"
+class_name = "GameRoom"
+script_name = "into-the-singularity-game-room"
+
+# Migration to enable Durable Objects
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["GameRoom"]
+

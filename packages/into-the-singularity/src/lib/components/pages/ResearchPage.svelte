@@ -2,6 +2,7 @@
     import { currentCompany, macroState } from '$lib/stores/gameState';
     import { currencyMode } from '$lib/stores/currencyDisplay';
     import { CurrencyDisplay } from '$lib/game/currencyDisplay';
+    import TechTreeVisualization from '../TechTreeVisualization.svelte';
 
     $: company = $currentCompany;
     $: macro = $macroState;
@@ -58,8 +59,11 @@
         </div>
 
         <div class="game-panel p-6">
-            <div class="text-center text-gray-400">
-                Tech tree visualization coming soon
+            <h3 class="text-xl font-semibold mb-4">Tech Tree</h3>
+            <div class="h-[600px]">
+                {#if company && macro}
+                    <TechTreeVisualization {company} {macro} />
+                {/if}
             </div>
         </div>
     </div>

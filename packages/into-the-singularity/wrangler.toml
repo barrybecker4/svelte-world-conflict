@@ -10,10 +10,11 @@ id = "local-dev-storage"
 preview_id = "local-dev-storage"
 
 # Durable Objects binding
+# References the separate worker for local development compatibility
 [[durable_objects.bindings]]
 name = "GAME_ROOM"
 class_name = "GameRoom"
-script_name = "into-the-singularity"
+script_name = "into-the-singularity-game-room"
 
 # Migration to enable Durable Objects
 [[migrations]]
