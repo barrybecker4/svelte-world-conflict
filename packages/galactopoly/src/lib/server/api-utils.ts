@@ -13,4 +13,3 @@ export function handleApiError(error: unknown, operation: string, context?: Reco
     logger.error(`Error ${operation}:`, error, context);
     return json({ error: errorMessage }, { status: 500 });
 }
-
