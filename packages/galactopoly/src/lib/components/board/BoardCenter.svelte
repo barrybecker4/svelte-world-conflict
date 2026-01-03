@@ -118,7 +118,7 @@
     }
 
     .center-title {
-        font-size: clamp(1.2rem, 2vw, 5rem);
+        font-size: clamp(1.2rem, min(4vw, 4vh), 7rem);
         font-weight: bold;
         background: linear-gradient(135deg, #a78bfa 0%, #60a5fa 50%, #a78bfa 100%);
         -webkit-background-clip: text;
