@@ -8,6 +8,7 @@ import { updateMacroEconomy, updateGlobalAIPopulation } from './macroEconomy';
 import { advanceGlobalTech, applyRDInvestment } from './techTree';
 import { processInvestmentOrders, calculatePortfolioValue } from './investments';
 import { CorporateCalculator } from './CorporateCalculator';
+import { updateCreditLine } from './loans';
 import { LOCATIONS } from './constants';
 
 export class SimulationEngine {
@@ -181,7 +182,10 @@ export class SimulationEngine {
             // 5. Process investment orders
             processInvestmentOrders(company, this.state.macro, this.state.companies);
             
-            // 6. Process loan requests/repayments (simplified for Phase 2)
+            // 6. Update credit line (may change with valuation/monetary standard)
+            updateCreditLine(company, this.state.macro);
+            
+            // 7. Process loan requests/repayments (simplified for Phase 2)
             if (company.weeklyBudget.loanRequest > 0) {
                 this.processLoanRequest(company);
             }
@@ -192,7 +196,7 @@ export class SimulationEngine {
             // 7. Decay quality and brand (slowly if no spending)
             this.decayQualityAndBrand(company);
             
-            // 8. Reset weekly revenue tracking
+            // 9. Reset weekly revenue tracking
             company.weeklyRevenue = 0;
         }
     }
