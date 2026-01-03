@@ -1,7 +1,8 @@
 // Reactive game state store
 
 import { writable, type Writable } from 'svelte/store';
-import type { GameState, Company, MacroState } from '$lib/game/types';
+import type { GameState, Company, MacroState, GameStateData } from '$lib/game/types';
+import { deserializeGameState } from '$lib/game/gameStateDeserializer';
 
 // Main game state store
 export const gameState: Writable<GameState | null> = writable(null);
@@ -13,17 +14,19 @@ export const macroState: Writable<MacroState | null> = writable(null);
 /**
  * Initialize game state store
  */
-export function initializeGameState(state: GameState): void {
-    gameState.set(state);
-    updateDerivedStores(state);
+export function initializeGameState(state: GameStateData | GameState): void {
+    const deserialized = deserializeGameState(state);
+    gameState.set(deserialized);
+    updateDerivedStores(deserialized);
 }
 
 /**
- * Update game state (called when simulation ticks)
+ * Update game state (called when simulation ticks or WebSocket updates)
  */
-export function updateGameState(state: GameState): void {
-    gameState.set(state);
-    updateDerivedStores(state);
+export function updateGameState(state: GameState | GameStateData): void {
+    const deserialized = deserializeGameState(state);
+    gameState.set(deserialized);
+    updateDerivedStores(deserialized);
 }
 
 /**
