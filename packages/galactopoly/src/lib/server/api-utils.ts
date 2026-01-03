@@ -3,6 +3,10 @@
  */
 import { json } from '@sveltejs/kit';
 import { logger } from 'multiplayer-framework/shared';
+import { GameStorage } from '$lib/server/storage/GameStorage';
+import { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
+import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifier';
+import type { GameRecord, PlayerEventType, TokenType } from '$lib/game/entities/gameTypes';
 
 export function generateGameId(): string {
     return `galactopoly-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
@@ -12,4 +16,112 @@ export function handleApiError(error: unknown, operation: string, context?: Reco
     const errorMessage = error instanceof Error ? error.message : 'Unknown error';
     logger.error(`Error ${operation}:`, error, context);
     return json({ error: errorMessage }, { status: 500 });
+}
+
+/**
+ * Validates platform environment
+ */
+export function validatePlatform(platform: App.Platform | undefined): Response | null {
+    if (!platform?.env?.GALACTOPOLY_KV) {
+        return json(
+            { error: 'GALACTOPOLY_KV is not available. In local dev, run `npm run dev:wrangler` from packages/galactopoly.' },
+            { status: 500 }
+        );
+    }
+    return null;
+}
+
+/**
+ * Validates gameId and loads game with gameState
+ * Returns validation error response or null if valid
+ */
+export async function validateAndLoadGame(
+    gameId: string | undefined,
+    platform: App.Platform | undefined,
+    validateTurn: boolean = false,
+    playerSlot?: number
+): Promise<{ error: Response } | { gameStorage: GameStorage; game: GameRecord; gameState: GalactopolyGameState; playerSlot: number }> {
+    if (!gameId) {
+        return { error: json({ error: 'Game ID is required' }, { status: 400 }) };
+    }
+
+    const platformError = validatePlatform(platform);
+    if (platformError) {
+        return { error: platformError };
+    }
+
+    const gameStorage = GameStorage.create(platform!);
+    const game = await gameStorage.getGame(gameId);
+
+    if (!game || !game.gameState) {
+        return { error: json({ error: 'Game not found' }, { status: 404 }) };
+    }
+
+    const gameState = GalactopolyGameState.fromJSON(game.gameState);
+
+    if (validateTurn && playerSlot !== undefined) {
+        if (gameState.currentPlayerSlot !== playerSlot) {
+            return { error: json({ error: 'Not your turn' }, { status: 400 }) };
+        }
+    }
+
+    return { gameStorage, game, gameState, playerSlot: playerSlot! };
+}
+
+/**
+ * Saves game state with timestamp
+ */
+export async function saveGameState(
+    game: GameRecord,
+    gameState: GalactopolyGameState,
+    gameStorage: GameStorage
+): Promise<void> {
+    game.gameState = gameState.toJSON();
+    game.lastUpdateAt = Date.now();
+    await gameStorage.saveGame(game);
+}
+
+/**
+ * Notifies clients via WebSocket with error handling
+ */
+export async function notifyGameUpdate(
+    gameId: string,
+    gameState: any,
+    actionType?: string,
+    playerEvents?: any[]
+): Promise<void> {
+    try {
+        await WebSocketNotifications.notifyGameUpdate(gameId, gameState, actionType, playerEvents);
+    } catch (wsError) {
+        logger.warn('WebSocket notification failed:', wsError);
+    }
+}
+
+/**
+ * Creates a standardized player event object
+ */
+export function createPlayerEvent(
+    playerSlot: number,
+    playerName: string,
+    playerToken: TokenType,
+    eventType: PlayerEventType,
+    message: string
+): {
+    id: string;
+    timestamp: number;
+    playerSlotIndex: number;
+    playerName: string;
+    playerToken: TokenType;
+    eventType: PlayerEventType;
+    message: string;
+} {
+    return {
+        id: `pe-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
+        timestamp: Date.now(),
+        playerSlotIndex: playerSlot,
+        playerName,
+        playerToken,
+        eventType,
+        message
+    };
 }

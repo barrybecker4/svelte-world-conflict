@@ -3,32 +3,28 @@
  */
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { GameStorage } from '$lib/server/storage/GameStorage';
-import { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
 import { RentCalculator } from '$lib/game/mechanics/RentCalculator';
 import { SPACEPORT_PROPERTIES, UTILITY_PROPERTIES } from '$lib/game/constants/boardLayout';
-import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifier';
 import { formatCredits } from '$lib/utils/formatUtils';
-import { logger } from 'multiplayer-framework/shared';
+import { validateAndLoadGame, saveGameState, notifyGameUpdate, createPlayerEvent, handleApiError } from '$lib/server/api-utils';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {
         const { gameId } = params;
         const body = (await request.json()) as { playerId: string; propertyId: number; diceRoll?: number };
 
-        if (!gameId) {
-            return json({ error: 'Game ID is required' }, { status: 400 });
+        // Validate and load game
+        const validation = await validateAndLoadGame(gameId, platform, false);
+        if ('error' in validation) {
+            return validation.error;
         }
-
-        const gameStorage = GameStorage.create(platform!);
-        const game = await gameStorage.getGame(gameId);
-
-        if (!game || !game.gameState) {
-            return json({ error: 'Game not found' }, { status: 404 });
-        }
-
-        const gameState = GalactopolyGameState.fromJSON(game.gameState);
+        const { gameStorage, game, gameState } = validation;
         const playerSlot = parseInt(body.playerId);
+
+        // Validate turn
+        if (gameState.currentPlayerSlot !== playerSlot) {
+            return json({ error: 'Not your turn' }, { status: 400 });
+        }
 
         // Validate property exists (check regular properties, spaceports, and utilities)
         const property = gameState.state.properties.find(p => p.id === body.propertyId);
@@ -41,8 +37,8 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         // Get property owner
         const owner = gameState.getPropertyOwner(body.propertyId);
         if (owner === undefined) {
-            return json({ 
-                error: 'Property is not owned. It may have been sold or the game state may be out of sync.' 
+            return json({
+                error: 'Property is not owned. It may have been sold or the game state may be out of sync.'
             }, { status: 400 });
         }
 
@@ -68,9 +64,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         }
 
         // Save game state
-        game.gameState = gameState.toJSON();
-        game.lastUpdateAt = Date.now();
-        await gameStorage.saveGame(game);
+        await saveGameState(game, gameState, gameStorage);
 
         // Build + broadcast player event
         const payer = gameState.getPlayerBySlot(playerSlot);
@@ -82,30 +76,23 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             undefined;
 
         const playerEvent = payer
-            ? {
-                  id: `pe-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
-                  timestamp: Date.now(),
-                  playerSlotIndex: playerSlot,
-                  playerName: payer.name,
-                  playerToken: payer.token,
-                  eventType: 'pay-rent' as const,
-                  message:
-                      `<strong>${payer.name}</strong> pays <strong>${ownerPlayer?.name || 'player'}</strong> ` +
-                      `${formatCredits(rent)} credits in rent` +
-                      (propertyName ? ` for <strong>${propertyName}</strong>` : '')
-              }
+            ? createPlayerEvent(
+                playerSlot,
+                payer.name,
+                payer.token,
+                'pay-rent',
+                `<strong>${payer.name}</strong> pays <strong>${ownerPlayer?.name || 'player'}</strong> ` +
+                `${formatCredits(rent)} credits in rent` +
+                (propertyName ? ` for <strong>${propertyName}</strong>` : '')
+            )
             : undefined;
 
-        try {
-            await WebSocketNotifications.notifyGameUpdate(
-                gameId,
-                game.gameState,
-                'pay-rent',
-                playerEvent ? [playerEvent] : undefined
-            );
-        } catch (wsError) {
-            logger.warn('WebSocket notification failed:', wsError);
-        }
+        await notifyGameUpdate(
+            gameId!,
+            game.gameState,
+            'pay-rent',
+            playerEvent ? [playerEvent] : undefined
+        );
 
         return json({
             success: true,
@@ -114,11 +101,6 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             playerEvent
         });
     } catch (error) {
-        logger.error('Error paying rent:', error);
-        return json(
-            { error: error instanceof Error ? error.message : 'Failed to pay rent' },
-            { status: 500 }
-        );
+        return handleApiError(error, 'paying rent');
     }
 };
-
