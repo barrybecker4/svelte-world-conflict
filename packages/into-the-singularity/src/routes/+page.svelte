@@ -1,9 +1,8 @@
 <script lang="ts">
     import { goto } from '$app/navigation';
-    import { v4 as uuidv4 } from 'uuid';
+    import { onMount } from 'svelte';
     import type { Industry, Location, StartingTier, GameConfiguration, PlayerSetup } from '$lib/game/types';
     import { INDUSTRIES, LOCATIONS } from '$lib/game/constants';
-    import { createInitialGameState } from '$lib/game/gameStateFactory';
     import { initializeGameState } from '$lib/stores/gameState';
 
     let companyName = '';
@@ -11,6 +10,13 @@
     let selectedLocation: Location = 'san_francisco';
     let selectedTier: StartingTier = 'seed';
     let isCreating = false;
+    let isJoining = false;
+    let showJoinForm = false;
+    let openGames: any[] = [];
+    let loadingGames = false;
+    let selectedGameId: string | null = null;
+    let maxPlayers = 4;
+    let gameName = '';
 
     const industries = Object.entries(INDUSTRIES).map(([key, value]) => ({
         key: key as Industry,
@@ -22,9 +28,31 @@
         name: value.name,
     }));
 
+    onMount(async () => {
+        await loadOpenGames();
+    });
+
+    async function loadOpenGames() {
+        loadingGames = true;
+        try {
+            const response = await fetch('/api/game/list');
+            const data = await response.json();
+            openGames = data.games || [];
+        } catch (error) {
+            console.error('Error loading games:', error);
+        } finally {
+            loadingGames = false;
+        }
+    }
+
     async function createGame() {
         if (!companyName.trim()) {
             alert('Please enter a company name');
+            return;
+        }
+
+        if (!gameName.trim()) {
+            alert('Please enter a game name');
             return;
         }
 
@@ -33,8 +61,8 @@
         try {
             // Create game configuration
             const config: GameConfiguration = {
-                gameName: `${companyName}'s Game`,
-                maxPlayers: 1, // Single player for Phase 1
+                gameName: gameName.trim(),
+                maxPlayers,
                 aiPlayerCount: 0,
                 aiDifficulty: 'medium',
                 startDate: new Date(),
@@ -62,98 +90,289 @@
                 location: selectedLocation,
             };
 
-            // Create game state
-            const playerId = uuidv4();
-            const gameState = createInitialGameState(config, playerSetup, playerId);
+            // Create game via API
+            const response = await fetch('/api/game/new', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    playerName: companyName.trim(),
+                    playerSetup,
+                    config
+                })
+            });
 
-            // Initialize store
-            initializeGameState(gameState);
+            if (!response.ok) {
+                const error = await response.json();
+                throw new Error(error.error || 'Failed to create game');
+            }
+
+            const data = await response.json();
+            
+            // Initialize store with game state
+            initializeGameState(data.gameState);
 
             // Navigate to game
-            const gameId = uuidv4();
-            await goto(`/game/${gameId}`);
+            await goto(`/game/${data.gameId}`);
         } catch (error) {
             console.error('Error creating game:', error);
-            alert('Failed to create game. Please try again.');
+            alert(error instanceof Error ? error.message : 'Failed to create game. Please try again.');
         } finally {
             isCreating = false;
+        }
+    }
+
+    async function joinGame() {
+        if (!selectedGameId) {
+            alert('Please select a game to join');
+            return;
+        }
+
+        if (!companyName.trim()) {
+            alert('Please enter a company name');
+            return;
+        }
+
+        isJoining = true;
+
+        try {
+            const playerSetup: PlayerSetup = {
+                companyName: companyName.trim(),
+                industry: selectedIndustry,
+                location: selectedLocation,
+            };
+
+            const response = await fetch(`/api/game/${selectedGameId}/join`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    playerName: companyName.trim(),
+                    playerSetup
+                })
+            });
+
+            if (!response.ok) {
+                const error = await response.json();
+                throw new Error(error.error || 'Failed to join game');
+            }
+
+            const data = await response.json();
+            
+            // Initialize store with game state
+            initializeGameState(data.gameState);
+
+            // Navigate to game
+            await goto(`/game/${data.gameId}`);
+        } catch (error) {
+            console.error('Error joining game:', error);
+            alert(error instanceof Error ? error.message : 'Failed to join game. Please try again.');
+        } finally {
+            isJoining = false;
         }
     }
 </script>
 
 <div class="min-h-screen bg-gray-900 text-white flex items-center justify-center p-4">
-    <div class="game-panel p-8 max-w-md w-full">
+    <div class="game-panel p-8 max-w-2xl w-full">
         <h1 class="text-3xl font-bold mb-2">Into the Singularity</h1>
         <p class="text-gray-400 mb-6">Navigate your company through transformative decades</p>
 
-        <form on:submit|preventDefault={createGame} class="space-y-4">
-            <div>
-                <label for="companyName" class="block text-sm font-medium mb-2">
-                    Company Name
-                </label>
-                <input
-                    id="companyName"
-                    type="text"
-                    bind:value={companyName}
-                    placeholder="Enter company name"
-                    class="w-full px-4 py-2 bg-gray-800 border border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    required
-                />
-            </div>
-
-            <div>
-                <label for="industry" class="block text-sm font-medium mb-2">
-                    Industry
-                </label>
-                <select
-                    id="industry"
-                    bind:value={selectedIndustry}
-                    class="w-full px-4 py-2 bg-gray-800 border border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                >
-                    {#each industries as { key, name }}
-                        <option value={key}>{name}</option>
-                    {/each}
-                </select>
-            </div>
-
-            <div>
-                <label for="location" class="block text-sm font-medium mb-2">
-                    Location
-                </label>
-                <select
-                    id="location"
-                    bind:value={selectedLocation}
-                    class="w-full px-4 py-2 bg-gray-800 border border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                >
-                    {#each locations as { key, name }}
-                        <option value={key}>{name}</option>
-                    {/each}
-                </select>
-            </div>
-
-            <div>
-                <label for="tier" class="block text-sm font-medium mb-2">
-                    Starting Tier
-                </label>
-                <select
-                    id="tier"
-                    bind:value={selectedTier}
-                    class="w-full px-4 py-2 bg-gray-800 border border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                >
-                    <option value="seed">Seed ($1M-$5M, 10-50 employees)</option>
-                    <option value="seriesA">Series A ($5M-$20M, 50-200 employees)</option>
-                    <option value="established">Established ($20M-$100M, 200-1000 employees)</option>
-                </select>
-            </div>
-
+        <div class="flex gap-4 mb-6">
             <button
-                type="submit"
-                class="w-full game-button game-button-primary"
-                disabled={isCreating}
+                class="px-4 py-2 bg-gray-800 border border-gray-700 rounded-lg hover:bg-gray-700 {!showJoinForm ? 'ring-2 ring-blue-500' : ''}"
+                on:click={() => showJoinForm = false}
             >
-                {isCreating ? 'Creating...' : 'Start Game'}
+                Create Game
             </button>
-        </form>
+            <button
+                class="px-4 py-2 bg-gray-800 border border-gray-700 rounded-lg hover:bg-gray-700 {showJoinForm ? 'ring-2 ring-blue-500' : ''}"
+                on:click={() => { showJoinForm = true; loadOpenGames(); }}
+            >
+                Join Game
+            </button>
+        </div>
+
+        {#if !showJoinForm}
+            <!-- Create Game Form -->
+            <form on:submit|preventDefault={createGame} class="space-y-4">
+                <div>
+                    <label for="gameName" class="block text-sm font-medium mb-2">
+                        Game Name
+                    </label>
+                    <input
+                        id="gameName"
+                        type="text"
+                        bind:value={gameName}
+                        placeholder="Enter game name"
+                        class="w-full px-4 py-2 bg-gray-800 border border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        required
+                    />
+                </div>
+
+                <div>
+                    <label for="maxPlayers" class="block text-sm font-medium mb-2">
+                        Max Players
+                    </label>
+                    <input
+                        id="maxPlayers"
+                        type="number"
+                        bind:value={maxPlayers}
+                        min="2"
+                        max="100"
+                        class="w-full px-4 py-2 bg-gray-800 border border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        required
+                    />
+                </div>
+
+                <div>
+                    <label for="companyName" class="block text-sm font-medium mb-2">
+                        Company Name
+                    </label>
+                    <input
+                        id="companyName"
+                        type="text"
+                        bind:value={companyName}
+                        placeholder="Enter company name"
+                        class="w-full px-4 py-2 bg-gray-800 border border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        required
+                    />
+                </div>
+
+                <div>
+                    <label for="industry" class="block text-sm font-medium mb-2">
+                        Industry
+                    </label>
+                    <select
+                        id="industry"
+                        bind:value={selectedIndustry}
+                        class="w-full px-4 py-2 bg-gray-800 border border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    >
+                        {#each industries as { key, name }}
+                            <option value={key}>{name}</option>
+                        {/each}
+                    </select>
+                </div>
+
+                <div>
+                    <label for="location" class="block text-sm font-medium mb-2">
+                        Location
+                    </label>
+                    <select
+                        id="location"
+                        bind:value={selectedLocation}
+                        class="w-full px-4 py-2 bg-gray-800 border border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    >
+                        {#each locations as { key, name }}
+                            <option value={key}>{name}</option>
+                        {/each}
+                    </select>
+                </div>
+
+                <div>
+                    <label for="tier" class="block text-sm font-medium mb-2">
+                        Starting Tier
+                    </label>
+                    <select
+                        id="tier"
+                        bind:value={selectedTier}
+                        class="w-full px-4 py-2 bg-gray-800 border border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    >
+                        <option value="seed">Seed ($1M-$5M, 10-50 employees)</option>
+                        <option value="seriesA">Series A ($5M-$20M, 50-200 employees)</option>
+                        <option value="established">Established ($20M-$100M, 200-1000 employees)</option>
+                    </select>
+                </div>
+
+                <button
+                    type="submit"
+                    class="w-full game-button game-button-primary"
+                    disabled={isCreating}
+                >
+                    {isCreating ? 'Creating...' : 'Create Game'}
+                </button>
+            </form>
+        {:else}
+            <!-- Join Game Form -->
+            <div class="space-y-4">
+                <div>
+                    <label for="companyNameJoin" class="block text-sm font-medium mb-2">
+                        Company Name
+                    </label>
+                    <input
+                        id="companyNameJoin"
+                        type="text"
+                        bind:value={companyName}
+                        placeholder="Enter company name"
+                        class="w-full px-4 py-2 bg-gray-800 border border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        required
+                    />
+                </div>
+
+                <div>
+                    <label for="industryJoin" class="block text-sm font-medium mb-2">
+                        Industry
+                    </label>
+                    <select
+                        id="industryJoin"
+                        bind:value={selectedIndustry}
+                        class="w-full px-4 py-2 bg-gray-800 border border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    >
+                        {#each industries as { key, name }}
+                            <option value={key}>{name}</option>
+                        {/each}
+                    </select>
+                </div>
+
+                <div>
+                    <label for="locationJoin" class="block text-sm font-medium mb-2">
+                        Location
+                    </label>
+                    <select
+                        id="locationJoin"
+                        bind:value={selectedLocation}
+                        class="w-full px-4 py-2 bg-gray-800 border border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    >
+                        {#each locations as { key, name }}
+                            <option value={key}>{name}</option>
+                        {/each}
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium mb-2">
+                        Open Games
+                    </label>
+                    {#if loadingGames}
+                        <div class="text-gray-400">Loading games...</div>
+                    {:else if openGames.length === 0}
+                        <div class="text-gray-400">No open games available</div>
+                    {:else}
+                        <div class="space-y-2 max-h-64 overflow-y-auto">
+                            {#each openGames as game}
+                                <button
+                                    type="button"
+                                    class="w-full px-4 py-2 bg-gray-800 border border-gray-700 rounded-lg hover:bg-gray-700 text-left {selectedGameId === game.gameId ? 'ring-2 ring-blue-500' : ''}"
+                                    on:click={() => selectedGameId = game.gameId}
+                                >
+                                    <div class="font-medium">{game.gameName}</div>
+                                    <div class="text-sm text-gray-400">
+                                        {game.playerCount} / {game.maxPlayers} players
+                                    </div>
+                                </button>
+                            {/each}
+                        </div>
+                    {/if}
+                </div>
+
+                <button
+                    type="button"
+                    class="w-full game-button game-button-primary"
+                    disabled={isJoining || !selectedGameId}
+                    on:click={joinGame}
+                >
+                    {isJoining ? 'Joining...' : 'Join Game'}
+                </button>
+            </div>
+        {/if}
     </div>
 </div>
 

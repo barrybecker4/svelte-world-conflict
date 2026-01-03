@@ -281,13 +281,129 @@ export interface MacroState {
     singularityReached: boolean;
 }
 
+// Multiplayer & Negotiation Types
+
+export type ProposalType = 
+    | 'acquisition'
+    | 'stake_purchase'
+    | 'alliance'
+    | 'joint_venture'
+    | 'trade';
+
+export interface TradeItem {
+    type: 'cash' | 'bitcoin' | 'shares' | 'asset';
+    amount: number;
+    assetName?: string; // For asset type
+    playerId?: string; // For shares type
+}
+
+export interface ProposalTerms {
+    // For acquisitions
+    acquisitionPrice?: number;
+    stockVsCash?: number;                  // 0 = all cash, 1 = all stock
+    
+    // For stake purchases
+    sharesRequested?: number;
+    pricePerShare?: number;
+    
+    // For alliances
+    allianceDuration?: number;             // In game-days
+    sharedResearch?: boolean;
+    nonAggression?: boolean;
+    tradeBenefits?: boolean;
+    
+    // For joint ventures
+    contributionSplit?: [number, number];  // [fromPlayer, toPlayer]
+    revenueSplit?: [number, number];
+    
+    // For trades
+    offering?: TradeItem[];
+    requesting?: TradeItem[];
+}
+
+export interface Proposal {
+    id: string;
+    fromPlayerId: string;
+    toPlayerId: string;
+    type: ProposalType;
+    terms: ProposalTerms;
+    status: 'pending' | 'accepted' | 'declined' | 'countered' | 'expired';
+    createdAt: Date;
+    expiresAt: Date;                       // 7 game-days to respond
+}
+
+export interface Alliance {
+    id: string;
+    members: string[];                     // Company IDs
+    createdAt: Date;
+    expiresAt: Date | null;                // null = indefinite
+    sharedResearch: boolean;
+    nonAggression: boolean;
+    tradeBenefits: boolean;
+}
+
+// Player information visibility
+export interface PublicCompanyInfo {
+    id: string;
+    name: string;
+    industry: Industry;
+    location: Location;
+    status: 'active' | 'bankrupt' | 'acquired';
+    valuation: number;
+    sharePrice: number;
+    trailingAnnualRevenue: number;
+    humanEmployees: number;
+    totalEmployees: number;                // human + AI
+    // Tech milestones (major unlocks only)
+    majorMilestones: string[];
+}
+
+// Game Record for storage
+export interface GameRecord {
+    gameId: string;
+    status: 'PENDING' | 'ACTIVE' | 'COMPLETED';
+    players: PlayerRecord[];
+    gameState: GameState | null;            // null for PENDING games
+    createdAt: number;
+    lastUpdated: number;
+    startedAt?: number;
+    completedAt?: number;
+}
+
+export interface PlayerRecord {
+    playerId: string;
+    companyId: string;
+    name: string;
+    isAI: boolean;
+    joinedAt: number;
+}
+
+// WebSocket Message Types
+export interface GameStateData {
+    config: GameConfiguration;
+    macro: MacroState;
+    companies: Record<string, Company>;    // Serialized Map
+    publicCompanies: Record<string, PublicCompanyInfo>;
+    proposals: Record<string, Proposal>;   // Serialized Map
+    alliances: Alliance[];
+    events: any[];
+    techMilestones: any[];
+    currentDate: string;                    // ISO string
+    tickCount: number;
+    timeControl: {
+        baseRate: number;
+        playerVotes: Record<string, number>; // Serialized Map
+        actualRate: number;
+    };
+}
+
 export interface GameState {
     config: GameConfiguration;
     macro: MacroState;
     companies: Map<string, Company>;
     events: any[];
-    proposals: Map<string, any>;
-    alliances: any[];
+    proposals: Map<string, Proposal>;
+    alliances: Alliance[];
     techMilestones: any[];
     currentDate: Date;
     tickCount: number;
