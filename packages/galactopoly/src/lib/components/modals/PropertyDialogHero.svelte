@@ -1,10 +1,11 @@
 <script lang="ts">
-    import { IconButton } from 'shared-ui';
     import { formatCredits } from '$lib/utils/formatUtils';
     import PropertyIcon from '$lib/components/property/PropertyIcon.svelte';
     import TokenIcon from '../board/TokenIcon.svelte';
-    import TrashIcon from '../board/icons/TrashIcon.svg?raw';
-    import { extractSvgContent } from '$lib/utils/svgUtils';
+    import PropertyMetaRow from './PropertyMetaRow.svelte';
+    import BuildingActions from './BuildingActions.svelte';
+    import MortgageActions from './MortgageActions.svelte';
+    import { getPropertyHeroColorClass } from '$lib/utils/propertyColorUtils';
     import type { Player } from '$lib/game/entities/gameTypes';
 
     interface Props {
@@ -63,21 +64,10 @@
         onSellProperty
     }: Props = $props();
 
-    const trashIconContent = $derived(extractSvgContent(TrashIcon));
+    const heroColorClass = $derived(getPropertyHeroColorClass(propertyColor as any));
 </script>
 
-<div
-    class="hero"
-    class:hero-brown={propertyColor === 'brown'}
-    class:hero-light-blue={propertyColor === 'light-blue'}
-    class:hero-purple={propertyColor === 'purple'}
-    class:hero-orange={propertyColor === 'orange'}
-    class:hero-red={propertyColor === 'red'}
-    class:hero-yellow={propertyColor === 'yellow'}
-    class:hero-green={propertyColor === 'green' || propertyColor === 'spaceport'}
-    class:hero-blue={propertyColor === 'blue'}
-    class:hero-utility={propertyColor === 'utility'}
->
+<div class="hero {heroColorClass}">
     <div class="hero-left">
         {#if propertyId}
             <div class="icon-tile" title="Property">
@@ -85,16 +75,10 @@
             </div>
         {/if}
         <div class="hero-meta">
-            <div class="meta-row">
-                <span class="meta-label">
-                    <span class="mini-icon" aria-hidden="true">
-                        <svg viewBox="0 0 24 24" fill="none">
-                            <path d="M12 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4Z" stroke="currentColor" stroke-width="2" />
-                            <path d="M4 20a8 8 0 0 1 16 0" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-                        </svg>
-                    </span>
-                    Owner
-                </span>
+            <PropertyMetaRow
+                label="Owner"
+                iconSvg='<svg viewBox="0 0 24 24" fill="none"><path d="M12 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4Z" stroke="currentColor" stroke-width="2" /><path d="M4 20a8 8 0 0 1 16 0" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>'
+            >
                 {#if ownerPlayer}
                     <span class="meta-value owner-pill">
                         <TokenIcon token={ownerPlayer.token} slotIndex={ownerPlayer.slotIndex} size="1em" />
@@ -103,142 +87,55 @@
                 {:else}
                     <span class="meta-value muted">Unowned</span>
                 {/if}
-            </div>
+            </PropertyMetaRow>
 
             {#if !isUtility}
-                <div class="meta-row">
-                    <span class="meta-label">
-                        <span class="mini-icon" aria-hidden="true">
-                            <svg viewBox="0 0 24 24" fill="none">
-                                <path d="M12 3v18" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-                                <path d="M17 7H9.5a3.5 3.5 0 0 0 0 7H14a3.5 3.5 0 0 1 0 7H6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-                            </svg>
-                        </span>
-                        BaseTax
-                    </span>
+                <PropertyMetaRow
+                    label="BaseTax"
+                    iconSvg='<svg viewBox="0 0 24 24" fill="none"><path d="M12 3v18" stroke="currentColor" stroke-width="2" stroke-linecap="round" /><path d="M17 7H9.5a3.5 3.5 0 0 0 0 7H14a3.5 3.5 0 0 1 0 7H6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>'
+                >
                     <span class="meta-value">{formatCredits(baseTax)}</span>
-                </div>
+                </PropertyMetaRow>
             {/if}
 
             {#if isRegularProperty}
-                <div class="meta-row">
-                    <span class="meta-label">
-                        <span class="mini-icon" aria-hidden="true">
-                            <svg viewBox="0 0 24 24" fill="none">
-                                <path d="M3 10l9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H10v7H4a1 1 0 0 1-1-1V10Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
-                            </svg>
-                        </span>
-                        Buildings
-                    </span>
-                    <div class="meta-value-with-actions">
-                        {#if buildingCount.cities > 0}
-                            <span class="meta-value">1 City</span>
-                        {:else}
-                            <span class="meta-value">{buildingCount.colonies}/4 Colonies</span>
-                        {/if}
-                        {#if canTakeActions && !isMortgaged}
-                            <div class="action-buttons">
-                                {#if buildingCount.cities === 0 && buildingCount.colonies < 4}
-                                    <IconButton
-                                        variant="primary"
-                                        size="sm"
-                                        onclick={onBuildColony}
-                                        disabled={!canBuildColony}
-                                        title={!canBuildColony ? 'Cannot build colony (need monopoly and credits)' : `Build Colony (${formatCredits(colonyCost)})`}
-                                    >
-                                        ↑
-                                    </IconButton>
-                                {:else if buildingCount.colonies >= 4 && buildingCount.cities === 0}
-                                    <IconButton
-                                        variant="primary"
-                                        size="sm"
-                                        onclick={onBuildCity}
-                                        disabled={!canBuildCity}
-                                        title={!canBuildCity ? 'Cannot build city (need credits)' : `Build City (${formatCredits(cityCost)})`}
-                                    >
-                                        ↑
-                                    </IconButton>
-                                {:else if buildingCount.cities > 0}
-                                    <IconButton
-                                        variant="primary"
-                                        size="sm"
-                                        disabled={true}
-                                        title="Cannot build more buildings"
-                                    >
-                                        ↑
-                                    </IconButton>
-                                {/if}
-                                <IconButton
-                                    variant="default"
-                                    size="sm"
-                                    onclick={onSellBuilding}
-                                    disabled={!canSellBuilding}
-                                    title={!canSellBuilding ? 'No buildings to sell' : 'Sell one building for half price'}
-                                >
-                                    ↓
-                                </IconButton>
-                            </div>
-                        {/if}
-                    </div>
-                </div>
+                <PropertyMetaRow
+                    label="Buildings"
+                    iconSvg='<svg viewBox="0 0 24 24" fill="none"><path d="M3 10l9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H10v7H4a1 1 0 0 1-1-1V10Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round" /></svg>'
+                >
+                    <BuildingActions
+                        {buildingCount}
+                        {canTakeActions}
+                        {isMortgaged}
+                        {canBuildColony}
+                        {canBuildCity}
+                        {canSellBuilding}
+                        {colonyCost}
+                        {cityCost}
+                        {onBuildColony}
+                        {onBuildCity}
+                        {onSellBuilding}
+                    />
+                </PropertyMetaRow>
             {/if}
 
-            <div class="meta-row">
-                <span class="meta-label">
-                    <span class="mini-icon" aria-hidden="true">
-                        <svg viewBox="0 0 24 24" fill="none">
-                            <path d="M3 10h18" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-                            <path d="M5 10V7a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
-                            <path d="M7 10v8a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-8" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
-                        </svg>
-                    </span>
-                    Mortgage
-                </span>
-                <div class="meta-value-with-actions">
-                    {#if isMortgaged}
-                        <span class="meta-value danger">Mortgaged</span>
-                    {:else}
-                        <span class="meta-value">{formatCredits(mortgageValue)}</span>
-                    {/if}
-                    {#if canTakeActions}
-                        <div class="action-buttons">
-                            {#if isMortgaged}
-                                <IconButton
-                                    variant="primary"
-                                    size="sm"
-                                    onclick={onUnmortgage}
-                                    disabled={!canUnmortgage}
-                                    title={!canUnmortgage ? `Insufficient credits to unmortgage (need ${formatCredits(unmortgageCost)})` : `Unmortgage (${formatCredits(unmortgageCost)})`}
-                                >
-                                    $
-                                </IconButton>
-                            {:else}
-                                <IconButton
-                                    variant="default"
-                                    size="sm"
-                                    onclick={onMortgage}
-                                    disabled={!canMortgage}
-                                    title={!canMortgage ? 'Cannot mortgage property with buildings' : `Mortgage for ${formatCredits(mortgageValue)}`}
-                                >
-                                    $
-                                </IconButton>
-                                {#if canSellProperty}
-                                    <IconButton
-                                        variant="default"
-                                        size="sm"
-                                        onclick={onSellProperty}
-                                        title="Sell property back to bank for original price"
-                                    >
-                                        <svg viewBox="20 20 60 60" width="1em" height="1em" fill="none" xmlns="http://www.w3.org/2000/svg" style="display: block;">
-                                            {@html trashIconContent}
-                                        </svg>
-                                    </IconButton>
-                                {/if}
-                            {/if}
-                        </div>
-                    {/if}
-                </div>
-            </div>
+            <PropertyMetaRow
+                label="Mortgage"
+                iconSvg='<svg viewBox="0 0 24 24" fill="none"><path d="M3 10h18" stroke="currentColor" stroke-width="2" stroke-linecap="round" /><path d="M5 10V7a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3" stroke="currentColor" stroke-width="2" stroke-linejoin="round" /><path d="M7 10v8a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-8" stroke="currentColor" stroke-width="2" stroke-linejoin="round" /></svg>'
+            >
+                <MortgageActions
+                    {isMortgaged}
+                    {canTakeActions}
+                    {canMortgage}
+                    {canUnmortgage}
+                    {canSellProperty}
+                    {mortgageValue}
+                    {unmortgageCost}
+                    {onMortgage}
+                    {onUnmortgage}
+                    {onSellProperty}
+                />
+            </PropertyMetaRow>
         </div>
     </div>
 </div>
@@ -297,30 +194,6 @@
         white-space: nowrap;
     }
 
-    .meta-value {
-        font-size: 0.95rem;
-        color: #f8fafc;
-        min-width: 0;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-    }
-
-    .meta-value-with-actions {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        min-width: 0;
-        flex: 1;
-    }
-
-    .action-buttons {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        margin-left: auto;
-        flex-shrink: 0;
-    }
 
     .muted {
         color: rgba(148, 163, 184, 0.95);
@@ -364,4 +237,3 @@
     .hero-blue { background: radial-gradient(120px 120px at 15% 20%, rgba(255, 255, 255, 0.08) 0%, transparent 60%), linear-gradient(135deg, rgba(65, 105, 225, 0.26), rgba(15, 23, 42, 0.0)); }
     .hero-utility { background: radial-gradient(120px 120px at 15% 20%, rgba(255, 255, 255, 0.08) 0%, transparent 60%), linear-gradient(135deg, rgba(251, 191, 36, 0.22), rgba(15, 23, 42, 0.0)); }
 </style>
-

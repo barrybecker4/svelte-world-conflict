@@ -1,17 +1,10 @@
 <script lang="ts">
     import type { BoardSpace, Player, GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
-    import HyperwarpArrow from './icons/HyperwarpArrow.svelte';
-    import LotteryDollar from './icons/LotteryDollar.svelte';
-    import PrisonArrow from './icons/PrisonArrow.svelte';
-    import PrisonBars from './icons/PrisonBars.svelte';
-    import UtilityIcon from './icons/UtilityIcon.svelte';
-    import SpaceportIcon from './icons/SpaceportIcon.svelte';
-    import RandomEventsIcon from './icons/RandomEventsIcon.svelte';
-    import SocialAdminIcon from './icons/SocialAdminIcon.svelte';
     import PlayerTokens from './PlayerTokens.svelte';
     import TokenIcon from './TokenIcon.svelte';
-    import ColonyIcon from './icons/ColonyIcon.svelte';
-    import CityIcon from './icons/CityIcon.svelte';
+    import PropertyBanner from './PropertyBanner.svelte';
+    import SpaceIcons from './SpaceIcons.svelte';
+    import PrisonPlayers from './PrisonPlayers.svelte';
     import { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
 
     interface Props {
@@ -143,6 +136,12 @@
             onPropertyClick(space.id);
         }
     }}
+    onkeydown={(e) => {
+        if ((e.key === 'Enter' || e.key === ' ') && space.id !== undefined && (space.type === 'property' || space.type === 'spaceport' || space.type === 'utility') && onPropertyClick) {
+            e.preventDefault();
+            onPropertyClick(space.id);
+        }
+    }}
     role={space.id !== undefined && (space.type === 'property' || space.type === 'spaceport' || space.type === 'utility') ? 'button' : undefined}
     {...(space.id !== undefined && (space.type === 'property' || space.type === 'spaceport' || space.type === 'utility') ? { tabindex: 0 } : {})}
 >
@@ -151,50 +150,13 @@
             <TokenIcon token={ownerPlayer.token} slotIndex={ownerPlayer.slotIndex} size="clamp(0.2em, min(1.5vw, 1.5vh), 4em)" />
         </div>
     {/if}
-    {#if space.type === 'property' && getPropertyColor(space)}
-        <div class="property-banner" style="background-color: {getPropertyColor(space)}">
-            {#if buildingCount.cities > 0}
-                <div class="building-icon">
-                    <CityIcon size="2.2em" color="white" />
-                </div>
-            {:else if buildingCount.colonies > 0}
-                <div class="colonies-container" style="--colony-count: {buildingCount.colonies}">
-                    {#each Array(buildingCount.colonies) as _, i}
-                        <div class="colony-icon">
-                            <ColonyIcon size="var(--colony-size)" color="white" />
-                        </div>
-                    {/each}
-                </div>
-            {/if}
-        </div>
-    {/if}
-    {#if space.type === 'spaceport'}
-        <div class="property-banner" style="background-color: {getSpaceportBannerColor()}"></div>
-    {/if}
-    {#if space.type === 'hyperwarp'}
-        <HyperwarpArrow position={space.position} />
-    {/if}
-    {#if space.type === 'lottery'}
-        <LotteryDollar />
-    {/if}
-    {#if space.type === 'go-to-prison'}
-        <PrisonArrow position={space.position} />
-    {/if}
-    {#if isPrisonSpace}
-        <PrisonBars />
-    {/if}
-    {#if space.type === 'utility' && space.id}
-        <UtilityIcon propertyId={space.id} />
-    {/if}
-    {#if space.type === 'spaceport'}
-        <SpaceportIcon />
-    {/if}
-    {#if space.type === 'random-events'}
-        <RandomEventsIcon />
-    {/if}
-    {#if space.type === 'social-admin'}
-        <SocialAdminIcon />
-    {/if}
+    <PropertyBanner
+        spaceType={space.type}
+        propertyColor={getPropertyColor(space)}
+        spaceportBannerColor={getSpaceportBannerColor()}
+        buildingCount={buildingCount}
+    />
+    <SpaceIcons {space} {isPrisonSpace} />
     <div class="space-content">
         <div class="space-name">{space.name}</div>
         {#if space.type === 'property' && getPropertyPrice(space)}
@@ -205,28 +167,14 @@
         {/if}
     </div>
     {#if isPrisonSpace}
-        <!-- Prisoners behind bars -->
-        {#if hasPrisoners}
-            <PlayerTokens
-                players={prisoners}
-                {isAnimating}
-                {isDiagonalAnimation}
-                {isCurrentPlayer}
-                {getPlayerColorBySlot}
-                positionMode="prison"
-            />
-        {/if}
-        <!-- Visitors above bars -->
-        {#if visitors.length > 0}
-            <PlayerTokens
-                players={visitors}
-                {isAnimating}
-                {isDiagonalAnimation}
-                {isCurrentPlayer}
-                {getPlayerColorBySlot}
-                positionMode="visiting"
-            />
-        {/if}
+        <PrisonPlayers
+            {prisoners}
+            {visitors}
+            {isAnimating}
+            {isDiagonalAnimation}
+            {isCurrentPlayer}
+            {getPlayerColorBySlot}
+        />
     {:else}
         <PlayerTokens
             players={getPlayersAtPosition(space.position)}
@@ -310,114 +258,6 @@
         color: #1e293b !important;
     }
 
-    /* Property banner at top */
-    .property-banner {
-        height: 20%;
-        width: 100%;
-        flex-shrink: 0;
-        border-radius: 0.5rem 0.5rem 0 0;
-        box-shadow:
-            inset 0 2px 4px rgba(0, 0, 0, 0.1),
-            inset 0 0 0 1px rgba(255, 255, 255, 0.2),
-            0 1px 2px rgba(0, 0, 0, 0.05);
-        position: relative;
-        overflow: hidden;
-        display: flex;
-        align-items: center;
-        justify-content: flex-start;
-        padding-left: 1.5em;
-        padding-right: 0.15em;
-    }
-
-    .building-icon {
-        position: absolute;
-        top: 50%;
-        left: 50%;
-        transform: translate(-50%, -50%);
-        z-index: 10;
-        filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.3));
-    }
-
-    .colonies-container {
-        position: relative;
-        z-index: 10;
-        display: flex;
-        align-items: center;
-        flex-direction: row;
-        gap: 0em;
-        flex-wrap: nowrap;
-        width: 100%;
-        height: 100%;
-        justify-content: flex-start;
-        --colony-size: clamp(0.8em, min(1.5vw, 1.5vh), 4em);
-    }
-
-    .colony-icon {
-        flex-shrink: 0;
-        filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.2));
-        width: var(--colony-size);
-        height: var(--colony-size);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-    }
-
-    /* Space-themed texture overlay - starfield/nebula pattern */
-    .property-banner::before {
-        content: '';
-        position: absolute;
-        top: 0;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        border-radius: 0.5rem 0.5rem 0 0;
-        background:
-            /* Starfield pattern - multiple stars */
-            radial-gradient(circle at 15% 25%, rgba(255, 255, 255, 0.8) 1px, transparent 1px),
-            radial-gradient(circle at 35% 15%, rgba(255, 255, 255, 0.7) 0.8px, transparent 0.8px),
-            radial-gradient(circle at 55% 35%, rgba(255, 255, 255, 0.9) 1.2px, transparent 1.2px),
-            radial-gradient(circle at 75% 20%, rgba(255, 255, 255, 0.6) 0.9px, transparent 0.9px),
-            radial-gradient(circle at 25% 55%, rgba(255, 255, 255, 0.75) 1px, transparent 1px),
-            radial-gradient(circle at 45% 65%, rgba(255, 255, 255, 0.65) 0.8px, transparent 0.8px),
-            radial-gradient(circle at 65% 55%, rgba(255, 255, 255, 0.85) 1.1px, transparent 1.1px),
-            radial-gradient(circle at 85% 45%, rgba(255, 255, 255, 0.7) 0.9px, transparent 0.9px),
-            radial-gradient(circle at 20% 75%, rgba(255, 255, 255, 0.6) 0.8px, transparent 0.8px),
-            radial-gradient(circle at 50% 80%, rgba(255, 255, 255, 0.75) 1px, transparent 1px),
-            radial-gradient(circle at 80% 70%, rgba(255, 255, 255, 0.65) 0.9px, transparent 0.9px),
-            /* Nebula glow effect */
-            radial-gradient(ellipse 80% 60% at 30% 40%, rgba(255, 255, 255, 0.15) 0%, transparent 60%),
-            radial-gradient(ellipse 70% 50% at 70% 60%, rgba(255, 255, 255, 0.12) 0%, transparent 55%);
-        background-size:
-            100% 100%,
-            100% 100%,
-            100% 100%,
-            100% 100%,
-            100% 100%,
-            100% 100%,
-            100% 100%,
-            100% 100%,
-            100% 100%,
-            100% 100%,
-            100% 100%,
-            100% 100%,
-            100% 100%;
-        pointer-events: none;
-        opacity: 0.5;
-    }
-
-    .property-banner::after {
-        content: '';
-        position: absolute;
-        top: 0;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        border-radius: 0.5rem 0.5rem 0 0;
-        border-top: 1px solid rgba(255, 255, 255, 0.3);
-        border-left: 1px solid rgba(255, 255, 255, 0.2);
-        border-right: 1px solid rgba(255, 255, 255, 0.2);
-        pointer-events: none;
-    }
 
     .space-content {
         flex: 1;
@@ -429,6 +269,7 @@
         min-height: 0;
         position: relative;
         z-index: 1;
+        pointer-events: none;
     }
 
     .board-space.special .space-content {
@@ -538,4 +379,3 @@
         gap: clamp(0.2em, 0.3em, 0.5em);
     }
 </style>
-

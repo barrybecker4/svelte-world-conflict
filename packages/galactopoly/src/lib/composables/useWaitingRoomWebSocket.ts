@@ -1,0 +1,145 @@
+/**
+ * Composable for managing WebSocket connection in waiting room
+ */
+import { onMount } from 'svelte';
+import type { PendingGameData, GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
+import { WebSocketClient } from 'multiplayer-framework/client';
+import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
+import { logger } from 'multiplayer-framework/shared';
+import { loadGameCreator } from '$lib/client/stores/clientStorage';
+
+export interface WaitingRoomWebSocketCallbacks {
+    onGameStarted: (gameId: string) => void;
+    onGameUpdate: (game: PendingGameData | null) => Promise<void>;
+}
+
+export function useWaitingRoomWebSocket(
+    gameId: string,
+    game: { value: PendingGameData | null },
+    callbacks: WaitingRoomWebSocketCallbacks
+) {
+    let wsClient: WebSocketClient<GalactopolyGameStateData> | null = null;
+    let pollInterval: ReturnType<typeof setInterval> | null = null;
+
+    async function checkGameStatus(apiClient: any) {
+        // Only run in browser (not during SSR)
+        if (typeof window === 'undefined') return;
+
+        try {
+            const currentGame = await apiClient.getGameState();
+
+            // If game has started, trigger the event
+            if (currentGame.status === 'ACTIVE' && game.value?.status === 'PENDING') {
+                logger.debug('[WaitingRoom] Game status changed to ACTIVE via polling');
+                callbacks.onGameStarted(gameId);
+            }
+
+            // Update local game state
+            game.value = currentGame;
+        } catch (error) {
+            logger.warn('[WaitingRoom] Error checking game status:', error);
+        }
+    }
+
+    function startPolling(apiClient: any) {
+        // Poll every 2 seconds as a fallback if WebSocket notification is missed
+        pollInterval = setInterval(() => {
+            checkGameStatus(apiClient);
+        }, 2000);
+    }
+
+    async function setupWebSocket(apiClient: any) {
+        // Only setup WebSocket in browser (not during SSR)
+        if (typeof window === 'undefined') return;
+
+        try {
+            const currentPlayer = loadGameCreator(gameId);
+            const playerId = currentPlayer?.playerId;
+
+            if (!gameId || !playerId) {
+                logger.debug('[WaitingRoom] Skipping WebSocket setup - missing gameId or playerId');
+                return;
+            }
+
+            logger.debug(`[WaitingRoom] Setting up WebSocket for game ${gameId}, player ${playerId}`);
+
+            // WebSocketClient auto-subscribes on connect(gameId)
+            // Pass playerId so the server can track disconnects.
+            wsClient = new WebSocketClient<GalactopolyGameStateData>(WEBSOCKET_CONFIG, playerId);
+
+            // Listen for game started messages
+            wsClient.onGameStarted(() => {
+                logger.debug('[WaitingRoom] Received gameStarted WebSocket message');
+                callbacks.onGameStarted(gameId);
+            });
+
+            // Listen for player joined messages
+            wsClient.onPlayerJoined(async (data: any) => {
+                logger.debug('[WaitingRoom] Received playerJoined WebSocket message', data);
+                // Refresh game state to show updated player list
+                if (typeof window !== 'undefined') {
+                    await checkGameStatus(apiClient);
+                }
+            });
+
+            // Listen for game update messages (for pending games, this can indicate player list changes)
+            wsClient.onGameUpdate(async (data: any) => {
+                logger.debug('[WaitingRoom] Received gameUpdate WebSocket message', data);
+                if (typeof window !== 'undefined') {
+                    // Check if game has started
+                    if (data?.status === 'ACTIVE' && game.value?.status === 'PENDING') {
+                        logger.debug('[WaitingRoom] Game transitioned to ACTIVE via gameUpdate');
+                        callbacks.onGameStarted(gameId);
+                    } else if (game.value?.status === 'PENDING') {
+                        // For pending games, refresh to show updated player list
+                        await callbacks.onGameUpdate(game.value);
+                    }
+                }
+            });
+
+            // Listen for connection state changes
+            wsClient.onConnectionChange((connected) => {
+                logger.debug(`[WaitingRoom] WebSocket connection state changed: ${connected ? 'connected' : 'disconnected'}`);
+
+                // When connected, check if game has already started (in case we missed the notification)
+                if (connected && game.value?.status === 'ACTIVE') {
+                    logger.debug('[WaitingRoom] Game already ACTIVE when WebSocket connected, triggering gameStarted');
+                    callbacks.onGameStarted(gameId);
+                }
+            });
+
+            // Wait for connection to be established
+            await wsClient.connect(gameId);
+            wsClient.startKeepAlive();
+
+            logger.debug('[WaitingRoom] WebSocket setup complete');
+        } catch (error) {
+            logger.warn('[WaitingRoom] WebSocket setup failed:', error);
+        }
+    }
+
+    onMount(async () => {
+        // Only setup WebSocket in browser (not during SSR)
+        if (typeof window === 'undefined') return;
+
+        const { GameApiClient } = await import('$lib/client/gameController/GameApiClient');
+        const apiClient = new GameApiClient(gameId);
+
+        await setupWebSocket(apiClient);
+        startPolling(apiClient);
+
+        return () => {
+            // Cleanup WebSocket on unmount
+            if (wsClient) {
+                logger.debug('[WaitingRoom] Cleaning up WebSocket connection');
+                wsClient.disconnect();
+                wsClient = null;
+            }
+            // Cleanup polling
+            if (pollInterval) {
+                clearInterval(pollInterval);
+                pollInterval = null;
+            }
+        };
+    });
+}

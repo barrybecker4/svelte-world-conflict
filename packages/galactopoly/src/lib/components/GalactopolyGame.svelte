@@ -9,6 +9,7 @@
     import { useLandingActions } from '$lib/composables/useLandingActions';
     import { useGameModals } from '$lib/composables/useGameModals';
     import { useGameWebSocket } from '$lib/composables/useGameWebSocket';
+    import { usePropertyActions } from '$lib/composables/usePropertyActions';
     import { addEvent } from '$lib/client/stores/playerEventStore';
     import { GALACTOPOLY_CONSTANTS } from '$lib/game/constants/gameConstants';
     import GameBoard from './board/GameBoard.svelte';
@@ -60,85 +61,16 @@
         propertyDialogState.isOpen = true;
     }
 
-    async function handleMortgage(propertyId: number) {
-        try {
-            error = '';
-            const apiClient = new GameApiClient(gameId);
-            const result = await apiClient.mortgageProperty(playerId, propertyId, 'mortgage');
-            if (result.gameState) {
-                gameState = result.gameState;
-            }
-        } catch (err) {
-            error = err instanceof Error ? err.message : 'Failed to mortgage property';
+    // Property actions using composable
+    const propertyActions = usePropertyActions(
+        gameId,
+        playerId,
+        {
+            onGameStateUpdate: (newState) => { gameState = newState; },
+            onError: (err) => { error = err; },
+            onPropertySold: () => { propertyDialogState.isOpen = false; }
         }
-    }
-
-    async function handleUnmortgage(propertyId: number) {
-        try {
-            error = '';
-            const apiClient = new GameApiClient(gameId);
-            const result = await apiClient.mortgageProperty(playerId, propertyId, 'unmortgage');
-            if (result.gameState) {
-                gameState = result.gameState;
-            }
-        } catch (err) {
-            error = err instanceof Error ? err.message : 'Failed to unmortgage property';
-        }
-    }
-
-    async function handleBuildColony(propertyId: number) {
-        try {
-            error = '';
-            const apiClient = new GameApiClient(gameId);
-            const result = await apiClient.buildColony(playerId, propertyId);
-            if (result.gameState) {
-                gameState = result.gameState;
-            }
-        } catch (err) {
-            error = err instanceof Error ? err.message : 'Failed to build colony';
-        }
-    }
-
-    async function handleBuildCity(propertyId: number) {
-        try {
-            error = '';
-            const apiClient = new GameApiClient(gameId);
-            const result = await apiClient.buildCity(playerId, propertyId);
-            if (result.gameState) {
-                gameState = result.gameState;
-            }
-        } catch (err) {
-            error = err instanceof Error ? err.message : 'Failed to build city';
-        }
-    }
-
-    async function handleSellBuilding(propertyId: number) {
-        try {
-            error = '';
-            const apiClient = new GameApiClient(gameId);
-            const result = await apiClient.sellBuilding(playerId, propertyId);
-            if (result.gameState) {
-                gameState = result.gameState;
-            }
-        } catch (err) {
-            error = err instanceof Error ? err.message : 'Failed to sell building';
-        }
-    }
-
-    async function handleSellProperty(propertyId: number) {
-        try {
-            error = '';
-            const apiClient = new GameApiClient(gameId);
-            const result = await apiClient.sellPropertyToBank(playerId, propertyId);
-            if (result.gameState) {
-                gameState = result.gameState;
-                // Close dialog after selling property
-                propertyDialogState.isOpen = false;
-            }
-        } catch (err) {
-            error = err instanceof Error ? err.message : 'Failed to sell property';
-        }
-    }
+    );
 
     // Initialize composables - handle circular dependency
     // Note: gameId and playerId are props that don't change, so capturing them is safe
@@ -471,12 +403,12 @@
         {gameState}
         {playerSlotIndex}
         onclose={() => { propertyDialogState.isOpen = false; }}
-        onMortgage={handleMortgage}
-        onUnmortgage={handleUnmortgage}
-        onBuildColony={handleBuildColony}
-        onBuildCity={handleBuildCity}
-        onSellBuilding={handleSellBuilding}
-        onSellProperty={handleSellProperty}
+        onMortgage={propertyActions.handleMortgage}
+        onUnmortgage={propertyActions.handleUnmortgage}
+        onBuildColony={propertyActions.handleBuildColony}
+        onBuildCity={propertyActions.handleBuildCity}
+        onSellBuilding={propertyActions.handleSellBuilding}
+        onSellProperty={propertyActions.handleSellProperty}
     />
 </div>
 

@@ -1,10 +1,9 @@
 <script lang="ts">
 import type { GalactopolyGameStateData, BoardSpace as BoardSpaceType } from '$lib/game/entities/gameTypes';
 import { BOARD_LAYOUT } from '$lib/game/constants/boardLayout';
-import { getPropertyById } from '$lib/game/constants/properties';
-import { SPACEPORT_PROPERTIES, UTILITY_PROPERTIES } from '$lib/game/constants/boardLayout';
 import { isPlayerAnimating, movementAnimations } from '$lib/client/stores/movementAnimationStore';
 import { get } from 'svelte/store';
+import { isCorner, getSpaceTypeColor, getSpaceportBannerColor, getPropertyColor, getPropertyPrice } from '$lib/utils/boardLayoutUtils';
 import BoardSpace from './BoardSpace.svelte';
 import BoardCenter from './BoardCenter.svelte';
 
@@ -153,77 +152,9 @@ import BoardCenter from './BoardCenter.svelte';
     const bottomRow = $derived(board.filter(s => s.position >= 0 && s.position <= 10).sort((a, b) => a.position - b.position));
     const leftColumn = $derived(board.filter(s => s.position >= 31 && s.position <= 39).sort((a, b) => b.position - a.position));
 
-    // Corner positions (square spaces)
-    const CORNER_POSITIONS = [0, 10, 20, 30];
-
-    // Check if a space is a corner
-    function isCorner(position: number): boolean {
-        return CORNER_POSITIONS.includes(position);
-    }
-
     // Check if player is the current player
     function isCurrentPlayer(slotIndex: number): boolean {
         return gameState?.currentPlayerSlot === slotIndex;
-    }
-
-    // Get space type color
-    function getSpaceTypeColor(type: string): string {
-        switch (type) {
-            case 'hyperwarp': return '#4ade80';
-            case 'property': return '#60a5fa';
-            case 'spaceport': return '#f1f5f9'; // Use default background, we'll use a banner instead
-            case 'utility': return '#b7abfa';
-            case 'random-events': return '#e88171';
-            case 'social-admin': return '#d4a574'; // Beige color
-            case 'interstellar-prison': return '#f472b6';
-            case 'lottery': return '#fb923c';
-            case 'go-to-prison': return '#ef4444';
-            case 'wealth-tax': return '#cc3656';
-            case 'luxury-tax': return '#cc3646';
-            default: return '#94a3b8';
-        }
-    }
-
-    // Get spaceport banner color (faded green)
-    function getSpaceportBannerColor(): string {
-        return '#90ee90'; // Faded green
-    }
-
-    // Get property color (solar system color) for banner
-    function getPropertyColor(space: BoardSpaceType): string | null {
-        if (space.type !== 'property' || !space.id) return null;
-        const property = getPropertyById(space.id);
-        if (!property) return null;
-
-        // Map property colors to banner colors
-        const colorMap: Record<string, string> = {
-            'brown': '#8b4513',
-            'light-blue': '#87ceeb',
-            'purple': '#9370db',
-            'orange': '#ff8c00',
-            'red': '#dc143c',
-            'yellow': '#ffd700',
-            'green': '#228b22',
-            'blue': '#4169e1'
-        };
-        return colorMap[property.color] || '#60a5fa';
-    }
-
-    // Get property price
-    function getPropertyPrice(space: BoardSpaceType): number | null {
-        if (space.type === 'property' && space.id) {
-            const property = getPropertyById(space.id);
-            return property?.price || null;
-        }
-        if (space.type === 'spaceport' && space.id) {
-            const spaceport = SPACEPORT_PROPERTIES.find(sp => sp.id === space.id);
-            return spaceport?.price || null;
-        }
-        if (space.type === 'utility' && space.id) {
-            const utility = UTILITY_PROPERTIES.find(u => u.id === space.id);
-            return utility?.price || null;
-        }
-        return null;
     }
 
     // Get player color by slot index

@@ -2,10 +2,13 @@
     import { Modal } from 'shared-ui';
     import type { GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
     import { SPACEPORT_PROPERTIES, UTILITY_PROPERTIES } from '$lib/game/constants/boardLayout';
-    import { RentCalculator } from '$lib/game/mechanics/RentCalculator';
     import { getPropertyByAnyType } from '$lib/game/mechanics/propertyUtils';
     import { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
     import { useDraggableModal } from 'shared-ui';
+    import { createPropertyHandler } from '$lib/utils/propertyHandlerUtils';
+    import { usePropertyTaxInfo } from '$lib/composables/usePropertyTaxInfo';
+    import { usePropertyPermissions } from '$lib/composables/usePropertyPermissions';
+    import { useOwnedPropertyCounts } from '$lib/composables/useOwnedPropertyCounts';
     import PropertyDialogHero from './PropertyDialogHero.svelte';
     import RegularPropertyTaxSchedule from './RegularPropertyTaxSchedule.svelte';
     import SpaceportTaxSchedule from './SpaceportTaxSchedule.svelte';
@@ -74,7 +77,7 @@
         const ownerPlayer = ownerSlot !== null ? gameState.players.find(p => p.slotIndex === ownerSlot) || null : null;
         const isMortgaged = state.isPropertyMortgaged(propertyId);
         const buildingCount = state.getBuildingCount(propertyId);
-        
+
         return {
             ownerSlot,
             ownerPlayer,
@@ -93,7 +96,7 @@
         const unmortgageCost = Math.floor(mortgageValue * 1.1);
         const colonyCost = propertyType.isRegularProperty ? ((property as unknown as { houseCost: number })?.houseCost || 0) : 0;
         const cityCost = propertyType.isRegularProperty ? ((property as unknown as { hotelCost: number })?.hotelCost || 0) : 0;
-        
+
         return {
             mortgageValue,
             unmortgageCost,
@@ -103,103 +106,31 @@
     });
 
     // Tax/rent values (vocabulary: use "tax" in UI even though code calls it rent)
-    const taxInfo = $derived.by(() => {
-        if (!property || !gameState || !propertyId || ownership.ownerSlot === null) {
-            return {
-                baseTax: 0,
-                taxWithColonies: [],
-                taxWithCity: 0,
-                spaceportTaxSchedule: []
-            };
-        }
-        const state = GalactopolyGameState.fromJSON(gameState);
-        
-        let baseTax = 0;
-        if (propertyType.isSpaceport) {
-            const sp = SPACEPORT_PROPERTIES.find(x => x.id === propertyId);
-            baseTax = sp?.rent?.[0] ?? 0;
-        } else if (propertyType.isUtility) {
-            // Utilities are dice-roll based; show baseline as 4x7 for display
-            baseTax = 7 * 4;
-        } else {
-            // regular property
-            const regularProperty = property as unknown as { color: string; baseRent: number };
-            if (regularProperty.color) {
-                const hasMonopoly = RentCalculator.hasColorMonopoly(state, regularProperty.color, ownership.ownerSlot as number);
-                baseTax = hasMonopoly ? regularProperty.baseRent * 2 : regularProperty.baseRent;
-            }
-        }
-        
-        const taxWithColonies = propertyType.isRegularProperty ? ((property as unknown as { rentWithColony: number[] })?.rentWithColony || []) : [];
-        const taxWithCity = propertyType.isRegularProperty ? ((property as unknown as { rentWithCity: number })?.rentWithCity || 0) : 0;
-        const spaceportTaxSchedule = propertyId ? (SPACEPORT_PROPERTIES.find(x => x.id === propertyId)?.rent || []) : [];
-        
-        return {
-            baseTax,
-            taxWithColonies,
-            taxWithCity,
-            spaceportTaxSchedule
-        };
-    });
+    const taxInfo = $derived.by(() => usePropertyTaxInfo(
+        property ?? null,
+        propertyId ?? undefined,
+        propertyType,
+        gameState,
+        ownership.ownerSlot ?? null
+    ));
 
     // Action permissions
-    const permissions = $derived.by(() => {
-        if (!canTakeActions || !property || !propertyType.isRegularProperty) {
-            return {
-                canBuildColony: false,
-                canBuildCity: false,
-                canSellBuilding: ownership.buildingCount.colonies > 0 || ownership.buildingCount.cities > 0,
-                canSellProperty: ownership.buildingCount.colonies === 0 && ownership.buildingCount.cities === 0 && !ownership.isMortgaged,
-                canMortgage: false,
-                canUnmortgage: false
-            };
-        }
-        
-        const state = GalactopolyGameState.fromJSON(gameState!);
-        const { colonies, cities } = ownership.buildingCount;
-        const p = property as unknown as { color: string };
-        
-        const canBuildColony = cities === 0 && colonies < 4 && RentCalculator.hasColorMonopoly(state, p.color, playerSlotIndex) && state.getPlayerCredits(playerSlotIndex) >= costs.colonyCost;
-        const canBuildCity = cities === 0 && colonies >= 4 && state.getPlayerCredits(playerSlotIndex) >= costs.cityCost;
-        const canSellBuilding = colonies > 0 || cities > 0;
-        const canSellProperty = colonies === 0 && cities === 0 && !ownership.isMortgaged;
-        const canMortgage = !ownership.isMortgaged && colonies === 0 && cities === 0;
-        const canUnmortgage = ownership.isMortgaged && state.getPlayerCredits(playerSlotIndex) >= costs.unmortgageCost;
-        
-        return {
-            canBuildColony,
-            canBuildCity,
-            canSellBuilding,
-            canSellProperty,
-            canMortgage,
-            canUnmortgage
-        };
-    });
+    const permissions = $derived.by(() => usePropertyPermissions(
+        canTakeActions,
+        property ?? null,
+        propertyType,
+        gameState,
+        playerSlotIndex,
+        ownership,
+        costs
+    ));
 
     // Count owned properties (non-mortgaged) for the owner
-    const ownedCounts = $derived.by(() => {
-        if (!gameState || ownership.ownerSlot === null) {
-            return { ownedSpaceportCount: 0, ownedUtilityCount: 0 };
-        }
-        const state = GalactopolyGameState.fromJSON(gameState);
-        const ownerSlot = ownership.ownerSlot;
-        
-        const ownedSpaceportCount = propertyType.isSpaceport
-            ? SPACEPORT_PROPERTIES.filter(prop => {
-            const owner = state.getPropertyOwner(prop.id);
-            return owner === ownerSlot && !state.isPropertyMortgaged(prop.id);
-              }).length
-            : 0;
-        
-        const ownedUtilityCount = propertyType.isUtility
-            ? UTILITY_PROPERTIES.filter(prop => {
-            const owner = state.getPropertyOwner(prop.id);
-            return owner === ownerSlot && !state.isPropertyMortgaged(prop.id);
-              }).length
-            : 0;
-        
-        return { ownedSpaceportCount, ownedUtilityCount };
-    });
+    const ownedCounts = $derived.by(() => useOwnedPropertyCounts(
+        gameState,
+        ownership.ownerSlot ?? null,
+        propertyType
+    ));
 
     // Determine which tax row should be highlighted based on current building state
     const highlightedTaxRow = $derived.by(() => {
@@ -223,54 +154,12 @@
     });
 
     // Generic handler creator to reduce repetition
-    const handleMortgage = $derived.by(() => {
-        if (!propertyId || !onMortgage) return undefined;
-        const id = propertyId;
-        const handler = onMortgage;
-        return async () => {
-            await handler(id);
-        };
-    });
-    const handleUnmortgage = $derived.by(() => {
-        if (!propertyId || !onUnmortgage) return undefined;
-        const id = propertyId;
-        const handler = onUnmortgage;
-        return async () => {
-            await handler(id);
-        };
-    });
-    const handleBuildColony = $derived.by(() => {
-        if (!propertyId || !onBuildColony) return undefined;
-        const id = propertyId;
-        const handler = onBuildColony;
-        return async () => {
-            await handler(id);
-        };
-    });
-    const handleBuildCity = $derived.by(() => {
-        if (!propertyId || !onBuildCity) return undefined;
-        const id = propertyId;
-        const handler = onBuildCity;
-        return async () => {
-            await handler(id);
-        };
-    });
-    const handleSellBuilding = $derived.by(() => {
-        if (!propertyId || !onSellBuilding) return undefined;
-        const id = propertyId;
-        const handler = onSellBuilding;
-        return async () => {
-            await handler(id);
-        };
-    });
-    const handleSellProperty = $derived.by(() => {
-        if (!propertyId || !onSellProperty) return undefined;
-        const id = propertyId;
-        const handler = onSellProperty;
-        return async () => {
-            await handler(id);
-        };
-    });
+    const handleMortgage = $derived.by(() => createPropertyHandler(propertyId, onMortgage));
+    const handleUnmortgage = $derived.by(() => createPropertyHandler(propertyId, onUnmortgage));
+    const handleBuildColony = $derived.by(() => createPropertyHandler(propertyId, onBuildColony));
+    const handleBuildCity = $derived.by(() => createPropertyHandler(propertyId, onBuildCity));
+    const handleSellBuilding = $derived.by(() => createPropertyHandler(propertyId, onSellBuilding));
+    const handleSellProperty = $derived.by(() => createPropertyHandler(propertyId, onSellProperty));
 </script>
 
 <svelte:window onmousemove={handleMouseMove} onmouseup={handleMouseUp} />
@@ -407,4 +296,3 @@
         gap: 10px;
     }
 </style>
-
