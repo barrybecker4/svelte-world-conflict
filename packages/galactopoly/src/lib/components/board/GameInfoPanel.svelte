@@ -1,17 +1,20 @@
 <script lang="ts">
     import type { GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
     import { DiceDisplay } from 'shared-ui';
-    import TokenIcon from './TokenIcon.svelte';
     import { formatCredits } from '$lib/utils/formatUtils';
     import { movementAnimations } from '$lib/client/stores/movementAnimationStore';
     import { get } from 'svelte/store';
     import PlayerEventLog from '../ui/PlayerEventLog.svelte';
+    import PlayerList from '../ui/PlayerList.svelte';
+    import JailActions from '../ui/JailActions.svelte';
+    import NegativeCreditsWarning from '../ui/NegativeCreditsWarning.svelte';
     import BankruptcyIcon from './icons/BankruptcyIcon.svg?raw';
     import BankruptcyConfirmModal from '../modals/BankruptcyConfirmModal.svelte';
     import { goto } from '$app/navigation';
     import CreditChangeFloatingText from '../ui/CreditChangeFloatingText.svelte';
     import { GALACTOPOLY_CONSTANTS } from '$lib/game/constants/gameConstants';
     import { extractSvgContent } from '$lib/utils/svgUtils';
+    import { useNegativeCreditsTimer } from '$lib/composables/useNegativeCreditsTimer';
 
     interface Props {
         gameState: GalactopolyGameStateData;
@@ -81,30 +84,24 @@
         return false;
     });
 
-    // Check if current player has negative credits
-    const hasNegativeCredits = $derived.by(() => {
-        if (currentTurnSlotIndex !== playerSlotIndex) return false;
-        const credits = gameState.playerCredits?.[playerSlotIndex] || 0;
-        return credits < 0;
-    });
-
-    // Get timer for negative credits
+    // Negative credits timer using composable
+    const timerInfo = $derived.by(() => useNegativeCreditsTimer(
+        gameState,
+        currentTurnSlotIndex,
+        playerSlotIndex
+    ));
+    const hasNegativeCredits = $derived(timerInfo.hasNegativeCredits);
     const NEGATIVE_CREDITS_TIMEOUT_MS = GALACTOPOLY_CONSTANTS.NEGATIVE_CREDITS_TIMEOUT_MS;
-    const negativeCreditsTimer = $derived.by(() => {
-        if (!hasNegativeCredits) return null;
-        const timer = gameState.negativeCreditsTimer?.[playerSlotIndex];
-        if (!timer) return null;
-        return timer;
-    });
 
     // Current time state - updated by interval to trigger reactivity
     let currentTime = $state(Date.now());
 
     // Calculate remaining time
     const timeRemaining = $derived.by(() => {
-        if (!negativeCreditsTimer) return null;
-        const elapsed = currentTime - negativeCreditsTimer;
-        const remaining = Math.max(0, NEGATIVE_CREDITS_TIMEOUT_MS - elapsed);
+        const timer = timerInfo.negativeCreditsTimer;
+        if (!timer) return null;
+        const elapsed = currentTime - timer;
+        const remaining = Math.max(0, timerInfo.NEGATIVE_CREDITS_TIMEOUT_MS - elapsed);
         return remaining;
     });
 
@@ -119,9 +116,9 @@
 
     // Update timer display every second
     let timerUpdateInterval: ReturnType<typeof setInterval> | null = $state(null);
-    
+
     $effect(() => {
-        if (hasNegativeCredits && negativeCreditsTimer) {
+        if (hasNegativeCredits && timerInfo.negativeCreditsTimer) {
             // Start interval to update timer display
             timerUpdateInterval = setInterval(() => {
                 // Update currentTime to trigger reactivity
@@ -134,7 +131,7 @@
                 timerUpdateInterval = null;
             }
         }
-        
+
         return () => {
             if (timerUpdateInterval) {
                 clearInterval(timerUpdateInterval);
@@ -227,26 +224,11 @@
 <div class="game-info-panel">
     <div class="game-info-content">
         <div class="game-info-stats">
-            <div class="players-list">
-                {#each gameState.players as player}
-                    {@const isCurrentPlayer = player.slotIndex === currentTurnSlotIndex}
-                    {@const playerCredits = gameState.playerCredits[player.slotIndex] || 0}
-                    {@const isEliminated = (gameState.eliminatedPlayers || []).includes(player.slotIndex)}
-                    <div class="player-row" class:current-player={isCurrentPlayer} class:eliminated={isEliminated} data-player-slot={player.slotIndex}>
-                        <div class="player-row-name">
-                            <TokenIcon token={player.token} slotIndex={player.slotIndex} size="clamp(0.7rem, 1.4vw, 2rem)" />
-                            <span>{player.name}</span>
-                        </div>
-                        <div
-                            class="player-row-credits"
-                            class:negative-credits={playerCredits < 0}
-                            use:setCreditRef={player.slotIndex}
-                        >
-                            {formatCredits(playerCredits)}
-                        </div>
-                    </div>
-                {/each}
-            </div>
+            <PlayerList
+                {gameState}
+                {currentTurnSlotIndex}
+                {setCreditRef}
+            />
         </div>
 
         <div class="game-info-right">
@@ -265,48 +247,23 @@
 
             <!-- Negative credits warning -->
             {#if hasNegativeCredits && currentTurnSlotIndex === playerSlotIndex}
-                <div class="negative-credits-warning">
-                    <p class="warning-text">
-                        ⚠️ You have negative credits! You must recover or go bankrupt.
-                    </p>
-                    {#if timeRemainingFormatted !== null}
-                        <p class="timer-text">
-                            Time remaining: <strong>{timeRemainingFormatted}</strong>
-                        </p>
-                    {/if}
-                </div>
+                <NegativeCreditsWarning
+                    {hasNegativeCredits}
+                    {timeRemainingFormatted}
+                />
             {/if}
 
             <div class="game-info-actions">
                 {#if isPlayerInJail && currentTurnSlotIndex === playerSlotIndex && !gameState.hasRolled && onJailAction}
-                    <!-- Jail action buttons -->
-                    <div class="jail-actions">
-                        <button
-                            class="game-button game-button-primary"
-                            onclick={() => onJailAction?.('roll-doubles')}
-                            disabled={isProcessingDice || hasPendingAction}
-                        >
-                            Try to Roll Doubles
-                        </button>
-                        {#if jailStatus?.canPay && canAffordJailFine}
-                            <button
-                                class="game-button game-button-primary"
-                                onclick={() => onJailAction?.('pay')}
-                                disabled={isProcessingDice || hasPendingAction}
-                            >
-                                Pay $50 to Get Out
-                            </button>
-                        {/if}
-                        {#if hasGetOutOfJailCard}
-                            <button
-                                class="game-button game-button-primary"
-                                onclick={() => onJailAction?.('use-card')}
-                                disabled={isProcessingDice || hasPendingAction}
-                            >
-                                Use Get Out of Jail Card
-                            </button>
-                        {/if}
-                    </div>
+                    <JailActions
+                        {isPlayerInJail}
+                        {jailStatus}
+                        {canAffordJailFine}
+                        {hasGetOutOfJailCard}
+                        {isProcessingDice}
+                        {hasPendingAction}
+                        {onJailAction}
+                    />
                 {:else if currentTurnSlotIndex === playerSlotIndex && !gameState.hasRolled && onRollDice && !isPlayerInJail}
                     <!-- Normal roll dice button -->
                     {#if gameState.lastDiceRoll?.isDoubles && gameState.doublesCount > 0 && gameState.doublesCount < 3 && !isPlayerInJail}
@@ -397,70 +354,6 @@
         flex: 1;
     }
 
-    .players-list {
-        display: flex;
-        flex-direction: column;
-        gap: clamp(0rem, 0.6vmin, 2rem);
-    }
-
-    .player-row {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        padding: 0.1rem 0.4rem;
-        border-radius: 0.375rem;
-        font-size: clamp(0.75rem, 1.3vmin, 1.2rem);
-        transition: all 0.2s;
-        background-color: rgba(30, 41, 59, 0.3);
-    }
-
-    .player-row.current-player {
-        background-color: rgba(37, 99, 235, 0.3);
-        border: 1px solid rgba(37, 99, 235, 0.5);
-        box-shadow: 0 0 8px rgba(37, 99, 235, 0.3);
-    }
-
-    .player-row-name {
-        display: flex;
-        align-items: center;
-        gap: 0.5rem;
-        color: #e2e8f0;
-        font-weight: 500;
-    }
-
-    .player-row.current-player .player-row-name {
-        font-weight: 600;
-        color: #ffffff;
-    }
-
-    .player-row-credits {
-        color: #cbd5e1;
-        font-weight: 500;
-    }
-
-    .player-row.current-player .player-row-credits {
-        color: #ffffff;
-        font-weight: 600;
-    }
-
-    .player-row-credits.negative-credits {
-        color: #ef4444;
-        font-weight: 600;
-    }
-
-    .player-row.current-player .player-row-credits.negative-credits {
-        color: #fca5a5;
-        font-weight: 700;
-    }
-
-    .player-row.eliminated {
-        opacity: 0.5;
-    }
-
-    .player-row.eliminated .player-row-name,
-    .player-row.eliminated .player-row-credits {
-        text-decoration: line-through;
-    }
 
     .game-info-right {
         display: flex;
@@ -491,14 +384,6 @@
         justify-content: center;
         gap: 0.1rem;
         flex-wrap: wrap;
-    }
-
-    .jail-actions {
-        display: flex;
-        flex-direction: column;
-        gap: 0.5rem;
-        width: 100%;
-        align-items: center;
     }
 
     .game-button {
@@ -592,33 +477,4 @@
         fill: none;
         display: block;
     }
-
-    .negative-credits-warning {
-        background-color: rgba(239, 68, 68, 0.2);
-        border: 1px solid rgba(239, 68, 68, 0.5);
-        border-radius: 0.375rem;
-        padding: 0.5rem;
-        margin-bottom: 0.5rem;
-        text-align: center;
-    }
-
-    .warning-text {
-        color: #fca5a5;
-        font-size: clamp(0.6rem, 1vmin, 0.85rem);
-        font-weight: 600;
-        margin: 0 0 0.25rem 0;
-    }
-
-    .timer-text {
-        color: #fca5a5;
-        font-size: clamp(0.55rem, 0.9vmin, 0.75rem);
-        margin: 0;
-    }
-
-    .timer-text strong {
-        color: #ffffff;
-        font-size: 1.1em;
-    }
-
 </style>
-

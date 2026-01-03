@@ -1,0 +1,102 @@
+<script lang="ts">
+    import type { GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
+    import TokenIcon from '../board/TokenIcon.svelte';
+    import { formatCredits } from '$lib/utils/formatUtils';
+    import type { ActionReturn } from 'svelte/action';
+
+    interface Props {
+        gameState: GalactopolyGameStateData;
+        currentTurnSlotIndex: number;
+        setCreditRef: (element: HTMLDivElement, slotIndex: number) => ActionReturn;
+    }
+
+    let { gameState, currentTurnSlotIndex, setCreditRef }: Props = $props();
+</script>
+
+<div class="players-list">
+    {#each gameState.players as player}
+        {@const isCurrentPlayer = player.slotIndex === currentTurnSlotIndex}
+        {@const playerCredits = gameState.playerCredits[player.slotIndex] || 0}
+        {@const isEliminated = (gameState.eliminatedPlayers || []).includes(player.slotIndex)}
+        <div class="player-row" class:current-player={isCurrentPlayer} class:eliminated={isEliminated} data-player-slot={player.slotIndex}>
+            <div class="player-row-name">
+                <TokenIcon token={player.token} slotIndex={player.slotIndex} size="clamp(0.7rem, 1.4vw, 2rem)" />
+                <span>{player.name}</span>
+            </div>
+            <div
+                class="player-row-credits"
+                class:negative-credits={playerCredits < 0}
+                use:setCreditRef={player.slotIndex}
+            >
+                {formatCredits(playerCredits)}
+            </div>
+        </div>
+    {/each}
+</div>
+
+<style>
+    .players-list {
+        display: flex;
+        flex-direction: column;
+        gap: clamp(0rem, 0.6vmin, 2rem);
+    }
+
+    .player-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0.1rem 0.4rem;
+        border-radius: 0.375rem;
+        font-size: clamp(0.75rem, 1.3vmin, 1.2rem);
+        transition: all 0.2s;
+        background-color: rgba(30, 41, 59, 0.3);
+    }
+
+    .player-row.current-player {
+        background-color: rgba(37, 99, 235, 0.3);
+        border: 1px solid rgba(37, 99, 235, 0.5);
+        box-shadow: 0 0 8px rgba(37, 99, 235, 0.3);
+    }
+
+    .player-row-name {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        color: #e2e8f0;
+        font-weight: 500;
+    }
+
+    .player-row.current-player .player-row-name {
+        font-weight: 600;
+        color: #ffffff;
+    }
+
+    .player-row-credits {
+        color: #cbd5e1;
+        font-weight: 500;
+    }
+
+    .player-row.current-player .player-row-credits {
+        color: #ffffff;
+        font-weight: 600;
+    }
+
+    .player-row-credits.negative-credits {
+        color: #ef4444;
+        font-weight: 600;
+    }
+
+    .player-row.current-player .player-row-credits.negative-credits {
+        color: #fca5a5;
+        font-weight: 700;
+    }
+
+    .player-row.eliminated {
+        opacity: 0.5;
+    }
+
+    .player-row.eliminated .player-row-name,
+    .player-row.eliminated .player-row-credits {
+        text-decoration: line-through;
+    }
+</style>
