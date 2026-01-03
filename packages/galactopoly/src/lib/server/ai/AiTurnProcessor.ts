@@ -7,6 +7,7 @@ import { DiceRoller } from '$lib/game/mechanics/DiceRoller';
 import type { AiAction } from './AiDecisionMaker';
 import { AiJailHandler } from './AiJailHandler';
 import { AiActionExecutor } from './AiActionExecutor';
+import { AiMovementReplayHandler } from './AiMovementReplayHandler';
 import { GameStorage } from '$lib/server/storage/GameStorage';
 import { wouldPassHyperwarp } from '$lib/game/constants/movementOrder';
 import { logger } from 'multiplayer-framework/shared';
@@ -18,7 +19,289 @@ export interface AiTurnResult {
     error?: string;
 }
 
+interface RollResult {
+    newPosition: number;
+    isDiagonal: boolean;
+    passedHyperwarp: boolean;
+    goToPrisonPosition: number | null;
+    turnEnded: boolean;
+}
+
 export class AiTurnProcessor {
+    /**
+     * Handle triple doubles scenario - sends player to jail
+     */
+    private static handleTripleDoubles(
+        gameState: GalactopolyGameState,
+        playerSlot: number,
+        playerName: string,
+        actions: AiAction[]
+    ): RollResult {
+        gameState.putPlayerInJail(playerSlot);
+        gameState.state.doublesCount = 0;
+        const newPosition = 0;
+        gameState.setPlayerPosition(playerSlot, newPosition);
+        gameState.state.hasRolled = true; // Turn ends after 3 doubles
+        actions.push({
+            type: 'none',
+            message: `${playerName} rolled three doubles and goes to Interstellar Prison`
+        });
+        return {
+            newPosition,
+            isDiagonal: true, // Diagonal move to prison
+            passedHyperwarp: false,
+            goToPrisonPosition: null,
+            turnEnded: true
+        };
+    }
+
+    /**
+     * Process a single roll: movement, landing, and turn continuation logic
+     */
+    private static async processRollAndMovement(
+        gameState: GalactopolyGameState,
+        playerSlot: number,
+        playerName: string,
+        rollStartPosition: number,
+        roll: { die1: number; die2: number; total: number; isDoubles: boolean },
+        actions: AiAction[]
+    ): Promise<RollResult> {
+        let newPosition = rollStartPosition;
+        let isDiagonal = false;
+        let passedHyperwarp = false;
+        let goToPrisonPosition: number | null = null;
+        let turnEnded = false;
+
+        // Check if player will pass Hyperwarp
+        if (wouldPassHyperwarp(rollStartPosition, roll.total)) {
+            passedHyperwarp = true;
+            actions.push({
+                type: 'none',
+                message: `${playerName} passes Hyperwarp and collects ${gameState.state.settings.hyperwarpPassingAmount} credits`
+            });
+        }
+
+        // Move player
+        newPosition = gameState.movePlayer(playerSlot, roll.total);
+
+        // Handle "go to prison" space
+        const space = gameState.getBoardSpaceAtPosition(newPosition);
+        if (space?.type === 'go-to-prison') {
+            // Store the "go to prison" position before we move to prison
+            goToPrisonPosition = newPosition; // Position 30 (go to prison space)
+            const result = AiActionExecutor.handleGoToPrisonSpace(gameState, playerSlot, playerName, actions);
+            isDiagonal = result.isDiagonal;
+            newPosition = result.newPosition;
+            gameState.state.hasRolled = true; // Turn ends immediately when going to jail
+            turnEnded = true;
+        } else {
+            // Handle landing on space
+            await AiActionExecutor.handleNormalLanding(
+                gameState,
+                playerSlot,
+                playerName,
+                newPosition,
+                roll.total,
+                passedHyperwarp,
+                actions
+            );
+
+            // Check if player was sent to jail by a card action
+            // If so, turn ends immediately regardless of doubles
+            if (gameState.isPlayerInJail(playerSlot)) {
+                gameState.state.hasRolled = true;
+                gameState.state.doublesCount = 0; // Reset doubles count so turn can end
+                turnEnded = true;
+                actions.push({
+                    type: 'none',
+                    message: `${playerName} was sent to Interstellar Prison and the turn ends`
+                });
+            } else {
+                // Check if we should continue rolling
+                turnEnded = !this.shouldContinueTurn(gameState, roll, playerName, actions);
+            }
+        }
+
+        return {
+            newPosition,
+            isDiagonal,
+            passedHyperwarp,
+            goToPrisonPosition,
+            turnEnded
+        };
+    }
+
+    /**
+     * Determine if the turn should continue based on doubles
+     */
+    private static shouldContinueTurn(
+        gameState: GalactopolyGameState,
+        roll: { isDoubles: boolean },
+        playerName: string,
+        actions: AiAction[]
+    ): boolean {
+        // After checkTripleDoubles, doublesCount has been incremented if it was doubles
+        // So if doublesCount is now 1 or 2, we can continue (it will become 2 or 3 on next roll)
+        // If doublesCount is 3, we already handled triple doubles above
+        if (roll.isDoubles && gameState.state.doublesCount < 3) {
+            // Can roll again - don't set hasRolled, continue loop
+            actions.push({
+                type: 'none',
+                message: `${playerName} rolled doubles and gets another roll!`
+            });
+            return true;
+        } else {
+            // No doubles or already at 3 doubles - turn ends
+            gameState.state.hasRolled = true;
+            return false;
+        }
+    }
+
+    /**
+     * Create movement replay for a roll
+     */
+    private static createMovementReplay(
+        gameState: GalactopolyGameState,
+        gameId: string,
+        playerSlot: number,
+        rollStartPosition: number,
+        newPosition: number,
+        isDiagonal: boolean,
+        goToPrisonPosition: number | null,
+        roll: { die1: number; die2: number; total: number }
+    ): void {
+        // When landing on "go to prison", create two replays:
+        // 1. Stepwise movement from starting position to "go to prison" space (position 30)
+        // 2. Diagonal movement from "go to prison" to prison (position 0)
+        if (isDiagonal && goToPrisonPosition !== null) {
+            AiMovementReplayHandler.createGoToPrisonMovementReplays(
+                gameState,
+                gameId,
+                playerSlot,
+                rollStartPosition,
+                goToPrisonPosition,
+                roll
+            );
+        } else {
+            // Normal movement replay
+            AiMovementReplayHandler.createAndStoreMovementReplay(
+                gameState,
+                gameId,
+                playerSlot,
+                rollStartPosition,
+                newPosition,
+                roll,
+                isDiagonal
+            );
+        }
+    }
+
+    /**
+     * Handle jail turn and return early if turn ended
+     */
+    private static async handleJailTurn(
+        gameState: GalactopolyGameState,
+        playerSlot: number,
+        playerName: string,
+        gameId: string,
+        gameStorage: GameStorage,
+        actions: AiAction[]
+    ): Promise<{ gameState: GalactopolyGameState; shouldContinue: boolean }> {
+        const jailResult = await AiJailHandler.processJailTurn(
+            gameState,
+            playerSlot,
+            playerName,
+            gameId,
+            gameStorage,
+            actions
+        );
+        gameState = jailResult.gameState;
+
+        // If turn ended (still in jail or escaped and turn completed), return early
+        if (jailResult.turnEnded || jailResult.stillInJail) {
+            return { gameState, shouldContinue: false };
+        }
+
+        return { gameState, shouldContinue: true };
+    }
+
+    /**
+     * Process the main roll loop for a turn
+     */
+    private static async processRollLoop(
+        gameState: GalactopolyGameState,
+        playerSlot: number,
+        playerName: string,
+        gameId: string,
+        actions: AiAction[]
+    ): Promise<void> {
+        const initialPosition = gameState.getPlayerPosition(playerSlot);
+        let currentPosition = initialPosition;
+        let turnEnded = false;
+        let rollCount = 0;
+        const MAX_ROLLS_PER_TURN = 10; // Safety limit to prevent infinite loops
+
+        // Loop to handle multiple rolls on doubles
+        while (!turnEnded && rollCount < MAX_ROLLS_PER_TURN) {
+            rollCount++;
+            
+            // Roll dice
+            const roll = DiceRoller.roll(gameState);
+            gameState.state.lastDiceRoll = roll;
+
+            actions.push({
+                type: 'none',
+                message: `${playerName} rolls ${roll.die1} and ${roll.die2} (total: ${roll.total})`
+            });
+
+            const rollStartPosition = currentPosition;
+
+            // Check for triple doubles (go to jail)
+            // Note: checkTripleDoubles increments doublesCount before checking
+            const isTripleDoubles = DiceRoller.checkTripleDoubles(gameState, roll.isDoubles);
+            let rollResult: RollResult;
+            
+            if (isTripleDoubles) {
+                rollResult = this.handleTripleDoubles(gameState, playerSlot, playerName, actions);
+            } else {
+                rollResult = await this.processRollAndMovement(
+                    gameState,
+                    playerSlot,
+                    playerName,
+                    rollStartPosition,
+                    roll,
+                    actions
+                );
+            }
+
+            currentPosition = rollResult.newPosition;
+            turnEnded = rollResult.turnEnded;
+
+            // Create movement replay for this roll
+            this.createMovementReplay(
+                gameState,
+                gameId,
+                playerSlot,
+                rollStartPosition,
+                rollResult.newPosition,
+                rollResult.isDiagonal,
+                rollResult.goToPrisonPosition,
+                roll
+            );
+        }
+
+        // Safety check: ensure turn is marked as complete
+        // This handles edge cases where the loop might exit without setting hasRolled
+        if (!gameState.state.hasRolled) {
+            logger.warn(`AI turn completed but hasRolled was not set for player ${playerSlot}, setting it now`);
+            gameState.state.hasRolled = true;
+        }
+
+        // Safety check: if we hit the roll limit, log a warning
+        if (rollCount >= MAX_ROLLS_PER_TURN) {
+            logger.warn(`AI turn hit maximum roll limit (${MAX_ROLLS_PER_TURN}) for player ${playerSlot}`);
+        }
+    }
 
     /**
      * Process a complete AI turn
@@ -42,7 +325,7 @@ export class AiTurnProcessor {
         }
 
         // Handle jail turn if player is in jail
-        const jailResult = await AiJailHandler.processJailTurn(
+        const jailResult = await this.handleJailTurn(
             gameState,
             playerSlot,
             player.name,
@@ -52,169 +335,17 @@ export class AiTurnProcessor {
         );
         gameState = jailResult.gameState;
 
-        // If turn ended (still in jail or escaped and turn completed), return early
-        if (jailResult.turnEnded) {
+        // If jail turn ended, return early
+        if (!jailResult.shouldContinue) {
             return {
                 success: true,
                 actions,
                 gameState
             };
         }
-        // If still in jail but turn didn't end (shouldn't happen, but handle gracefully)
-        if (jailResult.stillInJail) {
-            return {
-                success: true,
-                actions,
-                gameState
-            };
-        }
-        // If we got out via card/fine, proceed with a normal turn below.
 
-        const initialPosition = gameState.getPlayerPosition(playerSlot);
-        let currentPosition = initialPosition;
-        let turnEnded = false;
-        let rollCount = 0;
-        const MAX_ROLLS_PER_TURN = 10; // Safety limit to prevent infinite loops
-
-        // Loop to handle multiple rolls on doubles
-        while (!turnEnded && rollCount < MAX_ROLLS_PER_TURN) {
-            rollCount++;
-            
-            // Roll dice
-            const roll = DiceRoller.roll(gameState);
-            gameState.state.lastDiceRoll = roll;
-
-            actions.push({
-                type: 'none',
-                message: `${player.name} rolls ${roll.die1} and ${roll.die2} (total: ${roll.total})`
-            });
-
-            const rollStartPosition = currentPosition;
-            let newPosition = rollStartPosition;
-            let isDiagonal = false;
-            let passedHyperwarp = false;
-            let goToPrisonPosition: number | null = null; // Store the "go to prison" space position when landing on it
-
-            // Check for triple doubles (go to jail)
-            // Note: checkTripleDoubles increments doublesCount before checking
-            const isTripleDoubles = DiceRoller.checkTripleDoubles(gameState, roll.isDoubles);
-            if (isTripleDoubles) {
-                gameState.putPlayerInJail(playerSlot);
-                gameState.state.doublesCount = 0;
-                newPosition = 0;
-                gameState.setPlayerPosition(playerSlot, newPosition);
-                isDiagonal = true; // Diagonal move to prison
-                gameState.state.hasRolled = true; // Turn ends after 3 doubles
-                turnEnded = true;
-                actions.push({
-                    type: 'none',
-                    message: `${player.name} rolled three doubles and goes to Interstellar Prison`
-                });
-            } else {
-                // Check if player will pass Hyperwarp
-                if (wouldPassHyperwarp(rollStartPosition, roll.total)) {
-                    passedHyperwarp = true;
-                    actions.push({
-                        type: 'none',
-                        message: `${player.name} passes Hyperwarp and collects ${gameState.state.settings.hyperwarpPassingAmount} credits`
-                    });
-                }
-
-                // Move player
-                newPosition = gameState.movePlayer(playerSlot, roll.total);
-                currentPosition = newPosition;
-
-                // Handle "go to prison" space
-                const space = gameState.getBoardSpaceAtPosition(newPosition);
-                if (space?.type === 'go-to-prison') {
-                    // Store the "go to prison" position before we move to prison
-                    goToPrisonPosition = newPosition; // Position 30 (go to prison space)
-                    const result = AiActionExecutor.handleGoToPrisonSpace(gameState, playerSlot, player.name, actions);
-                    isDiagonal = result.isDiagonal;
-                    newPosition = result.newPosition;
-                    currentPosition = result.newPosition;
-                    gameState.state.hasRolled = true; // Turn ends immediately when going to jail
-                    turnEnded = true;
-                } else {
-                    // Handle landing on space
-                    await AiActionExecutor.handleNormalLanding(
-                        gameState,
-                        playerSlot,
-                        player.name,
-                        newPosition,
-                        roll.total,
-                        passedHyperwarp,
-                        actions
-                    );
-
-                    // Check if player was sent to jail by a card action
-                    // If so, turn ends immediately regardless of doubles
-                    if (gameState.isPlayerInJail(playerSlot)) {
-                        gameState.state.hasRolled = true;
-                        gameState.state.doublesCount = 0; // Reset doubles count so turn can end
-                        turnEnded = true;
-                        actions.push({
-                            type: 'none',
-                            message: `${player.name} was sent to Interstellar Prison and the turn ends`
-                        });
-                    } else {
-                        // Check if we should continue rolling
-                        // After checkTripleDoubles, doublesCount has been incremented if it was doubles
-                        // So if doublesCount is now 1 or 2, we can continue (it will become 2 or 3 on next roll)
-                        // If doublesCount is 3, we already handled triple doubles above
-                        if (roll.isDoubles && gameState.state.doublesCount < 3) {
-                            // Can roll again - don't set hasRolled, continue loop
-                            actions.push({
-                                type: 'none',
-                                message: `${player.name} rolled doubles and gets another roll!`
-                            });
-                        } else {
-                            // No doubles or already at 3 doubles - turn ends
-                            gameState.state.hasRolled = true;
-                            turnEnded = true;
-                        }
-                    }
-                }
-            }
-
-            // Create movement replay(s) for this roll
-            // When landing on "go to prison", create two replays:
-            // 1. Stepwise movement from starting position to "go to prison" space (position 30)
-            // 2. Diagonal movement from "go to prison" to prison (position 0)
-            if (isDiagonal && goToPrisonPosition !== null) {
-                AiActionExecutor.createGoToPrisonMovementReplays(
-                    gameState,
-                    gameId,
-                    playerSlot,
-                    rollStartPosition,
-                    goToPrisonPosition,
-                    roll
-                );
-            } else {
-                // Normal movement replay
-                AiActionExecutor.createAndStoreMovementReplay(
-                    gameState,
-                    gameId,
-                    playerSlot,
-                    rollStartPosition,
-                    newPosition,
-                    roll,
-                    isDiagonal
-                );
-            }
-        }
-
-        // Safety check: ensure turn is marked as complete
-        // This handles edge cases where the loop might exit without setting hasRolled
-        if (!gameState.state.hasRolled) {
-            logger.warn(`AI turn completed but hasRolled was not set for player ${playerSlot}, setting it now`);
-            gameState.state.hasRolled = true;
-        }
-
-        // Safety check: if we hit the roll limit, log a warning
-        if (rollCount >= MAX_ROLLS_PER_TURN) {
-            logger.warn(`AI turn hit maximum roll limit (${MAX_ROLLS_PER_TURN}) for player ${playerSlot}`);
-        }
+        // Process the main roll loop
+        await this.processRollLoop(gameState, playerSlot, player.name, gameId, actions);
 
         await AiActionExecutor.persistAndNotify(gameState, gameId, gameStorage);
 

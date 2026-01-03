@@ -1,5 +1,6 @@
 import { describe, expect, it, vi, afterEach, beforeEach } from 'vitest';
 import { AiActionExecutor } from './AiActionExecutor';
+import { AiMovementReplayHandler } from './AiMovementReplayHandler';
 import { GalactopolyGameStateFactory } from '$lib/game/state/GalactopolyGameStateFactory';
 import { PropertyManager } from '$lib/game/mechanics/PropertyManager';
 import { CardManager } from '$lib/game/mechanics/CardManager';
@@ -84,7 +85,7 @@ describe('AiActionExecutor', () => {
             const newPosition = 15;
             const roll = { die1: 3, die2: 2, total: 5 };
 
-            AiActionExecutor.createAndStoreMovementReplay(
+            AiMovementReplayHandler.createAndStoreMovementReplay(
                 gameState,
                 gameId,
                 playerSlot,
@@ -110,7 +111,7 @@ describe('AiActionExecutor', () => {
             const newPosition = 0;
             const roll = { die1: 1, die2: 1, total: 2 };
 
-            AiActionExecutor.createAndStoreMovementReplay(
+            AiMovementReplayHandler.createAndStoreMovementReplay(
                 gameState,
                 gameId,
                 playerSlot,
@@ -129,7 +130,7 @@ describe('AiActionExecutor', () => {
 
         it('should limit replay history to 10 entries', () => {
             for (let i = 0; i < 15; i++) {
-                AiActionExecutor.createAndStoreMovementReplay(
+                AiMovementReplayHandler.createAndStoreMovementReplay(
                     gameState,
                     gameId,
                     0,
@@ -145,7 +146,7 @@ describe('AiActionExecutor', () => {
 
         it('should use custom timestamp when provided', () => {
             const customTimestamp = 1234567890;
-            AiActionExecutor.createAndStoreMovementReplay(
+            AiMovementReplayHandler.createAndStoreMovementReplay(
                 gameState,
                 gameId,
                 0,
@@ -167,7 +168,7 @@ describe('AiActionExecutor', () => {
             const goToPrisonPosition = 30;
             const roll = { die1: 5, die2: 5, total: 10 };
 
-            AiActionExecutor.createGoToPrisonMovementReplays(
+            AiMovementReplayHandler.createGoToPrisonMovementReplays(
                 gameState,
                 gameId,
                 playerSlot,
