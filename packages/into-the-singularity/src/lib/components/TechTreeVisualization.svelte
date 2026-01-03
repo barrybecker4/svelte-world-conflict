@@ -9,6 +9,7 @@
         type TechMilestone,
     } from '$lib/game/techTree';
     import TechMilestoneNode from './TechMilestoneNode.svelte';
+    import { ZoomIn, ZoomOut } from 'lucide-svelte';
     
     interface Props {
         company: Company;
@@ -111,6 +112,14 @@
         panX = 0;
         panY = 0;
     }
+    
+    function zoomIn() {
+        zoom = Math.max(0.5, Math.min(2, zoom * 1.1));
+    }
+    
+    function zoomOut() {
+        zoom = Math.max(0.5, Math.min(2, zoom * 0.9));
+    }
 </script>
 
 <div class="tech-tree-container relative w-full h-full bg-gray-900 rounded-lg overflow-hidden">
@@ -143,6 +152,26 @@
         >
             Reset View
         </button>
+        
+        <!-- Zoom Controls -->
+        <div class="flex items-center gap-1 border border-gray-700 rounded overflow-hidden">
+            <button
+                onclick={zoomOut}
+                class="px-2 py-1 bg-gray-800 hover:bg-gray-700 text-sm disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
+                disabled={zoom <= 0.5}
+                title="Zoom Out"
+            >
+                <ZoomOut size={16} />
+            </button>
+            <button
+                onclick={zoomIn}
+                class="px-2 py-1 bg-gray-800 hover:bg-gray-700 text-sm disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
+                disabled={zoom >= 2}
+                title="Zoom In"
+            >
+                <ZoomIn size={16} />
+            </button>
+        </div>
     </div>
     
     <!-- Legend -->
@@ -168,37 +197,7 @@
         </div>
     </div>
     
-    <!-- SVG Container for connections -->
-    <svg
-        class="absolute inset-0 w-full h-full pointer-events-none"
-        style="transform: translate({panX}px, {panY}px) scale({zoom}); transform-origin: 0 0;"
-    >
-        {#each connections() as conn}
-            <line
-                x1={conn.from.x}
-                y1={conn.from.y}
-                x2={conn.to.x}
-                y2={conn.to.y}
-                stroke="rgba(100, 100, 100, 0.3)"
-                stroke-width="2"
-                marker-end="url(#arrowhead)"
-            />
-        {/each}
-        <defs>
-            <marker
-                id="arrowhead"
-                markerWidth="10"
-                markerHeight="10"
-                refX="9"
-                refY="3"
-                orient="auto"
-            >
-                <polygon points="0 0, 10 3, 0 6" fill="rgba(100, 100, 100, 0.3)" />
-            </marker>
-        </defs>
-    </svg>
-    
-    <!-- Nodes Container -->
+    <!-- Scrollable Container (scrollbars stay normal size) -->
     <div
         class="absolute inset-0 overflow-auto"
         onwheel={handleWheel}
@@ -206,25 +205,67 @@
         onmousemove={handleMouseMove}
         onmouseup={handleMouseUp}
         onmouseleave={handleMouseUp}
-        style="transform: translate({panX}px, {panY}px) scale({zoom}); transform-origin: 0 0;"
     >
-        <div class="relative" style="width: {svgWidth}px; height: {svgHeight}px;">
-            {#each filteredLayout() as node}
-                {@const status = getMilestoneUnlockStatus(node.milestone, company, macro)}
-                {@const progress = getMilestoneProgress(node.milestone, company, macro)}
-                {@const isCompanyUnlocked = company.techState.unlockedMilestones.includes(node.milestone.id)}
-                {@const isGlobalUnlocked = macro.achievedMilestones.includes(node.milestone.id)}
+        <!-- Wrapper to set scrollable area size (accounts for zoom) -->
+        <div
+            class="relative"
+            style="width: {svgWidth * zoom}px; height: {svgHeight * zoom}px;"
+        >
+            <!-- Transform Container (zoom and pan applied here) -->
+            <div
+                class="absolute"
+                style="transform: translate({panX}px, {panY}px) scale({zoom}); transform-origin: 0 0; width: {svgWidth}px; height: {svgHeight}px;"
+            >
+                <!-- SVG Container for connections -->
+                <svg
+                    class="absolute inset-0 w-full h-full pointer-events-none"
+                    style="width: {svgWidth}px; height: {svgHeight}px;"
+                >
+                {#each connections() as conn}
+                    <line
+                        x1={conn.from.x}
+                        y1={conn.from.y}
+                        x2={conn.to.x}
+                        y2={conn.to.y}
+                        stroke="rgba(100, 100, 100, 0.3)"
+                        stroke-width="2"
+                        marker-end="url(#arrowhead)"
+                    />
+                {/each}
+                <defs>
+                    <marker
+                        id="arrowhead"
+                        markerWidth="10"
+                        markerHeight="10"
+                        refX="9"
+                        refY="3"
+                        orient="auto"
+                    >
+                        <polygon points="0 0, 10 3, 0 6" fill="rgba(100, 100, 100, 0.3)" />
+                    </marker>
+                </defs>
+                </svg>
                 
-                <TechMilestoneNode
-                    milestone={node.milestone}
-                    unlockStatus={status}
-                    progress={progress}
-                    isCompanyUnlocked={isCompanyUnlocked}
-                    isGlobalUnlocked={isGlobalUnlocked}
-                    x={node.x}
-                    y={node.y}
-                />
-            {/each}
+                <!-- Nodes Container -->
+                <div class="relative" style="width: {svgWidth}px; height: {svgHeight}px;">
+                    {#each filteredLayout() as node}
+                        {@const status = getMilestoneUnlockStatus(node.milestone, company, macro)}
+                        {@const progress = getMilestoneProgress(node.milestone, company, macro)}
+                        {@const isCompanyUnlocked = company.techState.unlockedMilestones.includes(node.milestone.id)}
+                        {@const isGlobalUnlocked = macro.achievedMilestones.includes(node.milestone.id)}
+                        
+                        <TechMilestoneNode
+                            milestone={node.milestone}
+                            unlockStatus={status}
+                            progress={progress}
+                            isCompanyUnlocked={isCompanyUnlocked}
+                            isGlobalUnlocked={isGlobalUnlocked}
+                            x={node.x}
+                            y={node.y}
+                        />
+                    {/each}
+                </div>
+            </div>
         </div>
     </div>
     
