@@ -7,6 +7,7 @@ import type { GameStateData, GameRecord } from '$lib/game/types';
 import type { GameUpdateMessage, NotificationPayload } from 'multiplayer-framework/shared';
 import { logger } from 'multiplayer-framework/shared';
 import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
+import { serializeGameState } from '$lib/game/gameStateSerializer';
 
 const WORKER_URL = typeof window === 'undefined' 
     ? WEBSOCKET_CONFIG.workerUrl 
@@ -94,25 +95,6 @@ async function playerJoined(gameId: string, game: GameRecord): Promise<void> {
     await notifyClients(gameId, message);
 }
 
-/**
- * Serialize game state for transmission
- * Converts Maps and Dates to JSON-serializable formats
- */
-function serializeGameState(gameState: any): GameStateData {
-    return {
-        ...gameState,
-        companies: Object.fromEntries(gameState.companies),
-        proposals: Object.fromEntries(gameState.proposals || new Map()),
-        currentDate: gameState.currentDate instanceof Date 
-            ? gameState.currentDate.toISOString() 
-            : gameState.currentDate,
-        timeControl: {
-            baseRate: gameState.timeControl.baseRate,
-            playerVotes: Object.fromEntries(gameState.timeControl.playerVotes || new Map()),
-            actualRate: gameState.timeControl.calculateActualRate()
-        }
-    };
-}
 
 /**
  * Export as an object to match the import pattern used in routes

@@ -7,6 +7,7 @@ import type { RequestHandler } from './$types';
 import { GameStorage } from '$lib/server/storage/GameStorage';
 import { generateGameId, generatePlayerId, validateGameConfig, validatePlayerSetup, handleApiError } from '$lib/server/api-utils';
 import { createInitialGameState } from '$lib/game/gameStateFactory';
+import { startGameLoop } from '$lib/server/game/GameLoopService';
 import type { GameConfiguration, PlayerSetup, GameRecord, PlayerRecord } from '$lib/game/types';
 import { logger } from 'multiplayer-framework/shared';
 
@@ -68,6 +69,16 @@ export const POST: RequestHandler = async ({ request, platform }) => {
         // Save game
         const storage = GameStorage.create(platform);
         await storage.saveGame(gameRecord);
+
+        // Start game loop if game is active
+        if (gameRecord.status === 'ACTIVE') {
+            try {
+                await startGameLoop(gameId, storage);
+            } catch (error) {
+                logger.error(`Failed to start game loop for ${gameId}:`, error);
+                // Don't fail the request if loop start fails
+            }
+        }
 
         logger.info(`Created game ${gameId} with player ${playerId}`);
 
