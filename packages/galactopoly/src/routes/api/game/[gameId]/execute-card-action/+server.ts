@@ -3,33 +3,26 @@
  */
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { GameStorage } from '$lib/server/storage/GameStorage';
-import { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
 import { CardManager } from '$lib/game/mechanics/CardManager';
 import { LandingHandler, type LandingAction } from '$lib/game/mechanics/LandingHandler';
-import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifier';
 import { calculateSpacesBetween } from '$lib/game/constants/movementOrder';
 import { GALACTOPOLY_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { logger } from 'multiplayer-framework/shared';
-import type { Card, MovementReplay } from '$lib/game/entities/gameTypes';
+import type { Card } from '$lib/game/entities/gameTypes';
+import { validateAndLoadGame, saveGameState, notifyGameUpdate, handleApiError } from '$lib/server/api-utils';
+import { createMovementReplay, addReplayToState } from '$lib/server/movementReplayUtils';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {
         const { gameId } = params;
         const body = (await request.json()) as { playerId: string; card: Card };
 
-        if (!gameId) {
-            return json({ error: 'Game ID is required' }, { status: 400 });
+        // Validate and load game
+        const validation = await validateAndLoadGame(gameId, platform, false);
+        if ('error' in validation) {
+            return validation.error;
         }
-
-        const gameStorage = GameStorage.create(platform!);
-        const game = await gameStorage.getGame(gameId);
-
-        if (!game || !game.gameState) {
-            return json({ error: 'Game not found' }, { status: 404 });
-        }
-
-        const gameState = GalactopolyGameState.fromJSON(game.gameState);
+        const { gameStorage, game, gameState } = validation;
         const playerSlot = parseInt(body.playerId);
 
         // Only execute move, money, and jail actions
@@ -39,7 +32,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
 
         // Get current position before move (for move actions)
         const currentPos = gameState.getPlayerPosition(playerSlot);
-        
+
         // Execute card action
         const result = CardManager.executeCardAction(gameState, playerSlot, body.card);
 
@@ -77,7 +70,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         let landingAction: LandingAction | null = null;
         let newPosition = currentPos;
         let isDiagonal = false;
-        
+
         if (body.card.action.type === 'move' && result.newPosition !== undefined) {
             newPosition = result.newPosition;
             landingAction = LandingHandler.handleLanding(gameState, playerSlot, newPosition);
@@ -120,38 +113,24 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
                     return json({ error: 'Invalid position calculation' }, { status: 500 });
                 }
             }
-            
-            const movementReplay: MovementReplay = {
-                id: `movement-${gameId}-${Date.now()}-${playerSlot}`,
-                playerSlotIndex: playerSlot,
-                fromPosition: currentPos,
-                toPosition: newPosition,
-                spaces,
-                isDiagonal,
-                timestamp: Date.now()
-            };
 
-            // Add to recent movement replays (limit to last 10)
-            if (!gameState.state.recentMovementReplays) {
-                gameState.state.recentMovementReplays = [];
-            }
-            gameState.state.recentMovementReplays.push(movementReplay);
-            if (gameState.state.recentMovementReplays.length > 10) {
-                gameState.state.recentMovementReplays.shift();
-            }
+            const movementReplay = createMovementReplay(
+                gameId!,
+                playerSlot,
+                currentPos,
+                newPosition,
+                spaces,
+                isDiagonal
+            );
+
+            addReplayToState(gameState, [movementReplay]);
         }
 
         // Save game state
-        game.gameState = gameState.toJSON();
-        game.lastUpdateAt = Date.now();
-        await gameStorage.saveGame(game);
+        await saveGameState(game, gameState, gameStorage);
 
         // Notify via WebSocket
-        try {
-            await WebSocketNotifications.notifyGameUpdate(gameId, game.gameState);
-        } catch (wsError) {
-            logger.warn('WebSocket notification failed:', wsError);
-        }
+        await notifyGameUpdate(gameId!, game.gameState);
 
         return json({
             success: true,
@@ -161,11 +140,6 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             gameState: game.gameState
         });
     } catch (error) {
-        logger.error('Error executing card action:', error);
-        return json(
-            { error: error instanceof Error ? error.message : 'Failed to execute card action' },
-            { status: 500 }
-        );
+        return handleApiError(error, 'executing card action');
     }
 };
-

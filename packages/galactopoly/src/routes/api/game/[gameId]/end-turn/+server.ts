@@ -3,7 +3,6 @@
  */
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { GameStorage } from '$lib/server/storage/GameStorage';
 import { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
 import { TurnManager } from '$lib/game/mechanics/TurnManager';
 import { AiTurnProcessor } from '$lib/server/ai/AiTurnProcessor';
@@ -11,6 +10,7 @@ import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifier'
 import { logger } from 'multiplayer-framework/shared';
 import type { MovementReplay } from '$lib/game/entities/gameTypes';
 import { GALACTOPOLY_CONSTANTS } from '$lib/game/constants/gameConstants';
+import { validateAndLoadGame, saveGameState, notifyGameUpdate, handleApiError } from '$lib/server/api-utils';
 
 /**
  * Animation duration constants matching the client-side animation timings
@@ -72,29 +72,112 @@ function calculateExpectedAnimationDuration(replays: MovementReplay[]): number {
     return Math.max(totalDuration, ANIMATION_CONSTANTS.MINIMUM_TURN_DELAY_MS);
 }
 
+/**
+ * Processes AI turns sequentially
+ */
+async function processAiTurns(
+    gameState: GalactopolyGameState,
+    gameId: string,
+    gameStorage: ReturnType<typeof import('$lib/server/storage/GameStorage').GameStorage.create>
+): Promise<{ gameState: GalactopolyGameState; aiActions: any[] }> {
+    const aiActions: any[] = [];
+    let maxAiTurns = 10; // Prevent infinite loops
+    let turnCount = 0;
+    let currentGameState = gameState;
+
+    while (turnCount < maxAiTurns) {
+        const currentPlayer = currentGameState.getCurrentPlayer();
+        if (!currentPlayer || !currentPlayer.isAI) {
+            break; // Next player is human, stop processing
+        }
+
+        // Track timestamp before processing to identify replays created during this turn
+        const turnStartTimestamp = Date.now() - 100; // Small buffer to account for any timing differences
+
+        // Process AI turn
+        const aiResult = await AiTurnProcessor.processAiTurn(
+            currentGameState,
+            currentPlayer.slotIndex,
+            gameId,
+            gameStorage
+        );
+
+        if (aiResult.success) {
+            // Use the gameState from the AI turn processor result to ensure we have the latest state
+            // The AI turn processor may have updated the state during its execution
+            currentGameState = aiResult.gameState;
+
+            // Collect AI actions for response
+            aiActions.push(...aiResult.actions);
+
+            // Broadcast update with AI actions BEFORE advancing turn
+            // This ensures the client shows the AI as current player during their turn
+            try {
+                await WebSocketNotifications.notifyAiAction(gameId, currentGameState.toJSON(), aiResult.actions);
+            } catch (wsError) {
+                logger.warn('WebSocket notification failed:', wsError);
+            }
+
+            // Verify the AI turn is complete before advancing
+            if (!currentGameState.state.hasRolled) {
+                logger.warn(`AI turn completed but hasRolled is false for player ${currentPlayer.slotIndex}, setting it now`);
+                currentGameState.state.hasRolled = true;
+            }
+
+            // Calculate expected animation duration based on movement replays created during this turn
+            // Filter replays by current player and timestamp to only count replays from this turn
+            const allReplays = currentGameState.state.recentMovementReplays || [];
+            const currentPlayerReplays = allReplays.filter(
+                replay => 
+                    replay.playerSlotIndex === currentPlayer.slotIndex &&
+                    replay.timestamp >= turnStartTimestamp
+            );
+            
+            // Calculate precise animation duration proportional to movement distance
+            const animationDelay = calculateExpectedAnimationDuration(currentPlayerReplays);
+
+            logger.debug(`[end-turn] AI player ${currentPlayer.slotIndex} has ${currentPlayerReplays.length} movement replays, calculated animation delay: ${animationDelay}ms`);
+
+            // Advance turn after AI completes (and after notifying)
+            TurnManager.advanceTurn(currentGameState);
+
+            // Save updated state
+            const updatedGame = await gameStorage.getGame(gameId);
+            if (updatedGame) {
+                updatedGame.gameState = currentGameState.toJSON();
+                updatedGame.lastUpdateAt = Date.now();
+                await gameStorage.saveGame(updatedGame);
+            }
+
+            turnCount++;
+
+            // Check if next player is AI before adding delay
+            const nextPlayer = currentGameState.getCurrentPlayer();
+            if (nextPlayer?.isAI && turnCount < maxAiTurns) {
+                // Wait for animations to complete before processing next AI player
+                // This ensures the previous AI's animations (including doubles rolls) finish first
+                await new Promise(resolve => setTimeout(resolve, animationDelay));
+            }
+        } else {
+            logger.error(`AI turn failed: ${aiResult.error}`);
+            break;
+        }
+    }
+
+    return { gameState: currentGameState, aiActions };
+}
+
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {
         const { gameId } = params;
         const body = (await request.json()) as { playerId: string };
 
-        if (!gameId) {
-            return json({ error: 'Game ID is required' }, { status: 400 });
+        // Validate and load game
+        const validation = await validateAndLoadGame(gameId, platform, true, parseInt(body.playerId));
+        if ('error' in validation) {
+            return validation.error;
         }
-
-        const gameStorage = GameStorage.create(platform!);
-        const game = await gameStorage.getGame(gameId);
-
-        if (!game || !game.gameState) {
-            return json({ error: 'Game not found' }, { status: 404 });
-        }
-
-        let gameState = GalactopolyGameState.fromJSON(game.gameState);
-        const playerSlot = parseInt(body.playerId);
-
-        // Validate turn
-        if (gameState.currentPlayerSlot !== playerSlot) {
-            return json({ error: 'Not your turn' }, { status: 400 });
-        }
+        const { gameStorage, game, gameState, playerSlot } = validation;
 
         if (!TurnManager.canEndTurn(gameState, playerSlot)) {
             const credits = gameState.getPlayerCredits(playerSlot);
@@ -110,15 +193,8 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         // If current player was auto-bankrupted, don't proceed with turn end
         if (bankruptedSlots.includes(playerSlot)) {
             // Save state and notify
-            game.gameState = gameState.toJSON();
-            game.lastUpdateAt = Date.now();
-            await gameStorage.saveGame(game);
-            
-            try {
-                await WebSocketNotifications.notifyGameUpdate(gameId, game.gameState);
-            } catch (wsError) {
-                logger.warn('WebSocket notification failed:', wsError);
-            }
+            await saveGameState(game, gameState, gameStorage);
+            await notifyGameUpdate(gameId!, game.gameState);
             
             return json({ error: 'You were automatically bankrupted due to negative credits timeout' }, { status: 400 });
         }
@@ -132,125 +208,29 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         TurnManager.advanceTurn(gameState);
 
         // Save game state
-        game.gameState = gameState.toJSON();
-        game.lastUpdateAt = Date.now();
-        await gameStorage.saveGame(game);
+        await saveGameState(game, gameState, gameStorage);
 
         // Notify via WebSocket
-        try {
-            await WebSocketNotifications.notifyGameUpdate(gameId, game.gameState);
-        } catch (wsError) {
-            logger.warn('WebSocket notification failed:', wsError);
-        }
+        await notifyGameUpdate(gameId!, game.gameState);
 
         // Process AI turns if next player is AI
-        const aiActions: any[] = [];
-        let maxAiTurns = 10; // Prevent infinite loops
-        let turnCount = 0;
-
-        while (turnCount < maxAiTurns) {
-            const currentPlayer = gameState.getCurrentPlayer();
-            if (!currentPlayer || !currentPlayer.isAI) {
-                break; // Next player is human, stop processing
-            }
-
-            // Track timestamp before processing to identify replays created during this turn
-            const turnStartTimestamp = Date.now() - 100; // Small buffer to account for any timing differences
-
-            // Process AI turn
-            const aiResult = await AiTurnProcessor.processAiTurn(
-                gameState,
-                currentPlayer.slotIndex,
-                gameId,
-                gameStorage
-            );
-
-            if (aiResult.success) {
-                // Use the gameState from the AI turn processor result to ensure we have the latest state
-                // The AI turn processor may have updated the state during its execution
-                gameState = aiResult.gameState;
-
-                // Collect AI actions for response
-                aiActions.push(...aiResult.actions);
-
-                // Broadcast update with AI actions BEFORE advancing turn
-                // This ensures the client shows the AI as current player during their turn
-                try {
-                    await WebSocketNotifications.notifyAiAction(gameId, gameState.toJSON(), aiResult.actions);
-                } catch (wsError) {
-                    logger.warn('WebSocket notification failed:', wsError);
-                }
-
-                // Verify the AI turn is complete before advancing
-                if (!gameState.state.hasRolled) {
-                    logger.warn(`AI turn completed but hasRolled is false for player ${currentPlayer.slotIndex}, setting it now`);
-                    gameState.state.hasRolled = true;
-                }
-
-                // Calculate expected animation duration based on movement replays created during this turn
-                // Filter replays by current player and timestamp to only count replays from this turn
-                const allReplays = gameState.state.recentMovementReplays || [];
-                const currentPlayerReplays = allReplays.filter(
-                    replay => 
-                        replay.playerSlotIndex === currentPlayer.slotIndex &&
-                        replay.timestamp >= turnStartTimestamp
-                );
-                
-                // Calculate precise animation duration proportional to movement distance
-                const animationDelay = calculateExpectedAnimationDuration(currentPlayerReplays);
-
-                logger.debug(`[end-turn] AI player ${currentPlayer.slotIndex} has ${currentPlayerReplays.length} movement replays, calculated animation delay: ${animationDelay}ms`);
-
-                // Advance turn after AI completes (and after notifying)
-                TurnManager.advanceTurn(gameState);
-
-                // Save updated state
-                const updatedGame = await gameStorage.getGame(gameId);
-                if (updatedGame) {
-                    updatedGame.gameState = gameState.toJSON();
-                    updatedGame.lastUpdateAt = Date.now();
-                    await gameStorage.saveGame(updatedGame);
-                }
-
-                turnCount++;
-
-                // Check if next player is AI before adding delay
-                const nextPlayer = gameState.getCurrentPlayer();
-                if (nextPlayer?.isAI && turnCount < maxAiTurns) {
-                    // Wait for animations to complete before processing next AI player
-                    // This ensures the previous AI's animations (including doubles rolls) finish first
-                    await new Promise(resolve => setTimeout(resolve, animationDelay));
-                }
-            } else {
-                logger.error(`AI turn failed: ${aiResult.error}`);
-                break;
-            }
-        }
+        const { gameState: finalGameState, aiActions } = await processAiTurns(gameState, gameId!, gameStorage);
 
         // Use the in-memory gameState which includes all movement replays from AI turns
         // Don't retrieve from storage as it might be stale or missing replays
-        const finalGameState = gameState.toJSON();
+        const finalGameStateJson = finalGameState.toJSON();
 
         // Always send a final update with the current state
         // This ensures the next player (human or AI) is notified it's their turn
         // This is especially important when transitioning from AI to human player
-        try {
-            await WebSocketNotifications.notifyGameUpdate(gameId, finalGameState);
-        } catch (wsError) {
-            logger.warn('WebSocket notification failed:', wsError);
-        }
+        await notifyGameUpdate(gameId!, finalGameStateJson);
 
         return json({
             success: true,
-            gameState: finalGameState,
+            gameState: finalGameStateJson,
             aiActions: aiActions.length > 0 ? aiActions : undefined
         });
     } catch (error) {
-        logger.error('Error ending turn:', error);
-        return json(
-            { error: error instanceof Error ? error.message : 'Failed to end turn' },
-            { status: 500 }
-        );
+        return handleApiError(error, 'ending turn');
     }
 };
-
