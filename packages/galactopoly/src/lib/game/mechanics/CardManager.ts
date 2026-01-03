@@ -3,6 +3,7 @@
  */
 import type { GalactopolyGameState } from '../state/GalactopolyGameState';
 import type { Card } from '../entities/gameTypes';
+import { getOtherActivePlayers } from './playerUtils';
 
 export class CardManager {
     /**
@@ -93,9 +94,7 @@ export class CardManager {
             const amount = Math.abs(action.value);
             
             // Get all other active players (excluding current player and eliminated players)
-            const otherPlayers = state.players.filter(
-                p => p.slotIndex !== playerSlot && !state.isPlayerEliminated(p.slotIndex)
-            );
+            const otherPlayers = getOtherActivePlayers(state, playerSlot);
             
             const totalAmount = amount * otherPlayers.length;
             
@@ -120,9 +119,7 @@ export class CardManager {
             const amount = action.value;
             
             // Get all other active players (excluding current player and eliminated players)
-            const otherPlayers = state.players.filter(
-                p => p.slotIndex !== playerSlot && !state.isPlayerEliminated(p.slotIndex)
-            );
+            const otherPlayers = getOtherActivePlayers(state, playerSlot);
             
             let totalCollected = 0;
             

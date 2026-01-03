@@ -3,6 +3,7 @@
  * Space-themed cards focused on credits and community welfare
  */
 import type { Card } from '$lib/game/entities/gameTypes';
+import { shuffleCards } from './cardShuffler';
 
 export const SOCIAL_ADMIN_CARDS: Card[] = [
     // Money gain cards
@@ -125,12 +126,5 @@ export const SOCIAL_ADMIN_CARDS: Card[] = [
 ];
 
 export function shuffleSocialAdminCards(seed?: string): Card[] {
-    // Simple shuffle - in production, use seedrandom for deterministic shuffling
-    const cards = [...SOCIAL_ADMIN_CARDS];
-    for (let i = cards.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [cards[i], cards[j]] = [cards[j], cards[i]];
-    }
-    return cards;
+    return shuffleCards(SOCIAL_ADMIN_CARDS, seed);
 }
-

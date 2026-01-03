@@ -3,6 +3,7 @@
  * Space-themed cards focused on movement and high-stakes opportunities
  */
 import type { Card } from '$lib/game/entities/gameTypes';
+import { shuffleCards } from './cardShuffler';
 
 export const CHANCE_CARDS: Card[] = [
     // Movement cards
@@ -123,12 +124,5 @@ export const CHANCE_CARDS: Card[] = [
 ];
 
 export function shuffleChanceCards(seed?: string): Card[] {
-    // Simple shuffle - in production, use seedrandom for deterministic shuffling
-    const cards = [...CHANCE_CARDS];
-    for (let i = cards.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [cards[i], cards[j]] = [cards[j], cards[i]];
-    }
-    return cards;
+    return shuffleCards(CHANCE_CARDS, seed);
 }
-
