@@ -18,4 +18,3 @@ export function toggleCurrencyMode(): void {
 export function setCurrencyMode(mode: CurrencyMode): void {
     currencyMode.set(mode);
 }
-

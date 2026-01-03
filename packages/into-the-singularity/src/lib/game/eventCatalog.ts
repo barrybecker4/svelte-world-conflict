@@ -363,7 +363,7 @@ export const BLACK_SWAN_EVENTS: BlackSwanEvent[] = [
     {
         id: 'nation_btc_legal_tender',
         name: 'Nation Makes Bitcoin Legal Tender',
-        description: 'A nation declares Bitcoin legal tender, accelerating adoption.',
+        description: 'A major nation declares Bitcoin legal tender, accelerating adoption.',
         baseProbability: 0.03,
         severity: 3,
         duration: { type: 'instant' },
@@ -468,4 +468,3 @@ export function getAvailableEvents(
         return true;
     });
 }
-

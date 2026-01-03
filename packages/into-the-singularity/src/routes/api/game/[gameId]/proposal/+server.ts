@@ -102,7 +102,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             }
 
             const result = respondToProposal(proposalId, response, game.gameState!, counterTerms);
-            
+
             if (!result.success) {
                 return json({ error: result.error }, { status: 400 });
             }
@@ -114,9 +114,9 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
 
             logger.info(`Proposal ${proposalId} ${response} by ${playerId}`);
 
-            return json({ 
-                success: true, 
-                newProposalId: result.newProposalId 
+            return json({
+                success: true,
+                newProposalId: result.newProposalId
             });
         } else {
             return json({ error: 'Invalid action' }, { status: 400 });
@@ -125,4 +125,3 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         return handleApiError(error, 'handling proposal', { gameId: params.gameId, platform });
     }
 };
-

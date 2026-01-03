@@ -6,7 +6,7 @@
     $: macro = $macroState;
     $: state = $gameState;
     $: mode = $currencyMode;
-    
+
     $: currencyDisplay = new CurrencyDisplay(mode);
 
     // Reactive currency formatter - updates when mode changes
@@ -34,7 +34,7 @@
                         {macro.monetaryStandard === 'bitcoin' ? 'Deflation' : 'Inflation'}
                     </div>
                     <div class="text-lg font-semibold">
-                        {macro.monetaryStandard === 'bitcoin' 
+                        {macro.monetaryStandard === 'bitcoin'
                             ? `-${(macro.btcDeflationRate * 100).toFixed(1)}%`
                             : `+${(macro.inflationRate * 100).toFixed(1)}%`}
                     </div>
@@ -114,4 +114,3 @@
         <div class="text-center text-gray-400">Loading world data...</div>
     </div>
 {/if}
-

@@ -43,7 +43,7 @@ export interface ChatMessage extends BaseMessage {
     to?: string; // Optional: direct message to specific player
 }
 
-export type IntoTheSingularityMessage = 
+export type IntoTheSingularityMessage =
     | BudgetUpdateMessage
     | InvestmentOrderMessage
     | ProposalMessage
@@ -60,4 +60,3 @@ export class GameWebSocketClient extends WebSocketClient<GameStateData, IntoTheS
         super(WEBSOCKET_CONFIG, playerId);
     }
 }
-

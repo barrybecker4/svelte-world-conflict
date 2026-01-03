@@ -214,7 +214,7 @@ function executeAlliance(
         id: uuidv4(),
         members: [fromCompany.id, toCompany.id],
         createdAt: new Date(gameState.currentDate),
-        expiresAt: terms.allianceDuration 
+        expiresAt: terms.allianceDuration
             ? addDays(new Date(gameState.currentDate), terms.allianceDuration)
             : null,
         sharedResearch: terms.sharedResearch || false,
@@ -303,4 +303,3 @@ export function cleanupExpiredProposals(gameState: GameState): void {
         }
     }
 }
-

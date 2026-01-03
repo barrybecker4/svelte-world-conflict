@@ -32,4 +32,3 @@ export const GET: RequestHandler = async ({ platform }) => {
         return handleApiError(error, 'listing games', { platform });
     }
 };
-

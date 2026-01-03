@@ -29,4 +29,3 @@ export const POST: RequestHandler = async ({ params, platform }) => {
         return handleApiError(error, 'starting game loop', { gameId: params.gameId, platform });
     }
 };
-

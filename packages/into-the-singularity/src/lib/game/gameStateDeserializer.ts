@@ -17,7 +17,7 @@ export function deserializeGameState(data: any): GameState {
 
     // Otherwise, deserialize from JSON format
     const serialized = data;
-    
+
     // Deserialize companies Map
     let companies: Map<string, any>;
     if (serialized.companies instanceof Map) {
@@ -55,7 +55,7 @@ export function deserializeGameState(data: any): GameState {
     } else {
         const baseRate = serialized.timeControl?.baseRate || 5;
         timeControl = new TimeControlImpl(baseRate);
-        
+
         if (serialized.timeControl?.playerVotes) {
             if (serialized.timeControl.playerVotes instanceof Map) {
                 for (const [playerId, rate] of serialized.timeControl.playerVotes) {
@@ -108,4 +108,3 @@ export function deserializeGameState(data: any): GameState {
         timeControl
     } as GameState;
 }
-

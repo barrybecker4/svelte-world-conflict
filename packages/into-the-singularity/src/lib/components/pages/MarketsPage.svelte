@@ -6,7 +6,7 @@
     $: company = $currentCompany;
     $: macro = $macroState;
     $: mode = $currencyMode;
-    
+
     $: currencyDisplay = new CurrencyDisplay(mode);
 
     // Reactive currency formatter - updates when mode changes
@@ -91,4 +91,3 @@
         <div class="text-center text-gray-400">Loading market data...</div>
     </div>
 {/if}
-

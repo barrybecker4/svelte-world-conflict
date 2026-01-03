@@ -7,9 +7,9 @@
     $: company = $currentCompany;
     $: macro = $macroState;
     $: mode = $currencyMode;
-    
+
     $: currencyDisplay = new CurrencyDisplay(mode);
-    
+
     // Reactive currency formatter - updates when mode changes
     $: formatCurrency = (amount: number): string => {
         if (!macro) return `$${amount.toFixed(2)}`;
@@ -114,15 +114,15 @@
                 <div>
                     <div class="text-sm text-gray-400">AI Employees</div>
                     <div class="text-lg font-semibold">
-                        {company.aiEmployees.assistants + 
-                         company.aiEmployees.workers + 
-                         company.aiEmployees.managers + 
+                        {company.aiEmployees.assistants +
+                         company.aiEmployees.workers +
+                         company.aiEmployees.managers +
                          company.aiEmployees.executives}
                     </div>
                     <div class="text-xs text-gray-500 mt-1">
-                        Assistants: {company.aiEmployees.assistants} | 
-                        Workers: {company.aiEmployees.workers} | 
-                        Managers: {company.aiEmployees.managers} | 
+                        Assistants: {company.aiEmployees.assistants} |
+                        Workers: {company.aiEmployees.workers} |
+                        Managers: {company.aiEmployees.managers} |
                         Executives: {company.aiEmployees.executives}
                     </div>
                 </div>
@@ -238,7 +238,7 @@
                         {macro.monetaryStandard === 'bitcoin' ? 'Deflation' : 'Inflation'}
                     </div>
                     <div class="text-lg font-semibold">
-                        {macro.monetaryStandard === 'bitcoin' 
+                        {macro.monetaryStandard === 'bitcoin'
                             ? `-${(macro.btcDeflationRate * 100).toFixed(1)}%`
                             : `+${(macro.inflationRate * 100).toFixed(1)}%`}
                     </div>
@@ -276,7 +276,7 @@
                 </div>
             </div>
         </div>
-        
+
         <!-- Asset Prices -->
         <div class="game-panel p-6">
             <h2 class="text-2xl font-bold mb-4">Asset Prices</h2>
@@ -319,4 +319,3 @@
         <div class="text-center text-gray-400">Loading dashboard...</div>
     </div>
 {/if}
-

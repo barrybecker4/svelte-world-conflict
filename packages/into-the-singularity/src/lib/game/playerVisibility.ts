@@ -9,7 +9,7 @@ import type { Company, PublicCompanyInfo } from './types';
  * This is what other players can see
  */
 export function getPublicCompanyInfo(company: Company): PublicCompanyInfo {
-    const totalEmployees = 
+    const totalEmployees =
         company.humanEmployees +
         company.aiEmployees.assistants +
         company.aiEmployees.workers +
@@ -17,9 +17,9 @@ export function getPublicCompanyInfo(company: Company): PublicCompanyInfo {
         company.aiEmployees.executives;
 
     // Only show major milestones (unlocked ones)
-    const majorMilestones = company.techState.unlockedMilestones.filter(m => 
+    const majorMilestones = company.techState.unlockedMilestones.filter(m =>
         // Filter to only show significant milestones
-        m.includes('AGI') || m.includes('ASI') || m.includes('singularity') || 
+        m.includes('AGI') || m.includes('ASI') || m.includes('singularity') ||
         m.includes('fusion') || m.includes('quantum')
     );
 
@@ -70,8 +70,8 @@ export function canSeePrivateInfo(
     }
 
     // Check if companies are in an alliance with shared information
-    const alliance = gameState.alliances.find((a: any) => 
-        a.members.includes(viewerCompanyId) && 
+    const alliance = gameState.alliances.find((a: any) =>
+        a.members.includes(viewerCompanyId) &&
         a.members.includes(targetCompanyId) &&
         a.sharedResearch
     );
@@ -82,4 +82,3 @@ export function canSeePrivateInfo(
 
     return false;
 }
-

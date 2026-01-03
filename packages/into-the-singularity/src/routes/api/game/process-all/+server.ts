@@ -24,4 +24,3 @@ export const POST: RequestHandler = async ({ platform }) => {
         return handleApiError(error, 'processing all game ticks', { platform });
     }
 };
-

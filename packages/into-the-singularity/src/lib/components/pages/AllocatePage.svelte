@@ -11,13 +11,13 @@
     $: company = $currentCompany;
     $: macro = $macroState;
     $: mode = $currencyMode;
-    
+
     $: currencyDisplay = new CurrencyDisplay(mode);
     $: gameId = $page.params.gameId;
-    $: playerId = typeof window !== 'undefined' 
-        ? JSON.parse(localStorage.getItem(`its_player_${gameId}`) || '{}')?.playerId 
+    $: playerId = typeof window !== 'undefined'
+        ? JSON.parse(localStorage.getItem(`its_player_${gameId}`) || '{}')?.playerId
         : null;
-    
+
     // Budget state
     let budget: WeeklyBudget = {
         rdPercent: 0,
@@ -35,7 +35,7 @@
         loanRequest: 0,
         loanRepayment: 0
     };
-    
+
     let isSubmitting = false;
     let showSuccess = false;
 
@@ -44,8 +44,8 @@
         budget = { ...company.weeklyBudget };
     }
 
-    $: discretionaryBudget = company 
-        ? CorporateCalculator.calculateDiscretionaryBudget(company) 
+    $: discretionaryBudget = company
+        ? CorporateCalculator.calculateDiscretionaryBudget(company)
         : 0;
 
     $: rdAmount = discretionaryBudget * (budget.rdPercent / 100);
@@ -73,7 +73,7 @@
 
     async function submitBudget() {
         if (!company || !gameId || !playerId) return;
-        
+
         isSubmitting = true;
         try {
             const response = await fetch(`/api/game/${gameId}/action`, {
@@ -296,4 +296,3 @@
         <div class="text-center text-gray-400">Loading budget data...</div>
     </div>
 {/if}
-

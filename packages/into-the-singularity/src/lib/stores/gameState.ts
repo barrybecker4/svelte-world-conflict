@@ -56,4 +56,3 @@ export function formatGameDate(date: Date): string {
         day: 'numeric',
     });
 }
-
