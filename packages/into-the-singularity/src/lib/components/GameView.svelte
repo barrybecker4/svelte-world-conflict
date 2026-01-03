@@ -130,6 +130,24 @@
                                 <div class="text-sm text-gray-400">Status</div>
                                 <div class="text-lg font-semibold capitalize">{company.status}</div>
                             </div>
+                            <div>
+                                <div class="text-sm text-gray-400">Market Share</div>
+                                <div class="text-lg font-semibold">{company.marketShare.toFixed(3)}%</div>
+                            </div>
+                            <div>
+                                <div class="text-sm text-gray-400">Product Quality</div>
+                                <div class="text-lg font-semibold">{company.productQuality.toFixed(1)}/100</div>
+                            </div>
+                            <div>
+                                <div class="text-sm text-gray-400">Brand Strength</div>
+                                <div class="text-lg font-semibold">{company.brandStrength.toFixed(1)}/100</div>
+                            </div>
+                            <div>
+                                <div class="text-sm text-gray-400">Revenue Growth</div>
+                                <div class="text-lg font-semibold">
+                                    {(company.revenueGrowthRate * 100).toFixed(1)}%
+                                </div>
+                            </div>
                         </div>
                     </div>
 
@@ -201,6 +219,43 @@
                         </div>
                     </div>
 
+                    <!-- Portfolio -->
+                    <div class="game-panel p-6">
+                        <h2 class="text-2xl font-bold mb-4">Portfolio</h2>
+                        <div class="grid grid-cols-3 gap-4">
+                            <div>
+                                <div class="text-sm text-gray-400">Stock Index</div>
+                                <div class="text-lg font-semibold">
+                                    {company.portfolio.stock_index.toFixed(2)} shares
+                                </div>
+                            </div>
+                            <div>
+                                <div class="text-sm text-gray-400">Bond Index</div>
+                                <div class="text-lg font-semibold">
+                                    {company.portfolio.bond_index.toFixed(2)} shares
+                                </div>
+                            </div>
+                            <div>
+                                <div class="text-sm text-gray-400">Gold</div>
+                                <div class="text-lg font-semibold">
+                                    {company.portfolio.gold.toFixed(2)} oz
+                                </div>
+                            </div>
+                            <div>
+                                <div class="text-sm text-gray-400">Bitcoin</div>
+                                <div class="text-lg font-semibold">
+                                    {company.portfolio.bitcoin.toFixed(4)} ₿
+                                </div>
+                            </div>
+                            <div>
+                                <div class="text-sm text-gray-400">Real Estate</div>
+                                <div class="text-lg font-semibold">
+                                    {company.portfolio.real_estate.toFixed(2)} units
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
                     <!-- Macro Indicators -->
                     {#if macro}
                         <div class="game-panel p-6">
@@ -227,6 +282,61 @@
                                 <div>
                                     <div class="text-sm text-gray-400">Monetary Standard</div>
                                     <div class="text-lg font-semibold capitalize">{macro.monetaryStandard}</div>
+                                </div>
+                                <div>
+                                    <div class="text-sm text-gray-400">Market Sentiment</div>
+                                    <div class="text-lg font-semibold">
+                                        {(macro.marketSentiment * 100).toFixed(0)}/100
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="text-sm text-gray-400">Bitcoin Adoption</div>
+                                    <div class="text-lg font-semibold">
+                                        {macro.bitcoinAdoption.toFixed(1)}%
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="text-sm text-gray-400">Fiat Confidence</div>
+                                    <div class="text-lg font-semibold">
+                                        {macro.fiatConfidence.toFixed(1)}/100
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Asset Prices -->
+                        <div class="game-panel p-6">
+                            <h2 class="text-2xl font-bold mb-4">Asset Prices</h2>
+                            <div class="grid grid-cols-5 gap-4">
+                                <div>
+                                    <div class="text-sm text-gray-400">Stock Index</div>
+                                    <div class="text-lg font-semibold">
+                                        {formatCurrency(macro.assetPrices.stockIndex)}
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="text-sm text-gray-400">Bond Index</div>
+                                    <div class="text-lg font-semibold">
+                                        {formatCurrency(macro.assetPrices.bondIndex)}
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="text-sm text-gray-400">Gold (oz)</div>
+                                    <div class="text-lg font-semibold">
+                                        {formatCurrency(macro.assetPrices.gold)}
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="text-sm text-gray-400">Bitcoin</div>
+                                    <div class="text-lg font-semibold">
+                                        {formatCurrency(macro.assetPrices.bitcoin)}
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="text-sm text-gray-400">Real Estate</div>
+                                    <div class="text-lg font-semibold">
+                                        {formatCurrency(macro.assetPrices.realEstate)}
+                                    </div>
                                 </div>
                             </div>
                         </div>

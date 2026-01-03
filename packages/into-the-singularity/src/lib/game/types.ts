@@ -92,6 +92,23 @@ export interface AIEmployeeCounts {
     executives: number;
 }
 
+export interface InvestmentOrder {
+    asset: string | { type: 'player_company'; playerId: string };
+    type: 'market' | 'limit';
+    side: 'buy' | 'sell';
+    amount: number;
+    limitPrice?: number;
+}
+
+export interface Portfolio {
+    stock_index: number;
+    bond_index: number;
+    gold: number;
+    bitcoin: number;
+    real_estate: number;
+    player_companies: Map<string, number>;
+}
+
 export interface WeeklyBudget {
     // Discretionary spending (percentages)
     rdPercent: number;                     // 0-100
@@ -108,8 +125,8 @@ export interface WeeklyBudget {
         aiExecutives: number;
     };
     
-    // Investment orders (empty for Phase 1)
-    investmentOrders: any[];
+    // Investment orders
+    investmentOrders: InvestmentOrder[];
     
     // Financing
     loanRequest: number;
@@ -207,7 +224,7 @@ export interface Company {
     
     // Budget & Investments
     weeklyBudget: WeeklyBudget;
-    portfolio: any;                        // Empty for Phase 1
+    portfolio: Portfolio;
     
     // Tech & Metrics
     techState: CompanyTechState;
