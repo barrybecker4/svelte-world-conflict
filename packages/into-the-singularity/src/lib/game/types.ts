@@ -1,0 +1,279 @@
+// Core game type definitions for Into the Singularity
+
+export type Industry = 
+    | 'ai_ml'
+    | 'robotics'
+    | 'biotech'
+    | 'energy'
+    | 'finance'
+    | 'semiconductors'
+    | 'consumer_tech'
+    | 'defense';
+
+export type Location = 
+    | 'san_francisco'
+    | 'austin'
+    | 'new_york'
+    | 'shenzhen'
+    | 'london'
+    | 'singapore'
+    | 'berlin'
+    | 'dubai';
+
+export type StartingTier = 'seed' | 'seriesA' | 'established';
+
+export type EndCondition = 
+    | { type: 'singularity' }
+    | { type: 'lastPlayerStanding' }
+    | { type: 'timeLimit'; years: number }
+    | { type: 'any' };
+
+export type MonetaryStandard = 'fiat' | 'transitional' | 'bitcoin';
+
+export type PlayerId = string;
+
+export interface GameConfiguration {
+    gameName: string;
+    maxPlayers: number;                    // 2-100
+    aiPlayerCount: number;                 // 0 to (maxPlayers - 1)
+    aiDifficulty: 'easy' | 'medium' | 'hard';
+    
+    // Time settings
+    startDate: Date;
+    endCondition: EndCondition;
+    baseTimeRate: number;                  // 1-10 game-days per real second
+    
+    // Economic settings
+    startingTier: StartingTier;
+    startingCapitalRange: [number, number];
+    startingEmployeeRange: [number, number];
+    
+    // Asset starting prices
+    initialAssetPrices: {
+        stockIndex: number;
+        bondIndex: number;
+        goldPerOz: number;
+        bitcoinPrice: number;
+        realEstateIndex: number;
+    };
+    
+    // Event settings
+    blackSwanMultiplier: number;           // 0.0 - 1.0, default 1.0
+    
+    // Victory settings
+    wealthWeight: number;                  // 0.0 - 1.0, default 0.7
+    humanityWeight: number;                // 0.0 - 1.0, default 0.3
+}
+
+export interface PlayerSetup {
+    companyName: string;
+    industry: Industry;
+    location: Location;
+}
+
+export interface TimeControl {
+    baseRate: number;
+    playerVotes: Map<PlayerId, number>;
+    calculateActualRate(): number;
+}
+
+export interface HumanWorkforce {
+    count: number;
+    averageSalary: number;
+    morale: number;                        // 0-100
+    productivity: number;                  // 0.5 - 2.0 multiplier
+    attritionRate: number;
+}
+
+export interface AIEmployeeCounts {
+    assistants: number;
+    workers: number;
+    managers: number;
+    executives: number;
+}
+
+export interface WeeklyBudget {
+    // Discretionary spending (percentages)
+    rdPercent: number;                     // 0-100
+    marketingPercent: number;
+    lobbyingPercent: number;
+    maWarChestPercent: number;
+    
+    // Workforce changes
+    hiringPlan: {
+        humans: number;                      // Positive = hire, negative = fire
+        aiAssistants: number;
+        aiWorkers: number;
+        aiManagers: number;
+        aiExecutives: number;
+    };
+    
+    // Investment orders (empty for Phase 1)
+    investmentOrders: any[];
+    
+    // Financing
+    loanRequest: number;
+    loanRepayment: number;
+}
+
+export interface DailyCosts {
+    payroll: number;
+    aiServices: number;
+    infrastructure: number;
+    debtService: number;
+    rdSpend: number;
+    marketingSpend: number;
+    lobbyingSpend: number;
+    total: number;
+}
+
+export interface CompanyFinancials {
+    // Cash & Liquidity
+    cash: number;
+    creditLine: number;
+    creditUsed: number;
+    
+    // Revenue tracking
+    dailyRevenue: number;
+    weeklyRevenue: number;
+    trailingAnnualRevenue: number;
+    revenueGrowthRate: number;
+    
+    // Cost tracking
+    dailyCosts: DailyCosts;
+    weeklyBudget: WeeklyBudget;
+    
+    // Valuation
+    marketCap: number;
+    sharePrice: number;            // marketCap / 1,000,000
+    
+    // Performance
+    profitMargin: number;
+    netWorth: number;
+}
+
+export interface CompanyTechState {
+    cumulativeRDSpend: number;
+    rdEfficiency: number;                  // 0.5 - 2.0
+    milestoneProgress: Map<string, number>; // Per-milestone progress
+    unlockedMilestones: string[];
+    firstMoverBonuses: Map<string, number>;
+    rdFocus: string | null;                // Current R&D target
+}
+
+export interface HumanityMetrics {
+    // Positive
+    techAcceleration: number;
+    jobsCreatedNet: number;
+    ubiContributions: number;
+    openResearch: number;
+    crisisMitigation: number;
+    survivalBonus: number;
+    
+    // Negative
+    massLayoffs: number;
+    workerExploitation: number;
+    excessiveLobbying: number;
+    crisisProfiteering: number;
+}
+
+export interface Company {
+    id: string;
+    name: string;
+    founderId: string;
+    industry: Industry;
+    location: Location;
+    status: 'active' | 'bankrupt' | 'acquired';
+    
+    // Financials
+    cash: number;
+    creditLine: number;
+    totalDebt: number;
+    dailyRevenue: number;
+    trailingAnnualRevenue: number;
+    revenueGrowthRate: number;
+    valuation: number;
+    sharePrice: number;
+    
+    // Market position
+    marketShare: number;
+    productQuality: number;
+    brandStrength: number;
+    
+    // Workforce
+    humanEmployees: number;
+    aiEmployees: AIEmployeeCounts;
+    humanWorkforce: HumanWorkforce;
+    
+    // Budget & Investments
+    weeklyBudget: WeeklyBudget;
+    portfolio: any;                        // Empty for Phase 1
+    
+    // Tech & Metrics
+    techState: CompanyTechState;
+    humanityMetrics: HumanityMetrics;
+    
+    // Time control
+    timeVote: number;
+}
+
+export interface MacroState {
+    // Economic
+    gdpGrowthRate: number;
+    inflationRate: number;
+    interestRate: number;
+    unemploymentRate: number;
+    debtToGdp: number;
+    laborForce: number;
+    
+    // Markets
+    assetPrices: Record<string, number>;
+    marketSentiment: number;
+    fearIndex: number;
+    
+    // Monetary
+    monetaryStandard: MonetaryStandard;
+    fiatConfidence: number;
+    bitcoinAdoption: number;
+    btcDeflationRate: number;
+    cumulativeInflation: number;
+    yearsOnBtcStandard: number;
+    
+    // Tech
+    achievedMilestones: string[];
+    globalAIPopulation: any;               // Simplified for Phase 1
+    aiProductivityGain: number;
+    energyCostMultiplier: number;
+    
+    // Social
+    globalPopulation: number;
+    lifeExpectancy: number;
+    ubiAmount: number;
+    politicalStability: number;
+    
+    // Political (simplified for Phase 1)
+    political: any;
+    regulatoryEnvironment: Record<Industry, number>;
+    
+    // Events (simplified for Phase 1)
+    activeEvents: any[];
+    pendingCascades: any[];
+    
+    // Game progress
+    yearsElapsed: number;
+    singularityReached: boolean;
+}
+
+export interface GameState {
+    config: GameConfiguration;
+    macro: MacroState;
+    companies: Map<string, Company>;
+    events: any[];
+    proposals: Map<string, any>;
+    alliances: any[];
+    techMilestones: any[];
+    currentDate: Date;
+    tickCount: number;
+    timeControl: TimeControl;
+}
+

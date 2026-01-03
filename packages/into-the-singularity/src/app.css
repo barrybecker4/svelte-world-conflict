@@ -1,0 +1,55 @@
+@import 'tailwindcss';
+
+/* Global CSS for Into the Singularity */
+
+/* Custom scrollbar styling */
+::-webkit-scrollbar {
+    width: 8px;
+}
+
+::-webkit-scrollbar-track {
+    @apply bg-gray-800;
+}
+
+::-webkit-scrollbar-thumb {
+    @apply rounded bg-gray-600;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    @apply bg-gray-500;
+}
+
+/* Selection styling */
+::selection {
+    @apply bg-blue-600/30;
+}
+
+/* Focus styles for accessibility */
+:focus-visible {
+    @apply outline-2 outline-offset-2 outline-blue-500;
+}
+
+/* Game-specific animations */
+@keyframes value-change {
+    0% {
+        opacity: 0;
+        transform: translateY(0);
+    }
+    50% {
+        opacity: 1;
+    }
+    100% {
+        opacity: 0;
+        transform: translateY(-20px);
+    }
+}
+
+.value-change {
+    animation: value-change 2s ease-out;
+}
+
+/* Button hover effects */
+.button-glow:hover {
+    box-shadow: 0 0 20px rgba(59, 130, 246, 0.5);
+}
+

@@ -1,0 +1,96 @@
+# Into the Singularity - Project Rules
+
+## Project Overview
+Multiplayer grand strategy economic simulation. Players are CEOs navigating companies from present day to the singularity (~2045-2055). Built with Svelte + Cloudflare Workers/Durable Objects.
+
+## Tech Stack
+- Frontend: Svelte 5, TypeScript
+- Backend: Cloudflare Workers, Durable Objects
+- Storage: D1 (SQLite), KV, R2
+- Real-time: WebSockets
+
+## Core Game Mechanics
+
+### Time System
+- 1-10 game-days per real second (configurable)
+- Human players vote on speed; mean determines rate
+- Weekly budget allocations, daily simulation ticks
+
+### Industries
+ai_ml | robotics | biotech | energy | finance | semiconductors | consumer_tech | defense
+
+### Locations
+san_francisco | austin | new_york | shenzhen | london | singapore | berlin | dubai
+
+### Tradeable Assets
+stock_index | bond_index | gold | bitcoin | real_estate | player_company_shares
+
+### AI Employee Tiers
+- Assistant (2024+): $500/mo, augments humans
+- Worker (2027+): $2000/mo, replaces 1 human
+- Manager (2035+): $8000/mo, replaces 3 humans
+- Executive (2037+): $30000/mo, replaces 10 humans
+- Costs decrease 15% per year after availability
+
+### Monetary Standards
+Game can transition from FIAT to BITCOIN standard based on events.
+- Fiat: 2-8% inflation, borrowing common, high P/E ratios
+- Bitcoin: 5-15% deflation, borrowing rare, P/E compression to 3-5x
+
+### Key Formulas
+```typescript
+// Daily Revenue
+revenue = (marketShare/100) * industryTAM * qualityMult * brandMult * economyMult * locationMult
+
+// Company Valuation
+valuation = annualRevenue * industryPSRatio * growthPremium * profitFactor * techPremium
+// Under Bitcoin standard: valuation *= 0.25 (P/E compression)
+
+// Share Price
+sharePrice = valuation / 1_000_000  // 1M shares outstanding
+
+// Final Score
+score = (log10(netWorth) * 10 * wealthWeight) + (humanityScore * humanityWeight)
+```
+
+### Victory Conditions
+Game ends when: singularity reached | 1 player remains | time limit | unanimous vote
+Score = weighted combination of wealth (logarithmic) and humanity score
+
+## Architecture Patterns
+
+### Durable Objects
+- GameRoom DO: Authoritative game state, tick loop, WebSocket hub
+- MarketEngine DO: Price calculations, order matching
+
+### State Updates
+- Server broadcasts state deltas via WebSocket
+- Client maintains reactive stores (Svelte)
+- Optimistic updates where appropriate
+
+### File Structure
+```
+src/
+├── lib/
+│   ├── stores/        # gameState, company, macro, markets
+│   ├── components/    # layout, screens, charts, modals
+│   ├── services/      # websocket, api
+│   └── game/          # types, constants, formulas
+└── routes/
+    └── game/[gameId]/ # Main game view
+```
+
+## Coding Guidelines
+- Use TypeScript strict mode
+- Prefer composition over inheritance
+- Keep game logic in shared /game folder (used by both client and server)
+- Use Zod for runtime validation of WebSocket messages
+- All monetary values stored in cents/satoshis internally
+
+## Documentation
+Full specs in /docs folder:
+- 01-OVERVIEW.md: Config, time, industries, locations
+- 02-ECONOMIC-MODEL.md: Revenue, costs, Bitcoin standard
+- 03-WORKFORCE-TECH.md: Employees, AI tiers, tech tree
+- 04-POLITICS-EVENTS.md: Elections, black swans, M&A
+- 05-VICTORY-UI-ARCH.md: Scoring, UI, architecture
