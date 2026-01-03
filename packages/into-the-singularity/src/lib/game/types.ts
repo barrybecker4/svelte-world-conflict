@@ -272,9 +272,12 @@ export interface MacroState {
     political: any;
     regulatoryEnvironment: Record<Industry, number>;
     
-    // Events (simplified for Phase 1)
-    activeEvents: any[];
-    pendingCascades: any[];
+    // Industry modifiers (from events)
+    industryTAMModifiers?: Record<Industry, number>;
+    
+    // Events
+    activeEvents: ActiveEvent[];
+    pendingCascades: PendingCascade[];
     
     // Game progress
     yearsElapsed: number;
@@ -397,11 +400,85 @@ export interface GameStateData {
     };
 }
 
+// Event System Types
+
+export type EventDuration = 
+    | { type: 'instant' }
+    | { type: 'days'; count: number }
+    | { type: 'weeks'; count: number }
+    | { type: 'months'; count: number }
+    | { type: 'years'; count: number };
+
+export type EventEffectType = 
+    | 'stock_change'
+    | 'gdp_change'
+    | 'unemployment_change'
+    | 'inflation_change'
+    | 'fiat_confidence_change'
+    | 'bitcoin_price_change'
+    | 'bitcoin_adoption_change'
+    | 'market_sentiment_change'
+    | 'fear_index_change'
+    | 'industry_tam_multiply'
+    | 'industry_tam_collapse'
+    | 'political_stability_change'
+    | 'regulatory_change'
+    | 'ai_adoption_change'
+    | 'energy_cost_change';
+
+export interface EventEffect {
+    type: EventEffectType;
+    target?: string;                        // Industry, asset name, etc.
+    factor?: number;                       // Multiplier (e.g., 0.85 = -15%)
+    absolute?: number;                     // Absolute change
+    description: string;
+}
+
+export interface ConditionalEffect {
+    probability: number;
+    effect: EventEffect;
+    description: string;
+}
+
+export interface CascadeTrigger {
+    targetEvent: string;
+    probability: number;
+    delay: EventDuration;
+}
+
+export interface BlackSwanEvent {
+    id: string;
+    name: string;
+    description: string;
+    baseProbability: number;               // Annual probability (0-1)
+    prerequisites?: string[];              // Tech milestone IDs or conditions
+    severity: 1 | 2 | 3 | 4 | 5;
+    duration: EventDuration;
+    primaryEffects: EventEffect[];
+    secondaryEffects: ConditionalEffect[];
+    cascadeTriggers: CascadeTrigger[];
+}
+
+export interface ActiveEvent {
+    id: string;
+    name: string;
+    description: string;
+    startDate: Date;
+    endDate: Date | null;                  // null for instant events
+    severity: 1 | 2 | 3 | 4 | 5;
+    appliedEffects: EventEffect[];
+}
+
+export interface PendingCascade {
+    eventId: string;
+    triggerDate: Date;
+}
+
 export interface GameState {
     config: GameConfiguration;
     macro: MacroState;
     companies: Map<string, Company>;
-    events: any[];
+    events: BlackSwanEvent[];
     proposals: Map<string, Proposal>;
     alliances: Alliance[];
     techMilestones: any[];

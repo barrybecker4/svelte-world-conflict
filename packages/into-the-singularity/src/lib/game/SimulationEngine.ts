@@ -1,6 +1,6 @@
 // Main simulation engine - runs the game loop
 
-import type { GameState, Company, MacroState } from './types';
+import type { GameState, Company, MacroState, PlayerRecord } from './types';
 import { TimeControlImpl } from './TimeControl';
 import { calculateDailyRevenue, calculateDailyCosts, calculateValuation } from './formulas';
 import { updateMarketPrices } from './MarketUpdater';
@@ -10,6 +10,9 @@ import { processInvestmentOrders, calculatePortfolioValue } from './investments'
 import { CorporateCalculator } from './CorporateCalculator';
 import { updateCreditLine } from './loans';
 import { LOCATIONS } from './constants';
+import { processBlackSwanEvents } from './EventProcessor';
+import { generateAIBudget, decideRDFocus } from './AIDecisionEngine';
+import { BLACK_SWAN_EVENTS } from './eventCatalog';
 
 export class SimulationEngine {
     private state: GameState;
@@ -17,11 +20,22 @@ export class SimulationEngine {
     private isRunning: boolean = false;
     private tickInterval: number | null = null;
     private onStateUpdate?: (state: GameState) => void;
+    private playerRecords?: Map<string, PlayerRecord>; // Map company founderId to player record
 
-    constructor(state: GameState, onStateUpdate?: (state: GameState) => void) {
+    constructor(
+        state: GameState, 
+        onStateUpdate?: (state: GameState) => void,
+        playerRecords?: Map<string, PlayerRecord>
+    ) {
         this.state = state;
         this.lastTickTime = Date.now();
         this.onStateUpdate = onStateUpdate;
+        this.playerRecords = playerRecords;
+        
+        // Initialize events list if empty
+        if (this.state.events.length === 0) {
+            this.state.events = BLACK_SWAN_EVENTS;
+        }
     }
 
     /**
@@ -78,39 +92,45 @@ export class SimulationEngine {
      * Process a single game day
      */
     private processDayTick(): void {
-        // 1. Update macro economy
+        // 1. Process black swan events
+        const newEvents = processBlackSwanEvents(this.state);
+        if (newEvents.length > 0) {
+            // Events triggered - could notify players here
+        }
+        
+        // 2. Update macro economy
         updateMacroEconomy(this.state.macro, this.state);
         
-        // 2. Update market prices
+        // 3. Update market prices
         updateMarketPrices(this.state.macro);
         
-        // 3. Advance global tech
+        // 4. Advance global tech
         advanceGlobalTech(this.state.macro, this.state.currentDate);
         
-        // 4. Update global AI population
+        // 5. Update global AI population
         const gameYear = this.state.currentDate.getFullYear();
         updateGlobalAIPopulation(this.state.macro, gameYear);
         
-        // 5. Update each company
+        // 6. Update each company
         for (const company of this.state.companies.values()) {
             if (company.status === 'active') {
                 this.updateCompany(company);
             }
         }
 
-        // 6. Check for weekly boundary
+        // 7. Check for weekly boundary
         const dayOfWeek = this.state.currentDate.getDay();
         if (dayOfWeek === 0) { // Sunday = start of week
             this.processWeeklyUpdates();
         }
 
-        // 7. Check for yearly boundary
+        // 8. Check for yearly boundary
         const dayOfYear = this.getDayOfYear(this.state.currentDate);
         if (dayOfYear === 1) {
             this.processYearlyUpdates();
         }
 
-        // 8. Advance date
+        // 9. Advance date
         this.state.currentDate = new Date(this.state.currentDate);
         this.state.currentDate.setDate(this.state.currentDate.getDate() + 1);
         this.state.tickCount++;
@@ -157,6 +177,19 @@ export class SimulationEngine {
         for (const company of this.state.companies.values()) {
             if (company.status !== 'active') continue;
             
+            // Check if this is an AI player and generate budget if needed
+            const isAI = this.playerRecords?.get(company.founderId)?.isAI || false;
+            if (isAI && this.needsAIBudgetUpdate(company)) {
+                // Generate AI budget decisions
+                const aiBudget = generateAIBudget(company, this.state, this.state.config.aiDifficulty);
+                company.weeklyBudget = aiBudget;
+                
+                // Set R&D focus if not set
+                if (!company.techState.rdFocus) {
+                    company.techState.rdFocus = decideRDFocus(company, this.state.macro);
+                }
+            }
+            
             // 1. Process hiring/firing
             this.processWorkforceChanges(company);
             
@@ -176,8 +209,11 @@ export class SimulationEngine {
                 CorporateCalculator.updateBrandStrength(company, weeklyMarketing);
             }
             
-            // 4. Apply lobbying spending (simplified for Phase 2)
-            // Will have more effects in Phase 5
+            // 4. Apply lobbying spending (Phase 5: affects regulatory environment)
+            const weeklyLobbying = this.calculateWeeklySpending(company, 'lobbying');
+            if (weeklyLobbying > 0) {
+                this.applyLobbyingEffects(company, weeklyLobbying);
+            }
             
             // 5. Process investment orders
             processInvestmentOrders(company, this.state.macro, this.state.companies);
@@ -185,7 +221,7 @@ export class SimulationEngine {
             // 6. Update credit line (may change with valuation/monetary standard)
             updateCreditLine(company, this.state.macro);
             
-            // 7. Process loan requests/repayments (simplified for Phase 2)
+            // 7. Process loan requests/repayments
             if (company.weeklyBudget.loanRequest > 0) {
                 this.processLoanRequest(company);
             }
@@ -193,11 +229,37 @@ export class SimulationEngine {
                 this.processLoanRepayment(company);
             }
             
-            // 7. Decay quality and brand (slowly if no spending)
+            // 8. Decay quality and brand (slowly if no spending)
             this.decayQualityAndBrand(company);
             
             // 9. Reset weekly revenue tracking
             company.weeklyRevenue = 0;
+        }
+    }
+    
+    /**
+     * Check if AI company needs budget update (every week)
+     */
+    private needsAIBudgetUpdate(company: Company): boolean {
+        // Always update AI budgets weekly
+        return true;
+    }
+    
+    /**
+     * Apply lobbying effects to regulatory environment
+     */
+    private applyLobbyingEffects(company: Company, lobbyingSpend: number): void {
+        // Diminishing returns
+        const effectiveness = Math.log10(lobbyingSpend + 1) / 10;
+        
+        // Influence regulatory environment for company's industry
+        const currentReg = this.state.macro.regulatoryEnvironment[company.industry];
+        const improvement = effectiveness * 0.01;
+        this.state.macro.regulatoryEnvironment[company.industry] = Math.min(1, currentReg + improvement);
+        
+        // Track for humanity score
+        if (lobbyingSpend > company.dailyRevenue * 7 * 0.1) { // > 10% of weekly revenue
+            company.humanityMetrics.excessiveLobbying += effectiveness * 10;
         }
     }
     

@@ -6,7 +6,7 @@ import { INDUSTRIES, LOCATIONS, getAIMonthlyCost } from './constants';
 export class CorporateCalculator {
     /**
      * Calculate current Total Addressable Market (TAM) for an industry
-     * TAM grows over time based on economic growth and tech milestones
+     * TAM grows over time based on economic growth, tech milestones, and events
      */
     static calculateCurrentTAM(industry: Industry, macro: MacroState): number {
         const industryConfig = INDUSTRIES[industry];
@@ -16,9 +16,10 @@ export class CorporateCalculator {
         const yearsElapsed = macro.yearsElapsed;
         const cumulativeGrowth = Math.pow(1 + macro.gdpGrowthRate, yearsElapsed);
 
-        // Tech milestones can multiply TAM (will be implemented in Phase 5)
-        // For now, just apply GDP growth
-        return baseTAM * cumulativeGrowth;
+        // Apply event-based TAM modifiers (Phase 5)
+        const eventModifier = macro.industryTAMModifiers?.[industry] || 1.0;
+
+        return baseTAM * cumulativeGrowth * eventModifier;
     }
 
     /**

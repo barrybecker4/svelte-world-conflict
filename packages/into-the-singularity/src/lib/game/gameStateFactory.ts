@@ -4,6 +4,7 @@ import { v4 as uuidv4 } from 'uuid';
 import type { GameState, GameConfiguration, PlayerSetup, MacroState } from './types';
 import { TimeControlImpl } from './TimeControl';
 import { createCompany } from './companyInit';
+import { BLACK_SWAN_EVENTS } from './eventCatalog';
 
 /**
  * Create initial macro state with default values
@@ -93,7 +94,7 @@ export function createInitialGameState(
         config,
         macro,
         companies: new Map([[company.id, company]]),
-        events: [],
+        events: BLACK_SWAN_EVENTS, // Initialize with event catalog
         proposals: new Map(),
         alliances: [],
         techMilestones: [],
