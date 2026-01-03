@@ -125,64 +125,68 @@
             <div class="space-y-4">
                 <div>
                     <div class="flex justify-between mb-2">
-                        <label class="text-sm font-medium">R&D: {budget.rdPercent.toFixed(1)}%</label>
+                        <label for="rd-percent" class="text-sm font-medium">R&D: {budget.rdPercent.toFixed(1)}%</label>
                         <span class="text-sm text-gray-400">{formatCurrency(rdAmount)}</span>
                     </div>
                     <input
+                        id="rd-percent"
                         type="range"
                         min="0"
                         max="100"
                         step="0.1"
                         bind:value={budget.rdPercent}
-                        on:input={normalizePercentages}
+                        oninput={normalizePercentages}
                         class="w-full"
                     />
                 </div>
 
                 <div>
                     <div class="flex justify-between mb-2">
-                        <label class="text-sm font-medium">Marketing: {budget.marketingPercent.toFixed(1)}%</label>
+                        <label for="marketing-percent" class="text-sm font-medium">Marketing: {budget.marketingPercent.toFixed(1)}%</label>
                         <span class="text-sm text-gray-400">{formatCurrency(marketingAmount)}</span>
                     </div>
                     <input
+                        id="marketing-percent"
                         type="range"
                         min="0"
                         max="100"
                         step="0.1"
                         bind:value={budget.marketingPercent}
-                        on:input={normalizePercentages}
+                        oninput={normalizePercentages}
                         class="w-full"
                     />
                 </div>
 
                 <div>
                     <div class="flex justify-between mb-2">
-                        <label class="text-sm font-medium">Lobbying: {budget.lobbyingPercent.toFixed(1)}%</label>
+                        <label for="lobbying-percent" class="text-sm font-medium">Lobbying: {budget.lobbyingPercent.toFixed(1)}%</label>
                         <span class="text-sm text-gray-400">{formatCurrency(lobbyingAmount)}</span>
                     </div>
                     <input
+                        id="lobbying-percent"
                         type="range"
                         min="0"
                         max="100"
                         step="0.1"
                         bind:value={budget.lobbyingPercent}
-                        on:input={normalizePercentages}
+                        oninput={normalizePercentages}
                         class="w-full"
                     />
                 </div>
 
                 <div>
                     <div class="flex justify-between mb-2">
-                        <label class="text-sm font-medium">M&A War Chest: {budget.maWarChestPercent.toFixed(1)}%</label>
+                        <label for="ma-war-chest-percent" class="text-sm font-medium">M&A War Chest: {budget.maWarChestPercent.toFixed(1)}%</label>
                         <span class="text-sm text-gray-400">{formatCurrency(maAmount)}</span>
                     </div>
                     <input
+                        id="ma-war-chest-percent"
                         type="range"
                         min="0"
                         max="100"
                         step="0.1"
                         bind:value={budget.maWarChestPercent}
-                        on:input={normalizePercentages}
+                        oninput={normalizePercentages}
                         class="w-full"
                     />
                 </div>
@@ -283,7 +287,7 @@
         <!-- Submit Button -->
         <div class="flex justify-end">
             <button
-                on:click={submitBudget}
+                onclick={submitBudget}
                 disabled={isSubmitting || totalPercent > 100}
                 class="px-6 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-600 disabled:cursor-not-allowed rounded font-medium"
             >

@@ -67,7 +67,7 @@
                 aiDifficulty: 'medium',
                 startDate: new Date(),
                 endCondition: { type: 'any' },
-                baseTimeRate: 5,
+                baseTimeRate: 1,
                 startingTier: selectedTier,
                 startingCapitalRange: [1_000_000, 5_000_000],
                 startingEmployeeRange: [10, 50],
@@ -195,13 +195,13 @@
         <div class="flex gap-4 mb-6">
             <button
                 class="px-4 py-2 bg-gray-800 border border-gray-700 rounded-lg hover:bg-gray-700 {!showJoinForm ? 'ring-2 ring-blue-500' : ''}"
-                on:click={() => showJoinForm = false}
+                onclick={() => showJoinForm = false}
             >
                 Create Game
             </button>
             <button
                 class="px-4 py-2 bg-gray-800 border border-gray-700 rounded-lg hover:bg-gray-700 {showJoinForm ? 'ring-2 ring-blue-500' : ''}"
-                on:click={() => { showJoinForm = true; loadOpenGames(); }}
+                onclick={() => { showJoinForm = true; loadOpenGames(); }}
             >
                 Join Game
             </button>
@@ -209,7 +209,7 @@
 
         {#if !showJoinForm}
             <!-- Create Game Form -->
-            <form on:submit|preventDefault={createGame} class="space-y-4">
+            <form onsubmit={(e) => { e.preventDefault(); createGame(); }} class="space-y-4">
                 <div>
                     <label for="gameName" class="block text-sm font-medium mb-2">
                         Game Name
@@ -354,9 +354,9 @@
                 </div>
 
                 <div>
-                    <label class="block text-sm font-medium mb-2">
+                    <div class="block text-sm font-medium mb-2">
                         Open Games
-                    </label>
+                    </div>
                     {#if loadingGames}
                         <div class="text-gray-400">Loading games...</div>
                     {:else if openGames.length === 0}
@@ -367,7 +367,7 @@
                                 <button
                                     type="button"
                                     class="w-full px-4 py-2 bg-gray-800 border border-gray-700 rounded-lg hover:bg-gray-700 text-left {selectedGameId === game.gameId ? 'ring-2 ring-blue-500' : ''}"
-                                    on:click={() => selectedGameId = game.gameId}
+                                    onclick={() => selectedGameId = game.gameId}
                                 >
                                     <div class="font-medium">{game.gameName}</div>
                                     <div class="text-sm text-gray-400">
@@ -383,7 +383,7 @@
                     type="button"
                     class="w-full game-button game-button-primary"
                     disabled={isJoining || !selectedGameId}
-                    on:click={joinGame}
+                    onclick={joinGame}
                 >
                     {isJoining ? 'Joining...' : 'Join Game'}
                 </button>

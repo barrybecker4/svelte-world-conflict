@@ -17,7 +17,7 @@
     import WorldPage from './pages/WorldPage.svelte';
 
     let wsClient: GameWebSocketClient | null = null;
-    let timeRate = 5;
+    let timeRate = 1;
     let gameId: string | null = null;
     let playerId: string | null = null;
     let tickInterval: ReturnType<typeof setInterval> | null = null;

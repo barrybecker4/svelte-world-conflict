@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite dev",
-    "dev:wrangler": "concurrently -k -n VITE,WRANGLER -c cyan,magenta \"vite dev --port 5175\" \"wrangler pages dev --local --kv INTO_THE_SINGULARITY_KV --proxy 5175\"",
+    "dev:worker": "cd worker && wrangler dev --config wrangler.toml",
+    "dev:wrangler": "concurrently -k -n VITE,WRANGLER,WORKER -c cyan,magenta,green \"vite dev --port 5175\" \"wrangler pages dev --local --kv INTO_THE_SINGULARITY_KV --proxy 5175\" \"npm run dev:worker\"",
     "prebuild": "cd ../multiplayer-framework && npm run build",
     "build": "vite build",
     "preview": "wrangler pages dev dist",
@@ -48,6 +49,7 @@
   },
   "dependencies": {
     "@cloudflare/workers-types": "^4.20250614.0",
+    "lucide-svelte": "^0.446.0",
     "multiplayer-framework": "*",
     "shared-ui": "*",
     "@sveltejs/adapter-cloudflare": "^7.0.4",

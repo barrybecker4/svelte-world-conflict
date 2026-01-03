@@ -6,7 +6,7 @@ export class TimeControlImpl implements TimeControl {
     baseRate: number;
     playerVotes: Map<PlayerId, number>;
 
-    constructor(baseRate: number = 5) {
+    constructor(baseRate: number = 1) {
         this.baseRate = baseRate;
         this.playerVotes = new Map();
     }
