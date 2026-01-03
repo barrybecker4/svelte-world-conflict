@@ -16,7 +16,6 @@
     viewBox="0 0 90 95"
     width={size}
     height={size}
-    fill="none"
     xmlns="http://www.w3.org/2000/svg"
 >
     {@html colonyContent}
