@@ -1,6 +1,7 @@
 // Macro economic simulation and updates
 
 import type { MacroState, GameState } from './types';
+import { updateCreditLine } from './loans';
 
 /**
  * Update macro economic indicators
@@ -23,7 +24,7 @@ export function updateMacroEconomy(macro: MacroState, gameState: GameState): voi
     updateMarketSentiment(macro);
     
     // Check for monetary standard transitions
-    checkMonetaryStandardTransition(macro);
+    checkMonetaryStandardTransition(macro, gameState);
     
     // Update cumulative inflation
     if (macro.monetaryStandard === 'fiat') {
@@ -130,7 +131,7 @@ function updateMarketSentiment(macro: MacroState): void {
 /**
  * Check for monetary standard transitions
  */
-function checkMonetaryStandardTransition(macro: MacroState): void {
+function checkMonetaryStandardTransition(macro: MacroState, gameState: GameState): void {
     const oldStandard = macro.monetaryStandard;
     
     if (macro.bitcoinAdoption > 60 && macro.fiatConfidence < 40) {
@@ -144,6 +145,15 @@ function checkMonetaryStandardTransition(macro: MacroState): void {
     // Reset years on BTC standard if transitioning to it
     if (oldStandard !== 'bitcoin' && macro.monetaryStandard === 'bitcoin') {
         macro.yearsOnBtcStandard = 0;
+    }
+    
+    // Update credit lines for all companies when standard changes
+    if (oldStandard !== macro.monetaryStandard) {
+        for (const company of gameState.companies.values()) {
+            if (company.status === 'active') {
+                updateCreditLine(company, macro);
+            }
+        }
     }
 }
 

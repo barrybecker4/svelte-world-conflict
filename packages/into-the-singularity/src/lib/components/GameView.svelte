@@ -1,6 +1,9 @@
 <script lang="ts">
     import { onMount, onDestroy } from 'svelte';
     import { gameState, currentCompany, macroState, formatGameDate, updateGameState } from '$lib/stores/gameState';
+    import { currencyMode, toggleCurrencyMode } from '$lib/stores/currencyDisplay';
+    import { CurrencyDisplay } from '$lib/game/currencyDisplay';
+    import { calculateLoanCost, calculateCreditAvailability } from '$lib/game/loans';
     import { SimulationEngine } from '$lib/game/SimulationEngine';
     import type { GameState, Company } from '$lib/game/types';
 
@@ -10,6 +13,14 @@
     $: state = $gameState;
     $: company = $currentCompany;
     $: macro = $macroState;
+    $: mode = $currencyMode;
+    
+    // Create reactive currency display instance
+    $: currencyDisplay = new CurrencyDisplay(mode);
+    
+    // Pre-compute formatted values for top bar (ensures reactivity)
+    $: formattedCash = macro ? currencyDisplay.format(company?.cash || 0, currencyDisplay.getBtcPrice(macro)) : `$${(company?.cash || 0).toFixed(2)}`;
+    $: formattedNetWorth = macro ? currencyDisplay.format(company?.netWorth || 0, currencyDisplay.getBtcPrice(macro)) : `$${(company?.netWorth || 0).toFixed(2)}`;
 
     onMount(() => {
         if (state) {
@@ -40,15 +51,13 @@
         }
     }
 
-    function formatCurrency(amount: number): string {
-        if (amount >= 1_000_000_000) {
-            return `$${(amount / 1_000_000_000).toFixed(2)}B`;
-        } else if (amount >= 1_000_000) {
-            return `$${(amount / 1_000_000).toFixed(2)}M`;
-        } else if (amount >= 1_000) {
-            return `$${(amount / 1_000).toFixed(2)}K`;
-        }
-        return `$${amount.toFixed(2)}`;
+    // Currency formatter - must be called with mode in the expression for reactivity
+    // Svelte needs to see mode referenced in the template to track changes
+    function formatCurrencyReactive(amount: number): string {
+        if (!macro) return `$${amount.toFixed(2)}`;
+        const display = new CurrencyDisplay(mode);
+        const btcPrice = display.getBtcPrice(macro);
+        return display.format(amount, btcPrice);
     }
 </script>
 
@@ -81,11 +90,20 @@
                 <div class="flex items-center gap-6">
                     <div>
                         <div class="text-sm text-gray-400">Cash</div>
-                        <div class="text-lg font-semibold">{formatCurrency(company.cash)}</div>
+                        <div class="text-lg font-semibold">{formattedCash}</div>
                     </div>
                     <div>
                         <div class="text-sm text-gray-400">Net Worth</div>
-                        <div class="text-lg font-semibold">{formatCurrency(company.netWorth)}</div>
+                        <div class="text-lg font-semibold">{formattedNetWorth}</div>
+                    </div>
+                    <div>
+                        <button
+                            on:click={toggleCurrencyMode}
+                            class="px-3 py-1 bg-gray-700 hover:bg-gray-600 rounded text-sm font-medium transition-colors"
+                            title="Toggle currency display"
+                        >
+                            {mode === 'fiat' ? '$ USD' : '₿ BTC'}
+                        </button>
                     </div>
                 </div>
             </div>
@@ -158,24 +176,24 @@
                             <div>
                                 <div class="text-sm text-gray-400">Daily Revenue</div>
                                 <div class="text-lg font-semibold text-green-400">
-                                    {formatCurrency(company.dailyRevenue)}
+                                    {mode && formatCurrencyReactive(company.dailyRevenue)}
                                 </div>
                             </div>
                             <div>
                                 <div class="text-sm text-gray-400">Daily Costs</div>
                                 <div class="text-lg font-semibold text-red-400">
-                                    {formatCurrency(company.dailyCosts.total)}
+                                    {mode && formatCurrencyReactive(company.dailyCosts.total)}
                                 </div>
                             </div>
                             <div>
                                 <div class="text-sm text-gray-400">Daily Profit</div>
                                 <div class="text-lg font-semibold">
-                                    {formatCurrency(company.dailyRevenue - company.dailyCosts.total)}
+                                    {mode && formatCurrencyReactive(company.dailyRevenue - company.dailyCosts.total)}
                                 </div>
                             </div>
                             <div>
                                 <div class="text-sm text-gray-400">Valuation</div>
-                                <div class="text-lg font-semibold">{formatCurrency(company.valuation)}</div>
+                                <div class="text-lg font-semibold">{mode && formatCurrencyReactive(company.valuation)}</div>
                             </div>
                             <div>
                                 <div class="text-sm text-gray-400">Share Price</div>
@@ -228,11 +246,17 @@
                                 <div class="text-lg font-semibold">
                                     {company.portfolio.stock_index.toFixed(2)} shares
                                 </div>
+                                <div class="text-xs text-gray-500">
+                                    {mode && formatCurrencyReactive(company.portfolio.stock_index * (macro?.assetPrices.stockIndex || 0))}
+                                </div>
                             </div>
                             <div>
                                 <div class="text-sm text-gray-400">Bond Index</div>
                                 <div class="text-lg font-semibold">
                                     {company.portfolio.bond_index.toFixed(2)} shares
+                                </div>
+                                <div class="text-xs text-gray-500">
+                                    {mode && formatCurrencyReactive(company.portfolio.bond_index * (macro?.assetPrices.bondIndex || 0))}
                                 </div>
                             </div>
                             <div>
@@ -240,11 +264,17 @@
                                 <div class="text-lg font-semibold">
                                     {company.portfolio.gold.toFixed(2)} oz
                                 </div>
+                                <div class="text-xs text-gray-500">
+                                    {mode && formatCurrencyReactive(company.portfolio.gold * (macro?.assetPrices.gold || 0))}
+                                </div>
                             </div>
                             <div>
                                 <div class="text-sm text-gray-400">Bitcoin</div>
                                 <div class="text-lg font-semibold">
                                     {company.portfolio.bitcoin.toFixed(4)} ₿
+                                </div>
+                                <div class="text-xs text-gray-500">
+                                    {mode && formatCurrencyReactive(company.portfolio.bitcoin * (macro?.assetPrices.bitcoin || 0))}
                                 </div>
                             </div>
                             <div>
@@ -252,9 +282,54 @@
                                 <div class="text-lg font-semibold">
                                     {company.portfolio.real_estate.toFixed(2)} units
                                 </div>
+                                <div class="text-xs text-gray-500">
+                                    {mode && formatCurrencyReactive(company.portfolio.real_estate * (macro?.assetPrices.realEstate || 0))}
+                                </div>
                             </div>
                         </div>
                     </div>
+
+                    <!-- Credit & Loans -->
+                    {#if macro}
+                        {@const loanAnalysis = calculateLoanCost(1_000_000, macro.interestRate + 0.02, macro)}
+                        {@const availableCredit = calculateCreditAvailability(company, macro)}
+                        <div class="game-panel p-6">
+                            <h2 class="text-2xl font-bold mb-4">Credit & Loans</h2>
+                            <div class="grid grid-cols-3 gap-4">
+                                <div>
+                                    <div class="text-sm text-gray-400">Credit Line</div>
+                                    <div class="text-lg font-semibold">{mode && formatCurrencyReactive(company.creditLine)}</div>
+                                    <div class="text-xs text-gray-500">
+                                        Available: {mode && formatCurrencyReactive(company.creditLine - company.creditUsed)}
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="text-sm text-gray-400">Total Debt</div>
+                                    <div class="text-lg font-semibold">{mode && formatCurrencyReactive(company.totalDebt)}</div>
+                                    <div class="text-xs text-gray-500">
+                                        Interest Rate: {(macro.interestRate * 100).toFixed(1)}%
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="text-sm text-gray-400">Loan Attractiveness</div>
+                                    <div class="text-lg font-semibold">
+                                        {loanAnalysis.attractive ? '✓ Attractive' : '✗ Expensive'}
+                                    </div>
+                                    <div class="text-xs text-gray-500">
+                                        Real Cost: {(loanAnalysis.realCost * 100).toFixed(1)}%
+                                    </div>
+                                </div>
+                            </div>
+                            {#if macro.monetaryStandard === 'bitcoin'}
+                                <div class="mt-4 p-3 bg-orange-900/30 border border-orange-700 rounded">
+                                    <div class="text-sm text-orange-300">
+                                        ⚠️ Under Bitcoin standard, borrowing is expensive. Real cost includes BTC appreciation.
+                                        Credit requires Bitcoin collateral.
+                                    </div>
+                                </div>
+                            {/if}
+                        </div>
+                    {/if}
 
                     <!-- Macro Indicators -->
                     {#if macro}
@@ -268,9 +343,13 @@
                                     </div>
                                 </div>
                                 <div>
-                                    <div class="text-sm text-gray-400">Inflation</div>
+                                    <div class="text-sm text-gray-400">
+                                        {macro.monetaryStandard === 'bitcoin' ? 'Deflation' : 'Inflation'}
+                                    </div>
                                     <div class="text-lg font-semibold">
-                                        {(macro.inflationRate * 100).toFixed(1)}%
+                                        {macro.monetaryStandard === 'bitcoin' 
+                                            ? `-${(macro.btcDeflationRate * 100).toFixed(1)}%`
+                                            : `+${(macro.inflationRate * 100).toFixed(1)}%`}
                                     </div>
                                 </div>
                                 <div>
@@ -281,7 +360,10 @@
                                 </div>
                                 <div>
                                     <div class="text-sm text-gray-400">Monetary Standard</div>
-                                    <div class="text-lg font-semibold capitalize">{macro.monetaryStandard}</div>
+                                    <div class="text-lg font-semibold capitalize flex items-center gap-2">
+                                        {macro.monetaryStandard === 'bitcoin' ? '₿' : macro.monetaryStandard === 'transitional' ? '⚡' : '$'}
+                                        {macro.monetaryStandard}
+                                    </div>
                                 </div>
                                 <div>
                                     <div class="text-sm text-gray-400">Market Sentiment</div>
@@ -311,31 +393,31 @@
                                 <div>
                                     <div class="text-sm text-gray-400">Stock Index</div>
                                     <div class="text-lg font-semibold">
-                                        {formatCurrency(macro.assetPrices.stockIndex)}
+                                        {mode && formatCurrencyReactive(macro.assetPrices.stockIndex)}
                                     </div>
                                 </div>
                                 <div>
                                     <div class="text-sm text-gray-400">Bond Index</div>
                                     <div class="text-lg font-semibold">
-                                        {formatCurrency(macro.assetPrices.bondIndex)}
+                                        {mode && formatCurrencyReactive(macro.assetPrices.bondIndex)}
                                     </div>
                                 </div>
                                 <div>
                                     <div class="text-sm text-gray-400">Gold (oz)</div>
                                     <div class="text-lg font-semibold">
-                                        {formatCurrency(macro.assetPrices.gold)}
+                                        {mode && formatCurrencyReactive(macro.assetPrices.gold)}
                                     </div>
                                 </div>
                                 <div>
                                     <div class="text-sm text-gray-400">Bitcoin</div>
                                     <div class="text-lg font-semibold">
-                                        {formatCurrency(macro.assetPrices.bitcoin)}
+                                        {mode && formatCurrencyReactive(macro.assetPrices.bitcoin)}
                                     </div>
                                 </div>
                                 <div>
                                     <div class="text-sm text-gray-400">Real Estate</div>
                                     <div class="text-lg font-semibold">
-                                        {formatCurrency(macro.assetPrices.realEstate)}
+                                        {mode && formatCurrencyReactive(macro.assetPrices.realEstate)}
                                     </div>
                                 </div>
                             </div>
