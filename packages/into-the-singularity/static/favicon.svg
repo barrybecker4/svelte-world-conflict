@@ -40,12 +40,12 @@
     x="35"
     y="30"
     font-family="Arial, sans-serif"
-    font-size="34"
+    font-size="38"
     font-weight="bold"
-    fill="#ff9900"
+    fill="#ff8800"
     text-anchor="middle"
     dominant-baseline="central"
-    opacity="0.9"
+    opacity="1"
   >₿</text>
 </svg>
 
