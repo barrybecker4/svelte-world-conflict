@@ -27,6 +27,7 @@ export class GameRoom {
     private tickInterval: ReturnType<typeof setInterval> | null = null;
     private isRunning: boolean = false;
     private lastTickTime: number = 0;
+    private accumulatedDays: number = 0; // Track fractional days across ticks
     private readonly TICK_INTERVAL_MS = 100; // Run loop every 100ms
 
     constructor(state: DurableObjectState, env: GameRoomEnv) {
@@ -131,7 +132,23 @@ export class GameRoom {
         const elapsedSeconds = (now - this.lastTickTime) / 1000;
         this.lastTickTime = now;
 
-        const stateChanged = this.gameLoop.processTime(elapsedSeconds);
+        // Calculate days to process from this tick
+        const gameState = this.gameLoop.getState();
+        const daysThisTick = gameState.timeControl.getDaysToProcess(elapsedSeconds);
+        this.accumulatedDays += daysThisTick;
+
+        // Process time progression (process full days, keep remainder)
+        const daysToProcess = Math.floor(this.accumulatedDays);
+        this.accumulatedDays -= daysToProcess; // Keep fractional remainder
+        
+        let stateChanged = false;
+        if (daysToProcess > 0) {
+            // Process each full day
+            for (let i = 0; i < daysToProcess; i++) {
+                this.gameLoop.processDayTick();
+            }
+            stateChanged = true;
+        }
 
         if (stateChanged) {
             await this.saveGameState();
@@ -193,17 +210,34 @@ export class GameRoom {
                 const elapsedSeconds = (now - this.lastTickTime) / 1000;
                 this.lastTickTime = now;
 
-                // Process time progression
-                const stateChanged = this.gameLoop.processTime(elapsedSeconds);
+                // Calculate days to process from this tick
+                if (this.gameLoop) {
+                    const gameState = this.gameLoop.getState();
+                    const daysThisTick = gameState.timeControl.getDaysToProcess(elapsedSeconds);
+                    this.accumulatedDays += daysThisTick;
 
-                // Save state periodically (every 5 seconds)
-                if (stateChanged && now % 5000 < this.TICK_INTERVAL_MS) {
-                    await this.saveGameState();
-                }
+                    // Process time progression (process full days, keep remainder)
+                    const daysToProcess = Math.floor(this.accumulatedDays);
+                    this.accumulatedDays -= daysToProcess; // Keep fractional remainder
+                    
+                    let stateChanged = false;
+                    if (daysToProcess > 0) {
+                        // Process each full day
+                        for (let i = 0; i < daysToProcess; i++) {
+                            this.gameLoop.processDayTick();
+                        }
+                        stateChanged = true;
+                    }
 
-                // Broadcast updates every 2 seconds (handled by GameLoop.shouldBroadcast)
-                if (this.gameLoop.shouldBroadcast()) {
-                    await this.broadcastUpdate();
+                    // Save state periodically (every 5 seconds)
+                    if (stateChanged && now % 5000 < this.TICK_INTERVAL_MS) {
+                        await this.saveGameState();
+                    }
+
+                    // Broadcast updates every 2 seconds (handled by GameLoop.shouldBroadcast)
+                    if (this.gameLoop.shouldBroadcast()) {
+                        await this.broadcastUpdate();
+                    }
                 }
             } catch (error) {
                 logger.error(`[GameRoom] Error in tick loop:`, error);

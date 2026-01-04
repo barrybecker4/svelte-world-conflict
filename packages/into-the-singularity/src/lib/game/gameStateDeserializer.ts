@@ -100,11 +100,45 @@ export function deserializeGameState(data: any): GameState {
         }
     }
 
+    // Deserialize eventLog dates
+    let eventLog = serialized.eventLog || [];
+    if (Array.isArray(eventLog)) {
+        eventLog = eventLog.map((event: any) => ({
+            ...event,
+            timestamp: event.timestamp instanceof Date ? event.timestamp : new Date(event.timestamp)
+        }));
+    }
+
+    // Deserialize macro.activeEvents and pendingCascades dates
+    let macro = serialized.macro;
+    if (macro) {
+        macro = { ...macro };
+        
+        // Deserialize activeEvents dates
+        if (Array.isArray(macro.activeEvents)) {
+            macro.activeEvents = macro.activeEvents.map((event: any) => ({
+                ...event,
+                startDate: event.startDate instanceof Date ? event.startDate : new Date(event.startDate),
+                endDate: event.endDate ? (event.endDate instanceof Date ? event.endDate : new Date(event.endDate)) : null
+            }));
+        }
+        
+        // Deserialize pendingCascades dates
+        if (Array.isArray(macro.pendingCascades)) {
+            macro.pendingCascades = macro.pendingCascades.map((cascade: any) => ({
+                ...cascade,
+                triggerDate: cascade.triggerDate instanceof Date ? cascade.triggerDate : new Date(cascade.triggerDate)
+            }));
+        }
+    }
+
     return {
         ...serialized,
         companies,
         proposals,
         currentDate,
-        timeControl
+        timeControl,
+        eventLog: eventLog || [],
+        macro: macro || serialized.macro
     } as GameState;
 }

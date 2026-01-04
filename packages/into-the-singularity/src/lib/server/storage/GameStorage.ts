@@ -7,6 +7,7 @@ import { KVStorageAdapter } from 'multiplayer-framework/server';
 import type { GameRecord, PlayerRecord } from '$lib/game/types';
 import { logger } from 'multiplayer-framework/shared';
 import { deserializeGameState } from '$lib/game/gameStateDeserializer';
+import { serializeGameState } from '$lib/game/gameStateSerializer';
 
 export class GameStorage {
     private storage: KVStorageAdapter;
@@ -56,8 +57,15 @@ export class GameStorage {
      */
     async saveGame(game: GameRecord): Promise<void> {
         try {
-            game.lastUpdated = Date.now();
-            await this.storage.put<GameRecord>(`its_game:${game.gameId}`, game);
+            const recordToSave: GameRecord = {
+                ...game,
+                lastUpdated: Date.now(),
+                // KV storage requires JSON-serializable data (Maps/Dates must be serialized)
+                gameState: game.gameState
+                    ? (serializeGameState(game.gameState as any) as any)
+                    : game.gameState
+            };
+            await this.storage.put<GameRecord>(`its_game:${game.gameId}`, recordToSave);
         } catch (error) {
             logger.error(`Error saving game ${game.gameId}:`, error);
             throw error;

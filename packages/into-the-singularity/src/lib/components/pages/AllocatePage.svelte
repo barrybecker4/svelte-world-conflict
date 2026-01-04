@@ -24,6 +24,9 @@
         marketingPercent: 0,
         lobbyingPercent: 0,
         maWarChestPercent: 0,
+        engineeringPercent: 0,
+        manufacturingPercent: 0,
+        reservePercent: 0,
         hiringPlan: {
             humans: 0,
             aiAssistants: 0,
@@ -45,14 +48,21 @@
     }
 
     $: discretionaryBudget = company
-        ? CorporateCalculator.calculateDiscretionaryBudget(company)
+        ? (company.weeklyBudgetRemaining !== undefined 
+            ? company.weeklyBudgetRemaining 
+            : CorporateCalculator.calculateDiscretionaryBudget(company))
         : 0;
 
     $: rdAmount = discretionaryBudget * (budget.rdPercent / 100);
     $: marketingAmount = discretionaryBudget * (budget.marketingPercent / 100);
     $: lobbyingAmount = discretionaryBudget * (budget.lobbyingPercent / 100);
     $: maAmount = discretionaryBudget * (budget.maWarChestPercent / 100);
-    $: totalPercent = budget.rdPercent + budget.marketingPercent + budget.lobbyingPercent + budget.maWarChestPercent;
+    $: engineeringAmount = discretionaryBudget * (budget.engineeringPercent / 100);
+    $: manufacturingAmount = discretionaryBudget * (budget.manufacturingPercent / 100);
+    $: reserveAmount = discretionaryBudget * (budget.reservePercent / 100);
+    $: totalPercent = budget.rdPercent + budget.marketingPercent + budget.lobbyingPercent + 
+        budget.maWarChestPercent + budget.engineeringPercent + budget.manufacturingPercent + 
+        budget.reservePercent;
 
     function normalizePercentages() {
         if (totalPercent > 100) {
@@ -61,6 +71,9 @@
             budget.marketingPercent *= scale;
             budget.lobbyingPercent *= scale;
             budget.maWarChestPercent *= scale;
+            budget.engineeringPercent *= scale;
+            budget.manufacturingPercent *= scale;
+            budget.reservePercent *= scale;
         }
     }
 
@@ -190,6 +203,57 @@
                         class="w-full"
                     />
                 </div>
+
+                <div>
+                    <div class="flex justify-between mb-2">
+                        <label for="engineering-percent" class="text-sm font-medium">Engineering: {budget.engineeringPercent.toFixed(1)}%</label>
+                        <span class="text-sm text-gray-400">{formatCurrency(engineeringAmount)}</span>
+                    </div>
+                    <input
+                        id="engineering-percent"
+                        type="range"
+                        min="0"
+                        max="100"
+                        step="0.1"
+                        bind:value={budget.engineeringPercent}
+                        oninput={normalizePercentages}
+                        class="w-full"
+                    />
+                </div>
+
+                <div>
+                    <div class="flex justify-between mb-2">
+                        <label for="manufacturing-percent" class="text-sm font-medium">Manufacturing: {budget.manufacturingPercent.toFixed(1)}%</label>
+                        <span class="text-sm text-gray-400">{formatCurrency(manufacturingAmount)}</span>
+                    </div>
+                    <input
+                        id="manufacturing-percent"
+                        type="range"
+                        min="0"
+                        max="100"
+                        step="0.1"
+                        bind:value={budget.manufacturingPercent}
+                        oninput={normalizePercentages}
+                        class="w-full"
+                    />
+                </div>
+
+                <div>
+                    <div class="flex justify-between mb-2">
+                        <label for="reserve-percent" class="text-sm font-medium">Reserve: {budget.reservePercent.toFixed(1)}%</label>
+                        <span class="text-sm text-gray-400">{formatCurrency(reserveAmount)}</span>
+                    </div>
+                    <input
+                        id="reserve-percent"
+                        type="range"
+                        min="0"
+                        max="100"
+                        step="0.1"
+                        bind:value={budget.reservePercent}
+                        oninput={normalizePercentages}
+                        class="w-full"
+                    />
+                </div>
             </div>
         </div>
 
@@ -198,8 +262,9 @@
             <h3 class="text-xl font-semibold mb-4">Workforce Changes</h3>
             <div class="grid grid-cols-2 md:grid-cols-5 gap-4">
                 <div>
-                    <label class="text-sm text-gray-400 block mb-2">Humans</label>
+                    <label for="humans-input" class="text-sm text-gray-400 block mb-2">Humans</label>
                     <input
+                        id="humans-input"
                         type="number"
                         bind:value={budget.hiringPlan.humans}
                         class="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded"
@@ -208,8 +273,9 @@
                     <div class="text-xs text-gray-500 mt-1">Current: {company.humanEmployees}</div>
                 </div>
                 <div>
-                    <label class="text-sm text-gray-400 block mb-2">AI Assistants</label>
+                    <label for="ai-assistants-input" class="text-sm text-gray-400 block mb-2">AI Assistants</label>
                     <input
+                        id="ai-assistants-input"
                         type="number"
                         bind:value={budget.hiringPlan.aiAssistants}
                         class="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded"
@@ -218,8 +284,9 @@
                     <div class="text-xs text-gray-500 mt-1">Current: {company.aiEmployees.assistants}</div>
                 </div>
                 <div>
-                    <label class="text-sm text-gray-400 block mb-2">AI Workers</label>
+                    <label for="ai-workers-input" class="text-sm text-gray-400 block mb-2">AI Workers</label>
                     <input
+                        id="ai-workers-input"
                         type="number"
                         bind:value={budget.hiringPlan.aiWorkers}
                         class="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded"
@@ -228,8 +295,9 @@
                     <div class="text-xs text-gray-500 mt-1">Current: {company.aiEmployees.workers}</div>
                 </div>
                 <div>
-                    <label class="text-sm text-gray-400 block mb-2">AI Managers</label>
+                    <label for="ai-managers-input" class="text-sm text-gray-400 block mb-2">AI Managers</label>
                     <input
+                        id="ai-managers-input"
                         type="number"
                         bind:value={budget.hiringPlan.aiManagers}
                         class="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded"
@@ -238,8 +306,9 @@
                     <div class="text-xs text-gray-500 mt-1">Current: {company.aiEmployees.managers}</div>
                 </div>
                 <div>
-                    <label class="text-sm text-gray-400 block mb-2">AI Executives</label>
+                    <label for="ai-executives-input" class="text-sm text-gray-400 block mb-2">AI Executives</label>
                     <input
+                        id="ai-executives-input"
                         type="number"
                         bind:value={budget.hiringPlan.aiExecutives}
                         class="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded"
@@ -255,8 +324,9 @@
             <h3 class="text-xl font-semibold mb-4">Loan Management</h3>
             <div class="grid grid-cols-2 gap-4">
                 <div>
-                    <label class="text-sm text-gray-400 block mb-2">Request Loan</label>
+                    <label for="loan-request-input" class="text-sm text-gray-400 block mb-2">Request Loan</label>
                     <input
+                        id="loan-request-input"
                         type="number"
                         bind:value={budget.loanRequest}
                         min="0"
@@ -268,8 +338,9 @@
                     </div>
                 </div>
                 <div>
-                    <label class="text-sm text-gray-400 block mb-2">Repay Loan</label>
+                    <label for="loan-repayment-input" class="text-sm text-gray-400 block mb-2">Repay Loan</label>
                     <input
+                        id="loan-repayment-input"
                         type="number"
                         bind:value={budget.loanRepayment}
                         min="0"

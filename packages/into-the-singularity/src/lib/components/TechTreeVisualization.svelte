@@ -206,6 +206,8 @@
         onmousemove={handleMouseMove}
         onmouseup={handleMouseUp}
         onmouseleave={handleMouseUp}
+        role="application"
+        aria-label="Tech tree visualization"
     >
         <!-- Wrapper to set scrollable area size (accounts for zoom) -->
         <div

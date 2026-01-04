@@ -15,13 +15,19 @@
     import ResearchPage from './pages/ResearchPage.svelte';
     import MarketsPage from './pages/MarketsPage.svelte';
     import WorldPage from './pages/WorldPage.svelte';
+    import EventsPage from './pages/EventsPage.svelte';
+    import BlackSwanEventDialog from './BlackSwanEventDialog.svelte';
+    import type { ActiveEvent } from '$lib/game/types';
 
     let wsClient: GameWebSocketClient | null = null;
-    let timeRate = 1;
+    let requestedTimeRate = 1;
     let gameId: string | null = null;
     let playerId: string | null = null;
     let tickInterval: ReturnType<typeof setInterval> | null = null;
-    let currentPage: 'dashboard' | 'company' | 'allocate' | 'workforce' | 'research' | 'markets' | 'world' = 'dashboard';
+    let updateInterval: ReturnType<typeof setInterval> | null = null;
+    let currentPage: 'dashboard' | 'company' | 'allocate' | 'workforce' | 'research' | 'markets' | 'world' | 'events' = 'dashboard';
+    let blackSwanEvent: ActiveEvent | null = null;
+    let lastEventCount = 0;
 
     $: state = $gameState;
     $: company = $currentCompany;
@@ -30,6 +36,9 @@
 
     // Create reactive currency display instance
     $: currencyDisplay = new CurrencyDisplay(mode);
+
+    // Calculate actual time rate from state
+    $: actualTimeRate = state ? state.timeControl.calculateActualRate() : 1;
 
     // Pre-compute formatted values for top bar (ensures reactivity)
     $: formattedCash = macro ? currencyDisplay.format(company?.cash || 0, currencyDisplay.getBtcPrice(macro)) : `$${(company?.cash || 0).toFixed(2)}`;
@@ -56,9 +65,12 @@
             }
         }
 
-        // Update time rate from state
-        if (state) {
-            timeRate = state.timeControl.calculateActualRate();
+        // Update requested time rate from state
+        if (state && playerId) {
+            const playerVote = state.timeControl.playerVotes.get(playerId);
+            if (playerVote !== undefined) {
+                requestedTimeRate = playerVote;
+            }
         }
 
         // Connect websocket if we have gameId
@@ -70,10 +82,6 @@
                 wsClient.onGameUpdate((gameStateData: GameStateData) => {
                     if (gameStateData) {
                         updateGameState(gameStateData);
-                        // Update time rate
-                        if (gameStateData.timeControl) {
-                            timeRate = gameStateData.timeControl.actualRate || gameStateData.timeControl.baseRate;
-                        }
                     }
                 });
 
@@ -99,14 +107,38 @@
                 tickInterval = setInterval(async () => {
                     if (gameId) {
                         try {
-                            await fetch(`/api/game/${gameId}/tick`, {
+                            const response = await fetch(`/api/game/${gameId}/tick`, {
                                 method: 'POST'
                             });
+                            const result = await response.json();
+                            if (result?.gameState) {
+                                updateGameState(result.gameState);
+                            }
                         } catch (error) {
                             // Silently fail - server may not be processing ticks yet
                         }
                     }
                 }, 100);
+
+                // Start periodic UI updates (every 1 second) to ensure metrics refresh
+                updateInterval = setInterval(() => {
+                    // Trigger reactivity by accessing state
+                    if (state) {
+                        // Force reactivity by reading state properties
+                        const _ = state.currentDate;
+                        
+                        // Check for new black swan events
+                        const currentEventCount = state.macro.activeEvents.length;
+                        if (currentEventCount > lastEventCount) {
+                            // New black swan event detected
+                            const newEvents = state.macro.activeEvents.slice(lastEventCount);
+                            if (newEvents.length > 0) {
+                                blackSwanEvent = newEvents[0];
+                            }
+                        }
+                        lastEventCount = currentEventCount;
+                    }
+                }, 1000);
             } catch (error) {
                 logger.error(`[GameView] Failed to connect websocket:`, error);
                 // Continue without websocket - game will work but won't receive real-time updates
@@ -119,6 +151,10 @@
             clearInterval(tickInterval);
             tickInterval = null;
         }
+        if (updateInterval) {
+            clearInterval(updateInterval);
+            updateInterval = null;
+        }
         if (wsClient) {
             wsClient.disconnect();
             wsClient = null;
@@ -128,7 +164,7 @@
     async function handleTimeRateChange(event: Event) {
         const target = event.target as HTMLInputElement;
         const newRate = parseFloat(target.value);
-        timeRate = newRate;
+        requestedTimeRate = newRate;
 
         if (state && company && gameId && playerId) {
             // Update player's time vote locally
@@ -177,17 +213,22 @@
                     </div>
                     <div>
                         <div class="text-sm text-gray-400">Time Rate</div>
-                        <div class="flex items-center gap-2">
-                            <input
-                                type="range"
-                                min="0"
-                                max="10"
-                                step="0.1"
-                                value={timeRate}
-                                on:input={handleTimeRateChange}
-                                class="w-32"
-                            />
-                            <span class="text-sm">{timeRate.toFixed(1)} days/sec</span>
+                        <div class="flex flex-col gap-1">
+                            <div class="flex items-center gap-2">
+                                <input
+                                    type="range"
+                                    min="0"
+                                    max="10"
+                                    step="0.1"
+                                    value={requestedTimeRate}
+                                    on:input={handleTimeRateChange}
+                                    class="w-32"
+                                />
+                                <span class="text-sm">Requested: {requestedTimeRate.toFixed(1)} days/sec</span>
+                            </div>
+                            <div class="text-xs text-gray-500 ml-36">
+                                Actual: {actualTimeRate.toFixed(1)} days/sec
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -261,6 +302,12 @@
                     >
                         World
                     </button>
+                    <button
+                        on:click={() => currentPage = 'events'}
+                        class="w-full text-left block px-3 py-2 rounded {currentPage === 'events' ? 'bg-gray-700 text-blue-400' : 'hover:bg-gray-700'}"
+                    >
+                        Events
+                    </button>
                 </nav>
             </div>
 
@@ -281,10 +328,15 @@
                         <MarketsPage />
                     {:else if currentPage === 'world'}
                         <WorldPage />
+                    {:else if currentPage === 'events'}
+                        <EventsPage />
                     {/if}
                 </div>
             </div>
         </div>
+
+        <!-- Black Swan Event Dialog -->
+        <BlackSwanEventDialog event={blackSwanEvent} onClose={() => blackSwanEvent = null} />
     </div>
 {:else}
     <div class="h-screen flex items-center justify-center bg-gray-900 text-white">

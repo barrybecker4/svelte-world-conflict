@@ -7,6 +7,7 @@ import type { GameState } from '$lib/game/types';
 import { GameLoop } from './GameLoop';
 import { GameStorage } from '../storage/GameStorage';
 import { WebSocketNotifications } from '../websocket/WebSocketNotifications';
+import { deserializeGameState } from '$lib/game/gameStateDeserializer';
 import { logger } from 'multiplayer-framework/shared';
 
 // In-memory cache of running game loops
@@ -14,6 +15,7 @@ const activeLoops = new Map<string, {
     loop: GameLoop;
     lastTick: number;
     lastBroadcast: number;
+    accumulatedDays: number; // Track fractional days across ticks
 }>();
 
 const TICK_INTERVAL_MS = 100; // Process ticks every 100ms
@@ -34,11 +36,14 @@ export async function startGameLoop(gameId: string, storage: GameStorage): Promi
         throw new Error(`Game ${gameId} not found or has no game state`);
     }
 
-    const gameLoop = new GameLoop(game.gameState);
+    // Deserialize game state to ensure proper Map structures
+    const gameState = deserializeGameState(game.gameState);
+    const gameLoop = new GameLoop(gameState);
     activeLoops.set(gameId, {
         loop: gameLoop,
         lastTick: Date.now(),
-        lastBroadcast: Date.now()
+        lastBroadcast: Date.now(),
+        accumulatedDays: 0
     });
 
     logger.info(`[GameLoopService] Started game loop for ${gameId}`);
@@ -64,28 +69,53 @@ export async function processGameTick(gameId: string, storage: GameStorage): Pro
         return false;
     }
 
+    // Deserialize game state to ensure proper Map structures
+    const gameState = deserializeGameState(game.gameState);
+
     // Get or create game loop
     let active = activeLoops.get(gameId);
     if (!active) {
         // Create new loop with current state
-        const gameLoop = new GameLoop(game.gameState);
+        const gameLoop = new GameLoop(gameState);
         active = {
             loop: gameLoop,
             lastTick: Date.now(),
-            lastBroadcast: Date.now()
+            lastBroadcast: Date.now(),
+            accumulatedDays: 0
         };
         activeLoops.set(gameId, active);
     } else {
         // Update loop with latest state from storage
-        active.loop = new GameLoop(game.gameState);
+        active.loop = new GameLoop(gameState);
     }
 
     const now = Date.now();
     const elapsedSeconds = (now - active.lastTick) / 1000;
     active.lastTick = now;
 
-    // Process time progression
-    const stateChanged = active.loop.processTime(elapsedSeconds);
+    // Calculate days to process from this tick
+    const actualRate = gameState.timeControl.calculateActualRate();
+    const daysThisTick = gameState.timeControl.getDaysToProcess(elapsedSeconds);
+    active.accumulatedDays += daysThisTick;
+
+    // Log occasionally for debugging
+    if (Math.random() < 0.01) {
+        logger.info(`[GameLoopService] GameId: ${gameId}, ElapsedSecs: ${elapsedSeconds.toFixed(3)}, ActualRate: ${actualRate.toFixed(2)}, DaysThisTick: ${daysThisTick.toFixed(3)}, Accumulated: ${active.accumulatedDays.toFixed(3)}, Votes: ${gameState.timeControl.playerVotes.size}`);
+    }
+
+    // Process time progression (process full days, keep remainder)
+    const daysToProcess = Math.floor(active.accumulatedDays);
+    active.accumulatedDays -= daysToProcess; // Keep fractional remainder
+    
+    let stateChanged = false;
+    if (daysToProcess > 0) {
+        // Process each full day
+        for (let i = 0; i < daysToProcess; i++) {
+            active.loop.processDayTick();
+        }
+        stateChanged = true;
+        logger.info(`[GameLoopService] Processed ${daysToProcess} day(s) for game ${gameId}, new date: ${active.loop.getState().currentDate.toISOString()}`);
+    }
 
     // Save state if changed
     if (stateChanged) {
@@ -93,8 +123,9 @@ export async function processGameTick(gameId: string, storage: GameStorage): Pro
         await storage.saveGame(game);
     }
 
-    // Broadcast if needed
-    if (now - active.lastBroadcast >= BROADCAST_INTERVAL_MS) {
+    // Broadcast if needed (either on state change or every 2 seconds)
+    const shouldBroadcast = stateChanged || (now - active.lastBroadcast >= BROADCAST_INTERVAL_MS);
+    if (shouldBroadcast) {
         active.lastBroadcast = now;
         game.gameState = active.loop.getState();
         await WebSocketNotifications.gameUpdate(game);

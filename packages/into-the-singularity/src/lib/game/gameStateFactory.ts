@@ -95,6 +95,7 @@ export function createInitialGameState(
         macro,
         companies: new Map([[company.id, company]]),
         events: BLACK_SWAN_EVENTS, // Initialize with event catalog
+        eventLog: [],
         proposals: new Map(),
         alliances: [],
         techMilestones: [],

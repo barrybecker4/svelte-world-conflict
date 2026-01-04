@@ -48,9 +48,14 @@ export function getCompany(state: GameState, companyId: string): Company | null 
 
 /**
  * Get current date as formatted string
+ * Handles both Date objects and date strings (for defensive programming)
  */
-export function formatGameDate(date: Date): string {
-    return date.toLocaleDateString('en-US', {
+export function formatGameDate(date: Date | string): string {
+    const dateObj = date instanceof Date ? date : new Date(date);
+    if (isNaN(dateObj.getTime())) {
+        return 'Invalid Date';
+    }
+    return dateObj.toLocaleDateString('en-US', {
         year: 'numeric',
         month: 'short',
         day: 'numeric',
