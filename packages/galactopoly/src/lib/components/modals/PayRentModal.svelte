@@ -3,9 +3,10 @@
     import { Button } from 'shared-ui';
     import { formatCredits } from '$lib/utils/formatUtils';
     import type { GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
+    import { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
     import TokenIcon from '../board/TokenIcon.svelte';
 
-    let { isOpen = false, propertyName = '', rent = 0, canAfford = true, ownerSlot, ownerName, gameState, onpay }: {
+    let { isOpen = false, propertyName = '', rent = 0, canAfford = true, ownerSlot, ownerName, gameState, propertyId, onpay }: {
         isOpen?: boolean;
         propertyName?: string;
         rent?: number;
@@ -13,6 +14,7 @@
         ownerSlot?: number;
         ownerName?: string;
         gameState?: GalactopolyGameStateData | null;
+        propertyId?: number;
         onpay?: () => void;
     } = $props();
 
@@ -25,6 +27,16 @@
         if (ownerSlot === undefined || !gameState) return null;
         return gameState.players.find(p => p.slotIndex === ownerSlot);
     });
+
+    // Check if property is mortgaged
+    const isMortgaged = $derived.by(() => {
+        if (propertyId === undefined || !gameState) return false;
+        const state = GalactopolyGameState.fromJSON(gameState);
+        return state.isPropertyMortgaged(propertyId);
+    });
+
+    // Determine if we should show the mortgaged message
+    const showMortgagedMessage = $derived(rent === 0 && isMortgaged);
 </script>
 
 <Modal {isOpen} title="Pay Rent" showCloseButton={false} customClass="pay-tax-modal" onclose={() => {}}>
@@ -39,12 +51,16 @@
                 </span>
             {/if}
         </p>
-        <p>Tax: <strong>{formatCredits(rent)} credits</strong></p>
+        {#if showMortgagedMessage}
+            <p>Tax: <strong>It's mortgaged, so you owe nothing.</strong></p>
+        {:else}
+            <p>Tax: <strong>{formatCredits(rent)} credits</strong></p>
+        {/if}
     </div>
     
     {#snippet footer()}
         <Button variant="primary" onclick={handlePay}>
-            Pay
+            {showMortgagedMessage ? 'OK' : 'Pay'}
         </Button>
     {/snippet}
 </Modal>

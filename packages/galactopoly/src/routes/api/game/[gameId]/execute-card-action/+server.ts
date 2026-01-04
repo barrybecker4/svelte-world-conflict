@@ -40,9 +40,13 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             return json({ error: result.error }, { status: 400 });
         }
 
-        // Handle timer for money actions (CardManager already sets timer if negative, clear if positive)
+        // Handle timer for money actions
         if (body.card.action.type === 'money') {
-            if (gameState.getPlayerCredits(playerSlot) >= 0) {
+            if (gameState.getPlayerCredits(playerSlot) < 0) {
+                // Set timer if credits are now negative
+                gameState.setNegativeCreditsTimer(playerSlot, Date.now());
+            } else {
+                // Clear timer if credits are non-negative
                 gameState.clearNegativeCreditsTimer(playerSlot);
             }
         }

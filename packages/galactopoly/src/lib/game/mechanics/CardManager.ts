@@ -98,13 +98,8 @@ export class CardManager {
             
             const totalAmount = amount * otherPlayers.length;
             
-            // Check if player can afford the total amount
-            if (!state.canAfford(playerSlot, totalAmount)) {
-                return { success: false, error: 'Insufficient credits' };
-            }
-            
-            // Deduct total amount from current player
-            state.subtractCredits(playerSlot, totalAmount);
+            // Card payments are mandatory - allow negative credits
+            state.forceSubtractCredits(playerSlot, totalAmount);
             
             // Add amount to each other player
             for (const otherPlayer of otherPlayers) {
@@ -152,10 +147,8 @@ export class CardManager {
             state.addCredits(playerSlot, action.value);
         } else {
             const amount = Math.abs(action.value);
-            // Check if player can afford the payment
-            if (!state.subtractCredits(playerSlot, amount)) {
-                return { success: false, error: 'Insufficient credits' };
-            }
+            // Card payments are mandatory - allow negative credits
+            state.forceSubtractCredits(playerSlot, amount);
         }
         return { success: true, credits: action.value };
     }
@@ -206,12 +199,8 @@ export class CardManager {
         }
 
         if (totalCost > 0) {
-            // Check if player can afford the repairs
-            if (!state.canAfford(playerSlot, totalCost)) {
-                return { success: false, error: 'Insufficient credits' };
-            }
-            
-            state.subtractCredits(playerSlot, totalCost);
+            // Card repairs are mandatory - allow negative credits
+            state.forceSubtractCredits(playerSlot, totalCost);
         }
         return { success: true, credits: -totalCost };
     }

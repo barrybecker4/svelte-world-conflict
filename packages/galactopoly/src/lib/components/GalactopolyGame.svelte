@@ -18,6 +18,7 @@
     import CardModal from './modals/CardModal.svelte';
     import PropertyDialog from './modals/PropertyDialog.svelte';
     import TradeModal from './modals/TradeModal.svelte';
+    import VictoryModal from './modals/VictoryModal.svelte';
     import { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
     import type { TradeOffer } from '$lib/game/entities/gameTypes';
 
@@ -59,6 +60,10 @@
         selectedRecipientSlot: null as number | null,
         mode: 'create' as 'create' | 'view'
     });
+
+    // Victory modal state
+    let showVictoryModal = $state(false);
+    let hasShownVictoryModal = $state(false);
 
     // WebSocket state (kept for backward compatibility with useGameWebSocket interface)
     const websocketState = $state({});
@@ -477,6 +482,31 @@
             ? (gameState?.playerCredits[playerSlotIndex] || 0) >= landingActionsState.pendingLandingAction.rent
             : true
     );
+
+    // Check for victory condition
+    $effect(() => {
+        if (!gameState) return;
+        
+        const state = GalactopolyGameState.fromJSON(gameState);
+        const isGameComplete = state.isGameComplete();
+        const winner = state.endResult;
+        
+        // Show victory modal if game is complete, winner is a player (not DRAWN_GAME), 
+        // winner matches current player, and we haven't shown it yet
+        if (isGameComplete && 
+            winner && 
+            winner !== 'DRAWN_GAME' && 
+            typeof winner === 'object' &&
+            winner.slotIndex === playerSlotIndex &&
+            !hasShownVictoryModal) {
+            showVictoryModal = true;
+            hasShownVictoryModal = true;
+        }
+    });
+
+    function handleVictoryModalClose() {
+        showVictoryModal = false;
+    }
 </script>
 
 <div class="game-container">
@@ -520,6 +550,7 @@
         rent={landingActionsState.pendingLandingAction?.rent || 0}
         ownerSlot={landingActionsState.pendingLandingAction?.ownerSlot}
         ownerName={landingActionsState.pendingLandingAction?.ownerName}
+        propertyId={landingActionsState.pendingLandingAction?.propertyId}
         {gameState}
         canAfford={canAffordRent}
         onpay={modals.handlePayRent}
@@ -562,6 +593,18 @@
         onreject={handleTradeReject}
         onnegotiate={handleTradeNegotiate}
     />
+
+    {#if gameState}
+        {@const state = GalactopolyGameState.fromJSON(gameState)}
+        {@const winner = state.endResult}
+        {#if winner && winner !== 'DRAWN_GAME' && typeof winner === 'object'}
+            <VictoryModal
+                isOpen={showVictoryModal}
+                winner={winner}
+                onClose={handleVictoryModalClose}
+            />
+        {/if}
+    {/if}
 </div>
 
 <style>
