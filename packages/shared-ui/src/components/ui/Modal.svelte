@@ -30,18 +30,31 @@
     footer
   }: Props = $props();
 
+  // Debug: Log when isOpen changes
+  $effect(() => {
+    console.log('[Modal] isOpen changed to:', isOpen);
+  });
+
   function handleClose() {
+    console.log('[Modal] handleClose called, isOpen:', isOpen);
     onclose?.();
   }
 
   function handleKeydown(event: KeyboardEvent) {
     if (event.key === 'Escape') {
+      console.log('[Modal] ESC key pressed, closing modal');
       handleClose();
     }
   }
 
-  function handleBackdropClick() {
-    handleClose();
+  function handleBackdropClick(event: MouseEvent) {
+    // Only close if the backdrop itself was clicked, not its children
+    if (event.target === event.currentTarget) {
+      console.log('[Modal] Backdrop clicked directly, closing modal');
+      handleClose();
+    } else {
+      console.log('[Modal] Click inside modal content, not closing');
+    }
   }
 
   function handleBackdropKeydown(event: KeyboardEvent) {
@@ -52,6 +65,7 @@
   }
 
   function stopPropagation(event: Event) {
+    console.log('[Modal] stopPropagation called for event:', event.type);
     event.stopPropagation();
   }
 </script>

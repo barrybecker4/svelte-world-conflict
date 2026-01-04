@@ -202,6 +202,9 @@ export interface GalactopolyGameStateData {
     
     // Negative credits timer (for auto-bankruptcy)
     negativeCreditsTimer?: Record<number, number>; // slotIndex -> timestamp when credits went negative
+    
+    // Trading
+    pendingTrades?: TradeOffer[]; // Active trade offers
 }
 
 export interface MovementReplay {
@@ -236,5 +239,22 @@ export type PlayerEventType =
     | 'draw-card' 
     | 'jail-action'
     | 'lottery'
-    | 'complete-set';
+    | 'complete-set'
+    | 'trade-offer'
+    | 'trade-accept'
+    | 'trade-reject'
+    | 'trade-negotiate';
+
+export interface TradeOffer {
+    id: string; // Unique trade offer ID
+    initiatorSlot: number; // Player who initiated the trade
+    recipientSlot: number; // Player receiving the trade offer
+    initiatorProperties: number[]; // Property IDs from initiator
+    recipientProperties: number[]; // Property IDs from recipient
+    initiatorMoney: number; // Credits from initiator
+    recipientMoney: number; // Credits from recipient
+    status: 'pending' | 'negotiated'; // Status of the trade
+    createdAt: number; // Timestamp when trade was created
+    lastUpdated: number; // Timestamp when trade was last updated
+}
 

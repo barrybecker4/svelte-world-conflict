@@ -25,6 +25,7 @@
         onEndTurn: (() => void) | null;
         onJailAction: ((action: 'pay' | 'use-card' | 'roll-doubles') => void) | null;
         onBankrupt: (() => void) | null;
+        onTrade: (() => void) | null;
         diceValues: number[];
         diceColor: string;
         showDice: boolean;
@@ -32,7 +33,7 @@
         isProcessingDice?: boolean;
     }
 
-    let { gameState, playerSlotIndex, currentTurnSlotIndex, onRollDice, onEndTurn, onJailAction, onBankrupt, diceValues, diceColor, showDice, hasPendingAction = false, isProcessingDice = false }: Props = $props();
+    let { gameState, playerSlotIndex, currentTurnSlotIndex, onRollDice, onEndTurn, onJailAction, onBankrupt, onTrade, diceValues, diceColor, showDice, hasPendingAction = false, isProcessingDice = false }: Props = $props();
 
     // Subscribe to movement animations store for reactivity
     let animationsStore = $state(get(movementAnimations));
@@ -293,18 +294,32 @@
                 {/if}
             </div>
 
-            <!-- Bankruptcy button - always visible for current player, positioned in lower right -->
-            {#if currentTurnSlotIndex === playerSlotIndex && onBankrupt && !isCurrentPlayerEliminated}
-                <button
-                    class="game-button game-button-bankrupt"
-                    title="Click this when you have no more money and assets, or if you just want to quit"
-                    onclick={handleBankruptcyClick}
-                    disabled={hasPendingAction || isProcessingDice}
-                >
-                    <svg class="bankruptcy-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">
-                        {@html bankruptcyIconContent}
-                    </svg>
-                </button>
+            <!-- Trade and Bankruptcy buttons - always visible for current player, positioned in lower right -->
+            {#if currentTurnSlotIndex === playerSlotIndex && !isCurrentPlayerEliminated}
+                <div class="game-info-bottom-buttons">
+                    {#if onTrade}
+                        <button
+                            class="game-button game-button-trade"
+                            title="Trade properties and money with other players"
+                            onclick={onTrade}
+                            disabled={hasPendingAction || isProcessingDice}
+                        >
+                            Trade
+                        </button>
+                    {/if}
+                    {#if onBankrupt}
+                        <button
+                            class="game-button game-button-bankrupt"
+                            title="Click this when you have no more money and assets, or if you just want to quit"
+                            onclick={handleBankruptcyClick}
+                            disabled={hasPendingAction || isProcessingDice}
+                        >
+                            <svg class="bankruptcy-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">
+                                {@html bankruptcyIconContent}
+                            </svg>
+                        </button>
+                    {/if}
+                </div>
             {/if}
         </div>
     </div>
@@ -428,9 +443,6 @@
     }
 
     .game-button-bankrupt {
-        position: absolute;
-        bottom: clamp(0.1rem, 0.4vw, 0.2rem);
-        right: clamp(0.1rem, 0.4vw, 0.2rem);
         padding: clamp(0.1rem, 0.4vw, 0.2rem);
         border-radius: clamp(0.25rem, 0.8vmin, 0.375rem);
         background-color: #dc2626;
@@ -465,6 +477,54 @@
     }
 
     .game-button-bankrupt:disabled:hover {
+        background-color: #475569;
+        transform: none;
+        box-shadow: none;
+    }
+
+    .game-info-bottom-buttons {
+        position: absolute;
+        bottom: clamp(0.1rem, 0.4vw, 0.2rem);
+        right: clamp(0.1rem, 0.4vw, 0.2rem);
+        display: flex;
+        gap: clamp(0.2rem, 0.6vw, 0.4rem);
+        align-items: center;
+    }
+
+    .game-button-trade {
+        padding: clamp(0.2rem, 0.6vw, 0.4rem) clamp(0.4rem, 1vw, 0.6rem);
+        border-radius: clamp(0.25rem, 0.8vmin, 0.375rem);
+        background-color: #2563eb;
+        color: white;
+        border: none;
+        cursor: pointer;
+        transition: all 0.2s;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: clamp(0.5rem, 1.2vw, 0.75rem);
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    .game-button-trade:hover {
+        background-color: #1d4ed8;
+        transform: translateY(-1px);
+        box-shadow: 0 4px 8px rgba(37, 99, 235, 0.4);
+    }
+
+    .game-button-trade:active {
+        transform: translateY(0);
+    }
+
+    .game-button-trade:disabled {
+        background-color: #475569;
+        color: #94a3b8;
+        cursor: not-allowed;
+        opacity: 0.6;
+    }
+
+    .game-button-trade:disabled:hover {
         background-color: #475569;
         transform: none;
         box-shadow: none;

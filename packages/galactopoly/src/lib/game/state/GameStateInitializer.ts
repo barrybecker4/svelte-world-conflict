@@ -29,6 +29,7 @@ export function initializeDefaultValues(state: GalactopolyGameStateData): void {
     if (!state.canBuild) state.canBuild = false;
     if (!state.recentMovementReplays) state.recentMovementReplays = [];
     if (!state.negativeCreditsTimer) state.negativeCreditsTimer = {};
+    if (!state.pendingTrades) state.pendingTrades = [];
 }
 
 /**

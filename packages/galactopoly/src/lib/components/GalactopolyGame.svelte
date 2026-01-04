@@ -17,6 +17,9 @@
     import PayRentModal from './modals/PayRentModal.svelte';
     import CardModal from './modals/CardModal.svelte';
     import PropertyDialog from './modals/PropertyDialog.svelte';
+    import TradeModal from './modals/TradeModal.svelte';
+    import { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
+    import type { TradeOffer } from '$lib/game/entities/gameTypes';
 
     let { gameId, playerId, playerSlotIndex }: {
         gameId: string;
@@ -47,6 +50,14 @@
     const propertyDialogState = $state({
         isOpen: false,
         propertyId: undefined as number | undefined
+    });
+
+    // Trade modal state
+    const tradeModalState = $state({
+        isOpen: false,
+        tradeOffer: null as TradeOffer | null,
+        selectedRecipientSlot: null as number | null,
+        mode: 'create' as 'create' | 'view'
     });
 
     // WebSocket state (kept for backward compatibility with useGameWebSocket interface)
@@ -333,6 +344,128 @@
         }
     }
 
+    async function handleTrade() {
+        if (!gameState) return;
+        console.log('[GalactopolyGame] handleTrade called, opening modal');
+        console.log('[GalactopolyGame] Before: tradeModalState.isOpen =', tradeModalState.isOpen);
+        tradeModalState.isOpen = true;
+        tradeModalState.mode = 'create';
+        tradeModalState.tradeOffer = null;
+        tradeModalState.selectedRecipientSlot = null;
+        console.log('[GalactopolyGame] After: tradeModalState.isOpen =', tradeModalState.isOpen);
+    }
+
+    async function handleTradeOffer(offer: {
+        recipientSlot: number;
+        initiatorProperties: number[];
+        recipientProperties: number[];
+        initiatorMoney: number;
+        recipientMoney: number;
+    }) {
+        if (!gameState) return;
+        try {
+            error = null;
+            const apiClient = new GameApiClient(gameId);
+            const result = await apiClient.offerTrade(
+                playerId,
+                offer.recipientSlot,
+                offer.initiatorProperties,
+                offer.recipientProperties,
+                offer.initiatorMoney,
+                offer.recipientMoney
+            );
+
+            if (result.gameState) {
+                gameState = result.gameState;
+            }
+            tradeModalState.isOpen = false;
+        } catch (err) {
+            error = err instanceof Error ? err.message : 'Failed to offer trade';
+        }
+    }
+
+    async function handleTradeAccept(tradeId: string) {
+        if (!gameState) return;
+        try {
+            error = null;
+            const apiClient = new GameApiClient(gameId);
+            const result = await apiClient.acceptTrade(playerId, tradeId);
+
+            if (result.gameState) {
+                gameState = result.gameState;
+            }
+            tradeModalState.isOpen = false;
+        } catch (err) {
+            error = err instanceof Error ? err.message : 'Failed to accept trade';
+        }
+    }
+
+    async function handleTradeReject(tradeId: string) {
+        if (!gameState) return;
+        try {
+            error = null;
+            const apiClient = new GameApiClient(gameId);
+            const result = await apiClient.rejectTrade(playerId, tradeId);
+
+            if (result.gameState) {
+                gameState = result.gameState;
+            }
+            tradeModalState.isOpen = false;
+        } catch (err) {
+            error = err instanceof Error ? err.message : 'Failed to reject trade';
+        }
+    }
+
+    async function handleTradeNegotiate(
+        tradeId: string,
+        offer: {
+            newInitiatorProperties: number[];
+            newRecipientProperties: number[];
+            newInitiatorMoney: number;
+            newRecipientMoney: number;
+        }
+    ) {
+        if (!gameState) return;
+        try {
+            error = null;
+            const apiClient = new GameApiClient(gameId);
+            const result = await apiClient.negotiateTrade(
+                playerId,
+                tradeId,
+                offer.newInitiatorProperties,
+                offer.newRecipientProperties,
+                offer.newInitiatorMoney,
+                offer.newRecipientMoney
+            );
+
+            if (result.gameState) {
+                gameState = result.gameState;
+            }
+            tradeModalState.isOpen = false;
+        } catch (err) {
+            error = err instanceof Error ? err.message : 'Failed to negotiate trade';
+        }
+    }
+
+    // Check for pending trades when game state updates
+    $effect(() => {
+        if (!gameState) return;
+        const state = GalactopolyGameState.fromJSON(gameState);
+        const pendingTrades = state.getPlayerTrades(playerSlotIndex);
+        
+        console.log('[GalactopolyGame] Trade check effect running. Pending trades:', pendingTrades.length, 'Modal open:', tradeModalState.isOpen);
+        
+        // Check if there's a trade where we're the recipient
+        const incomingTrade = pendingTrades.find(t => t.recipientSlot === playerSlotIndex && t.status === 'pending');
+        if (incomingTrade && !tradeModalState.isOpen) {
+            console.log('[GalactopolyGame] Opening modal for incoming trade');
+            tradeModalState.isOpen = true;
+            tradeModalState.mode = 'view';
+            tradeModalState.tradeOffer = incomingTrade;
+            tradeModalState.selectedRecipientSlot = null;
+        }
+    });
+
     const canAffordProperty = $derived(
         landingActionsState.pendingLandingAction?.propertyPrice !== undefined
             ? (gameState?.playerCredits[playerSlotIndex] || 0) >= landingActionsState.pendingLandingAction.propertyPrice
@@ -361,6 +494,7 @@
                     onEndTurn={handleEndTurn}
                     onJailAction={handleJailAction}
                     onBankrupt={handleBankrupt}
+                    onTrade={handleTrade}
                     hasPendingAction={landingActionsState.hasPendingAction}
                     isProcessingDice={pendingDiceResult !== null}
                     onPropertyClick={handlePropertyClick}
@@ -409,6 +543,24 @@
         onBuildCity={propertyActions.handleBuildCity}
         onSellBuilding={propertyActions.handleSellBuilding}
         onSellProperty={propertyActions.handleSellProperty}
+    />
+
+    <TradeModal
+        isOpen={tradeModalState.isOpen}
+        {gameState}
+        {playerSlotIndex}
+        tradeOffer={tradeModalState.tradeOffer}
+        selectedRecipientSlot={tradeModalState.selectedRecipientSlot}
+        onclose={() => { 
+            console.log('[GalactopolyGame] TradeModal onclose called, current isOpen:', tradeModalState.isOpen);
+            // Force reactivity by reassigning the entire object
+            tradeModalState.isOpen = false;
+            console.log('[GalactopolyGame] Set tradeModalState.isOpen to false');
+        }}
+        onoffer={handleTradeOffer}
+        onaccept={handleTradeAccept}
+        onreject={handleTradeReject}
+        onnegotiate={handleTradeNegotiate}
     />
 </div>
 

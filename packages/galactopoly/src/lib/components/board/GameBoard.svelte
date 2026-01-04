@@ -14,6 +14,7 @@ import BoardCenter from './BoardCenter.svelte';
         onEndTurn = null,
         onJailAction = null,
         onBankrupt = null,
+        onTrade = null,
         hasPendingAction = false,
         isProcessingDice = false,
         onPropertyClick = null
@@ -24,6 +25,7 @@ import BoardCenter from './BoardCenter.svelte';
         onEndTurn?: (() => void) | null;
         onJailAction?: ((action: 'pay' | 'use-card' | 'roll-doubles') => void) | null;
         onBankrupt?: (() => void) | null;
+        onTrade?: (() => void) | null;
         hasPendingAction?: boolean;
         isProcessingDice?: boolean;
         onPropertyClick?: ((propertyId: number) => void) | null;
@@ -221,6 +223,7 @@ import BoardCenter from './BoardCenter.svelte';
                 {onEndTurn}
                 {onJailAction}
                 {onBankrupt}
+                {onTrade}
                 {diceValues}
                 {diceColor}
                 {showDice}
