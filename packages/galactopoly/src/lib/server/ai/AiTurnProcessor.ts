@@ -11,6 +11,8 @@ import { AiMovementReplayHandler } from './AiMovementReplayHandler';
 import { GameStorage } from '$lib/server/storage/GameStorage';
 import { wouldPassHyperwarp } from '$lib/game/constants/movementOrder';
 import { logger } from 'multiplayer-framework/shared';
+import { TradeManager } from '$lib/game/mechanics/TradeManager';
+import { AiDecisionMaker } from './AiDecisionMaker';
 
 export interface AiTurnResult {
     success: boolean;
@@ -304,6 +306,53 @@ export class AiTurnProcessor {
     }
 
     /**
+     * Process pending trade offers for AI player
+     */
+    private static async processPendingTrades(
+        gameState: GalactopolyGameState,
+        playerSlot: number,
+        playerName: string,
+        gameId: string,
+        gameStorage: GameStorage,
+        actions: AiAction[]
+    ): Promise<GalactopolyGameState> {
+        const pendingTrades = gameState.getPlayerTrades(playerSlot);
+        
+        // Find trades where this AI is the recipient
+        const incomingTrades = pendingTrades.filter(t => t.recipientSlot === playerSlot && t.status === 'pending');
+        
+        for (const trade of incomingTrades) {
+            const shouldAccept = AiDecisionMaker.shouldAcceptTrade(gameState, playerSlot, trade);
+            
+            if (shouldAccept) {
+                // Accept the trade
+                const result = TradeManager.acceptTrade(gameState, trade.id, playerSlot);
+                if (result.success) {
+                    actions.push({
+                        type: 'none',
+                        message: `<strong>${playerName}</strong> accepts the trade offer`
+                    });
+                    // Save and notify after accepting trade
+                    await AiActionExecutor.persistAndNotify(gameState, gameId, gameStorage);
+                }
+            } else {
+                // Reject the trade
+                const result = TradeManager.rejectTrade(gameState, trade.id, playerSlot);
+                if (result.success) {
+                    actions.push({
+                        type: 'none',
+                        message: `<strong>${playerName}</strong> rejects the trade offer`
+                    });
+                    // Save and notify after rejecting trade
+                    await AiActionExecutor.persistAndNotify(gameState, gameId, gameStorage);
+                }
+            }
+        }
+        
+        return gameState;
+    }
+
+    /**
      * Process a complete AI turn
      */
     static async processAiTurn(
@@ -323,6 +372,16 @@ export class AiTurnProcessor {
                 error: 'Player not found'
             };
         }
+
+        // Process any pending trade offers first
+        gameState = await this.processPendingTrades(
+            gameState,
+            playerSlot,
+            player.name,
+            gameId,
+            gameStorage,
+            actions
+        );
 
         // Handle jail turn if player is in jail
         const jailResult = await this.handleJailTurn(

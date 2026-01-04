@@ -234,5 +234,86 @@ export class AiDecisionMaker {
 
         return { type: 'none' };
     }
+
+    /**
+     * Evaluate a trade offer for AI decision making
+     * Returns the net value of the trade for the AI player
+     */
+    static evaluateTradeOffer(
+        state: GalactopolyGameState,
+        aiPlayerSlot: number,
+        tradeOffer: import('$lib/game/entities/gameTypes').TradeOffer
+    ): number {
+        // Calculate value of what AI is giving up
+        let givingUpValue = 0;
+        
+        // Value of properties being given up
+        for (const propId of (aiPlayerSlot === tradeOffer.initiatorSlot 
+            ? tradeOffer.initiatorProperties 
+            : tradeOffer.recipientProperties)) {
+            const price = this.getAdjustedPropertyPrice(state, propId);
+            givingUpValue += price;
+        }
+        
+        // Value of money being given up
+        givingUpValue += aiPlayerSlot === tradeOffer.initiatorSlot 
+            ? tradeOffer.initiatorMoney 
+            : tradeOffer.recipientMoney;
+        
+        // Calculate value of what AI is receiving
+        let receivingValue = 0;
+        
+        // Value of properties being received
+        for (const propId of (aiPlayerSlot === tradeOffer.initiatorSlot 
+            ? tradeOffer.recipientProperties 
+            : tradeOffer.initiatorProperties)) {
+            const price = this.getAdjustedPropertyPrice(state, propId);
+            receivingValue += price;
+        }
+        
+        // Value of money being received
+        receivingValue += aiPlayerSlot === tradeOffer.initiatorSlot 
+            ? tradeOffer.recipientMoney 
+            : tradeOffer.initiatorMoney;
+        
+        // Return net value (positive = beneficial, negative = not beneficial)
+        return receivingValue - givingUpValue;
+    }
+
+    /**
+     * Decide whether AI should accept a trade offer
+     */
+    static shouldAcceptTrade(
+        state: GalactopolyGameState,
+        aiPlayerSlot: number,
+        tradeOffer: import('$lib/game/entities/gameTypes').TradeOffer
+    ): boolean {
+        const player = state.getPlayerBySlot(aiPlayerSlot);
+        if (!player) return false;
+        
+        const difficulty = (player.difficulty || 'medium') as AiDifficulty;
+        
+        // Easy AI accepts any trade
+        if (difficulty === 'easy') {
+            return true;
+        }
+        
+        // Medium and Hard AI only accept beneficial trades
+        const netValue = this.evaluateTradeOffer(state, aiPlayerSlot, tradeOffer);
+        
+        if (difficulty === 'medium') {
+            // Medium AI accepts if trade is at least slightly beneficial (5% threshold)
+            return netValue >= 0;
+        } else if (difficulty === 'hard') {
+            // Hard AI requires more significant benefit (10% of giving up value)
+            const givingUpValue = aiPlayerSlot === tradeOffer.initiatorSlot
+                ? tradeOffer.initiatorProperties.reduce((sum, id) => sum + this.getAdjustedPropertyPrice(state, id), 0) + tradeOffer.initiatorMoney
+                : tradeOffer.recipientProperties.reduce((sum, id) => sum + this.getAdjustedPropertyPrice(state, id), 0) + tradeOffer.recipientMoney;
+            const threshold = givingUpValue * 0.1;
+            return netValue >= threshold;
+        }
+        
+        return false;
+    }
 }
 

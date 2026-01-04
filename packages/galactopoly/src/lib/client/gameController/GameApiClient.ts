@@ -305,5 +305,81 @@ export class GameApiClient {
             'Failed to sell property'
         );
     }
+
+    async offerTrade(
+        playerId: string,
+        recipientSlot: number,
+        initiatorProperties: number[],
+        recipientProperties: number[],
+        initiatorMoney: number,
+        recipientMoney: number
+    ): Promise<any> {
+        return this.makeRequest(
+            '/trade/offer',
+            {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    playerId,
+                    recipientSlot,
+                    initiatorProperties,
+                    recipientProperties,
+                    initiatorMoney,
+                    recipientMoney
+                })
+            },
+            'Failed to offer trade'
+        );
+    }
+
+    async acceptTrade(playerId: string, tradeId: string): Promise<any> {
+        return this.makeRequest(
+            '/trade/accept',
+            {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ playerId, tradeId })
+            },
+            'Failed to accept trade'
+        );
+    }
+
+    async rejectTrade(playerId: string, tradeId: string): Promise<any> {
+        return this.makeRequest(
+            '/trade/reject',
+            {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ playerId, tradeId })
+            },
+            'Failed to reject trade'
+        );
+    }
+
+    async negotiateTrade(
+        playerId: string,
+        tradeId: string,
+        newInitiatorProperties: number[],
+        newRecipientProperties: number[],
+        newInitiatorMoney: number,
+        newRecipientMoney: number
+    ): Promise<any> {
+        return this.makeRequest(
+            '/trade/negotiate',
+            {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    playerId,
+                    tradeId,
+                    newInitiatorProperties,
+                    newRecipientProperties,
+                    newInitiatorMoney,
+                    newRecipientMoney
+                })
+            },
+            'Failed to negotiate trade'
+        );
+    }
 }
 

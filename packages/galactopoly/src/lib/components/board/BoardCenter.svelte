@@ -10,6 +10,7 @@
         onEndTurn: (() => void) | null;
         onJailAction: ((action: 'pay' | 'use-card' | 'roll-doubles') => void) | null;
         onBankrupt: (() => void) | null;
+        onTrade: (() => void) | null;
         diceValues: number[];
         diceColor: string;
         showDice: boolean;
@@ -17,7 +18,7 @@
         isProcessingDice?: boolean;
     }
 
-    let { gameState, playerSlotIndex, currentTurnSlotIndex, onRollDice, onEndTurn, onJailAction, onBankrupt, diceValues, diceColor, showDice, hasPendingAction = false, isProcessingDice = false }: Props = $props();
+    let { gameState, playerSlotIndex, currentTurnSlotIndex, onRollDice, onEndTurn, onJailAction, onBankrupt, onTrade, diceValues, diceColor, showDice, hasPendingAction = false, isProcessingDice = false }: Props = $props();
 </script>
 
 <div class="board-center">
@@ -32,6 +33,7 @@
                 {onEndTurn}
                 {onJailAction}
                 {onBankrupt}
+                {onTrade}
                 {diceValues}
                 {diceColor}
                 {showDice}

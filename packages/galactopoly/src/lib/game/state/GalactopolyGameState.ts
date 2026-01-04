@@ -233,6 +233,30 @@ export class GalactopolyGameState {
         return { colonies, cities };
     }
 
+    // ==================== TRADE MANAGEMENT ====================
+
+    getPendingTrades(): import('../entities/gameTypes').TradeOffer[] {
+        return this.state.pendingTrades ?? [];
+    }
+
+    getTradeOffer(initiatorSlot: number, recipientSlot: number): import('../entities/gameTypes').TradeOffer | undefined {
+        if (!this.state.pendingTrades) return undefined;
+        
+        return this.state.pendingTrades.find(
+            trade => 
+                (trade.initiatorSlot === initiatorSlot && trade.recipientSlot === recipientSlot) ||
+                (trade.initiatorSlot === recipientSlot && trade.recipientSlot === initiatorSlot)
+        );
+    }
+
+    getPlayerTrades(playerSlot: number): import('../entities/gameTypes').TradeOffer[] {
+        if (!this.state.pendingTrades) return [];
+        
+        return this.state.pendingTrades.filter(
+            trade => trade.initiatorSlot === playerSlot || trade.recipientSlot === playerSlot
+        );
+    }
+
     addBuilding(slotIndex: number, propertyId: number, type: 'colony' | 'city'): void {
         if (!this.state.buildings[slotIndex]) {
             this.state.buildings[slotIndex] = [];
