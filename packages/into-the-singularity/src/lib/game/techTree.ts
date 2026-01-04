@@ -146,7 +146,7 @@ export const TECH_MILESTONES: TechMilestone[] = [
         name: 'Robots 1:1000',
         category: 'robotics',
         description: 'One robot per 1000 humans',
-        prerequisites: ['humanoid_1_per_1000', 'advanced_llms'],
+        prerequisites: ['humanoid_prototype'],
         baseUnlockYear: 2029,
         variance: 3,
         globalProgress: 0,
@@ -159,7 +159,7 @@ export const TECH_MILESTONES: TechMilestone[] = [
         name: 'Robots 1:100',
         category: 'robotics',
         description: 'One robot per 100 humans',
-        prerequisites: ['humanoid_1_per_100', 'advanced_llms'],
+        prerequisites: ['humanoid_1_per_1000'],
         baseUnlockYear: 2033,
         variance: 3,
         globalProgress: 0,
@@ -172,7 +172,7 @@ export const TECH_MILESTONES: TechMilestone[] = [
         name: 'Robots 1:10',
         category: 'robotics',
         description: 'One robot per 10 humans',
-        prerequisites: ['humanoid_1_per_10', 'multimodal_agents'],
+        prerequisites: ['humanoid_1_per_100', 'multimodal_agents'],
         baseUnlockYear: 2036,
         variance: 3,
         globalProgress: 0,
@@ -185,7 +185,7 @@ export const TECH_MILESTONES: TechMilestone[] = [
         name: 'Robots 1:1',
         category: 'robotics',
         description: 'One robot per human',
-        prerequisites: ['humanoid_1_per_1', 'multimodal_agents'],
+        prerequisites: ['humanoid_1_per_10', 'multimodal_agents'],
         baseUnlockYear: 2039,
         variance: 3,
         globalProgress: 0,
@@ -197,8 +197,8 @@ export const TECH_MILESTONES: TechMilestone[] = [
         id: 'humanoid_10_per_1',
         name: 'Robots 10:1',
         category: 'robotics',
-        description: 'One hundred robots per human',
-        prerequisites: ['humanoid_10_per_1', 'proto_agi'],
+        description: 'Ten robots per human',
+        prerequisites: ['humanoid_1_per_1', 'proto_agi'],
         baseUnlockYear: 2042,
         variance: 3,
         globalProgress: 0,
@@ -211,7 +211,7 @@ export const TECH_MILESTONES: TechMilestone[] = [
         name: 'Robots 100:1',
         category: 'robotics',
         description: 'One hundred robots per human',
-        prerequisites: ['humanoid_100_per_1', 'agi'],
+        prerequisites: ['humanoid_10_per_1', 'agi'],
         baseUnlockYear: 2045,
         variance: 3,
         globalProgress: 0,
@@ -224,7 +224,7 @@ export const TECH_MILESTONES: TechMilestone[] = [
         name: 'Robots 1000:1',
         category: 'robotics',
         description: 'One thousand robots per human',
-        prerequisites: ['humanoid_1000_per_1'],
+        prerequisites: ['humanoid_100_per_1'],
         baseUnlockYear: 2047,
         variance: 3,
         globalProgress: 0,
@@ -754,114 +754,89 @@ export function getMilestonesByCategory(): Map<TechCategory, TechMilestone[]> {
 export function calculateTechTreeLayout(
     milestones: TechMilestone[]
 ): Array<{ milestone: TechMilestone; x: number; y: number; level: number }> {
-    // Calculate levels using topological sort
-    const levels: TechMilestone[][] = [];
-    const processed = new Set<string>();
     const milestoneMap = new Map<string, TechMilestone>();
+    for (const m of milestones) milestoneMap.set(m.id, m);
 
+    // Strict dependency level: level(node) = 0 if no valid prereqs, else 1 + max(level(prereq))
+    // This guarantees every dependency is in a strictly earlier column.
+    const levelMemo = new Map<string, number>();
+    const visiting = new Set<string>();
+
+    const validPrereqsFor = (m: TechMilestone): string[] =>
+        m.prerequisites.filter((p) => p !== m.id && milestoneMap.has(p));
+
+    const getLevel = (id: string): number => {
+        const cached = levelMemo.get(id);
+        if (cached !== undefined) return cached;
+
+        // Cycle guard: if bad data creates a cycle, treat as root.
+        if (visiting.has(id)) return 0;
+        visiting.add(id);
+
+        const m = milestoneMap.get(id);
+        if (!m) {
+            visiting.delete(id);
+            levelMemo.set(id, 0);
+            return 0;
+        }
+
+        const prereqs = validPrereqsFor(m);
+        const level = prereqs.length === 0 ? 0 : 1 + Math.max(...prereqs.map(getLevel));
+
+        visiting.delete(id);
+        levelMemo.set(id, level);
+        return level;
+    };
+
+    const levels: TechMilestone[][] = [];
     for (const m of milestones) {
-        milestoneMap.set(m.id, m);
+        const level = getLevel(m.id);
+        if (!levels[level]) levels[level] = [];
+        levels[level].push(m);
     }
 
-    // Build level 0 (no valid prerequisites - filter out self-references)
-    levels[0] = milestones.filter(m => {
-        const validPrereqs = m.prerequisites.filter(p => p !== m.id);
-        return validPrereqs.length === 0;
-    });
-    levels[0].forEach(m => processed.add(m.id));
-
-    // Build subsequent levels
-    let currentLevel = 0;
-    while (processed.size < milestones.length) {
-        currentLevel++;
-        levels[currentLevel] = [];
-
-        for (const milestone of milestones) {
-            if (processed.has(milestone.id)) continue;
-
-            // Filter out self-references in prerequisites (data bug workaround)
-            const validPrereqs = milestone.prerequisites.filter(p => p !== milestone.id && milestoneMap.has(p));
-            
-            // Check if all valid prerequisites are in previous levels
-            const allPrereqsProcessed = validPrereqs.length === 0 || validPrereqs.every(
-                p => processed.has(p)
-            );
-
-            if (allPrereqsProcessed) {
-                levels[currentLevel].push(milestone);
-                processed.add(milestone.id);
-            }
-        }
-
-        // Safety check to avoid infinite loop
-        if (levels[currentLevel].length === 0) {
-            // Add remaining milestones to current level
-            for (const milestone of milestones) {
-                if (!processed.has(milestone.id)) {
-                    levels[currentLevel].push(milestone);
-                    processed.add(milestone.id);
-                }
-            }
-            break;
-        }
-    }
-
-    // Calculate positions (left-to-right layout)
-    const nodeWidth = 200;
-    const nodeHeight = 150;
+    // Layout constants
     const levelSpacing = 300; // Horizontal spacing between levels (columns)
-    const nodeSpacing = 180; // Vertical spacing between nodes within a level
-
-    // Add padding to prevent nodes from being cut off at edges
+    const nodeSpacing = 180;  // Vertical spacing between nodes within a level
     const paddingX = 150;
     const paddingY = 150;
 
+    const sortFallback = (a: TechMilestone, b: TechMilestone) => {
+        if (a.baseUnlockYear !== b.baseUnlockYear) return a.baseUnlockYear - b.baseUnlockYear;
+        if (a.category !== b.category) return a.category.localeCompare(b.category);
+        return a.name.localeCompare(b.name);
+    };
+
     const result: Array<{ milestone: TechMilestone; x: number; y: number; level: number }> = [];
+    const placed = new Map<string, { x: number; y: number; level: number }>();
 
+    // Dependency-aware vertical ordering (simple barycenter heuristic):
+    // within each column, sort by the average Y position of already-placed prerequisites.
     for (let level = 0; level < levels.length; level++) {
-        const levelMilestones = levels[level];
+        const levelMilestones = levels[level] ?? [];
+        const x = paddingX + level * levelSpacing;
 
-        // Sort by base unlock year to ensure logical ordering (earlier techs first)
-        const sortedMilestones = [...levelMilestones].sort((a, b) => {
-            // First sort by base unlock year
-            if (a.baseUnlockYear !== b.baseUnlockYear) {
-                return a.baseUnlockYear - b.baseUnlockYear;
-            }
-            // Then by category for consistency
-            if (a.category !== b.category) {
-                return a.category.localeCompare(b.category);
-            }
-            // Finally by name
-            return a.name.localeCompare(b.name);
+        const withBarycenter = levelMilestones.map((m) => {
+            const prereqs = validPrereqsFor(m);
+            const ys = prereqs
+                .map((p) => placed.get(p)?.y)
+                .filter((y): y is number => typeof y === 'number');
+            const barycenter = ys.length ? ys.reduce((acc, y) => acc + y, 0) / ys.length : null;
+            return { m, barycenter };
         });
 
-        // Group by category for better organization
-        const byCategory = new Map<TechCategory, TechMilestone[]>();
-        for (const m of sortedMilestones) {
-            if (!byCategory.has(m.category)) {
-                byCategory.set(m.category, []);
-            }
-            byCategory.get(m.category)!.push(m);
-        }
+        withBarycenter.sort((a, b) => {
+            if (a.barycenter !== null && b.barycenter !== null) return a.barycenter - b.barycenter;
+            if (a.barycenter !== null) return -1;
+            if (b.barycenter !== null) return 1;
+            return sortFallback(a.m, b.m);
+        });
 
-        // Calculate X position: level determines column (left to right)
-        const x = paddingX + (level * levelSpacing);
-
-        // Calculate Y positions: arrange items vertically within the level
-        let yOffset = paddingY;
-        for (const [category, categoryMilestones] of byCategory) {
-            for (let i = 0; i < categoryMilestones.length; i++) {
-                const milestone = categoryMilestones[i];
-                const y = yOffset + (i * nodeSpacing);
-
-                result.push({
-                    milestone,
-                    x,
-                    y,
-                    level,
-                });
-            }
-            yOffset += categoryMilestones.length * nodeSpacing + 40; // Extra spacing between categories
+        for (let i = 0; i < withBarycenter.length; i++) {
+            const milestone = withBarycenter[i].m;
+            const y = paddingY + i * nodeSpacing;
+            result.push({ milestone, x, y, level });
+            placed.set(milestone.id, { x, y, level });
         }
     }
 

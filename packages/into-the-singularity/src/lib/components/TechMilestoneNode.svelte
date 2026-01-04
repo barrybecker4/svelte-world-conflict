@@ -62,18 +62,20 @@
     const iconName = getMilestoneIcon(milestone.id, milestone.category);
     const IconComponent = iconMap[iconName] || Circle;
     
+    // Keep category tint in border/text, but make the card background opaque enough that
+    // dependency lines behind it don't show through.
     const categoryColors: Record<string, string> = {
-        ai: 'bg-purple-500/20 border-purple-500/50 text-purple-300',
-        robotics: 'bg-blue-500/20 border-blue-500/50 text-blue-300',
-        energy: 'bg-yellow-500/20 border-yellow-500/50 text-yellow-300',
-        biotech: 'bg-green-500/20 border-green-500/50 text-green-300',
-        neurotech: 'bg-pink-500/20 border-pink-500/50 text-pink-300',
-        quantum: 'bg-cyan-500/20 border-cyan-500/50 text-cyan-300',
-        space: 'bg-indigo-500/20 border-indigo-500/50 text-indigo-300',
-        economic: 'bg-orange-500/20 border-orange-500/50 text-orange-300',
+        ai: 'border-purple-500/60 text-purple-200',
+        robotics: 'border-blue-500/60 text-blue-200',
+        energy: 'border-yellow-500/60 text-yellow-200',
+        biotech: 'border-green-500/60 text-green-200',
+        neurotech: 'border-pink-500/60 text-pink-200',
+        quantum: 'border-cyan-500/60 text-cyan-200',
+        space: 'border-indigo-500/60 text-indigo-200',
+        economic: 'border-orange-500/60 text-orange-200',
     };
     
-    const categoryColor = categoryColors[milestone.category] || 'bg-gray-500/20 border-gray-500/50 text-gray-300';
+    const categoryColor = categoryColors[milestone.category] || 'border-gray-500/60 text-gray-200';
     
     const isUnlocked = $derived(unlockStatus === 'unlocked');
     const isInProgress = $derived(unlockStatus === 'in_progress');
@@ -86,16 +88,19 @@
         'p-3',
         'rounded-lg',
         'border-2',
+        'bg-gray-900/95',
+        'backdrop-blur-sm',
         'transition-all',
         'duration-300',
         'cursor-pointer',
         'hover:scale-105',
         'hover:z-50',
         categoryColor,
-        isUnlocked && 'opacity-100 filter-none',
-        isInProgress && 'opacity-90 filter-none',
-        isAvailable && 'opacity-70 grayscale-[30%]',
-        isLocked && 'opacity-40 grayscale-100',
+        // Keep the card background opaque so dependency lines don't show through.
+        // Use filters/accents instead of opacity on the whole card.
+        isInProgress && 'ring-1 ring-blue-400/30',
+        isAvailable && 'grayscale-[30%]',
+        isLocked && 'grayscale',
     ].filter(Boolean).join(' '));
     
     let showTooltip = $state(false);
@@ -162,8 +167,8 @@
     
     {#if showTooltip}
         <div
-            class="absolute left-1/2 -translate-x-1/2 bottom-full mb-2 w-64 p-3 bg-gray-800 border border-gray-700 rounded-lg shadow-xl z-50 pointer-events-none"
-            style="transform: translateX(-50%) translateY(-100%);"
+            class="absolute left-1/2 -translate-x-1/2 w-64 p-3 bg-gray-800 border border-gray-700 rounded-lg shadow-xl z-50 pointer-events-none"
+            style="top: 50%; transform: translateX(-50%) translateY(calc(-100% - 75px));"
         >
             <div class="text-sm font-semibold mb-1">{milestone.name}</div>
             <div class="text-xs text-gray-400 mb-2">{milestone.description}</div>
@@ -201,7 +206,9 @@
 
 <style>
     .tech-milestone-node {
+        position: absolute;
         transform: translate(-50%, -50%);
+        z-index: 10;
     }
 </style>
 
