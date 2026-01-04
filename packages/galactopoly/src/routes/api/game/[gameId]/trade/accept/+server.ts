@@ -47,16 +47,17 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         const { gameStorage, game, gameState } = validation;
         const playerSlot = parseInt(body.playerId);
 
+        // Get the trade details BEFORE accepting (it will be removed during acceptance)
+        const trade = gameState.getPendingTrades().find(t => t.id === body.tradeId);
+        if (!trade) {
+            return json({ error: 'Trade offer not found' }, { status: 404 });
+        }
+
         // Accept trade
         const result = TradeManager.acceptTrade(gameState, body.tradeId, playerSlot);
         if (!result.success) {
             return json({ error: result.error }, { status: 400 });
         }
-
-        // Find the trade to get details for event (it's been removed, so we need to check pendingTrades first)
-        // Actually, we can't get it after removal, so we'll need to pass trade details or reconstruct
-        // For now, let's get it before accepting
-        const trade = gameState.getPendingTrades().find(t => t.id === body.tradeId);
         
         // Save game state
         await saveGameState(game, gameState, gameStorage);
