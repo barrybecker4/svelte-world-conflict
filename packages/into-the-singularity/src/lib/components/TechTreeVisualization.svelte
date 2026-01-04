@@ -1,13 +1,14 @@
 <script lang="ts">
-    import type { Company, MacroState } from '$lib/game/types';
+    import type { Company } from '$lib/game/types';
+    import type { MacroState } from '$lib/game/types';
     import {
         TECH_MILESTONES,
         calculateTechTreeLayout,
         getMilestoneUnlockStatus,
         getMilestoneProgress,
         getMilestonesByCategory,
-        type TechMilestone,
     } from '$lib/game/techTree';
+    import type { TechMilestone } from '$lib/game/techTree';
     import TechMilestoneNode from './TechMilestoneNode.svelte';
     import { ZoomIn, ZoomOut } from 'lucide-svelte';
     
@@ -216,38 +217,40 @@
                 class="absolute"
                 style="transform: translate({panX}px, {panY}px) scale({zoom}); transform-origin: 0 0; width: {svgWidth}px; height: {svgHeight}px;"
             >
-                <!-- SVG Container for connections -->
-                <svg
-                    class="absolute inset-0 w-full h-full pointer-events-none"
-                    style="width: {svgWidth}px; height: {svgHeight}px;"
-                >
-                {#each connections() as conn}
-                    <line
-                        x1={conn.from.x}
-                        y1={conn.from.y}
-                        x2={conn.to.x}
-                        y2={conn.to.y}
-                        stroke="rgba(100, 100, 100, 0.3)"
-                        stroke-width="2"
-                        marker-end="url(#arrowhead)"
-                    />
-                {/each}
-                <defs>
-                    <marker
-                        id="arrowhead"
-                        markerWidth="10"
-                        markerHeight="10"
-                        refX="9"
-                        refY="3"
-                        orient="auto"
-                    >
-                        <polygon points="0 0, 10 3, 0 6" fill="rgba(100, 100, 100, 0.3)" />
-                    </marker>
-                </defs>
-                </svg>
-                
-                <!-- Nodes Container -->
+                <!-- Dedicated stacking context -->
                 <div class="relative" style="width: {svgWidth}px; height: {svgHeight}px;">
+                    <!-- SVG Container for connections (behind nodes) -->
+                    <svg
+                        class="absolute inset-0 w-full h-full pointer-events-none z-0"
+                        style="width: {svgWidth}px; height: {svgHeight}px;"
+                    >
+                    {#each connections() as conn}
+                        <line
+                            x1={conn.from.x}
+                            y1={conn.from.y}
+                            x2={conn.to.x}
+                            y2={conn.to.y}
+                            stroke="rgba(100, 100, 100, 0.3)"
+                            stroke-width="2"
+                            marker-end="url(#arrowhead)"
+                        />
+                    {/each}
+                    <defs>
+                        <marker
+                            id="arrowhead"
+                            markerWidth="10"
+                            markerHeight="10"
+                            refX="9"
+                            refY="3"
+                            orient="auto"
+                        >
+                            <polygon points="0 0, 10 3, 0 6" fill="rgba(100, 100, 100, 0.3)" />
+                        </marker>
+                    </defs>
+                    </svg>
+                    
+                    <!-- Nodes Container (on top of lines) -->
+                    <div class="absolute inset-0 z-10" style="width: {svgWidth}px; height: {svgHeight}px;">
                     {#each filteredLayout() as node}
                         {@const status = getMilestoneUnlockStatus(node.milestone, company, macro)}
                         {@const progress = getMilestoneProgress(node.milestone, company, macro)}
@@ -264,6 +267,7 @@
                             y={node.y}
                         />
                     {/each}
+                    </div>
                 </div>
             </div>
         </div>
@@ -276,8 +280,5 @@
 </div>
 
 <style>
-    .tech-tree-container {
-        min-height: 600px;
-    }
+    /* Tech tree container uses full available height from parent */
 </style>
-
