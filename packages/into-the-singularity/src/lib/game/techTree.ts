@@ -128,14 +128,14 @@ export const TECH_MILESTONES: TechMilestone[] = [
         globalProgress: 0,
         effects: [{ type: 'macro_change', macroField: 'singularityReached', macroValue: 1 }],
     },
-    
+
     // Robotics
     {
         id: 'humanoid_prototype',
         name: 'Humanoid Prototypes',
         category: 'robotics',
         description: 'First working humanoid robot prototypes',
-        prerequisites: [],
+        prerequisites: ['advanced_llms'],
         baseUnlockYear: 2026,
         variance: 2,
         globalProgress: 0,
@@ -146,8 +146,8 @@ export const TECH_MILESTONES: TechMilestone[] = [
         name: 'Robots 1:1000',
         category: 'robotics',
         description: 'One robot per 1000 humans',
-        prerequisites: ['humanoid_prototype'],
-        baseUnlockYear: 2030,
+        prerequisites: ['humanoid_1_per_1000', 'advanced_llms'],
+        baseUnlockYear: 2029,
         variance: 3,
         globalProgress: 0,
         effects: [
@@ -159,8 +159,8 @@ export const TECH_MILESTONES: TechMilestone[] = [
         name: 'Robots 1:100',
         category: 'robotics',
         description: 'One robot per 100 humans',
-        prerequisites: ['humanoid_1_per_1000'],
-        baseUnlockYear: 2035,
+        prerequisites: ['humanoid_1_per_100', 'advanced_llms'],
+        baseUnlockYear: 2033,
         variance: 3,
         globalProgress: 0,
         effects: [
@@ -172,8 +172,8 @@ export const TECH_MILESTONES: TechMilestone[] = [
         name: 'Robots 1:10',
         category: 'robotics',
         description: 'One robot per 10 humans',
-        prerequisites: ['humanoid_1_per_100'],
-        baseUnlockYear: 2040,
+        prerequisites: ['humanoid_1_per_10', 'multimodal_agents'],
+        baseUnlockYear: 2036,
         variance: 3,
         globalProgress: 0,
         effects: [
@@ -185,8 +185,8 @@ export const TECH_MILESTONES: TechMilestone[] = [
         name: 'Robots 1:1',
         category: 'robotics',
         description: 'One robot per human',
-        prerequisites: ['humanoid_1_per_10'],
-        baseUnlockYear: 2043,
+        prerequisites: ['humanoid_1_per_1', 'multimodal_agents'],
+        baseUnlockYear: 2039,
         variance: 3,
         globalProgress: 0,
         effects: [
@@ -194,11 +194,37 @@ export const TECH_MILESTONES: TechMilestone[] = [
         ],
     },
     {
+        id: 'humanoid_10_per_1',
+        name: 'Robots 10:1',
+        category: 'robotics',
+        description: 'One hundred robots per human',
+        prerequisites: ['humanoid_10_per_1', 'proto_agi'],
+        baseUnlockYear: 2042,
+        variance: 3,
+        globalProgress: 0,
+        effects: [
+            { type: 'macro_change', macroField: 'unemploymentRate', macroValue: 0.95 },
+        ],
+    },
+    {
         id: 'humanoid_100_per_1',
         name: 'Robots 100:1',
         category: 'robotics',
         description: 'One hundred robots per human',
-        prerequisites: ['humanoid_1_per_1'],
+        prerequisites: ['humanoid_100_per_1', 'agi'],
+        baseUnlockYear: 2045,
+        variance: 3,
+        globalProgress: 0,
+        effects: [
+            { type: 'macro_change', macroField: 'unemploymentRate', macroValue: 0.95 },
+        ],
+    },
+    {
+        id: 'humanoid_1000_per_1',
+        name: 'Robots 1000:1',
+        category: 'robotics',
+        description: 'One thousand robots per human',
+        prerequisites: ['humanoid_1000_per_1'],
         baseUnlockYear: 2047,
         variance: 3,
         globalProgress: 0,
@@ -206,7 +232,7 @@ export const TECH_MILESTONES: TechMilestone[] = [
             { type: 'macro_change', macroField: 'unemploymentRate', macroValue: 0.95 },
         ],
     },
-    
+
     // Energy
     {
         id: 'fusion_net_gain',
@@ -214,11 +240,24 @@ export const TECH_MILESTONES: TechMilestone[] = [
         category: 'energy',
         description: 'Nuclear fusion achieves net energy gain',
         prerequisites: [],
-        baseUnlockYear: 2028,
+        baseUnlockYear: 2027,
         variance: 3,
         globalProgress: 0,
         effects: [
             { type: 'tam_multiply', target: 'energy', factor: 1.5 },
+        ],
+    },
+    {
+        id: 'fusion_5_percent',
+        name: 'Fusion 5%',
+        category: 'energy',
+        description: 'Fusion provides 5% of global energy',
+        prerequisites: ['fusion_net_gain', 'advanced_llms'],
+        baseUnlockYear: 2032,
+        variance: 3,
+        globalProgress: 0,
+        effects: [
+            { type: 'macro_change', macroField: 'energyCostMultiplier', macroValue: 0.9 },
         ],
     },
     {
@@ -227,7 +266,7 @@ export const TECH_MILESTONES: TechMilestone[] = [
         category: 'energy',
         description: 'Fusion provides 10% of global energy',
         prerequisites: ['fusion_net_gain'],
-        baseUnlockYear: 2032,
+        baseUnlockYear: 2035,
         variance: 3,
         globalProgress: 0,
         effects: [
@@ -240,7 +279,7 @@ export const TECH_MILESTONES: TechMilestone[] = [
         category: 'energy',
         description: 'Fusion provides 40% of global energy',
         prerequisites: ['fusion_10_percent'],
-        baseUnlockYear: 2038,
+        baseUnlockYear: 2039,
         variance: 3,
         globalProgress: 0,
         effects: [
@@ -261,15 +300,28 @@ export const TECH_MILESTONES: TechMilestone[] = [
             { type: 'macro_change', macroField: 'energyCostMultiplier', macroValue: 0.01 },
         ],
     },
-    
+
     // Biotech
     {
         id: 'gene_editing_diseases',
         name: 'Gene Editing Cures',
         category: 'biotech',
-        description: 'Gene editing successfully cures genetic diseases',
-        prerequisites: [],
+        description: 'Gene editing successfully cures some genetic diseases',
+        prerequisites: ['advanced_llms'],
         baseUnlockYear: 2027,
+        variance: 2,
+        globalProgress: 0,
+        effects: [
+            { type: 'tam_multiply', target: 'biotech', factor: 1.3 },
+        ],
+    },
+    {
+        id: 'gene_editing_many_diseases',
+        name: 'Many Diseases Cured',
+        category: 'biotech',
+        description: 'Gene editing successfully cures many diseases',
+        prerequisites: ['gene_editing_diseases'],
+        baseUnlockYear: 2029,
         variance: 2,
         globalProgress: 0,
         effects: [
@@ -281,7 +333,7 @@ export const TECH_MILESTONES: TechMilestone[] = [
         name: 'Cancer Cured',
         category: 'biotech',
         description: 'Cancer becomes fully curable',
-        prerequisites: ['gene_editing_diseases'],
+        prerequisites: ['gene_editing_many_diseases', 'multimodal_agents'],
         baseUnlockYear: 2031,
         variance: 3,
         globalProgress: 0,
@@ -293,7 +345,7 @@ export const TECH_MILESTONES: TechMilestone[] = [
         id: 'all_disease_cured',
         name: 'All Disease Cured',
         category: 'biotech',
-        description: 'All major diseases become curable',
+        description: 'All disease cured',
         prerequisites: ['cancer_cured'],
         baseUnlockYear: 2035,
         variance: 3,
@@ -303,12 +355,12 @@ export const TECH_MILESTONES: TechMilestone[] = [
         ],
     },
     {
-        id: 'aging_halted',
-        name: 'Aging Halted',
+        id: 'longevity_escape_velocity',
+        name: 'Longevity Escape Velocity',
         category: 'biotech',
-        description: 'Biological aging process is halted',
+        description: 'Life expectancy is increasing faster than people age',
         prerequisites: ['all_disease_cured'],
-        baseUnlockYear: 2039,
+        baseUnlockYear: 2037,
         variance: 4,
         globalProgress: 0,
         effects: [
@@ -317,11 +369,39 @@ export const TECH_MILESTONES: TechMilestone[] = [
         ],
     },
     {
+        id: 'aging_halted',
+        name: 'Aging Halted',
+        category: 'biotech',
+        description: 'Biological aging process is halted',
+        prerequisites: ['longevity_escape_velocity'],
+        baseUnlockYear: 2040,
+        variance: 4,
+        globalProgress: 0,
+        effects: [
+            { type: 'tam_multiply', target: 'biotech', factor: 5 },
+            { type: 'macro_change', macroField: 'lifeExpectancy', macroValue: 160 },
+        ],
+    },
+    {
+        id: 'aging_reversal',
+        name: 'Aging Reversible',
+        category: 'biotech',
+        description: 'Biological aging process can be reversed',
+        prerequisites: ['aging_halted'],
+        baseUnlockYear: 2044,
+        variance: 4,
+        globalProgress: 0,
+        effects: [
+            { type: 'tam_multiply', target: 'biotech', factor: 5 },
+            { type: 'macro_change', macroField: 'lifeExpectancy', macroValue: 180 },
+        ],
+    },
+    {
         id: 'immortality',
         name: 'Immortality',
         category: 'biotech',
         description: 'Biological immortality achieved',
-        prerequisites: ['aging_halted'],
+        prerequisites: ['aging_reversal'],
         baseUnlockYear: 2045,
         variance: 5,
         globalProgress: 0,
@@ -329,14 +409,14 @@ export const TECH_MILESTONES: TechMilestone[] = [
             { type: 'tam_multiply', target: 'biotech', factor: 10 },
         ],
     },
-    
+
     // Neurotech
     {
         id: 'consumer_bci',
         name: 'Consumer BCIs',
         category: 'neurotech',
         description: 'Brain-computer interfaces available to consumers',
-        prerequisites: [],
+        prerequisites: ['advanced_llms'],
         baseUnlockYear: 2028,
         variance: 3,
         globalProgress: 0,
@@ -373,21 +453,47 @@ export const TECH_MILESTONES: TechMilestone[] = [
         name: 'Consciousness Upload',
         category: 'neurotech',
         description: 'Human consciousness can be uploaded to digital substrate',
-        prerequisites: ['memory_expansion'],
-        baseUnlockYear: 2045,
+        prerequisites: ['memory_expansion', 'agi'],
+        baseUnlockYear: 2046,
         variance: 5,
         globalProgress: 0,
         effects: [],
     },
-    
+
     // Quantum
+    {
+        id: 'quantum_10_qubits',
+        name: '10 logical Qubits',
+        category: 'quantum',
+        description: 'Quantum computers reach 10 logical qubits',
+        prerequisites: [],
+        baseUnlockYear: 2026,
+        variance: 2,
+        globalProgress: 0,
+        effects: [
+            { type: 'tam_multiply', target: 'semiconductors', factor: 1.2 },
+        ],
+    },
+    {
+       id: 'quantum_100_qubits',
+       name: '100 logical Qubits',
+       category: 'quantum',
+       description: 'Quantum computers reach 100 logical qubits',
+       prerequisites: ['advanced_llms'],
+       baseUnlockYear: 2028,
+       variance: 2,
+       globalProgress: 0,
+       effects: [
+           { type: 'tam_multiply', target: 'semiconductors', factor: 1.2 },
+       ],
+   },
     {
         id: 'quantum_1000_qubits',
         name: '1K Qubits',
         category: 'quantum',
         description: 'Quantum computers reach 1000 qubits',
-        prerequisites: [],
-        baseUnlockYear: 2027,
+        prerequisites: ['multimodal_agents'],
+        baseUnlockYear: 2030,
         variance: 2,
         globalProgress: 0,
         effects: [
@@ -396,11 +502,11 @@ export const TECH_MILESTONES: TechMilestone[] = [
     },
     {
         id: 'quantum_100k_qubits',
-        name: '100K Qubits',
+        name: '100K logical Qubits',
         category: 'quantum',
-        description: 'Quantum computers reach 100,000 qubits',
+        description: 'Quantum computers reach 100,000 logical qubits',
         prerequisites: ['quantum_1000_qubits'],
-        baseUnlockYear: 2032,
+        baseUnlockYear: 2033,
         variance: 3,
         globalProgress: 0,
         effects: [
@@ -413,7 +519,7 @@ export const TECH_MILESTONES: TechMilestone[] = [
         category: 'quantum',
         description: 'Quantum computers achieve supremacy over classical computers',
         prerequisites: ['quantum_100k_qubits'],
-        baseUnlockYear: 2040,
+        baseUnlockYear: 2035,
         variance: 4,
         globalProgress: 0,
         effects: [],
@@ -424,20 +530,20 @@ export const TECH_MILESTONES: TechMilestone[] = [
         category: 'quantum',
         description: 'Quantum computers reach 1 billion qubits',
         prerequisites: ['quantum_supremacy'],
-        baseUnlockYear: 2046,
+        baseUnlockYear: 2042,
         variance: 4,
         globalProgress: 0,
         effects: [],
     },
-    
+
     // Space
     {
         id: 'mars_landing',
         name: 'Mars Landing',
         category: 'space',
         description: 'First successful human landing on Mars',
-        prerequisites: [],
-        baseUnlockYear: 2028,
+        prerequisites: ['advanced_llms'],
+        baseUnlockYear: 2031,
         variance: 3,
         globalProgress: 0,
         effects: [],
@@ -447,7 +553,7 @@ export const TECH_MILESTONES: TechMilestone[] = [
         name: 'Mars Colony',
         category: 'space',
         description: 'First permanent human colony on Mars',
-        prerequisites: ['mars_landing'],
+        prerequisites: ['mars_landing', 'fusion_net_gain', 'humanoid_1_per_1000'],
         baseUnlockYear: 2035,
         variance: 4,
         globalProgress: 0,
@@ -467,17 +573,28 @@ export const TECH_MILESTONES: TechMilestone[] = [
         effects: [],
     },
     {
+        id: 'warp_speed',
+        name: 'Warp drive',
+        category: 'space',
+        description: 'Travel near the speed of light possible',
+        prerequisites: ['agi'],
+        baseUnlockYear: 2044,
+        variance: 5,
+        globalProgress: 0,
+        effects: [],
+    },
+    {
         id: 'interstellar',
         name: 'Interstellar Mission',
         category: 'space',
         description: 'First interstellar mission launched',
-        prerequisites: ['mars_terraforming'],
+        prerequisites: ['mars_terraforming', 'asi'],
         baseUnlockYear: 2055,
         variance: 7,
         globalProgress: 0,
         effects: [],
     },
-    
+
     // Economic/Social
     {
         id: 'unemployment_8',
@@ -651,29 +768,29 @@ export function getMilestoneUnlockStatus(
 ): 'unlocked' | 'in_progress' | 'available' | 'locked' {
     const isCompanyUnlocked = company.techState.unlockedMilestones.includes(milestone.id);
     const isGlobalUnlocked = macro.achievedMilestones.includes(milestone.id);
-    
+
     if (isCompanyUnlocked || isGlobalUnlocked) {
         return 'unlocked';
     }
-    
+
     const companyProgress = company.techState.milestoneProgress.get(milestone.id) || 0;
     const globalProgress = milestone.globalProgress;
     const hasProgress = companyProgress > 0 || globalProgress > 0;
-    
+
     if (hasProgress) {
         return 'in_progress';
     }
-    
+
     // Check if prerequisites are met
     const prereqsMet = milestone.prerequisites.every(
         p => company.techState.unlockedMilestones.includes(p) ||
              macro.achievedMilestones.includes(p)
     );
-    
+
     if (prereqsMet) {
         return 'available';
     }
-    
+
     return 'locked';
 }
 
@@ -687,14 +804,14 @@ export function getMilestoneProgress(
 ): number {
     const isCompanyUnlocked = company.techState.unlockedMilestones.includes(milestone.id);
     const isGlobalUnlocked = macro.achievedMilestones.includes(milestone.id);
-    
+
     if (isCompanyUnlocked || isGlobalUnlocked) {
         return 100;
     }
-    
+
     const companyProgress = company.techState.milestoneProgress.get(milestone.id) || 0;
     const globalProgress = milestone.globalProgress;
-    
+
     // Return the higher of the two
     return Math.max(companyProgress, globalProgress);
 }
@@ -704,14 +821,14 @@ export function getMilestoneProgress(
  */
 export function getMilestonesByCategory(): Map<TechCategory, TechMilestone[]> {
     const map = new Map<TechCategory, TechMilestone[]>();
-    
+
     for (const milestone of TECH_MILESTONES) {
         if (!map.has(milestone.category)) {
             map.set(milestone.category, []);
         }
         map.get(milestone.category)!.push(milestone);
     }
-    
+
     return map;
 }
 
@@ -726,35 +843,35 @@ export function calculateTechTreeLayout(
     const levels: TechMilestone[][] = [];
     const processed = new Set<string>();
     const milestoneMap = new Map<string, TechMilestone>();
-    
+
     for (const m of milestones) {
         milestoneMap.set(m.id, m);
     }
-    
+
     // Build level 0 (no prerequisites)
     levels[0] = milestones.filter(m => m.prerequisites.length === 0);
     levels[0].forEach(m => processed.add(m.id));
-    
+
     // Build subsequent levels
     let currentLevel = 0;
     while (processed.size < milestones.length) {
         currentLevel++;
         levels[currentLevel] = [];
-        
+
         for (const milestone of milestones) {
             if (processed.has(milestone.id)) continue;
-            
+
             // Check if all prerequisites are in previous levels
             const allPrereqsProcessed = milestone.prerequisites.every(
                 p => processed.has(p)
             );
-            
+
             if (allPrereqsProcessed) {
                 levels[currentLevel].push(milestone);
                 processed.add(milestone.id);
             }
         }
-        
+
         // Safety check to avoid infinite loop
         if (levels[currentLevel].length === 0) {
             // Add remaining milestones to current level
@@ -767,22 +884,22 @@ export function calculateTechTreeLayout(
             break;
         }
     }
-    
+
     // Calculate positions
     const nodeWidth = 200;
     const nodeHeight = 150;
     const levelSpacing = 250;
     const nodeSpacing = 220;
-    
+
     // Add padding to prevent nodes from being cut off at edges
     const paddingX = 150;
     const paddingY = 150;
-    
+
     const result: Array<{ milestone: TechMilestone; x: number; y: number; level: number }> = [];
-    
+
     for (let level = 0; level < levels.length; level++) {
         const levelMilestones = levels[level];
-        
+
         // Group by category for better organization
         const byCategory = new Map<TechCategory, TechMilestone[]>();
         for (const m of levelMilestones) {
@@ -791,14 +908,14 @@ export function calculateTechTreeLayout(
             }
             byCategory.get(m.category)!.push(m);
         }
-        
+
         let xOffset = paddingX;
         for (const [category, categoryMilestones] of byCategory) {
             for (let i = 0; i < categoryMilestones.length; i++) {
                 const milestone = categoryMilestones[i];
                 const x = xOffset + (i * nodeSpacing);
                 const y = paddingY + (level * levelSpacing);
-                
+
                 result.push({
                     milestone,
                     x,
@@ -809,6 +926,6 @@ export function calculateTechTreeLayout(
             xOffset += categoryMilestones.length * nodeSpacing + 50; // Extra spacing between categories
         }
     }
-    
+
     return result;
 }
