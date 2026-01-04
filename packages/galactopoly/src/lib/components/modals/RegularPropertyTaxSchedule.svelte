@@ -27,7 +27,7 @@
     const upgradeCostsIcon = '<svg viewBox="0 0 24 24" fill="none"><path d="M12 2l3 7 7 3-7 3-3 7-3-7-7-3 7-3 3-7Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round" /></svg>';
 </script>
 
-<TaxSchedule title="TaxSchedule" iconSvg={taxScheduleIcon}>
+<TaxSchedule title="Tax Schedule" iconSvg={taxScheduleIcon}>
     <TaxScheduleRow
         label="Base"
         value={formatCredits(baseTax)}
@@ -47,7 +47,7 @@
     />
 </TaxSchedule>
 
-<TaxSchedule title="UpgradeCosts" iconSvg={upgradeCostsIcon}>
+<TaxSchedule title="Upgrade Costs" iconSvg={upgradeCostsIcon}>
     <TaxScheduleRow value={formatCredits(colonyCost)}>
         <svelte:fragment slot="label">
             <ColonyIcon size="1em" />

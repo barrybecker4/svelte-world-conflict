@@ -12,7 +12,7 @@
     const utilityIcon = '<svg viewBox="0 0 24 24" fill="none"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round" /></svg>';
 </script>
 
-<TaxSchedule title="UtilityTax" iconSvg={utilityIcon}>
+<TaxSchedule title="Utility Tax" iconSvg={utilityIcon}>
     <TaxScheduleRow
         label="1 Utility"
         value="4× Dice"
