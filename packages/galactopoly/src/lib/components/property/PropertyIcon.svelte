@@ -15,7 +15,7 @@
     const property = $derived(propertyId ? getPropertyById(propertyId) : null);
     const isSpaceport = $derived(propertyId ? SPACEPORT_PROPERTIES.some(sp => sp.id === propertyId) : false);
     const isUtility = $derived(propertyId ? UTILITY_PROPERTIES.some(u => u.id === propertyId) : false);
-    
+
     // Determine which utility icon to use
     // Fusion Power Company: id 25, Waste Disposal: id 27
     const isFusionPower = $derived(propertyId === 25);
@@ -48,7 +48,7 @@
     }
 
     .planet-icon {
-        font-size: 4rem;
+        font-size: 3.2rem;
     }
 
     .spaceport-icon,
