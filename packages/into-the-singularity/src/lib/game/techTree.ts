@@ -763,8 +763,11 @@ export function calculateTechTreeLayout(
         milestoneMap.set(m.id, m);
     }
 
-    // Build level 0 (no prerequisites)
-    levels[0] = milestones.filter(m => m.prerequisites.length === 0);
+    // Build level 0 (no valid prerequisites - filter out self-references)
+    levels[0] = milestones.filter(m => {
+        const validPrereqs = m.prerequisites.filter(p => p !== m.id);
+        return validPrereqs.length === 0;
+    });
     levels[0].forEach(m => processed.add(m.id));
 
     // Build subsequent levels
@@ -776,8 +779,11 @@ export function calculateTechTreeLayout(
         for (const milestone of milestones) {
             if (processed.has(milestone.id)) continue;
 
-            // Check if all prerequisites are in previous levels
-            const allPrereqsProcessed = milestone.prerequisites.every(
+            // Filter out self-references in prerequisites (data bug workaround)
+            const validPrereqs = milestone.prerequisites.filter(p => p !== milestone.id && milestoneMap.has(p));
+            
+            // Check if all valid prerequisites are in previous levels
+            const allPrereqsProcessed = validPrereqs.length === 0 || validPrereqs.every(
                 p => processed.has(p)
             );
 
@@ -800,11 +806,11 @@ export function calculateTechTreeLayout(
         }
     }
 
-    // Calculate positions
+    // Calculate positions (left-to-right layout)
     const nodeWidth = 200;
     const nodeHeight = 150;
-    const levelSpacing = 250;
-    const nodeSpacing = 220;
+    const levelSpacing = 300; // Horizontal spacing between levels (columns)
+    const nodeSpacing = 180; // Vertical spacing between nodes within a level
 
     // Add padding to prevent nodes from being cut off at edges
     const paddingX = 150;
@@ -815,21 +821,38 @@ export function calculateTechTreeLayout(
     for (let level = 0; level < levels.length; level++) {
         const levelMilestones = levels[level];
 
+        // Sort by base unlock year to ensure logical ordering (earlier techs first)
+        const sortedMilestones = [...levelMilestones].sort((a, b) => {
+            // First sort by base unlock year
+            if (a.baseUnlockYear !== b.baseUnlockYear) {
+                return a.baseUnlockYear - b.baseUnlockYear;
+            }
+            // Then by category for consistency
+            if (a.category !== b.category) {
+                return a.category.localeCompare(b.category);
+            }
+            // Finally by name
+            return a.name.localeCompare(b.name);
+        });
+
         // Group by category for better organization
         const byCategory = new Map<TechCategory, TechMilestone[]>();
-        for (const m of levelMilestones) {
+        for (const m of sortedMilestones) {
             if (!byCategory.has(m.category)) {
                 byCategory.set(m.category, []);
             }
             byCategory.get(m.category)!.push(m);
         }
 
-        let xOffset = paddingX;
+        // Calculate X position: level determines column (left to right)
+        const x = paddingX + (level * levelSpacing);
+
+        // Calculate Y positions: arrange items vertically within the level
+        let yOffset = paddingY;
         for (const [category, categoryMilestones] of byCategory) {
             for (let i = 0; i < categoryMilestones.length; i++) {
                 const milestone = categoryMilestones[i];
-                const x = xOffset + (i * nodeSpacing);
-                const y = paddingY + (level * levelSpacing);
+                const y = yOffset + (i * nodeSpacing);
 
                 result.push({
                     milestone,
@@ -838,7 +861,7 @@ export function calculateTechTreeLayout(
                     level,
                 });
             }
-            xOffset += categoryMilestones.length * nodeSpacing + 50; // Extra spacing between categories
+            yOffset += categoryMilestones.length * nodeSpacing + 40; // Extra spacing between categories
         }
     }
 
