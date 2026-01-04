@@ -11,6 +11,8 @@ import { normalizeGameState } from '$lib/client/gameController/GameApiClient';
 import { waitForPlayerAnimations } from '$lib/client/utils/gameStateUtils';
 import { addEvent } from '$lib/client/stores/playerEventStore';
 import { aiActionToPlayerEvent, getPlayerBySlot } from '$lib/client/utils/eventDetection';
+import { audioSystem } from '$lib/client/audio';
+import { SOUNDS } from '$lib/client/audio/sounds';
 
 export interface UseGameWebSocketState {
     // State interface kept for backward compatibility but no longer used for banners
@@ -81,6 +83,13 @@ function processPlayerEvents(rawMessage?: any): void {
         // Expecting server/broadcast payload with id+timestamp
         if (!evt || !evt.id) return;
         addEvent(evt);
+        
+        // Play sound for complete-set events
+        if (evt.eventType === 'complete-set') {
+            audioSystem.playSound(SOUNDS.SET_COMPLETED).catch(err => {
+                logger.warn('[useGameWebSocket] Failed to play set completion sound:', err);
+            });
+        }
     });
 }
 

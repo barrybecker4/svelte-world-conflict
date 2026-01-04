@@ -228,3 +228,13 @@ export interface GameRecord {
     pendingConfiguration?: PendingGameConfiguration;
 }
 
+export type PlayerEventType = 
+    | 'buy-property' 
+    | 'decline-property' 
+    | 'pay-rent' 
+    | 'pay-tax' 
+    | 'draw-card' 
+    | 'jail-action'
+    | 'lottery'
+    | 'complete-set';
+

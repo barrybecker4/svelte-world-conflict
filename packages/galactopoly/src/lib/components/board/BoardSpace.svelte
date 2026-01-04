@@ -6,6 +6,7 @@
     import SpaceIcons from './SpaceIcons.svelte';
     import PrisonPlayers from './PrisonPlayers.svelte';
     import { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
+    import { isPropertyInCompletedSet } from '$lib/game/mechanics/propertyUtils';
 
     interface Props {
         space: BoardSpace;
@@ -119,6 +120,12 @@
         return playersAtPrison.filter(p => !gameState.playersInJail?.[p.slotIndex]);
     });
     const hasPrisoners = $derived(prisoners.length > 0);
+
+    // Check if property is in a completed set (for glow effect)
+    const isInCompletedSet = $derived.by(() => {
+        if (!gameState || !space.id) return false;
+        return isPropertyInCompletedSet(gameState, space.id);
+    });
 </script>
 
 <div
@@ -130,6 +137,7 @@
     class:piece-landing={hasAnimatingPiece}
     class:current-player-landed={hasCurrentPlayerLanded}
     class:clickable={space.id !== undefined && (space.type === 'property' || space.type === 'spaceport' || space.type === 'utility')}
+    class:completed-set={isInCompletedSet}
     style="--space-color: {getSpaceTypeColor(space.type)}; --property-color: {getPropertyColor(space) || 'transparent'}"
     onclick={() => {
         if (space.id !== undefined && (space.type === 'property' || space.type === 'spaceport' || space.type === 'utility') && onPropertyClick) {
@@ -377,5 +385,24 @@
         height: auto;
         justify-content: center;
         gap: clamp(0.2em, 0.3em, 0.5em);
+    }
+
+    /* Completed set glow effect */
+    .board-space.completed-set {
+        box-shadow: 0 0 clamp(0.3em, min(1.5vw, 1.5vh), 2em) rgba(255, 235, 180, 1),
+                    0 0 clamp(0.3em, min(1.5vw, 1.5vh), 2em) rgba(255, 235, 180, 1);
+        /*animation: completedSetGlow 2s ease-in-out infinite;*/
+        position: relative;
+    }
+
+    @keyframes completedSetGlow {
+        0%, 100% {
+            box-shadow: 0 0 10px rgba(255, 215, 0, 0.8),
+                        0 0 20px rgba(255, 215, 0, 0.4);
+        }
+        50% {
+            box-shadow: 0 0 20px rgba(255, 215, 0, 1),
+                        0 0 40px rgba(255, 215, 0, 0.6);
+        }
     }
 </style>

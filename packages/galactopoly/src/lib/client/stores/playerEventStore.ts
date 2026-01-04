@@ -4,16 +4,10 @@
  */
 
 import { writable, type Writable } from 'svelte/store';
-import type { TokenType } from '$lib/game/entities/gameTypes';
+import type { TokenType, PlayerEventType } from '$lib/game/entities/gameTypes';
 
-export type PlayerEventType = 
-    | 'buy-property' 
-    | 'decline-property' 
-    | 'pay-rent' 
-    | 'pay-tax' 
-    | 'draw-card' 
-    | 'jail-action'
-    | 'lottery';
+// Re-export PlayerEventType for convenience
+export type { PlayerEventType };
 
 export interface PlayerEvent {
     id: string;
