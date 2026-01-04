@@ -4,9 +4,11 @@
  */
 import type { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
 import { PropertyManager } from '$lib/game/mechanics/PropertyManager';
+import { BuildingManager } from '$lib/game/mechanics/BuildingManager';
 import { CardManager } from '$lib/game/mechanics/CardManager';
 import { TaxManager } from '$lib/game/mechanics/TaxManager';
 import { LandingHandler } from '$lib/game/mechanics/LandingHandler';
+import { TurnManager } from '$lib/game/mechanics/TurnManager';
 import { GameStorage } from '$lib/server/storage/GameStorage';
 import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifier';
 import { logger } from 'multiplayer-framework/shared';
@@ -103,6 +105,77 @@ export class AiActionExecutor {
     }
 
     /**
+     * Liquidate assets (sell all buildings, then properties) to raise credits
+     * Returns the total amount raised
+     */
+    private static liquidateAssets(
+        gameState: GalactopolyGameState,
+        playerSlot: number,
+        targetAmount: number,
+        actions: AiAction[],
+        playerName: string
+    ): number {
+        let totalRaised = 0;
+        const playerProperties = gameState.getPlayerProperties(playerSlot);
+
+        // Step 1: Sell all buildings (planetary improvements)
+        for (const propertyId of playerProperties) {
+            // Skip mortgaged properties (can't sell buildings on them)
+            if (gameState.isPropertyMortgaged(propertyId)) {
+                continue;
+            }
+
+            // Keep selling buildings until none remain
+            while (true) {
+                const { colonies, cities } = gameState.getBuildingCount(propertyId);
+                if (colonies === 0 && cities === 0) {
+                    break; // No more buildings on this property
+                }
+
+                const result = BuildingManager.sellBuilding(gameState, playerSlot, propertyId);
+                if (result.success && result.amount) {
+                    totalRaised += result.amount;
+                    // Stop if we've raised enough
+                    if (gameState.getPlayerCredits(playerSlot) >= targetAmount) {
+                        return totalRaised;
+                    }
+                } else {
+                    // Can't sell more buildings on this property
+                    break;
+                }
+            }
+        }
+
+        // Step 2: Sell properties (only if all buildings are sold)
+        // Get fresh list of properties (in case any were affected during step 1)
+        const propertiesToSell = gameState.getPlayerProperties(playerSlot);
+        
+        for (const propertyId of propertiesToSell) {
+            // Check if property has buildings (shouldn't happen after step 1, but check anyway)
+            const { colonies, cities } = gameState.getBuildingCount(propertyId);
+            if (colonies > 0 || cities > 0) {
+                continue; // Skip properties with buildings
+            }
+
+            // Check if mortgaged (can't sell mortgaged properties)
+            if (gameState.isPropertyMortgaged(propertyId)) {
+                continue;
+            }
+
+            const result = PropertyManager.sellPropertyToBank(gameState, playerSlot, propertyId);
+            if (result.success && result.amount) {
+                totalRaised += result.amount;
+                // Stop if we've raised enough
+                if (gameState.getPlayerCredits(playerSlot) >= targetAmount) {
+                    return totalRaised;
+                }
+            }
+        }
+
+        return totalRaised;
+    }
+
+    /**
      * Handle pay rent action
      */
     private static async handlePayRent(
@@ -121,14 +194,52 @@ export class AiActionExecutor {
             gameState.addCredits(decision.ownerSlot, decision.rent);
             actions.push(decision);
         } else {
-            // TODO: Handle bankruptcy
-            actions.push({
-                type: 'pay-rent',
-                propertyId: decision.propertyId,
-                rent: decision.rent,
-                ownerSlot: decision.ownerSlot,
-                message: `<strong>${playerName}</strong> cannot afford rent of ${decision.rent} credits`
-            });
+            // Try to liquidate assets to pay the rent
+            const totalRaised = this.liquidateAssets(
+                gameState,
+                playerSlot,
+                decision.rent,
+                actions,
+                playerName
+            );
+
+            // Try to pay rent again after liquidation
+            if (gameState.canAfford(playerSlot, decision.rent)) {
+                gameState.subtractCredits(playerSlot, decision.rent);
+                gameState.addCredits(decision.ownerSlot, decision.rent);
+                
+                if (totalRaised > 0) {
+                    actions.push({
+                        type: 'pay-rent',
+                        propertyId: decision.propertyId,
+                        rent: decision.rent,
+                        ownerSlot: decision.ownerSlot,
+                        message: `<strong>${playerName}</strong> sells assets to raise ${totalRaised} credits and pays rent of ${decision.rent} credits`
+                    });
+                } else {
+                    actions.push(decision);
+                }
+            } else {
+                // Still can't afford - pay what they can and go bankrupt
+                const availableCredits = gameState.getPlayerCredits(playerSlot);
+                const amountPaid = Math.max(0, availableCredits);
+                
+                if (amountPaid > 0) {
+                    gameState.subtractCredits(playerSlot, amountPaid);
+                    gameState.addCredits(decision.ownerSlot, amountPaid);
+                }
+                
+                // Player goes bankrupt - eliminate them
+                TurnManager.eliminatePlayer(gameState, playerSlot);
+                
+                actions.push({
+                    type: 'pay-rent',
+                    propertyId: decision.propertyId,
+                    rent: decision.rent,
+                    ownerSlot: decision.ownerSlot,
+                    message: `<strong>${playerName}</strong> cannot afford rent of ${decision.rent} credits after selling all assets. ${amountPaid > 0 ? `Pays ${amountPaid} credits. ` : ''}Goes bankrupt and is eliminated.`
+                });
+            }
         }
     }
 
