@@ -1,3 +1,4 @@
+import devtoolsJson from 'vite-plugin-devtools-json';
 import { readFileSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
@@ -7,14 +8,12 @@ import { defineConfig } from 'vitest/config';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
-
 const pkg = JSON.parse(readFileSync('./package.json', 'utf-8'));
 
 export default defineConfig({
-    plugins: [tailwindcss(), sveltekit()],
-    define: {
-        __APP_VERSION__: JSON.stringify(pkg.version)
-    },
+    plugins: [tailwindcss(), sveltekit(), devtoolsJson()],
+    define: { __APP_VERSION__: JSON.stringify(pkg.version) },
+
     resolve: {
         alias: {
             'multiplayer-framework/shared': resolve(__dirname, '../multiplayer-framework/dist/shared/index.js'),
@@ -24,15 +23,12 @@ export default defineConfig({
             'shared-ui': resolve(__dirname, '../shared-ui/src/index.ts')
         }
     },
-    build: {
-        rollupOptions: {
-            external: ['node:async_hooks']
-        }
-    },
+
+    build: { rollupOptions: { external: ['node:async_hooks'] } },
+
     test: {
         include: ['src/**/*.{test,spec}.{js,ts}'],
         environment: 'node',
         globals: true
     }
 });
-
