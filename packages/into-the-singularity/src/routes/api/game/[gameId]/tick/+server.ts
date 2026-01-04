@@ -23,12 +23,39 @@ export const POST: RequestHandler = async ({ params, platform }) => {
         const storage = GameStorage.create(platform);
         const stateChanged = await processGameTick(gameId, storage);
 
+        // Fetch latest state so clients can update UI even if WebSocket notifications aren't working
+        const updatedGame = await storage.getGame(gameId);
+        const updatedState = updatedGame?.gameState;
+
         return json({
             success: true,
             stateChanged,
+            currentDate: updatedState?.currentDate instanceof Date
+                ? updatedState.currentDate.toISOString()
+                : updatedState?.currentDate,
+            gameState: updatedState ? serializeGameStateForResponse(updatedState) : undefined,
             message: stateChanged ? 'Tick processed, state updated' : 'Tick processed, no changes'
         });
     } catch (error) {
         return handleApiError(error, 'processing game tick', { gameId: params.gameId, platform });
     }
 };
+
+/**
+ * Serialize game state for JSON response
+ */
+function serializeGameStateForResponse(gameState: any): any {
+    return {
+        ...gameState,
+        companies: Object.fromEntries(gameState.companies),
+        proposals: Object.fromEntries(gameState.proposals || new Map()),
+        currentDate: gameState.currentDate instanceof Date
+            ? gameState.currentDate.toISOString()
+            : gameState.currentDate,
+        timeControl: {
+            baseRate: gameState.timeControl.baseRate,
+            playerVotes: Object.fromEntries(gameState.timeControl.playerVotes || new Map()),
+            actualRate: gameState.timeControl.calculateActualRate()
+        }
+    };
+}

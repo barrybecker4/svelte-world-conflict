@@ -59,8 +59,8 @@
         Infinity,
     };
     
-    const iconName = getMilestoneIcon(milestone.id, milestone.category);
-    const IconComponent = iconMap[iconName] || Circle;
+    const iconName = $derived(getMilestoneIcon(milestone.id, milestone.category));
+    const IconComponent = $derived(iconMap[iconName] || Circle);
     
     // Keep category tint in border/text, but make the card background opaque enough that
     // dependency lines behind it don't show through.
@@ -75,7 +75,7 @@
         economic: 'border-orange-500/60 text-orange-200',
     };
     
-    const categoryColor = categoryColors[milestone.category] || 'border-gray-500/60 text-gray-200';
+    const categoryColor = $derived(categoryColors[milestone.category] || 'border-gray-500/60 text-gray-200');
     
     const isUnlocked = $derived(unlockStatus === 'unlocked');
     const isInProgress = $derived(unlockStatus === 'in_progress');
@@ -133,7 +133,10 @@
 >
     <div class="flex items-center gap-2 mb-2">
         <div class="flex-shrink-0">
-            <svelte:component this={IconComponent} size={24} />
+            {#if IconComponent}
+                {@const Icon = IconComponent}
+                <Icon size={24} />
+            {/if}
         </div>
         <div class="flex-1 min-w-0">
             <div class="text-sm font-semibold truncate" title={milestone.name}>

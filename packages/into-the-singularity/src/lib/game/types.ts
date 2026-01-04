@@ -115,6 +115,9 @@ export interface WeeklyBudget {
     marketingPercent: number;
     lobbyingPercent: number;
     maWarChestPercent: number;
+    engineeringPercent: number;
+    manufacturingPercent: number;
+    reservePercent: number;
 
     // Workforce changes
     hiringPlan: {
@@ -208,10 +211,14 @@ export interface Company {
     creditUsed: number;
     totalDebt: number;
     dailyRevenue: number;
+    dailyCosts: DailyCosts;
+    weeklyRevenue: number;
     trailingAnnualRevenue: number;
     revenueGrowthRate: number;
     valuation: number;
     sharePrice: number;
+    profitMargin: number;
+    netWorth: number;
 
     // Market position
     marketShare: number;
@@ -225,6 +232,7 @@ export interface Company {
 
     // Budget & Investments
     weeklyBudget: WeeklyBudget;
+    weeklyBudgetRemaining: number;          // Tracks remaining budget for current week
     portfolio: Portfolio;
 
     // Tech & Metrics
@@ -391,6 +399,7 @@ export interface GameStateData {
     proposals: Record<string, Proposal>;   // Serialized Map
     alliances: Alliance[];
     events: any[];
+    eventLog: GameEvent[];
     techMilestones: any[];
     currentDate: string;                    // ISO string
     tickCount: number;
@@ -475,11 +484,35 @@ export interface PendingCascade {
     triggerDate: Date;
 }
 
+export type GameEventType =
+    | 'employee_leave'
+    | 'employee_join'
+    | 'fed_rate_change'
+    | 'unemployment_release'
+    | 'company_metric_change'
+    | 'world_event'
+    | 'macro_change'
+    | 'tech_unlock'
+    | 'black_swan';
+
+export interface GameEvent {
+    id: string;
+    type: GameEventType;
+    timestamp: Date;
+    title: string;
+    description: string;
+    severity?: 1 | 2 | 3 | 4 | 5;
+    companyId?: string;
+    companyName?: string;
+    data?: Record<string, any>;
+}
+
 export interface GameState {
     config: GameConfiguration;
     macro: MacroState;
     companies: Map<string, Company>;
     events: BlackSwanEvent[];
+    eventLog: GameEvent[];
     proposals: Map<string, Proposal>;
     alliances: Alliance[];
     techMilestones: any[];

@@ -76,6 +76,9 @@ export function createCompany(
             marketingPercent: 15,
             lobbyingPercent: 5,
             maWarChestPercent: 10,
+            engineeringPercent: 0,
+            manufacturingPercent: 0,
+            reservePercent: 0,
             hiringPlan: {
                 humans: 0,
                 aiAssistants: 0,
@@ -87,6 +90,7 @@ export function createCompany(
             loanRequest: 0,
             loanRepayment: 0,
         },
+        weeklyBudgetRemaining: startingCapital * 0.1, // Initial discretionary budget: 10% of starting capital
         portfolio: createEmptyPortfolio(),
 
         // Tech & Metrics

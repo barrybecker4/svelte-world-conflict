@@ -1,0 +1,129 @@
+<script lang="ts">
+    import { gameState, macroState, formatGameDate } from '$lib/stores/gameState';
+    import type { GameEvent } from '$lib/game/types';
+
+    $: state = $gameState;
+    $: macro = $macroState;
+    $: events = state?.eventLog || [];
+
+    let filterType: string | null = null;
+    let searchQuery = '';
+
+    $: filteredEvents = (state?.eventLog || [])
+        .slice()
+        .reverse()
+        .filter((event: GameEvent) => {
+            if (filterType && event.type !== filterType) return false;
+            if (searchQuery && !event.title.toLowerCase().includes(searchQuery.toLowerCase()) && 
+                !event.description.toLowerCase().includes(searchQuery.toLowerCase())) {
+                return false;
+            }
+            return true;
+        });
+
+    function getEventTypeColor(type: GameEvent['type']): string {
+        switch (type) {
+            case 'black_swan':
+                return 'bg-red-500';
+            case 'tech_unlock':
+                return 'bg-purple-500';
+            case 'world_event':
+                return 'bg-orange-500';
+            case 'fed_rate_change':
+                return 'bg-yellow-500';
+            case 'company_metric_change':
+                return 'bg-blue-500';
+            case 'employee_leave':
+                return 'bg-red-400';
+            case 'employee_join':
+                return 'bg-green-400';
+            default:
+                return 'bg-gray-500';
+        }
+    }
+
+    function getSeverityStars(severity?: number): string {
+        if (!severity) return '';
+        return '★'.repeat(severity);
+    }
+</script>
+
+{#if state && macro}
+    <div class="space-y-6">
+        <div class="flex items-center justify-between">
+            <h2 class="text-2xl font-bold">Events Log</h2>
+            <div class="text-sm text-gray-400">
+                Total Events: {events.length}
+            </div>
+        </div>
+
+        <!-- Filters -->
+        <div class="game-panel p-4">
+            <div class="flex gap-4 items-center">
+                <div class="flex-1">
+                    <input
+                        type="text"
+                        placeholder="Search events..."
+                        bind:value={searchQuery}
+                        class="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded"
+                    />
+                </div>
+                <div>
+                    <select
+                        bind:value={filterType}
+                        class="px-3 py-2 bg-gray-800 border border-gray-700 rounded"
+                    >
+                        <option value={null}>All Types</option>
+                        <option value="black_swan">Black Swan</option>
+                        <option value="tech_unlock">Tech Unlock</option>
+                        <option value="world_event">World Event</option>
+                        <option value="fed_rate_change">Fed Rate Change</option>
+                        <option value="unemployment_release">Unemployment</option>
+                        <option value="company_metric_change">Company Metrics</option>
+                        <option value="employee_leave">Employee Leave</option>
+                        <option value="employee_join">Employee Join</option>
+                        <option value="macro_change">Macro Changes</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <!-- Events List -->
+        <div class="space-y-2 max-h-[calc(100vh-300px)] overflow-y-auto">
+            {#if filteredEvents.length === 0}
+                <div class="game-panel p-6 text-center text-gray-400">
+                    No events found
+                </div>
+            {:else}
+                {#each filteredEvents as event (event.id)}
+                    <div class="game-panel p-4 hover:bg-gray-800 transition-colors">
+                        <div class="flex items-start gap-3">
+                            <div class="w-2 h-2 rounded-full {getEventTypeColor(event.type)} mt-2 flex-shrink-0"></div>
+                            <div class="flex-1 min-w-0">
+                                <div class="flex items-center gap-2 mb-1">
+                                    <h3 class="font-semibold text-lg">{event.title}</h3>
+                                    {#if event.severity}
+                                        <span class="text-yellow-400 text-sm">{getSeverityStars(event.severity)}</span>
+                                    {/if}
+                                </div>
+                                <p class="text-gray-300 text-sm mb-2">{event.description}</p>
+                                <div class="flex items-center gap-4 text-xs text-gray-500">
+                                    <span>{formatGameDate(event.timestamp)}</span>
+                                    <span class="capitalize">{event.type.replace('_', ' ')}</span>
+                                    {#if event.companyName}
+                                        <span>• {event.companyName}</span>
+                                    {/if}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                {/each}
+            {/if}
+        </div>
+    </div>
+{:else}
+    <div class="game-panel p-6">
+        <div class="text-center text-gray-400">Loading events...</div>
+    </div>
+{/if}
+
