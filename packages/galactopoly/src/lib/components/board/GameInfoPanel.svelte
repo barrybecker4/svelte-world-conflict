@@ -399,6 +399,14 @@
         justify-content: center;
         gap: 0.1rem;
         flex-wrap: wrap;
+        margin-bottom: clamp(2rem, 5vw, 3rem);
+    }
+
+    /* On small screens, ensure enough space for bottom buttons */
+    @media (max-width: 768px) {
+        .game-info-actions {
+            margin-bottom: clamp(2.5rem, 6vw, 3.5rem);
+        }
     }
 
     .game-button {

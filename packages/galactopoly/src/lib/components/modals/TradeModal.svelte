@@ -8,6 +8,9 @@
     import TokenIcon from '../board/TokenIcon.svelte';
     import PropertyIcon from '../property/PropertyIcon.svelte';
     import { formatCredits } from '$lib/utils/formatUtils';
+    import { getPropertyColorStyles } from '$lib/utils/propertyColorUtils';
+    import type { PropertyColor } from '$lib/utils/propertyColorUtils';
+    import { MOVEMENT_ORDER } from '$lib/game/constants/movementOrder';
 
     interface Props {
         isOpen?: boolean;
@@ -80,17 +83,63 @@
         return selectedRecipientSlot;
     });
 
-    const recipientPlayer = $derived.by(() => {
-        if (recipientSlot === null || !gameState) return null;
-        return gameState.players.find(p => p.slotIndex === recipientSlot) || null;
+    // Compute the correct slot for the left panel based on mode
+    const leftPanelSlot = $derived.by(() => {
+        if (mode === 'view') {
+            // In view mode, we're the recipient, so left panel shows initiator's properties
+            return tradeOffer?.initiatorSlot ?? null;
+        } else if (mode === 'view-initiator') {
+            // In view-initiator mode, we're the initiator, so left panel shows our properties
+            return playerSlotIndex;
+        } else {
+            // In create mode, left panel shows our properties
+            return playerSlotIndex;
+        }
     });
 
-    // Get properties owned by each player (excluding mortgaged and with buildings)
+    // Compute the correct slot for the right panel based on mode
+    const rightPanelSlot = $derived.by(() => {
+        if (mode === 'view') {
+            // In view mode, we're the recipient, so right panel shows our properties
+            return playerSlotIndex;
+        } else if (mode === 'view-initiator') {
+            // In view-initiator mode, we're the initiator, so right panel shows recipient's properties
+            return tradeOffer?.recipientSlot ?? null;
+        } else {
+            // In create mode, right panel shows selected recipient's properties
+            // Use selectedRecipient state variable (set when user selects) or selectedRecipientSlot prop
+            return selectedRecipient ?? selectedRecipientSlot;
+        }
+    });
+
+    const initiatorPlayer = $derived.by(() => {
+        if (leftPanelSlot === null || !gameState) return null;
+        return gameState.players.find(p => p.slotIndex === leftPanelSlot) || null;
+    });
+
+    const recipientPlayer = $derived.by(() => {
+        if (rightPanelSlot === null || !gameState) return null;
+        return gameState.players.find(p => p.slotIndex === rightPanelSlot) || null;
+    });
+
+    // Track if we're in negotiate mode (editing a trade offer)
+    let isNegotiating = $state(false);
+
+    // Get properties to display for each player
+    // In view mode: only show properties that are part of the trade (unless negotiating)
+    // In create mode or negotiate mode: show all tradable properties
     const initiatorProperties = $derived.by(() => {
-        if (!gameState || !currentPlayer) return [];
+        if (!gameState || leftPanelSlot === null) return [];
+        
+        // In view mode (not negotiating), only show the properties that are part of the trade
+        if ((mode === 'view' || mode === 'view-initiator') && !isNegotiating) {
+            return sortPropertiesByPosition(selectedInitiatorProperties);
+        }
+        
+        // In create mode or negotiate mode, show all tradable properties
         const state = GalactopolyGameState.fromJSON(gameState);
-        const owned = state.getPlayerProperties(playerSlotIndex);
-        return owned.filter(propId => {
+        const owned = state.getPlayerProperties(leftPanelSlot);
+        const filtered = owned.filter(propId => {
             // Exclude mortgaged
             if (state.isPropertyMortgaged(propId)) return false;
             // Exclude properties with buildings
@@ -98,13 +147,21 @@
             if (colonies > 0 || cities > 0) return false;
             return true;
         });
+        return sortPropertiesByPosition(filtered);
     });
 
     const recipientProperties = $derived.by(() => {
-        if (!gameState || recipientSlot === null) return [];
+        if (!gameState || rightPanelSlot === null) return [];
+        
+        // In view mode (not negotiating), only show the properties that are part of the trade
+        if ((mode === 'view' || mode === 'view-initiator') && !isNegotiating) {
+            return sortPropertiesByPosition(selectedRecipientProperties);
+        }
+        
+        // In create mode or negotiate mode, show all tradable properties
         const state = GalactopolyGameState.fromJSON(gameState);
-        const owned = state.getPlayerProperties(recipientSlot);
-        return owned.filter(propId => {
+        const owned = state.getPlayerProperties(rightPanelSlot);
+        const filtered = owned.filter(propId => {
             // Exclude mortgaged
             if (state.isPropertyMortgaged(propId)) return false;
             // Exclude properties with buildings
@@ -112,6 +169,7 @@
             if (colonies > 0 || cities > 0) return false;
             return true;
         });
+        return sortPropertiesByPosition(filtered);
     });
 
     // Get property names
@@ -125,6 +183,30 @@
         return 'property';
     }
 
+    // Get property color for styling
+    function getPropertyColor(propertyId: number): PropertyColor {
+        const property = getPropertyByAnyType(propertyId);
+        if (!property) return 'light-blue';
+        if (property.type === 'spaceport') return 'spaceport';
+        if (property.type === 'utility') return 'utility';
+        return (property as any).color || 'light-blue';
+    }
+
+    // Get property position for sorting (clockwise from Hyperwarp)
+    function getPropertySortOrder(propertyId: number): number {
+        const property = getPropertyByAnyType(propertyId);
+        if (!property || !property.position) return 999; // Put properties without position at the end
+        const logicalPos = MOVEMENT_ORDER.indexOf(property.position);
+        return logicalPos === -1 ? 999 : logicalPos;
+    }
+
+    // Sort properties by board position (clockwise from Hyperwarp)
+    function sortPropertiesByPosition(propertyIds: number[]): number[] {
+        return [...propertyIds].sort((a, b) => {
+            return getPropertySortOrder(a) - getPropertySortOrder(b);
+        });
+    }
+
     // Trade state
     let selectedInitiatorProperties = $state<number[]>([]);
     let selectedRecipientProperties = $state<number[]>([]);
@@ -134,13 +216,15 @@
 
     // Track when modal was last opened to only reset once per opening
     let lastOpenTime = $state(0);
+    let wasOpen = $state(false);
 
     // Log state after initialization
     console.log('[TradeModal] State initialized - selectedRecipient:', selectedRecipient);
 
-    // Initialize/reset state when modal opens
+    // Initialize/reset state when modal opens (only on transition from closed to open)
     $effect(() => {
-        if (isOpen) {
+        if (isOpen && !wasOpen) {
+            // Modal just opened - reset state
             const now = Date.now();
             // Only initialize if this is a new opening (more than 100ms since last check)
             if (now - lastOpenTime > 100) {
@@ -166,17 +250,23 @@
                     initiatorMoney = 0;
                     recipientMoney = 0;
                     selectedRecipient = selectedRecipientSlot;
+                    isNegotiating = false;
                     console.log('[TradeModal] Reset selectedRecipient to:', selectedRecipient);
                 }
+                
+                // Reset negotiate mode when modal opens
+                isNegotiating = false;
             } else {
                 console.log('[TradeModal] Effect ran but skipped (too soon)');
             }
         }
+        // Track open state
+        wasOpen = isOpen;
     });
 
     // Get max money for each player
-    const maxInitiatorMoney = $derived(gameState ? (gameState.playerCredits[playerSlotIndex] || 0) : 0);
-    const maxRecipientMoney = $derived(recipientSlot !== null && gameState ? (gameState.playerCredits[recipientSlot] || 0) : 0);
+    const maxInitiatorMoney = $derived(leftPanelSlot !== null && gameState ? (gameState.playerCredits[leftPanelSlot] || 0) : 0);
+    const maxRecipientMoney = $derived(rightPanelSlot !== null && gameState ? (gameState.playerCredits[rightPanelSlot] || 0) : 0);
 
     function handleClose() {
         console.log('[TradeModal] handleClose called');
@@ -196,7 +286,7 @@
         selectedRecipient = playerSlotIndex;
         console.log('[TradeModal] After setting - selectedRecipient is:', selectedRecipient);
         console.log('[TradeModal] Mode is:', mode);
-        console.log('[TradeModal] Condition check - mode === "create":', mode === 'create', '&& !selectedRecipient:', !selectedRecipient);
+        console.log('[TradeModal] Condition check - mode === "create":', mode === 'create', '&& selectedRecipient === null:', selectedRecipient === null);
     }
 
     function handleOffer() {
@@ -225,11 +315,21 @@
 
     function handleNegotiate() {
         if (tradeOffer) {
+            // If not already in negotiate mode, switch to it
+            if (!isNegotiating) {
+                isNegotiating = true;
+                return;
+            }
+            
+            // When actually submitting the negotiation, roles swap:
+            // - Old recipient becomes new initiator
+            // - Old initiator becomes new recipient
+            // So we need to swap the properties and money
             onnegotiate?.(tradeOffer.id, {
-                newInitiatorProperties: selectedInitiatorProperties,
-                newRecipientProperties: selectedRecipientProperties,
-                newInitiatorMoney: initiatorMoney,
-                newRecipientMoney: recipientMoney
+                newInitiatorProperties: selectedRecipientProperties, // What recipient is offering becomes new initiator's offer
+                newRecipientProperties: selectedInitiatorProperties, // What initiator was offering becomes new recipient's offer
+                newInitiatorMoney: recipientMoney, // Recipient's money becomes new initiator's money
+                newRecipientMoney: initiatorMoney // Initiator's money becomes new recipient's money
             });
         }
     }
@@ -269,7 +369,7 @@
     // Debug: Log when selectedRecipient changes
     $effect(() => {
         console.log('[TradeModal] REACTIVE EFFECT - selectedRecipient is now:', selectedRecipient, 'Mode:', mode);
-        console.log('[TradeModal] REACTIVE EFFECT - Condition will show player selection:', mode === 'create' && !selectedRecipient);
+        console.log('[TradeModal] REACTIVE EFFECT - Condition will show player selection:', mode === 'create' && selectedRecipient === null);
     });
 
     // Debug: Log when isOpen prop changes
@@ -280,7 +380,7 @@
 
 <Modal {isOpen} {title} onclose={handleClose} width="800px" customClass="trade-modal">
     <div class="trade-content">
-        {#if mode === 'create' && !selectedRecipient}
+        {#if mode === 'create' && selectedRecipient === null}
             <!-- Player selection -->
             <div class="player-selection">
                 <p class="instruction">Select a player to trade with:</p>
@@ -306,42 +406,17 @@
                 <!-- Left panel: Initiator (current player in create mode, or initiator in view mode) -->
                 <div class="trade-panel initiator-panel">
                     <div class="panel-header">
-                        {#if currentPlayer}
-                            <TokenIcon token={currentPlayer.token} slotIndex={currentPlayer.slotIndex} size="1.5rem" />
-                            <span class="player-name">{currentPlayer.name}</span>
+                        {#if initiatorPlayer}
+                            <TokenIcon token={initiatorPlayer.token} slotIndex={initiatorPlayer.slotIndex} size="1.5rem" />
+                            <span class="player-name">{initiatorPlayer.name}</span>
                         {/if}
                     </div>
                     
                     <div class="panel-content">
-                        <!-- Properties -->
-                        <div class="section">
-                            <h4>Properties</h4>
-                            {#if initiatorProperties.length === 0}
-                                <p class="empty">No tradable properties</p>
-                            {:else}
-                                <div class="properties-list">
-                                    {#each initiatorProperties as propId}
-                                        {@const isSelected = selectedInitiatorProperties.includes(propId)}
-                                        {@const property = getPropertyByAnyType(propId)}
-                                        <label class="property-item" class:selected={isSelected}>
-                                            <input
-                                                type="checkbox"
-                                                checked={isSelected}
-                                                onchange={() => toggleInitiatorProperty(propId)}
-                                                disabled={mode === 'view' || mode === 'view-initiator'}
-                                            />
-                                            <PropertyIcon propertyId={propId} />
-                                            <span>{getPropertyName(propId)}</span>
-                                        </label>
-                                    {/each}
-                                </div>
-                            {/if}
-                        </div>
-
                         <!-- Money -->
                         <div class="section">
-                            <h4>Money</h4>
-                            {#if mode === 'view' || mode === 'view-initiator'}
+                            <h4>Money <span class="money-title-value">{formatCredits(initiatorMoney)}</span></h4>
+                            {#if (mode === 'view' || mode === 'view-initiator') && !isNegotiating}
                                 <div class="money-display">
                                     {formatCredits(initiatorMoney)}
                                 </div>
@@ -354,17 +429,50 @@
                                         bind:value={initiatorMoney}
                                         class="money-slider"
                                     />
-                                    <div class="money-value">{formatCredits(initiatorMoney)}</div>
+                                </div>
+                            {/if}
+                        </div>
+
+                        <!-- Properties -->
+                        <div class="section">
+                            <h4>Properties</h4>
+                            {#if initiatorProperties.length === 0}
+                                <p class="empty">No tradable properties</p>
+                            {:else}
+                                <div class="properties-list">
+                                    {#each initiatorProperties as propId}
+                                        {@const isSelected = selectedInitiatorProperties.includes(propId)}
+                                        {@const property = getPropertyByAnyType(propId)}
+                                        {@const propertyColor = getPropertyColor(propId)}
+                                        {@const colorStyles = getPropertyColorStyles(propertyColor)}
+                                        <label class="property-item" class:selected={isSelected}>
+                                            <input
+                                                type="checkbox"
+                                                checked={isSelected}
+                                                onchange={() => toggleInitiatorProperty(propId)}
+                                                disabled={(mode === 'view' || mode === 'view-initiator') && !isNegotiating}
+                                            />
+                                            <div class="property-icon-wrapper" style="background: {colorStyles['--property-bg-start']}; border-color: {colorStyles.borderColor};">
+                                                <PropertyIcon propertyId={propId} />
+                                            </div>
+                                            <span>{getPropertyName(propId)}</span>
+                                        </label>
+                                    {/each}
                                 </div>
                             {/if}
                         </div>
                     </div>
                 </div>
 
-                <!-- Middle: Arrow -->
+                <!-- Middle: Bidirectional Arrow -->
                 <div class="trade-arrow">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="M5 12h14M12 5l7 7-7 7" />
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <!-- Horizontal line -->
+                        <line x1="4" y1="12" x2="20" y2="12" />
+                        <!-- Right arrow (top) -->
+                        <path d="M12 4l8 8-8 8" />
+                        <!-- Left arrow (bottom) -->
+                        <path d="M12 20l-8-8 8-8" />
                     </svg>
                 </div>
 
@@ -378,35 +486,10 @@
                     </div>
                     
                     <div class="panel-content">
-                        <!-- Properties -->
-                        <div class="section">
-                            <h4>Properties</h4>
-                            {#if recipientProperties.length === 0}
-                                <p class="empty">No tradable properties</p>
-                            {:else}
-                                <div class="properties-list">
-                                    {#each recipientProperties as propId}
-                                        {@const isSelected = selectedRecipientProperties.includes(propId)}
-                                        {@const property = getPropertyByAnyType(propId)}
-                                        <label class="property-item" class:selected={isSelected}>
-                                            <input
-                                                type="checkbox"
-                                                checked={isSelected}
-                                                onchange={() => toggleRecipientProperty(propId)}
-                                                disabled={mode === 'view' || mode === 'view-initiator'}
-                                            />
-                                            <PropertyIcon propertyId={propId} />
-                                            <span>{getPropertyName(propId)}</span>
-                                        </label>
-                                    {/each}
-                                </div>
-                            {/if}
-                        </div>
-
                         <!-- Money -->
                         <div class="section">
-                            <h4>Money</h4>
-                            {#if mode === 'view' || mode === 'view-initiator'}
+                            <h4>Money <span class="money-title-value">{formatCredits(recipientMoney)}</span></h4>
+                            {#if (mode === 'view' || mode === 'view-initiator') && !isNegotiating}
                                 <div class="money-display">
                                     {formatCredits(recipientMoney)}
                                 </div>
@@ -419,7 +502,35 @@
                                         bind:value={recipientMoney}
                                         class="money-slider"
                                     />
-                                    <div class="money-value">{formatCredits(recipientMoney)}</div>
+                                </div>
+                            {/if}
+                        </div>
+
+                        <!-- Properties -->
+                        <div class="section">
+                            <h4>Properties</h4>
+                            {#if recipientProperties.length === 0}
+                                <p class="empty">No tradable properties</p>
+                            {:else}
+                                <div class="properties-list">
+                                    {#each recipientProperties as propId}
+                                        {@const isSelected = selectedRecipientProperties.includes(propId)}
+                                        {@const property = getPropertyByAnyType(propId)}
+                                        {@const propertyColor = getPropertyColor(propId)}
+                                        {@const colorStyles = getPropertyColorStyles(propertyColor)}
+                                        <label class="property-item" class:selected={isSelected}>
+                                            <input
+                                                type="checkbox"
+                                                checked={isSelected}
+                                                onchange={() => toggleRecipientProperty(propId)}
+                                                disabled={(mode === 'view' || mode === 'view-initiator') && !isNegotiating}
+                                            />
+                                            <div class="property-icon-wrapper" style="background: {colorStyles['--property-bg-start']}; border-color: {colorStyles.borderColor};">
+                                                <PropertyIcon propertyId={propId} />
+                                            </div>
+                                            <span>{getPropertyName(propId)}</span>
+                                        </label>
+                                    {/each}
                                 </div>
                             {/if}
                         </div>
@@ -438,15 +549,24 @@
                 Cancel
             </Button>
         {:else if mode === 'view'}
-            <Button variant="primary" onclick={handleAccept}>
-                Accept
-            </Button>
-            <Button variant="secondary" onclick={handleNegotiate}>
-                Negotiate
-            </Button>
-            <Button variant="ghost" onclick={handleReject}>
-                Reject
-            </Button>
+            {#if isNegotiating}
+                <Button variant="primary" onclick={handleNegotiate}>
+                    Send Counter-Offer
+                </Button>
+                <Button variant="ghost" onclick={() => isNegotiating = false}>
+                    Cancel
+                </Button>
+            {:else}
+                <Button variant="primary" onclick={handleAccept}>
+                    Accept
+                </Button>
+                <Button variant="secondary" onclick={handleNegotiate}>
+                    Negotiate
+                </Button>
+                <Button variant="ghost" onclick={handleReject}>
+                    Reject
+                </Button>
+            {/if}
         {:else if mode === 'view-initiator'}
             <Button variant="ghost" onclick={handleClose}>
                 Close
@@ -555,6 +675,16 @@
         font-weight: 600;
         text-transform: uppercase;
         letter-spacing: 0.05em;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .money-title-value {
+        font-weight: 600;
+        color: #f8fafc;
+        text-transform: none;
+        letter-spacing: normal;
     }
 
     .properties-list {
@@ -568,13 +698,41 @@
     .property-item {
         display: flex;
         align-items: center;
-        gap: 0.75rem;
-        padding: 0.5rem;
+        gap: 0.5rem;
+        padding: 0.375rem;
         background: rgba(15, 23, 42, 0.5);
         border: 1px solid rgba(148, 163, 184, 0.1);
         border-radius: 0.25rem;
         cursor: pointer;
         transition: all 0.2s;
+    }
+
+    .property-icon-wrapper {
+        width: 1.5rem;
+        height: 1.5rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 0.25rem;
+        border: 1px solid;
+        flex-shrink: 0;
+        overflow: hidden;
+    }
+
+    .property-icon-wrapper :global(.property-icon) {
+        width: 1.2rem;
+        height: 1.2rem;
+    }
+
+    .property-icon-wrapper :global(.planet-icon) {
+        font-size: 1.2rem;
+        line-height: 1;
+    }
+
+    .property-icon-wrapper :global(.spaceport-icon),
+    .property-icon-wrapper :global(.utility-icon) {
+        width: 1.2rem;
+        height: 1.2rem;
     }
 
     .property-item:hover {
@@ -612,13 +770,6 @@
     .money-slider {
         width: 100%;
         cursor: pointer;
-    }
-
-    .money-value {
-        text-align: center;
-        font-size: 1.1rem;
-        font-weight: 600;
-        color: #f8fafc;
     }
 
     .money-display {

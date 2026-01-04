@@ -329,22 +329,20 @@ export class AiTurnProcessor {
                 const result = TradeManager.acceptTrade(gameState, trade.id, playerSlot);
                 if (result.success) {
                     actions.push({
-                        type: 'none',
+                        type: 'trade-accept',
                         message: `<strong>${playerName}</strong> accepts the trade offer`
                     });
-                    // Save and notify after accepting trade
-                    await AiActionExecutor.persistAndNotify(gameState, gameId, gameStorage);
+                    // State will be saved and actions sent at the end of the turn
                 }
             } else {
                 // Reject the trade
                 const result = TradeManager.rejectTrade(gameState, trade.id, playerSlot);
                 if (result.success) {
                     actions.push({
-                        type: 'none',
+                        type: 'trade-reject',
                         message: `<strong>${playerName}</strong> rejects the trade offer`
                     });
-                    // Save and notify after rejecting trade
-                    await AiActionExecutor.persistAndNotify(gameState, gameId, gameStorage);
+                    // State will be saved and actions sent at the end of the turn
                 }
             }
         }

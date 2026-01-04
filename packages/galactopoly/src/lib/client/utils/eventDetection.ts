@@ -65,6 +65,12 @@ function formatAiActionMessage(
             const cardTypeName = action.cardType === 'random-events' ? 'Random Events' : 'Social Admin';
             return `<strong>${player.name}</strong> draws a ${cardTypeName} card`;
         
+        case 'trade-accept':
+            return `<strong>${player.name}</strong> accepts the trade offer`;
+        
+        case 'trade-reject':
+            return `<strong>${player.name}</strong> rejects the trade offer`;
+        
         default:
             return `<strong>${player.name}</strong> takes action`;
     }

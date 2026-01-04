@@ -9,7 +9,7 @@ import { RentCalculator } from '$lib/game/mechanics/RentCalculator';
 export type AiDifficulty = 'easy' | 'medium' | 'hard';
 
 export interface AiAction {
-    type: 'buy-property' | 'decline-property' | 'pay-rent' | 'pay-tax' | 'draw-card' | 'none';
+    type: 'buy-property' | 'decline-property' | 'pay-rent' | 'pay-tax' | 'draw-card' | 'trade-accept' | 'trade-reject' | 'none';
     propertyId?: number;
     propertyName?: string;
     rent?: number;
