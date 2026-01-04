@@ -78,15 +78,6 @@ export const MILESTONE_ICONS: Record<string, LucideIconName> = {
     mars_colony: 'Rocket',
     mars_terraforming: 'Globe',
     interstellar: 'Rocket',
-    
-    // Economic
-    unemployment_8: 'TrendingUp',
-    unemployment_16: 'TrendingUp',
-    unemployment_32: 'TrendingUp',
-    ubi_trials: 'DollarSign',
-    ubi_national: 'DollarSign',
-    ubi_expanded: 'DollarSign',
-    post_scarcity: 'Infinity',
 };
 
 // Fallback icons by category
