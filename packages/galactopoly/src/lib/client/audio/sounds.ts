@@ -23,6 +23,7 @@ export const SOUNDS = {
     PROPERTY_OWNED: 'property-owned',
     TAX: 'tax',
     SPACEPORT: 'spaceport',
+    SET_COMPLETED: 'set-completed',
 
     // UI sounds
     CLICK: 'click',
@@ -196,6 +197,21 @@ export const SOUND_CONFIGS: Partial<Record<SoundType, SoundConfig>> = {
         ],
         volume: EFFECT_VOLUME * 0.9,
         length: 0.4
+    },
+    [SOUNDS.SET_COMPLETED]: {
+        type: 'note',
+        frequencies: [
+            // C major chord
+            { t: 0, p: 523, d: 1.5 },      // C5
+            { t: 0, p: 659, d: 1.5 },      // E5
+            { t: 0, p: 784, d: 2 },        // G5
+            // F major chord
+            { t: 0.2, p: 523, d: 1.5 },    // C5
+            { t: 0.2, p: 698, d: 1.5 },    // F5
+            { t: 0.2, p: 880, d: 2 }       // A5 - victory fanfare
+        ],
+        volume: VICTORY_VOLUME,
+        length: 0.5
     }
 };
 
@@ -216,6 +232,7 @@ export const SOUND_ICONS: Record<string, string> = {
     PROPERTY_OWNED: '🏠',
     TAX: '💸',
     SPACEPORT: '🚀',
+    SET_COMPLETED: '⭐',
     CLICK: '👆',
     HOVER: '🔘',
     ERROR: '❌'

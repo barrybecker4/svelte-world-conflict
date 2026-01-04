@@ -3,9 +3,12 @@
  */
 import type { GalactopolyGameState } from '../state/GalactopolyGameState';
 import { GALACTOPOLY_CONSTANTS } from '../constants/gameConstants';
-import { getPropertyPrice as getPropertyPriceUtil, getMortgageValue as getMortgageValueUtil } from './propertyUtils';
+import { getPropertyPrice as getPropertyPriceUtil, getMortgageValue as getMortgageValueUtil, getPropertyByAnyType } from './propertyUtils';
 import { validateOwnership } from './validationHelpers';
 import { getPropertyById } from '../constants/properties';
+import { RentCalculator } from './RentCalculator';
+import { SPACEPORT_PROPERTIES, UTILITY_PROPERTIES } from '../constants/boardLayout';
+import type { Property } from '../entities/gameTypes';
 
 export class PropertyManager {
     /**
@@ -214,6 +217,122 @@ export class PropertyManager {
         state.addCredits(playerSlot, adjustedPrice);
 
         return { success: true, amount: adjustedPrice };
+    }
+
+    /**
+     * Check if a property purchase completes a set (solar system, spaceports, or utilities)
+     * Returns information about the completed set if applicable
+     */
+    static checkSetCompletion(
+        state: GalactopolyGameState,
+        playerSlot: number,
+        propertyId: number
+    ): { completed: boolean; setType?: 'planet' | 'spaceport' | 'utility'; color?: string; propertyIds: number[]; setName?: string } {
+        const property = getPropertyByAnyType(propertyId);
+        if (!property) {
+            return { completed: false, propertyIds: [] };
+        }
+
+        const playerProps = state.getPlayerProperties(playerSlot);
+
+        // Check planets (solar systems)
+        if (property.type === 'property') {
+            const planetProperty = property as Property;
+            const color = planetProperty.color;
+            
+            // Check if player has monopoly (owns all properties of this color)
+            const hasMonopoly = RentCalculator.hasColorMonopoly(state, color, playerSlot);
+            if (!hasMonopoly) {
+                return { completed: false, propertyIds: [] };
+            }
+
+            // Get all properties of this color
+            const allPropsOfColor = state.state.properties.filter(p => p.color === color);
+            const propertyIds = allPropsOfColor.map(p => p.id);
+
+            // Verify all properties in the set are unmortgaged
+            const allUnmortgaged = propertyIds.every(propId => !state.isPropertyMortgaged(propId));
+            if (!allUnmortgaged) {
+                return { completed: false, propertyIds: [] };
+            }
+
+            // Generate set name based on color
+            const colorNames: Record<string, string> = {
+                'brown': 'Brown Solar System',
+                'light-blue': 'Light Blue Solar System',
+                'purple': 'Purple Solar System',
+                'orange': 'Orange Solar System',
+                'red': 'Red Solar System',
+                'yellow': 'Yellow Solar System',
+                'green': 'Green Solar System',
+                'blue': 'Blue Solar System'
+            };
+            const setName = colorNames[color] || `${color} Solar System`;
+
+            return {
+                completed: true,
+                setType: 'planet',
+                color,
+                propertyIds,
+                setName
+            };
+        }
+
+        // Check spaceports
+        if (property.type === 'spaceport') {
+            // Check if player owns all 4 spaceports
+            const allSpaceportsOwned = SPACEPORT_PROPERTIES.every(sp => {
+                const owner = state.getPropertyOwner(sp.id);
+                return owner === playerSlot;
+            });
+
+            if (!allSpaceportsOwned) {
+                return { completed: false, propertyIds: [] };
+            }
+
+            // Verify all spaceports are unmortgaged
+            const spaceportIds = SPACEPORT_PROPERTIES.map(sp => sp.id);
+            const allUnmortgaged = spaceportIds.every(propId => !state.isPropertyMortgaged(propId));
+            if (!allUnmortgaged) {
+                return { completed: false, propertyIds: [] };
+            }
+
+            return {
+                completed: true,
+                setType: 'spaceport',
+                propertyIds: spaceportIds,
+                setName: 'Spaceport Network'
+            };
+        }
+
+        // Check utilities
+        if (property.type === 'utility') {
+            // Check if player owns both utilities
+            const allUtilitiesOwned = UTILITY_PROPERTIES.every(u => {
+                const owner = state.getPropertyOwner(u.id);
+                return owner === playerSlot;
+            });
+
+            if (!allUtilitiesOwned) {
+                return { completed: false, propertyIds: [] };
+            }
+
+            // Verify both utilities are unmortgaged
+            const utilityIds = UTILITY_PROPERTIES.map(u => u.id);
+            const allUnmortgaged = utilityIds.every(propId => !state.isPropertyMortgaged(propId));
+            if (!allUnmortgaged) {
+                return { completed: false, propertyIds: [] };
+            }
+
+            return {
+                completed: true,
+                setType: 'utility',
+                propertyIds: utilityIds,
+                setName: 'Utility Network'
+            };
+        }
+
+        return { completed: false, propertyIds: [] };
     }
 }
 

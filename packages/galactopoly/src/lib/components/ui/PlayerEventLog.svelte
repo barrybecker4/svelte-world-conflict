@@ -73,6 +73,7 @@
                     class="event-row"
                     class:is-new={event.isNew}
                     class:is-most-recent={index === 0}
+                    class:complete-set={event.eventType === 'complete-set'}
                 >
                     <div class="event-token">
                         <TokenIcon
@@ -185,6 +186,49 @@
     .event-row.is-new .event-message {
         color: #ffffff;
         font-weight: 500;
+    }
+
+    .event-row.complete-set {
+        background-color: rgba(255, 215, 0, 0.5);
+        border: 2px solid rgba(255, 215, 0, 0.8);
+        box-shadow: 0 0 20px rgba(255, 215, 0, 0.6);
+        animation: completeSetPulse 0.8s ease-out, completeSetHighlight 5s ease-out;
+    }
+
+    .event-row.complete-set.is-new {
+        animation: completeSetPulse 0.8s ease-out, completeSetHighlight 6s ease-out;
+    }
+
+    .event-row.complete-set .event-message {
+        color: #ffffff;
+        font-weight: 600;
+        text-shadow: 0 0 8px rgba(255, 215, 0, 0.8);
+    }
+
+    @keyframes completeSetPulse {
+        0% {
+            transform: scale(1);
+            box-shadow: 0 0 20px rgba(255, 215, 0, 0.6);
+        }
+        50% {
+            transform: scale(1.05);
+            box-shadow: 0 0 30px rgba(255, 215, 0, 0.9);
+        }
+        100% {
+            transform: scale(1);
+            box-shadow: 0 0 20px rgba(255, 215, 0, 0.6);
+        }
+    }
+
+    @keyframes completeSetHighlight {
+        0% {
+            background-color: rgba(255, 215, 0, 0.7);
+            border-color: rgba(255, 215, 0, 1);
+        }
+        100% {
+            background-color: rgba(255, 215, 0, 0.3);
+            border-color: rgba(255, 215, 0, 0.5);
+        }
     }
 
     .empty-state {
