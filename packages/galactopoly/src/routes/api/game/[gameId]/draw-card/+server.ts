@@ -29,6 +29,17 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             if (!result.success) {
                 return json({ error: result.error }, { status: 400 });
             }
+            
+            // Handle timer for repairs actions (executed immediately)
+            if (card.action.type === 'repairs') {
+                if (gameState.getPlayerCredits(playerSlot) < 0) {
+                    // Set timer if credits are now negative
+                    gameState.setNegativeCreditsTimer(playerSlot, Date.now());
+                } else {
+                    // Clear timer if credits are non-negative
+                    gameState.clearNegativeCreditsTimer(playerSlot);
+                }
+            }
         }
 
         // Save game state

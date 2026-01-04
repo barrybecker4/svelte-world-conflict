@@ -114,6 +114,14 @@ export class TurnManager {
             state.state.eliminatedPlayers.push(playerSlot);
         }
 
+        // Check if only one player remains - declare them the winner!
+        const activePlayers = getActivePlayers(state);
+        if (activePlayers.length === 1) {
+            state.state.status = 'COMPLETED';
+            state.state.endResult = activePlayers[0];
+            return;
+        }
+
         // If it was current player's turn, advance turn
         if (state.currentPlayerSlot === playerSlot) {
             this.advanceTurn(state);
