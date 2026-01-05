@@ -43,8 +43,11 @@ export function queueMovementReplay(replay: MovementReplay): void {
     }
 
     // Validate replay data - fail fast on invalid data
-    if (replay.spaces < 0 || replay.spaces > GALACTOPOLY_CONSTANTS.BOARD_SIZE) {
-        throw new Error(`[MovementAnimation] Invalid spaces value: ${replay.spaces} (expected 0-${GALACTOPOLY_CONSTANTS.BOARD_SIZE}). Replay: ${JSON.stringify(replay)}`);
+    // Note: spaces should always be positive (0 to BOARD_SIZE) as negative values are converted
+    // to positive wrapped values when creating the replay. However, we allow negative values
+    // for backwards movement animation, which will be handled in animationPlayback.
+    if (replay.spaces < -GALACTOPOLY_CONSTANTS.BOARD_SIZE || replay.spaces > GALACTOPOLY_CONSTANTS.BOARD_SIZE) {
+        throw new Error(`[MovementAnimation] Invalid spaces value: ${replay.spaces} (expected -${GALACTOPOLY_CONSTANTS.BOARD_SIZE} to ${GALACTOPOLY_CONSTANTS.BOARD_SIZE}). Replay: ${JSON.stringify(replay)}`);
     }
 
     // Validate positions are within board bounds (0 to BOARD_SIZE-1)

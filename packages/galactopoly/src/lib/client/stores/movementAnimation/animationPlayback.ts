@@ -128,8 +128,10 @@ export async function playMovementAnimation(replayId: string): Promise<void> {
  * Validate spaces value for stepwise movement
  */
 function validateSpaces(spaces: number, replay: any): void {
-    if (spaces <= 0 || spaces > GALACTOPOLY_CONSTANTS.BOARD_SIZE) {
-        throw new Error(`[MovementAnimation] Invalid spaces value: ${spaces} (expected 1-${GALACTOPOLY_CONSTANTS.BOARD_SIZE}). Replay: ${JSON.stringify(replay)}`);
+    // Allow negative spaces for backwards movement, but ensure absolute value is within bounds
+    const absSpaces = Math.abs(spaces);
+    if (absSpaces === 0 || absSpaces > GALACTOPOLY_CONSTANTS.BOARD_SIZE) {
+        throw new Error(`[MovementAnimation] Invalid spaces value: ${spaces} (expected -${GALACTOPOLY_CONSTANTS.BOARD_SIZE} to -1 or 1-${GALACTOPOLY_CONSTANTS.BOARD_SIZE}). Replay: ${JSON.stringify(replay)}`);
     }
 }
 
@@ -164,6 +166,7 @@ async function animateStep(replayId: string, stepNumber: number, totalSteps: num
 /**
  * Animate piece moving step by step through each space
  * Moves counterclockwise around the board following the game's movement order
+ * Handles both forward (positive) and backward (negative) movement
  */
 async function animateStepwiseMovement(replayId: string): Promise<void> {
     const getState = () => get(movementAnimations).get(replayId);
@@ -179,20 +182,29 @@ async function animateStepwiseMovement(replayId: string): Promise<void> {
     // Validate spaces value - fail fast if invalid
     validateSpaces(spaces, replay);
 
-    console.log(`[MovementAnimation] Starting stepwise movement: ${spaces} spaces from ${replay.fromPosition} to ${replay.toPosition}`);
+    const isBackward = spaces < 0;
+    const absSpaces = Math.abs(spaces);
+    const direction = isBackward ? 'backward' : 'forward';
+
+    console.log(`[MovementAnimation] Starting stepwise movement: ${absSpaces} spaces ${direction} from ${replay.fromPosition} to ${replay.toPosition}`);
 
     // Start from the logical position of the starting physical position
     let currentLogicalPosition = physicalToLogical(replay.fromPosition);
 
-    for (let i = 0; i < spaces; i++) {
-        // Move forward in logical space (counterclockwise on the board)
-        currentLogicalPosition = (currentLogicalPosition + 1) % GALACTOPOLY_CONSTANTS.BOARD_SIZE;
+    for (let i = 0; i < absSpaces; i++) {
+        if (isBackward) {
+            // Move backward in logical space (clockwise on the board)
+            currentLogicalPosition = (currentLogicalPosition - 1 + GALACTOPOLY_CONSTANTS.BOARD_SIZE) % GALACTOPOLY_CONSTANTS.BOARD_SIZE;
+        } else {
+            // Move forward in logical space (counterclockwise on the board)
+            currentLogicalPosition = (currentLogicalPosition + 1) % GALACTOPOLY_CONSTANTS.BOARD_SIZE;
+        }
 
         // Convert back to physical position for display
         const currentPhysicalPosition = logicalToPhysical(currentLogicalPosition);
 
         // Animate this step
-        const shouldContinue = await animateStep(replayId, i + 1, spaces, currentPhysicalPosition, currentLogicalPosition);
+        const shouldContinue = await animateStep(replayId, i + 1, absSpaces, currentPhysicalPosition, currentLogicalPosition);
         if (!shouldContinue) {
             return;
         }

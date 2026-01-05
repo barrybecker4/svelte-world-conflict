@@ -107,8 +107,13 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
                     return json({ error: 'Invalid position calculation' }, { status: 500 });
                 }
             } else if (body.card.action.type === 'move' && body.card.action.value !== undefined) {
-                // For relative moves (no targetSpace), use the action value directly
-                spaces = body.card.action.value;
+                // For relative moves (including negative/backwards), calculate actual spaces
+                // between positions to get the correct wrapped positive value for animation
+                spaces = calculateSpacesBetween(currentPos, newPosition);
+                if (spaces < 0) {
+                    logger.error(`[execute-card-action] Invalid position calculation: from=${currentPos}, to=${newPosition}`);
+                    return json({ error: 'Invalid position calculation' }, { status: 500 });
+                }
             } else {
                 // Fallback: calculate spaces using movement order logic
                 spaces = calculateSpacesBetween(currentPos, newPosition);

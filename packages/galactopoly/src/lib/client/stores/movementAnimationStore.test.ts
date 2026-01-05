@@ -51,8 +51,9 @@ describe('movementAnimationStore', () => {
     }
 
     describe('queueMovementReplay - Validation', () => {
-        it('should throw error for invalid spaces (negative)', () => {
-            const replay = createMockReplay({ spaces: -1 });
+        it('should throw error for invalid spaces (negative beyond board size)', () => {
+            // Negative spaces are now allowed for backwards movement, but must be within bounds
+            const replay = createMockReplay({ spaces: -(GALACTOPOLY_CONSTANTS.BOARD_SIZE + 1) });
             expect(() => queueMovementReplay(replay)).toThrow('Invalid spaces value');
         });
 
@@ -462,7 +463,8 @@ describe('movementAnimationStore', () => {
         });
 
         it('should throw error if replay validation fails', () => {
-            const invalidReplay = createMockReplay({ spaces: -1 });
+            // Use an invalid spaces value that exceeds board size
+            const invalidReplay = createMockReplay({ spaces: GALACTOPOLY_CONSTANTS.BOARD_SIZE + 1 });
             
             expect(() => processNewMovementReplays([invalidReplay])).toThrow();
         });
