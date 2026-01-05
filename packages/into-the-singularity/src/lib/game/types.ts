@@ -243,6 +243,22 @@ export interface Company {
     timeVote: number;
 }
 
+export interface MacroHistorySnapshot {
+    gdpGrowthRate: number;
+    inflationRate: number;
+    unemploymentRate: number;
+    interestRate: number;
+    marketSentiment: number;
+    bitcoinAdoption: number;
+    fiatConfidence: number;
+    btcDeflationRate: number;
+}
+
+export interface MacroHistoryEntry {
+    date: Date;
+    indicators: MacroHistorySnapshot;
+}
+
 export interface MacroState {
     // Economic
     gdpGrowthRate: number;
@@ -291,6 +307,13 @@ export interface MacroState {
     // Game progress
     yearsElapsed: number;
     singularityReached: boolean;
+
+    // Tracking for periodic updates
+    lastGdpUpdate?: Date;      // Quarterly (every 3 months)
+    lastInflationUpdate?: Date; // Monthly
+    lastUnemploymentUpdate?: Date; // Quarterly (every 3 months)
+    lastInterestRateUpdate?: Date; // Every 6 weeks (Fed meetings)
+    lastBitcoinAdoptionUpdate?: Date; // Slow, continuous but tracked
 }
 
 // Multiplayer & Negotiation Types
@@ -408,6 +431,7 @@ export interface GameStateData {
         playerVotes: Record<string, number>; // Serialized Map
         actualRate: number;
     };
+    macroHistory: Array<{ date: string; indicators: MacroHistorySnapshot }>; // Serialized dates
 }
 
 // Event System Types
@@ -519,4 +543,5 @@ export interface GameState {
     currentDate: Date;
     tickCount: number;
     timeControl: TimeControl;
+    macroHistory: MacroHistoryEntry[];
 }

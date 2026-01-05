@@ -21,6 +21,10 @@ export function serializeGameState(gameState: GameState): GameStateData {
             baseRate: gameState.timeControl.baseRate,
             playerVotes: Object.fromEntries(gameState.timeControl.playerVotes || new Map()),
             actualRate: gameState.timeControl.calculateActualRate()
-        }
+        },
+        macroHistory: (gameState.macroHistory || []).map(entry => ({
+            date: entry.date instanceof Date ? entry.date.toISOString() : entry.date,
+            indicators: entry.indicators
+        }))
     };
 }
