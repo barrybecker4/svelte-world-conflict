@@ -60,18 +60,22 @@ export function useSlotInfo(gameId: string, game: { value: PendingGameData | nul
     function getAllSlots(): SlotInfo[] {
         if (!game.value?.pendingConfiguration?.playerSlots) {
             // Fallback: return players
-            return game.value?.players?.map((p: any) => ({
-                slotIndex: p.slotIndex,
-                ...getSlotInfo(p.slotIndex)!
-            })) || [];
+            return game.value?.players?.map((p: any) => {
+                const slotInfo = getSlotInfo(p.slotIndex);
+                return slotInfo ? { slotIndex: p.slotIndex, ...slotInfo } : null;
+            }).filter((s): s is SlotInfo => s !== null) || [];
         }
 
         return game.value.pendingConfiguration.playerSlots
-            .map((slot, index) => ({
-                slotIndex: index,
-                ...getSlotInfo(index)!
-            }))
-            .filter(slot => slot.type !== null);
+            .map((slot, index) => {
+                const slotInfo = getSlotInfo(index);
+                if (!slotInfo) return null;
+                return {
+                    slotIndex: index,
+                    ...slotInfo
+                };
+            })
+            .filter((s): s is SlotInfo => s !== null && s.type !== null);
     }
 
     function countSeatedPlayers(): number {
@@ -106,10 +110,29 @@ export function useSlotInfo(gameId: string, game: { value: PendingGameData | nul
         return false;
     }
 
+    function countOpenSlots(): number {
+        if (!game.value?.pendingConfiguration?.playerSlots) {
+            return 0;
+        }
+
+        let count = 0;
+        game.value.pendingConfiguration.playerSlots.forEach((slot: any, slotIndex: number) => {
+            if (slot.type === 'Open') {
+                // Only count if no player has joined this open slot
+                const player = game.value?.players?.find((p: any) => p.slotIndex === slotIndex);
+                if (!player) {
+                    count++;
+                }
+            }
+        });
+        return count;
+    }
+
     return {
         getSlotInfo,
         getAllSlots,
         countSeatedPlayers,
-        checkIfCreator
+        checkIfCreator,
+        countOpenSlots
     };
 }
