@@ -180,7 +180,8 @@ describe('CardManager', () => {
                 expect(state.getPlayerCredits(0)).toBe(initialCredits - 50);
             });
 
-            it('should fail when player cannot afford negative amount', () => {
+            it('should allow negative credits for card payments (mandatory)', () => {
+                // Card payments are mandatory and allow negative credits
                 const card: Card = {
                     id: 1,
                     type: 'random-events',
@@ -188,12 +189,15 @@ describe('CardManager', () => {
                     description: 'Test',
                     action: { type: 'money', value: -10000 }
                 };
-                state.state.playerCredits[0] = 100;
+                const initialCredits = 100;
+                state.state.playerCredits[0] = initialCredits;
                 
                 const result = CardManager.executeCardAction(state, 0, card);
                 
-                expect(result.success).toBe(false);
-                expect(result.error).toBe('Insufficient credits');
+                expect(result.success).toBe(true);
+                expect(result.credits).toBe(-10000);
+                // Player should have negative credits (mandatory payment)
+                expect(state.getPlayerCredits(0)).toBe(initialCredits - 10000);
             });
 
             it('should fail with invalid money action', () => {
@@ -314,7 +318,8 @@ describe('CardManager', () => {
                 expect(state.getPlayerCredits(0)).toBe(initialCredits);
             });
 
-            it('should fail when player cannot afford repairs', () => {
+            it('should allow negative credits for repairs (mandatory)', () => {
+                // Card repairs are mandatory and allow negative credits
                 const card: Card = {
                     id: 1,
                     type: 'random-events',
@@ -325,12 +330,15 @@ describe('CardManager', () => {
                 const propertyId = 1;
                 state.addProperty(0, propertyId);
                 state.addBuilding(0, propertyId, 'colony');
-                state.state.playerCredits[0] = 10;
+                const initialCredits = 10;
+                state.state.playerCredits[0] = initialCredits;
                 
                 const result = CardManager.executeCardAction(state, 0, card);
                 
-                expect(result.success).toBe(false);
-                expect(result.error).toBe('Insufficient credits');
+                expect(result.success).toBe(true);
+                expect(result.credits).toBe(-10000); // One colony * 10000
+                // Player should have negative credits (mandatory payment)
+                expect(state.getPlayerCredits(0)).toBe(initialCredits - 10000);
             });
         });
 
