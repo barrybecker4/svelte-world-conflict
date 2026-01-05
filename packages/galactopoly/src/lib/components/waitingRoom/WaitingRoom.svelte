@@ -11,24 +11,38 @@
 
     let { gameId, initialGame = null }: { gameId: string; initialGame?: PendingGameData | null } = $props();
 
-    let game = $state<PendingGameData | null>(null);
+    // Pass a stable reactive reference object to composables
+    const gameRef = $state<{ value: PendingGameData | null }>({ value: null });
 
     $effect(() => {
         // Only sync the initial snapshot into local state when `initialGame` changes.
-        // Do NOT also read `game` in this effect, otherwise it will re-run on every `game` update
+        // Do NOT also read `gameRef.value` in this effect, otherwise it will re-run on every game update
         // (e.g. polling/WebSocket) and overwrite the latest state with the stale snapshot.
-        game = initialGame;
+        gameRef.value = initialGame;
     });
 
     // Use slot info composable
-    const slotInfo = useSlotInfo(gameId, { value: game });
+    const slotInfo = useSlotInfo(gameId, gameRef);
     const allSlots = $derived(slotInfo.getAllSlots());
     const seatedPlayerCount = $derived(slotInfo.countSeatedPlayers());
     const isCreator = $derived(slotInfo.checkIfCreator());
     const canStartGame = $derived(seatedPlayerCount >= 2);
+    const openSlotsCount = $derived(slotInfo.countOpenSlots());
+
+    // Direct check for open slots as fallback
+    const hasOpenSlots = $derived(
+        // First check allSlots
+        allSlots.some(s => s.type === 'open') ||
+        // Fallback: directly check pendingConfiguration
+        (gameRef.value?.pendingConfiguration?.playerSlots?.some((slot: any, index: number) => {
+            if (slot.type !== 'Open') return false;
+            // Check if this open slot is still available (not taken by a player)
+            return !gameRef.value?.players?.some((p: any) => p.slotIndex === index);
+        }) ?? false)
+    );
 
     // Setup WebSocket
-    useWaitingRoomWebSocket(gameId, { value: game }, {
+    useWaitingRoomWebSocket(gameId, gameRef, {
         onGameStarted: (gameId) => {
             dispatch('gameStarted', { gameId });
         },
@@ -37,7 +51,7 @@
                 try {
                     const apiClient = new GameApiClient(gameId);
                     const currentGame = await apiClient.getGameState();
-                    game = currentGame;
+                    gameRef.value = currentGame;
                 } catch (error) {
                     logger.warn('[WaitingRoom] Error updating game state:', error);
                 }
@@ -73,7 +87,7 @@
             </div>
         </header>
 
-        {#if game}
+        {#if gameRef.value}
             <div class="players-section">
                 <h2>Players</h2>
                 <div class="player-list">
@@ -95,8 +109,8 @@
             </div>
 
             <div class="status-section">
-                {#if allSlots.some(s => s.type === 'open')}
-                    <p>Waiting for players to join...</p>
+                {#if hasOpenSlots}
+                    <p>Waiting for {openSlotsCount} more player{openSlotsCount !== 1 ? 's' : ''} to join...</p>
                 {:else}
                     <p>All slots filled. Ready to start!</p>
                 {/if}
