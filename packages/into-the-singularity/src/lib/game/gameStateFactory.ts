@@ -33,7 +33,7 @@ function createInitialMacroState(config: GameConfiguration): MacroState {
         // Monetary
         monetaryStandard: 'fiat',
         fiatConfidence: 95,
-        bitcoinAdoption: 5,
+        bitcoinAdoption: 1,
         btcDeflationRate: 0,
         cumulativeInflation: 0,
         yearsOnBtcStandard: 0,
@@ -73,6 +73,13 @@ function createInitialMacroState(config: GameConfiguration): MacroState {
         // Game progress
         yearsElapsed: 0,
         singularityReached: false,
+
+        // Initialize periodic update tracking
+        lastGdpUpdate: new Date(config.startDate),
+        lastInflationUpdate: new Date(config.startDate),
+        lastUnemploymentUpdate: new Date(config.startDate),
+        lastInterestRateUpdate: new Date(config.startDate),
+        lastBitcoinAdoptionUpdate: new Date(config.startDate),
     };
 }
 
@@ -102,6 +109,7 @@ export function createInitialGameState(
         currentDate: new Date(config.startDate),
         tickCount: 0,
         timeControl,
+        macroHistory: [],
     };
 
     // Set initial player vote

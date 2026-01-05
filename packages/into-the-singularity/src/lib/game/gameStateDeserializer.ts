@@ -130,6 +130,32 @@ export function deserializeGameState(data: any): GameState {
                 triggerDate: cascade.triggerDate instanceof Date ? cascade.triggerDate : new Date(cascade.triggerDate)
             }));
         }
+        
+        // Deserialize periodic update tracking dates
+        if (macro.lastGdpUpdate) {
+            macro.lastGdpUpdate = macro.lastGdpUpdate instanceof Date ? macro.lastGdpUpdate : new Date(macro.lastGdpUpdate);
+        }
+        if (macro.lastInflationUpdate) {
+            macro.lastInflationUpdate = macro.lastInflationUpdate instanceof Date ? macro.lastInflationUpdate : new Date(macro.lastInflationUpdate);
+        }
+        if (macro.lastUnemploymentUpdate) {
+            macro.lastUnemploymentUpdate = macro.lastUnemploymentUpdate instanceof Date ? macro.lastUnemploymentUpdate : new Date(macro.lastUnemploymentUpdate);
+        }
+        if (macro.lastInterestRateUpdate) {
+            macro.lastInterestRateUpdate = macro.lastInterestRateUpdate instanceof Date ? macro.lastInterestRateUpdate : new Date(macro.lastInterestRateUpdate);
+        }
+        if (macro.lastBitcoinAdoptionUpdate) {
+            macro.lastBitcoinAdoptionUpdate = macro.lastBitcoinAdoptionUpdate instanceof Date ? macro.lastBitcoinAdoptionUpdate : new Date(macro.lastBitcoinAdoptionUpdate);
+        }
+    }
+
+    // Deserialize macroHistory dates
+    let macroHistory = serialized.macroHistory || [];
+    if (Array.isArray(macroHistory)) {
+        macroHistory = macroHistory.map((entry: any) => ({
+            date: entry.date instanceof Date ? entry.date : new Date(entry.date),
+            indicators: entry.indicators
+        }));
     }
 
     return {
@@ -139,6 +165,7 @@ export function deserializeGameState(data: any): GameState {
         currentDate,
         timeControl,
         eventLog: eventLog || [],
-        macro: macro || serialized.macro
+        macro: macro || serialized.macro,
+        macroHistory: macroHistory || []
     } as GameState;
 }

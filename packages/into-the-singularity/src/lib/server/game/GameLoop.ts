@@ -60,9 +60,15 @@ export class GameLoop {
         // 2. Update macro economy (may trigger events)
         const previousInterestRate = this.state.macro.interestRate;
         const previousUnemployment = this.state.macro.unemploymentRate;
+        
+        // Get current snapshot before update to compare
+        const previousSnapshot = this.state.macroHistory.length > 0
+            ? this.state.macroHistory[this.state.macroHistory.length - 1]
+            : null;
+        
         updateMacroEconomy(this.state.macro, this.state);
 
-        // Check for macro changes
+        // Check for interest rate change and log event
         if (Math.abs(this.state.macro.interestRate - previousInterestRate) > 0.001) {
             this.logEvent({
                 id: uuidv4(),
@@ -72,6 +78,47 @@ export class GameLoop {
                 description: `Interest rate changed from ${(previousInterestRate * 100).toFixed(2)}% to ${(this.state.macro.interestRate * 100).toFixed(2)}%`,
                 data: { oldRate: previousInterestRate, newRate: this.state.macro.interestRate }
             });
+        }
+
+        // Record daily snapshot of macro indicators
+        // Only record if values have changed (to avoid duplicate entries when time is paused)
+        const currentSnapshot = {
+            date: new Date(this.state.currentDate),
+            indicators: {
+                gdpGrowthRate: this.state.macro.gdpGrowthRate,
+                inflationRate: this.state.macro.inflationRate,
+                unemploymentRate: this.state.macro.unemploymentRate,
+                interestRate: this.state.macro.interestRate,
+                marketSentiment: this.state.macro.marketSentiment,
+                bitcoinAdoption: this.state.macro.bitcoinAdoption,
+                fiatConfidence: this.state.macro.fiatConfidence,
+                btcDeflationRate: this.state.macro.btcDeflationRate,
+            }
+        };
+
+        // Only add snapshot if values changed or if it's a new day
+        const valuesChanged = !previousSnapshot || 
+            previousSnapshot.indicators.gdpGrowthRate !== currentSnapshot.indicators.gdpGrowthRate ||
+            previousSnapshot.indicators.inflationRate !== currentSnapshot.indicators.inflationRate ||
+            previousSnapshot.indicators.unemploymentRate !== currentSnapshot.indicators.unemploymentRate ||
+            previousSnapshot.indicators.interestRate !== currentSnapshot.indicators.interestRate ||
+            Math.abs(previousSnapshot.indicators.marketSentiment - currentSnapshot.indicators.marketSentiment) > 0.001 ||
+            Math.abs(previousSnapshot.indicators.bitcoinAdoption - currentSnapshot.indicators.bitcoinAdoption) > 0.001 ||
+            Math.abs(previousSnapshot.indicators.fiatConfidence - currentSnapshot.indicators.fiatConfidence) > 0.5;
+
+        if (valuesChanged) {
+            this.state.macroHistory.push(currentSnapshot);
+        } else {
+            // Update the last entry's date if values haven't changed (for same-day updates)
+            if (this.state.macroHistory.length > 0) {
+                this.state.macroHistory[this.state.macroHistory.length - 1].date = new Date(this.state.currentDate);
+            }
+        }
+
+        // Limit history to last 5 years (approximately 1825 days)
+        const maxHistoryDays = 1825;
+        if (this.state.macroHistory.length > maxHistoryDays) {
+            this.state.macroHistory = this.state.macroHistory.slice(-maxHistoryDays);
         }
 
         // 3. Update market prices

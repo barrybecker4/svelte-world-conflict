@@ -313,7 +313,7 @@
 
             <!-- Main Panel -->
             <div class="flex-1 overflow-y-auto p-6">
-                <div class="{currentPage === 'research' ? 'w-full h-full' : 'max-w-4xl'}">
+                <div class="{currentPage === 'research' || currentPage === 'world' ? 'w-full h-full' : 'max-w-4xl'}">
                     {#if currentPage === 'dashboard'}
                         <DashboardPage />
                     {:else if currentPage === 'company'}

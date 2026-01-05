@@ -2,6 +2,9 @@
     import { macroState, formatGameDate, gameState } from '$lib/stores/gameState';
     import { currencyMode } from '$lib/stores/currencyDisplay';
     import { CurrencyDisplay } from '$lib/game/currencyDisplay';
+    import { LineChart } from 'shared-ui';
+    import type { Dataset } from 'shared-ui';
+    import { getHistoryForPeriod, type TimePeriod } from '$lib/game/macroHistory';
 
     $: macro = $macroState;
     $: state = $gameState;
@@ -9,105 +12,290 @@
 
     $: currencyDisplay = new CurrencyDisplay(mode);
 
+    // Time period selector
+    let timePeriod: TimePeriod = 'month';
+
     // Reactive currency formatter - updates when mode changes
     $: formatCurrency = (amount: number): string => {
         if (!macro) return `$${amount.toFixed(2)}`;
         const btcPrice = currencyDisplay.getBtcPrice(macro);
         return currencyDisplay.format(amount, btcPrice);
     };
+
+    // Get aggregated history data for selected time period
+    $: historyData = state && state.macroHistory && macro
+        ? getHistoryForPeriod(state.macroHistory, timePeriod, state.currentDate)
+        : [];
+
+    // Chart colors
+    const CHART_COLORS = {
+        gdp: '#22c55e', // green
+        inflation: '#ef4444', // red
+        unemployment: '#f59e0b', // orange
+        interest: '#3b82f6', // blue
+        sentiment: '#8b5cf6', // purple
+        bitcoin: '#f59e0b', // orange
+        fiat: '#06b6d4', // cyan
+    };
+
+    // Prepare chart data for each indicator
+    $: gdpChartData = {
+        labels: historyData.map(d => d.label),
+        datasets: [{
+            label: 'GDP Growth Rate',
+            data: historyData.map(d => d.indicators.gdpGrowthRate * 100),
+            color: CHART_COLORS.gdp
+        }] as Dataset[]
+    };
+
+    $: inflationChartData = {
+        labels: historyData.map(d => d.label),
+        datasets: [{
+            label: macro?.monetaryStandard === 'bitcoin' ? 'Deflation Rate' : 'Inflation Rate',
+            data: historyData.map(d => 
+                macro?.monetaryStandard === 'bitcoin' 
+                    ? -d.indicators.btcDeflationRate * 100 
+                    : d.indicators.inflationRate * 100
+            ),
+            color: CHART_COLORS.inflation
+        }] as Dataset[]
+    };
+
+    $: unemploymentChartData = {
+        labels: historyData.map(d => d.label),
+        datasets: [{
+            label: 'Unemployment Rate',
+            data: historyData.map(d => d.indicators.unemploymentRate * 100),
+            color: CHART_COLORS.unemployment
+        }] as Dataset[]
+    };
+
+    $: interestChartData = {
+        labels: historyData.map(d => d.label),
+        datasets: [{
+            label: 'Interest Rate',
+            data: historyData.map(d => d.indicators.interestRate * 100),
+            color: CHART_COLORS.interest
+        }] as Dataset[]
+    };
+
+    $: sentimentChartData = {
+        labels: historyData.map(d => d.label),
+        datasets: [{
+            label: 'Market Sentiment',
+            data: historyData.map(d => d.indicators.marketSentiment * 100),
+            color: CHART_COLORS.sentiment
+        }] as Dataset[]
+    };
+
+    $: bitcoinChartData = {
+        labels: historyData.map(d => d.label),
+        datasets: [{
+            label: 'Bitcoin Adoption',
+            data: historyData.map(d => d.indicators.bitcoinAdoption),
+            color: CHART_COLORS.bitcoin
+        }] as Dataset[]
+    };
+
+    $: fiatChartData = {
+        labels: historyData.map(d => d.label),
+        datasets: [{
+            label: 'Fiat Confidence',
+            data: historyData.map(d => d.indicators.fiatConfidence),
+            color: CHART_COLORS.fiat
+        }] as Dataset[]
+    };
 </script>
 
 {#if macro && state}
-    <div class="space-y-6">
-        <h2 class="text-2xl font-bold">World Economy</h2>
+    <div class="flex flex-col h-full">
+        <div class="flex-shrink-0 mb-6 max-w-4xl">
+            <h2 class="text-2xl font-bold mb-6">World Economy</h2>
 
-        <!-- Macro Indicators -->
-        <div class="game-panel p-6">
-            <h3 class="text-xl font-semibold mb-4">Economic Indicators</h3>
-            <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-                <div>
-                    <div class="text-sm text-gray-400">GDP Growth Rate</div>
-                    <div class="text-lg font-semibold">{(macro.gdpGrowthRate * 100).toFixed(1)}%</div>
-                </div>
-                <div>
-                    <div class="text-sm text-gray-400">
-                        {macro.monetaryStandard === 'bitcoin' ? 'Deflation' : 'Inflation'}
+            <!-- Global Statistics -->
+            <div class="game-panel p-6 mb-6">
+                <h3 class="text-xl font-semibold mb-4">Global Statistics</h3>
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <div>
+                        <div class="text-sm text-gray-400">Global Population</div>
+                        <div class="text-lg font-semibold">{(macro.globalPopulation / 1_000_000_000).toFixed(2)}B</div>
                     </div>
-                    <div class="text-lg font-semibold">
-                        {macro.monetaryStandard === 'bitcoin'
-                            ? `-${(macro.btcDeflationRate * 100).toFixed(1)}%`
-                            : `+${(macro.inflationRate * 100).toFixed(1)}%`}
+                    <div>
+                        <div class="text-sm text-gray-400">Life Expectancy</div>
+                        <div class="text-lg font-semibold">{macro.lifeExpectancy.toFixed(0)} years</div>
                     </div>
-                </div>
-                <div>
-                    <div class="text-sm text-gray-400">Unemployment</div>
-                    <div class="text-lg font-semibold">{(macro.unemploymentRate * 100).toFixed(1)}%</div>
-                </div>
-                <div>
-                    <div class="text-sm text-gray-400">Interest Rate</div>
-                    <div class="text-lg font-semibold">{(macro.interestRate * 100).toFixed(1)}%</div>
-                </div>
-                <div>
-                    <div class="text-sm text-gray-400">Market Sentiment</div>
-                    <div class="text-lg font-semibold">{(macro.marketSentiment * 100).toFixed(0)}/100</div>
-                </div>
-                <div>
-                    <div class="text-sm text-gray-400">Bitcoin Adoption</div>
-                    <div class="text-lg font-semibold">{macro.bitcoinAdoption.toFixed(1)}%</div>
-                </div>
-                <div>
-                    <div class="text-sm text-gray-400">Fiat Confidence</div>
-                    <div class="text-lg font-semibold">{macro.fiatConfidence.toFixed(1)}/100</div>
-                </div>
-                <div>
-                    <div class="text-sm text-gray-400">Monetary Standard</div>
-                    <div class="text-lg font-semibold capitalize flex items-center gap-2">
-                        {macro.monetaryStandard === 'bitcoin' ? '₿' : macro.monetaryStandard === 'transitional' ? '⚡' : '$'}
-                        {macro.monetaryStandard}
+                    <div>
+                        <div class="text-sm text-gray-400">Global AI Population</div>
+                        <div class="text-lg font-semibold">{(macro.globalAIPopulation.total / 1_000_000).toFixed(2)}M</div>
+                    </div>
+                    <div>
+                        <div class="text-sm text-gray-400">Years Elapsed</div>
+                        <div class="text-lg font-semibold">{macro.yearsElapsed}</div>
                     </div>
                 </div>
             </div>
-        </div>
 
-        <!-- Global Statistics -->
-        <div class="game-panel p-6">
-            <h3 class="text-xl font-semibold mb-4">Global Statistics</h3>
-            <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-                <div>
-                    <div class="text-sm text-gray-400">Global Population</div>
-                    <div class="text-lg font-semibold">{(macro.globalPopulation / 1_000_000_000).toFixed(2)}B</div>
-                </div>
-                <div>
-                    <div class="text-sm text-gray-400">Life Expectancy</div>
-                    <div class="text-lg font-semibold">{macro.lifeExpectancy.toFixed(0)} years</div>
-                </div>
-                <div>
-                    <div class="text-sm text-gray-400">Global AI Population</div>
-                    <div class="text-lg font-semibold">{(macro.globalAIPopulation.total / 1_000_000).toFixed(2)}M</div>
-                </div>
-                <div>
-                    <div class="text-sm text-gray-400">Years Elapsed</div>
-                    <div class="text-lg font-semibold">{macro.yearsElapsed}</div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Events -->
-        <div class="game-panel p-6">
-            <h3 class="text-xl font-semibold mb-4">Recent Events</h3>
-            {#if state.events && state.events.length > 0}
-                <div class="space-y-2">
-                    {#each state.events.slice(-5).reverse() as event}
-                        <div class="border border-gray-700 rounded p-3">
-                            <div class="font-semibold">{event.name || 'Event'}</div>
-                            <div class="text-sm text-gray-400">{event.description || 'No description'}</div>
+            <!-- Macro Indicators -->
+            <div class="game-panel p-6">
+                <h3 class="text-xl font-semibold mb-4">Economic Indicators</h3>
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <div>
+                        <div class="text-sm text-gray-400">GDP Growth Rate</div>
+                        <div class="text-lg font-semibold">{(macro.gdpGrowthRate * 100).toFixed(1)}%</div>
+                    </div>
+                    <div>
+                        <div class="text-sm text-gray-400">
+                            {macro.monetaryStandard === 'bitcoin' ? 'Deflation' : 'Inflation'}
                         </div>
-                    {/each}
+                        <div class="text-lg font-semibold">
+                            {macro.monetaryStandard === 'bitcoin'
+                                ? `-${(macro.btcDeflationRate * 100).toFixed(1)}%`
+                                : `+${(macro.inflationRate * 100).toFixed(1)}%`}
+                        </div>
+                    </div>
+                    <div>
+                        <div class="text-sm text-gray-400">Unemployment</div>
+                        <div class="text-lg font-semibold">{(macro.unemploymentRate * 100).toFixed(1)}%</div>
+                    </div>
+                    <div>
+                        <div class="text-sm text-gray-400">Interest Rate</div>
+                        <div class="text-lg font-semibold">{(macro.interestRate * 100).toFixed(1)}%</div>
+                    </div>
+                    <div>
+                        <div class="text-sm text-gray-400">Market Sentiment</div>
+                        <div class="text-lg font-semibold">{(macro.marketSentiment * 100).toFixed(0)}/100</div>
+                    </div>
+                    <div>
+                        <div class="text-sm text-gray-400">Bitcoin Adoption</div>
+                        <div class="text-lg font-semibold">{macro.bitcoinAdoption.toFixed(1)}%</div>
+                    </div>
+                    <div>
+                        <div class="text-sm text-gray-400">Fiat Confidence</div>
+                        <div class="text-lg font-semibold">{macro.fiatConfidence.toFixed(1)}/100</div>
+                    </div>
+                    <div>
+                        <div class="text-sm text-gray-400">Monetary Standard</div>
+                        <div class="text-lg font-semibold capitalize flex items-center gap-2">
+                            {macro.monetaryStandard === 'bitcoin' ? '₿' : macro.monetaryStandard === 'transitional' ? '⚡' : '$'}
+                            {macro.monetaryStandard}
+                        </div>
+                    </div>
                 </div>
-            {:else}
-                <div class="text-gray-400">No recent events</div>
-            {/if}
+            </div>
         </div>
+
+        <!-- Time Series Charts -->
+        {#if historyData.length > 0}
+            <div class="game-panel p-6 flex-1 flex flex-col min-h-0">
+                <div class="flex items-center justify-between mb-4 flex-shrink-0">
+                    <h3 class="text-xl font-semibold">Economic Indicators - Time Series</h3>
+                    <div class="flex gap-2">
+                        <button
+                            class="px-3 py-1 rounded text-sm transition-colors {timePeriod === 'month' ? 'bg-blue-600 text-white' : 'bg-gray-700 text-gray-300 hover:bg-gray-600'}"
+                            on:click={() => timePeriod = 'month'}
+                        >
+                            Last Month
+                        </button>
+                        <button
+                            class="px-3 py-1 rounded text-sm transition-colors {timePeriod === 'year' ? 'bg-blue-600 text-white' : 'bg-gray-700 text-gray-300 hover:bg-gray-600'}"
+                            on:click={() => timePeriod = 'year'}
+                        >
+                            Last Year
+                        </button>
+                        <button
+                            class="px-3 py-1 rounded text-sm transition-colors {timePeriod === '5years' ? 'bg-blue-600 text-white' : 'bg-gray-700 text-gray-300 hover:bg-gray-600'}"
+                            on:click={() => timePeriod = '5years'}
+                        >
+                            Last 5 Years
+                        </button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 flex-1 min-h-0 overflow-auto auto-rows-fr">
+                    <!-- GDP Growth Rate -->
+                    <div class="flex flex-col min-h-[200px]">
+                        <LineChart
+                            title="GDP Growth Rate (%)"
+                            labels={gdpChartData.labels}
+                            datasets={gdpChartData.datasets}
+                            height="100%"
+                            animate={false}
+                            yAxisFormat={(v) => `${v.toFixed(1)}%`}
+                        />
+                    </div>
+
+                    <!-- Inflation/Deflation Rate -->
+                    <div class="flex flex-col min-h-[200px]">
+                        <LineChart
+                            title="{macro.monetaryStandard === 'bitcoin' ? 'Deflation Rate (%)' : 'Inflation Rate (%)'}"
+                            labels={inflationChartData.labels}
+                            datasets={inflationChartData.datasets}
+                            height="100%"
+                            animate={false}
+                            yAxisFormat={(v) => `${v.toFixed(1)}%`}
+                        />
+                    </div>
+
+                    <!-- Unemployment Rate -->
+                    <div class="flex flex-col min-h-[200px]">
+                        <LineChart
+                            title="Unemployment Rate (%)"
+                            labels={unemploymentChartData.labels}
+                            datasets={unemploymentChartData.datasets}
+                            height="100%"
+                            animate={false}
+                            yAxisFormat={(v) => `${v.toFixed(0)}%`}
+                        />
+                    </div>
+
+                    <!-- Interest Rate -->
+                    <div class="flex flex-col min-h-[200px]">
+                        <LineChart
+                            title="Interest Rate (%)"
+                            labels={interestChartData.labels}
+                            datasets={interestChartData.datasets}
+                            height="100%"
+                            animate={false}
+                            yAxisFormat={(v) => `${v.toFixed(1)}%`}
+                        />
+                    </div>
+
+                    <!-- Market Sentiment -->
+                    <div class="flex flex-col min-h-[200px]">
+                        <LineChart
+                            title="Market Sentiment (0-100)"
+                            labels={sentimentChartData.labels}
+                            datasets={sentimentChartData.datasets}
+                            height="100%"
+                            animate={false}
+                        />
+                    </div>
+
+                    <!-- Bitcoin Adoption -->
+                    <div class="flex flex-col min-h-[200px]">
+                        <LineChart
+                            title="Bitcoin Adoption (%)"
+                            labels={bitcoinChartData.labels}
+                            datasets={bitcoinChartData.datasets}
+                            height="100%"
+                            animate={false}
+                            yAxisFormat={(v) => `${v.toFixed(1)}%`}
+                        />
+                    </div>
+
+                    <!-- Fiat Confidence -->
+                    <div class="flex flex-col min-h-[200px]">
+                        <LineChart
+                            title="Fiat Confidence (0-100)"
+                            labels={fiatChartData.labels}
+                            datasets={fiatChartData.datasets}
+                            height="100%"
+                            animate={false}
+                        />
+                    </div>
+                </div>
+            </div>
+        {/if}
     </div>
 {:else}
     <div class="game-panel p-6">

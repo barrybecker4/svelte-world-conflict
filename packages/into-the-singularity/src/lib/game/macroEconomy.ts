@@ -6,22 +6,56 @@ import { updateCreditLine } from './loans';
 /**
  * Update macro economic indicators
  * Called daily in simulation
+ * Updates indicators at appropriate intervals (quarterly, monthly, etc.)
  */
 export function updateMacroEconomy(macro: MacroState, gameState: GameState): void {
-    // Update GDP growth based on AI productivity and unemployment
-    updateGDPGrowth(macro);
+    const currentDate = gameState.currentDate;
 
-    // Update inflation based on monetary standard
-    updateInflation(macro);
+    // Initialize last update dates if not set
+    if (!macro.lastGdpUpdate) macro.lastGdpUpdate = new Date(currentDate);
+    if (!macro.lastInflationUpdate) macro.lastInflationUpdate = new Date(currentDate);
+    if (!macro.lastUnemploymentUpdate) macro.lastUnemploymentUpdate = new Date(currentDate);
+    if (!macro.lastInterestRateUpdate) macro.lastInterestRateUpdate = new Date(currentDate);
+    if (!macro.lastBitcoinAdoptionUpdate) macro.lastBitcoinAdoptionUpdate = new Date(currentDate);
 
-    // Update interest rates (simplified: follows inflation)
-    updateInterestRates(macro);
+    // Update GDP growth every 3 months (quarterly)
+    if (shouldUpdateQuarterly(macro.lastGdpUpdate, currentDate)) {
+        updateGDPGrowth(macro);
+        macro.lastGdpUpdate = new Date(currentDate);
+    }
 
-    // Update unemployment based on AI adoption and economic growth
-    updateUnemployment(macro, gameState);
+    // Update inflation monthly with small random changes
+    if (shouldUpdateMonthly(macro.lastInflationUpdate, currentDate)) {
+        updateInflation(macro);
+        macro.lastInflationUpdate = new Date(currentDate);
+    }
 
-    // Update market sentiment (simplified: follows GDP growth)
+    // Update unemployment every 3 months (quarterly)
+    if (shouldUpdateQuarterly(macro.lastUnemploymentUpdate, currentDate)) {
+        updateUnemployment(macro, gameState);
+        macro.lastUnemploymentUpdate = new Date(currentDate);
+    }
+
+    // Update interest rates every 6 weeks (Fed meetings)
+    if (shouldUpdateFedMeeting(macro.lastInterestRateUpdate, currentDate)) {
+        const previousRate = macro.interestRate;
+        updateInterestRates(macro);
+        macro.lastInterestRateUpdate = new Date(currentDate);
+        
+        // Log interest rate change as event if it changed significantly
+        if (Math.abs(macro.interestRate - previousRate) > 0.001) {
+            // Event will be logged by GameLoop
+        }
+    }
+
+    // Update market sentiment daily with small random changes (0-3%)
     updateMarketSentiment(macro);
+
+    // Update Bitcoin adoption slowly (monotonically increasing, but can accelerate with events)
+    updateBitcoinAdoption(macro, gameState);
+
+    // Update fiat confidence (inversely correlated with bitcoin adoption, but loose with fluctuations)
+    updateFiatConfidence(macro);
 
     // Check for monetary standard transitions
     checkMonetaryStandardTransition(macro, gameState);
@@ -34,6 +68,46 @@ export function updateMacroEconomy(macro: MacroState, gameState: GameState): voi
         // Deflation increases purchasing power
         macro.cumulativeInflation -= macro.btcDeflationRate / 365;
     }
+}
+
+/**
+ * Helper to ensure a date is a Date object
+ */
+function ensureDate(date: Date | string | undefined): Date {
+    if (date instanceof Date) {
+        return date;
+    }
+    if (typeof date === 'string') {
+        return new Date(date);
+    }
+    return new Date(); // Fallback to current date
+}
+
+/**
+ * Check if enough time has passed for quarterly update (3 months = ~91 days)
+ */
+function shouldUpdateQuarterly(lastUpdate: Date | string | undefined, currentDate: Date): boolean {
+    const lastUpdateDate = ensureDate(lastUpdate);
+    const daysSince = Math.floor((currentDate.getTime() - lastUpdateDate.getTime()) / (1000 * 60 * 60 * 24));
+    return daysSince >= 91;
+}
+
+/**
+ * Check if enough time has passed for monthly update (30 days)
+ */
+function shouldUpdateMonthly(lastUpdate: Date | string | undefined, currentDate: Date): boolean {
+    const lastUpdateDate = ensureDate(lastUpdate);
+    const daysSince = Math.floor((currentDate.getTime() - lastUpdateDate.getTime()) / (1000 * 60 * 60 * 24));
+    return daysSince >= 30;
+}
+
+/**
+ * Check if enough time has passed for Fed meeting (6 weeks = 42 days)
+ */
+function shouldUpdateFedMeeting(lastUpdate: Date | string | undefined, currentDate: Date): boolean {
+    const lastUpdateDate = ensureDate(lastUpdate);
+    const daysSince = Math.floor((currentDate.getTime() - lastUpdateDate.getTime()) / (1000 * 60 * 60 * 24));
+    return daysSince >= 42;
 }
 
 /**
@@ -56,14 +130,17 @@ function updateGDPGrowth(macro: MacroState): void {
 
 /**
  * Update inflation rate
+ * Updates monthly with small random changes
  */
 function updateInflation(macro: MacroState): void {
     if (macro.monetaryStandard === 'fiat') {
         // Fiat: 2-8% inflation, varies with economic conditions
         const baseInflation = 0.03; // 3%
         const growthAdjustment = macro.gdpGrowthRate * 0.2;
+        // Add small random monthly fluctuation (-0.5% to +0.5%)
+        const randomChange = (Math.random() - 0.5) * 0.01;
         macro.inflationRate = Math.max(0.02, Math.min(0.08,
-            baseInflation + growthAdjustment
+            baseInflation + growthAdjustment + randomChange
         ));
     } else if (macro.monetaryStandard === 'bitcoin') {
         // Bitcoin: 5-15% deflation (purchasing power gain)
@@ -116,15 +193,63 @@ function updateUnemployment(macro: MacroState, gameState: GameState): void {
 
 /**
  * Update market sentiment
+ * Updates daily with small random changes (0-3%)
  */
 function updateMarketSentiment(macro: MacroState): void {
     // Sentiment follows GDP growth and fear index
     const baseSentiment = 0.5; // Neutral
     const growthImpact = macro.gdpGrowthRate * 10; // Positive growth = positive sentiment
     const fearImpact = -macro.fearIndex * 0.5; // Fear = negative sentiment
-
+    
+    // Add daily random fluctuation (0-3% = 0 to 0.03)
+    const randomChange = (Math.random() - 0.5) * 0.06; // -3% to +3%
+    
     macro.marketSentiment = Math.max(0, Math.min(1,
-        baseSentiment + growthImpact + fearImpact
+        baseSentiment + growthImpact + fearImpact + randomChange
+    ));
+}
+
+/**
+ * Update Bitcoin adoption
+ * Slowly increases, monotonically, but can accelerate with macro events
+ */
+function updateBitcoinAdoption(macro: MacroState, gameState: GameState): void {
+    // Base slow growth: ~0.1% per month (very slow)
+    const baseMonthlyGrowth = 0.001 / 30; // Daily growth
+    
+    // Accelerate if fiat confidence is low or if there are active events
+    let growthMultiplier = 1.0;
+    if (macro.fiatConfidence < 50) {
+        growthMultiplier *= 2; // Double growth if fiat confidence is low
+    }
+    if (macro.activeEvents && macro.activeEvents.length > 0) {
+        // Events can accelerate adoption
+        growthMultiplier *= 1.5;
+    }
+    
+    // Ensure it's monotonically increasing (never decreases)
+    const dailyGrowth = baseMonthlyGrowth * growthMultiplier;
+    macro.bitcoinAdoption = Math.min(100, macro.bitcoinAdoption + dailyGrowth);
+}
+
+/**
+ * Update fiat confidence
+ * Roughly inversely correlated with bitcoin adoption, but loose correlation with fluctuations
+ */
+function updateFiatConfidence(macro: MacroState): void {
+    // Base inverse correlation: as bitcoin adoption increases, fiat confidence decreases
+    const inverseCorrelation = 100 - (macro.bitcoinAdoption * 0.5); // Loose correlation (0.5x)
+    
+    // Add macro factor fluctuations (random walk)
+    const randomFluctuation = (Math.random() - 0.5) * 10; // -5 to +5 points
+    
+    // Also influenced by inflation and economic stability
+    const inflationImpact = macro.monetaryStandard === 'fiat' 
+        ? (macro.inflationRate - 0.03) * -100 // High inflation reduces confidence
+        : 0;
+    
+    macro.fiatConfidence = Math.max(0, Math.min(100,
+        inverseCorrelation + randomFluctuation + inflationImpact
     ));
 }
 

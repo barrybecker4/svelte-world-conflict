@@ -37,19 +37,19 @@
     labels: string[];
     datasets: Dataset[];
     height?: string;
+    /** Disable Chart.js animations (useful for stable time-series that update frequently) */
+    animate?: boolean;
+    /** Format function for y-axis labels (e.g., (v) => `${v}%` for percentages) */
+    yAxisFormat?: (value: number) => string;
   }
 
-  let { title, labels, datasets, height = '250px' }: Props = $props();
+  let { title, labels, datasets, height = '250px', animate = true, yAxisFormat }: Props = $props();
 
   let canvas: HTMLCanvasElement;
   let chart: Chart | null = null;
   let hoveredDatasetIndex: number | null = $state(null);
 
   function createChart() {
-    if (chart) {
-      chart.destroy();
-    }
-
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
@@ -73,6 +73,7 @@
       options: {
         responsive: true,
         maintainAspectRatio: false,
+        animation: animate ? undefined : false,
         interaction: {
           mode: 'index',
           intersect: false
@@ -121,7 +122,13 @@
               color: '#94a3b8',
               font: {
                 size: 10
-              }
+              },
+              callback: yAxisFormat ? function(value) {
+                if (typeof value === 'number') {
+                  return yAxisFormat(value);
+                }
+                return value;
+              } : undefined
             }
           }
         },
@@ -134,6 +141,43 @@
         }
       }
     });
+  }
+
+  function syncChartData() {
+    if (!chart) return;
+
+    // Update title (in case it changes)
+    if (chart.options?.plugins?.title) {
+      chart.options.plugins.title.text = title;
+    }
+    // Keep animation setting in sync
+    chart.options.animation = animate ? (chart.options.animation ?? undefined) : false;
+    
+    // Update y-axis format callback
+    if (chart.options?.scales?.y?.ticks) {
+      chart.options.scales.y.ticks.callback = yAxisFormat ? function(value) {
+        if (typeof value === 'number') {
+          return yAxisFormat(value);
+        }
+        return value;
+      } : undefined;
+    }
+
+    chart.data.labels = labels;
+    chart.data.datasets = datasets.map((ds, index) => ({
+      label: ds.label,
+      data: ds.data,
+      borderColor: ds.color,
+      backgroundColor: ds.color + '20',
+      borderWidth: hoveredDatasetIndex === null || hoveredDatasetIndex === index ? 2 : 1,
+      pointRadius: 3,
+      pointHoverRadius: 5,
+      tension: 0.3,
+      fill: false,
+      opacity: hoveredDatasetIndex === null || hoveredDatasetIndex === index ? 1 : 0.3
+    })) as any;
+
+    chart.update(animate ? undefined : 'none');
   }
 
   function updateChartOpacity() {
@@ -169,9 +213,15 @@
 
   // Recreate chart when data changes
   $effect(() => {
-    if (canvas && labels && datasets) {
+    if (!canvas) return;
+
+    if (!chart) {
       createChart();
+      return;
     }
+
+    // Update existing chart in place to avoid destroying/recreating (prevents “vibrating” animations)
+    syncChartData();
   });
 </script>
 
