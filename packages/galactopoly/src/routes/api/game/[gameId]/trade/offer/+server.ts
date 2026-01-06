@@ -8,6 +8,10 @@ import { getPropertyById } from '$lib/game/constants/properties';
 import { SPACEPORT_PROPERTIES, UTILITY_PROPERTIES } from '$lib/game/constants/boardLayout';
 import { validateAndLoadGame, saveGameState, notifyGameUpdate, createPlayerEvent, handleApiError } from '$lib/server/api-utils';
 import { formatCredits } from '$lib/utils/formatUtils';
+import { AiDecisionMaker } from '$lib/server/ai/AiDecisionMaker';
+import type { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
+import type { TradeOffer } from '$lib/game/entities/gameTypes';
+import type { GameStorage } from '$lib/server/storage/GameStorage';
 
 /**
  * Get property name by ID (handles all property types: regular, spaceport, utility)
@@ -29,6 +33,148 @@ function getPropertyName(propertyId: number): string {
     }
 
     return 'property';
+}
+
+/**
+ * Format trade details into a readable message
+ */
+function formatTradeMessage(
+    initiatorName: string,
+    recipientName: string,
+    initiatorProperties: number[],
+    recipientProperties: number[],
+    initiatorMoney: number,
+    recipientMoney: number
+): string {
+    const initiatorProps = initiatorProperties.map(getPropertyName).join(', ') || 'nothing';
+    const recipientProps = recipientProperties.map(getPropertyName).join(', ') || 'nothing';
+    const initiatorMoneyStr = initiatorMoney > 0 ? formatCredits(initiatorMoney) : 'nothing';
+    const recipientMoneyStr = recipientMoney > 0 ? formatCredits(recipientMoney) : 'nothing';
+    
+    return `<strong>${initiatorName}</strong> offers to trade ${initiatorProps}${initiatorMoney > 0 ? ` and ${initiatorMoneyStr}` : ''} for ${recipientName}'s ${recipientProps}${recipientMoney > 0 ? ` and ${recipientMoneyStr}` : ''}`;
+}
+
+/**
+ * Create and broadcast trade offer event
+ */
+async function broadcastTradeOffer(
+    gameId: string,
+    gameState: any,
+    initiatorSlot: number,
+    initiatorName: string,
+    initiatorToken: string,
+    initiatorProperties: number[],
+    recipientName: string,
+    recipientProperties: number[],
+    initiatorMoney: number,
+    recipientMoney: number
+): Promise<void> {
+    const message = formatTradeMessage(
+        initiatorName,
+        recipientName,
+        initiatorProperties,
+        recipientProperties,
+        initiatorMoney,
+        recipientMoney
+    );
+    
+    const playerEvent = createPlayerEvent(
+        initiatorSlot,
+        initiatorName,
+        initiatorToken,
+        'trade-offer',
+        message
+    );
+
+    await notifyGameUpdate(
+        gameId,
+        gameState,
+        'trade-offer',
+        [playerEvent]
+    );
+}
+
+/**
+ * Handle AI player's immediate response to a trade offer
+ */
+async function handleAiTradeResponse(
+    gameState: GalactopolyGameState,
+    gameId: string,
+    game: any,
+    gameStorage: GameStorage,
+    tradeOffer: TradeOffer,
+    recipientSlot: number,
+    recipientName: string,
+    recipientToken: string,
+    initiatorName: string
+): Promise<{ success: boolean; aiResponse?: 'accepted' | 'rejected' }> {
+    const shouldAccept = AiDecisionMaker.shouldAcceptTrade(
+        gameState,
+        recipientSlot,
+        tradeOffer
+    );
+
+    if (shouldAccept) {
+        const acceptResult = TradeManager.acceptTrade(
+            gameState,
+            tradeOffer.id,
+            recipientSlot
+        );
+
+        if (!acceptResult.success) {
+            return { success: false };
+        }
+
+        await saveGameState(game, gameState, gameStorage);
+
+        const acceptMessage = `<strong>${recipientName}</strong> accepts the trade with <strong>${initiatorName}</strong>`;
+        const acceptEvent = createPlayerEvent(
+            recipientSlot,
+            recipientName,
+            recipientToken,
+            'trade-accept',
+            acceptMessage
+        );
+
+        await notifyGameUpdate(
+            gameId,
+            game.gameState,
+            'trade-accept',
+            [acceptEvent]
+        );
+
+        return { success: true, aiResponse: 'accepted' };
+    } else {
+        const rejectResult = TradeManager.rejectTrade(
+            gameState,
+            tradeOffer.id,
+            recipientSlot
+        );
+
+        if (!rejectResult.success) {
+            return { success: false };
+        }
+
+        await saveGameState(game, gameState, gameStorage);
+
+        const rejectMessage = `<strong>${recipientName}</strong> rejects the trade offer from <strong>${initiatorName}</strong>`;
+        const rejectEvent = createPlayerEvent(
+            recipientSlot,
+            recipientName,
+            recipientToken,
+            'trade-reject',
+            rejectMessage
+        );
+
+        await notifyGameUpdate(
+            gameId,
+            game.gameState,
+            'trade-reject',
+            [rejectEvent]
+        );
+
+        return { success: true, aiResponse: 'rejected' };
+    }
 }
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
@@ -66,14 +212,11 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             body.recipientMoney || 0
         );
 
-        if (!result.success) {
-            return json({ error: result.error }, { status: 400 });
+        if (!result.success || !result.tradeOffer) {
+            return json({ error: result.error || 'Failed to create trade offer' }, { status: 400 });
         }
 
-        // Save game state
-        await saveGameState(game, gameState, gameStorage);
-
-        // Get players for event
+        // Get players for validation and events
         const initiator = gameState.getPlayerBySlot(playerSlot);
         const recipient = gameState.getPlayerBySlot(body.recipientSlot);
         
@@ -81,29 +224,46 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             return json({ error: 'Player not found' }, { status: 400 });
         }
 
-        // Create trade offer event
-        const initiatorProps = (body.initiatorProperties || []).map(getPropertyName).join(', ') || 'nothing';
-        const recipientProps = (body.recipientProperties || []).map(getPropertyName).join(', ') || 'nothing';
-        const initiatorMoneyStr = body.initiatorMoney > 0 ? formatCredits(body.initiatorMoney) : 'nothing';
-        const recipientMoneyStr = body.recipientMoney > 0 ? formatCredits(body.recipientMoney) : 'nothing';
-        
-        const message = `<strong>${initiator.name}</strong> offers to trade ${initiatorProps}${body.initiatorMoney > 0 ? ` and ${initiatorMoneyStr}` : ''} for ${recipient.name}'s ${recipientProps}${body.recipientMoney > 0 ? ` and ${recipientMoneyStr}` : ''}`;
-        
-        const playerEvent = createPlayerEvent(
+        // Broadcast trade offer event
+        await broadcastTradeOffer(
+            gameId!,
+            game.gameState,
             playerSlot,
             initiator.name,
             initiator.token,
-            'trade-offer',
-            message
+            body.initiatorProperties || [],
+            recipient.name,
+            body.recipientProperties || [],
+            body.initiatorMoney || 0,
+            body.recipientMoney || 0
         );
 
-        // Broadcast via WebSocket
-        await notifyGameUpdate(
-            gameId!,
-            game.gameState,
-            'trade-offer',
-            [playerEvent]
-        );
+        // If recipient is an AI player, immediately process the trade decision
+        if (recipient.isAI) {
+            const aiResponse = await handleAiTradeResponse(
+                gameState,
+                gameId!,
+                game,
+                gameStorage,
+                result.tradeOffer,
+                body.recipientSlot,
+                recipient.name,
+                recipient.token,
+                initiator.name
+            );
+
+            if (aiResponse.success) {
+                return json({
+                    success: true,
+                    gameState: game.gameState,
+                    tradeOffer: result.tradeOffer,
+                    aiResponse: aiResponse.aiResponse
+                });
+            }
+        }
+
+        // Save game state (for human recipients, trade remains pending)
+        await saveGameState(game, gameState, gameStorage);
 
         return json({
             success: true,

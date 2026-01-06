@@ -72,10 +72,15 @@
     const isMortgaged = $derived.by(() => {
         if (!gameState || !space.id) return false;
         // Handle both Set (from GalactopolyGameState) and Array (from JSON)
-        const mortgagedSet = gameState.mortgagedProperties instanceof Set
-            ? gameState.mortgagedProperties
-            : new Set(gameState.mortgagedProperties);
-        return mortgagedSet.has(space.id);
+        // Also handle edge cases where it might be an object or undefined
+        if (gameState.mortgagedProperties instanceof Set) {
+            return gameState.mortgagedProperties.has(space.id);
+        }
+        if (Array.isArray(gameState.mortgagedProperties)) {
+            return gameState.mortgagedProperties.includes(space.id);
+        }
+        // If it's neither a Set nor an array, treat as empty
+        return false;
     });
 
     const ownerPlayer = $derived.by(() => {
