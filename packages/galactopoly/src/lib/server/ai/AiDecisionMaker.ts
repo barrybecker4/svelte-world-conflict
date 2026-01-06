@@ -293,22 +293,29 @@ export class AiDecisionMaker {
         
         const difficulty = (player.difficulty || 'medium') as AiDifficulty;
         
-        // Easy AI accepts any trade
+        // Calculate value of what AI is giving up
+        const givingUpValue = aiPlayerSlot === tradeOffer.initiatorSlot
+            ? tradeOffer.initiatorProperties.reduce((sum, id) => sum + this.getAdjustedPropertyPrice(state, id), 0) + tradeOffer.initiatorMoney
+            : tradeOffer.recipientProperties.reduce((sum, id) => sum + this.getAdjustedPropertyPrice(state, id), 0) + tradeOffer.recipientMoney;
+        
+        // Calculate value of what AI is receiving
+        const receivingValue = aiPlayerSlot === tradeOffer.initiatorSlot
+            ? tradeOffer.recipientProperties.reduce((sum, id) => sum + this.getAdjustedPropertyPrice(state, id), 0) + tradeOffer.recipientMoney
+            : tradeOffer.initiatorProperties.reduce((sum, id) => sum + this.getAdjustedPropertyPrice(state, id), 0) + tradeOffer.initiatorMoney;
+        
+        // Easy AI accepts if receiving value is at least half of giving up value
         if (difficulty === 'easy') {
-            return true;
+            return receivingValue >= givingUpValue * 0.5;
         }
         
         // Medium and Hard AI only accept beneficial trades
-        const netValue = this.evaluateTradeOffer(state, aiPlayerSlot, tradeOffer);
+        const netValue = receivingValue - givingUpValue;
         
         if (difficulty === 'medium') {
             // Medium AI accepts if trade is at least slightly beneficial (5% threshold)
             return netValue >= 0;
         } else if (difficulty === 'hard') {
             // Hard AI requires more significant benefit (10% of giving up value)
-            const givingUpValue = aiPlayerSlot === tradeOffer.initiatorSlot
-                ? tradeOffer.initiatorProperties.reduce((sum, id) => sum + this.getAdjustedPropertyPrice(state, id), 0) + tradeOffer.initiatorMoney
-                : tradeOffer.recipientProperties.reduce((sum, id) => sum + this.getAdjustedPropertyPrice(state, id), 0) + tradeOffer.recipientMoney;
             const threshold = givingUpValue * 0.1;
             return netValue >= threshold;
         }
