@@ -197,14 +197,32 @@ export class GalactopolyGameState {
     }
 
     isPropertyMortgaged(propertyId: number): boolean {
+        // Defensive check: ensure mortgagedProperties is a Set
+        if (!(this.state.mortgagedProperties instanceof Set)) {
+            this.state.mortgagedProperties = Array.isArray(this.state.mortgagedProperties)
+                ? new Set(this.state.mortgagedProperties)
+                : new Set();
+        }
         return this.state.mortgagedProperties.has(propertyId);
     }
 
     mortgageProperty(propertyId: number): void {
+        // Defensive check: ensure mortgagedProperties is a Set
+        if (!(this.state.mortgagedProperties instanceof Set)) {
+            this.state.mortgagedProperties = Array.isArray(this.state.mortgagedProperties)
+                ? new Set(this.state.mortgagedProperties)
+                : new Set();
+        }
         this.state.mortgagedProperties.add(propertyId);
     }
 
     unmortgageProperty(propertyId: number): void {
+        // Defensive check: ensure mortgagedProperties is a Set
+        if (!(this.state.mortgagedProperties instanceof Set)) {
+            this.state.mortgagedProperties = Array.isArray(this.state.mortgagedProperties)
+                ? new Set(this.state.mortgagedProperties)
+                : new Set();
+        }
         this.state.mortgagedProperties.delete(propertyId);
     }
 

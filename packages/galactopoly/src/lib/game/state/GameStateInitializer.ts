@@ -18,7 +18,12 @@ export function initializeDefaultValues(state: GalactopolyGameStateData): void {
     if (!state.playerPositions) state.playerPositions = {};
     if (!state.playerCredits) state.playerCredits = {};
     if (!state.playerProperties) state.playerProperties = {};
-    if (!state.mortgagedProperties) state.mortgagedProperties = new Set();
+    // Ensure mortgagedProperties is always a Set (convert from array if needed)
+    if (!state.mortgagedProperties || Array.isArray(state.mortgagedProperties)) {
+        state.mortgagedProperties = Array.isArray(state.mortgagedProperties)
+            ? new Set(state.mortgagedProperties)
+            : new Set();
+    }
     if (!state.buildings) state.buildings = {};
     if (!state.playersInJail) state.playersInJail = {};
     if (!state.getOutOfJailCards) state.getOutOfJailCards = {};
