@@ -274,7 +274,7 @@
                     {/if}
                 {/if}
 
-                {#if isCurrentPlayerEliminated && currentTurnSlotIndex === playerSlotIndex && gameState.hasRolled}
+                {#if isCurrentPlayerEliminated}
                     <!-- Show Leave button for eliminated players -->
                     <button
                         class="game-button game-button-primary"
