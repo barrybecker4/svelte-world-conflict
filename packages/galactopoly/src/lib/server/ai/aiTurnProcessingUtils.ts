@@ -89,7 +89,17 @@ export async function processAiTurns(
     let turnCount = 0;
     let currentGameState = gameState;
 
+    // Don't process AI turns if game is already completed
+    if (currentGameState.state.status === 'COMPLETED') {
+        return { gameState: currentGameState, aiActions };
+    }
+
     while (turnCount < maxAiTurns) {
+        // Check if game ended during processing
+        if (currentGameState.state.status === 'COMPLETED') {
+            break;
+        }
+
         const currentPlayer = currentGameState.getCurrentPlayer();
         if (!currentPlayer || !currentPlayer.isAI) {
             break; // Next player is human, stop processing

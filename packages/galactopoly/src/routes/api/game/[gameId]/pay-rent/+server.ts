@@ -58,9 +58,11 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         gameState.forceSubtractCredits(playerSlot, rent);
         gameState.addCredits(owner, rent);
 
-        // Set timer if credits are now negative
+        // Set timer if credits are now negative, otherwise clear it
         if (gameState.getPlayerCredits(playerSlot) < 0) {
             gameState.setNegativeCreditsTimer(playerSlot, Date.now());
+        } else {
+            gameState.clearNegativeCreditsTimer(playerSlot);
         }
 
         // Save game state
