@@ -98,7 +98,11 @@ export const POST: RequestHandler = async ({ request, platform }) => {
 
         // Save game
         const gameStorage = GameStorage.create(platform);
-        await gameStorage.saveGame(gameRecord);
+        if (gameRecord.status === 'ACTIVE' && gameRecord.gameState) {
+            await gameStorage.saveGameStrong(gameRecord);
+        } else {
+            await gameStorage.saveGame(gameRecord);
+        }
 
         // Find creator player
         const creatorPlayer = players.find(p => p.name === playerName.trim() && !p.isAI);

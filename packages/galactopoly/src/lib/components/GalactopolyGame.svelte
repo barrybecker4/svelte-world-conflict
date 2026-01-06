@@ -79,8 +79,8 @@
 
     // Property actions using composable
     const propertyActions = usePropertyActions(
-        gameId,
-        playerId,
+        () => gameId,
+        () => playerId,
         {
             onGameStateUpdate: (newState) => { gameState = newState; },
             onError: (err) => { error = err; },
@@ -221,6 +221,22 @@
         }
     }
 
+    async function refreshIfOutOfDate(err: unknown): Promise<boolean> {
+        const message = err instanceof Error ? err.message : '';
+        // If the server says it's not our turn (or we hit a version conflict), refresh once.
+        if (message === 'Not your turn' || message === 'Version conflict') {
+            try {
+                await loadGame();
+            } catch {
+                // ignore; we'll fall through to show the original error
+                return false;
+            }
+            error = 'Game state refreshed. Please try again.';
+            return true;
+        }
+        return false;
+    }
+
     async function handleRollDice() {
         if (!gameState || landingActionsState.hasPendingAction) {
             if (landingActionsState.hasPendingAction) {
@@ -261,6 +277,11 @@
 
             pendingDiceResult = null;
         } catch (err) {
+            // If this was caused by a stale read or version conflict, refresh and let the user retry.
+            if (await refreshIfOutOfDate(err)) {
+                pendingDiceResult = null;
+                return;
+            }
             error = err instanceof Error ? err.message : 'Failed to roll dice';
             pendingDiceResult = null;
         }
@@ -287,6 +308,7 @@
                 gameState = result.gameState;
             }
         } catch (err) {
+            if (await refreshIfOutOfDate(err)) return;
             error = err instanceof Error ? err.message : 'Failed to end turn';
         }
     }
@@ -329,6 +351,7 @@
                 await landingActions.handleLandingAction(result.landingAction, result.passedHyperwarp);
             }
         } catch (err) {
+            if (await refreshIfOutOfDate(err)) return;
             error = err instanceof Error ? err.message : 'Failed to execute jail action';
         }
     }

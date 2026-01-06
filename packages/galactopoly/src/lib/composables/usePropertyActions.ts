@@ -20,14 +20,16 @@ export interface UsePropertyActionsReturn {
 }
 
 export function usePropertyActions(
-    gameId: string,
-    playerId: string,
+    getGameId: () => string,
+    getPlayerId: () => string,
     callbacks: UsePropertyActionsCallbacks
 ): UsePropertyActionsReturn {
     const { onGameStateUpdate, onError, onPropertySold } = callbacks;
-    const apiClient = createApiClient(gameId);
+    const getApiClient = () => createApiClient(getGameId());
 
     async function handleMortgage(propertyId: number) {
+        const playerId = getPlayerId();
+        const apiClient = getApiClient();
         await handleGameStateApiCall(
             () => apiClient.mortgageProperty(playerId, propertyId, 'mortgage'),
             onError,
@@ -37,6 +39,8 @@ export function usePropertyActions(
     }
 
     async function handleUnmortgage(propertyId: number) {
+        const playerId = getPlayerId();
+        const apiClient = getApiClient();
         await handleGameStateApiCall(
             () => apiClient.mortgageProperty(playerId, propertyId, 'unmortgage'),
             onError,
@@ -46,6 +50,8 @@ export function usePropertyActions(
     }
 
     async function handleBuildColony(propertyId: number) {
+        const playerId = getPlayerId();
+        const apiClient = getApiClient();
         await handleGameStateApiCall(
             () => apiClient.buildColony(playerId, propertyId),
             onError,
@@ -55,6 +61,8 @@ export function usePropertyActions(
     }
 
     async function handleBuildCity(propertyId: number) {
+        const playerId = getPlayerId();
+        const apiClient = getApiClient();
         await handleGameStateApiCall(
             () => apiClient.buildCity(playerId, propertyId),
             onError,
@@ -64,6 +72,8 @@ export function usePropertyActions(
     }
 
     async function handleSellBuilding(propertyId: number) {
+        const playerId = getPlayerId();
+        const apiClient = getApiClient();
         await handleGameStateApiCall(
             () => apiClient.sellBuilding(playerId, propertyId),
             onError,
@@ -73,6 +83,8 @@ export function usePropertyActions(
     }
 
     async function handleSellProperty(propertyId: number) {
+        const playerId = getPlayerId();
+        const apiClient = getApiClient();
         const result = await handleGameStateApiCall(
             () => apiClient.sellPropertyToBank(playerId, propertyId),
             onError,

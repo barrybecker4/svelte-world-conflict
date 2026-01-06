@@ -23,7 +23,7 @@ export const GET: RequestHandler = async ({ params, platform }) => {
         }
 
         const gameStorage = GameStorage.create(platform);
-        const game = await gameStorage.getGame(gameId);
+        const game = await gameStorage.getGameStrong(gameId);
 
         if (!game) {
             return json({ error: 'Game not found' }, { status: 404 });
