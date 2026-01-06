@@ -31,6 +31,20 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         // Check for expired timers and auto-bankrupt before ending turn
         const bankruptedSlots = TurnManager.checkAndAutoBankrupt(gameState, GALACTOPOLY_CONSTANTS.NEGATIVE_CREDITS_TIMEOUT_MS);
         
+        // Check if game should end after auto-bankruptions
+        TurnManager.checkAndEndGameIfNeeded(gameState);
+        
+        // If game ended after auto-bankruptions, return early
+        if (gameState.state.status === 'COMPLETED') {
+            await saveGameState(game, gameState, gameStorage);
+            await notifyGameUpdate(gameId!, game.gameState);
+            return json({
+                success: true,
+                gameState: game.gameState,
+                aiActions: undefined
+            });
+        }
+        
         // If current player was auto-bankrupted, don't proceed with turn end
         if (bankruptedSlots.includes(playerSlot)) {
             // Save state and notify
@@ -48,6 +62,17 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         // Advance turn
         TurnManager.advanceTurn(gameState);
 
+        // Check if game ended after advancing turn
+        if (gameState.state.status === 'COMPLETED') {
+            await saveGameState(game, gameState, gameStorage);
+            await notifyGameUpdate(gameId!, game.gameState);
+            return json({
+                success: true,
+                gameState: game.gameState,
+                aiActions: undefined
+            });
+        }
+
         // Save game state
         await saveGameState(game, gameState, gameStorage);
 
@@ -56,6 +81,19 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
 
         // Process AI turns if next player is AI
         const { gameState: finalGameState, aiActions } = await processAiTurns(gameState, gameId!, gameStorage, '[end-turn]');
+
+        // Check if game should end (e.g., only one AI player remains after all others bankrupted)
+        TurnManager.checkAndEndGameIfNeeded(finalGameState);
+
+        // Save game state if game was ended
+        if (finalGameState.state.status === 'COMPLETED') {
+            // Reload game to get latest state before saving
+            const updatedGame = await gameStorage.getGameStrong(gameId!);
+            if (updatedGame) {
+                updatedGame.gameState = finalGameState.toJSON();
+                await gameStorage.saveGameStrong(updatedGame, updatedGame.lastUpdateAt);
+            }
+        }
 
         // Use the in-memory gameState which includes all movement replays from AI turns
         // Don't retrieve from storage as it might be stale or missing replays

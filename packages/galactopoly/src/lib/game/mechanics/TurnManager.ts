@@ -92,6 +92,29 @@ export class TurnManager {
     }
 
     /**
+     * Check if game should end (only one player remaining) and end it if so
+     * This should be called after any operation that might eliminate players
+     */
+    static checkAndEndGameIfNeeded(state: GalactopolyGameState): void {
+        // Only check if game is still active
+        if (state.state.status !== 'ACTIVE') {
+            return;
+        }
+
+        const activePlayers = getActivePlayers(state);
+        
+        if (activePlayers.length <= 1) {
+            // Game over
+            state.state.status = 'COMPLETED';
+            if (activePlayers.length === 1) {
+                state.state.endResult = activePlayers[0];
+            } else {
+                state.state.endResult = 'DRAWN_GAME';
+            }
+        }
+    }
+
+    /**
      * Eliminate a player
      */
     static eliminatePlayer(state: GalactopolyGameState, playerSlot: number): void {

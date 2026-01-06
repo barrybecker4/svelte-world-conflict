@@ -59,7 +59,12 @@
 
         // If player is in jail and has rolled, they can end turn
         // (This handles the case where they went to jail from triple doubles)
+        // But cannot end turn with negative credits even in jail
         if (isPlayerInJail) {
+            const playerCredits = gameState.playerCredits?.[playerSlotIndex] || 0;
+            if (playerCredits < 0) {
+                return false;
+            }
             return true;
         }
 
@@ -69,6 +74,12 @@
         const isDoubles = lastRoll ? (lastRoll.die1 === lastRoll.die2) : false;
         if (isDoubles && gameState.doublesCount < 3) {
             return false; // Can roll again
+        }
+
+        // Cannot end turn with negative credits
+        const playerCredits = gameState.playerCredits?.[playerSlotIndex] || 0;
+        if (playerCredits < 0) {
+            return false;
         }
 
         return true;

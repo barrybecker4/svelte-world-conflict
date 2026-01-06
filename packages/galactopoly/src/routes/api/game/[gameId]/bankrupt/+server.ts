@@ -39,14 +39,39 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         // Set player credits to 0 (credits are returned to bank by elimination)
         gameState.state.playerCredits[playerSlot] = 0;
 
+        // Check if game ended after elimination (only one player remains)
+        const gameEndedAfterElimination = gameState.state.status === 'COMPLETED';
+
         // Save game state
         await saveGameState(game, gameState, gameStorage);
 
         // Notify via WebSocket
         await notifyGameUpdate(gameId!, game.gameState);
 
+        // If game ended, return early - no need to process AI turns
+        if (gameEndedAfterElimination) {
+            return json({
+                success: true,
+                gameState: game.gameState,
+                aiActions: undefined
+            });
+        }
+
         // Process AI turns if next player is AI
         const { gameState: finalGameState, aiActions } = await processAiTurns(gameState, gameId!, gameStorage, '[bankrupt]');
+
+        // Check if game should end (e.g., only one AI player remains after all others bankrupted)
+        TurnManager.checkAndEndGameIfNeeded(finalGameState);
+
+        // Save game state if game was ended
+        if (finalGameState.state.status === 'COMPLETED') {
+            // Reload game to get latest state before saving
+            const updatedGame = await gameStorage.getGameStrong(gameId!);
+            if (updatedGame) {
+                updatedGame.gameState = finalGameState.toJSON();
+                await gameStorage.saveGameStrong(updatedGame, updatedGame.lastUpdateAt);
+            }
+        }
 
         // Use the in-memory gameState which includes all movement replays from AI turns
         // Don't retrieve from storage as it might be stale or missing replays
