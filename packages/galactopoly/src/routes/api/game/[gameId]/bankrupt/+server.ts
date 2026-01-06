@@ -5,6 +5,7 @@ import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { TurnManager } from '$lib/game/mechanics/TurnManager';
 import { validateAndLoadGame, saveGameState, notifyGameUpdate, handleApiError } from '$lib/server/api-utils';
+import { processAiTurns } from '$lib/server/ai/aiTurnProcessingUtils';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {
@@ -44,9 +45,22 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         // Notify via WebSocket
         await notifyGameUpdate(gameId!, game.gameState);
 
+        // Process AI turns if next player is AI
+        const { gameState: finalGameState, aiActions } = await processAiTurns(gameState, gameId!, gameStorage, '[bankrupt]');
+
+        // Use the in-memory gameState which includes all movement replays from AI turns
+        // Don't retrieve from storage as it might be stale or missing replays
+        const finalGameStateJson = finalGameState.toJSON();
+
+        // Always send a final update with the current state
+        // This ensures the next player (human or AI) is notified it's their turn
+        // This is especially important when transitioning from AI to human player
+        await notifyGameUpdate(gameId!, finalGameStateJson);
+
         return json({
             success: true,
-            gameState: game.gameState
+            gameState: finalGameStateJson,
+            aiActions: aiActions.length > 0 ? aiActions : undefined
         });
     } catch (error) {
         return handleApiError(error, 'processing bankruptcy');
