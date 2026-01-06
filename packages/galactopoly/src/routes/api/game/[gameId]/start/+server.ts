@@ -16,7 +16,7 @@ export const POST: RequestHandler = async ({ params, platform }) => {
         }
 
         const gameStorage = GameStorage.create(platform!);
-        const game = await gameStorage.getGame(gameId);
+        const game = await gameStorage.getGameStrong(gameId);
 
         if (!game) {
             return json({ error: 'Game not found' }, { status: 404 });
@@ -64,7 +64,8 @@ export const POST: RequestHandler = async ({ params, platform }) => {
         game.gameState = gameState.toJSON();
         game.lastUpdateAt = Date.now();
 
-        await gameStorage.saveGame(game);
+        // Persist to strongly-consistent DO store (and keep KV as non-authoritative snapshot)
+        await gameStorage.saveGameStrong(game);
 
         return json({
             success: true,

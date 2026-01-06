@@ -141,12 +141,12 @@ async function processAiTurns(
             // Advance turn after AI completes (and after notifying)
             TurnManager.advanceTurn(currentGameState);
 
-            // Save updated state
-            const updatedGame = await gameStorage.getGame(gameId);
+            // Save updated state (strongly consistent)
+            const updatedGame = await gameStorage.getGameStrong(gameId);
             if (updatedGame) {
+                const expectedLastUpdateAt = updatedGame.lastUpdateAt;
                 updatedGame.gameState = currentGameState.toJSON();
-                updatedGame.lastUpdateAt = Date.now();
-                await gameStorage.saveGame(updatedGame);
+                await gameStorage.saveGameStrong(updatedGame, expectedLastUpdateAt);
             }
 
             turnCount++;

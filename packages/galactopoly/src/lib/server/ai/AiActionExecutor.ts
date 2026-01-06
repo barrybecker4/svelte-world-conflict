@@ -23,12 +23,12 @@ export class AiActionExecutor {
         gameId: string,
         gameStorage: GameStorage
     ): Promise<void> {
-        // Save game state
-        const game = await gameStorage.getGame(gameId);
+        // Save game state (strongly consistent for ACTIVE games)
+        const game = await gameStorage.getGameStrong(gameId);
         if (game) {
+            const expectedLastUpdateAt = game.lastUpdateAt;
             game.gameState = gameState.toJSON();
-            game.lastUpdateAt = Date.now();
-            await gameStorage.saveGame(game);
+            await gameStorage.saveGameStrong(game, expectedLastUpdateAt);
         }
 
         // Broadcast update

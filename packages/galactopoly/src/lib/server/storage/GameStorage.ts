@@ -4,14 +4,17 @@
  */
 import type { GameRecord, GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
 import { logger } from 'multiplayer-framework/shared';
+import { GameStateStoreClient } from '$lib/server/storage/GameStateStoreClient';
 
 export class GameStorage {
     private kv: App.Platform['env']['GALACTOPOLY_KV'];
     private platform: App.Platform | null = null;
+    private stateStoreClient: GameStateStoreClient;
 
     constructor(kv: App.Platform['env']['GALACTOPOLY_KV'], platform?: App.Platform) {
         this.kv = kv;
         this.platform = platform || null;
+        this.stateStoreClient = new GameStateStoreClient();
     }
 
     static create(platform: App.Platform): GameStorage {
@@ -29,6 +32,34 @@ export class GameStorage {
         }
     }
 
+    /**
+     * Strongly-consistent read for ACTIVE games.
+     * - Prefer Durable Object store (via websocket worker `/state`)
+     * - Fallback to KV for PENDING games or migration seeding
+     */
+    async getGameStrong(gameId: string): Promise<GameRecord | null> {
+        // Try strongly-consistent DO store first
+        try {
+            const record = await this.stateStoreClient.getGameRecord(gameId);
+            if (record) return record;
+        } catch (error) {
+            logger.warn(`Error getting Galactopoly game ${gameId} from DO store (falling back to KV):`, error);
+        }
+
+        // Fallback to KV (PENDING games, or not-yet-migrated ACTIVE games)
+        const kvGame = await this.getGame(gameId);
+        if (!kvGame) return null;
+
+        // Best-effort migration: if KV has an ACTIVE record, seed DO store so subsequent reads are consistent.
+        if (kvGame.status === 'ACTIVE' && kvGame.gameState) {
+            this.stateStoreClient
+                .putGameRecord(gameId, kvGame)
+                .catch(err => logger.warn(`Failed to seed DO store for Galactopoly game ${gameId}:`, err));
+        }
+
+        return kvGame;
+    }
+
     async saveGame(game: GameRecord): Promise<void> {
         try {
             await this.kv.put(`galactopoly_game:${game.gameId}`, JSON.stringify(game));
@@ -43,6 +74,23 @@ export class GameStorage {
             logger.error(`Error saving Galactopoly game ${game.gameId}:`, error);
             throw error;
         }
+    }
+
+    /**
+     * Strongly-consistent write for ACTIVE games.
+     * Uses optimistic locking (`expectedLastUpdateAt`) to avoid overwriting a newer record.
+     *
+     * Note: we still write a non-authoritative snapshot to KV to preserve existing behavior
+     * (e.g., open-games list removal, basic introspection).
+     */
+    async saveGameStrong(game: GameRecord, expectedLastUpdateAt?: number): Promise<{ lastUpdateAt: number }> {
+        const { lastUpdateAt } = await this.stateStoreClient.putGameRecord(game.gameId, game, expectedLastUpdateAt);
+
+        // Keep KV snapshot in sync (non-authoritative)
+        game.lastUpdateAt = lastUpdateAt;
+        await this.saveGame(game);
+
+        return { lastUpdateAt };
     }
 
     async getOpenGames(): Promise<GameRecord[]> {
@@ -114,6 +162,9 @@ export class GameStorage {
 
     async deleteGame(gameId: string): Promise<void> {
         try {
+            // Best effort: delete from DO store
+            this.stateStoreClient.deleteGameRecord(gameId).catch(() => {});
+
             // Delete the game from KV storage
             await this.kv.delete(`galactopoly_game:${gameId}`);
             

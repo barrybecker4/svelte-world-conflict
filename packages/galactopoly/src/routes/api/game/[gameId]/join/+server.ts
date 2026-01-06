@@ -27,7 +27,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         }
 
         const gameStorage = GameStorage.create(platform!);
-        const game = await gameStorage.getGame(gameId);
+        const game = await gameStorage.getGameStrong(gameId);
 
         if (!game) {
             return json({ error: 'Game not found' }, { status: 404 });
@@ -87,7 +87,11 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             }
         }
 
-        await gameStorage.saveGame(game);
+        if (game.status === 'ACTIVE' && game.gameState) {
+            await gameStorage.saveGameStrong(game);
+        } else {
+            await gameStorage.saveGame(game);
+        }
 
         // Send WebSocket notifications
         // Always notify when a player joins (even if game doesn't start)

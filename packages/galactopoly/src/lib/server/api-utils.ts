@@ -7,6 +7,7 @@ import { GameStorage } from '$lib/server/storage/GameStorage';
 import { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
 import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifier';
 import type { GameRecord, PlayerEventType, TokenType } from '$lib/game/entities/gameTypes';
+import { VersionConflictError } from '$lib/server/storage/GameStateStoreClient';
 
 export function generateGameId(): string {
     return `galactopoly-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
@@ -14,6 +15,22 @@ export function generateGameId(): string {
 
 export function handleApiError(error: unknown, operation: string, context?: Record<string, any>): Response {
     const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+    if (error instanceof VersionConflictError) {
+        logger.warn(`Version conflict during ${operation}:`, {
+            error: errorMessage,
+            expectedLastUpdateAt: error.expectedLastUpdateAt,
+            actualLastUpdateAt: error.actualLastUpdateAt,
+            ...context
+        });
+        return json(
+            {
+                error: errorMessage,
+                expectedLastUpdateAt: error.expectedLastUpdateAt,
+                actualLastUpdateAt: error.actualLastUpdateAt
+            },
+            { status: 409 }
+        );
+    }
     logger.error(`Error ${operation}:`, error, context);
     return json({ error: errorMessage }, { status: 500 });
 }
@@ -51,7 +68,8 @@ export async function validateAndLoadGame(
     }
 
     const gameStorage = GameStorage.create(platform!);
-    const game = await gameStorage.getGame(gameId);
+    // Strongly-consistent path for ACTIVE games (uses websocket worker Durable Object store)
+    const game = await gameStorage.getGameStrong(gameId);
 
     if (!game || !game.gameState) {
         return { error: json({ error: 'Game not found' }, { status: 404 }) };
@@ -61,6 +79,13 @@ export async function validateAndLoadGame(
 
     if (validateTurn && playerSlot !== undefined) {
         if (gameState.currentPlayerSlot !== playerSlot) {
+            logger.warn('[turn-validation] Not your turn', {
+                gameId,
+                requestedPlayerSlot: playerSlot,
+                currentPlayerSlot: gameState.currentPlayerSlot,
+                turnNumber: gameState.turnNumber,
+                lastUpdateAt: game.lastUpdateAt
+            });
             return { error: json({ error: 'Not your turn' }, { status: 400 }) };
         }
     }
@@ -77,8 +102,10 @@ export async function saveGameState(
     gameStorage: GameStorage
 ): Promise<void> {
     game.gameState = gameState.toJSON();
-    game.lastUpdateAt = Date.now();
-    await gameStorage.saveGame(game);
+    const expectedLastUpdateAt = game.lastUpdateAt;
+    // lastUpdateAt is set by DO store on write (monotonic) and returned to us.
+    const { lastUpdateAt } = await gameStorage.saveGameStrong(game, expectedLastUpdateAt);
+    game.lastUpdateAt = lastUpdateAt;
 }
 
 /**
