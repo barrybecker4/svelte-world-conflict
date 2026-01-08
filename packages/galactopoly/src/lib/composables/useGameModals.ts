@@ -14,6 +14,8 @@ export interface UseGameModalsState {
     showPayRentModal: boolean;
     showCardModal: boolean;
     currentCard: Card | null;
+    // Store rent payment data to avoid race conditions when pending action is cleared
+    payRentData: { propertyId: number; diceRoll?: number } | null;
 }
 
 export interface UseGameModalsCallbacks {
@@ -142,9 +144,25 @@ export function useGameModals(
     };
 
     const handlePayRent = async (): Promise<void> => {
-        const pendingLandingAction = getPendingLandingAction();
-        if (!pendingLandingAction?.propertyId) {
-            console.error('Cannot pay rent: missing propertyId', pendingLandingAction);
+        // Try to get propertyId from stored rent data first (to avoid race conditions),
+        // then fall back to pending landing action
+        let propertyId: number | undefined;
+        let diceRoll: number | undefined;
+        
+        if (state.payRentData?.propertyId) {
+            propertyId = state.payRentData.propertyId;
+            diceRoll = state.payRentData.diceRoll;
+        } else {
+            const pendingLandingAction = getPendingLandingAction();
+            propertyId = pendingLandingAction?.propertyId;
+            diceRoll = pendingLandingAction?.diceRoll;
+        }
+        
+        if (!propertyId) {
+            console.error('Cannot pay rent: missing propertyId', { 
+                payRentData: state.payRentData, 
+                pendingAction: getPendingLandingAction() 
+            });
             return;
         }
         
@@ -155,8 +173,8 @@ export function useGameModals(
         const result = await handleGameStateApiCall(
             () => apiClient.payRent(
                 playerId,
-                pendingLandingAction.propertyId,
-                pendingLandingAction.diceRoll
+                propertyId,
+                diceRoll
             ),
             callbacks.onError,
             callbacks.onGameStateUpdate,
@@ -168,6 +186,7 @@ export function useGameModals(
         }
         if (result?.gameState) {
             state.showPayRentModal = false;
+            state.payRentData = null; // Clear stored data
             callbacks.onClearPendingAction();
         } else if (!result) {
             // Keep modal open on error so user can see the error message

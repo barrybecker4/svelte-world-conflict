@@ -44,7 +44,9 @@
         showBuyPropertyModal: false,
         showPayRentModal: false,
         showCardModal: false,
-        currentCard: null as any
+        currentCard: null as any,
+        // Store rent payment data to avoid race conditions
+        payRentData: null as { propertyId: number; diceRoll?: number } | null
     });
 
     // Property dialog state
@@ -98,6 +100,8 @@
         },
         onClearPendingAction: () => {
             landingActions.clearPendingAction();
+            // Clear stored rent data when pending action is cleared
+            modalState.payRentData = null;
         }
     };
 
@@ -105,7 +109,17 @@
     const landingActions = useLandingActions(
         landingActionsState,
         () => { modalState.showBuyPropertyModal = true; },
-        () => { modalState.showPayRentModal = true; },
+        () => { 
+            // Store rent payment data when showing modal to avoid race conditions
+            const action = landingActionsState.pendingLandingAction;
+            if (action?.propertyId) {
+                modalState.payRentData = {
+                    propertyId: action.propertyId,
+                    diceRoll: action.diceRoll
+                };
+            }
+            modalState.showPayRentModal = true; 
+        },
         async (cardType) => {
             await modals.drawAndShowCard(cardType);
         }
