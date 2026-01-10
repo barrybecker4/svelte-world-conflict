@@ -114,7 +114,7 @@ export const SOCIAL_ADMIN_CARDS: Card[] = [
         type: 'social-admin',
         title: 'Go to Interstellar Prison',
         description: 'Go directly to Interstellar Prison. Do not pass Hyperwarp. Do not collect 200 credits.',
-        action: { type: 'jail', targetSpace: 0 }
+        action: { type: 'jail' }
     },
     {
         id: 16,
