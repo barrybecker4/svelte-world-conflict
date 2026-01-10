@@ -3,13 +3,41 @@
  * Shared utility for both client and server
  */
 
-import type { GameState } from '$lib/game/types';
+import type { GameState, GameEvent, ActiveEvent, PendingCascade, MacroHistoryEntry, Company, Proposal } from '$lib/game/types';
 import { TimeControlImpl } from './TimeControl';
+import { objectToMap, deserializeDate } from './utils/serializationUtils';
+import { CompanyDeserializer } from './utils/CompanyDeserializer';
+
+/**
+ * Serialized game state format (from JSON)
+ */
+interface SerializedGameState {
+    companies?: Record<string, Company> | Map<string, Company>;
+    proposals?: Record<string, Proposal> | Map<string, Proposal>;
+    currentDate?: Date | string;
+    timeControl?: {
+        baseRate?: number;
+        playerVotes?: Record<string, number> | Map<string, number>;
+    };
+    eventLog?: Array<{ timestamp: Date | string; [key: string]: unknown }>;
+    macro?: {
+        activeEvents?: Array<{ startDate: Date | string; endDate?: Date | string | null; [key: string]: unknown }>;
+        pendingCascades?: Array<{ triggerDate: Date | string; [key: string]: unknown }>;
+        lastGdpUpdate?: Date | string;
+        lastInflationUpdate?: Date | string;
+        lastUnemploymentUpdate?: Date | string;
+        lastInterestRateUpdate?: Date | string;
+        lastBitcoinAdoptionUpdate?: Date | string;
+        [key: string]: unknown;
+    };
+    macroHistory?: Array<{ date: Date | string; indicators: unknown }>;
+    [key: string]: unknown;
+}
 
 /**
  * Deserialize game state from JSON (converts objects back to Maps)
  */
-export function deserializeGameState(data: any): GameState {
+export function deserializeGameState(data: SerializedGameState | GameState): GameState {
     // If it's already a GameState with Maps, return as-is
     if (data.companies instanceof Map) {
         return data as GameState;
@@ -19,34 +47,13 @@ export function deserializeGameState(data: any): GameState {
     const serialized = data;
 
     // Deserialize companies Map
-    let companies: Map<string, any>;
-    if (serialized.companies instanceof Map) {
-        companies = serialized.companies;
-    } else if (typeof serialized.companies === 'object' && serialized.companies !== null) {
-        companies = new Map(Object.entries(serialized.companies));
-    } else {
-        companies = new Map();
-    }
+    const companies = objectToMap<string, Company>(serialized.companies || {});
 
     // Deserialize proposals Map
-    let proposals: Map<string, any>;
-    if (serialized.proposals instanceof Map) {
-        proposals = serialized.proposals;
-    } else if (typeof serialized.proposals === 'object' && serialized.proposals !== null) {
-        proposals = new Map(Object.entries(serialized.proposals));
-    } else {
-        proposals = new Map();
-    }
+    const proposals = objectToMap<string, Proposal>(serialized.proposals || {});
 
     // Deserialize currentDate
-    let currentDate: Date;
-    if (serialized.currentDate instanceof Date) {
-        currentDate = serialized.currentDate;
-    } else if (typeof serialized.currentDate === 'string') {
-        currentDate = new Date(serialized.currentDate);
-    } else {
-        currentDate = new Date();
-    }
+    const currentDate = deserializeDate(serialized.currentDate);
 
     // Deserialize timeControl
     let timeControl: TimeControlImpl;
@@ -57,106 +64,46 @@ export function deserializeGameState(data: any): GameState {
         timeControl = new TimeControlImpl(baseRate);
 
         if (serialized.timeControl?.playerVotes) {
-            if (serialized.timeControl.playerVotes instanceof Map) {
-                for (const [playerId, rate] of serialized.timeControl.playerVotes) {
-                    timeControl.setPlayerVote(playerId, rate as number);
-                }
-            } else if (typeof serialized.timeControl.playerVotes === 'object') {
-                for (const [playerId, rate] of Object.entries(serialized.timeControl.playerVotes)) {
-                    timeControl.setPlayerVote(playerId, rate as number);
-                }
+            const playerVotes = objectToMap<string, number>(serialized.timeControl.playerVotes);
+            for (const [playerId, rate] of playerVotes) {
+                timeControl.setPlayerVote(playerId, rate);
             }
         }
     }
 
-    // Deserialize company techState milestoneProgress Maps
-    for (const company of companies.values()) {
-        if (company.techState?.milestoneProgress) {
-            if (!(company.techState.milestoneProgress instanceof Map)) {
-                if (typeof company.techState.milestoneProgress === 'object' && company.techState.milestoneProgress !== null) {
-                    company.techState.milestoneProgress = new Map(Object.entries(company.techState.milestoneProgress));
-                } else {
-                    company.techState.milestoneProgress = new Map();
-                }
-            }
-        }
-        if (company.techState?.firstMoverBonuses) {
-            if (!(company.techState.firstMoverBonuses instanceof Map)) {
-                if (typeof company.techState.firstMoverBonuses === 'object' && company.techState.firstMoverBonuses !== null) {
-                    company.techState.firstMoverBonuses = new Map(Object.entries(company.techState.firstMoverBonuses));
-                } else {
-                    company.techState.firstMoverBonuses = new Map();
-                }
-            }
-        }
-        if (company.portfolio?.player_companies) {
-            if (!(company.portfolio.player_companies instanceof Map)) {
-                if (typeof company.portfolio.player_companies === 'object' && company.portfolio.player_companies !== null) {
-                    company.portfolio.player_companies = new Map(Object.entries(company.portfolio.player_companies));
-                } else {
-                    company.portfolio.player_companies = new Map();
-                }
-            }
-        }
-    }
+    // Deserialize company Maps
+    CompanyDeserializer.deserializeCompanies(companies);
 
     // Deserialize eventLog dates
-    let eventLog = serialized.eventLog || [];
-    if (Array.isArray(eventLog)) {
-        eventLog = eventLog.map((event: any) => ({
-            ...event,
-            timestamp: event.timestamp instanceof Date ? event.timestamp : new Date(event.timestamp)
-        }));
-    }
+    const eventLog: GameEvent[] = (serialized.eventLog || []).map((event) => ({
+        ...event,
+        timestamp: deserializeDate(event.timestamp)
+    } as GameEvent));
 
     // Deserialize macro.activeEvents and pendingCascades dates
-    let macro = serialized.macro;
-    if (macro) {
-        macro = { ...macro };
-        
-        // Deserialize activeEvents dates
-        if (Array.isArray(macro.activeEvents)) {
-            macro.activeEvents = macro.activeEvents.map((event: any) => ({
-                ...event,
-                startDate: event.startDate instanceof Date ? event.startDate : new Date(event.startDate),
-                endDate: event.endDate ? (event.endDate instanceof Date ? event.endDate : new Date(event.endDate)) : null
-            }));
-        }
-        
-        // Deserialize pendingCascades dates
-        if (Array.isArray(macro.pendingCascades)) {
-            macro.pendingCascades = macro.pendingCascades.map((cascade: any) => ({
-                ...cascade,
-                triggerDate: cascade.triggerDate instanceof Date ? cascade.triggerDate : new Date(cascade.triggerDate)
-            }));
-        }
-        
-        // Deserialize periodic update tracking dates
-        if (macro.lastGdpUpdate) {
-            macro.lastGdpUpdate = macro.lastGdpUpdate instanceof Date ? macro.lastGdpUpdate : new Date(macro.lastGdpUpdate);
-        }
-        if (macro.lastInflationUpdate) {
-            macro.lastInflationUpdate = macro.lastInflationUpdate instanceof Date ? macro.lastInflationUpdate : new Date(macro.lastInflationUpdate);
-        }
-        if (macro.lastUnemploymentUpdate) {
-            macro.lastUnemploymentUpdate = macro.lastUnemploymentUpdate instanceof Date ? macro.lastUnemploymentUpdate : new Date(macro.lastUnemploymentUpdate);
-        }
-        if (macro.lastInterestRateUpdate) {
-            macro.lastInterestRateUpdate = macro.lastInterestRateUpdate instanceof Date ? macro.lastInterestRateUpdate : new Date(macro.lastInterestRateUpdate);
-        }
-        if (macro.lastBitcoinAdoptionUpdate) {
-            macro.lastBitcoinAdoptionUpdate = macro.lastBitcoinAdoptionUpdate instanceof Date ? macro.lastBitcoinAdoptionUpdate : new Date(macro.lastBitcoinAdoptionUpdate);
-        }
-    }
+    const macro = serialized.macro ? {
+        ...serialized.macro,
+        activeEvents: (serialized.macro.activeEvents || []).map((event): ActiveEvent => ({
+            ...event,
+            startDate: deserializeDate(event.startDate),
+            endDate: event.endDate ? deserializeDate(event.endDate) : null
+        } as ActiveEvent)),
+        pendingCascades: (serialized.macro.pendingCascades || []).map((cascade): PendingCascade => ({
+            ...cascade,
+            triggerDate: deserializeDate(cascade.triggerDate)
+        } as PendingCascade)),
+        lastGdpUpdate: serialized.macro.lastGdpUpdate ? deserializeDate(serialized.macro.lastGdpUpdate) : undefined,
+        lastInflationUpdate: serialized.macro.lastInflationUpdate ? deserializeDate(serialized.macro.lastInflationUpdate) : undefined,
+        lastUnemploymentUpdate: serialized.macro.lastUnemploymentUpdate ? deserializeDate(serialized.macro.lastUnemploymentUpdate) : undefined,
+        lastInterestRateUpdate: serialized.macro.lastInterestRateUpdate ? deserializeDate(serialized.macro.lastInterestRateUpdate) : undefined,
+        lastBitcoinAdoptionUpdate: serialized.macro.lastBitcoinAdoptionUpdate ? deserializeDate(serialized.macro.lastBitcoinAdoptionUpdate) : undefined,
+    } : serialized.macro;
 
     // Deserialize macroHistory dates
-    let macroHistory = serialized.macroHistory || [];
-    if (Array.isArray(macroHistory)) {
-        macroHistory = macroHistory.map((entry: any) => ({
-            date: entry.date instanceof Date ? entry.date : new Date(entry.date),
-            indicators: entry.indicators
-        }));
-    }
+    const macroHistory: MacroHistoryEntry[] = (serialized.macroHistory || []).map((entry): MacroHistoryEntry => ({
+        date: deserializeDate(entry.date),
+        indicators: entry.indicators as MacroHistoryEntry['indicators']
+    }));
 
     return {
         ...serialized,

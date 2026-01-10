@@ -4,6 +4,7 @@
  */
 
 import type { GameState, GameStateData } from './types';
+import { mapToObject } from './utils/serializationUtils';
 
 /**
  * Serialize game state for transmission
@@ -12,14 +13,14 @@ import type { GameState, GameStateData } from './types';
 export function serializeGameState(gameState: GameState): GameStateData {
     return {
         ...gameState,
-        companies: Object.fromEntries(gameState.companies),
-        proposals: Object.fromEntries(gameState.proposals || new Map()),
+        companies: mapToObject(gameState.companies),
+        proposals: mapToObject(gameState.proposals || new Map()),
         currentDate: gameState.currentDate instanceof Date
             ? gameState.currentDate.toISOString()
             : gameState.currentDate,
         timeControl: {
             baseRate: gameState.timeControl.baseRate,
-            playerVotes: Object.fromEntries(gameState.timeControl.playerVotes || new Map()),
+            playerVotes: mapToObject(gameState.timeControl.playerVotes || new Map()),
             actualRate: gameState.timeControl.calculateActualRate()
         },
         macroHistory: (gameState.macroHistory || []).map(entry => ({

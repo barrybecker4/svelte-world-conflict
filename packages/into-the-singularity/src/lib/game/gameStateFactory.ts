@@ -54,7 +54,6 @@ function createInitialMacroState(config: GameConfiguration): MacroState {
         politicalStability: 0.8,
 
         // Political
-        political: {},
         regulatoryEnvironment: {
             ai_ml: 0.5,
             robotics: 0.5,

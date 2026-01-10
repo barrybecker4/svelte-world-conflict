@@ -2,6 +2,7 @@
 
 import type { Company, MacroState, Industry, AIEmployeeCounts } from './types';
 import { INDUSTRIES, LOCATIONS, getAIMonthlyCost } from './constants';
+import { DAYS_PER_YEAR, DAYS_PER_WEEK, QUALITY_IMPROVEMENT_PER_MILLION, BRAND_IMPROVEMENT_PER_500K } from './constants/gameConstants';
 
 export class CorporateCalculator {
     /**
@@ -141,7 +142,7 @@ export class CorporateCalculator {
 
         // Use daily revenue to estimate annual (more responsive)
         const currentDaily = company.dailyRevenue || 0;
-        const currentAnnual = currentDaily * 365;
+        const currentAnnual = currentDaily * DAYS_PER_YEAR;
 
         if (currentAnnual <= 0) return 0;
 
@@ -169,7 +170,7 @@ export class CorporateCalculator {
      */
     static updateBrandStrength(company: Company, marketingSpend: number): void {
         // Marketing spending improves brand: $500K = 1 point improvement (capped at 100)
-        const brandIncrease = marketingSpend / 500_000;
+        const brandIncrease = marketingSpend / (500_000 / BRAND_IMPROVEMENT_PER_500K);
         company.brandStrength = Math.min(100, company.brandStrength + brandIncrease);
 
         // Brand decays slowly if marketing stops (0.5 points per month)
