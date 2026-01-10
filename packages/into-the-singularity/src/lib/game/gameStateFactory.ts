@@ -131,10 +131,23 @@ export function createInitialGameStateFromSlots(
     const timeControl = new TimeControlImpl(config.baseTimeRate);
     const companies = new Map();
 
-    // Create companies for all players
+    // Create companies for all players (both human and AI)
     for (const player of players) {
-        if (!player.isAI && player.slotIndex !== undefined) {
-            const setup = playerSetups.get(player.slotIndex);
+        if (player.slotIndex !== undefined) {
+            let setup = playerSetups.get(player.slotIndex);
+            
+            // For AI players, create default setup if not provided
+            if (player.isAI && !setup) {
+                // Find the AI slot to get its name
+                const aiSlot = playerSlots.find(s => s.slotIndex === player.slotIndex && s.type === 'AI');
+                setup = {
+                    companyName: player.name || aiSlot?.name || `AI Company ${player.slotIndex + 1}`,
+                    industry: 'ai_ml', // Default industry for AI
+                    location: 'san_francisco', // Default location
+                    startingTier: 'seed' // Default tier
+                };
+            }
+            
             if (setup) {
                 const company = createCompany(setup, config, player.playerId);
                 companies.set(company.id, company);
@@ -142,7 +155,6 @@ export function createInitialGameStateFromSlots(
                 timeControl.setPlayerVote(player.playerId, config.baseTimeRate);
             }
         }
-        // Note: AI companies would be created here if AI support is added
     }
 
     const gameState: GameState = {

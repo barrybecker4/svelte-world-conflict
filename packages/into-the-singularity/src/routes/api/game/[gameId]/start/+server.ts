@@ -106,16 +106,21 @@ export const POST: RequestHandler = async ({ params, platform }) => {
         
         // Ensure we have setups for all players (fallback to defaults if missing)
         for (const player of game.players) {
-            if (!player.isAI && player.slotIndex !== undefined) {
-                if (!playerSetups.has(player.slotIndex)) {
-                    // Fallback to defaults if setup not stored
-                    playerSetups.set(player.slotIndex, {
-                        companyName: player.name,
-                        industry: 'ai_ml',
-                        location: 'san_francisco',
-                        startingTier: 'seed'
-                    });
+            if (player.slotIndex !== undefined && !playerSetups.has(player.slotIndex)) {
+                // For AI players, find the slot to get the name
+                let companyName = player.name;
+                if (player.isAI) {
+                    const aiSlot = activeSlots.find(s => s.slotIndex === player.slotIndex && s.type === 'AI');
+                    companyName = aiSlot?.name || player.name || `AI Company ${player.slotIndex + 1}`;
                 }
+                
+                // Fallback to defaults if setup not stored
+                playerSetups.set(player.slotIndex, {
+                    companyName,
+                    industry: 'ai_ml',
+                    location: 'san_francisco',
+                    startingTier: 'seed'
+                });
             }
         }
 
