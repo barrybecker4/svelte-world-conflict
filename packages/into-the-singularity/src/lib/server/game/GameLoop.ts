@@ -394,6 +394,13 @@ export class GameLoop {
         // Update macro years elapsed
         this.state.macro.yearsElapsed++;
 
+        // Store each company's valuation at the start of the year
+        for (const company of this.state.companies.values()) {
+            if (company.status === 'active') {
+                company.valuationAtStartOfYear = company.valuation;
+            }
+        }
+
         // Check for game end conditions
         if (this.state.macro.singularityReached) {
             // Game end logic would go here

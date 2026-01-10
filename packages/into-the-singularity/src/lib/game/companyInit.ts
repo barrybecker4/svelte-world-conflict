@@ -47,6 +47,7 @@ export function createCompany(
         trailingAnnualRevenue: startingCapital * 2, // Stub: assume 2x capital as initial revenue
         revenueGrowthRate: 0,
         valuation: startingCapital * 5, // Stub: 5x capital as initial valuation
+        valuationAtStartOfYear: startingCapital * 5, // Initialize to same as valuation
         sharePrice: (startingCapital * 5) / 1_000_000,
 
         // Market position

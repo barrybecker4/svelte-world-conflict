@@ -49,21 +49,20 @@ export function calculateLoanCost(
  * Calculate credit availability for a company
  */
 export function calculateCreditAvailability(company: Company, macro: MacroState): number {
-    // Get base credit line from starting tier (need to determine tier from company)
-    // For now, use company's existing creditLine as base
-    const baseCreditLine = company.creditLine || 5_000_000;
-
     if (macro.monetaryStandard === 'fiat') {
-        // Credit scales with valuation
-        return baseCreditLine * Math.max(1, company.valuation / 10_000_000);
+        // Credit line is 1/2 of company valuation at start of most recent year
+        const valuationAtStartOfYear = company.valuationAtStartOfYear || company.valuation;
+        return valuationAtStartOfYear / 2;
     } else {
         // Under Bitcoin standard, credit is rare and requires high collateral
         // Only available with Bitcoin reserves as collateral
         const btcReserves = company.portfolio?.bitcoin || 0;
         const btcValue = btcReserves * macro.assetPrices.bitcoin;
-        const collateralRatio = btcValue / company.valuation;
+        const valuationAtStartOfYear = company.valuationAtStartOfYear || company.valuation;
+        const collateralRatio = btcValue / valuationAtStartOfYear;
 
-        // Only 10% of base credit line, and only if significant BTC collateral
+        // Credit line is 1/2 of valuation at start of year, but only 10% of that if significant BTC collateral
+        const baseCreditLine = valuationAtStartOfYear / 2;
         return baseCreditLine * 0.1 * Math.min(1, collateralRatio * 2);
     }
 }

@@ -460,7 +460,13 @@ export class SimulationEngine {
      */
     private processYearlyUpdates(): void {
         // Years elapsed is already incremented in macro economy updates
-        // Additional yearly processing can go here
+        
+        // Store each company's valuation at the start of the year
+        for (const company of this.state.companies.values()) {
+            if (company.status === 'active') {
+                company.valuationAtStartOfYear = company.valuation;
+            }
+        }
     }
 
     /**
