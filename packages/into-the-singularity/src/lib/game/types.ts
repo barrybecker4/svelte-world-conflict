@@ -237,6 +237,7 @@ export interface Company {
     trailingAnnualRevenue: number;
     revenueGrowthRate: number;
     valuation: number;
+    valuationAtStartOfYear: number;  // Valuation at the start of the most recent year
     sharePrice: number;
     profitMargin: number;
     netWorth: number;

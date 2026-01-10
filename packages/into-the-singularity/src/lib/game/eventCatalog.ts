@@ -9,7 +9,7 @@ export const BLACK_SWAN_EVENTS: BlackSwanEvent[] = [
         id: 'flash_crash',
         name: 'Flash Crash',
         description: 'A sudden, severe market crash triggered by algorithmic trading and panic selling.',
-        baseProbability: 0.15,
+        baseProbability: 0.1,
         severity: 2,
         duration: { type: 'days', count: 1 },
         primaryEffects: [
@@ -31,7 +31,7 @@ export const BLACK_SWAN_EVENTS: BlackSwanEvent[] = [
         id: 'financial_crisis',
         name: 'Major Financial Crisis',
         description: 'A systemic financial crisis causing widespread economic disruption.',
-        baseProbability: 0.05,
+        baseProbability: 0.04,
         severity: 5,
         duration: { type: 'years', count: 2 },
         primaryEffects: [
@@ -79,7 +79,7 @@ export const BLACK_SWAN_EVENTS: BlackSwanEvent[] = [
         id: 'sovereign_debt_crisis',
         name: 'Sovereign Debt Crisis',
         description: 'Major nations default on sovereign debt, shaking global financial markets.',
-        baseProbability: 0.04,
+        baseProbability: 0.03,
         severity: 4,
         duration: { type: 'years', count: 1 },
         primaryEffects: [
@@ -147,7 +147,7 @@ export const BLACK_SWAN_EVENTS: BlackSwanEvent[] = [
         id: 'terrorist_attack',
         name: 'Major Terrorist Attack',
         description: 'A devastating terrorist attack creates widespread fear and market disruption.',
-        baseProbability: 0.06,
+        baseProbability: 0.05,
         severity: 3,
         duration: { type: 'weeks', count: 4 },
         primaryEffects: [
@@ -169,7 +169,7 @@ export const BLACK_SWAN_EVENTS: BlackSwanEvent[] = [
         id: 'cyberattack',
         name: 'Major Cyberattack',
         description: 'A coordinated cyberattack targets critical infrastructure and financial systems.',
-        baseProbability: 0.10,
+        baseProbability: 0.09,
         severity: 3,
         duration: { type: 'weeks', count: 2 },
         primaryEffects: [
@@ -249,7 +249,7 @@ export const BLACK_SWAN_EVENTS: BlackSwanEvent[] = [
         id: 'civil_unrest',
         name: 'Civil Unrest',
         description: 'Widespread civil unrest breaks out due to economic hardship.',
-        baseProbability: 0.08,
+        baseProbability: 0.06,
         prerequisites: ['unemployment_16'], // Requires unemployment > 15%
         severity: 3,
         duration: { type: 'months', count: 3 },
@@ -337,7 +337,7 @@ export const BLACK_SWAN_EVENTS: BlackSwanEvent[] = [
         id: 'nation_btc_reserve',
         name: 'Nation Adopts Bitcoin Reserve',
         description: 'A major nation adds Bitcoin to its reserves, driving adoption and price.',
-        baseProbability: 0.08,
+        baseProbability: 0.06,
         severity: 2,
         duration: { type: 'instant' },
         primaryEffects: [
@@ -391,7 +391,7 @@ export const BLACK_SWAN_EVENTS: BlackSwanEvent[] = [
         id: 'exchange_hack',
         name: 'Major Exchange Hack',
         description: 'A major cryptocurrency exchange is hacked, shaking confidence.',
-        baseProbability: 0.10,
+        baseProbability: 0.09,
         severity: 2,
         duration: { type: 'weeks', count: 2 },
         primaryEffects: [
@@ -415,7 +415,7 @@ export const BLACK_SWAN_EVENTS: BlackSwanEvent[] = [
         id: 'alien_contact',
         name: 'Alien Contact',
         description: 'First contact with extraterrestrial intelligence is confirmed, causing global upheaval.',
-        baseProbability: 0.005,
+        baseProbability: 0.004,
         severity: 5,
         duration: { type: 'years', count: 5 },
         primaryEffects: [

@@ -128,9 +128,9 @@ function applyEventEffect(effect: EventEffect, macro: MacroState): void {
     switch (effect.type) {
         case 'stock_change':
             if (effect.target === 'bond_index') {
-                macro.assetPrices.bond_index *= effect.factor || 1.0;
+                macro.assetPrices.bondIndex *= effect.factor || 1.0;
             } else {
-                macro.assetPrices.stock_index *= effect.factor || 1.0;
+                macro.assetPrices.stockIndex *= effect.factor || 1.0;
             }
             break;
 
