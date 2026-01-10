@@ -1,10 +1,31 @@
 <script lang="ts">
-    import { Button } from 'shared-ui';
-    import type { OpenGamesManager, GameSlotInfo, OpenGame } from './OpenGamesManager';
-    import { getSlotButtonVariant, formatTimeAgo } from '$lib/client/slots/slotUtils';
+    import Button from '../ui/Button.svelte';
+    import { getSlotButtonVariant, formatTimeAgo, type BaseSlotInfo } from '../../utils/slotUtils';
 
-    export let game: OpenGame;
-    export let gamesManager: OpenGamesManager;
+    interface OpenGame {
+        gameId: string;
+        creator: string;
+        playerCount: number;
+        maxPlayers: number;
+        createdAt: number;
+    }
+
+    interface GameSlotInfo extends BaseSlotInfo {
+        canJoin: boolean;
+    }
+
+    interface OpenGamesManager {
+        getSlotInfo(game: OpenGame, slotIndex: number): GameSlotInfo;
+        joinGameInSlot(gameId: string, slotIndex: number): void;
+    }
+
+    interface Props {
+        game: OpenGame;
+        gamesManager: OpenGamesManager;
+        maxPlayers?: number;
+    }
+
+    let { game, gamesManager, maxPlayers = 4 }: Props = $props();
 
     function handleSlotClick(slotIndex: number, slotInfo: GameSlotInfo) {
         if (slotInfo.canJoin) {
@@ -29,13 +50,13 @@
         </div>
     </div>
 
-    <div class="player-slots">
-        {#each Array(4) as _, slotIndex}
+    <div class="player-slots" style="grid-template-columns: repeat({maxPlayers}, 1fr);">
+        {#each Array(maxPlayers) as _, slotIndex}
             {@const slotInfo = gamesManager.getSlotInfo(game, slotIndex)}
             <div class="player-slot">
                 <div class="slot-label">Player {slotIndex + 1}</div>
                 <Button
-                    variant={getSlotButtonVariant(slotInfo)}
+                    variant={getSlotButtonVariant(slotInfo) as 'primary' | 'secondary' | 'danger' | 'success' | 'ghost'}
                     size="sm"
                     disabled={!slotInfo.canJoin}
                     onclick={() => handleSlotClick(slotIndex, slotInfo)}
@@ -88,7 +109,6 @@
 
     .player-slots {
         display: grid;
-        grid-template-columns: repeat(4, 1fr);
         gap: 0.75rem;
     }
 

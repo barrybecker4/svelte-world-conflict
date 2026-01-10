@@ -1,6 +1,6 @@
 import type { Player, GameStateData } from '$lib/game/state/GameState';
 import type { GameRecord } from '../storage/GameStorage';
-import { getWorkerHttpUrl, logger } from 'multiplayer-framework/shared';
+import { getWorkerHttpUrl, isLocalDevelopment, logger } from 'multiplayer-framework/shared';
 import type { NotificationResponse } from 'multiplayer-framework/shared';
 import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
 
@@ -9,6 +9,7 @@ interface GameUpdatePayload extends GameStateData {
     attackSequence?: unknown[];
     lastMove?: GameRecord['lastMove'];
     turnMoves?: GameRecord['turnMoves'];
+    status?: 'PENDING' | 'ACTIVE' | 'COMPLETED'; // Include game status for waiting room detection
 }
 
 /** Payload for player events */
@@ -39,7 +40,8 @@ class WebSocketNotifier {
             ...game.worldConflictState,
             attackSequence: game.lastAttackSequence,
             lastMove: game.lastMove,
-            turnMoves: game.turnMoves
+            turnMoves: game.turnMoves,
+            status: game.status // Include status so waiting room can detect game start
         };
         await this.send(game.gameId, 'gameUpdate', payload);
     }
@@ -101,11 +103,10 @@ class WebSocketNotifier {
         // Cache the URL to avoid repeated lookups
         if (this.workerUrl) return this.workerUrl;
 
-        const isDev =
-            (process.env.NODE_ENV === 'development' || process.env.NODE_ENV === 'dev') &&
-            process.env.NODE_ENV !== undefined;
-
-        this.workerUrl = getWorkerHttpUrl(WEBSOCKET_CONFIG, isDev);
+        // Mirror the client-side selection logic: only use localhost when a local worker
+        // is explicitly configured. Otherwise, use the configured production workerUrl.
+        const useLocalHost = isLocalDevelopment() && !!WEBSOCKET_CONFIG.localHost;
+        this.workerUrl = getWorkerHttpUrl(WEBSOCKET_CONFIG, useLocalHost);
         return this.workerUrl;
     }
 }

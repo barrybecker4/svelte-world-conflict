@@ -1,8 +1,12 @@
 <script lang="ts">
-    import type { WaitingRoomSlotInfo } from './WaitingRoomManager';
+    import type { BaseSlotInfo } from '../../utils/slotUtils';
+
+    export interface PlayerSlotInfo extends BaseSlotInfo {
+        color: string;
+    }
 
     export let slotIndex: number;
-    export let slotInfo: WaitingRoomSlotInfo;
+    export let slotInfo: PlayerSlotInfo;
 </script>
 
 <div class="player-slot {slotInfo.type}" class:current-player={slotInfo.isCurrentPlayer}>
