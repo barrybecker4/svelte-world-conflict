@@ -2,7 +2,7 @@
 
 import type { MacroHistoryEntry, MacroHistorySnapshot } from './types';
 
-export type TimePeriod = 'month' | 'year' | '5years';
+export type TimePeriod = 'week' | 'month' | 'year' | '5years';
 
 export interface AggregatedDataPoint {
     date: Date;
@@ -24,6 +24,10 @@ export function getHistoryForPeriod(
     let startDate: Date;
 
     switch (period) {
+        case 'week':
+            startDate = new Date(endDate);
+            startDate.setDate(startDate.getDate() - 7);
+            return aggregateDailyData(history, startDate, endDate);
         case 'month':
             startDate = new Date(endDate);
             startDate.setDate(startDate.getDate() - 30);
@@ -185,6 +189,13 @@ function averageIndicators(snapshots: MacroHistorySnapshot[]): MacroHistorySnaps
         bitcoinAdoption: acc.bitcoinAdoption + snap.bitcoinAdoption,
         fiatConfidence: acc.fiatConfidence + snap.fiatConfidence,
         btcDeflationRate: acc.btcDeflationRate + snap.btcDeflationRate,
+        assetPrices: {
+            stockIndex: acc.assetPrices.stockIndex + (snap.assetPrices?.stockIndex || 0),
+            bondIndex: acc.assetPrices.bondIndex + (snap.assetPrices?.bondIndex || 0),
+            gold: acc.assetPrices.gold + (snap.assetPrices?.gold || 0),
+            bitcoin: acc.assetPrices.bitcoin + (snap.assetPrices?.bitcoin || 0),
+            realEstate: acc.assetPrices.realEstate + (snap.assetPrices?.realEstate || 0),
+        },
     }), {
         gdpGrowthRate: 0,
         inflationRate: 0,
@@ -194,6 +205,13 @@ function averageIndicators(snapshots: MacroHistorySnapshot[]): MacroHistorySnaps
         bitcoinAdoption: 0,
         fiatConfidence: 0,
         btcDeflationRate: 0,
+        assetPrices: {
+            stockIndex: 0,
+            bondIndex: 0,
+            gold: 0,
+            bitcoin: 0,
+            realEstate: 0,
+        },
     });
 
     const count = snapshots.length;
@@ -206,6 +224,13 @@ function averageIndicators(snapshots: MacroHistorySnapshot[]): MacroHistorySnaps
         bitcoinAdoption: sum.bitcoinAdoption / count,
         fiatConfidence: sum.fiatConfidence / count,
         btcDeflationRate: sum.btcDeflationRate / count,
+        assetPrices: {
+            stockIndex: sum.assetPrices.stockIndex / count,
+            bondIndex: sum.assetPrices.bondIndex / count,
+            gold: sum.assetPrices.gold / count,
+            bitcoin: sum.assetPrices.bitcoin / count,
+            realEstate: sum.assetPrices.realEstate / count,
+        },
     };
 }
 

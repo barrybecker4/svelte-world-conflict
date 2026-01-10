@@ -14,7 +14,10 @@ export class CurrencyDisplay {
     /**
      * Format amount in selected currency
      */
-    format(amountInFiat: number, btcPrice: number): string {
+    format(amountInFiat: number | null | undefined, btcPrice: number): string {
+        if (amountInFiat == null || isNaN(amountInFiat)) {
+            return '$0.00';
+        }
         if (this.mode === 'fiat') {
             return this.formatUSD(amountInFiat);
         } else {
@@ -32,7 +35,7 @@ export class CurrencyDisplay {
     /**
      * Format with both currencies shown
      */
-    formatDual(amountInFiat: number, btcPrice: number): string {
+    formatDual(amountInFiat: number | null | undefined, btcPrice: number): string {
         const usd = this.formatUSD(amountInFiat);
         const btc = this.format(amountInFiat, btcPrice);
         if (this.mode === 'fiat') {
@@ -45,7 +48,10 @@ export class CurrencyDisplay {
     /**
      * Format USD amount with appropriate units
      */
-    formatUSD(amount: number): string {
+    formatUSD(amount: number | null | undefined): string {
+        if (amount == null || isNaN(amount)) {
+            return '$0.00';
+        }
         if (amount >= 1_000_000_000) {
             return `$${(amount / 1_000_000_000).toFixed(2)}B`;
         } else if (amount >= 1_000_000) {

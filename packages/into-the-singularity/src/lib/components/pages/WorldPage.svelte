@@ -16,7 +16,10 @@
     let timePeriod: TimePeriod = 'month';
 
     // Reactive currency formatter - updates when mode changes
-    $: formatCurrency = (amount: number): string => {
+    $: formatCurrency = (amount: number | null | undefined): string => {
+        if (amount == null || isNaN(amount)) {
+            return '$0.00';
+        }
         if (!macro) return `$${amount.toFixed(2)}`;
         const btcPrice = currencyDisplay.getBtcPrice(macro);
         return currencyDisplay.format(amount, btcPrice);
@@ -29,13 +32,13 @@
 
     // Chart colors
     const CHART_COLORS = {
-        gdp: '#22c55e', // green
-        inflation: '#ef4444', // red
-        unemployment: '#f59e0b', // orange
+        gdp: '#3b82f6', // blue
+        inflation: '#3b82f6', // blue
+        unemployment: '#3b82f6', // blue
         interest: '#3b82f6', // blue
-        sentiment: '#8b5cf6', // purple
-        bitcoin: '#f59e0b', // orange
-        fiat: '#06b6d4', // cyan
+        sentiment: '#3b82f6', // blue
+        bitcoin: '#3b82f6', // blue
+        fiat: '#3b82f6', // blue
     };
 
     // Prepare chart data for each indicator
