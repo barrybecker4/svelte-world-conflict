@@ -4,7 +4,7 @@ import type { Company, MacroState } from './types';
 import { TECH_MILESTONES } from './techTree/techTreeMilestones';
 import { RD_BASE_COST_PER_PERCENT, FIRST_MOVER_BONUS } from './constants/gameConstants';
 export type { TechCategory, TechEffect, TechMilestone } from './techTree/techTreeMilestones';
-export { getMilestone, getMilestoneUnlockStatus, getMilestoneProgress, getMilestonesByCategory } from './techTree/techTreeMilestones';
+export { TECH_MILESTONES, getMilestone, getMilestoneUnlockStatus, getMilestoneProgress, getMilestonesByCategory } from './techTree/techTreeMilestones';
 export { calculateTechTreeLayout } from './techTree/techTreeLayout';
 
 /**
