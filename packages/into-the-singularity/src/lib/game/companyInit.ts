@@ -13,7 +13,7 @@ export function createCompany(
     config: GameConfiguration,
     founderId: string
 ): Company {
-    const tier = STARTING_TIERS[config.startingTier];
+    const tier = STARTING_TIERS[setup.startingTier];
     const location = LOCATIONS[setup.location];
 
     // Random starting capital within range

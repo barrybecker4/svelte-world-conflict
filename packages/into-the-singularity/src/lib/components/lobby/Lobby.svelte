@@ -5,6 +5,8 @@
     import { loadPlayerName, savePlayerName, saveGameCreator } from '$lib/client/stores/clientStorage';
     import GameCard from './GameCard.svelte';
     import GameConfiguration from '../configuration/GameConfiguration.svelte';
+    import JoinGameDialog from './JoinGameDialog.svelte';
+    import type { PlayerSetup } from '$lib/game/types';
 
     const dispatch = createEventDispatcher();
 
@@ -14,6 +16,9 @@
     let playerName = $state('');
     let showNameInput = $state(true);
     let showGameConfig = $state(false);
+    let showJoinDialog = $state(false);
+    let pendingJoinGameId: string | null = $state(null);
+    let pendingJoinSlotIndex: number | null = $state(null);
     let pollInterval: ReturnType<typeof setInterval> | null = null;
 
     onMount(async () => {
@@ -58,31 +63,27 @@
         }
     }
 
-    async function handleJoinGame(gameId: string, slotIndex: number) {
+    function handleJoinGame(gameId: string, slotIndex: number) {
+        console.log('[Lobby] handleJoinGame called:', { gameId, slotIndex });
+        pendingJoinGameId = gameId;
+        pendingJoinSlotIndex = slotIndex;
+        showJoinDialog = true;
+        stopPolling();
+    }
+
+    async function handleJoinDialogSubmit(playerSetup: PlayerSetup) {
+        if (!pendingJoinGameId || pendingJoinSlotIndex === null) {
+            return;
+        }
+
+        const gameId = pendingJoinGameId;
+        const slotIndex = pendingJoinSlotIndex;
+        showJoinDialog = false;
+
         try {
-            console.log('[Lobby] handleJoinGame called:', { gameId, slotIndex });
-            stopPolling();
-            
-            // Get player name
             const name = playerName || 'Player';
             
-            // Get player setup from localStorage or use defaults
-            const storedSetup = typeof window !== 'undefined' 
-                ? localStorage.getItem('its_player_setup')
-                : null;
-            
-            let playerSetup;
-            if (storedSetup) {
-                playerSetup = JSON.parse(storedSetup);
-            } else {
-                playerSetup = {
-                    companyName: name,
-                    industry: 'ai_ml',
-                    location: 'san_francisco'
-                };
-            }
-
-            console.log('[Lobby] Joining game with:', { gameId, slotIndex, playerName: name });
+            console.log('[Lobby] Joining game with:', { gameId, slotIndex, playerName: name, playerSetup });
             const response = await fetch(`/api/game/${gameId}/join`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -115,7 +116,16 @@
             console.error('[Lobby] Join error:', err);
             error = err instanceof Error ? err.message : 'Failed to join game';
             startPolling(); // Resume polling if join failed
+            pendingJoinGameId = null;
+            pendingJoinSlotIndex = null;
         }
+    }
+
+    function handleJoinDialogClose() {
+        showJoinDialog = false;
+        pendingJoinGameId = null;
+        pendingJoinSlotIndex = null;
+        startPolling(); // Resume polling if dialog closed
     }
 
     function handleNewGame() {
@@ -223,6 +233,12 @@
         ongameCreated={handleGameCreated}
     />
 {:else}
+    <JoinGameDialog
+        isOpen={showJoinDialog}
+        playerName={playerName}
+        onsubmit={handleJoinDialogSubmit}
+        onclose={handleJoinDialogClose}
+    />
     <div class="lobby-overlay">
         <div class="lobby-container">
             <header>

@@ -36,17 +36,41 @@ export const POST: RequestHandler = async ({ params, platform }) => {
 
         if (game.status !== 'PENDING') {
             logger.error(`[Start Game] Game ${gameId} is not in PENDING status, current status: ${game.status}, gameState exists: ${!!game.gameState}`);
-            // If game is already ACTIVE, return success instead of error (idempotent)
+            // If game is already ACTIVE, check if gameState is properly initialized
             if (game.status === 'ACTIVE') {
-                logger.info(`[Start Game] Game ${gameId} already ACTIVE, returning success`);
-                return json({
-                    success: true,
-                    gameId,
-                    status: 'ACTIVE',
-                    message: 'Game already started'
-                });
+                // If gameState exists and has companies, game is properly started
+                const companies = game.gameState?.companies;
+                const hasCompanies = companies && (
+                    companies instanceof Map ? companies.size > 0 : 
+                    typeof companies === 'object' ? Object.keys(companies).length > 0 : 
+                    false
+                );
+                
+                if (hasCompanies) {
+                    logger.info(`[Start Game] Game ${gameId} already ACTIVE with valid gameState, returning success`);
+                    return json({
+                        success: true,
+                        gameId,
+                        status: 'ACTIVE',
+                        message: 'Game already started'
+                    });
+                } else {
+                    // Game is ACTIVE but gameState is missing or invalid
+                    // Check if we can reinitialize (need pendingConfiguration)
+                    if (!game.pendingConfiguration) {
+                        logger.error(`[Start Game] Game ${gameId} is ACTIVE but gameState is invalid and no pendingConfiguration exists - cannot recover`);
+                        return json({ 
+                            error: 'Game is in an invalid state. Please create a new game.',
+                            status: 'ACTIVE',
+                            gameStateInvalid: true
+                        }, { status: 500 });
+                    }
+                    // Fall through to reinitialize the game state
+                    logger.warn(`[Start Game] Game ${gameId} is ACTIVE but gameState is missing or invalid, reinitializing...`);
+                }
+            } else {
+                return json({ error: `Game is not in PENDING status (current: ${game.status})` }, { status: 400 });
             }
-            return json({ error: `Game is not in PENDING status (current: ${game.status})` }, { status: 400 });
         }
 
         if (!game.pendingConfiguration) {
@@ -88,7 +112,8 @@ export const POST: RequestHandler = async ({ params, platform }) => {
                     playerSetups.set(player.slotIndex, {
                         companyName: player.name,
                         industry: 'ai_ml',
-                        location: 'san_francisco'
+                        location: 'san_francisco',
+                        startingTier: 'seed'
                     });
                 }
             }

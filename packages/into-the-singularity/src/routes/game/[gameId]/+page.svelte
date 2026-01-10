@@ -6,11 +6,11 @@
     import GameView from '$lib/components/GameView.svelte';
     import WaitingRoom from '$lib/components/waitingRoom/WaitingRoom.svelte';
 
-    let loading = true;
-    let error: string | null = null;
-    let gameData: any = null;
+    let loading = $state(true);
+    let error: string | null = $state(null);
+    let gameData: any = $state(null);
 
-    $: gameId = $page.params.gameId;
+    const gameId = $derived($page.params.gameId);
 
     onMount(async () => {
         // Validate gameId format
@@ -27,7 +27,7 @@
             console.log(`[Into the Singularity] Loading game ${gameId}`);
             const response = await fetch(`/api/game/${gameId}`);
             if (!response.ok) {
-                const errorData = await response.json().catch(() => ({}));
+                const errorData = await response.json().catch(() => ({})) as { error?: string };
                 console.error(`[Into the Singularity] Failed to load game ${gameId}:`, errorData);
                 throw new Error(errorData.error || 'Failed to load game');
             }
@@ -59,9 +59,10 @@
         }
     }
 
-    function handleGameStarted() {
+    async function handleGameStarted() {
+        console.log('[GamePage] Game started event received, reloading game data');
         // Reload to show GameView
-        loadGame();
+        await loadGame();
     }
 
     function handleGameLeft() {
@@ -80,12 +81,12 @@
             <div class="text-sm text-gray-400">Redirecting to lobby...</div>
         </div>
     </div>
-{:else if gameData?.status === 'PENDING'}
+{:else if gameData?.status === 'PENDING' && gameId}
     <WaitingRoom 
         gameId={gameId} 
         initialGame={gameData}
-        ongameStarted={handleGameStarted}
-        ongameLeft={handleGameLeft}
+        on:gameStarted={handleGameStarted}
+        on:gameLeft={handleGameLeft}
     />
 {:else if gameData?.status === 'ACTIVE'}
     <GameView />

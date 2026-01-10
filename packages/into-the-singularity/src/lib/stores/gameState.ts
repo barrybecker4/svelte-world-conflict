@@ -11,10 +11,28 @@ export const gameState: Writable<GameState | null> = writable(null);
 export const currentCompany: Writable<Company | null> = writable(null);
 export const macroState: Writable<MacroState | null> = writable(null);
 
+// Store for playerId to determine which company to show
+let currentPlayerId: string | null = null;
+
+/**
+ * Set the current player ID (used to determine which company to show)
+ */
+export function setCurrentPlayerId(playerId: string | null): void {
+    currentPlayerId = playerId;
+    // Update currentCompany if gameState is already loaded
+    const state = gameState;
+    if (state) {
+        updateCurrentCompany(state);
+    }
+}
+
 /**
  * Initialize game state store
  */
-export function initializeGameState(state: GameStateData | GameState): void {
+export function initializeGameState(state: GameStateData | GameState, playerId?: string | null): void {
+    if (playerId !== undefined) {
+        currentPlayerId = playerId;
+    }
     const deserialized = deserializeGameState(state);
     gameState.set(deserialized);
     updateDerivedStores(deserialized);
@@ -23,19 +41,39 @@ export function initializeGameState(state: GameStateData | GameState): void {
 /**
  * Update game state (called when simulation ticks or WebSocket updates)
  */
-export function updateGameState(state: GameState | GameStateData): void {
+export function updateGameState(state: GameState | GameStateData, playerId?: string | null): void {
+    if (playerId !== undefined) {
+        currentPlayerId = playerId;
+    }
     const deserialized = deserializeGameState(state);
     gameState.set(deserialized);
     updateDerivedStores(deserialized);
 }
 
 /**
+ * Update current company based on playerId
+ */
+function updateCurrentCompany(state: GameState): void {
+    if (currentPlayerId) {
+        // Find player's company by founderId
+        const playerCompany = Array.from(state.companies.values()).find(
+            c => c.founderId === currentPlayerId
+        );
+        if (playerCompany) {
+            currentCompany.set(playerCompany);
+            return;
+        }
+    }
+    // Fallback to first company if no playerId or player's company not found
+    const firstCompany = Array.from(state.companies.values())[0] || null;
+    currentCompany.set(firstCompany);
+}
+
+/**
  * Update derived stores from main game state
  */
 function updateDerivedStores(state: GameState): void {
-    // Get first company (for Phase 1 single-player)
-    const firstCompany = Array.from(state.companies.values())[0] || null;
-    currentCompany.set(firstCompany);
+    updateCurrentCompany(state);
     macroState.set(state.macro);
 }
 

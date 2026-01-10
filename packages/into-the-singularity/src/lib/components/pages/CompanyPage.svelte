@@ -4,35 +4,113 @@
     import { CurrencyDisplay } from '$lib/game/currencyDisplay';
     import { INDUSTRIES, LOCATIONS } from '$lib/game/constants';
     import { page } from '$app/stores';
-    import type { Company } from '$lib/game/types';
+    import { loadGameCreator } from '$lib/client/stores/clientStorage';
+    import type { Company, GameState, MacroState } from '$lib/game/types';
+    import type { CurrencyMode } from '$lib/game/currencyDisplay';
 
-    $: state = $gameState;
-    $: company = $currentCompany;
-    $: macro = $macroState;
-    $: mode = $currencyMode;
-    $: gameId = $page.params.gameId;
-    $: playerId = typeof window !== 'undefined'
-        ? JSON.parse(localStorage.getItem(`its_player_${gameId}`) || '{}')?.playerId
-        : null;
+    // Sync stores to local state for reactivity
+    let state: GameState | null = $state(null);
+    let company: Company | null = $state(null);
+    let macro: MacroState | null = $state(null);
+    let mode: CurrencyMode = $state('fiat');
+    
+    $effect(() => {
+        const unsubscribeState = gameState.subscribe(v => state = v);
+        const unsubscribeCompany = currentCompany.subscribe(v => company = v);
+        const unsubscribeMacro = macroState.subscribe(v => macro = v);
+        const unsubscribeMode = currencyMode.subscribe(v => mode = v);
+        
+        return () => {
+            unsubscribeState();
+            unsubscribeCompany();
+            unsubscribeMacro();
+            unsubscribeMode();
+        };
+    });
+    
+    const gameId = $derived($page.params.gameId);
+    
+    // PlayerId from localStorage - needs to be reactive to localStorage changes
+    const playerId = $derived.by(() => {
+        if (typeof window === 'undefined' || !gameId) return null;
+        try {
+            const creatorInfo = loadGameCreator(gameId);
+            return creatorInfo?.playerId || null;
+        } catch {
+            return null;
+        }
+    });
 
-    $: currencyDisplay = new CurrencyDisplay(mode);
+    const currencyDisplay = $derived(new CurrencyDisplay(mode));
 
     // Get all companies and current player's company
-    $: allCompanies = state ? Array.from(state.companies.values()) : [];
-    $: currentPlayerCompany = allCompanies.find(c => c.founderId === playerId) || company;
-    $: selectedCompanyId = currentPlayerCompany?.id || (allCompanies.length > 0 ? allCompanies[0].id : null);
-    $: selectedCompany = allCompanies.find(c => c.id === selectedCompanyId) || currentPlayerCompany;
-    $: isEditable = selectedCompany?.founderId === playerId;
+    // Sort companies so player's company is first, then others
+    const allCompanies = $derived.by(() => {
+        if (!state) return [];
+        const companies = Array.from(state.companies.values());
+        if (!playerId) return companies;
+        
+        // Sort: player's company first, then others
+        const playerCompany = companies.find(c => c.founderId === playerId);
+        const otherCompanies = companies.filter(c => c.founderId !== playerId);
+        
+        return playerCompany ? [playerCompany, ...otherCompanies] : companies;
+    });
+    const currentPlayerCompany = $derived(allCompanies.find(c => c.founderId === playerId) || company);
+    
+    // State variable for selected company - initialize to player's company, but allow manual selection
+    let selectedCompanyId = $state<string | null>(null);
+    let lastPlayerId = $state<string | null>(null);
+    let hasInitialized = $state(false);
+    
+    // Initialize selectedCompanyId to current player's company when companies and playerId are available
+    $effect(() => {
+        // Reset initialization if playerId changes
+        if (playerId !== lastPlayerId) {
+            lastPlayerId = playerId;
+            hasInitialized = false;
+            selectedCompanyId = null;
+        }
+        
+        // Only auto-select on initial load, not when user manually changes selection
+        if (allCompanies.length > 0 && !hasInitialized) {
+            // Prefer current player's company if available
+            const playerCompanyId = currentPlayerCompany?.id;
+            if (playerCompanyId) {
+                console.log('[CompanyPage] Initializing with player company:', {
+                    playerId,
+                    playerCompanyId,
+                    companyName: currentPlayerCompany?.name
+                });
+                selectedCompanyId = playerCompanyId;
+                hasInitialized = true;
+            } else {
+                // Fallback to first company if player's company not found
+                const firstCompanyId = allCompanies[0]?.id || null;
+                if (firstCompanyId) {
+                    console.log('[CompanyPage] Player company not found, using first company:', {
+                        playerId,
+                        firstCompanyId
+                    });
+                    selectedCompanyId = firstCompanyId;
+                    hasInitialized = true;
+                }
+            }
+        }
+    });
+    
+    const selectedCompany = $derived(allCompanies.find(c => c.id === selectedCompanyId) || currentPlayerCompany);
+    const isEditable = $derived(selectedCompany?.founderId === playerId);
 
-    // Reactive currency formatter - updates when mode changes
-    $: formatCurrency = (amount: number | null | undefined): string => {
+    // Currency formatter function - uses reactive values
+    function formatCurrency(amount: number | null | undefined): string {
         if (amount == null || isNaN(amount)) {
             return '$0.00';
         }
         if (!macro) return `$${amount.toFixed(2)}`;
         const btcPrice = currencyDisplay.getBtcPrice(macro);
         return currencyDisplay.format(amount, btcPrice);
-    };
+    }
 
     function getYearsInOperation(company: Company | null): number {
         if (!company || !macro) return 0;
@@ -52,7 +130,7 @@
                 <div class="flex gap-2 border-b border-gray-700">
                     {#each allCompanies as comp}
                         <button
-                            on:click={() => selectCompany(comp.id)}
+                            onclick={() => selectCompany(comp.id)}
                             class="px-4 py-2 text-sm font-medium border-b-2 transition-colors {selectedCompanyId === comp.id 
                                 ? 'border-blue-500 text-blue-400' 
                                 : 'border-transparent text-gray-400 hover:text-gray-300'}"

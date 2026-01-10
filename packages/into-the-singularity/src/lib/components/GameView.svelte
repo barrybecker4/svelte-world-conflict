@@ -1,11 +1,12 @@
 <script lang="ts">
     import { onMount, onDestroy } from 'svelte';
     import { page } from '$app/stores';
-    import { gameState, currentCompany, macroState, formatGameDate, updateGameState } from '$lib/stores/gameState';
+    import { gameState, currentCompany, macroState, formatGameDate, updateGameState, setCurrentPlayerId } from '$lib/stores/gameState';
     import { currencyMode, toggleCurrencyMode } from '$lib/stores/currencyDisplay';
     import { CurrencyDisplay } from '$lib/game/currencyDisplay';
     import { calculateLoanCost, calculateCreditAvailability } from '$lib/game/loans';
     import { GameWebSocketClient } from '$lib/client/websocket/GameWebSocketClient';
+    import { loadGameCreator } from '$lib/client/stores/clientStorage';
     import type { GameState, Company, GameStateData } from '$lib/game/types';
     import { logger } from 'multiplayer-framework/shared';
     import DashboardPage from './pages/DashboardPage.svelte';
@@ -46,14 +47,15 @@
 
     onMount(async () => {
         // Get gameId from route
-        gameId = $page.params.gameId;
+        gameId = $page.params.gameId || null;
 
         // Get playerId from localStorage or game state
-        if (typeof window !== 'undefined') {
-            const stored = localStorage.getItem(`its_player_${gameId}`);
-            if (stored) {
-                const data = JSON.parse(stored);
-                playerId = data.playerId;
+        if (typeof window !== 'undefined' && gameId) {
+            const creatorInfo = loadGameCreator(gameId);
+            if (creatorInfo?.playerId) {
+                playerId = creatorInfo.playerId;
+                // Set playerId in the store so currentCompany updates correctly
+                setCurrentPlayerId(playerId);
             }
         }
 
@@ -62,6 +64,7 @@
             const firstCompany = Array.from(state.companies.values())[0];
             if (firstCompany) {
                 playerId = firstCompany.founderId;
+                setCurrentPlayerId(playerId);
             }
         }
 
@@ -81,7 +84,7 @@
                 // Handle game state updates
                 wsClient.onGameUpdate((gameStateData: GameStateData) => {
                     if (gameStateData) {
-                        updateGameState(gameStateData);
+                        updateGameState(gameStateData, playerId);
                     }
                 });
 
