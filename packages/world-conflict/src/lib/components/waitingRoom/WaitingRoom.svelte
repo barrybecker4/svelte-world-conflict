@@ -1,12 +1,10 @@
 <script lang="ts">
-    import { Button, LoadingState, ConnectionStatus, AdBanner } from 'shared-ui';
+    import { Button, LoadingState, AdBanner, PlayerSlotCard, WaitingRoomStatusMessage, GameInfoHeader, countOpenSlots, countActivePlayers, countTotalActiveSlots } from 'shared-ui';
     import { onMount, createEventDispatcher } from 'svelte';
-    import PlayerSlotCard from './PlayerSlotCard.svelte';
     import GameSettingsDisplay from './GameSettingsDisplay.svelte';
     import { WaitingRoomManager } from './WaitingRoomManager';
     import { getPlayerConfig } from '$lib/game/constants/playerConfigs';
     import { loadGameCreator } from '$lib/client/stores/clientStorage';
-    import { countOpenSlots, countActivePlayers, countTotalActiveSlots } from '$lib/client/slots/slotUtils';
     import { GAME_CONSTANTS } from '$lib/game/constants/gameConstants';
     import type { PendingGameData } from '$lib/game/entities/gameTypes';
 
@@ -89,21 +87,14 @@
                 </div>
             {/if}
 
-            <div class="header">
-                <h1>
-                    🎮 Waiting Room
-                    <ConnectionStatus isConnected={wsConnected} />
-                </h1>
-                {#if game}
-                    <div class="game-info">
-                        <span class="game-id">Game: {gameId}</span>
-                        <span class="separator">•</span>
-                        <span class="player-status">
-                            {activePlayersCount}/{totalActiveSlots} players
-                        </span>
-                    </div>
-                {/if}
-            </div>
+            {#if game}
+                <GameInfoHeader
+                    {gameId}
+                    playerCount={activePlayersCount}
+                    maxPlayers={totalActiveSlots}
+                    isConnected={wsConnected}
+                />
+            {/if}
 
             {#if game}
                 <div class="players-section">
@@ -118,19 +109,9 @@
 
                 <GameSettingsDisplay {game} />
 
-                <div class="status-section">
-                    {#if openSlotsCount > 0}
-                        <p class="waiting-text">
-                            ⏳ Waiting for {openSlotsCount} player{openSlotsCount !== 1 ? 's' : ''} to join...
-                        </p>
-                        <p class="help-text">
-                            Share this game ID with friends: <strong>{gameId}</strong>
-                        </p>
-                    {:else}
-                        <p class="waiting-text ready">🚀 Starting game...</p>
-                    {/if}
+                <WaitingRoomStatusMessage {openSlotsCount} {gameId} />
 
-                    <div class="action-buttons">
+                <div class="action-buttons">
                         {#if isCreator && openSlotsCount > 0}
                             <Button
                                 variant="success"
@@ -152,7 +133,6 @@
                             Leave Game
                         </Button>
                     </div>
-                </div>
             {/if}
         </LoadingState>
 
@@ -202,34 +182,6 @@
         color: #fecaca;
     }
 
-    .header {
-        text-align: center;
-        margin-bottom: 2rem;
-        padding-bottom: 1rem;
-        border-bottom: 1px solid #475569;
-    }
-
-    .header h1 {
-        margin: 0 0 0.5rem 0;
-        font-size: 1.8rem;
-        font-weight: 700;
-        background: linear-gradient(135deg, #60a5fa, #a855f7);
-        background-clip: text;
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-        position: relative;
-    }
-
-    .game-info {
-        color: #94a3b8;
-        font-size: 0.9rem;
-    }
-
-    .separator {
-        margin: 0 0.5rem;
-        opacity: 0.5;
-    }
-
     .players-section {
         margin-bottom: 2rem;
     }
@@ -244,35 +196,6 @@
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
         gap: 1rem;
-    }
-
-    .status-section {
-        text-align: center;
-    }
-
-    .waiting-text {
-        font-size: 1.1rem;
-        margin-bottom: 1rem;
-        color: #f1f5f9;
-    }
-
-    .waiting-text.ready {
-        color: #10b981;
-        font-weight: 600;
-    }
-
-    .help-text {
-        font-size: 0.9rem;
-        color: #94a3b8;
-        margin-bottom: 1.5rem;
-    }
-
-    .help-text strong {
-        color: #60a5fa;
-        font-family: monospace;
-        background: rgba(96, 165, 250, 0.1);
-        padding: 0.2rem 0.4rem;
-        border-radius: 4px;
     }
 
     .action-buttons {

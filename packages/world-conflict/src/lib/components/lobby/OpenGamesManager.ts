@@ -1,5 +1,5 @@
 import { writable, type Writable } from 'svelte/store';
-import { getDefaultPlayerName, getSlotInfoFromGame, type BaseSlotInfo } from '$lib/client/slots/slotUtils';
+import { getDefaultPlayerName, getSlotInfoFromGame, type BaseSlotInfo } from 'shared-ui';
 import { GAME_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { loadPlayerName, saveGameCreator } from '$lib/client/stores/clientStorage';
 import { getPlayerConfig } from '$lib/game/constants/playerConfigs';

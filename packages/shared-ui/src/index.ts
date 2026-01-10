@@ -28,5 +28,16 @@ export { default as GameInstructionsModal } from './components/modals/GameInstru
 // Composables
 export { useDraggableModal } from './composables/useDraggableModal.svelte';
 
+// Lobby Components
+export { default as OpenGameRow } from './components/lobby/OpenGameRow.svelte';
+
+// Waiting Room Components
+export { default as PlayerSlotCard } from './components/waitingRoom/PlayerSlotCard.svelte';
+export { default as WaitingRoomStatusMessage } from './components/waitingRoom/WaitingRoomStatusMessage.svelte';
+export { default as GameInfoHeader } from './components/waitingRoom/GameInfoHeader.svelte';
+
+// Utils
+export * from './utils/slotUtils';
+
 // Types
 export type { AudioSystem, SoundItem, Dataset, TutorialCard } from './types';

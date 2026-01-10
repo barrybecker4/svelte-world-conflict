@@ -1,8 +1,6 @@
 <script lang="ts">
-    import { Button, LoadingState, ConnectionStatus } from 'shared-ui';
+    import { Button, LoadingState, ConnectionStatus, NameInput, OpenGameRow } from 'shared-ui';
     import { createEventDispatcher, onMount, onDestroy } from 'svelte';
-    import { NameInput } from 'shared-ui';
-    import OpenGameRow from './OpenGameRow.svelte';
     import HistoricalStatsModal from '$lib/components/modals/HistoricalStatsModal.svelte';
     import { OpenGamesManager, type OpenGame } from './OpenGamesManager';
     import { loadPlayerName, savePlayerName } from '$lib/client/stores/clientStorage';
@@ -114,7 +112,7 @@
                             <div class="games-list">
                                 <h3>Available Games ({games.length})</h3>
                                 {#each games as game (game.gameId)}
-                                    <OpenGameRow {game} {gamesManager} />
+                                    <OpenGameRow {game} {gamesManager} maxPlayers={4} />
                                 {/each}
                             </div>
                         {:else}
