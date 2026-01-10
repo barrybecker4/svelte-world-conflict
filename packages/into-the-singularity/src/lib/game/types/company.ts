@@ -1,0 +1,160 @@
+// Company-related type definitions
+
+import type { Industry, Location } from './core';
+
+export interface HumanWorkforce {
+    count: number;
+    averageSalary: number;
+    morale: number;                        // 0-100
+    productivity: number;                  // 0.5 - 2.0 multiplier
+    attritionRate: number;
+}
+
+export interface AIEmployeeCounts {
+    assistants: number;
+    workers: number;
+    managers: number;
+    executives: number;
+}
+
+export interface InvestmentOrder {
+    asset: string | { type: 'player_company'; playerId: string };
+    type: 'market' | 'limit';
+    side: 'buy' | 'sell';
+    amount: number;
+    limitPrice?: number;
+}
+
+export interface Portfolio {
+    stock_index: number;
+    bond_index: number;
+    gold: number;
+    bitcoin: number;
+    real_estate: number;
+    player_companies: Map<string, number>;
+}
+
+export interface WeeklyBudget {
+    // Discretionary spending (percentages)
+    rdPercent: number;                     // 0-100
+    marketingPercent: number;
+    lobbyingPercent: number;
+    maWarChestPercent: number;
+    engineeringPercent: number;
+    manufacturingPercent: number;
+    reservePercent: number;
+
+    // Workforce changes
+    hiringPlan: {
+        humans: number;                      // Positive = hire, negative = fire
+        aiAssistants: number;
+        aiWorkers: number;
+        aiManagers: number;
+        aiExecutives: number;
+    };
+
+    // Investment orders
+    investmentOrders: InvestmentOrder[];
+
+    // Financing
+    loanRequest: number;
+    loanRepayment: number;
+}
+
+export interface DailyCosts {
+    payroll: number;
+    aiServices: number;
+    infrastructure: number;
+    debtService: number;
+    rdSpend: number;
+    marketingSpend: number;
+    lobbyingSpend: number;
+    total: number;
+}
+
+export interface CompanyTechState {
+    cumulativeRDSpend: number;
+    rdEfficiency: number;                  // 0.5 - 2.0
+    milestoneProgress: Map<string, number>; // Per-milestone progress
+    unlockedMilestones: string[];
+    firstMoverBonuses: Map<string, number>;
+    rdFocus: string | null;                // Current R&D target
+}
+
+export interface HumanityMetrics {
+    // Positive
+    techAcceleration: number;
+    jobsCreatedNet: number;
+    ubiContributions: number;
+    openResearch: number;
+    crisisMitigation: number;
+    survivalBonus: number;
+
+    // Negative
+    massLayoffs: number;
+    workerExploitation: number;
+    excessiveLobbying: number;
+    crisisProfiteering: number;
+}
+
+export interface Company {
+    id: string;
+    name: string;
+    founderId: string;
+    industry: Industry;
+    location: Location;
+    status: 'active' | 'bankrupt' | 'acquired';
+
+    // Financials
+    cash: number;
+    creditLine: number;
+    creditUsed: number;
+    totalDebt: number;
+    dailyRevenue: number;
+    dailyCosts: DailyCosts;
+    weeklyRevenue: number;
+    trailingAnnualRevenue: number;
+    revenueGrowthRate: number;
+    valuation: number;
+    valuationAtStartOfYear: number;  // Valuation at the start of the most recent year
+    sharePrice: number;
+    profitMargin: number;
+    netWorth: number;
+
+    // Market position
+    marketShare: number;
+    productQuality: number;
+    brandStrength: number;
+
+    // Workforce
+    humanEmployees: number;
+    aiEmployees: AIEmployeeCounts;
+    humanWorkforce: HumanWorkforce;
+
+    // Budget & Investments
+    weeklyBudget: WeeklyBudget;
+    weeklyBudgetRemaining: number;          // Tracks remaining budget for current week
+    portfolio: Portfolio;
+
+    // Tech & Metrics
+    techState: CompanyTechState;
+    humanityMetrics: HumanityMetrics;
+
+    // Time control
+    timeVote: number;
+}
+
+export interface PublicCompanyInfo {
+    id: string;
+    name: string;
+    industry: Industry;
+    location: Location;
+    status: 'active' | 'bankrupt' | 'acquired';
+    valuation: number;
+    sharePrice: number;
+    trailingAnnualRevenue: number;
+    humanEmployees: number;
+    totalEmployees: number;                // human + AI
+    // Tech milestones (major unlocks only)
+    majorMilestones: string[];
+}

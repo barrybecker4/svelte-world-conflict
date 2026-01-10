@@ -1,7 +1,10 @@
 // Event Processor - Handles black swan event triggering and effects
 
-import type { GameState, MacroState, ActiveEvent, PendingCascade, EventEffect, EventDuration } from './types';
+import type { GameState, ActiveEvent, PendingCascade, EventDuration } from './types';
 import { BLACK_SWAN_EVENTS, getAvailableEvents } from './eventCatalog';
+import { applyEventEffect } from './events/eventEffectHandlers';
+import { calculateEndDate } from './utils/dateUtils';
+import { DAYS_PER_YEAR } from './constants/gameConstants';
 
 /**
  * Process black swan events for a single day
@@ -31,7 +34,7 @@ export function processBlackSwanEvents(
 
         // Calculate daily probability
         const adjustedProbability = event.baseProbability * state.config.blackSwanMultiplier;
-        const dailyProbability = adjustedProbability / 365;
+        const dailyProbability = adjustedProbability / DAYS_PER_YEAR;
 
         // Roll for trigger
         if (Math.random() < dailyProbability) {
@@ -93,128 +96,7 @@ function triggerEvent(
     return activeEvent;
 }
 
-/**
- * Calculate end date from duration
- */
-function calculateEndDate(startDate: Date, duration: EventDuration): Date | null {
-    if (duration.type === 'instant') {
-        return null;
-    }
 
-    const endDate = new Date(startDate);
-
-    switch (duration.type) {
-        case 'days':
-            endDate.setDate(endDate.getDate() + duration.count);
-            break;
-        case 'weeks':
-            endDate.setDate(endDate.getDate() + duration.count * 7);
-            break;
-        case 'months':
-            endDate.setMonth(endDate.getMonth() + duration.count);
-            break;
-        case 'years':
-            endDate.setFullYear(endDate.getFullYear() + duration.count);
-            break;
-    }
-
-    return endDate;
-}
-
-/**
- * Apply an event effect to the macro state
- */
-function applyEventEffect(effect: EventEffect, macro: MacroState): void {
-    switch (effect.type) {
-        case 'stock_change':
-            if (effect.target === 'bond_index') {
-                macro.assetPrices.bondIndex *= effect.factor || 1.0;
-            } else {
-                macro.assetPrices.stockIndex *= effect.factor || 1.0;
-            }
-            break;
-
-        case 'gdp_change':
-            macro.gdpGrowthRate += effect.absolute || 0;
-            break;
-
-        case 'unemployment_change':
-            macro.unemploymentRate = Math.max(0, Math.min(1, macro.unemploymentRate + (effect.absolute || 0)));
-            break;
-
-        case 'inflation_change':
-            macro.inflationRate += effect.absolute || 0;
-            break;
-
-        case 'fiat_confidence_change':
-            macro.fiatConfidence = Math.max(0, Math.min(100, macro.fiatConfidence + (effect.absolute || 0)));
-            break;
-
-        case 'bitcoin_price_change':
-            macro.assetPrices.bitcoin *= effect.factor || 1.0;
-            break;
-
-        case 'bitcoin_adoption_change':
-            macro.bitcoinAdoption = Math.max(0, Math.min(1, macro.bitcoinAdoption + (effect.absolute || 0)));
-            break;
-
-        case 'market_sentiment_change':
-            macro.marketSentiment = Math.max(-100, Math.min(100, macro.marketSentiment + (effect.absolute || 0)));
-            break;
-
-        case 'fear_index_change':
-            macro.fearIndex = Math.max(0, Math.min(100, macro.fearIndex + (effect.absolute || 0)));
-            break;
-
-        case 'industry_tam_multiply':
-            // Industry TAM changes are handled in revenue calculations
-            // Store as a modifier in macro state (simplified)
-            if (!macro.industryTAMModifiers) {
-                macro.industryTAMModifiers = {};
-            }
-            if (effect.target) {
-                const current = macro.industryTAMModifiers[effect.target] || 1.0;
-                macro.industryTAMModifiers[effect.target] = current * (effect.factor || 1.0);
-            }
-            break;
-
-        case 'industry_tam_collapse':
-            if (!macro.industryTAMModifiers) {
-                macro.industryTAMModifiers = {};
-            }
-            if (effect.target) {
-                macro.industryTAMModifiers[effect.target] = 0.01; // Near collapse
-            }
-            break;
-
-        case 'political_stability_change':
-            macro.politicalStability = Math.max(0, Math.min(100, macro.politicalStability + (effect.absolute || 0)));
-            break;
-
-        case 'regulatory_change':
-            // Apply to all industries (simplified)
-            for (const industry of Object.keys(macro.regulatoryEnvironment) as Array<keyof typeof macro.regulatoryEnvironment>) {
-                macro.regulatoryEnvironment[industry] = Math.max(0, Math.min(1,
-                    macro.regulatoryEnvironment[industry] + (effect.absolute || 0)
-                ));
-            }
-            break;
-
-        case 'ai_adoption_change':
-            // Increase global AI population growth
-            if (macro.globalAIPopulation && typeof macro.globalAIPopulation === 'object') {
-                const growthFactor = 1 + (effect.absolute || 0);
-                if ('total' in macro.globalAIPopulation) {
-                    (macro.globalAIPopulation as any).total *= growthFactor;
-                }
-            }
-            break;
-
-        case 'energy_cost_change':
-            macro.energyCostMultiplier *= effect.factor || 1.0;
-            break;
-    }
-}
 
 /**
  * Queue a cascade event for later triggering

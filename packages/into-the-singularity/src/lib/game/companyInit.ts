@@ -1,9 +1,10 @@
 // Company initialization and creation
 
 import { v4 as uuidv4 } from 'uuid';
-import type { Company, PlayerSetup, GameConfiguration, Industry, Location } from './types';
+import type { Company, PlayerSetup, GameConfiguration } from './types';
 import { STARTING_TIERS, LOCATIONS } from './constants';
 import { createEmptyPortfolio } from './investments';
+import { BASE_ANNUAL_SALARY, INFRASTRUCTURE_PER_EMPLOYEE, DAYS_PER_YEAR } from './constants/gameConstants';
 
 /**
  * Create a new company from player setup
@@ -27,7 +28,7 @@ export function createCompany(
     );
 
     // Calculate average salary based on location
-    const baseAnnualSalary = 100_000 * location.costMultiplier;
+    const baseAnnualSalary = BASE_ANNUAL_SALARY * location.costMultiplier;
 
     const company: Company = {
         id: uuidv4(),
@@ -122,9 +123,9 @@ export function createCompany(
 
     // Calculate initial costs
     company.dailyCosts = {
-        payroll: (startingEmployees * baseAnnualSalary) / 365,
+        payroll: (startingEmployees * baseAnnualSalary) / DAYS_PER_YEAR,
         aiServices: 0,
-        infrastructure: (startingEmployees * 10_000 * location.costMultiplier) / 365,
+        infrastructure: (startingEmployees * INFRASTRUCTURE_PER_EMPLOYEE * location.costMultiplier) / DAYS_PER_YEAR,
         debtService: 0,
         rdSpend: 0,
         marketingSpend: 0,

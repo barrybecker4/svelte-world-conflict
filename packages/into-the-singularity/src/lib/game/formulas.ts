@@ -4,6 +4,7 @@
 import type { Company, MacroState, DailyCosts } from './types';
 import { INDUSTRIES, LOCATIONS } from './constants';
 import { CorporateCalculator } from './CorporateCalculator';
+import { DAYS_PER_YEAR, BASE_ANNUAL_SALARY, INFRASTRUCTURE_PER_EMPLOYEE, DAYS_PER_WEEK } from './constants/gameConstants';
 
 /**
  * Calculate daily revenue for a company
@@ -51,7 +52,7 @@ export function calculateDailyRevenue(
         * totalLocationMultiplier
         * standardMultiplier;
 
-    return (annualRevenue / 365) * randomFactor;
+    return (annualRevenue / DAYS_PER_YEAR) * randomFactor;
 }
 
 /**
@@ -63,7 +64,7 @@ export function calculateDailyCosts(company: Company, macro: MacroState): DailyC
     const gameYear = new Date().getFullYear() + macro.yearsElapsed;
 
     // === PAYROLL (Human) ===
-    const baseAnnualSalary = 100_000 * location.costMultiplier;
+    const baseAnnualSalary = BASE_ANNUAL_SALARY * location.costMultiplier;
     let humanPayroll = company.humanEmployees * baseAnnualSalary;
 
     if (macro.monetaryStandard === 'fiat') {
@@ -95,13 +96,13 @@ export function calculateDailyCosts(company: Company, macro: MacroState): DailyC
     const weeklyDiscretionary = CorporateCalculator.calculateDiscretionaryBudget(company);
 
     const costs: DailyCosts = {
-        payroll: humanPayroll / 365,
+        payroll: humanPayroll / DAYS_PER_YEAR,
         aiServices: aiDailyCosts,
-        infrastructure: infrastructure / 365,
-        debtService: annualDebtService / 365,
-        rdSpend: weeklyDiscretionary * (company.weeklyBudget.rdPercent / 100) / 7,
-        marketingSpend: weeklyDiscretionary * (company.weeklyBudget.marketingPercent / 100) / 7,
-        lobbyingSpend: weeklyDiscretionary * (company.weeklyBudget.lobbyingPercent / 100) / 7,
+        infrastructure: infrastructure / DAYS_PER_YEAR,
+        debtService: annualDebtService / DAYS_PER_YEAR,
+        rdSpend: weeklyDiscretionary * (company.weeklyBudget.rdPercent / 100) / DAYS_PER_WEEK,
+        marketingSpend: weeklyDiscretionary * (company.weeklyBudget.marketingPercent / 100) / DAYS_PER_WEEK,
+        lobbyingSpend: weeklyDiscretionary * (company.weeklyBudget.lobbyingPercent / 100) / DAYS_PER_WEEK,
         total: 0,
     };
 

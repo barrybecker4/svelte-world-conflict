@@ -2,7 +2,7 @@
  * Player visibility rules - determines what information is public vs private
  */
 
-import type { Company, PublicCompanyInfo } from './types';
+import type { Company, PublicCompanyInfo, GameState, Alliance } from './types';
 
 /**
  * Get public information about a company
@@ -56,7 +56,7 @@ export function getPublicCompaniesInfo(companies: Map<string, Company>): Map<str
 export function canSeePrivateInfo(
     viewerCompanyId: string,
     targetCompanyId: string,
-    gameState: any,
+    gameState: GameState,
     revealedInfo?: string[]
 ): boolean {
     // Same company can always see their own info
@@ -70,7 +70,7 @@ export function canSeePrivateInfo(
     }
 
     // Check if companies are in an alliance with shared information
-    const alliance = gameState.alliances.find((a: any) =>
+    const alliance = gameState.alliances.find((a: Alliance) =>
         a.members.includes(viewerCompanyId) &&
         a.members.includes(targetCompanyId) &&
         a.sharedResearch

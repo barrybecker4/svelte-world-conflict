@@ -1,0 +1,185 @@
+// Event effect handler functions
+
+import type { MacroState, EventEffect, Industry } from '../types';
+import type { GlobalAIPopulation } from '../types/macro';
+
+/**
+ * Apply stock change effect
+ */
+export function applyStockChange(effect: EventEffect, macro: MacroState): void {
+    if (effect.target === 'bond_index') {
+        macro.assetPrices.bondIndex *= effect.factor || 1.0;
+    } else {
+        macro.assetPrices.stockIndex *= effect.factor || 1.0;
+    }
+}
+
+/**
+ * Apply GDP change effect
+ */
+export function applyGDPChange(effect: EventEffect, macro: MacroState): void {
+    macro.gdpGrowthRate += effect.absolute || 0;
+}
+
+/**
+ * Apply unemployment change effect
+ */
+export function applyUnemploymentChange(effect: EventEffect, macro: MacroState): void {
+    macro.unemploymentRate = Math.max(0, Math.min(1, macro.unemploymentRate + (effect.absolute || 0)));
+}
+
+/**
+ * Apply inflation change effect
+ */
+export function applyInflationChange(effect: EventEffect, macro: MacroState): void {
+    macro.inflationRate += effect.absolute || 0;
+}
+
+/**
+ * Apply fiat confidence change effect
+ */
+export function applyFiatConfidenceChange(effect: EventEffect, macro: MacroState): void {
+    macro.fiatConfidence = Math.max(0, Math.min(100, macro.fiatConfidence + (effect.absolute || 0)));
+}
+
+/**
+ * Apply Bitcoin price change effect
+ */
+export function applyBitcoinPriceChange(effect: EventEffect, macro: MacroState): void {
+    macro.assetPrices.bitcoin *= effect.factor || 1.0;
+}
+
+/**
+ * Apply Bitcoin adoption change effect
+ */
+export function applyBitcoinAdoptionChange(effect: EventEffect, macro: MacroState): void {
+    macro.bitcoinAdoption = Math.max(0, Math.min(1, macro.bitcoinAdoption + (effect.absolute || 0)));
+}
+
+/**
+ * Apply market sentiment change effect
+ */
+export function applyMarketSentimentChange(effect: EventEffect, macro: MacroState): void {
+    macro.marketSentiment = Math.max(-100, Math.min(100, macro.marketSentiment + (effect.absolute || 0)));
+}
+
+/**
+ * Apply fear index change effect
+ */
+export function applyFearIndexChange(effect: EventEffect, macro: MacroState): void {
+    macro.fearIndex = Math.max(0, Math.min(100, macro.fearIndex + (effect.absolute || 0)));
+}
+
+/**
+ * Apply industry TAM multiply effect
+ */
+export function applyIndustryTAMMultiply(effect: EventEffect, macro: MacroState): void {
+    if (!macro.industryTAMModifiers) {
+        macro.industryTAMModifiers = {};
+    }
+    if (effect.target) {
+        const current = macro.industryTAMModifiers[effect.target] || 1.0;
+        macro.industryTAMModifiers[effect.target] = current * (effect.factor || 1.0);
+    }
+}
+
+/**
+ * Apply industry TAM collapse effect
+ */
+export function applyIndustryTAMCollapse(effect: EventEffect, macro: MacroState): void {
+    if (!macro.industryTAMModifiers) {
+        macro.industryTAMModifiers = {};
+    }
+    if (effect.target) {
+        macro.industryTAMModifiers[effect.target] = 0.01; // Near collapse
+    }
+}
+
+/**
+ * Apply political stability change effect
+ */
+export function applyPoliticalStabilityChange(effect: EventEffect, macro: MacroState): void {
+    macro.politicalStability = Math.max(0, Math.min(100, macro.politicalStability + (effect.absolute || 0)));
+}
+
+/**
+ * Apply regulatory change effect
+ */
+export function applyRegulatoryChange(effect: EventEffect, macro: MacroState): void {
+    for (const industry of Object.keys(macro.regulatoryEnvironment) as Industry[]) {
+        macro.regulatoryEnvironment[industry] = Math.max(0, Math.min(1,
+            macro.regulatoryEnvironment[industry] + (effect.absolute || 0)
+        ));
+    }
+}
+
+/**
+ * Apply AI adoption change effect
+ */
+export function applyAIAdoptionChange(effect: EventEffect, macro: MacroState): void {
+    if (macro.globalAIPopulation && typeof macro.globalAIPopulation === 'object') {
+        const growthFactor = 1 + (effect.absolute || 0);
+        const aiPop = macro.globalAIPopulation as GlobalAIPopulation;
+        aiPop.total *= growthFactor;
+    }
+}
+
+/**
+ * Apply energy cost change effect
+ */
+export function applyEnergyCostChange(effect: EventEffect, macro: MacroState): void {
+    macro.energyCostMultiplier *= effect.factor || 1.0;
+}
+
+/**
+ * Apply an event effect to the macro state
+ */
+export function applyEventEffect(effect: EventEffect, macro: MacroState): void {
+    switch (effect.type) {
+        case 'stock_change':
+            applyStockChange(effect, macro);
+            break;
+        case 'gdp_change':
+            applyGDPChange(effect, macro);
+            break;
+        case 'unemployment_change':
+            applyUnemploymentChange(effect, macro);
+            break;
+        case 'inflation_change':
+            applyInflationChange(effect, macro);
+            break;
+        case 'fiat_confidence_change':
+            applyFiatConfidenceChange(effect, macro);
+            break;
+        case 'bitcoin_price_change':
+            applyBitcoinPriceChange(effect, macro);
+            break;
+        case 'bitcoin_adoption_change':
+            applyBitcoinAdoptionChange(effect, macro);
+            break;
+        case 'market_sentiment_change':
+            applyMarketSentimentChange(effect, macro);
+            break;
+        case 'fear_index_change':
+            applyFearIndexChange(effect, macro);
+            break;
+        case 'industry_tam_multiply':
+            applyIndustryTAMMultiply(effect, macro);
+            break;
+        case 'industry_tam_collapse':
+            applyIndustryTAMCollapse(effect, macro);
+            break;
+        case 'political_stability_change':
+            applyPoliticalStabilityChange(effect, macro);
+            break;
+        case 'regulatory_change':
+            applyRegulatoryChange(effect, macro);
+            break;
+        case 'ai_adoption_change':
+            applyAIAdoptionChange(effect, macro);
+            break;
+        case 'energy_cost_change':
+            applyEnergyCostChange(effect, macro);
+            break;
+    }
+}
