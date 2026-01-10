@@ -279,3 +279,6 @@ export const DEFAULT_WEALTH_WEIGHT = 0.7;
 
 /** Default humanity weight for victory calculation (0.0 - 1.0) */
 export const DEFAULT_HUMANITY_WEIGHT = 0.3;
+
+/** Timeout for stale open games (30 minutes) - games not joined within this time are automatically deleted */
+export const STALE_GAME_TIMEOUT_MS = 30 * 60 * 1000;
