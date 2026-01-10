@@ -8,10 +8,8 @@ import {
 } from 'multiplayer-framework/shared';
 
 // Into the Singularity extends the base type with an isCreator flag
-// Note: playerSlotIndex is made optional here for backward compatibility
-export interface GameCreatorInfo extends Omit<BaseGameCreatorInfo, 'playerSlotIndex'> {
+export interface GameCreatorInfo extends BaseGameCreatorInfo {
     isCreator: boolean;
-    playerSlotIndex?: number;
 }
 
 // Create storage instance with Into the Singularity prefix
@@ -34,13 +32,12 @@ export function loadGameCreator(gameId: string): GameCreatorInfo | null {
     const baseInfo = storage.loadGameCreator(gameId);
     if (!baseInfo) return null;
 
-    // Ensure isCreator property exists (default to true for backward compatibility)
-    const extendedInfo = baseInfo as Partial<GameCreatorInfo>;
-    return {
-        ...baseInfo,
-        isCreator: extendedInfo.isCreator ?? true,
-        playerSlotIndex: extendedInfo.playerSlotIndex,
-    };
+    // Validate that required fields exist - fail fast if data is corrupted
+    if (!('isCreator' in baseInfo) || typeof baseInfo.isCreator !== 'boolean') {
+        throw new Error(`Invalid GameCreatorInfo for game ${gameId}: missing or invalid isCreator field`);
+    }
+
+    return baseInfo as GameCreatorInfo;
 }
 
 export function removeGameCreator(gameId: string): void {
