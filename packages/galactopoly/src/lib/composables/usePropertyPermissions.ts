@@ -40,7 +40,8 @@ export function usePropertyPermissions(
     },
     costs: PropertyCosts
 ): PropertyPermissions {
-    if (!canTakeActions || !property || !propertyType.isRegularProperty) {
+    // Handle case where we can't take actions or property doesn't exist
+    if (!canTakeActions || !property) {
         return {
             canBuildColony: false,
             canBuildCity: false,
@@ -53,6 +54,35 @@ export function usePropertyPermissions(
 
     const state = GalactopolyGameState.fromJSON(gameState!);
     const { colonies, cities } = ownership.buildingCount;
+
+    // Handle spaceports and utilities (they don't have buildings, but can be mortgaged)
+    if (propertyType.isSpaceport || propertyType.isUtility) {
+        const canMortgage = !ownership.isMortgaged;
+        const canUnmortgage = ownership.isMortgaged &&
+            state.getPlayerCredits(playerSlotIndex) >= costs.unmortgageCost;
+        
+        return {
+            canBuildColony: false,
+            canBuildCity: false,
+            canSellBuilding: false,
+            canSellProperty: !ownership.isMortgaged,
+            canMortgage,
+            canUnmortgage
+        };
+    }
+
+    // Handle regular properties (planets)
+    if (!propertyType.isRegularProperty) {
+        return {
+            canBuildColony: false,
+            canBuildCity: false,
+            canSellBuilding: ownership.buildingCount.colonies > 0 || ownership.buildingCount.cities > 0,
+            canSellProperty: ownership.buildingCount.colonies === 0 && ownership.buildingCount.cities === 0 && !ownership.isMortgaged,
+            canMortgage: false,
+            canUnmortgage: false
+        };
+    }
+
     const p = property as unknown as { color: string };
 
     const canBuildColony = cities === 0 && colonies < 4 &&
