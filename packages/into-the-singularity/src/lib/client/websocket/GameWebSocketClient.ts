@@ -4,7 +4,13 @@
  */
 import { WebSocketClient } from 'multiplayer-framework/client';
 import type { BaseMessage } from 'multiplayer-framework/shared';
-import type { GameStateData } from '$lib/game/types';
+import type { 
+    GameStateData, 
+    WeeklyBudget, 
+    InvestmentOrder, 
+    Proposal, 
+    ProposalTerms 
+} from '$lib/game/types';
 import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
 
 /**
@@ -12,24 +18,24 @@ import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
  */
 export interface BudgetUpdateMessage extends BaseMessage {
     type: 'budget_update';
-    budget: any; // WeeklyBudget
+    budget: WeeklyBudget;
 }
 
 export interface InvestmentOrderMessage extends BaseMessage {
     type: 'investment_order';
-    order: any; // InvestmentOrder
+    order: InvestmentOrder;
 }
 
 export interface ProposalMessage extends BaseMessage {
     type: 'proposal';
-    proposal: any; // Proposal
+    proposal: Proposal;
 }
 
 export interface ProposalResponseMessage extends BaseMessage {
     type: 'proposal_response';
     proposalId: string;
     response: 'accept' | 'decline' | 'counter';
-    counterTerms?: any; // ProposalTerms
+    counterTerms?: ProposalTerms;
 }
 
 export interface TimeVoteMessage extends BaseMessage {
