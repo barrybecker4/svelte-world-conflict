@@ -1,7 +1,7 @@
 // Black Swan Events Catalog
 
-import type { BlackSwanEvent } from './types';
-import { BLACK_SWAN_EVENTS } from './events/eventDefinitions';
+import type { BlackSwanEvent } from '../types';
+import { BLACK_SWAN_EVENTS } from './eventDefinitions';
 
 export { BLACK_SWAN_EVENTS };
 

@@ -1,6 +1,6 @@
 // AI Decision Engine - Makes decisions for AI players
 
-import type { GameState, Company, WeeklyBudget } from './types';
+import type { GameState, Company, WeeklyBudget } from '../types';
 import {
     type AIDecisionContext,
     decideRDPercent,
@@ -11,9 +11,9 @@ import {
     decideInvestments,
     decideLoanRequest,
     decideLoanRepayment,
-} from './ai/AiDecisionHeuristics';
+} from './AiDecisionHeuristics';
 
-export type { AIDifficulty } from './ai/AiDecisionHeuristics';
+export type { AIDifficulty } from './AiDecisionHeuristics';
 
 /**
  * Generate weekly budget decisions for an AI player

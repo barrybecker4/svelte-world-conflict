@@ -4,7 +4,7 @@ import { v4 as uuidv4 } from 'uuid';
 import type { GameState, GameConfiguration, PlayerSetup, MacroState, PlayerSlot, PlayerRecord } from './types';
 import { TimeControlImpl } from './TimeControl';
 import { createCompany } from './companyInit';
-import { BLACK_SWAN_EVENTS } from './eventCatalog';
+import { BLACK_SWAN_EVENTS } from './events/eventCatalog';
 
 /**
  * Create initial macro state with default values

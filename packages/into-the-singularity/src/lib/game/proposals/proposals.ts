@@ -3,9 +3,10 @@
  */
 
 import { v4 as uuidv4 } from 'uuid';
-import type { Proposal, ProposalType, ProposalTerms, GameState } from './types';
-import { addDays } from './utils/dateUtils';
-import { executeProposal } from './proposals/proposalExecution';
+import type { Proposal, ProposalType, ProposalTerms, GameState } from '../types';
+import { addDays } from '../utils/dateUtils';
+import { executeProposal } from './proposalExecution';
+import { PROPOSAL_EXPIRATION_DAYS } from '../constants/gameConstants';
 
 /**
  * Create a new proposal

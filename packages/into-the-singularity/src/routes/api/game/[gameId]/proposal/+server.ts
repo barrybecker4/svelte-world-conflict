@@ -5,7 +5,7 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { GameStorage } from '$lib/server/storage/GameStorage';
-import { createProposal, respondToProposal, cleanupExpiredProposals } from '$lib/game/proposals';
+import { createProposal, respondToProposal, cleanupExpiredProposals } from '$lib/game/proposals/proposals';
 import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifications';
 import { handleApiError } from '$lib/server/api-utils';
 import type { Proposal, ProposalType, ProposalTerms } from '$lib/game/types';

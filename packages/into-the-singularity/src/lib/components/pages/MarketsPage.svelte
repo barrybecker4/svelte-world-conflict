@@ -3,7 +3,7 @@
     import { currencyMode } from '$lib/stores/currencyDisplay';
     import { LineChart } from 'shared-ui';
     import type { Dataset } from 'shared-ui';
-    import { getHistoryForPeriod, type TimePeriod } from '$lib/game/macroHistory';
+    import { getHistoryForPeriod, type TimePeriod } from '$lib/game/macro/macroHistory';
     import { formatCurrency as formatCurrencyUtil } from '$lib/utils/currencyFormatting';
 
     $: company = $currentCompany;

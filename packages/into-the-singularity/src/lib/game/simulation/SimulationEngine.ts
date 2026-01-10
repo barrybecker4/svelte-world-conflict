@@ -1,15 +1,15 @@
 // Main simulation engine - runs the game loop
 
-import type { GameState, PlayerRecord } from './types';
-import { TimeControlImpl } from './TimeControl';
-import { updateMarketPrices } from './MarketUpdater';
-import { updateMacroEconomy, updateGlobalAIPopulation } from './macroEconomy';
-import { advanceGlobalTech } from './techTree/techTree';
-import { processBlackSwanEvents } from './EventProcessor';
-import { BLACK_SWAN_EVENTS } from './eventCatalog';
-import { getDayOfYear } from './utils/dateUtils';
-import { updateCompany, processWeeklyUpdates, processYearlyUpdates } from './simulation/CompanyUpdater';
-import { recordMacroHistory, updateAssetPricesInHistory } from './simulation/macroHistoryRecorder';
+import type { GameState, PlayerRecord } from '../types';
+import { TimeControlImpl } from '../TimeControl';
+import { updateMarketPrices } from '../MarketUpdater';
+import { updateMacroEconomy, updateGlobalAIPopulation } from '../macro/macroEconomy';
+import { advanceGlobalTech } from '../techTree/techTree';
+import { processBlackSwanEvents } from '../events/EventProcessor';
+import { BLACK_SWAN_EVENTS } from '../events/eventCatalog';
+import { getDayOfYear } from '../utils/dateUtils';
+import { updateCompany, processWeeklyUpdates, processYearlyUpdates } from './CompanyUpdater';
+import { recordMacroHistory, updateAssetPricesInHistory } from './macroHistoryRecorder';
 
 export class SimulationEngine {
     private state: GameState;
