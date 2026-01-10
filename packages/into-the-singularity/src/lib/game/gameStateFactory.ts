@@ -1,7 +1,7 @@
 // Factory for creating initial game state
 
 import { v4 as uuidv4 } from 'uuid';
-import type { GameState, GameConfiguration, PlayerSetup, MacroState } from './types';
+import type { GameState, GameConfiguration, PlayerSetup, MacroState, PlayerSlot, PlayerRecord } from './types';
 import { TimeControlImpl } from './TimeControl';
 import { createCompany } from './companyInit';
 import { BLACK_SWAN_EVENTS } from './eventCatalog';
@@ -114,6 +114,51 @@ export function createInitialGameState(
 
     // Set initial player vote
     timeControl.setPlayerVote(playerId, config.baseTimeRate);
+
+    return gameState;
+}
+
+/**
+ * Create initial game state from player slots (for multiplayer games)
+ */
+export function createInitialGameStateFromSlots(
+    config: GameConfiguration,
+    playerSlots: PlayerSlot[],
+    players: PlayerRecord[],
+    playerSetups: Map<number, PlayerSetup> // Map slotIndex to PlayerSetup
+): GameState {
+    const macro = createInitialMacroState(config);
+    const timeControl = new TimeControlImpl(config.baseTimeRate);
+    const companies = new Map();
+
+    // Create companies for all players
+    for (const player of players) {
+        if (!player.isAI && player.slotIndex !== undefined) {
+            const setup = playerSetups.get(player.slotIndex);
+            if (setup) {
+                const company = createCompany(setup, config, player.playerId);
+                companies.set(company.id, company);
+                // Set initial player vote
+                timeControl.setPlayerVote(player.playerId, config.baseTimeRate);
+            }
+        }
+        // Note: AI companies would be created here if AI support is added
+    }
+
+    const gameState: GameState = {
+        config,
+        macro,
+        companies,
+        events: BLACK_SWAN_EVENTS,
+        eventLog: [],
+        proposals: new Map(),
+        alliances: [],
+        techMilestones: [],
+        currentDate: new Date(config.startDate),
+        tickCount: 0,
+        timeControl,
+        macroHistory: [],
+    };
 
     return gameState;
 }

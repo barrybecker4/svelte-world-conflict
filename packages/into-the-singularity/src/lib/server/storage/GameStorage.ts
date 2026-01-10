@@ -35,7 +35,7 @@ export class GameStorage {
      */
     async getGame(gameId: string): Promise<GameRecord | null> {
         try {
-            const game = await this.storage.get<GameRecord>(`its_game:${gameId}`);
+            const game = await this.storage.get<any>(`its_game:${gameId}`);
             if (!game) {
                 return null;
             }
@@ -45,7 +45,12 @@ export class GameStorage {
                 game.gameState = deserializeGameState(game.gameState);
             }
 
-            return game;
+            // Deserialize playerSetups object back to Map
+            if (game.playerSetups && typeof game.playerSetups === 'object' && !(game.playerSetups instanceof Map)) {
+                game.playerSetups = new Map(Object.entries(game.playerSetups));
+            }
+
+            return game as GameRecord;
         } catch (error) {
             logger.error(`Error getting game ${gameId}:`, error);
             return null;
@@ -57,15 +62,19 @@ export class GameStorage {
      */
     async saveGame(game: GameRecord): Promise<void> {
         try {
-            const recordToSave: GameRecord = {
+            const recordToSave: any = {
                 ...game,
                 lastUpdated: Date.now(),
                 // KV storage requires JSON-serializable data (Maps/Dates must be serialized)
                 gameState: game.gameState
                     ? (serializeGameState(game.gameState as any) as any)
-                    : game.gameState
+                    : game.gameState,
+                // Serialize playerSetups Map to object
+                playerSetups: game.playerSetups 
+                    ? Object.fromEntries(game.playerSetups)
+                    : undefined
             };
-            await this.storage.put<GameRecord>(`its_game:${game.gameId}`, recordToSave);
+            await this.storage.put<any>(`its_game:${game.gameId}`, recordToSave);
         } catch (error) {
             logger.error(`Error saving game ${game.gameId}:`, error);
             throw error;
