@@ -103,35 +103,6 @@
             </div>
         </div>
 
-        <!-- Workforce -->
-        <div class="game-panel p-6">
-            <h2 class="text-2xl font-bold mb-4">Workforce</h2>
-            <div class="grid grid-cols-2 gap-4">
-                <div>
-                    <div class="text-sm text-gray-400">Human Employees</div>
-                    <div class="text-lg font-semibold">{company.humanEmployees}</div>
-                    <div class="text-xs text-gray-500 mt-1">
-                        Morale: {company.humanWorkforce.morale.toFixed(1)}/100
-                    </div>
-                </div>
-                <div>
-                    <div class="text-sm text-gray-400">AI Employees</div>
-                    <div class="text-lg font-semibold">
-                        {company.aiEmployees.assistants +
-                         company.aiEmployees.workers +
-                         company.aiEmployees.managers +
-                         company.aiEmployees.executives}
-                    </div>
-                    <div class="text-xs text-gray-500 mt-1">
-                        Assistants: {company.aiEmployees.assistants} |
-                        Workers: {company.aiEmployees.workers} |
-                        Managers: {company.aiEmployees.managers} |
-                        Executives: {company.aiEmployees.executives}
-                    </div>
-                </div>
-            </div>
-        </div>
-
         <!-- Portfolio -->
         <div class="game-panel p-6">
             <h2 class="text-2xl font-bold mb-4">Portfolio</h2>
