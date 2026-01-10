@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { createEventDispatcher, onMount, onDestroy } from 'svelte';
+    import { onMount, onDestroy } from 'svelte';
     import { goto } from '$app/navigation';
     import { logger } from 'multiplayer-framework/shared';
     import { loadPlayerName, savePlayerName, saveGameCreator } from '$lib/client/stores/clientStorage';
@@ -8,8 +8,6 @@
     import NameInputDialog from './NameInputDialog.svelte';
     import GamesList from './GamesList.svelte';
     import type { PlayerSetup } from '$lib/game/types';
-
-    const dispatch = createEventDispatcher();
 
     let games: any[] = $state([]);
     let loading = $state(true);
@@ -49,13 +47,33 @@
         }
     }
 
+    function getErrorMessageFromJson(value: unknown): string | null {
+        if (!value || typeof value !== 'object') return null;
+
+        if ('error' in value) {
+            const { error } = value as { error?: unknown };
+            if (typeof error === 'string' && error.trim()) return error;
+        }
+
+        if ('message' in value) {
+            const { message } = value as { message?: unknown };
+            if (typeof message === 'string' && message.trim()) return message;
+        }
+
+        return null;
+    }
+
+    function isRecord(value: unknown): value is Record<string, unknown> {
+        return !!value && typeof value === 'object';
+    }
+
     async function loadGames() {
         loading = true;
         error = null;
         try {
             const response = await fetch('/api/game/list');
-            const data = await response.json();
-            games = data.games || [];
+            const data: unknown = await response.json().catch(() => null);
+            games = isRecord(data) && Array.isArray(data.games) ? (data.games as any[]) : [];
         } catch (err) {
             error = err instanceof Error ? err.message : 'Failed to load games';
             logger.error('Failed to load games:', err);
@@ -96,18 +114,28 @@
             });
 
             if (!response.ok) {
-                const errorData = await response.json().catch(() => ({ error: 'Unknown error' }));
+                const errorData: unknown = await response.json().catch(() => null);
                 console.error('[Lobby] Join failed:', errorData);
-                throw new Error(errorData.error || 'Failed to join game');
+                throw new Error(getErrorMessageFromJson(errorData) ?? 'Failed to join game');
             }
 
-            const data = await response.json();
+            const data: unknown = await response.json().catch(() => null);
+            if (!isRecord(data)) throw new Error('Invalid join response');
             console.log('[Lobby] Join successful:', data);
-            
+
+            const playerId =
+                typeof data.playerId === 'string'
+                    ? data.playerId
+                    : typeof data.playerSlotIndex === 'number'
+                        ? String(data.playerSlotIndex)
+                        : '';
+
+            const playerSlotIndex = typeof data.playerSlotIndex === 'number' ? data.playerSlotIndex : slotIndex;
+
             // Save player info
             saveGameCreator(gameId, {
-                playerId: data.playerId || data.playerSlotIndex?.toString() || '',
-                playerSlotIndex: data.playerSlotIndex || slotIndex,
+                playerId,
+                playerSlotIndex,
                 playerName: name,
                 isCreator: false
             });
@@ -166,28 +194,35 @@
             });
 
             if (!response.ok) {
-                const errorData = await response.json().catch(() => ({ error: 'Unknown error' }));
+                const errorData: unknown = await response.json().catch(() => null);
                 console.error('[Into the Singularity] Game creation failed:', errorData);
-                throw new Error(errorData.error || 'Failed to create game');
+                throw new Error(getErrorMessageFromJson(errorData) ?? 'Failed to create game');
             }
 
-            const data = await response.json();
+            const data: unknown = await response.json().catch(() => null);
+            if (!isRecord(data)) throw new Error('Invalid create game response');
+
+            const gameId = typeof data.gameId === 'string' ? data.gameId : '';
+            const status = typeof data.status === 'string' ? data.status : 'unknown';
+            const playerSlotIndex = typeof data.playerSlotIndex === 'number' ? data.playerSlotIndex : 0;
+            const playerId = typeof data.playerId === 'string' ? data.playerId : '';
+
             console.log('[Into the Singularity] Game created successfully:', {
-                gameId: data.gameId,
-                status: data.status,
-                playerSlotIndex: data.playerSlotIndex
+                gameId,
+                status,
+                playerSlotIndex
             });
             
             // Validate gameId format
-            if (!data.gameId || !data.gameId.startsWith('its-')) {
-                console.error('[Into the Singularity] Invalid gameId format:', data.gameId);
-                throw new Error(`Invalid game ID format: ${data.gameId}`);
+            if (!gameId || !gameId.startsWith('its-')) {
+                console.error('[Into the Singularity] Invalid gameId format:', gameId);
+                throw new Error(`Invalid game ID format: ${gameId}`);
             }
 
             // Save player info
-            saveGameCreator(data.gameId, {
-                playerId: data.playerId || '',
-                playerSlotIndex: data.playerSlotIndex || 0,
+            saveGameCreator(gameId, {
+                playerId,
+                playerSlotIndex,
                 playerName: playerSetup.companyName,
                 isCreator: true
             });
@@ -197,8 +232,8 @@
                 localStorage.setItem('its_player_setup', JSON.stringify(playerSetup));
             }
 
-            console.log(`[Into the Singularity] Navigating to /game/${data.gameId}`);
-            await goto(`/game/${data.gameId}`);
+            console.log(`[Into the Singularity] Navigating to /game/${gameId}`);
+            await goto(`/game/${gameId}`);
         } catch (err) {
             error = err instanceof Error ? err.message : 'Failed to create game';
             loading = false;
