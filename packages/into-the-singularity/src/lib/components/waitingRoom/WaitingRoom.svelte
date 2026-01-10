@@ -52,8 +52,10 @@
             
             // Listen for game started
             wsClient.onGameStarted(() => {
+                console.log('[WaitingRoom] Received gameStarted WebSocket notification');
                 dispatch('gameStarted', { gameId });
-                goto(`/game/${gameId}`);
+                // Trigger a refresh to update the game status
+                refreshGame();
             });
 
             // Listen for player joined
@@ -99,8 +101,10 @@
             });
             
             if (data.status === 'ACTIVE') {
+                console.log('[WaitingRoom] Game status is ACTIVE, dispatching gameStarted event');
                 dispatch('gameStarted', { gameId });
-                goto(`/game/${gameId}`);
+                // Don't call goto() here - let the parent page component handle the navigation
+                // by reacting to the gameStarted event and reloading game data
             } else {
                 game = data;
             }
@@ -124,7 +128,7 @@
                 throw new Error(errorData.error || 'Failed to start game');
             }
 
-            const result = await response.json();
+            const result = await response.json() as { status?: string; success?: boolean; gameId?: string };
             console.log('[WaitingRoom] Start game successful:', result);
             
             // If game was already started, refresh to get the new status

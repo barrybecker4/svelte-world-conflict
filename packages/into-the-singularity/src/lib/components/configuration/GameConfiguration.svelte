@@ -144,6 +144,7 @@
             companyName: companyName.trim(),
             industry: selectedIndustry,
             location: selectedLocation,
+            startingTier: selectedTier,
         };
 
         // Update creator slot name

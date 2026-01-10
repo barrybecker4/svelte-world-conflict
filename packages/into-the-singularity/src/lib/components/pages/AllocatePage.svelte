@@ -5,6 +5,7 @@
     import { CorporateCalculator } from '$lib/game/CorporateCalculator';
     import { calculateLoanCost } from '$lib/game/loans';
     import { page } from '$app/stores';
+    import { loadGameCreator } from '$lib/client/stores/clientStorage';
     import type { WeeklyBudget } from '$lib/game/types';
     import { logger } from 'multiplayer-framework/shared';
 
@@ -14,8 +15,8 @@
 
     $: currencyDisplay = new CurrencyDisplay(mode);
     $: gameId = $page.params.gameId;
-    $: playerId = typeof window !== 'undefined'
-        ? JSON.parse(localStorage.getItem(`its_player_${gameId}`) || '{}')?.playerId
+    $: playerId = typeof window !== 'undefined' && gameId
+        ? loadGameCreator(gameId)?.playerId || null
         : null;
 
     // Budget state

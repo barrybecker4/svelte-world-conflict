@@ -84,5 +84,10 @@ export function validatePlayerSetup(setup: any): { valid: boolean; error?: strin
         return { valid: false, error: 'Invalid location' };
     }
 
+    const validTiers = ['seed', 'seriesA', 'established'];
+    if (!validTiers.includes(setup.startingTier)) {
+        return { valid: false, error: 'Invalid starting tier' };
+    }
+
     return { valid: true };
 }

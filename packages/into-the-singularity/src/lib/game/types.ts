@@ -69,6 +69,7 @@ export interface PlayerSetup {
     companyName: string;
     industry: Industry;
     location: Location;
+    startingTier: StartingTier;
 }
 
 // ==================== PLAYER SLOTS & PENDING CONFIGURATION ====================
