@@ -1,12 +1,12 @@
 <script lang="ts">
     import { gameState, currentCompany, macroState, formatGameDate } from '$lib/stores/gameState';
     import { currencyMode } from '$lib/stores/currencyDisplay';
-    import { CurrencyDisplay } from '$lib/game/currencyDisplay';
     import { INDUSTRIES, LOCATIONS } from '$lib/game/constants';
     import { page } from '$app/stores';
     import { loadGameCreator } from '$lib/client/stores/clientStorage';
     import type { Company, GameState, MacroState, PlayerRecord } from '$lib/game/types';
     import type { CurrencyMode } from '$lib/game/currencyDisplay';
+    import { formatCurrency as formatCurrencyUtil } from '$lib/utils/currencyFormatting';
 
     // Sync stores to local state for reactivity
     let state: GameState | null = $state(null);
@@ -68,8 +68,6 @@
         }
     });
 
-    const currencyDisplay = $derived(new CurrencyDisplay(mode));
-
     // Get all companies and current player's company
     // Sort companies so player's company is first, then others
     const allCompanies = $derived.by(() => {
@@ -130,14 +128,7 @@
     const isEditable = $derived(selectedCompany?.founderId === playerId);
 
     // Currency formatter function - uses reactive values
-    function formatCurrency(amount: number | null | undefined): string {
-        if (amount == null || isNaN(amount)) {
-            return '$0.00';
-        }
-        if (!macro) return `$${amount.toFixed(2)}`;
-        const btcPrice = currencyDisplay.getBtcPrice(macro);
-        return currencyDisplay.format(amount, btcPrice);
-    }
+    const formatCurrency = $derived((amount: number | null | undefined) => formatCurrencyUtil(amount, macro, mode));
 
     function getYearsInOperation(company: Company | null): number {
         if (!company || !macro) return 0;

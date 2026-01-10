@@ -1,29 +1,20 @@
 <script lang="ts">
     import { macroState, formatGameDate, gameState } from '$lib/stores/gameState';
     import { currencyMode } from '$lib/stores/currencyDisplay';
-    import { CurrencyDisplay } from '$lib/game/currencyDisplay';
     import { LineChart } from 'shared-ui';
     import type { Dataset } from 'shared-ui';
     import { getHistoryForPeriod, type TimePeriod } from '$lib/game/macroHistory';
+    import { formatCurrency as formatCurrencyUtil } from '$lib/utils/currencyFormatting';
 
     $: macro = $macroState;
     $: state = $gameState;
     $: mode = $currencyMode;
 
-    $: currencyDisplay = new CurrencyDisplay(mode);
-
     // Time period selector
     let timePeriod: TimePeriod = 'month';
 
     // Reactive currency formatter - updates when mode changes
-    $: formatCurrency = (amount: number | null | undefined): string => {
-        if (amount == null || isNaN(amount)) {
-            return '$0.00';
-        }
-        if (!macro) return `$${amount.toFixed(2)}`;
-        const btcPrice = currencyDisplay.getBtcPrice(macro);
-        return currencyDisplay.format(amount, btcPrice);
-    };
+    $: formatCurrency = (amount: number | null | undefined) => formatCurrencyUtil(amount, macro, mode);
 
     // Get aggregated history data for selected time period
     $: historyData = state && state.macroHistory && macro

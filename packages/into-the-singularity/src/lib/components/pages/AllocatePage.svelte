@@ -1,19 +1,18 @@
 <script lang="ts">
     import { currentCompany, macroState } from '$lib/stores/gameState';
     import { currencyMode } from '$lib/stores/currencyDisplay';
-    import { CurrencyDisplay } from '$lib/game/currencyDisplay';
     import { CorporateCalculator } from '$lib/game/CorporateCalculator';
     import { calculateLoanCost } from '$lib/game/loans';
     import { page } from '$app/stores';
     import { loadGameCreator } from '$lib/client/stores/clientStorage';
     import type { WeeklyBudget } from '$lib/game/types';
     import { logger } from 'multiplayer-framework/shared';
+    import { formatCurrency as formatCurrencyUtil } from '$lib/utils/currencyFormatting';
+    import DiscretionarySpendingSection from './DiscretionarySpendingSection.svelte';
 
     $: company = $currentCompany;
     $: macro = $macroState;
     $: mode = $currencyMode;
-
-    $: currencyDisplay = new CurrencyDisplay(mode);
     $: gameId = $page.params.gameId;
     $: playerId = typeof window !== 'undefined' && gameId
         ? loadGameCreator(gameId)?.playerId || null
@@ -54,13 +53,6 @@
             : CorporateCalculator.calculateDiscretionaryBudget(company))
         : 0;
 
-    $: rdAmount = discretionaryBudget * (budget.rdPercent / 100);
-    $: marketingAmount = discretionaryBudget * (budget.marketingPercent / 100);
-    $: lobbyingAmount = discretionaryBudget * (budget.lobbyingPercent / 100);
-    $: maAmount = discretionaryBudget * (budget.maWarChestPercent / 100);
-    $: engineeringAmount = discretionaryBudget * (budget.engineeringPercent / 100);
-    $: manufacturingAmount = discretionaryBudget * (budget.manufacturingPercent / 100);
-    $: reserveAmount = discretionaryBudget * (budget.reservePercent / 100);
     $: totalPercent = budget.rdPercent + budget.marketingPercent + budget.lobbyingPercent + 
         budget.maWarChestPercent + budget.engineeringPercent + budget.manufacturingPercent + 
         budget.reservePercent;
@@ -79,14 +71,7 @@
     }
 
     // Reactive currency formatter - updates when mode changes
-    $: formatCurrency = (amount: number | null | undefined): string => {
-        if (amount == null || isNaN(amount)) {
-            return '$0.00';
-        }
-        if (!macro) return `$${amount.toFixed(2)}`;
-        const btcPrice = currencyDisplay.getBtcPrice(macro);
-        return currencyDisplay.format(amount, btcPrice);
-    };
+    $: formatCurrency = (amount: number | null | undefined) => formatCurrencyUtil(amount, macro, mode);
 
     async function submitBudget() {
         if (!company || !gameId || !playerId) return;
@@ -127,139 +112,13 @@
             {/if}
         </div>
 
-        <!-- Discretionary Spending -->
-        <div class="game-panel p-6">
-            <h3 class="text-xl font-semibold mb-4">Discretionary Spending</h3>
-            <div class="mb-4">
-                <div class="text-sm text-gray-400 mb-2">
-                    Available Discretionary Budget: {formatCurrency(discretionaryBudget)}
-                </div>
-                <div class="text-sm {totalPercent > 100 ? 'text-red-400' : 'text-gray-400'}">
-                    Total: {totalPercent.toFixed(1)}% {totalPercent > 100 ? '(exceeds 100%)' : ''}
-                </div>
-            </div>
-
-            <div class="space-y-4">
-                <div>
-                    <div class="flex justify-between mb-2">
-                        <label for="rd-percent" class="text-sm font-medium">R&D: {budget.rdPercent.toFixed(1)}%</label>
-                        <span class="text-sm text-gray-400">{formatCurrency(rdAmount)}</span>
-                    </div>
-                    <input
-                        id="rd-percent"
-                        type="range"
-                        min="0"
-                        max="100"
-                        step="0.1"
-                        bind:value={budget.rdPercent}
-                        oninput={normalizePercentages}
-                        class="w-full"
-                    />
-                </div>
-
-                <div>
-                    <div class="flex justify-between mb-2">
-                        <label for="marketing-percent" class="text-sm font-medium">Marketing: {budget.marketingPercent.toFixed(1)}%</label>
-                        <span class="text-sm text-gray-400">{formatCurrency(marketingAmount)}</span>
-                    </div>
-                    <input
-                        id="marketing-percent"
-                        type="range"
-                        min="0"
-                        max="100"
-                        step="0.1"
-                        bind:value={budget.marketingPercent}
-                        oninput={normalizePercentages}
-                        class="w-full"
-                    />
-                </div>
-
-                <div>
-                    <div class="flex justify-between mb-2">
-                        <label for="lobbying-percent" class="text-sm font-medium">Lobbying: {budget.lobbyingPercent.toFixed(1)}%</label>
-                        <span class="text-sm text-gray-400">{formatCurrency(lobbyingAmount)}</span>
-                    </div>
-                    <input
-                        id="lobbying-percent"
-                        type="range"
-                        min="0"
-                        max="100"
-                        step="0.1"
-                        bind:value={budget.lobbyingPercent}
-                        oninput={normalizePercentages}
-                        class="w-full"
-                    />
-                </div>
-
-                <div>
-                    <div class="flex justify-between mb-2">
-                        <label for="ma-war-chest-percent" class="text-sm font-medium">M&A War Chest: {budget.maWarChestPercent.toFixed(1)}%</label>
-                        <span class="text-sm text-gray-400">{formatCurrency(maAmount)}</span>
-                    </div>
-                    <input
-                        id="ma-war-chest-percent"
-                        type="range"
-                        min="0"
-                        max="100"
-                        step="0.1"
-                        bind:value={budget.maWarChestPercent}
-                        oninput={normalizePercentages}
-                        class="w-full"
-                    />
-                </div>
-
-                <div>
-                    <div class="flex justify-between mb-2">
-                        <label for="engineering-percent" class="text-sm font-medium">Engineering: {budget.engineeringPercent.toFixed(1)}%</label>
-                        <span class="text-sm text-gray-400">{formatCurrency(engineeringAmount)}</span>
-                    </div>
-                    <input
-                        id="engineering-percent"
-                        type="range"
-                        min="0"
-                        max="100"
-                        step="0.1"
-                        bind:value={budget.engineeringPercent}
-                        oninput={normalizePercentages}
-                        class="w-full"
-                    />
-                </div>
-
-                <div>
-                    <div class="flex justify-between mb-2">
-                        <label for="manufacturing-percent" class="text-sm font-medium">Manufacturing: {budget.manufacturingPercent.toFixed(1)}%</label>
-                        <span class="text-sm text-gray-400">{formatCurrency(manufacturingAmount)}</span>
-                    </div>
-                    <input
-                        id="manufacturing-percent"
-                        type="range"
-                        min="0"
-                        max="100"
-                        step="0.1"
-                        bind:value={budget.manufacturingPercent}
-                        oninput={normalizePercentages}
-                        class="w-full"
-                    />
-                </div>
-
-                <div>
-                    <div class="flex justify-between mb-2">
-                        <label for="reserve-percent" class="text-sm font-medium">Reserve: {budget.reservePercent.toFixed(1)}%</label>
-                        <span class="text-sm text-gray-400">{formatCurrency(reserveAmount)}</span>
-                    </div>
-                    <input
-                        id="reserve-percent"
-                        type="range"
-                        min="0"
-                        max="100"
-                        step="0.1"
-                        bind:value={budget.reservePercent}
-                        oninput={normalizePercentages}
-                        class="w-full"
-                    />
-                </div>
-            </div>
-        </div>
+        <DiscretionarySpendingSection
+            {budget}
+            {discretionaryBudget}
+            {totalPercent}
+            {formatCurrency}
+            {normalizePercentages}
+        />
 
         <!-- Workforce Changes -->
         <div class="game-panel p-6">

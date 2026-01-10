@@ -3,9 +3,10 @@
     import { goto } from '$app/navigation';
     import { logger } from 'multiplayer-framework/shared';
     import { loadPlayerName, savePlayerName, saveGameCreator } from '$lib/client/stores/clientStorage';
-    import GameCard from './GameCard.svelte';
     import GameConfiguration from '../configuration/GameConfiguration.svelte';
     import JoinGameDialog from './JoinGameDialog.svelte';
+    import NameInputDialog from './NameInputDialog.svelte';
+    import GamesList from './GamesList.svelte';
     import type { PlayerSetup } from '$lib/game/types';
 
     const dispatch = createEventDispatcher();
@@ -211,22 +212,7 @@
 </script>
 
 {#if showNameInput}
-    <div class="name-input-overlay">
-        <div class="name-input-container">
-            <h2>Enter Your Name</h2>
-            <form onsubmit={(e) => { e.preventDefault(); handleNameSubmit(playerName); }} class="name-form">
-                <input
-                    type="text"
-                    bind:value={playerName}
-                    placeholder="Your name"
-                    class="name-input"
-                    autofocus
-                    required
-                />
-                <button type="submit" class="submit-btn">Continue</button>
-            </form>
-        </div>
-    </div>
+    <NameInputDialog {playerName} onSubmit={handleNameSubmit} />
 {:else if showGameConfig}
     <GameConfiguration
         onclose={handleGameConfigClose}
@@ -249,31 +235,12 @@
             </header>
 
             <div class="content">
-                {#if error}
-                    <div class="error">{error}</div>
-                {/if}
-
-                {#if loading}
-                    <div class="loading">Loading games...</div>
-                {:else if games.length > 0}
-                    <div class="games-list">
-                        <h3>Open Games ({games.length})</h3>
-                        {#each games as game}
-                            <GameCard
-                                {game}
-                                onjoin={(e) => {
-                                    console.log('[Lobby] onjoin callback received:', e);
-                                    handleJoinGame(e.gameId, e.slotIndex);
-                                }}
-                            />
-                        {/each}
-                    </div>
-                {:else}
-                    <div class="no-games">
-                        <p class="no-games-title">No games available</p>
-                        <p class="no-games-subtitle">Waiting for open games... Create one to get started!</p>
-                    </div>
-                {/if}
+                <GamesList
+                    {games}
+                    {loading}
+                    {error}
+                    onJoinGame={handleJoinGame}
+                />
             </div>
 
             <footer>
@@ -286,67 +253,6 @@
 {/if}
 
 <style>
-    .name-input-overlay {
-        position: fixed;
-        top: 0;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        background: linear-gradient(135deg, #0f0f1a 0%, #1a1a2e 100%);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        z-index: 1000;
-    }
-
-    .name-input-container {
-        background: linear-gradient(145deg, #1e1e2e, #2a2a3e);
-        border: 2px solid #4c1d95;
-        border-radius: 16px;
-        padding: 2rem;
-        min-width: 300px;
-    }
-
-    .name-input-container h2 {
-        margin: 0 0 1.5rem;
-        color: #a78bfa;
-        text-align: center;
-    }
-
-    .name-form {
-        display: flex;
-        flex-direction: column;
-        gap: 1rem;
-    }
-
-    .name-input {
-        padding: 0.75rem;
-        background: rgba(0, 0, 0, 0.3);
-        border: 1px solid #4b5563;
-        border-radius: 8px;
-        color: #e5e7eb;
-        font-size: 1rem;
-    }
-
-    .name-input:focus {
-        outline: none;
-        border-color: #a855f7;
-    }
-
-    .submit-btn {
-        padding: 0.75rem;
-        background: linear-gradient(135deg, #7c3aed, #a855f7);
-        border: none;
-        border-radius: 8px;
-        color: white;
-        font-weight: 600;
-        cursor: pointer;
-    }
-
-    .submit-btn:hover {
-        background: linear-gradient(135deg, #6d28d9, #9333ea);
-    }
-
     .lobby-overlay {
         position: fixed;
         top: 0;
@@ -392,49 +298,6 @@
     .content {
         padding: 1.5rem;
         min-height: 200px;
-    }
-
-    h3 {
-        margin: 0 0 1rem;
-        color: #e5e7eb;
-    }
-
-    .error {
-        background: rgba(239, 68, 68, 0.1);
-        border: 1px solid #ef4444;
-        padding: 0.75rem;
-        border-radius: 8px;
-        color: #fca5a5;
-        margin-bottom: 1rem;
-    }
-
-    .loading {
-        text-align: center;
-        color: #9ca3af;
-        padding: 2rem;
-    }
-
-    .no-games {
-        text-align: center;
-        padding: 2rem;
-    }
-
-    .no-games-title {
-        font-size: 1.25rem;
-        font-weight: 600;
-        color: #e5e7eb;
-        margin: 0 0 0.5rem;
-    }
-
-    .no-games-subtitle {
-        color: #9ca3af;
-        margin: 0;
-    }
-
-    .games-list {
-        display: flex;
-        flex-direction: column;
-        gap: 1rem;
     }
 
     footer {
