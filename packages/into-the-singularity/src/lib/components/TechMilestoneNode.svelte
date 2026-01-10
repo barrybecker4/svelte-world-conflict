@@ -1,6 +1,6 @@
 <script lang="ts">
-    import type { TechMilestone } from '$lib/game/techTree';
-    import { getMilestoneIcon } from '$lib/game/techTreeIcons';
+    import type { TechMilestone } from '$lib/game/techTree/techTree';
+    import { getMilestoneIcon } from '$lib/game/techTree/techTreeIcons';
     import {
         Brain,
         Cpu,

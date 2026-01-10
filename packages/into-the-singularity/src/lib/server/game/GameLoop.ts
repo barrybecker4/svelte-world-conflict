@@ -7,7 +7,7 @@ import type { GameState, Company, GameEvent } from '$lib/game/types';
 import { calculateDailyRevenue, calculateDailyCosts, calculateValuation } from '$lib/game/formulas';
 import { updateMarketPrices } from '$lib/game/MarketUpdater';
 import { updateMacroEconomy, updateGlobalAIPopulation } from '$lib/game/macroEconomy';
-import { advanceGlobalTech, applyRDInvestment } from '$lib/game/techTree';
+import { advanceGlobalTech, applyRDInvestment } from '$lib/game/techTree/techTree';
 import { processInvestmentOrders, calculatePortfolioValue } from '$lib/game/investments';
 import { CorporateCalculator } from '$lib/game/CorporateCalculator';
 import { updateCreditLine } from '$lib/game/loans';

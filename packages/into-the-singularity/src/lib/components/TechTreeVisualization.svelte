@@ -7,8 +7,8 @@
         getMilestoneUnlockStatus,
         getMilestoneProgress,
         getMilestonesByCategory,
-    } from '$lib/game/techTree';
-    import type { TechMilestone } from '$lib/game/techTree';
+    } from '$lib/game/techTree/techTree';
+    import type { TechMilestone } from '$lib/game/techTree/techTree';
     import TechMilestoneNode from './TechMilestoneNode.svelte';
     import { ZoomIn, ZoomOut } from 'lucide-svelte';
     
