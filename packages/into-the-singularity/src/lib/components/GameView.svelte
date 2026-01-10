@@ -39,6 +39,8 @@
     $: currencyDisplay = new CurrencyDisplay(mode);
 
     // Calculate actual time rate from state
+    // Note: We pass undefined for humanPlayerIds on client-side since we don't have direct access to players array.
+    // This is fine because we've fixed the factory to not set AI votes, so all votes should be from human players.
     $: actualTimeRate = state ? state.timeControl.calculateActualRate() : 1;
 
     // Pre-compute formatted values for top bar (ensures reactivity)
