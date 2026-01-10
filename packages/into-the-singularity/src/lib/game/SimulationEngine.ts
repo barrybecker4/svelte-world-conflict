@@ -4,7 +4,7 @@ import type { GameState, PlayerRecord } from './types';
 import { TimeControlImpl } from './TimeControl';
 import { updateMarketPrices } from './MarketUpdater';
 import { updateMacroEconomy, updateGlobalAIPopulation } from './macroEconomy';
-import { advanceGlobalTech } from './techTree';
+import { advanceGlobalTech } from './techTree/techTree';
 import { processBlackSwanEvents } from './EventProcessor';
 import { BLACK_SWAN_EVENTS } from './eventCatalog';
 import { getDayOfYear } from './utils/dateUtils';

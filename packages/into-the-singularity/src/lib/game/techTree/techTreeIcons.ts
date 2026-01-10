@@ -1,7 +1,7 @@
 // Icon mapping for tech milestones
 // Maps milestone IDs and categories to lucide-svelte icon names
 
-import type { TechCategory } from './techTree';
+import type { TechCategory } from './techTreeMilestones';
 
 export type LucideIconName =
     | 'Brain'
@@ -98,4 +98,3 @@ export const CATEGORY_ICONS: Record<TechCategory, LucideIconName> = {
 export function getMilestoneIcon(milestoneId: string, category: TechCategory): LucideIconName {
     return MILESTONE_ICONS[milestoneId] || CATEGORY_ICONS[category];
 }
-
