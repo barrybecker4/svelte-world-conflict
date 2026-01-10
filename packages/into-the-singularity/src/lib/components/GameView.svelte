@@ -3,8 +3,7 @@
     import { page } from '$app/stores';
     import { gameState, currentCompany, macroState, formatGameDate, updateGameState, setCurrentPlayerId } from '$lib/stores/gameState';
     import { currencyMode, toggleCurrencyMode } from '$lib/stores/currencyDisplay';
-    import { CurrencyDisplay } from '$lib/game/currencyDisplay';
-    import { calculateLoanCost, calculateCreditAvailability } from '$lib/game/loans';
+    import { formatCurrency as formatCurrencyUtil } from '$lib/utils/currencyFormatting';
     import { GameWebSocketClient } from '$lib/client/websocket/GameWebSocketClient';
     import { loadGameCreator } from '$lib/client/stores/clientStorage';
     import type { GameState, Company, GameStateData } from '$lib/game/types';
@@ -35,17 +34,14 @@
     $: macro = $macroState;
     $: mode = $currencyMode;
 
-    // Create reactive currency display instance
-    $: currencyDisplay = new CurrencyDisplay(mode);
-
     // Calculate actual time rate from state
     // Note: We pass undefined for humanPlayerIds on client-side since we don't have direct access to players array.
     // This is fine because we've fixed the factory to not set AI votes, so all votes should be from human players.
     $: actualTimeRate = state ? state.timeControl.calculateActualRate() : 1;
 
     // Pre-compute formatted values for top bar (ensures reactivity)
-    $: formattedCash = macro ? currencyDisplay.format(company?.cash || 0, currencyDisplay.getBtcPrice(macro)) : `$${(company?.cash || 0).toFixed(2)}`;
-    $: formattedNetWorth = macro ? currencyDisplay.format(company?.netWorth || 0, currencyDisplay.getBtcPrice(macro)) : `$${(company?.netWorth || 0).toFixed(2)}`;
+    $: formattedCash = formatCurrencyUtil(company?.cash || 0, macro, mode);
+    $: formattedNetWorth = formatCurrencyUtil(company?.netWorth || 0, macro, mode);
 
     onMount(async () => {
         // Get gameId from route
@@ -194,15 +190,6 @@
                 logger.error('Error sending time vote:', error);
             }
         }
-    }
-
-    // Currency formatter - must be called with mode in the expression for reactivity
-    // Svelte needs to see mode referenced in the template to track changes
-    function formatCurrencyReactive(amount: number): string {
-        if (!macro) return `$${amount.toFixed(2)}`;
-        const display = new CurrencyDisplay(mode);
-        const btcPrice = display.getBtcPrice(macro);
-        return display.format(amount, btcPrice);
     }
 </script>
 
