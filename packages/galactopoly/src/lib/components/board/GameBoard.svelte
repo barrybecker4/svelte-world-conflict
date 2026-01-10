@@ -314,7 +314,12 @@ import BoardCenter from './BoardCenter.svelte';
         margin: 0;
     }
 
+    .board-row.top-row {
+        margin-bottom: var(--board-gap);
+    }
+
     .board-row.bottom-row {
+        margin-top: var(--board-gap);
         margin-bottom: 0;
     }
 
