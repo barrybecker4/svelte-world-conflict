@@ -1,8 +1,8 @@
 // Macro economic simulation and updates
 
-import type { MacroState, GameState } from './types';
-import type { GlobalAIPopulation } from './types/macro';
-import { shouldUpdateQuarterly, shouldUpdateMonthly, shouldUpdateFedMeeting } from './utils/dateUtils';
+import type { MacroState, GameState } from '../types';
+import type { GlobalAIPopulation } from '../types/macro';
+import { shouldUpdateQuarterly, shouldUpdateMonthly, shouldUpdateFedMeeting } from '../utils/dateUtils';
 import {
     updateGDPGrowth,
     updateInflation,
@@ -12,7 +12,7 @@ import {
     updateBitcoinAdoption,
     updateFiatConfidence,
     checkMonetaryStandardTransition,
-} from './macro/macroIndicators';
+} from './macroIndicators';
 
 /**
  * Update macro economic indicators

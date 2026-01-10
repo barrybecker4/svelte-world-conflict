@@ -7,7 +7,7 @@ import { CorporateCalculator } from '../CorporateCalculator';
 import { updateCreditLine } from '../loans';
 import { LOCATIONS } from '../constants';
 import { applyRDInvestment } from '../techTree/techTree';
-import { generateAIBudget, decideRDFocus } from '../AIDecisionEngine';
+import { generateAIBudget, decideRDFocus } from '../ai/AIDecisionEngine';
 import { WEEKS_PER_YEAR, SHARES_OUTSTANDING, BASE_ANNUAL_SALARY, INFRASTRUCTURE_PER_EMPLOYEE, DAYS_PER_WEEK, QUALITY_DECAY_PER_MONTH, BRAND_DECAY_PER_MONTH } from '../constants/gameConstants';
 
 /**

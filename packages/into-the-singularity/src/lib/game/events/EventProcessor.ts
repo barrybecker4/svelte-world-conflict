@@ -1,10 +1,10 @@
 // Event Processor - Handles black swan event triggering and effects
 
-import type { GameState, ActiveEvent, PendingCascade, EventDuration } from './types';
+import type { GameState, ActiveEvent, PendingCascade, EventDuration } from '../types';
 import { BLACK_SWAN_EVENTS, getAvailableEvents } from './eventCatalog';
-import { applyEventEffect } from './events/eventEffectHandlers';
-import { calculateEndDate } from './utils/dateUtils';
-import { DAYS_PER_YEAR } from './constants/gameConstants';
+import { applyEventEffect } from './eventEffectHandlers';
+import { calculateEndDate } from '../utils/dateUtils';
+import { DAYS_PER_YEAR } from '../constants/gameConstants';
 
 /**
  * Process black swan events for a single day

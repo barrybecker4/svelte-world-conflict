@@ -6,13 +6,13 @@
 import type { GameState, Company, GameEvent } from '$lib/game/types';
 import { calculateDailyRevenue, calculateDailyCosts, calculateValuation } from '$lib/game/formulas';
 import { updateMarketPrices } from '$lib/game/MarketUpdater';
-import { updateMacroEconomy, updateGlobalAIPopulation } from '$lib/game/macroEconomy';
+import { updateMacroEconomy, updateGlobalAIPopulation } from '$lib/game/macro/macroEconomy';
 import { advanceGlobalTech, applyRDInvestment } from '$lib/game/techTree/techTree';
 import { processInvestmentOrders, calculatePortfolioValue } from '$lib/game/investments';
 import { CorporateCalculator } from '$lib/game/CorporateCalculator';
 import { updateCreditLine } from '$lib/game/loans';
-import { processBlackSwanEvents } from '$lib/game/EventProcessor';
-import { generateAIBudget, decideRDFocus } from '$lib/game/AIDecisionEngine';
+import { processBlackSwanEvents } from '$lib/game/events/EventProcessor';
+import { generateAIBudget, decideRDFocus } from '$lib/game/ai/AIDecisionEngine';
 import { LOCATIONS } from '$lib/game/constants';
 import { logger } from 'multiplayer-framework/shared';
 import { v4 as uuidv4 } from 'uuid';
