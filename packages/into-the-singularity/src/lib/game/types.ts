@@ -252,6 +252,13 @@ export interface MacroHistorySnapshot {
     bitcoinAdoption: number;
     fiatConfidence: number;
     btcDeflationRate: number;
+    assetPrices: {
+        stockIndex: number;
+        bondIndex: number;
+        gold: number;
+        bitcoin: number;
+        realEstate: number;
+    };
 }
 
 export interface MacroHistoryEntry {

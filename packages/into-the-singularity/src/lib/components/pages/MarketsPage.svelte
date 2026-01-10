@@ -1,19 +1,105 @@
 <script lang="ts">
-    import { currentCompany, macroState } from '$lib/stores/gameState';
+    import { currentCompany, macroState, gameState } from '$lib/stores/gameState';
     import { currencyMode } from '$lib/stores/currencyDisplay';
     import { CurrencyDisplay } from '$lib/game/currencyDisplay';
+    import { LineChart } from 'shared-ui';
+    import type { Dataset } from 'shared-ui';
+    import { getHistoryForPeriod, type TimePeriod } from '$lib/game/macroHistory';
 
     $: company = $currentCompany;
     $: macro = $macroState;
+    $: state = $gameState;
     $: mode = $currencyMode;
 
     $: currencyDisplay = new CurrencyDisplay(mode);
 
+    // Time period selector
+    let timePeriod: TimePeriod = 'week';
+
     // Reactive currency formatter - updates when mode changes
-    $: formatCurrency = (amount: number): string => {
+    $: formatCurrency = (amount: number | null | undefined): string => {
+        if (amount == null || isNaN(amount)) {
+            return '$0.00';
+        }
         if (!macro) return `$${amount.toFixed(2)}`;
         const btcPrice = currencyDisplay.getBtcPrice(macro);
         return currencyDisplay.format(amount, btcPrice);
+    };
+
+    // Get aggregated history data for selected time period
+    $: historyData = state && state.macroHistory && macro
+        ? getHistoryForPeriod(state.macroHistory, timePeriod, state.currentDate)
+        : [];
+
+    // Chart colors
+    const CHART_COLORS = {
+        stockIndex: '#3b82f6', // blue
+        bondIndex: '#10b981', // green
+        gold: '#f59e0b', // amber
+        bitcoin: '#f97316', // orange
+        realEstate: '#8b5cf6', // purple
+    };
+
+    // Prepare chart data for each asset
+    // Use current prices as fallback for entries without assetPrices (backward compatibility)
+    $: stockChartData = {
+        labels: historyData.map(d => d.label),
+        datasets: [{
+            label: 'Stock Index',
+            data: historyData.map(d => {
+                const price = d.indicators.assetPrices?.stockIndex;
+                return price != null && price > 0 ? price : (macro?.assetPrices?.stockIndex || 0);
+            }),
+            color: CHART_COLORS.stockIndex
+        }] as Dataset[]
+    };
+
+    $: bondChartData = {
+        labels: historyData.map(d => d.label),
+        datasets: [{
+            label: 'Bond Index',
+            data: historyData.map(d => {
+                const price = d.indicators.assetPrices?.bondIndex;
+                return price != null && price > 0 ? price : (macro?.assetPrices?.bondIndex || 0);
+            }),
+            color: CHART_COLORS.bondIndex
+        }] as Dataset[]
+    };
+
+    $: goldChartData = {
+        labels: historyData.map(d => d.label),
+        datasets: [{
+            label: 'Gold (oz)',
+            data: historyData.map(d => {
+                const price = d.indicators.assetPrices?.gold;
+                return price != null && price > 0 ? price : (macro?.assetPrices?.gold || 0);
+            }),
+            color: CHART_COLORS.gold
+        }] as Dataset[]
+    };
+
+    $: bitcoinChartData = {
+        labels: historyData.map(d => d.label),
+        datasets: [{
+            label: 'Bitcoin',
+            data: historyData.map(d => {
+                const price = d.indicators.assetPrices?.bitcoin;
+                return price != null && price > 0 ? price : (macro?.assetPrices?.bitcoin || 0);
+            }),
+            color: CHART_COLORS.bitcoin
+        }] as Dataset[]
+    };
+
+    $: realEstateChartData = {
+        labels: historyData.map(d => d.label),
+        datasets: [{
+            label: 'Real Estate',
+            data: historyData.map(d => {
+                const price = d.indicators.assetPrices?.realEstate;
+                return price != null && price > 0 ? price : (macro?.assetPrices?.realEstate || 0);
+            }),
+            color: CHART_COLORS.realEstate
+        }] as Dataset[]
     };
 </script>
 
@@ -80,11 +166,96 @@
             </div>
         </div>
 
-        <div class="game-panel p-6">
-            <div class="text-center text-gray-400">
-                Trading interface and charts coming soon
+        <!-- Time Series Charts -->
+        {#if historyData.length > 0}
+            <div class="game-panel p-6 flex-1 flex flex-col min-h-0">
+                <div class="flex items-center justify-between mb-4 flex-shrink-0">
+                    <h3 class="text-xl font-semibold">Market Prices - Time Series</h3>
+                    <div class="flex gap-2">
+                        <button
+                            class="px-3 py-1 rounded text-sm transition-colors {timePeriod === 'week' ? 'bg-blue-600 text-white' : 'bg-gray-700 text-gray-300 hover:bg-gray-600'}"
+                            on:click={() => timePeriod = 'week'}
+                        >
+                            Last Week
+                        </button>
+                        <button
+                            class="px-3 py-1 rounded text-sm transition-colors {timePeriod === 'year' ? 'bg-blue-600 text-white' : 'bg-gray-700 text-gray-300 hover:bg-gray-600'}"
+                            on:click={() => timePeriod = 'year'}
+                        >
+                            Last Year
+                        </button>
+                        <button
+                            class="px-3 py-1 rounded text-sm transition-colors {timePeriod === '5years' ? 'bg-blue-600 text-white' : 'bg-gray-700 text-gray-300 hover:bg-gray-600'}"
+                            on:click={() => timePeriod = '5years'}
+                        >
+                            Last 5 Years
+                        </button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 flex-1 min-h-0 overflow-auto auto-rows-fr">
+                    <!-- Stock Index -->
+                    <div class="flex flex-col min-h-[200px]">
+                        <LineChart
+                            title="Stock Index"
+                            labels={stockChartData.labels}
+                            datasets={stockChartData.datasets}
+                            height="100%"
+                            animate={false}
+                            yAxisFormat={(v) => formatCurrency(v)}
+                        />
+                    </div>
+
+                    <!-- Bond Index -->
+                    <div class="flex flex-col min-h-[200px]">
+                        <LineChart
+                            title="Bond Index"
+                            labels={bondChartData.labels}
+                            datasets={bondChartData.datasets}
+                            height="100%"
+                            animate={false}
+                            yAxisFormat={(v) => formatCurrency(v)}
+                        />
+                    </div>
+
+                    <!-- Gold -->
+                    <div class="flex flex-col min-h-[200px]">
+                        <LineChart
+                            title="Gold (oz)"
+                            labels={goldChartData.labels}
+                            datasets={goldChartData.datasets}
+                            height="100%"
+                            animate={false}
+                            yAxisFormat={(v) => formatCurrency(v)}
+                        />
+                    </div>
+
+                    <!-- Bitcoin -->
+                    <div class="flex flex-col min-h-[200px]">
+                        <LineChart
+                            title="Bitcoin"
+                            labels={bitcoinChartData.labels}
+                            datasets={bitcoinChartData.datasets}
+                            height="100%"
+                            animate={false}
+                            yAxisFormat={(v) => formatCurrency(v)}
+                        />
+                    </div>
+
+                    <!-- Real Estate -->
+                    <div class="flex flex-col min-h-[200px]">
+                        <LineChart
+                            title="Real Estate"
+                            labels={realEstateChartData.labels}
+                            datasets={realEstateChartData.datasets}
+                            height="100%"
+                            animate={false}
+                            yAxisFormat={(v) => formatCurrency(v)}
+                        />
+                    </div>
+                </div>
             </div>
-        </div>
+        {/if}
     </div>
 {:else}
     <div class="game-panel p-6">

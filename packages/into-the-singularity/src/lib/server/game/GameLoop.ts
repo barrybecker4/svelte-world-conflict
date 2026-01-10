@@ -93,10 +93,21 @@ export class GameLoop {
                 bitcoinAdoption: this.state.macro.bitcoinAdoption,
                 fiatConfidence: this.state.macro.fiatConfidence,
                 btcDeflationRate: this.state.macro.btcDeflationRate,
+                assetPrices: {
+                    stockIndex: this.state.macro.assetPrices.stockIndex || 0,
+                    bondIndex: this.state.macro.assetPrices.bondIndex || 0,
+                    gold: this.state.macro.assetPrices.gold || 0,
+                    bitcoin: this.state.macro.assetPrices.bitcoin || 0,
+                    realEstate: this.state.macro.assetPrices.realEstate || 0,
+                },
             }
         };
 
-        // Only add snapshot if values changed or if it's a new day
+        // Check if it's a new day (for asset price tracking)
+        const isNewDay = !previousSnapshot || 
+            previousSnapshot.date.toDateString() !== currentSnapshot.date.toDateString();
+
+        // Only add snapshot if values changed or if it's a new day (for asset price tracking)
         const valuesChanged = !previousSnapshot || 
             previousSnapshot.indicators.gdpGrowthRate !== currentSnapshot.indicators.gdpGrowthRate ||
             previousSnapshot.indicators.inflationRate !== currentSnapshot.indicators.inflationRate ||
@@ -106,7 +117,7 @@ export class GameLoop {
             Math.abs(previousSnapshot.indicators.bitcoinAdoption - currentSnapshot.indicators.bitcoinAdoption) > 0.001 ||
             Math.abs(previousSnapshot.indicators.fiatConfidence - currentSnapshot.indicators.fiatConfidence) > 0.5;
 
-        if (valuesChanged) {
+        if (valuesChanged || isNewDay) {
             this.state.macroHistory.push(currentSnapshot);
         } else {
             // Update the last entry's date if values haven't changed (for same-day updates)
@@ -123,6 +134,41 @@ export class GameLoop {
 
         // 3. Update market prices
         updateMarketPrices(this.state.macro);
+
+        // Always record asset prices after market update (prices change daily)
+        // Update the last entry with current asset prices
+        if (this.state.macroHistory.length > 0) {
+            const lastEntry = this.state.macroHistory[this.state.macroHistory.length - 1];
+            lastEntry.indicators.assetPrices = {
+                stockIndex: this.state.macro.assetPrices.stockIndex || 0,
+                bondIndex: this.state.macro.assetPrices.bondIndex || 0,
+                gold: this.state.macro.assetPrices.gold || 0,
+                bitcoin: this.state.macro.assetPrices.bitcoin || 0,
+                realEstate: this.state.macro.assetPrices.realEstate || 0,
+            };
+        } else {
+            // If no history exists, create an entry with current asset prices
+            this.state.macroHistory.push({
+                date: new Date(this.state.currentDate),
+                indicators: {
+                    gdpGrowthRate: this.state.macro.gdpGrowthRate,
+                    inflationRate: this.state.macro.inflationRate,
+                    unemploymentRate: this.state.macro.unemploymentRate,
+                    interestRate: this.state.macro.interestRate,
+                    marketSentiment: this.state.macro.marketSentiment,
+                    bitcoinAdoption: this.state.macro.bitcoinAdoption,
+                    fiatConfidence: this.state.macro.fiatConfidence,
+                    btcDeflationRate: this.state.macro.btcDeflationRate,
+                    assetPrices: {
+                        stockIndex: this.state.macro.assetPrices.stockIndex || 0,
+                        bondIndex: this.state.macro.assetPrices.bondIndex || 0,
+                        gold: this.state.macro.assetPrices.gold || 0,
+                        bitcoin: this.state.macro.assetPrices.bitcoin || 0,
+                        realEstate: this.state.macro.assetPrices.realEstate || 0,
+                    },
+                }
+            });
+        }
 
         // 4. Advance global tech (may trigger tech unlock events)
         const previousMilestones = [...this.state.macro.achievedMilestones];

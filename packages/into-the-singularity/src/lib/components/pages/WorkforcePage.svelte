@@ -12,7 +12,10 @@
     $: gameYear = macro ? new Date().getFullYear() + macro.yearsElapsed : new Date().getFullYear();
 
     // Reactive currency formatter - updates when mode changes
-    $: formatCurrency = (amount: number): string => {
+    $: formatCurrency = (amount: number | null | undefined): string => {
+        if (amount == null || isNaN(amount)) {
+            return '$0.00';
+        }
         if (!macro) return `$${amount.toFixed(2)}`;
         const btcPrice = currencyDisplay.getBtcPrice(macro);
         return currencyDisplay.format(amount, btcPrice);
