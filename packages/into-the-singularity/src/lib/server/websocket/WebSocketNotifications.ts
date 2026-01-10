@@ -80,16 +80,12 @@ async function gameStarted(gameId: string, game: GameRecord): Promise<void> {
  * Notify clients that a player has joined
  */
 async function playerJoined(gameId: string, game: GameRecord): Promise<void> {
-    if (!game.gameState) {
-        logger.warn(`Cannot send player joined for game ${gameId} - no game state`);
-        return;
-    }
-
-    const gameStateData = serializeGameState(game.gameState);
+    // For PENDING games, send pending configuration instead of game state
     const message = {
         type: 'playerJoined' as const,
         gameId,
-        gameState: gameStateData
+        players: game.players,
+        pendingConfiguration: game.pendingConfiguration
     };
 
     await notifyClients(gameId, message);

@@ -22,9 +22,11 @@ export const GET: RequestHandler = async ({ platform }) => {
             gameId: game.gameId,
             status: game.status,
             playerCount: game.players.length,
-            maxPlayers: game.gameState?.config.maxPlayers || 100,
+            maxPlayers: game.pendingConfiguration?.playerSlots?.length || game.gameState?.config.maxPlayers || 100,
             createdAt: game.createdAt,
-            gameName: game.gameState?.config.gameName || 'Untitled Game'
+            gameName: game.pendingConfiguration?.settings?.gameName || game.gameState?.config.gameName || 'Untitled Game',
+            pendingConfiguration: game.pendingConfiguration,
+            players: game.players
         }));
 
         return json({ games: gameList });

@@ -8,8 +8,9 @@ import { GameStorage } from '$lib/server/storage/GameStorage';
 import { generateGameId, generatePlayerId, validateGameConfig, validatePlayerSetup, handleApiError } from '$lib/server/api-utils';
 import { createInitialGameState } from '$lib/game/gameStateFactory';
 import { startGameLoop } from '$lib/server/game/GameLoopService';
-import type { GameConfiguration, PlayerSetup, GameRecord, PlayerRecord } from '$lib/game/types';
+import type { GameConfiguration, PlayerSetup, GameRecord, PlayerRecord, PlayerSlot, PendingGameConfiguration } from '$lib/game/types';
 import { logger } from 'multiplayer-framework/shared';
+import { DEFAULT_MIN_PLAYERS } from '$lib/game/constants';
 
 export const POST: RequestHandler = async ({ request, platform }) => {
     try {
@@ -21,13 +22,18 @@ export const POST: RequestHandler = async ({ request, platform }) => {
             playerName: string;
             playerSetup: PlayerSetup;
             config: GameConfiguration;
+            playerSlots: PlayerSlot[];
         };
 
-        const { playerName, playerSetup, config } = body;
+        const { playerName, playerSetup, config, playerSlots } = body;
 
         // Validate inputs
         if (!playerName?.trim()) {
             return json({ error: 'Player name is required' }, { status: 400 });
+        }
+
+        if (!playerSlots || playerSlots.length < DEFAULT_MIN_PLAYERS) {
+            return json({ error: `At least ${DEFAULT_MIN_PLAYERS} players are required` }, { status: 400 });
         }
 
         const configValidation = validateGameConfig(config);
@@ -44,26 +50,71 @@ export const POST: RequestHandler = async ({ request, platform }) => {
         const gameId = generateGameId();
         const playerId = generatePlayerId();
 
-        // Create initial game state with first player
-        const gameState = createInitialGameState(config, playerSetup, playerId);
+        // Determine game status based on open slots
+        const hasOpenSlots = playerSlots.some(slot => slot.type === 'Open');
+        const gameStatus = hasOpenSlots ? 'PENDING' : 'ACTIVE';
+        const gameType = hasOpenSlots ? 'MULTIPLAYER' : (playerSlots.some(s => s.type === 'AI') ? 'AI' : 'MULTIPLAYER');
 
-        // Create player record
-        const player: PlayerRecord = {
-            playerId,
-            companyId: Array.from(gameState.companies.values())[0].id,
-            name: playerName.trim(),
-            isAI: false,
-            joinedAt: Date.now()
+        // Create players from slots
+        const players: PlayerRecord[] = [];
+        let creatorAdded = false;
+
+        for (const slot of playerSlots) {
+            if (slot.type === 'Set') {
+                const name = !creatorAdded ? playerName.trim() : (slot.name || `Player ${slot.slotIndex + 1}`);
+                players.push({
+                    playerId: !creatorAdded ? playerId : generatePlayerId(),
+                    name,
+                    isAI: false,
+                    joinedAt: Date.now(),
+                    slotIndex: slot.slotIndex
+                });
+                if (!creatorAdded) {
+                    creatorAdded = true;
+                }
+            } else if (slot.type === 'AI') {
+                players.push({
+                    playerId: generatePlayerId(),
+                    name: slot.name || `AI ${slot.slotIndex + 1}`,
+                    isAI: true,
+                    joinedAt: Date.now(),
+                    slotIndex: slot.slotIndex
+                });
+            }
+        }
+
+        // Create game state only if game is ACTIVE (no open slots)
+        let gameState = null;
+        if (gameStatus === 'ACTIVE') {
+            // Create full game state with all players
+            gameState = createInitialGameState(config, playerSetup, playerId);
+            
+            // Add AI companies if any
+            // Note: For now, AI companies will be created when game starts
+            // This is a simplification - full implementation would create AI companies here
+        }
+
+        // Create pending configuration
+        const pendingConfiguration: PendingGameConfiguration = {
+            playerSlots,
+            settings: config
         };
+
+        // Store player setup for creator
+        const playerSetups = new Map<number, PlayerSetup>();
+        playerSetups.set(0, playerSetup); // Creator is always slot 0
 
         // Create game record
         const gameRecord: GameRecord = {
             gameId,
-            status: gameState.companies.size >= config.maxPlayers ? 'ACTIVE' : 'PENDING',
-            players: [player],
+            status: gameStatus,
+            players,
             gameState,
             createdAt: Date.now(),
-            lastUpdated: Date.now()
+            lastUpdated: Date.now(),
+            pendingConfiguration: gameStatus === 'PENDING' ? pendingConfiguration : undefined,
+            gameType,
+            playerSetups: gameStatus === 'PENDING' ? playerSetups : undefined
         };
 
         // Save game
@@ -71,7 +122,7 @@ export const POST: RequestHandler = async ({ request, platform }) => {
         await storage.saveGame(gameRecord);
 
         // Start game loop if game is active
-        if (gameRecord.status === 'ACTIVE') {
+        if (gameRecord.status === 'ACTIVE' && gameState) {
             try {
                 await startGameLoop(gameId, storage);
             } catch (error) {
@@ -80,13 +131,15 @@ export const POST: RequestHandler = async ({ request, platform }) => {
             }
         }
 
-        logger.info(`Created game ${gameId} with player ${playerId}`);
+        logger.info(`Created game ${gameId} with player ${playerId}, status: ${gameStatus}`);
 
         return json({
             gameId,
             playerId,
             status: gameRecord.status,
-            gameState: serializeGameStateForResponse(gameState)
+            playerSlotIndex: 0,
+            gameState: gameState ? serializeGameStateForResponse(gameState) : null,
+            pendingConfiguration: gameStatus === 'PENDING' ? pendingConfiguration : undefined
         });
     } catch (error) {
         return handleApiError(error, 'creating game', { platform });

@@ -71,6 +71,26 @@ export interface PlayerSetup {
     location: Location;
 }
 
+// ==================== PLAYER SLOTS & PENDING CONFIGURATION ====================
+
+export type PlayerSlotType = 'Set' | 'AI' | 'Open';
+
+export type AiDifficulty = 'easy' | 'medium' | 'hard';
+
+export interface PlayerSlot {
+    slotIndex: number;
+    type: PlayerSlotType;
+    name?: string;
+    difficulty?: AiDifficulty;
+    customName?: string;
+    defaultName?: string;
+}
+
+export interface PendingGameConfiguration {
+    playerSlots: PlayerSlot[];
+    settings: GameConfiguration;
+}
+
 export interface TimeControl {
     baseRate: number;
     playerVotes: Map<PlayerId, number>;
@@ -410,14 +430,18 @@ export interface GameRecord {
     lastUpdated: number;
     startedAt?: number;
     completedAt?: number;
+    pendingConfiguration?: PendingGameConfiguration;
+    gameType?: 'MULTIPLAYER' | 'AI';
+    playerSetups?: Map<number, PlayerSetup>; // Map slotIndex to PlayerSetup for PENDING games
 }
 
 export interface PlayerRecord {
     playerId: string;
-    companyId: string;
+    companyId?: string;                    // May not exist for PENDING games
     name: string;
     isAI: boolean;
     joinedAt: number;
+    slotIndex?: number;                     // Slot index in playerSlots array
 }
 
 // WebSocket Message Types

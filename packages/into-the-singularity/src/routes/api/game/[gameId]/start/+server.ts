@@ -1,31 +1,139 @@
 /**
- * Start the game loop for a game
+ * API endpoint to start a pending game
  */
 
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { handleApiError } from '$lib/server/api-utils';
 import { GameStorage } from '$lib/server/storage/GameStorage';
+import { handleApiError } from '$lib/server/api-utils';
+import { createInitialGameStateFromSlots } from '$lib/game/gameStateFactory';
 import { startGameLoop } from '$lib/server/game/GameLoopService';
+import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifications';
 import { logger } from 'multiplayer-framework/shared';
+import type { PlayerSetup } from '$lib/game/types';
 
 export const POST: RequestHandler = async ({ params, platform }) => {
     try {
-        if (!platform) {
-            return json({ error: 'Platform not available' }, { status: 500 });
+        const { gameId } = params;
+        
+        // Validate gameId format
+        if (!gameId || !gameId.startsWith('its-')) {
+            return json({ error: `Invalid game ID format: ${gameId}` }, { status: 400 });
+        }
+        
+        logger.info(`[Start Game] Attempting to start game ${gameId}`);
+        const gameStorage = GameStorage.create(platform!);
+        
+        // Reload game fresh from storage to avoid stale data
+        const game = await gameStorage.getGame(gameId);
+
+        if (!game) {
+            logger.error(`[Start Game] Game ${gameId} not found`);
+            return json({ error: 'Game not found' }, { status: 404 });
         }
 
-        const gameId = params.gameId;
-        if (!gameId) {
-            return json({ error: 'Game ID required' }, { status: 400 });
+        logger.info(`[Start Game] Game ${gameId} - status: ${game.status}, has pendingConfig: ${!!game.pendingConfiguration}, players: ${game.players?.length || 0}, playerSlots: ${game.pendingConfiguration?.playerSlots?.length || 0}`);
+
+        if (game.status !== 'PENDING') {
+            logger.error(`[Start Game] Game ${gameId} is not in PENDING status, current status: ${game.status}, gameState exists: ${!!game.gameState}`);
+            // If game is already ACTIVE, return success instead of error (idempotent)
+            if (game.status === 'ACTIVE') {
+                logger.info(`[Start Game] Game ${gameId} already ACTIVE, returning success`);
+                return json({
+                    success: true,
+                    gameId,
+                    status: 'ACTIVE',
+                    message: 'Game already started'
+                });
+            }
+            return json({ error: `Game is not in PENDING status (current: ${game.status})` }, { status: 400 });
         }
 
-        const storage = GameStorage.create(platform);
-        await startGameLoop(gameId, storage);
+        if (!game.pendingConfiguration) {
+            return json({ error: 'Game configuration not found' }, { status: 400 });
+        }
 
-        logger.info(`[API] Started game loop for game ${gameId}`);
-        return json({ success: true, message: 'Game loop started' });
+        // Filter out unfilled Open slots - keep Set, AI, and convert filled Open slots to Set
+        const activeSlots = game.pendingConfiguration.playerSlots
+            .filter(s => s.type !== 'Open' || game.players.some(p => p.slotIndex === s.slotIndex))
+            .map(s => {
+                // Convert filled Open slots to Set type for game state creation
+                if (s.type === 'Open' && game.players.some(p => p.slotIndex === s.slotIndex)) {
+                    const player = game.players.find(p => p.slotIndex === s.slotIndex);
+                    return {
+                        ...s,
+                        type: 'Set' as const,
+                        name: player?.name || s.name
+                    };
+                }
+                return s;
+            });
+        
+        // Count seated players (all active slots)
+        const seatedPlayerCount = activeSlots.length;
+        
+        // Check minimum players requirement
+        if (seatedPlayerCount < 2) {
+            return json({ error: 'At least 2 players are required to start the game' }, { status: 400 });
+        }
+
+        // Get player setups from game record (stored when players joined)
+        const playerSetups = game.playerSetups || new Map<number, PlayerSetup>();
+        
+        // Ensure we have setups for all players (fallback to defaults if missing)
+        for (const player of game.players) {
+            if (!player.isAI && player.slotIndex !== undefined) {
+                if (!playerSetups.has(player.slotIndex)) {
+                    // Fallback to defaults if setup not stored
+                    playerSetups.set(player.slotIndex, {
+                        companyName: player.name,
+                        industry: 'ai_ml',
+                        location: 'san_francisco'
+                    });
+                }
+            }
+        }
+
+        // Create game state with only active slots (no unfilled open slots)
+        const gameState = createInitialGameStateFromSlots(
+            game.pendingConfiguration.settings,
+            activeSlots,
+            game.players,
+            playerSetups
+        );
+
+        // Update game record
+        game.status = 'ACTIVE';
+        game.gameState = gameState;
+        game.startedAt = Date.now();
+        delete game.pendingConfiguration;
+
+        // Save game
+        await gameStorage.saveGame(game);
+
+        // Start game loop
+        try {
+            await startGameLoop(gameId, gameStorage);
+        } catch (error) {
+            logger.error(`Failed to start game loop for ${gameId}:`, error);
+            // Don't fail the request if loop start fails
+        }
+
+        // Notify clients
+        await WebSocketNotifications.gameStarted(gameId, game);
+
+        logger.info(`Game ${gameId} started with ${seatedPlayerCount} players`);
+
+        return json({
+            success: true,
+            gameId,
+            status: 'ACTIVE'
+        });
     } catch (error) {
-        return handleApiError(error, 'starting game loop', { gameId: params.gameId, platform });
+        logger.error('Error starting game:', error);
+        return json(
+            { error: error instanceof Error ? error.message : 'Failed to start game' },
+            { status: 500 }
+        );
     }
 };
