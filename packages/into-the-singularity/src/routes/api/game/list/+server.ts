@@ -5,8 +5,10 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { GameStorage } from '$lib/server/storage/GameStorage';
+import type { GameRecord } from '$lib/game/types';
 import { handleApiError } from '$lib/server/api-utils';
 import { logger } from 'multiplayer-framework/shared';
+import { STALE_GAME_TIMEOUT_MS } from '$lib/game/constants';
 
 export const GET: RequestHandler = async ({ platform }) => {
     try {
@@ -17,8 +19,15 @@ export const GET: RequestHandler = async ({ platform }) => {
         const storage = GameStorage.create(platform);
         const games = await storage.listOpenGames();
 
+        const now = Date.now();
+        const validGames = games.filter(game => now - game.createdAt < STALE_GAME_TIMEOUT_MS);
+        const expiredGames = games.filter(game => now - game.createdAt >= STALE_GAME_TIMEOUT_MS);
+
+        // Clean up expired games from storage (helps keep storage clean)
+        cleanupOldGames(expiredGames, storage);
+
         // Return minimal game info for listing
-        const gameList = games.map(game => ({
+        const gameList = validGames.map(game => ({
             gameId: game.gameId,
             status: game.status,
             playerCount: game.players.length,
@@ -34,3 +43,20 @@ export const GET: RequestHandler = async ({ platform }) => {
         return handleApiError(error, 'listing games', { platform });
     }
 };
+
+/**
+ * Clean up expired games from storage (helps keep storage clean)
+ */
+async function cleanupOldGames(expiredGames: GameRecord[], gameStorage: GameStorage) {
+    if (expiredGames.length > 0) {
+        logger.debug(`Cleaning up ${expiredGames.length} expired Into the Singularity games from storage`);
+        for (const expiredGame of expiredGames) {
+            try {
+                await gameStorage.deleteGame(expiredGame.gameId);
+                logger.debug(`Deleted expired game: ${expiredGame.gameId}`);
+            } catch (error) {
+                logger.error(`Failed to delete expired game ${expiredGame.gameId}:`, error);
+            }
+        }
+    }
+}
