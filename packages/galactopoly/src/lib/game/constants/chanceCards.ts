@@ -32,8 +32,8 @@ export const CHANCE_CARDS: Card[] = [
         id: 4,
         type: 'random-events',
         title: 'Gravity Well',
-        description: 'Advance to Interstellar Prison. Do not pass Hyperwarp. Do not collect 200 credits.',
-        action: { type: 'move', targetSpace: 0 }
+        description: 'Go directly to Interstellar Prison. Do not pass Hyperwarp. Do not collect 200 credits.',
+        action: { type: 'jail' }
     },
     {
         id: 5,

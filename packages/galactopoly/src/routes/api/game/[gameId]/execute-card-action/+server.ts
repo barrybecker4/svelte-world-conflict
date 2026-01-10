@@ -80,9 +80,9 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             landingAction = LandingHandler.handleLanding(gameState, playerSlot, newPosition);
         } else if (body.card.action.type === 'jail') {
             // For jail actions, create a go-to-jail landing action
+            // Note: CardManager.executeCardAction already called putPlayerInJail which sets position to 0
             newPosition = 0;
-            gameState.setPlayerPosition(playerSlot, newPosition); // Set player position to prison
-            isDiagonal = true; // Diagonal move to prison
+            isDiagonal = true; // Diagonal move to prison (direct jump, no passing Hyperwarp)
             landingAction = {
                 type: 'go-to-jail',
                 space: gameState.getBoardSpaceAtPosition(0)
