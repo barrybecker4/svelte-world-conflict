@@ -6,7 +6,7 @@ import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { GameStorage } from '$lib/server/storage/GameStorage';
 import { generateGameId, generatePlayerId, validateGameConfig, validatePlayerSetup, handleApiError } from '$lib/server/api-utils';
-import { createInitialGameState } from '$lib/game/gameStateFactory';
+import { createInitialGameState, createInitialGameStateFromSlots } from '$lib/game/gameStateFactory';
 import { startGameLoop } from '$lib/server/game/GameLoopService';
 import type { GameConfiguration, PlayerSetup, GameRecord, PlayerRecord, PlayerSlot, PendingGameConfiguration } from '$lib/game/types';
 import { logger } from 'multiplayer-framework/shared';
@@ -85,13 +85,41 @@ export const POST: RequestHandler = async ({ request, platform }) => {
 
         // Create game state only if game is ACTIVE (no open slots)
         let gameState = null;
+        
+        // Store player setups for all players
+        const playerSetups = new Map<number, PlayerSetup>();
+        playerSetups.set(0, playerSetup); // Creator is always slot 0
+        
         if (gameStatus === 'ACTIVE') {
-            // Create full game state with all players
-            gameState = createInitialGameState(config, playerSetup, playerId);
-            
-            // Add AI companies if any
-            // Note: For now, AI companies will be created when game starts
-            // This is a simplification - full implementation would create AI companies here
+            // If there are multiple players (including AI), use createInitialGameStateFromSlots
+            // to create companies for all players
+            if (players.length > 1) {
+                // Create setups for AI players if needed
+                for (const player of players) {
+                    if (player.slotIndex !== undefined && !playerSetups.has(player.slotIndex)) {
+                        if (player.isAI) {
+                            const aiSlot = playerSlots.find(s => s.slotIndex === player.slotIndex && s.type === 'AI');
+                            playerSetups.set(player.slotIndex, {
+                                companyName: player.name || aiSlot?.name || `AI Company ${player.slotIndex + 1}`,
+                                industry: 'ai_ml',
+                                location: 'san_francisco',
+                                startingTier: 'seed'
+                            });
+                        }
+                    }
+                }
+                
+                // Create game state with all players (including AI)
+                gameState = createInitialGameStateFromSlots(
+                    config,
+                    playerSlots.filter(s => s.type !== 'Open'), // Only active slots
+                    players,
+                    playerSetups
+                );
+            } else {
+                // Single player game - use simple initializer
+                gameState = createInitialGameState(config, playerSetup, playerId);
+            }
         }
 
         // Create pending configuration
@@ -99,10 +127,6 @@ export const POST: RequestHandler = async ({ request, platform }) => {
             playerSlots,
             settings: config
         };
-
-        // Store player setup for creator
-        const playerSetups = new Map<number, PlayerSetup>();
-        playerSetups.set(0, playerSetup); // Creator is always slot 0
 
         // Create game record
         const gameRecord: GameRecord = {

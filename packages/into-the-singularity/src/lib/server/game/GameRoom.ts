@@ -134,7 +134,18 @@ export class GameRoom {
 
         // Calculate days to process from this tick
         const gameState = this.gameLoop.getState();
-        const daysThisTick = gameState.timeControl.getDaysToProcess(elapsedSeconds);
+        
+        // Get human player IDs (exclude AI players from time rate calculation)
+        const humanPlayerIds = this.gameRecord?.players
+            ? new Set(this.gameRecord.players.filter(p => !p.isAI).map(p => p.playerId))
+            : undefined;
+        
+        // Clean up any existing AI player votes (for games created before the fix)
+        if (humanPlayerIds) {
+            gameState.timeControl.removeAIPlayerVotes(humanPlayerIds);
+        }
+        
+        const daysThisTick = gameState.timeControl.getDaysToProcess(elapsedSeconds, humanPlayerIds);
         this.accumulatedDays += daysThisTick;
 
         // Process time progression (process full days, keep remainder)
@@ -213,7 +224,18 @@ export class GameRoom {
                 // Calculate days to process from this tick
                 if (this.gameLoop) {
                     const gameState = this.gameLoop.getState();
-                    const daysThisTick = gameState.timeControl.getDaysToProcess(elapsedSeconds);
+                    
+                    // Get human player IDs (exclude AI players from time rate calculation)
+                    const humanPlayerIds = this.gameRecord?.players
+                        ? new Set(this.gameRecord.players.filter(p => !p.isAI).map(p => p.playerId))
+                        : undefined;
+                    
+                    // Clean up any existing AI player votes (for games created before the fix)
+                    if (humanPlayerIds) {
+                        gameState.timeControl.removeAIPlayerVotes(humanPlayerIds);
+                    }
+                    
+                    const daysThisTick = gameState.timeControl.getDaysToProcess(elapsedSeconds, humanPlayerIds);
                     this.accumulatedDays += daysThisTick;
 
                     // Process time progression (process full days, keep remainder)

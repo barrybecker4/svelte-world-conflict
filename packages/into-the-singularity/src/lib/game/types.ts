@@ -95,7 +95,7 @@ export interface PendingGameConfiguration {
 export interface TimeControl {
     baseRate: number;
     playerVotes: Map<PlayerId, number>;
-    calculateActualRate(): number;
+    calculateActualRate(humanPlayerIds?: Set<PlayerId>): number;
 }
 
 export interface HumanWorkforce {

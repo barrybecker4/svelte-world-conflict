@@ -11,10 +11,21 @@ export class TimeControlImpl implements TimeControl {
         this.playerVotes = new Map();
     }
 
-    calculateActualRate(): number {
-        const humanVotes = Array.from(this.playerVotes.values());
-        if (humanVotes.length === 0) return this.baseRate;
-        return humanVotes.reduce((a, b) => a + b, 0) / humanVotes.length;
+    calculateActualRate(humanPlayerIds?: Set<PlayerId>): number {
+        let votesToConsider: number[];
+        
+        if (humanPlayerIds && humanPlayerIds.size > 0) {
+            // Only consider votes from human players
+            votesToConsider = Array.from(this.playerVotes.entries())
+                .filter(([playerId]) => humanPlayerIds.has(playerId))
+                .map(([, rate]) => rate);
+        } else {
+            // Fallback: consider all votes (for backward compatibility)
+            votesToConsider = Array.from(this.playerVotes.values());
+        }
+        
+        if (votesToConsider.length === 0) return this.baseRate;
+        return votesToConsider.reduce((a, b) => a + b, 0) / votesToConsider.length;
     }
 
     setPlayerVote(playerId: PlayerId, rate: number): void {
@@ -27,9 +38,21 @@ export class TimeControlImpl implements TimeControl {
         this.playerVotes.delete(playerId);
     }
 
+    /**
+     * Remove votes from AI players (cleanup for games created before AI votes were excluded)
+     */
+    removeAIPlayerVotes(humanPlayerIds: Set<PlayerId>): void {
+        const aiPlayerIds = Array.from(this.playerVotes.keys()).filter(
+            playerId => !humanPlayerIds.has(playerId)
+        );
+        for (const aiPlayerId of aiPlayerIds) {
+            this.playerVotes.delete(aiPlayerId);
+        }
+    }
+
     // Get the number of game days to process based on elapsed real time
-    getDaysToProcess(elapsedSeconds: number): number {
-        const actualRate = this.calculateActualRate();
+    getDaysToProcess(elapsedSeconds: number, humanPlayerIds?: Set<PlayerId>): number {
+        const actualRate = this.calculateActualRate(humanPlayerIds);
         return actualRate * elapsedSeconds;
     }
 }
