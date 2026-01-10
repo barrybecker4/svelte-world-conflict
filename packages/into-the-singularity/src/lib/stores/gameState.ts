@@ -1,6 +1,6 @@
 // Reactive game state store
 
-import { writable, type Writable } from 'svelte/store';
+import { writable, get, type Writable } from 'svelte/store';
 import type { GameState, Company, MacroState, GameStateData } from '$lib/game/types';
 import { deserializeGameState } from '$lib/game/gameStateDeserializer';
 
@@ -20,7 +20,7 @@ let currentPlayerId: string | null = null;
 export function setCurrentPlayerId(playerId: string | null): void {
     currentPlayerId = playerId;
     // Update currentCompany if gameState is already loaded
-    const state = gameState;
+    const state = get(gameState);
     if (state) {
         updateCurrentCompany(state);
     }

@@ -5,7 +5,7 @@
     import { INDUSTRIES, LOCATIONS } from '$lib/game/constants';
     import { page } from '$app/stores';
     import { loadGameCreator } from '$lib/client/stores/clientStorage';
-    import type { Company, GameState, MacroState } from '$lib/game/types';
+    import type { Company, GameState, MacroState, PlayerRecord } from '$lib/game/types';
     import type { CurrencyMode } from '$lib/game/currencyDisplay';
 
     // Sync stores to local state for reactivity
@@ -13,13 +13,13 @@
     let company: Company | null = $state(null);
     let macro: MacroState | null = $state(null);
     let mode: CurrencyMode = $state('fiat');
-    
+
     $effect(() => {
         const unsubscribeState = gameState.subscribe(v => state = v);
         const unsubscribeCompany = currentCompany.subscribe(v => company = v);
         const unsubscribeMacro = macroState.subscribe(v => macro = v);
         const unsubscribeMode = currencyMode.subscribe(v => mode = v);
-        
+
         return () => {
             unsubscribeState();
             unsubscribeCompany();
@@ -27,9 +27,9 @@
             unsubscribeMode();
         };
     });
-    
+
     const gameId = $derived($page.params.gameId);
-    
+
     // PlayerId from localStorage - needs to be reactive to localStorage changes
     const playerId = $derived.by(() => {
         if (typeof window === 'undefined' || !gameId) return null;
@@ -41,6 +41,33 @@
         }
     });
 
+    // Map of founderId -> isAI for identifying AI players
+    let playerIsAIMap = $state<Map<string, boolean>>(new Map());
+
+    // Update AI map when state changes (companies are available)
+    $effect(() => {
+        if (state && gameId && typeof window !== 'undefined') {
+            // Fetch player data to match with companies
+            fetch(`/api/game/${gameId}`)
+                .then(res => res.ok ? res.json() : null)
+                .then((data: { players?: PlayerRecord[] } | null) => {
+                    if (data?.players && state) {
+                        const map = new Map<string, boolean>();
+                        for (const player of data.players) {
+                            // Match players to companies by founderId (playerId == founderId)
+                            for (const company of state.companies.values()) {
+                                if (company.founderId === player.playerId) {
+                                    map.set(company.founderId, player.isAI);
+                                }
+                            }
+                        }
+                        playerIsAIMap = map;
+                    }
+                })
+                .catch(err => console.warn('Failed to update player AI map:', err));
+        }
+    });
+
     const currencyDisplay = $derived(new CurrencyDisplay(mode));
 
     // Get all companies and current player's company
@@ -49,20 +76,20 @@
         if (!state) return [];
         const companies = Array.from(state.companies.values());
         if (!playerId) return companies;
-        
+
         // Sort: player's company first, then others
         const playerCompany = companies.find(c => c.founderId === playerId);
         const otherCompanies = companies.filter(c => c.founderId !== playerId);
-        
+
         return playerCompany ? [playerCompany, ...otherCompanies] : companies;
     });
     const currentPlayerCompany = $derived(allCompanies.find(c => c.founderId === playerId) || company);
-    
+
     // State variable for selected company - initialize to player's company, but allow manual selection
     let selectedCompanyId = $state<string | null>(null);
     let lastPlayerId = $state<string | null>(null);
     let hasInitialized = $state(false);
-    
+
     // Initialize selectedCompanyId to current player's company when companies and playerId are available
     $effect(() => {
         // Reset initialization if playerId changes
@@ -71,7 +98,7 @@
             hasInitialized = false;
             selectedCompanyId = null;
         }
-        
+
         // Only auto-select on initial load, not when user manually changes selection
         if (allCompanies.length > 0 && !hasInitialized) {
             // Prefer current player's company if available
@@ -98,7 +125,7 @@
             }
         }
     });
-    
+
     const selectedCompany = $derived(allCompanies.find(c => c.id === selectedCompanyId) || currentPlayerCompany);
     const isEditable = $derived(selectedCompany?.founderId === playerId);
 
@@ -124,23 +151,41 @@
 
 {#if selectedCompany && macro}
     <div class="space-y-6">
-        <!-- Company Tabs -->
+        <!-- Company Selector -->
         {#if allCompanies.length > 1}
             <div class="game-panel p-4">
-                <div class="flex gap-2 border-b border-gray-700">
+                <div class="mb-2 text-sm text-gray-400">Select Company to View:</div>
+                <div class="flex flex-wrap gap-2 border-b border-gray-700 pb-2">
                     {#each allCompanies as comp}
                         <button
                             onclick={() => selectCompany(comp.id)}
-                            class="px-4 py-2 text-sm font-medium border-b-2 transition-colors {selectedCompanyId === comp.id 
-                                ? 'border-blue-500 text-blue-400' 
+                            class="px-4 py-2 text-sm font-medium border-b-2 transition-colors {selectedCompanyId === comp.id
+                                ? 'border-blue-500 text-blue-400'
                                 : 'border-transparent text-gray-400 hover:text-gray-300'}"
                         >
+                            {#if playerIsAIMap.get(comp.founderId)}
+                                <span class="mr-2">🤖</span>
+                            {:else}
+                                <span class="mr-2">👤</span>
+                            {/if}
                             {comp.name}
                             {#if comp.founderId === playerId}
                                 <span class="ml-2 text-xs text-gray-500">(You)</span>
                             {/if}
                         </button>
                     {/each}
+                </div>
+            </div>
+        {:else if allCompanies.length === 1}
+            <div class="game-panel p-4">
+                <div class="text-sm text-gray-400">
+                    Showing:
+                    {#if playerIsAIMap.get(allCompanies[0].founderId)}
+                        <span class="mr-1">🤖</span>
+                    {:else}
+                        <span class="mr-1">👤</span>
+                    {/if}
+                    <span class="text-white font-medium">{allCompanies[0].name}</span>
                 </div>
             </div>
         {/if}
