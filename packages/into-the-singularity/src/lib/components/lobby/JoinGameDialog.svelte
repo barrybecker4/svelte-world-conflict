@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { onMount } from 'svelte';
     import { Modal } from 'shared-ui';
     import type { PlayerSetup, Industry, Location, StartingTier } from '$lib/game/types';
     import { INDUSTRIES, LOCATIONS, STARTING_TIERS } from '$lib/game/constants';
@@ -11,6 +12,18 @@
     }
 
     let { isOpen = false, playerName = '', onsubmit, onclose }: Props = $props();
+    
+    let companyNameInput: HTMLInputElement;
+    
+    // Focus input when modal opens
+    $effect(() => {
+        if (isOpen && companyNameInput) {
+            // Use setTimeout to ensure the modal is fully rendered
+            setTimeout(() => {
+                companyNameInput.focus();
+            }, 0);
+        }
+    });
 
     // Form state
     let companyName = $state('');
@@ -109,10 +122,10 @@
                     id="companyName"
                     type="text"
                     bind:value={companyName}
+                    bind:this={companyNameInput}
                     placeholder="Enter company name"
                     class="input"
                     required
-                    autofocus
                 />
             </div>
 

@@ -8,6 +8,7 @@
     import type { CurrencyMode } from '$lib/game/currencyDisplay';
     import { formatCurrency as formatCurrencyUtil } from '$lib/utils/currencyFormatting';
     import MetricTooltip from '$lib/components/MetricTooltip.svelte';
+    import { PieChart } from 'shared-ui';
 
     // Sync stores to local state for reactivity
     let state: GameState | null = $state(null);
@@ -139,6 +140,31 @@
     function selectCompany(companyId: string) {
         selectedCompanyId = companyId;
     }
+
+    // Pie chart data for Daily Cost Breakdown
+    const costBreakdownData = $derived.by(() => {
+        if (!selectedCompany) return { labels: [], data: [], colors: [] };
+        
+        const costs = selectedCompany.dailyCosts;
+        const costItems = [
+            { label: 'Payroll', value: costs.payroll, color: '#3b82f6' }, // blue
+            { label: 'AI Services', value: costs.aiServices, color: '#10b981' }, // green
+            { label: 'Infrastructure', value: costs.infrastructure, color: '#f59e0b' }, // amber
+            { label: 'Debt Service', value: costs.debtService, color: '#ef4444' }, // red
+            { label: 'R&D Spending', value: costs.rdSpend, color: '#8b5cf6' }, // purple
+            { label: 'Marketing', value: costs.marketingSpend, color: '#ec4899' }, // pink
+            { label: 'Lobbying', value: costs.lobbyingSpend, color: '#06b6d4' } // cyan
+        ];
+
+        // Filter out zero values and prepare data
+        const filtered = costItems.filter(item => item.value > 0);
+        
+        return {
+            labels: filtered.map(item => item.label),
+            data: filtered.map(item => item.value),
+            colors: filtered.map(item => item.color)
+        };
+    });
 </script>
 
 {#if selectedCompany && macro}
@@ -370,65 +396,25 @@
 
         <!-- Cost Breakdown -->
         <div class="game-panel p-6">
-            <h2 class="text-2xl font-bold mb-4">Daily Cost Breakdown</h2>
-            <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-                <div>
-                    <div class="text-sm text-gray-400 flex items-center">
-                        Payroll
-                        <MetricTooltip text="Daily cost of human employee salaries. Higher payroll costs reflect more employees or higher salaries." />
-                    </div>
-                    <div class="text-lg font-semibold">{formatCurrency(selectedCompany.dailyCosts.payroll)}</div>
-                </div>
-                <div>
-                    <div class="text-sm text-gray-400 flex items-center">
-                        AI Services
-                        <MetricTooltip text="Daily cost of AI employee services. Includes costs for all AI tiers (Assistants, Workers, Managers, Executives)." />
-                    </div>
-                    <div class="text-lg font-semibold">{formatCurrency(selectedCompany.dailyCosts.aiServices)}</div>
-                </div>
-                <div>
-                    <div class="text-sm text-gray-400 flex items-center">
-                        Infrastructure
-                        <MetricTooltip text="Daily cost of maintaining company infrastructure, including facilities, equipment, and technology systems." />
-                    </div>
-                    <div class="text-lg font-semibold">{formatCurrency(selectedCompany.dailyCosts.infrastructure)}</div>
-                </div>
-                <div>
-                    <div class="text-sm text-gray-400 flex items-center">
-                        Debt Service
-                        <MetricTooltip text="Daily interest payments on company debt. This includes interest on loans and credit used." />
-                    </div>
-                    <div class="text-lg font-semibold">{formatCurrency(selectedCompany.dailyCosts.debtService)}</div>
-                </div>
-                <div>
-                    <div class="text-sm text-gray-400 flex items-center">
-                        R&D Spending
-                        <MetricTooltip text="Daily research and development expenditures. R&D spending can unlock new technologies and improve product quality." />
-                    </div>
-                    <div class="text-lg font-semibold">{formatCurrency(selectedCompany.dailyCosts.rdSpend)}</div>
-                </div>
-                <div>
-                    <div class="text-sm text-gray-400 flex items-center">
-                        Marketing
-                        <MetricTooltip text="Daily marketing and advertising expenditures. Marketing spending can improve brand strength and increase revenue." />
-                    </div>
-                    <div class="text-lg font-semibold">{formatCurrency(selectedCompany.dailyCosts.marketingSpend)}</div>
-                </div>
-                <div>
-                    <div class="text-sm text-gray-400 flex items-center">
-                        Lobbying
-                        <MetricTooltip text="Daily lobbying expenditures. Lobbying can influence government policies and regulations that affect your business." />
-                    </div>
-                    <div class="text-lg font-semibold">{formatCurrency(selectedCompany.dailyCosts.lobbyingSpend)}</div>
-                </div>
-                <div>
-                    <div class="text-sm text-gray-400 flex items-center">
-                        Total
-                        <MetricTooltip text="Sum of all daily costs. This is the total amount the company spends each day on operations." />
-                    </div>
-                    <div class="text-lg font-semibold">{formatCurrency(selectedCompany.dailyCosts.total)}</div>
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-2xl font-bold">Daily Cost Breakdown</h2>
+                <div class="text-sm text-gray-400 flex items-center">
+                    Total: <span class="ml-2 text-lg font-semibold text-white">{formatCurrency(selectedCompany.dailyCosts.total)}</span>
+                    <MetricTooltip text="Sum of all daily costs. This is the total amount the company spends each day on operations." />
                 </div>
             </div>
+            {#if costBreakdownData.data.length > 0}
+                <PieChart
+                    title="Cost Distribution"
+                    labels={costBreakdownData.labels}
+                    data={costBreakdownData.data}
+                    colors={costBreakdownData.colors}
+                    height="400px"
+                    valueFormat={(value) => formatCurrency(value)}
+                />
+            {:else}
+                <div class="text-center text-gray-400 py-8">No cost data available</div>
+            {/if}
         </div>
 
         <!-- Performance Indicators -->
