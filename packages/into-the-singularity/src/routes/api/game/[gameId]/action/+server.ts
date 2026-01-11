@@ -6,16 +6,14 @@ import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { GameStorage } from '$lib/server/storage/GameStorage';
 import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifications';
-import { handleApiError } from '$lib/server/api-utils';
+import { handleApiError, requirePlatform } from '$lib/server/api-utils';
 import type { WeeklyBudget, InvestmentOrder } from '$lib/game/types';
 import { logger } from 'multiplayer-framework/shared';
 import { deserializeGameState } from '$lib/game/gameStateDeserializer';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {
-        if (!platform) {
-            return json({ error: 'Platform not available' }, { status: 500 });
-        }
+        const validPlatform = requirePlatform(platform);
 
         const { gameId } = params;
         const body = await request.json() as {
@@ -26,7 +24,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
 
         const { action, playerId, data } = body;
 
-        const storage = GameStorage.create(platform);
+        const storage = GameStorage.create(validPlatform);
         const game = await storage.getGame(gameId);
 
         if (!game || !game.gameState) {

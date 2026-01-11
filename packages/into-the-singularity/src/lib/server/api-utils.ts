@@ -4,7 +4,9 @@
 
 import { v4 as uuidv4 } from 'uuid';
 import { logger } from 'multiplayer-framework/shared';
-import type { GameConfiguration, PlayerSetup } from '$lib/game/types';
+import type { GameConfiguration, PlayerSetup, GameState } from '$lib/game/types';
+import { serializeGameState } from '$lib/game/gameStateSerializer';
+import type { App } from '@sveltejs/kit';
 
 /**
  * Generate a unique game ID
@@ -103,4 +105,22 @@ export function validatePlayerSetup(setup: unknown): { valid: boolean; error?: s
     }
 
     return { valid: true };
+}
+
+/**
+ * Require platform to be available, throw error if missing (fail fast)
+ */
+export function requirePlatform(platform: App.Platform | undefined): App.Platform {
+    if (!platform) {
+        throw new Error('Platform not available');
+    }
+    return platform;
+}
+
+/**
+ * Serialize game state for JSON response
+ * Uses the existing serializeGameState utility with proper types
+ */
+export function serializeGameStateForResponse(gameState: GameState): any {
+    return serializeGameState(gameState);
 }

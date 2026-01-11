@@ -6,17 +6,15 @@ import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { GameStorage } from '$lib/server/storage/GameStorage';
 import type { GameRecord } from '$lib/game/types';
-import { handleApiError } from '$lib/server/api-utils';
+import { handleApiError, requirePlatform } from '$lib/server/api-utils';
 import { logger } from 'multiplayer-framework/shared';
 import { STALE_GAME_TIMEOUT_MS } from '$lib/game/constants';
 
 export const GET: RequestHandler = async ({ platform }) => {
     try {
-        if (!platform) {
-            return json({ error: 'Platform not available' }, { status: 500 });
-        }
+        const validPlatform = requirePlatform(platform);
 
-        const storage = GameStorage.create(platform);
+        const storage = GameStorage.create(validPlatform);
         const games = await storage.listOpenGames();
 
         const now = Date.now();

@@ -12,13 +12,6 @@ export const POST: RequestHandler = async ({ params, request }) => {
         const { gameId } = params;
         const body = await request.json() as { type: string; playerId: string; timestamp: number };
 
-        // For now, we just acknowledge the event
-        // In the future, this could handle:
-        // - Marking players as disconnected
-        // - Implementing grace periods for reconnection
-        // - Auto-eliminating disconnected players after timeout
-        // - Notifying other players
-
         logger.info(`[PlayerEvent] Game ${gameId}, Player ${body.playerId}, Event: ${body.type}`);
 
         return json({
@@ -33,4 +26,3 @@ export const POST: RequestHandler = async ({ params, request }) => {
         }, { status: 500 });
     }
 };
-

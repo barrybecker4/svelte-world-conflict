@@ -5,18 +5,16 @@
 
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { handleApiError } from '$lib/server/api-utils';
+import { handleApiError, requirePlatform } from '$lib/server/api-utils';
 import { GameStorage } from '$lib/server/storage/GameStorage';
 import { processAllTicks } from '$lib/server/game/GameLoopService';
 import { logger } from 'multiplayer-framework/shared';
 
 export const POST: RequestHandler = async ({ platform }) => {
     try {
-        if (!platform) {
-            return json({ error: 'Platform not available' }, { status: 500 });
-        }
+        const validPlatform = requirePlatform(platform);
 
-        const storage = GameStorage.create(platform);
+        const storage = GameStorage.create(validPlatform);
         await processAllTicks(storage);
 
         return json({ success: true, message: 'Processed ticks for all active games' });
