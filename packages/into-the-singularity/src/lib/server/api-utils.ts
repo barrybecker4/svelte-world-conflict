@@ -4,6 +4,7 @@
 
 import { v4 as uuidv4 } from 'uuid';
 import { logger } from 'multiplayer-framework/shared';
+import type { GameConfiguration, PlayerSetup } from '$lib/game/types';
 
 /**
  * Generate a unique game ID
@@ -25,7 +26,7 @@ export function generatePlayerId(): string {
 export function handleApiError(
     error: unknown,
     operation: string,
-    context?: Record<string, any>
+    context?: Record<string, unknown>
 ): Response {
     const errorMessage = error instanceof Error ? error.message : 'Unknown error';
     logger.error(`Error ${operation}:`, error, context);
@@ -46,20 +47,26 @@ export function handleApiError(
 /**
  * Validate game configuration
  */
-export function validateGameConfig(config: any): { valid: boolean; error?: string } {
-    if (!config.gameName || typeof config.gameName !== 'string') {
+export function validateGameConfig(config: unknown): { valid: boolean; error?: string } {
+    if (!config || typeof config !== 'object') {
+        return { valid: false, error: 'Game configuration is required' };
+    }
+
+    const cfg = config as Partial<GameConfiguration>;
+
+    if (!cfg.gameName || typeof cfg.gameName !== 'string') {
         return { valid: false, error: 'Game name is required' };
     }
 
-    if (config.maxPlayers < 2 || config.maxPlayers > 100) {
+    if (typeof cfg.maxPlayers !== 'number' || cfg.maxPlayers < 2 || cfg.maxPlayers > 100) {
         return { valid: false, error: 'Max players must be between 2 and 100' };
     }
 
-    if (config.aiPlayerCount < 0 || config.aiPlayerCount >= config.maxPlayers) {
+    if (typeof cfg.aiPlayerCount !== 'number' || cfg.aiPlayerCount < 0 || cfg.aiPlayerCount >= cfg.maxPlayers) {
         return { valid: false, error: 'AI player count must be between 0 and (maxPlayers - 1)' };
     }
 
-    if (config.baseTimeRate < 1 || config.baseTimeRate > 10) {
+    if (typeof cfg.baseTimeRate !== 'number' || cfg.baseTimeRate < 1 || cfg.baseTimeRate > 10) {
         return { valid: false, error: 'Base time rate must be between 1 and 10' };
     }
 
@@ -69,23 +76,29 @@ export function validateGameConfig(config: any): { valid: boolean; error?: strin
 /**
  * Validate player setup
  */
-export function validatePlayerSetup(setup: any): { valid: boolean; error?: string } {
-    if (!setup.companyName || typeof setup.companyName !== 'string') {
+export function validatePlayerSetup(setup: unknown): { valid: boolean; error?: string } {
+    if (!setup || typeof setup !== 'object') {
+        return { valid: false, error: 'Player setup is required' };
+    }
+
+    const playerSetup = setup as Partial<PlayerSetup>;
+
+    if (!playerSetup.companyName || typeof playerSetup.companyName !== 'string') {
         return { valid: false, error: 'Company name is required' };
     }
 
     const validIndustries = ['ai_ml', 'robotics', 'biotech', 'energy', 'finance', 'semiconductors', 'consumer_tech', 'defense'];
-    if (!validIndustries.includes(setup.industry)) {
+    if (!playerSetup.industry || !validIndustries.includes(playerSetup.industry)) {
         return { valid: false, error: 'Invalid industry' };
     }
 
     const validLocations = ['san_francisco', 'austin', 'new_york', 'shenzhen', 'london', 'singapore', 'berlin', 'dubai'];
-    if (!validLocations.includes(setup.location)) {
+    if (!playerSetup.location || !validLocations.includes(playerSetup.location)) {
         return { valid: false, error: 'Invalid location' };
     }
 
     const validTiers = ['seed', 'seriesA', 'established'];
-    if (!validTiers.includes(setup.startingTier)) {
+    if (!playerSetup.startingTier || !validTiers.includes(playerSetup.startingTier)) {
         return { valid: false, error: 'Invalid starting tier' };
     }
 

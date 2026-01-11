@@ -4,13 +4,14 @@
  */
 
 import type { DurableObjectState } from '@cloudflare/workers-types';
-import type { GameState, GameRecord } from '$lib/game/types';
+import type { GameRecord } from '$lib/game/types';
 import { GameLoop } from './GameLoop';
 import { deserializeGameState } from '$lib/game/gameStateDeserializer';
 import { serializeGameState } from '$lib/game/gameStateSerializer';
 import { GameStorage } from '../storage/GameStorage';
 import { WebSocketNotifications } from '../websocket/WebSocketNotifications';
 import { logger } from 'multiplayer-framework/shared';
+import { processTimeControl } from './TimeControlProcessor';
 
 export interface GameRoomEnv {
     INTO_THE_SINGULARITY_KV: KVNamespace;
@@ -121,7 +122,7 @@ export class GameRoom {
     private async handleTick(): Promise<Response> {
         await this.loadGameState();
 
-        if (!this.gameLoop) {
+        if (!this.gameLoop || !this.gameRecord) {
             return new Response(JSON.stringify({ error: 'Game state not loaded' }), {
                 status: 400,
                 headers: { 'Content-Type': 'application/json' }
@@ -132,20 +133,8 @@ export class GameRoom {
         const elapsedSeconds = (now - this.lastTickTime) / 1000;
         this.lastTickTime = now;
 
-        // Calculate days to process from this tick
         const gameState = this.gameLoop.getState();
-        
-        // Get human player IDs (exclude AI players from time rate calculation)
-        const humanPlayerIds = this.gameRecord?.players
-            ? new Set(this.gameRecord.players.filter(p => !p.isAI).map(p => p.playerId))
-            : undefined;
-        
-        // Clean up any existing AI player votes (for games created before the fix)
-        if (humanPlayerIds) {
-            gameState.timeControl.removeAIPlayerVotes(humanPlayerIds);
-        }
-        
-        const daysThisTick = gameState.timeControl.getDaysToProcess(elapsedSeconds, humanPlayerIds);
+        const { daysThisTick } = processTimeControl(gameState, elapsedSeconds, this.gameRecord.players);
         this.accumulatedDays += daysThisTick;
 
         // Process time progression (process full days, keep remainder)
@@ -212,7 +201,7 @@ export class GameRoom {
         }
 
         this.tickInterval = setInterval(async () => {
-            if (!this.isRunning || !this.gameLoop) {
+            if (!this.isRunning || !this.gameLoop || !this.gameRecord) {
                 return;
             }
 
@@ -221,45 +210,31 @@ export class GameRoom {
                 const elapsedSeconds = (now - this.lastTickTime) / 1000;
                 this.lastTickTime = now;
 
-                // Calculate days to process from this tick
-                if (this.gameLoop) {
-                    const gameState = this.gameLoop.getState();
-                    
-                    // Get human player IDs (exclude AI players from time rate calculation)
-                    const humanPlayerIds = this.gameRecord?.players
-                        ? new Set(this.gameRecord.players.filter(p => !p.isAI).map(p => p.playerId))
-                        : undefined;
-                    
-                    // Clean up any existing AI player votes (for games created before the fix)
-                    if (humanPlayerIds) {
-                        gameState.timeControl.removeAIPlayerVotes(humanPlayerIds);
-                    }
-                    
-                    const daysThisTick = gameState.timeControl.getDaysToProcess(elapsedSeconds, humanPlayerIds);
-                    this.accumulatedDays += daysThisTick;
+                const gameState = this.gameLoop.getState();
+                const { daysThisTick } = processTimeControl(gameState, elapsedSeconds, this.gameRecord.players);
+                this.accumulatedDays += daysThisTick;
 
-                    // Process time progression (process full days, keep remainder)
-                    const daysToProcess = Math.floor(this.accumulatedDays);
-                    this.accumulatedDays -= daysToProcess; // Keep fractional remainder
-                    
-                    let stateChanged = false;
-                    if (daysToProcess > 0) {
-                        // Process each full day
-                        for (let i = 0; i < daysToProcess; i++) {
-                            this.gameLoop.processDayTick();
-                        }
-                        stateChanged = true;
+                // Process time progression (process full days, keep remainder)
+                const daysToProcess = Math.floor(this.accumulatedDays);
+                this.accumulatedDays -= daysToProcess; // Keep fractional remainder
+                
+                let stateChanged = false;
+                if (daysToProcess > 0) {
+                    // Process each full day
+                    for (let i = 0; i < daysToProcess; i++) {
+                        this.gameLoop.processDayTick();
                     }
+                    stateChanged = true;
+                }
 
-                    // Save state periodically (every 5 seconds)
-                    if (stateChanged && now % 5000 < this.TICK_INTERVAL_MS) {
-                        await this.saveGameState();
-                    }
+                // Save state periodically (every 5 seconds)
+                if (stateChanged && now % 5000 < this.TICK_INTERVAL_MS) {
+                    await this.saveGameState();
+                }
 
-                    // Broadcast updates every 2 seconds (handled by GameLoop.shouldBroadcast)
-                    if (this.gameLoop.shouldBroadcast()) {
-                        await this.broadcastUpdate();
-                    }
+                // Broadcast updates every 2 seconds (handled by GameLoop.shouldBroadcast)
+                if (this.gameLoop.shouldBroadcast()) {
+                    await this.broadcastUpdate();
                 }
             } catch (error) {
                 logger.error(`[GameRoom] Error in tick loop:`, error);

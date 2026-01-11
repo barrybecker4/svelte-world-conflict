@@ -9,6 +9,7 @@ import { GameStorage } from '../storage/GameStorage';
 import { WebSocketNotifications } from '../websocket/WebSocketNotifications';
 import { deserializeGameState } from '$lib/game/gameStateDeserializer';
 import { logger } from 'multiplayer-framework/shared';
+import { processTimeControl } from './TimeControlProcessor';
 
 // In-memory cache of running game loops
 const activeLoops = new Map<string, {
@@ -93,26 +94,13 @@ export async function processGameTick(gameId: string, storage: GameStorage): Pro
     const elapsedSeconds = (now - active.lastTick) / 1000;
     active.lastTick = now;
 
-    // Calculate days to process from this tick
-    // Ensure timeControl is properly deserialized
-    if (!(gameState.timeControl?.playerVotes instanceof Map)) {
-        gameState = deserializeGameState(gameState);
-    }
-    
-    // Get human player IDs (exclude AI players from time rate calculation)
-    const humanPlayerIds = new Set(
-        game.players.filter(p => !p.isAI).map(p => p.playerId)
-    );
-    
-    // Clean up any existing AI player votes (for games created before the fix)
-    gameState.timeControl.removeAIPlayerVotes(humanPlayerIds);
-    
-    const actualRate = gameState.timeControl.calculateActualRate(humanPlayerIds);
-    const daysThisTick = gameState.timeControl.getDaysToProcess(elapsedSeconds, humanPlayerIds);
+    // Process time control
+    const { daysThisTick } = processTimeControl(gameState, elapsedSeconds, game.players);
     active.accumulatedDays += daysThisTick;
 
     // Log occasionally for debugging
     if (Math.random() < 0.01) {
+        const actualRate = gameState.timeControl.calculateActualRate();
         const votes = Array.from(gameState.timeControl.playerVotes.entries());
         logger.info(`[GameLoopService] GameId: ${gameId}, ElapsedSecs: ${elapsedSeconds.toFixed(3)}, ActualRate: ${actualRate.toFixed(2)}, DaysThisTick: ${daysThisTick.toFixed(3)}, Accumulated: ${active.accumulatedDays.toFixed(3)}, Votes: ${gameState.timeControl.playerVotes.size}, BaseRate: ${gameState.timeControl.baseRate}, VoteDetails: ${JSON.stringify(votes)}`);
     }
