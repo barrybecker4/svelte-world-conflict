@@ -5,13 +5,11 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { GameStorage } from '$lib/server/storage/GameStorage';
-import { handleApiError } from '$lib/server/api-utils';
+import { handleApiError, requirePlatform } from '$lib/server/api-utils';
 
 export const GET: RequestHandler = async ({ params, platform }) => {
     try {
-        if (!platform) {
-            return json({ error: 'Platform not available' }, { status: 500 });
-        }
+        const validPlatform = requirePlatform(platform);
 
         const { gameId } = params;
         
@@ -22,7 +20,7 @@ export const GET: RequestHandler = async ({ params, platform }) => {
             }, { status: 400 });
         }
 
-        const storage = GameStorage.create(platform);
+        const storage = GameStorage.create(validPlatform);
         const game = await storage.getGame(gameId);
 
         if (!game) {
