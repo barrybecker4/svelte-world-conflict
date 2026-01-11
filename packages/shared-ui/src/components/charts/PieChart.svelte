@@ -9,16 +9,14 @@
     Legend
   } from 'chart.js';
 
-  // Register Chart.js components (only once, check if already registered)
-  if (!Chart.registry.getController('pie')) {
-    Chart.register(
-      PieController,
-      ArcElement,
-      Title,
-      Tooltip,
-      Legend
-    );
-  }
+  // Register Chart.js components
+  Chart.register(
+    PieController,
+    ArcElement,
+    Title,
+    Tooltip,
+    Legend
+  );
 
   interface Props {
     title: string;

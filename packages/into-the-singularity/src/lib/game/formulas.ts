@@ -124,7 +124,12 @@ export function calculateDailyCosts(company: Company, macro: MacroState): DailyC
  * Full formula: annualRevenue * industryPSRatio * growthPremium * profitFactor * techPremium * sentiment * standardAdjustment
  */
 export function calculateValuation(company: Company, macro: MacroState): number {
-    const annualRevenue = company.trailingAnnualRevenue;
+    // Trailing annual revenue can temporarily hit 0 due to weekly bookkeeping resets.
+    // Fall back to a daily-revenue annualization so valuation/sharePrice doesn't drop to 0.
+    const annualRevenue =
+        company.trailingAnnualRevenue > 0
+            ? company.trailingAnnualRevenue
+            : company.dailyRevenue * 365;
     if (annualRevenue <= 0) return 0;
 
     const basePSRatio = CorporateCalculator.getIndustryPSRatio(company.industry, macro);
