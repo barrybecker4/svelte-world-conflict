@@ -12,7 +12,7 @@
     $: mode = $currencyMode;
 
     // Time period selector
-    let timePeriod: TimePeriod = 'week';
+    let timePeriod: TimePeriod = 'month';
 
     // Reactive currency formatter - updates when mode changes
     $: formatCurrency = (amount: number | null | undefined) => formatCurrencyUtil(amount, macro, mode);
@@ -164,10 +164,10 @@
                     <h3 class="text-xl font-semibold">Market Prices - Time Series</h3>
                     <div class="flex gap-2">
                         <button
-                            class="px-3 py-1 rounded text-sm transition-colors {timePeriod === 'week' ? 'bg-blue-600 text-white' : 'bg-gray-700 text-gray-300 hover:bg-gray-600'}"
-                            on:click={() => timePeriod = 'week'}
+                            class="px-3 py-1 rounded text-sm transition-colors {timePeriod === 'month' ? 'bg-blue-600 text-white' : 'bg-gray-700 text-gray-300 hover:bg-gray-600'}"
+                            on:click={() => timePeriod = 'month'}
                         >
-                            Last Week
+                            Last Month
                         </button>
                         <button
                             class="px-3 py-1 rounded text-sm transition-colors {timePeriod === 'year' ? 'bg-blue-600 text-white' : 'bg-gray-700 text-gray-300 hover:bg-gray-600'}"
