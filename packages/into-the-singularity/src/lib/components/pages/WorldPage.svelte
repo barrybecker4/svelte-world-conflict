@@ -6,6 +6,7 @@
     import { getHistoryForPeriod, type TimePeriod } from '$lib/game/macro/macroHistory';
     import { formatCurrency as formatCurrencyUtil } from '$lib/utils/currencyFormatting';
     import { calculateAIWorkforcePercentage } from '$lib/game/macro/macroIndicators';
+    import MetricTooltip from '$lib/components/MetricTooltip.svelte';
 
     $: macro = $macroState;
     $: state = $gameState;
@@ -124,19 +125,31 @@
                 <h3 class="text-xl font-semibold mb-4">Global Statistics</h3>
                 <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
                     <div>
-                        <div class="text-sm text-gray-400">Global Population</div>
+                        <div class="text-sm text-gray-400 flex items-center">
+                            Global Population
+                            <MetricTooltip text="Total human population worldwide. Population growth affects economic demand and market size." />
+                        </div>
                         <div class="text-lg font-semibold">{(macro.globalPopulation / 1_000_000_000).toFixed(2)}B</div>
                     </div>
                     <div>
-                        <div class="text-sm text-gray-400">Life Expectancy</div>
+                        <div class="text-sm text-gray-400 flex items-center">
+                            Life Expectancy
+                            <MetricTooltip text="Average number of years a person is expected to live. Advances in biotech and healthcare can increase life expectancy." />
+                        </div>
                         <div class="text-lg font-semibold">{macro.lifeExpectancy.toFixed(0)} years</div>
                     </div>
                     <div>
-                        <div class="text-sm text-gray-400">Global AI Population</div>
+                        <div class="text-sm text-gray-400 flex items-center">
+                            Global AI Population
+                            <MetricTooltip text="Total number of AI entities worldwide across all tiers. AI population growth reflects technological advancement and adoption." />
+                        </div>
                         <div class="text-lg font-semibold">{(macro.globalAIPopulation.total / 1_000_000).toFixed(2)}M</div>
                     </div>
                     <div>
-                        <div class="text-sm text-gray-400">Years Elapsed</div>
+                        <div class="text-sm text-gray-400 flex items-center">
+                            Years Elapsed
+                            <MetricTooltip text="Number of years that have passed since the start of the game. Time progression unlocks new technologies and changes economic conditions." />
+                        </div>
                         <div class="text-lg font-semibold">{macro.yearsElapsed}</div>
                     </div>
                 </div>
@@ -147,12 +160,18 @@
                 <h3 class="text-xl font-semibold mb-4">Economic Indicators</h3>
                 <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
                     <div>
-                        <div class="text-sm text-gray-400">GDP Growth Rate</div>
+                        <div class="text-sm text-gray-400 flex items-center">
+                            GDP Growth Rate
+                            <MetricTooltip text="The annual growth rate of the global Gross Domestic Product. Higher GDP growth indicates a stronger economy and can boost company revenues." />
+                        </div>
                         <div class="text-lg font-semibold">{(macro.gdpGrowthRate * 100).toFixed(1)}%</div>
                     </div>
                     <div>
-                        <div class="text-sm text-gray-400">
+                        <div class="text-sm text-gray-400 flex items-center">
                             {macro.monetaryStandard === 'bitcoin' ? 'Deflation' : 'Inflation'}
+                            <MetricTooltip text={macro.monetaryStandard === 'bitcoin' 
+                                ? "The rate at which prices decrease under Bitcoin standard. Bitcoin's fixed supply causes deflation as the economy grows, making money more valuable over time."
+                                : "The rate at which prices increase. Inflation erodes purchasing power, making money less valuable over time."} />
                         </div>
                         <div class="text-lg font-semibold">
                             {macro.monetaryStandard === 'bitcoin'
@@ -161,34 +180,55 @@
                         </div>
                     </div>
                     <div>
-                        <div class="text-sm text-gray-400">Unemployment</div>
+                        <div class="text-sm text-gray-400 flex items-center">
+                            Unemployment
+                            <MetricTooltip text="The percentage of the workforce that is unemployed. High unemployment can reduce consumer spending and economic growth." />
+                        </div>
                         <div class="text-lg font-semibold">{(macro.unemploymentRate * 100).toFixed(1)}%</div>
                     </div>
                     <div>
-                        <div class="text-sm text-gray-400">Interest Rate</div>
+                        <div class="text-sm text-gray-400 flex items-center">
+                            Interest Rate
+                            <MetricTooltip text="The base interest rate in the economy. Higher rates make borrowing more expensive and can slow economic growth, but also increase returns on savings and bonds." />
+                        </div>
                         <div class="text-lg font-semibold">{(macro.interestRate * 100).toFixed(1)}%</div>
                     </div>
                     <div>
-                        <div class="text-sm text-gray-400">Market Sentiment</div>
+                        <div class="text-sm text-gray-400 flex items-center">
+                            Market Sentiment
+                            <MetricTooltip text="Overall investor confidence and market mood on a scale of 0-100. Higher sentiment boosts asset prices and company valuations." />
+                        </div>
                         <div class="text-lg font-semibold">{(macro.marketSentiment * 100).toFixed(0)}/100</div>
                     </div>
                     <div>
-                        <div class="text-sm text-gray-400">Bitcoin Adoption</div>
+                        <div class="text-sm text-gray-400 flex items-center">
+                            Bitcoin Adoption
+                            <MetricTooltip text="The percentage of the global economy using Bitcoin as a monetary standard. Higher adoption accelerates the transition to Bitcoin standard." />
+                        </div>
                         <div class="text-lg font-semibold">{macro.bitcoinAdoption.toFixed(1)}%</div>
                     </div>
                     <div>
-                        <div class="text-sm text-gray-400">Fiat Confidence</div>
+                        <div class="text-sm text-gray-400 flex items-center">
+                            Fiat Confidence
+                            <MetricTooltip text="Public confidence in traditional fiat currency on a scale of 0-100. Lower confidence accelerates Bitcoin adoption and transition to Bitcoin standard." />
+                        </div>
                         <div class="text-lg font-semibold">{macro.fiatConfidence.toFixed(1)}/100</div>
                     </div>
                     <div>
-                        <div class="text-sm text-gray-400">Monetary Standard</div>
+                        <div class="text-sm text-gray-400 flex items-center">
+                            Monetary Standard
+                            <MetricTooltip text="The current monetary system: Fiat (traditional currency), Transitional (mixed system), or Bitcoin (hard money standard). Bitcoin standard causes deflation and changes economic dynamics." />
+                        </div>
                         <div class="text-lg font-semibold capitalize flex items-center gap-2">
                             {macro.monetaryStandard === 'bitcoin' ? '₿' : macro.monetaryStandard === 'transitional' ? '⚡' : '$'}
                             {macro.monetaryStandard}
                         </div>
                     </div>
                     <div>
-                        <div class="text-sm text-gray-400">AI Workforce %</div>
+                        <div class="text-sm text-gray-400 flex items-center">
+                            AI Workforce %
+                            <MetricTooltip text="The percentage of the global workforce that consists of AI employees. Higher percentages indicate greater automation and technological advancement." />
+                        </div>
                         <div class="text-lg font-semibold">{(currentAIWorkforcePct * 100).toFixed(1)}%</div>
                     </div>
                 </div>

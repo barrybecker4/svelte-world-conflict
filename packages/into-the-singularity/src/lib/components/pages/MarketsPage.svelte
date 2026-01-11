@@ -5,6 +5,7 @@
     import type { Dataset } from 'shared-ui';
     import { getHistoryForPeriod, type TimePeriod } from '$lib/game/macro/macroHistory';
     import { formatCurrency as formatCurrencyUtil } from '$lib/utils/currencyFormatting';
+    import MetricTooltip from '$lib/components/MetricTooltip.svelte';
 
     $: company = $currentCompany;
     $: macro = $macroState;
@@ -103,27 +104,42 @@
             <h3 class="text-xl font-semibold mb-4">Portfolio</h3>
             <div class="grid grid-cols-2 md:grid-cols-5 gap-4">
                 <div>
-                    <div class="text-sm text-gray-400">Stock Index</div>
+                    <div class="text-sm text-gray-400 flex items-center">
+                        Stock Index
+                        <MetricTooltip text="Number of stock index shares owned by your company. The value below shows the total market value of these holdings." />
+                    </div>
                     <div class="text-lg font-semibold">{company.portfolio.stock_index.toFixed(2)} shares</div>
                     <div class="text-xs text-gray-500">{formatCurrency(company.portfolio.stock_index * macro.assetPrices.stockIndex)}</div>
                 </div>
                 <div>
-                    <div class="text-sm text-gray-400">Bond Index</div>
+                    <div class="text-sm text-gray-400 flex items-center">
+                        Bond Index
+                        <MetricTooltip text="Number of bond index shares owned by your company. The value below shows the total market value of these holdings." />
+                    </div>
                     <div class="text-lg font-semibold">{company.portfolio.bond_index.toFixed(2)} shares</div>
                     <div class="text-xs text-gray-500">{formatCurrency(company.portfolio.bond_index * macro.assetPrices.bondIndex)}</div>
                 </div>
                 <div>
-                    <div class="text-sm text-gray-400">Gold</div>
+                    <div class="text-sm text-gray-400 flex items-center">
+                        Gold
+                        <MetricTooltip text="Amount of gold (in ounces) owned by your company. The value below shows the total market value of these holdings." />
+                    </div>
                     <div class="text-lg font-semibold">{company.portfolio.gold.toFixed(2)} oz</div>
                     <div class="text-xs text-gray-500">{formatCurrency(company.portfolio.gold * macro.assetPrices.gold)}</div>
                 </div>
                 <div>
-                    <div class="text-sm text-gray-400">Bitcoin</div>
+                    <div class="text-sm text-gray-400 flex items-center">
+                        Bitcoin
+                        <MetricTooltip text="Amount of Bitcoin owned by your company. The value below shows the total market value of these holdings." />
+                    </div>
                     <div class="text-lg font-semibold">{company.portfolio.bitcoin.toFixed(4)} ₿</div>
                     <div class="text-xs text-gray-500">{formatCurrency(company.portfolio.bitcoin * macro.assetPrices.bitcoin)}</div>
                 </div>
                 <div>
-                    <div class="text-sm text-gray-400">Real Estate</div>
+                    <div class="text-sm text-gray-400 flex items-center">
+                        Real Estate
+                        <MetricTooltip text="Number of real estate units owned by your company. The value below shows the total market value of these holdings." />
+                    </div>
                     <div class="text-lg font-semibold">{company.portfolio.real_estate.toFixed(2)} units</div>
                     <div class="text-xs text-gray-500">{formatCurrency(company.portfolio.real_estate * macro.assetPrices.realEstate)}</div>
                 </div>
@@ -135,23 +151,38 @@
             <h3 class="text-xl font-semibold mb-4">Current Market Prices</h3>
             <div class="grid grid-cols-2 md:grid-cols-5 gap-4">
                 <div>
-                    <div class="text-sm text-gray-400">Stock Index</div>
+                    <div class="text-sm text-gray-400 flex items-center">
+                        Stock Index
+                        <MetricTooltip text="Current market price of the stock index. Stocks represent ownership in companies and their prices fluctuate with market conditions and economic performance." />
+                    </div>
                     <div class="text-lg font-semibold">{formatCurrency(macro.assetPrices.stockIndex)}</div>
                 </div>
                 <div>
-                    <div class="text-sm text-gray-400">Bond Index</div>
+                    <div class="text-sm text-gray-400 flex items-center">
+                        Bond Index
+                        <MetricTooltip text="Current market price of the bond index. Bonds are debt securities that pay interest. Prices are inversely related to interest rates." />
+                    </div>
                     <div class="text-lg font-semibold">{formatCurrency(macro.assetPrices.bondIndex)}</div>
                 </div>
                 <div>
-                    <div class="text-sm text-gray-400">Gold (oz)</div>
+                    <div class="text-sm text-gray-400 flex items-center">
+                        Gold (oz)
+                        <MetricTooltip text="Current market price of one ounce of gold. Gold is a traditional store of value and hedge against inflation." />
+                    </div>
                     <div class="text-lg font-semibold">{formatCurrency(macro.assetPrices.gold)}</div>
                 </div>
                 <div>
-                    <div class="text-sm text-gray-400">Bitcoin</div>
+                    <div class="text-sm text-gray-400 flex items-center">
+                        Bitcoin
+                        <MetricTooltip text="Current market price of Bitcoin. Bitcoin is a decentralized digital currency with a fixed supply, making it a deflationary asset." />
+                    </div>
                     <div class="text-lg font-semibold">{formatCurrency(macro.assetPrices.bitcoin)}</div>
                 </div>
                 <div>
-                    <div class="text-sm text-gray-400">Real Estate</div>
+                    <div class="text-sm text-gray-400 flex items-center">
+                        Real Estate
+                        <MetricTooltip text="Current market price per unit of real estate. Real estate values are influenced by economic conditions, interest rates, and population growth." />
+                    </div>
                     <div class="text-lg font-semibold">{formatCurrency(macro.assetPrices.realEstate)}</div>
                 </div>
             </div>
