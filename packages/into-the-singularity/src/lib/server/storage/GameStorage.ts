@@ -4,10 +4,15 @@
  */
 
 import { KVStorageAdapter } from 'multiplayer-framework/server';
-import type { GameRecord, PlayerRecord } from '$lib/game/types';
+import type { GameRecord, PlayerRecord, GameState, GameStateData } from '$lib/game/types';
 import { logger } from 'multiplayer-framework/shared';
 import { deserializeGameState } from '$lib/game/gameStateDeserializer';
 import { serializeGameState } from '$lib/game/gameStateSerializer';
+
+interface StoredGameRecord extends Omit<GameRecord, 'gameState' | 'playerSetups'> {
+    gameState?: GameStateData | null;
+    playerSetups?: Record<number, unknown> | Map<number, unknown>;
+}
 
 export class GameStorage {
     private storage: KVStorageAdapter;
@@ -34,89 +39,69 @@ export class GameStorage {
      * Get a game by ID
      */
     async getGame(gameId: string): Promise<GameRecord | null> {
-        try {
-            const game = await this.storage.get<any>(`its_game:${gameId}`);
-            if (!game) {
-                return null;
-            }
-
-            // Deserialize game state if it exists
-            if (game.gameState) {
-                game.gameState = deserializeGameState(game.gameState);
-            }
-
-            // Deserialize playerSetups object back to Map
-            if (game.playerSetups && typeof game.playerSetups === 'object' && !(game.playerSetups instanceof Map)) {
-                game.playerSetups = new Map(Object.entries(game.playerSetups));
-            }
-
-            return game as GameRecord;
-        } catch (error) {
-            logger.error(`Error getting game ${gameId}:`, error);
+        const game = await this.storage.get<StoredGameRecord>(`its_game:${gameId}`);
+        if (!game) {
             return null;
         }
+
+        // Deserialize game state if it exists
+        if (game.gameState) {
+            game.gameState = deserializeGameState(game.gameState);
+        }
+
+        // Deserialize playerSetups object back to Map
+        if (game.playerSetups && typeof game.playerSetups === 'object' && !(game.playerSetups instanceof Map)) {
+            game.playerSetups = new Map(Object.entries(game.playerSetups).map(([k, v]) => [Number(k), v]));
+        }
+
+        return game as GameRecord;
     }
 
     /**
      * Save a game
      */
     async saveGame(game: GameRecord): Promise<void> {
-        try {
-            const recordToSave: any = {
-                ...game,
-                lastUpdated: Date.now(),
-                // KV storage requires JSON-serializable data (Maps/Dates must be serialized)
-                gameState: game.gameState
-                    ? (serializeGameState(game.gameState as any) as any)
-                    : game.gameState,
-                // Serialize playerSetups Map to object
-                playerSetups: game.playerSetups 
-                    ? Object.fromEntries(game.playerSetups)
-                    : undefined
-            };
-            await this.storage.put<any>(`its_game:${game.gameId}`, recordToSave);
-        } catch (error) {
-            logger.error(`Error saving game ${game.gameId}:`, error);
-            throw error;
-        }
+        const recordToSave: StoredGameRecord = {
+            ...game,
+            lastUpdated: Date.now(),
+            // KV storage requires JSON-serializable data (Maps/Dates must be serialized)
+            gameState: game.gameState
+                ? serializeGameState(game.gameState)
+                : null,
+            // Serialize playerSetups Map to object
+            playerSetups: game.playerSetups 
+                ? Object.fromEntries(game.playerSetups)
+                : undefined
+        };
+        await this.storage.put<StoredGameRecord>(`its_game:${game.gameId}`, recordToSave);
     }
 
     /**
      * Delete a game
      */
     async deleteGame(gameId: string): Promise<void> {
-        try {
-            await this.storage.delete(`its_game:${gameId}`);
-        } catch (error) {
-            logger.error(`Error deleting game ${gameId}:`, error);
-            throw error;
-        }
+        await this.storage.delete(`its_game:${gameId}`);
     }
 
     /**
      * List all open games (PENDING status)
      */
     async listOpenGames(): Promise<GameRecord[]> {
-        try {
-            const result = await this.storage.list('its_game:');
-            const games: GameRecord[] = [];
+        const result = await this.storage.list('its_game:');
+        const games: GameRecord[] = [];
 
-            for (const key of result.keys) {
-                const game = await this.storage.get<GameRecord>(key.name);
-                if (game && game.status === 'PENDING') {
-                    // Deserialize game state if it exists
-                    if (game.gameState) {
-                        game.gameState = deserializeGameState(game.gameState);
-                    }
-                    games.push(game);
+        for (const key of result.keys) {
+            const game = await this.storage.get<GameRecord>(key.name);
+            if (game && game.status === 'PENDING') {
+                // Deserialize game state if it exists
+                if (game.gameState) {
+                    game.gameState = deserializeGameState(game.gameState);
                 }
+                games.push(game);
             }
-
-            return games.sort((a, b) => b.createdAt - a.createdAt);
-        } catch (error) {
-            logger.error('Error listing open games:', error);
-            return [];
         }
+
+        return games.sort((a, b) => b.createdAt - a.createdAt);
     }
 
     /**
@@ -134,7 +119,8 @@ export class GameStorage {
         }
 
         // Check if game is full
-        if (game.players.length >= game.gameState?.config.maxPlayers || 100) {
+        const maxPlayers = game.gameState?.config.maxPlayers ?? 100;
+        if (game.players.length >= maxPlayers) {
             throw new Error('Game is full');
         }
 
