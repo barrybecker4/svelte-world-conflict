@@ -5,36 +5,121 @@ import type { GlobalAIPopulation } from '../types/macro';
 import { updateCreditLine } from '../loans';
 
 /**
+ * Calculate the percentage of productive workforce that is AI
+ * Returns a value between 0 and 1
+ */
+export function calculateAIWorkforcePercentage(macro: MacroState): number {
+    const aiPop = macro.globalAIPopulation as GlobalAIPopulation;
+    const aiTotal = aiPop?.total || 0;
+    
+    // Estimate AI productivity equivalent
+    // Use aiProductivityGain as a proxy, or calculate based on AI population tiers
+    // For simplicity, we'll use a productivity multiplier based on AI population
+    // Higher AI population = higher productivity per AI unit
+    const aiProductivityMultiplier = Math.min(2.0, 1.0 + (aiTotal / 1_000_000) * 0.1); // Cap at 2x
+    const aiProductiveWorkforce = aiTotal * aiProductivityMultiplier;
+    
+    // Total productive workforce = human labor force + AI productive workforce
+    const totalWorkforce = macro.laborForce + aiProductiveWorkforce;
+    
+    if (totalWorkforce === 0) {
+        return 0;
+    }
+    
+    const aiWorkforcePercentage = aiProductiveWorkforce / totalWorkforce;
+    return Math.max(0, Math.min(1, aiWorkforcePercentage)); // Clamp between 0 and 1
+}
+
+/**
+ * Update effective interest rate based on lagged history
+ * Interest rate changes take 12-18 months to fully impact the economy
+ */
+export function updateEffectiveInterestRate(macro: MacroState): void {
+    // Use weighted average of past rates with more weight on 12-18 month old rates
+    // Keep last 18 months (540 days) of history
+    const maxHistoryDays = 540;
+    
+    // Trim history if too long
+    if (macro.interestRateHistory.length > maxHistoryDays) {
+        macro.interestRateHistory = macro.interestRateHistory.slice(-maxHistoryDays);
+    }
+    
+    if (macro.interestRateHistory.length === 0) {
+        macro.effectiveInterestRate = macro.interestRate;
+        return;
+    }
+    
+    // Calculate weighted average with peak weight at 15 months (450 days)
+    let totalWeight = 0;
+    let weightedSum = 0;
+    
+    for (let i = 0; i < macro.interestRateHistory.length; i++) {
+        const daysAgo = macro.interestRateHistory.length - i;
+        // Weight peaks at 15 months (450 days), with bell curve shape
+        const monthsAgo = daysAgo / 30;
+        const distanceFromPeak = Math.abs(monthsAgo - 15);
+        // Gaussian-like weight: higher weight for 12-18 month range
+        const weight = Math.exp(-Math.pow(distanceFromPeak, 2) / 18); // Sigma ~ 4.2 months
+        weightedSum += macro.interestRateHistory[i] * weight;
+        totalWeight += weight;
+    }
+    
+    macro.effectiveInterestRate = totalWeight > 0 ? weightedSum / totalWeight : macro.interestRate;
+}
+
+/**
  * Update GDP growth rate
+ * Responds to effectiveInterestRate (lagged effect) and unemployment (scaled by human workforce)
  */
 export function updateGDPGrowth(macro: MacroState): void {
     // GDP growth influenced by:
     // - AI productivity gains (positive)
-    // - Unemployment (negative)
+    // - Unemployment (negative, scaled by human workforce percentage)
+    // - Interest rates (negative, using lagged effective rate)
     // - Base growth rate
 
     const baseGrowth = 0.02; // 2% base
     const aiBoost = macro.aiProductivityGain * 0.1;
-    const unemploymentPenalty = macro.unemploymentRate * -0.05;
+    
+    // Unemployment impact scaled by human workforce percentage
+    const humanWorkforcePct = 1 - calculateAIWorkforcePercentage(macro);
+    const unemploymentPenalty = macro.unemploymentRate * -0.05 * humanWorkforcePct;
+    // When AI is majority, human unemployment has minimal GDP impact
+    
+    // Interest rate impact (using lagged effective rate)
+    const neutralRate = 0.03; // 3% neutral rate
+    const rateImpact = -(macro.effectiveInterestRate - neutralRate) * 0.5;
+    // Higher effective rates slow GDP growth (borrowing costs, reduced investment)
+    // Note: AI productivity can partially offset rate impacts (AI doesn't need to borrow as much)
 
     macro.gdpGrowthRate = Math.max(-0.05, Math.min(0.10,
-        baseGrowth + aiBoost + unemploymentPenalty
+        baseGrowth + aiBoost + unemploymentPenalty + rateImpact
     ));
 }
 
 /**
  * Update inflation rate
  * Updates monthly with small random changes
+ * Includes wage pressure from low unemployment (scaled by human workforce percentage)
  */
 export function updateInflation(macro: MacroState): void {
     if (macro.monetaryStandard === 'fiat') {
         // Fiat: 2-8% inflation, varies with economic conditions
         const baseInflation = 0.03; // 3%
         const growthAdjustment = macro.gdpGrowthRate * 0.2;
+        
+        // Wage pressure from low unemployment (scaled by human workforce percentage)
+        // Low unemployment (< 4%) creates wage pressure that feeds into inflation
+        const baseWagePressure = Math.max(0, (0.04 - macro.unemploymentRate) * 0.5);
+        const humanWorkforcePct = 1 - calculateAIWorkforcePercentage(macro);
+        const wagePressure = baseWagePressure * humanWorkforcePct;
+        // As AI becomes majority of workforce, wage pressure diminishes (e.g., 80% AI → 20% wage pressure impact)
+        const wagePressureComponent = wagePressure * 0.3;
+        
         // Add small random monthly fluctuation (-0.5% to +0.5%)
         const randomChange = (Math.random() - 0.5) * 0.01;
         macro.inflationRate = Math.max(0.02, Math.min(0.08,
-            baseInflation + growthAdjustment + randomChange
+            baseInflation + growthAdjustment + wagePressureComponent + randomChange
         ));
     } else if (macro.monetaryStandard === 'bitcoin') {
         // Bitcoin: 5-15% deflation (purchasing power gain)
@@ -53,11 +138,33 @@ export function updateInflation(macro: MacroState): void {
 
 /**
  * Update interest rates
+ * Uses Taylor Rule variant with dual mandate (inflation + unemployment)
+ * Unemployment component is scaled by human workforce percentage
  */
 export function updateInterestRates(macro: MacroState): void {
     if (macro.monetaryStandard === 'fiat') {
-        // Interest rates follow inflation (Taylor rule simplified)
-        macro.interestRate = macro.inflationRate + 0.02; // 2% real rate
+        // Taylor Rule variant: interestRate = inflationRate + 0.5 * (inflationRate - targetInflation) + 0.5 * (unemploymentRate - targetUnemployment) * humanWorkforceWeight + realRateTarget
+        const targetInflation = 0.02; // 2% target
+        const targetUnemployment = 0.04; // 4% target (NAIRU)
+        const realRateTarget = 0.02; // 2% real rate target
+        
+        // Calculate human workforce percentage (inverse of AI workforce percentage)
+        const aiWorkforcePct = calculateAIWorkforcePercentage(macro);
+        const humanWorkforceWeight = 1 - aiWorkforcePct;
+        
+        // Inflation component (always relevant)
+        const inflationComponent = 0.5 * (macro.inflationRate - targetInflation);
+        
+        // Unemployment component (scaled by human workforce)
+        const unemploymentComponent = 0.5 * (macro.unemploymentRate - targetUnemployment) * humanWorkforceWeight;
+        
+        // Calculate new rate with smoothing to prevent abrupt changes
+        const targetRate = macro.inflationRate + inflationComponent + unemploymentComponent + realRateTarget;
+        const smoothingFactor = 0.3; // Smooth 30% of the way to target each update
+        macro.interestRate = macro.interestRate * (1 - smoothingFactor) + targetRate * smoothingFactor;
+        
+        // Clamp to reasonable bounds
+        macro.interestRate = Math.max(0, Math.min(0.20, macro.interestRate)); // 0% to 20%
     } else if (macro.monetaryStandard === 'bitcoin') {
         // Under Bitcoin, rates must beat BTC appreciation
         macro.interestRate = macro.btcDeflationRate + 0.05; // 5% above BTC appreciation
@@ -69,26 +176,82 @@ export function updateInterestRates(macro: MacroState): void {
 
 /**
  * Update unemployment rate
+ * Enhanced to better reflect GDP growth impact
+ * Tracks unemployment history for trend detection
  */
 export function updateUnemployment(macro: MacroState, gameState: GameState): void {
     // Unemployment influenced by:
     // - AI adoption (increases unemployment)
-    // - Economic growth (decreases unemployment)
+    // - Economic growth (decreases unemployment, stronger impact for strong growth)
     // - Base rate
 
     const baseUnemployment = 0.05; // 5%
     const aiPop = macro.globalAIPopulation as GlobalAIPopulation;
     const aiImpact = (aiPop?.total || 0) / 1_000_000 * 0.001; // AI displaces jobs
-    const growthImpact = -macro.gdpGrowthRate * 2; // Growth creates jobs
+    
+    // Enhanced growth impact: strong GDP growth (> 3%) reduces unemployment more aggressively
+    // Weak GDP growth (< 1%) increases unemployment
+    let growthImpact = 0;
+    if (macro.gdpGrowthRate > 0.03) {
+        growthImpact = -macro.gdpGrowthRate * 3; // Strong growth creates many jobs
+    } else if (macro.gdpGrowthRate < 0.01) {
+        growthImpact = -macro.gdpGrowthRate * 1.5; // Weak growth creates fewer jobs
+    } else {
+        growthImpact = -macro.gdpGrowthRate * 2; // Normal growth impact
+    }
 
+    // Store previous rate before updating
+    macro.previousUnemploymentRate = macro.unemploymentRate;
+    
     macro.unemploymentRate = Math.max(0.02, Math.min(0.50,
         baseUnemployment + aiImpact + growthImpact
+    ));
+    
+    // Track unemployment history (last 6 months = 180 days)
+    macro.unemploymentHistory.push(macro.unemploymentRate);
+    const maxHistoryDays = 180;
+    if (macro.unemploymentHistory.length > maxHistoryDays) {
+        macro.unemploymentHistory = macro.unemploymentHistory.slice(-maxHistoryDays);
+    }
+}
+
+/**
+ * Update expectations for inflation and interest rates
+ * Calculates forward-looking expectations as moving average of recent trends
+ */
+export function updateExpectations(macro: MacroState): void {
+    // Use recent history to calculate expectations
+    // For inflation: moving average of last 3 months of inflation rates
+    // For interest rates: moving average of last 3 months of interest rates
+    
+    // Simple approach: use current values with trend adjustment
+    // In a more sophisticated model, we'd track history arrays
+    
+    // Expected inflation: current inflation adjusted by recent trend
+    // If inflation is rising, expect it to continue rising (momentum)
+    const inflationMomentum = macro.inflationRate > 0.03 ? 0.002 : -0.001;
+    macro.expectedInflation = Math.max(0, Math.min(0.15,
+        macro.inflationRate + inflationMomentum
+    ));
+    
+    // Expected interest rate: current rate adjusted by inflation expectations and unemployment
+    // Markets price in future rate changes based on expected inflation and unemployment
+    const targetInflation = 0.02;
+    const targetUnemployment = 0.04;
+    const humanWorkforcePct = 1 - calculateAIWorkforcePercentage(macro);
+    const expectedRateAdjustment = 
+        0.5 * (macro.expectedInflation - targetInflation) +
+        0.5 * (macro.unemploymentRate - targetUnemployment) * humanWorkforcePct;
+    macro.expectedInterestRate = Math.max(0, Math.min(0.20,
+        macro.interestRate + expectedRateAdjustment
     ));
 }
 
 /**
  * Update market sentiment
  * Updates daily with small random changes (0-3%)
+ * Enhanced to include interest rate expectations and unemployment trends
+ * Market sentiment can override fundamentals for extended periods (momentum/persistence)
  */
 export function updateMarketSentiment(macro: MacroState): void {
     // Sentiment follows GDP growth and fear index
@@ -96,12 +259,32 @@ export function updateMarketSentiment(macro: MacroState): void {
     const growthImpact = macro.gdpGrowthRate * 10; // Positive growth = positive sentiment
     const fearImpact = -macro.fearIndex * 0.5; // Fear = negative sentiment
     
+    // Interest rate expectations: expected cuts = positive, expected hikes = negative
+    const rateExpectationImpact = (macro.expectedInterestRate - macro.interestRate) * -5;
+    // If expected rate < current rate (cuts coming), sentiment positive
+    
+    // Unemployment trends: improving = positive, worsening = negative
+    // For now, use current unemployment (lower = better sentiment)
+    const unemploymentImpact = -(macro.unemploymentRate - 0.05) * 2;
+    
+    // Calculate fundamental-based sentiment
+    const fundamentalSentiment = baseSentiment + growthImpact + fearImpact + rateExpectationImpact + unemploymentImpact;
+    
+    // Market sentiment can override fundamentals for extended periods
+    // Add momentum/persistence: current sentiment influences next sentiment (70% weight)
+    // Only 30% weight to fundamentals, allowing sentiment to diverge from fundamentals
+    const momentumWeight = 0.7;
+    const fundamentalWeight = 0.3;
+    
     // Add daily random fluctuation (0-3% = 0 to 0.03)
     const randomChange = (Math.random() - 0.5) * 0.06; // -3% to +3%
     
-    macro.marketSentiment = Math.max(0, Math.min(1,
-        baseSentiment + growthImpact + fearImpact + randomChange
-    ));
+    const newSentiment = 
+        macro.marketSentiment * momentumWeight + 
+        fundamentalSentiment * fundamentalWeight + 
+        randomChange;
+    
+    macro.marketSentiment = Math.max(0, Math.min(1, newSentiment));
 }
 
 /**

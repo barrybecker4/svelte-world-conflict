@@ -5,6 +5,7 @@
     import type { Dataset } from 'shared-ui';
     import { getHistoryForPeriod, type TimePeriod } from '$lib/game/macro/macroHistory';
     import { formatCurrency as formatCurrencyUtil } from '$lib/utils/currencyFormatting';
+    import { calculateAIWorkforcePercentage } from '$lib/game/macro/macroIndicators';
 
     $: macro = $macroState;
     $: state = $gameState;
@@ -99,6 +100,18 @@
             color: CHART_COLORS.fiat
         }] as Dataset[]
     };
+
+    $: aiWorkforceChartData = {
+        labels: historyData.map(d => d.label),
+        datasets: [{
+            label: 'AI Workforce Percentage',
+            data: historyData.map(d => d.indicators.aiWorkforcePercentage * 100),
+            color: CHART_COLORS.bitcoin // Reuse bitcoin color
+        }] as Dataset[]
+    };
+
+    // Calculate current AI workforce percentage
+    $: currentAIWorkforcePct = macro ? calculateAIWorkforcePercentage(macro) : 0;
 </script>
 
 {#if macro && state}
@@ -173,6 +186,10 @@
                             {macro.monetaryStandard === 'bitcoin' ? '₿' : macro.monetaryStandard === 'transitional' ? '⚡' : '$'}
                             {macro.monetaryStandard}
                         </div>
+                    </div>
+                    <div>
+                        <div class="text-sm text-gray-400">AI Workforce %</div>
+                        <div class="text-lg font-semibold">{(currentAIWorkforcePct * 100).toFixed(1)}%</div>
                     </div>
                 </div>
             </div>
@@ -285,6 +302,18 @@
                             datasets={fiatChartData.datasets}
                             height="100%"
                             animate={false}
+                        />
+                    </div>
+
+                    <!-- AI Workforce Percentage -->
+                    <div class="flex flex-col min-h-[200px]">
+                        <LineChart
+                            title="AI Workforce Percentage (%)"
+                            labels={aiWorkforceChartData.labels}
+                            datasets={aiWorkforceChartData.datasets}
+                            height="100%"
+                            animate={false}
+                            yAxisFormat={(v) => `${v.toFixed(1)}%`}
                         />
                     </div>
                 </div>

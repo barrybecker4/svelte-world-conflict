@@ -90,51 +90,105 @@ function calculateExpectedReturn(asset: TradableAsset, macro: MacroState): numbe
     switch (asset) {
         case 'stock_index':
             // Base: inflation + 6%
-            // Additional adjustments for GDP growth, interest rates (inverse), sentiment, AI productivity
+            // Enhanced adjustments: stronger inverse rate relationship, better GDP impact, inflation sensitivity
+            // Nuanced unemployment response: rising unemployment initially helps (signals rate cuts) before hurting (weak consumer spending)
+            
+            // Calculate unemployment trend (rising vs falling)
+            const unemploymentChange = macro.unemploymentRate - macro.previousUnemploymentRate;
+            const unemploymentTrend = unemploymentChange > 0.001 ? 1 : unemploymentChange < -0.001 ? -1 : 0; // 1 = rising, -1 = falling, 0 = stable
+            
+            // Initial positive reaction to rising unemployment (expecting rate cuts)
+            // But negative reaction if unemployment is already high (weak consumer spending)
+            let unemploymentImpact = 0;
+            if (unemploymentTrend === 1 && macro.unemploymentRate < 0.06) {
+                // Rising unemployment from low levels = positive (expecting rate cuts)
+                unemploymentImpact = 0.15;
+            } else if (macro.unemploymentRate > 0.08) {
+                // High unemployment = negative (weak consumer spending, recession fears)
+                unemploymentImpact = -(macro.unemploymentRate - 0.05) * 0.5;
+            } else if (unemploymentTrend === -1) {
+                // Falling unemployment = positive (strong economy)
+                unemploymentImpact = 0.1;
+            }
+            
             returnAdjustment =
-                macro.gdpGrowthRate * 0.5 + // Secondary factor
-                -macro.interestRate * 0.3 + // Inverse correlation (higher rates = lower stock returns)
-                (macro.marketSentiment - 0.5) * 0.08 + // Sentiment effect
-                macro.aiProductivityGain * 0.03; // AI productivity boost
+                macro.gdpGrowthRate * 0.8 + // Increased GDP impact (was 0.5)
+                -macro.interestRate * 0.5 + // Stronger inverse correlation (was 0.3)
+                -Math.max(0, macro.inflationRate - 0.03) * 0.4 + // Stronger negative response to high inflation
+                (macro.marketSentiment - 0.5) * 0.12 + // Enhanced sentiment effect (can override fundamentals)
+                macro.aiProductivityGain * 0.03 + // AI productivity boost
+                -(macro.expectedInterestRate - macro.interestRate) * 0.3 + // Forward-looking: react to expected rate changes
+                unemploymentImpact; // Nuanced unemployment response
             break;
 
         case 'bond_index':
             // Base: interestRate (yield matches fed rate)
             // Bond prices are inversely correlated with interest rate changes
             // This is handled separately in updateMarketPrices via price adjustment
-            // Additional adjustments for inflation (negative), credit risk
+            // Enhanced adjustments for inflation (negative), credit risk
             returnAdjustment =
-                -macro.inflationRate * 0.2 + // Inflation erodes real returns
+                -macro.inflationRate * 0.3 + // Enhanced: inflation erodes real returns (was 0.2)
                 (1 - macro.politicalStability) * 0.01; // Credit risk
             break;
 
         case 'gold':
             // Base: inflationRate (preserve purchasing power)
-            // Additional adjustments for fear, fiat confidence (inverse), real rates
+            // Enhanced adjustments: stronger real rate sensitivity, better fear trade, allow rises despite low inflation
             const realRate = macro.interestRate - macro.inflationRate;
             returnAdjustment =
-                macro.fearIndex * 0.25 + // Fear drives gold demand
+                macro.fearIndex * 0.35 + // Enhanced fear trade (was 0.25)
                 (1 - macro.fiatConfidence / 100) * 0.15 + // Loss of fiat confidence
-                -realRate * 0.08; // Higher real rates reduce gold appeal
+                -realRate * 0.15 + // Stronger real rate sensitivity (was 0.08)
+                (macro.fiatConfidence < 50 ? 0.1 : 0); // Stronger response when confidence drops below 50
+            // Gold can rise despite low inflation when fear is high (flight to safety)
+            // This is already captured by the fearIndex component
             break;
 
         case 'bitcoin':
             // Base: inflationRate (grows relative to inflation due to fixed supply)
-            // Additional adjustments for adoption, fiat confidence (inverse), AI productivity
+            // Hybrid behavior: weighted combination of "digital gold" and "risk-on tech"
             const adoptionFactor = macro.bitcoinAdoption / 100;
-            returnAdjustment =
-                adoptionFactor * 0.12 + // Adoption drives demand
-                (1 - macro.fiatConfidence / 100) * 0.08 + // Loss of fiat confidence
-                macro.aiProductivityGain * 0.03; // AI productivity boost
+            
+            // Gold-like component (digital gold behavior)
+            const btcRealRate = macro.interestRate - macro.inflationRate;
+            const goldLikeComponent = 
+                macro.fearIndex * 0.2 + // Fear drives demand
+                (1 - macro.fiatConfidence / 100) * 0.15 + // Loss of fiat confidence
+                -btcRealRate * 0.1; // Real rate sensitivity
+            
+            // Tech-like component (risk-on tech asset behavior)
+            const techLikeComponent = 
+                macro.gdpGrowthRate * 0.4 + // GDP growth drives tech assets
+                (macro.marketSentiment - 0.5) * 0.1 + // Market sentiment
+                macro.aiProductivityGain * 0.05; // AI productivity boost
+            
+            // Weight based on market conditions
+            let goldWeight: number;
+            if (macro.fearIndex > 0.6 || macro.marketSentiment < 0.4) {
+                // High fear/low sentiment → 70% gold, 30% tech
+                goldWeight = 0.7;
+            } else if (macro.fearIndex < 0.3 && macro.marketSentiment > 0.6) {
+                // Low fear/high sentiment → 30% gold, 70% tech
+                goldWeight = 0.3;
+            } else {
+                // Default: 50/50 split
+                goldWeight = 0.5;
+            }
+            
+            const hybridComponent = goldLikeComponent * goldWeight + techLikeComponent * (1 - goldWeight);
+            
+            // Adoption factor is separate and additive
+            returnAdjustment = hybridComponent + adoptionFactor * 0.12;
             break;
 
         case 'real_estate':
             // Base: inflationRate + 2%
-            // Additional adjustments for interest rates (inverse), population growth, income growth
+            // Enhanced adjustments: stronger mortgage rate sensitivity and affordability impact
             // Under Bitcoin standard, real estate may depreciate
             const btcPenalty = macro.monetaryStandard === 'bitcoin' ? -0.05 : 0;
             returnAdjustment =
-                -macro.interestRate * 0.4 + // Inverse correlation (higher rates = lower real estate)
+                -macro.interestRate * 0.6 + // Stronger mortgage rate sensitivity (was 0.4)
+                -Math.max(0, macro.interestRate - 0.05) * 0.2 + // Additional affordability impact for high rates
                 (macro.globalPopulation / 8_000_000_000 - 1) * 0.015 + // Population growth
                 macro.gdpGrowthRate * 0.2 + // Income growth
                 btcPenalty; // Bitcoin standard effect
@@ -161,6 +215,16 @@ export function updateMarketPrices(macro: MacroState): void {
     // Higher duration = more price sensitivity to rate changes
     const bondDuration = 7; // 7-year average duration
 
+    // Correlation breakdown mechanism: detect stress conditions
+    // When fearIndex > 0.7 AND inflationRate > 0.06: stocks and bonds can fall together
+    const isCorrelationBreakdown = macro.fearIndex > 0.7 && macro.inflationRate > 0.06;
+    macro.marketStress = isCorrelationBreakdown ? Math.min(1.0, macro.fearIndex * 0.8 + (macro.inflationRate - 0.06) * 5) : 0;
+    
+    // Calculate correlation breakdown shock if applicable
+    const correlationShock = isCorrelationBreakdown 
+        ? -(0.02 + Math.random() * 0.03) // -0.02 to -0.05 daily return
+        : 0;
+
     for (const asset of assets) {
         const config = ASSET_CONFIGS[asset];
         const priceKey = getAssetPriceKey(asset);
@@ -172,7 +236,12 @@ export function updateMarketPrices(macro: MacroState): void {
         let expectedReturn = calculateExpectedReturn(asset, macro);
 
         // Convert annual return to daily return
-        const dailyReturn = expectedReturn / 365;
+        let dailyReturn = expectedReturn / 365;
+        
+        // Apply correlation breakdown shock to stocks and bonds
+        if (isCorrelationBreakdown && (asset === 'stock_index' || asset === 'bond_index')) {
+            dailyReturn += correlationShock;
+        }
 
         // Special handling for bonds: inverse correlation with interest rate changes
         // This is a direct price adjustment, not a return adjustment

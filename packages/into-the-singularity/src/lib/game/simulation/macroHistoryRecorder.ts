@@ -2,6 +2,7 @@
 
 import type { MacroState, MacroHistoryEntry, MacroHistorySnapshot } from '../types';
 import { MAX_HISTORY_DAYS } from '../constants/gameConstants';
+import { calculateAIWorkforcePercentage } from '../macro/macroIndicators';
 
 /**
  * Create a snapshot of current macro indicators
@@ -16,6 +17,7 @@ function createMacroSnapshot(macro: MacroState): MacroHistorySnapshot {
         bitcoinAdoption: macro.bitcoinAdoption,
         fiatConfidence: macro.fiatConfidence,
         btcDeflationRate: macro.btcDeflationRate,
+        aiWorkforcePercentage: calculateAIWorkforcePercentage(macro),
         assetPrices: {
             stockIndex: macro.assetPrices.stockIndex || 0,
             bondIndex: macro.assetPrices.bondIndex || 0,

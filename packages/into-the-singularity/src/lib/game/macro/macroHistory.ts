@@ -189,6 +189,7 @@ function averageIndicators(snapshots: MacroHistorySnapshot[]): MacroHistorySnaps
         bitcoinAdoption: acc.bitcoinAdoption + snap.bitcoinAdoption,
         fiatConfidence: acc.fiatConfidence + snap.fiatConfidence,
         btcDeflationRate: acc.btcDeflationRate + snap.btcDeflationRate,
+        aiWorkforcePercentage: acc.aiWorkforcePercentage + (snap.aiWorkforcePercentage ?? 0), // Backward compatibility: default to 0
         assetPrices: {
             stockIndex: acc.assetPrices.stockIndex + (snap.assetPrices?.stockIndex || 0),
             bondIndex: acc.assetPrices.bondIndex + (snap.assetPrices?.bondIndex || 0),
@@ -205,6 +206,7 @@ function averageIndicators(snapshots: MacroHistorySnapshot[]): MacroHistorySnaps
         bitcoinAdoption: 0,
         fiatConfidence: 0,
         btcDeflationRate: 0,
+        aiWorkforcePercentage: 0,
         assetPrices: {
             stockIndex: 0,
             bondIndex: 0,
@@ -224,6 +226,7 @@ function averageIndicators(snapshots: MacroHistorySnapshot[]): MacroHistorySnaps
         bitcoinAdoption: sum.bitcoinAdoption / count,
         fiatConfidence: sum.fiatConfidence / count,
         btcDeflationRate: sum.btcDeflationRate / count,
+        aiWorkforcePercentage: sum.aiWorkforcePercentage / count,
         assetPrices: {
             stockIndex: sum.assetPrices.stockIndex / count,
             bondIndex: sum.assetPrices.bondIndex / count,

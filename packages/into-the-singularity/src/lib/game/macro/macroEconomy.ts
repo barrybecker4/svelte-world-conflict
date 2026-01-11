@@ -12,6 +12,8 @@ import {
     updateBitcoinAdoption,
     updateFiatConfidence,
     checkMonetaryStandardTransition,
+    updateEffectiveInterestRate,
+    updateExpectations,
 } from './macroIndicators';
 
 /**
@@ -53,12 +55,25 @@ export function updateMacroEconomy(macro: MacroState, gameState: GameState): voi
         updateInterestRates(macro);
         macro.lastInterestRateUpdate = new Date(currentDate);
         
+        // Add current rate to history (maintain last 18 months)
+        macro.interestRateHistory.push(macro.interestRate);
+        const maxHistoryDays = 540; // 18 months
+        if (macro.interestRateHistory.length > maxHistoryDays) {
+            macro.interestRateHistory = macro.interestRateHistory.slice(-maxHistoryDays);
+        }
+        
         // Log interest rate change as event if it changed significantly
         if (Math.abs(macro.interestRate - previousRate) > 0.001) {
             // Event will be logged by GameLoop
         }
     }
+    
+    // Update effective interest rate (lagged effect) daily
+    updateEffectiveInterestRate(macro);
 
+    // Update expectations daily (forward-looking indicators)
+    updateExpectations(macro);
+    
     // Update market sentiment daily with small random changes (0-3%)
     updateMarketSentiment(macro);
 
