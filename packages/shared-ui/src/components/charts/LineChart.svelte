@@ -59,24 +59,55 @@
   let prevTension = 0.3;
   let prevHoveredIndex: number | null = null;
 
+  // Convert reactive values to completely plain values to avoid Chart.js recursion
+  // This must be called BEFORE any JSON.stringify or Chart.js operations
+  function toPlainValues() {
+    // Convert labels to plain strings
+    const plainLabels = labels.map(l => String(l));
+    
+    // Convert datasets to completely plain objects with plain arrays
+    const plainDatasets = datasets.map((ds) => ({
+      label: String(ds.label),
+      data: ds.data.map(n => {
+        const num = Number(n);
+        // Ensure we have a valid number, not NaN or Infinity
+        return Number.isFinite(num) ? num : 0;
+      }),
+      color: String(ds.color)
+    }));
+
+    return {
+      labels: plainLabels,
+      datasets: plainDatasets,
+      title: String(title),
+      animate: Boolean(animate),
+      tension: Number(tension),
+      hoveredIndex: hoveredDatasetIndex
+    };
+  }
+
   function createChart() {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    // Convert ALL reactive values to plain primitives before passing to Chart.js
-    const plainTitle = String(title);
-    const plainLabels = labels.map(l => String(l));
-    const plainDatasets = datasets.map((ds, index) => {
-      const isHighlighted = hoveredDatasetIndex === null || hoveredDatasetIndex === index;
+    // CRITICAL: Use toPlainValues() to get completely plain values
+    // This prevents Chart.js from accessing reactive proxies
+    const plain = toPlainValues();
+    const plainTitle = plain.title;
+    const plainLabels = plain.labels;
+    
+    // Create Chart.js dataset format from plain values
+    const plainDatasets = plain.datasets.map((ds, index) => {
+      const isHighlighted = plain.hoveredIndex === null || plain.hoveredIndex === index;
       return {
-        label: String(ds.label),
-        data: ds.data.map(n => Number(n)),
-        borderColor: String(ds.color),
-        backgroundColor: String(ds.color) + '20',
+        label: ds.label,
+        data: ds.data, // Already plain array from toPlainValues()
+        borderColor: ds.color,
+        backgroundColor: ds.color + '20',
         borderWidth: isHighlighted ? 3 : 2,
         pointRadius: 3,
         pointHoverRadius: 5,
-        tension: Number(tension),
+        tension: plain.tension,
         fill: false,
       };
     });
@@ -207,24 +238,29 @@
   $effect(() => {
     if (!canvas) return;
 
-    // Check if data actually changed
-    const labelsChanged = JSON.stringify(labels) !== JSON.stringify(prevLabels);
-    const datasetsChanged = JSON.stringify(datasets) !== JSON.stringify(prevDatasets);
-    const titleChanged = title !== prevTitle;
-    const animateChanged = animate !== prevAnimate;
-    const tensionChanged = tension !== prevTension;
-    const hoverChanged = hoveredDatasetIndex !== prevHoveredIndex;
+    // CRITICAL: Convert to plain values FIRST before any comparison or Chart.js operations
+    // This prevents Chart.js from accessing reactive proxies and causing recursion
+    const plain = toPlainValues();
+
+    // Compare plain values (safe from reactive proxy recursion)
+    const labelsChanged = JSON.stringify(plain.labels) !== JSON.stringify(prevLabels);
+    const datasetsChanged = JSON.stringify(plain.datasets) !== JSON.stringify(prevDatasets);
+    const titleChanged = plain.title !== prevTitle;
+    const animateChanged = plain.animate !== prevAnimate;
+    const tensionChanged = plain.tension !== prevTension;
+    const hoverChanged = plain.hoveredIndex !== prevHoveredIndex;
 
     const needsUpdate = labelsChanged || datasetsChanged || titleChanged || animateChanged || tensionChanged || hoverChanged;
 
     if (!chart) {
       createChart();
-      prevLabels = [...labels];
-      prevDatasets = JSON.parse(JSON.stringify(datasets));
-      prevTitle = title;
-      prevAnimate = animate;
-      prevTension = tension;
-      prevHoveredIndex = hoveredDatasetIndex;
+      // Store plain values, not reactive ones
+      prevLabels = [...plain.labels];
+      prevDatasets = JSON.parse(JSON.stringify(plain.datasets));
+      prevTitle = plain.title;
+      prevAnimate = plain.animate;
+      prevTension = plain.tension;
+      prevHoveredIndex = plain.hoveredIndex;
       return;
     }
 
@@ -234,12 +270,13 @@
       chart.destroy();
       chart = null;
       createChart();
-      prevLabels = [...labels];
-      prevDatasets = JSON.parse(JSON.stringify(datasets));
-      prevTitle = title;
-      prevAnimate = animate;
-      prevTension = tension;
-      prevHoveredIndex = hoveredDatasetIndex;
+      // Store plain values, not reactive ones
+      prevLabels = [...plain.labels];
+      prevDatasets = JSON.parse(JSON.stringify(plain.datasets));
+      prevTitle = plain.title;
+      prevAnimate = plain.animate;
+      prevTension = plain.tension;
+      prevHoveredIndex = plain.hoveredIndex;
     }
   });
 </script>

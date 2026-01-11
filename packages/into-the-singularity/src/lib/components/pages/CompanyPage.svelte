@@ -342,11 +342,21 @@
         // Always show the latest sharePrice at the right edge.
         if (filteredPrices.length > 0) filteredPrices[filteredPrices.length - 1] = currentPrice;
         
+        // Ensure all values are plain numbers (not reactive proxies)
+        // This prevents Chart.js recursion errors
+        const plainPrices = filteredPrices.map(p => {
+            const num = Number(p);
+            return Number.isFinite(num) && num > 0 ? num : 0;
+        });
+        
+        // Create plain arrays to avoid reactive proxy issues
+        const plainLabels = historyData.map(d => String(d.label));
+        
         return {
-            labels: historyData.map(d => d.label),
+            labels: plainLabels,
             datasets: [{
                 label: 'Share Price',
-                data: filteredPrices,
+                data: plainPrices, // Plain array, no reactive references
                 color: '#3b82f6' // blue
             }] as Dataset[]
         };
