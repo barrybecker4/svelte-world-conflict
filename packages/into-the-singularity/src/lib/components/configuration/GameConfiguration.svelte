@@ -256,14 +256,6 @@
         color: #a78bfa;
     }
 
-    h2 {
-        margin: 0 0 1rem;
-        font-size: 1rem;
-        color: #9ca3af;
-        text-transform: uppercase;
-        letter-spacing: 0.05em;
-    }
-
     .subtitle {
         margin: 0.5rem 0 0;
         color: #9ca3af;

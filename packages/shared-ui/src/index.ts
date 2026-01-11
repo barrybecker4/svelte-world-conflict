@@ -17,6 +17,7 @@ export { default as DiceDisplay } from './components/ui/DiceDisplay.svelte';
 
 // Charts
 export { default as LineChart } from './components/charts/LineChart.svelte';
+export { default as PieChart } from './components/charts/PieChart.svelte';
 
 // Audio
 export { default as AudioButton } from './components/audio/AudioButton.svelte';

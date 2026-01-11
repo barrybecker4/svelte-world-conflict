@@ -1,10 +1,20 @@
 <script lang="ts">
+    import { onMount } from 'svelte';
+    
     interface Props {
         playerName: string;
         onSubmit: (name: string) => void;
     }
 
     let { playerName, onSubmit }: Props = $props();
+    
+    let nameInput: HTMLInputElement;
+    
+    onMount(() => {
+        if (nameInput) {
+            nameInput.focus();
+        }
+    });
 </script>
 
 <div class="name-input-overlay">
@@ -20,9 +30,9 @@
             <input
                 type="text"
                 bind:value={playerName}
+                bind:this={nameInput}
                 placeholder="Your name"
                 class="name-input"
-                autofocus
                 required
             />
             <button type="submit" class="submit-btn">Continue</button>
