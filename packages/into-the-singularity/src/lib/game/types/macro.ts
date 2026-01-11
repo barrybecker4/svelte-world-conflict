@@ -12,6 +12,7 @@ export interface MacroHistorySnapshot {
     bitcoinAdoption: number;
     fiatConfidence: number;
     btcDeflationRate: number;
+    aiWorkforcePercentage: number; // 0-1, percentage of productive workforce that is AI
     assetPrices: {
         stockIndex: number;
         bondIndex: number;
@@ -90,4 +91,13 @@ export interface MacroState {
     lastUnemploymentUpdate?: Date; // Quarterly (every 3 months)
     lastInterestRateUpdate?: Date; // Every 6 weeks (Fed meetings)
     lastBitcoinAdoptionUpdate?: Date; // Slow, continuous but tracked
+
+    // Lag effects and expectations
+    interestRateHistory: number[]; // Track last 18 months of rates
+    effectiveInterestRate: number; // Lagged effect (12-18 month weighted average)
+    marketStress: number; // 0-1, high when correlations break down
+    expectedInflation: number; // Forward-looking expectation
+    expectedInterestRate: number; // Market expectation of future rates
+    unemploymentHistory: number[]; // Track last 6 months of unemployment for trend detection
+    previousUnemploymentRate: number; // Previous unemployment rate for trend calculation
 }

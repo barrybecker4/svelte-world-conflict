@@ -79,6 +79,15 @@ function createInitialMacroState(config: GameConfiguration): MacroState {
         lastUnemploymentUpdate: new Date(config.startDate),
         lastInterestRateUpdate: new Date(config.startDate),
         lastBitcoinAdoptionUpdate: new Date(config.startDate),
+
+        // Lag effects and expectations
+        interestRateHistory: [0.05], // Initialize with default interest rate
+        effectiveInterestRate: 0.05, // Initialize with default interest rate
+        marketStress: 0.0, // No stress initially
+        expectedInflation: 0.03, // Initialize with default inflation
+        expectedInterestRate: 0.05, // Initialize with default interest rate
+        unemploymentHistory: [0.05], // Initialize with default unemployment
+        previousUnemploymentRate: 0.05, // Initialize with default unemployment
     };
 }
 
