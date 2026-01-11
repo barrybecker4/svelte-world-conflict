@@ -7,6 +7,7 @@
     import type { Company, GameState, MacroState, PlayerRecord } from '$lib/game/types';
     import type { CurrencyMode } from '$lib/game/currencyDisplay';
     import { formatCurrency as formatCurrencyUtil } from '$lib/utils/currencyFormatting';
+    import MetricTooltip from '$lib/components/MetricTooltip.svelte';
 
     // Sync stores to local state for reactivity
     let state: GameState | null = $state(null);
@@ -211,15 +212,24 @@
                     <div class="text-lg font-semibold">{getYearsInOperation(selectedCompany)}</div>
                 </div>
                 <div>
-                    <div class="text-sm text-gray-400">Market Share</div>
+                    <div class="text-sm text-gray-400 flex items-center">
+                        Market Share
+                        <MetricTooltip text="Your company's percentage share of the total market in your industry. Higher market share typically leads to more revenue and competitive advantage." />
+                    </div>
                     <div class="text-lg font-semibold">{selectedCompany.marketShare.toFixed(3)}%</div>
                 </div>
                 <div>
-                    <div class="text-sm text-gray-400">Product Quality</div>
+                    <div class="text-sm text-gray-400 flex items-center">
+                        Product Quality
+                        <MetricTooltip text="A measure of your product's quality on a scale of 0-100. Higher quality improves customer satisfaction, brand strength, and can increase revenue." />
+                    </div>
                     <div class="text-lg font-semibold">{selectedCompany.productQuality.toFixed(1)}/100</div>
                 </div>
                 <div>
-                    <div class="text-sm text-gray-400">Brand Strength</div>
+                    <div class="text-sm text-gray-400 flex items-center">
+                        Brand Strength
+                        <MetricTooltip text="The strength of your company's brand on a scale of 0-100. Strong brands command premium prices and customer loyalty, improving revenue and market position." />
+                    </div>
                     <div class="text-lg font-semibold">{selectedCompany.brandStrength.toFixed(1)}/100</div>
                 </div>
             </div>
@@ -230,14 +240,20 @@
             <h2 class="text-2xl font-bold mb-4">Workforce</h2>
             <div class="grid grid-cols-2 gap-4">
                 <div>
-                    <div class="text-sm text-gray-400">Human Employees</div>
+                    <div class="text-sm text-gray-400 flex items-center">
+                        Human Employees
+                        <MetricTooltip text="Total number of human employees working for the company. Human employees require salaries and have morale levels that affect productivity." />
+                    </div>
                     <div class="text-lg font-semibold">{selectedCompany.humanEmployees}</div>
                     <div class="text-xs text-gray-500 mt-1">
                         Morale: {selectedCompany.humanWorkforce.morale.toFixed(1)}/100
                     </div>
                 </div>
                 <div>
-                    <div class="text-sm text-gray-400">AI Employees</div>
+                    <div class="text-sm text-gray-400 flex items-center">
+                        AI Employees
+                        <MetricTooltip text="Total number of AI employees across all tiers (Assistants, Workers, Managers, Executives). AI employees have fixed monthly costs and become available at different years." />
+                    </div>
                     <div class="text-lg font-semibold">
                         {selectedCompany.aiEmployees.assistants +
                          selectedCompany.aiEmployees.workers +
@@ -259,56 +275,92 @@
             <h2 class="text-2xl font-bold mb-4">Financial Metrics</h2>
             <div class="grid grid-cols-2 md:grid-cols-3 gap-4">
                 <div>
-                    <div class="text-sm text-gray-400">Cash</div>
+                    <div class="text-sm text-gray-400 flex items-center">
+                        Cash
+                        <MetricTooltip text="Liquid cash available to the company. Cash is used for operations, investments, and can be held as reserves." />
+                    </div>
                     <div class="text-lg font-semibold">{formatCurrency(selectedCompany.cash)}</div>
                 </div>
                 <div>
-                    <div class="text-sm text-gray-400">Credit Line</div>
+                    <div class="text-sm text-gray-400 flex items-center">
+                        Credit Line
+                        <MetricTooltip text="The maximum amount of credit available to your company. Typically 50% of your valuation at the start of the year. Under Bitcoin standard, credit requires Bitcoin collateral." />
+                    </div>
                     <div class="text-lg font-semibold">{formatCurrency(selectedCompany.creditLine)}</div>
                     <div class="text-xs text-gray-500 mt-1">
                         Available: {formatCurrency(selectedCompany.creditLine - selectedCompany.creditUsed)}
                     </div>
                 </div>
                 <div>
-                    <div class="text-sm text-gray-400">Total Debt</div>
+                    <div class="text-sm text-gray-400 flex items-center">
+                        Total Debt
+                        <MetricTooltip text="The total amount of money your company owes, including loans and credit used. Debt incurs interest costs that must be paid daily." />
+                    </div>
                     <div class="text-lg font-semibold">{formatCurrency(selectedCompany.totalDebt)}</div>
                 </div>
                 <div>
-                    <div class="text-sm text-gray-400">Daily Revenue</div>
+                    <div class="text-sm text-gray-400 flex items-center">
+                        Daily Revenue
+                        <MetricTooltip text="The total income your company generates per day from sales and services. This is your primary source of cash flow." />
+                    </div>
                     <div class="text-lg font-semibold text-green-400">{formatCurrency(selectedCompany.dailyRevenue)}</div>
                 </div>
                 <div>
-                    <div class="text-sm text-gray-400">Daily Costs</div>
+                    <div class="text-sm text-gray-400 flex items-center">
+                        Daily Costs
+                        <MetricTooltip text="The total expenses your company incurs per day, including payroll, infrastructure, debt service, R&D, marketing, and other operational costs." />
+                    </div>
                     <div class="text-lg font-semibold text-red-400">{formatCurrency(selectedCompany.dailyCosts.total)}</div>
                 </div>
                 <div>
-                    <div class="text-sm text-gray-400">Daily Profit</div>
+                    <div class="text-sm text-gray-400 flex items-center">
+                        Daily Profit
+                        <MetricTooltip text="Daily Revenue minus Daily Costs. Positive values mean your company is profitable; negative values indicate losses." />
+                    </div>
                     <div class="text-lg font-semibold">
                         {formatCurrency(selectedCompany.dailyRevenue - selectedCompany.dailyCosts.total)}
                     </div>
                 </div>
                 <div>
-                    <div class="text-sm text-gray-400">Weekly Revenue</div>
+                    <div class="text-sm text-gray-400 flex items-center">
+                        Weekly Revenue
+                        <MetricTooltip text="Total revenue generated over the past week. Calculated from daily revenue or tracked separately." />
+                    </div>
                     <div class="text-lg font-semibold">{formatCurrency(selectedCompany.weeklyRevenue || selectedCompany.dailyRevenue * 7)}</div>
                 </div>
                 <div>
-                    <div class="text-sm text-gray-400">Annual Revenue</div>
+                    <div class="text-sm text-gray-400 flex items-center">
+                        Annual Revenue
+                        <MetricTooltip text="Total revenue generated over the past year (trailing annual revenue). This is used in valuation calculations." />
+                    </div>
                     <div class="text-lg font-semibold">{formatCurrency(selectedCompany.trailingAnnualRevenue || selectedCompany.dailyRevenue * 365)}</div>
                 </div>
                 <div>
-                    <div class="text-sm text-gray-400">Valuation</div>
+                    <div class="text-sm text-gray-400 flex items-center">
+                        Valuation
+                        <MetricTooltip text="The market value of your company, calculated based on annual revenue, growth rate, profitability, tech leadership, market sentiment, and monetary standard. This represents what investors believe your company is worth." />
+                    </div>
                     <div class="text-lg font-semibold">{formatCurrency(selectedCompany.valuation)}</div>
                 </div>
                 <div>
-                    <div class="text-sm text-gray-400">Share Price</div>
+                    <div class="text-sm text-gray-400 flex items-center">
+                        Share Price
+                        <MetricTooltip text="The current market price per share of your company's stock. Calculated as Valuation divided by 1,000,000 shares outstanding." />
+                    </div>
                     <div class="text-lg font-semibold">{formatCurrency(selectedCompany.sharePrice)}</div>
                 </div>
                 <div>
-                    <div class="text-sm text-gray-400">Net Worth</div>
+                    <div class="text-sm text-gray-400 flex items-center">
+                        Net Worth
+                        <MetricTooltip text="The total financial position of the company: Cash + Valuation + Portfolio Value - Total Debt. This represents the company's true financial worth including all assets and liabilities." />
+                    </div>
                     <div class="text-lg font-semibold">{formatCurrency(selectedCompany.netWorth)}</div>
                 </div>
                 <div>
-                    <div class="text-sm text-gray-400">Profit Margin</div>
+                    <div class="text-sm text-gray-400 flex items-center">
+                        Profit Margin
+                        <MetricTooltip text="The percentage of revenue that remains as profit after all costs. Calculated as (Revenue - Costs) / Revenue. Higher margins indicate more efficient operations." />
+                    </div>
                     <div class="text-lg font-semibold">
                         {(selectedCompany.profitMargin * 100).toFixed(1)}%
                     </div>
@@ -321,35 +373,59 @@
             <h2 class="text-2xl font-bold mb-4">Daily Cost Breakdown</h2>
             <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
                 <div>
-                    <div class="text-sm text-gray-400">Payroll</div>
+                    <div class="text-sm text-gray-400 flex items-center">
+                        Payroll
+                        <MetricTooltip text="Daily cost of human employee salaries. Higher payroll costs reflect more employees or higher salaries." />
+                    </div>
                     <div class="text-lg font-semibold">{formatCurrency(selectedCompany.dailyCosts.payroll)}</div>
                 </div>
                 <div>
-                    <div class="text-sm text-gray-400">AI Services</div>
+                    <div class="text-sm text-gray-400 flex items-center">
+                        AI Services
+                        <MetricTooltip text="Daily cost of AI employee services. Includes costs for all AI tiers (Assistants, Workers, Managers, Executives)." />
+                    </div>
                     <div class="text-lg font-semibold">{formatCurrency(selectedCompany.dailyCosts.aiServices)}</div>
                 </div>
                 <div>
-                    <div class="text-sm text-gray-400">Infrastructure</div>
+                    <div class="text-sm text-gray-400 flex items-center">
+                        Infrastructure
+                        <MetricTooltip text="Daily cost of maintaining company infrastructure, including facilities, equipment, and technology systems." />
+                    </div>
                     <div class="text-lg font-semibold">{formatCurrency(selectedCompany.dailyCosts.infrastructure)}</div>
                 </div>
                 <div>
-                    <div class="text-sm text-gray-400">Debt Service</div>
+                    <div class="text-sm text-gray-400 flex items-center">
+                        Debt Service
+                        <MetricTooltip text="Daily interest payments on company debt. This includes interest on loans and credit used." />
+                    </div>
                     <div class="text-lg font-semibold">{formatCurrency(selectedCompany.dailyCosts.debtService)}</div>
                 </div>
                 <div>
-                    <div class="text-sm text-gray-400">R&D Spending</div>
+                    <div class="text-sm text-gray-400 flex items-center">
+                        R&D Spending
+                        <MetricTooltip text="Daily research and development expenditures. R&D spending can unlock new technologies and improve product quality." />
+                    </div>
                     <div class="text-lg font-semibold">{formatCurrency(selectedCompany.dailyCosts.rdSpend)}</div>
                 </div>
                 <div>
-                    <div class="text-sm text-gray-400">Marketing</div>
+                    <div class="text-sm text-gray-400 flex items-center">
+                        Marketing
+                        <MetricTooltip text="Daily marketing and advertising expenditures. Marketing spending can improve brand strength and increase revenue." />
+                    </div>
                     <div class="text-lg font-semibold">{formatCurrency(selectedCompany.dailyCosts.marketingSpend)}</div>
                 </div>
                 <div>
-                    <div class="text-sm text-gray-400">Lobbying</div>
+                    <div class="text-sm text-gray-400 flex items-center">
+                        Lobbying
+                        <MetricTooltip text="Daily lobbying expenditures. Lobbying can influence government policies and regulations that affect your business." />
+                    </div>
                     <div class="text-lg font-semibold">{formatCurrency(selectedCompany.dailyCosts.lobbyingSpend)}</div>
                 </div>
                 <div>
-                    <div class="text-sm text-gray-400">Total</div>
+                    <div class="text-sm text-gray-400 flex items-center">
+                        Total
+                        <MetricTooltip text="Sum of all daily costs. This is the total amount the company spends each day on operations." />
+                    </div>
                     <div class="text-lg font-semibold">{formatCurrency(selectedCompany.dailyCosts.total)}</div>
                 </div>
             </div>
@@ -360,7 +436,10 @@
             <h2 class="text-2xl font-bold mb-4">Performance Indicators</h2>
             <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
                 <div>
-                    <div class="text-sm text-gray-400">Revenue Growth Rate</div>
+                    <div class="text-sm text-gray-400 flex items-center">
+                        Revenue Growth Rate
+                        <MetricTooltip text="The annual percentage rate at which your company's revenue is growing. Positive growth indicates expansion, while negative growth suggests declining business." />
+                    </div>
                     <div class="text-lg font-semibold">
                         {(selectedCompany.revenueGrowthRate * 100).toFixed(1)}%
                     </div>
