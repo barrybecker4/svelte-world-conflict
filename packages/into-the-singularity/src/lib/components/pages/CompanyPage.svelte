@@ -8,7 +8,9 @@
     import type { CurrencyMode } from '$lib/game/currencyDisplay';
     import { formatCurrency as formatCurrencyUtil } from '$lib/utils/currencyFormatting';
     import MetricTooltip from '$lib/components/MetricTooltip.svelte';
-    import { PieChart } from 'shared-ui';
+    import { PieChart, LineChart } from 'shared-ui';
+    import type { Dataset } from 'shared-ui';
+    import { getHistoryForPeriod, type TimePeriod } from '$lib/game/macro/macroHistory';
 
     // Sync stores to local state for reactivity
     let state: GameState | null = $state(null);
@@ -141,6 +143,102 @@
         selectedCompanyId = companyId;
     }
 
+    // Time period selector for share price chart
+    let timePeriod = $state<TimePeriod>('month');
+
+    // Rolling share price history (recorded locally while UI is open)
+    // companyId -> YYYY-MM-DD -> sharePrice
+    let sharePriceHistoryByCompany = $state({} as Record<string, Record<string, number>>);
+    // Fixed scale factor (initialized once per company) used to map a deterministic
+    // synthetic market series onto a plausible price magnitude without re-scaling
+    // old points every tick.
+    let sharePriceScaleByCompany = $state({} as Record<string, number>);
+
+    function buildSyntheticSeries(history: any[]): Map<string, number> {
+        const series = new Map<string, number>();
+        if (!history || history.length === 0) return series;
+
+        let p = 100; // arbitrary base; later scaled per-company once
+        for (let i = 0; i < history.length; i++) {
+            if (i > 0) {
+                const prev = history[i - 1];
+                const cur = history[i];
+                const prevIdx = prev?.indicators?.assetPrices?.stockIndex ?? 0;
+                const curIdx = cur?.indicators?.assetPrices?.stockIndex ?? 0;
+
+                let mult = 1;
+                if (prevIdx > 0 && curIdx > 0) {
+                    mult = curIdx / prevIdx;
+                } else {
+                    const prevSent = prev?.indicators?.marketSentiment ?? 0.5;
+                    const curSent = cur?.indicators?.marketSentiment ?? 0.5;
+                    mult = 1 + (curSent - prevSent) * 0.2;
+                }
+
+                // Clamp to prevent unrealistic jumps in the synthetic backfill.
+                mult = Math.max(0.7, Math.min(1.3, mult));
+                p = p * mult;
+            }
+
+            const d = history[i].date instanceof Date ? history[i].date : new Date(history[i].date);
+            const dateKey = d.toISOString().split('T')[0];
+            series.set(dateKey, p);
+        }
+
+        return series;
+    }
+
+    // Record latest share price against latest macroHistory date.
+    // This makes the chart scroll left as macroHistory advances, and preserves past prices.
+    $effect(() => {
+        if (!state || !selectedCompany) return;
+        if (!state.macroHistory || state.macroHistory.length === 0) return;
+
+        const lastHistoryEntry = state.macroHistory[state.macroHistory.length - 1];
+        const entryDate = lastHistoryEntry.date instanceof Date ? lastHistoryEntry.date : new Date(lastHistoryEntry.date);
+        const dateKey = entryDate.toISOString().split('T')[0]; // YYYY-MM-DD
+
+        const companyId = selectedCompany.id;
+        const price = selectedCompany.sharePrice;
+        if (!Number.isFinite(price) || price <= 0) return;
+
+        const existingForCompany = sharePriceHistoryByCompany[companyId] ?? {};
+        if (existingForCompany[dateKey] === price) return;
+
+        sharePriceHistoryByCompany = {
+            ...sharePriceHistoryByCompany,
+            [companyId]: {
+                ...existingForCompany,
+                [dateKey]: price
+            }
+        };
+    });
+
+    // Initialize per-company scale factor once so older points don't re-scale
+    // whenever the current share price fluctuates.
+    $effect(() => {
+        if (!state || !selectedCompany) return;
+        if (!state.macroHistory || state.macroHistory.length === 0) return;
+
+        const companyId = selectedCompany.id;
+        if (sharePriceScaleByCompany[companyId] != null) return;
+
+        const synthetic = buildSyntheticSeries(state.macroHistory);
+        const lastHistoryEntry = state.macroHistory[state.macroHistory.length - 1];
+        const lastDate = lastHistoryEntry.date instanceof Date ? lastHistoryEntry.date : new Date(lastHistoryEntry.date);
+        const lastKey = lastDate.toISOString().split('T')[0];
+        const syntheticLast = synthetic.get(lastKey);
+        const price = selectedCompany.sharePrice;
+
+        if (!syntheticLast || !Number.isFinite(syntheticLast) || syntheticLast <= 0) return;
+        if (!Number.isFinite(price) || price <= 0) return;
+
+        sharePriceScaleByCompany = {
+            ...sharePriceScaleByCompany,
+            [companyId]: price / syntheticLast
+        };
+    });
+
     // Pie chart data for Daily Cost Breakdown
     const costBreakdownData = $derived.by(() => {
         if (!selectedCompany) return { labels: [], data: [], colors: [] };
@@ -163,6 +261,94 @@
             labels: filtered.map(item => item.label),
             data: filtered.map(item => item.value),
             colors: filtered.map(item => item.color)
+        };
+    });
+
+    // Get aggregated history data for selected time period
+    const historyData = $derived.by(() => {
+        if (!state || !state.macroHistory || !macro) return [];
+        return getHistoryForPeriod(state.macroHistory, timePeriod, state.currentDate);
+    });
+
+    // Share price chart data - calculate from full macro history, then filter
+    const sharePriceChartData = $derived.by(() => {
+        if (!selectedCompany || !macro || !state || !state.macroHistory) {
+            return { labels: [], datasets: [] };
+        }
+        
+        if (state.macroHistory.length === 0) {
+            // Fallback: show start of year and current if no history
+            const SHARES_OUTSTANDING = 1_000_000;
+            const startOfYearPrice = selectedCompany.valuationAtStartOfYear / SHARES_OUTSTANDING;
+            const currentPrice = selectedCompany.sharePrice;
+            
+            if (startOfYearPrice > 0 && currentPrice > 0) {
+                return {
+                    labels: ['Start of Year', 'Current'],
+                    datasets: [{
+                        label: 'Share Price',
+                        data: [startOfYearPrice, currentPrice],
+                        color: '#3b82f6'
+                    }] as Dataset[]
+                };
+            } else if (currentPrice > 0) {
+                return {
+                    labels: ['Current'],
+                    datasets: [{
+                        label: 'Share Price',
+                        data: [currentPrice],
+                        color: '#3b82f6'
+                    }] as Dataset[]
+                };
+            }
+            return { labels: [], datasets: [] };
+        }
+        
+        const SHARES_OUTSTANDING = 1_000_000;
+        const startOfYearPrice = selectedCompany.valuationAtStartOfYear / SHARES_OUTSTANDING;
+        const currentPrice = selectedCompany.sharePrice;
+        
+        if (currentPrice <= 0) return { labels: [], datasets: [] };
+
+        // Prefer the locally-recorded share price history so older points show
+        // the actual past prices (and the series scrolls as time advances).
+        const companyHistory = sharePriceHistoryByCompany[selectedCompany.id] ?? {};
+        const syntheticSeries = buildSyntheticSeries(state.macroHistory);
+        const scale = sharePriceScaleByCompany[selectedCompany.id] ?? 1;
+        const filteredPrices: number[] = [];
+
+        // Seed fallback with start-of-year price if available, otherwise current.
+        let lastKnown = startOfYearPrice > 0 ? startOfYearPrice : currentPrice;
+
+        for (const dataPoint of historyData) {
+            const pointDate = dataPoint.date instanceof Date ? dataPoint.date : new Date(dataPoint.date);
+            const dateKey = pointDate.toISOString().split('T')[0];
+            const recorded = companyHistory[dateKey];
+            if (typeof recorded === 'number' && Number.isFinite(recorded) && recorded > 0) {
+                lastKnown = recorded;
+                filteredPrices.push(recorded);
+            } else {
+                const synth = syntheticSeries.get(dateKey);
+                if (typeof synth === 'number' && Number.isFinite(synth) && synth > 0) {
+                    const backfilled = synth * scale;
+                    lastKnown = backfilled;
+                    filteredPrices.push(backfilled);
+                } else {
+                    filteredPrices.push(lastKnown);
+                }
+            }
+        }
+
+        // Always show the latest sharePrice at the right edge.
+        if (filteredPrices.length > 0) filteredPrices[filteredPrices.length - 1] = currentPrice;
+        
+        return {
+            labels: historyData.map(d => d.label),
+            datasets: [{
+                label: 'Share Price',
+                data: filteredPrices,
+                color: '#3b82f6' // blue
+            }] as Dataset[]
         };
     });
 </script>
@@ -370,13 +556,6 @@
                 </div>
                 <div>
                     <div class="text-sm text-gray-400 flex items-center">
-                        Share Price
-                        <MetricTooltip text="The current market price per share of your company's stock. Calculated as Valuation divided by 1,000,000 shares outstanding." />
-                    </div>
-                    <div class="text-lg font-semibold">{formatCurrency(selectedCompany.sharePrice)}</div>
-                </div>
-                <div>
-                    <div class="text-sm text-gray-400 flex items-center">
                         Net Worth
                         <MetricTooltip text="The total financial position of the company: Cash + Valuation + Portfolio Value - Total Debt. This represents the company's true financial worth including all assets and liabilities." />
                     </div>
@@ -392,6 +571,52 @@
                     </div>
                 </div>
             </div>
+        </div>
+
+        <!-- Stock Share Price Chart -->
+        <div class="game-panel p-6">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-2xl font-bold">Stock Share Price</h2>
+                <div class="flex items-center gap-4">
+                    <div class="text-sm text-gray-400 flex items-center">
+                        Current: <span class="ml-2 text-lg font-semibold text-white">{formatCurrency(selectedCompany.sharePrice)}</span>
+                        <MetricTooltip text="The current market price per share of your company's stock. Calculated as Valuation divided by 1,000,000 shares outstanding." />
+                    </div>
+                    <div class="flex gap-2">
+                        <button
+                            class="px-3 py-1 rounded text-sm transition-colors {timePeriod === 'month' ? 'bg-blue-600 text-white' : 'bg-gray-700 text-gray-300 hover:bg-gray-600'}"
+                            onclick={() => timePeriod = 'month'}
+                        >
+                            Last Month
+                        </button>
+                        <button
+                            class="px-3 py-1 rounded text-sm transition-colors {timePeriod === 'year' ? 'bg-blue-600 text-white' : 'bg-gray-700 text-gray-300 hover:bg-gray-600'}"
+                            onclick={() => timePeriod = 'year'}
+                        >
+                            Last Year
+                        </button>
+                        <button
+                            class="px-3 py-1 rounded text-sm transition-colors {timePeriod === '5years' ? 'bg-blue-600 text-white' : 'bg-gray-700 text-gray-300 hover:bg-gray-600'}"
+                            onclick={() => timePeriod = '5years'}
+                        >
+                            Last 5 Years
+                        </button>
+                    </div>
+                </div>
+            </div>
+            {#if sharePriceChartData.labels.length > 0}
+                <LineChart
+                    title="Share Price Over Time"
+                    labels={sharePriceChartData.labels}
+                    datasets={sharePriceChartData.datasets}
+                    height="300px"
+                    animate={false}
+                    yAxisFormat={(v) => formatCurrency(v)}
+                    tension={0}
+                />
+            {:else}
+                <div class="text-center text-gray-400 py-8">No share price data available</div>
+            {/if}
         </div>
 
         <!-- Cost Breakdown -->

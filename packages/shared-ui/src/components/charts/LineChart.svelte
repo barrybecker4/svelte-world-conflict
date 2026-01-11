@@ -41,164 +41,155 @@
     animate?: boolean;
     /** Format function for y-axis labels (e.g., (v) => `${v}%` for percentages) */
     yAxisFormat?: (value: number) => string;
+    /** Line tension (0 = straight lines between points, 0.3 = default bezier curves) */
+    tension?: number;
   }
 
-  let { title, labels, datasets, height = '250px', animate = true, yAxisFormat }: Props = $props();
+  let { title, labels, datasets, height = '250px', animate = true, yAxisFormat, tension = 0.3 }: Props = $props();
 
   let canvas: HTMLCanvasElement;
   let chart: Chart | null = null;
   let hoveredDatasetIndex: number | null = $state(null);
+  
+  // Track previous values to avoid unnecessary updates (and Chart.js churn)
+  let prevLabels: string[] = [];
+  let prevDatasets: Dataset[] = [];
+  let prevTitle = '';
+  let prevAnimate = true;
+  let prevTension = 0.3;
+  let prevHoveredIndex: number | null = null;
 
   function createChart() {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    chart = new Chart(ctx, {
-      type: 'line',
-      data: {
-        labels,
-        datasets: datasets.map((ds, index) => ({
-          label: ds.label,
-          data: ds.data,
-          borderColor: ds.color,
-          backgroundColor: ds.color + '20',
-          borderWidth: hoveredDatasetIndex === null || hoveredDatasetIndex === index ? 2 : 1,
-          pointRadius: 3,
-          pointHoverRadius: 5,
-          tension: 0.3,
-          fill: false,
-          opacity: hoveredDatasetIndex === null || hoveredDatasetIndex === index ? 1 : 0.3
-        }))
+    // Convert ALL reactive values to plain primitives before passing to Chart.js
+    const plainTitle = String(title);
+    const plainLabels = labels.map(l => String(l));
+    const plainDatasets = datasets.map((ds, index) => {
+      const isHighlighted = hoveredDatasetIndex === null || hoveredDatasetIndex === index;
+      return {
+        label: String(ds.label),
+        data: ds.data.map(n => Number(n)),
+        borderColor: String(ds.color),
+        backgroundColor: String(ds.color) + '20',
+        borderWidth: isHighlighted ? 3 : 2,
+        pointRadius: 3,
+        pointHoverRadius: 5,
+        tension: Number(tension),
+        fill: false,
+      };
+    });
+
+    // Create completely plain options object - no reactive references anywhere
+    const plainOptions: any = {
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: animate ? undefined : false,
+      interaction: {
+        mode: 'index',
+        intersect: false
       },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        animation: animate ? undefined : false,
-        interaction: {
-          mode: 'index',
-          intersect: false
+      plugins: {
+        legend: {
+          display: false
         },
-        plugins: {
-          legend: {
-            display: false // We'll render our own interactive legend
+        title: {
+          display: true,
+          text: plainTitle,
+          color: '#f8fafc',
+          font: {
+            size: 14,
+            weight: 'bold'
+          }
+        },
+        tooltip: {
+          backgroundColor: 'rgba(15, 23, 42, 0.9)',
+          titleColor: '#f8fafc',
+          bodyColor: '#cbd5e1',
+          borderColor: '#475569',
+          borderWidth: 1,
+          padding: 10,
+          cornerRadius: 6
+        }
+      },
+      scales: {
+        x: {
+          grid: {
+            color: 'rgba(71, 85, 105, 0.3)'
           },
-          title: {
-            display: true,
-            text: title,
-            color: '#f8fafc',
+          ticks: {
+            color: '#94a3b8',
             font: {
-              size: 14,
-              weight: 'bold'
-            }
-          },
-          tooltip: {
-            backgroundColor: 'rgba(15, 23, 42, 0.9)',
-            titleColor: '#f8fafc',
-            bodyColor: '#cbd5e1',
-            borderColor: '#475569',
-            borderWidth: 1,
-            padding: 10,
-            cornerRadius: 6
-          }
-        },
-        scales: {
-          x: {
-            grid: {
-              color: 'rgba(71, 85, 105, 0.3)'
-            },
-            ticks: {
-              color: '#94a3b8',
-              font: {
-                size: 10
-              }
-            }
-          },
-          y: {
-            beginAtZero: true,
-            grid: {
-              color: 'rgba(71, 85, 105, 0.3)'
-            },
-            ticks: {
-              color: '#94a3b8',
-              font: {
-                size: 10
-              },
-              callback: yAxisFormat ? function(value) {
-                if (typeof value === 'number') {
-                  return yAxisFormat(value);
-                }
-                return value;
-              } : undefined
+              size: 10
             }
           }
         },
-        onHover: (_event, elements) => {
-          if (elements.length > 0) {
-            hoveredDatasetIndex = elements[0].datasetIndex;
-          } else {
-            hoveredDatasetIndex = null;
+        y: {
+          beginAtZero: true,
+          grid: {
+            color: 'rgba(71, 85, 105, 0.3)'
+          },
+          ticks: {
+            color: '#94a3b8',
+            font: {
+              size: 10
+            }
           }
         }
       }
+    };
+
+    // Only add callback if provided, and ensure it's completely isolated
+    if (yAxisFormat) {
+      // Store format function in a variable to break any reactive chain
+      const formatFn = yAxisFormat;
+      plainOptions.scales.y.ticks.callback = function(value: string | number): string | number {
+        if (typeof value === 'number') {
+          try {
+            return formatFn(value);
+          } catch {
+            return value;
+          }
+        }
+        return value;
+      };
+    }
+
+    chart = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: plainLabels,
+        datasets: plainDatasets
+      },
+      options: plainOptions
     });
   }
 
   function syncChartData() {
     if (!chart) return;
 
-    // Update title (in case it changes)
-    if (chart.options?.plugins?.title) {
-      chart.options.plugins.title.text = title;
-    }
-    // Keep animation setting in sync
-    chart.options.animation = animate ? (chart.options.animation ?? undefined) : false;
-    
-    // Update y-axis format callback
-    if (chart.options?.scales?.y?.ticks) {
-      chart.options.scales.y.ticks.callback = yAxisFormat ? function(value) {
-        if (typeof value === 'number') {
-          return yAxisFormat(value);
-        }
-        return value;
-      } : undefined;
-    }
-
-    chart.data.labels = labels;
-    chart.data.datasets = datasets.map((ds, index) => ({
-      label: ds.label,
-      data: ds.data,
-      borderColor: ds.color,
-      backgroundColor: ds.color + '20',
-      borderWidth: hoveredDatasetIndex === null || hoveredDatasetIndex === index ? 2 : 1,
-      pointRadius: 3,
-      pointHoverRadius: 5,
-      tension: 0.3,
-      fill: false,
-      opacity: hoveredDatasetIndex === null || hoveredDatasetIndex === index ? 1 : 0.3
-    })) as any;
-
-    chart.update(animate ? undefined : 'none');
-  }
-
-  function updateChartOpacity() {
-    if (!chart) return;
-    
-    chart.data.datasets.forEach((ds, index) => {
-      const isHighlighted = hoveredDatasetIndex === null || hoveredDatasetIndex === index;
-      ds.borderWidth = isHighlighted ? 3 : 1;
-      ds.borderColor = datasets[index].color + (isHighlighted ? 'ff' : '40');
-    });
-    chart.update('none');
+    // Destroy and recreate to avoid Chart.js internal descriptor recursion issues.
+    // This is safer than in-place updates when dealing with reactive data.
+    chart.destroy();
+    chart = null;
+    createChart();
   }
 
   function handleLegendHover(index: number) {
     hoveredDatasetIndex = index;
-    updateChartOpacity();
+    // Trigger chart recreation with new highlight state
+    if (chart) {
+      syncChartData();
+    }
   }
 
   function handleLegendLeave() {
     hoveredDatasetIndex = null;
-    updateChartOpacity();
+    // Trigger chart recreation without highlight
+    if (chart) {
+      syncChartData();
+    }
   }
 
   onMount(() => {
@@ -208,20 +199,48 @@
   onDestroy(() => {
     if (chart) {
       chart.destroy();
+      chart = null;
     }
   });
 
-  // Recreate chart when data changes
+  // Completely destroy and recreate chart on any data change to avoid Chart.js recursion issues
   $effect(() => {
     if (!canvas) return;
 
+    // Check if data actually changed
+    const labelsChanged = JSON.stringify(labels) !== JSON.stringify(prevLabels);
+    const datasetsChanged = JSON.stringify(datasets) !== JSON.stringify(prevDatasets);
+    const titleChanged = title !== prevTitle;
+    const animateChanged = animate !== prevAnimate;
+    const tensionChanged = tension !== prevTension;
+    const hoverChanged = hoveredDatasetIndex !== prevHoveredIndex;
+
+    const needsUpdate = labelsChanged || datasetsChanged || titleChanged || animateChanged || tensionChanged || hoverChanged;
+
     if (!chart) {
       createChart();
+      prevLabels = [...labels];
+      prevDatasets = JSON.parse(JSON.stringify(datasets));
+      prevTitle = title;
+      prevAnimate = animate;
+      prevTension = tension;
+      prevHoveredIndex = hoveredDatasetIndex;
       return;
     }
 
-    // Update existing chart in place to avoid destroying/recreating (prevents “vibrating” animations)
-    syncChartData();
+    if (needsUpdate) {
+      // Completely destroy and recreate synchronously to avoid Chart.js recursion
+      // This is safer than trying to update in place with reactive data
+      chart.destroy();
+      chart = null;
+      createChart();
+      prevLabels = [...labels];
+      prevDatasets = JSON.parse(JSON.stringify(datasets));
+      prevTitle = title;
+      prevAnimate = animate;
+      prevTension = tension;
+      prevHoveredIndex = hoveredDatasetIndex;
+    }
   });
 </script>
 

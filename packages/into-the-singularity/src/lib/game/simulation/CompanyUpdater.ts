@@ -28,12 +28,52 @@ export function updateCompany(
     company.dailyCosts = dailyCosts;
     company.cash += dailyRevenue - dailyCosts.total;
 
+    // If company is bankrupt, don't update anything - bankruptcy is permanent
+    if (company.status === 'bankrupt') {
+        return;
+    }
+
     // Update trailing annual revenue (simplified: just accumulate)
     company.weeklyRevenue += dailyRevenue;
-    company.trailingAnnualRevenue = company.weeklyRevenue * WEEKS_PER_YEAR;
+    // Smooth annualized revenue so it doesn't jump/reset to 0 with weeklyRevenue.
+    // CRITICAL: Never let trailingAnnualRevenue decay below a safe minimum to prevent valuation drops to 0.
+    const annualized = dailyRevenue * 365;
+    const previousTrailing = company.trailingAnnualRevenue;
+    if (previousTrailing > 0) {
+        const alphaRevenue = 0.08; // Increased from 0.02 for faster updates
+        const newTrailing = previousTrailing * (1 - alphaRevenue) + annualized * alphaRevenue;
+        // Prevent decay: if new value is lower than previous, keep at least 50% of previous
+        // This prevents temporary revenue dips from causing valuation collapse
+        company.trailingAnnualRevenue = Math.max(newTrailing, previousTrailing * 0.5);
+    } else {
+        company.trailingAnnualRevenue = Math.max(annualized, 1000); // Minimum $1k annual revenue floor
+    }
 
     // Update valuation
-    company.valuation = calculateValuation(company, macro);
+    const rawValuation = calculateValuation(company, macro);
+    const prev = company.valuation;
+    
+    // CRITICAL: If valuation hits 0 or below, declare bankruptcy immediately
+    // Bankruptcy is permanent - company cannot recover
+    if (rawValuation <= 0 || prev <= 0) {
+        company.status = 'bankrupt';
+        company.valuation = 0;
+        company.sharePrice = 0;
+        return; // Stop all updates for bankrupt companies
+    }
+    
+    // Damp daily valuation swings to avoid extreme share price volatility.
+    // Allow moderate volatility (±15% max) with less smoothing for more realistic movement.
+    // ALWAYS enforce minimum floor to prevent drops to 0
+    const minValuation = prev * 0.10; // 10% of previous valuation floor
+    const safeRawValuation = Math.max(minValuation, rawValuation);
+    
+    const MAX_DAILY_CHANGE = 0.15; // ±15% per (sim) day (increased from 10%)
+    const min = prev * (1 - MAX_DAILY_CHANGE);
+    const max = prev * (1 + MAX_DAILY_CHANGE);
+    const capped = Math.max(min, Math.min(max, safeRawValuation));
+    const alpha = 0.45; // Less smoothing (increased from 0.25) = more volatility
+    company.valuation = prev * (1 - alpha) + capped * alpha;
     company.sharePrice = company.valuation / SHARES_OUTSTANDING;
 
     // Update profit margin
