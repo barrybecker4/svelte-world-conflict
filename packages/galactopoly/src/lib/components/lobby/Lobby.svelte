@@ -5,6 +5,7 @@
     import { loadPlayerName, savePlayerName } from '$lib/client/stores/clientStorage';
     import { OpenGamesManager, type OpenGame } from './OpenGamesManager';
     import OpenGameRow from './OpenGameRow.svelte';
+    import HistoricalStatsModal from '$lib/components/modals/HistoricalStatsModal.svelte';
 
     const dispatch = createEventDispatcher();
 
@@ -17,6 +18,7 @@
     let isEditingName = false;
     let editingName = '';
     let nameInputElement: HTMLInputElement;
+    let showStats = false;
 
     let unsubGames: () => void;
     let unsubLoading: () => void;
@@ -151,6 +153,12 @@
                         </div>
                     {/if}
                 </LoadingState>
+
+                <div class="stats-button-container">
+                    <Button variant="ghost" size="sm" onclick={() => (showStats = true)}>
+                        📊 Historical Statistics
+                    </Button>
+                </div>
             </div>
 
             <div class="bottom-box">
@@ -159,6 +167,8 @@
         </div>
     {/if}
 </div>
+
+<HistoricalStatsModal bind:isOpen={showStats} />
 
 <style>
     .lobby-overlay {
@@ -263,6 +273,14 @@
         padding: 1rem;
         margin-bottom: 1rem;
         color: #fca5a5;
+    }
+
+    .stats-button-container {
+        display: flex;
+        justify-content: center;
+        margin-top: 1.5rem;
+        padding-top: 1rem;
+        border-top: 1px solid rgba(71, 85, 105, 0.3);
     }
 
     .bottom-box {
