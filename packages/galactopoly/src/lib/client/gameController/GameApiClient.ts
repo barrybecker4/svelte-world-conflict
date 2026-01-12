@@ -260,7 +260,7 @@ export class GameApiClient {
 
     async buildColony(playerId: string, propertyId: number): Promise<any> {
         return this.makeRequest(
-            '/build',
+            '/building',
             {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -272,7 +272,7 @@ export class GameApiClient {
 
     async buildCity(playerId: string, propertyId: number): Promise<any> {
         return this.makeRequest(
-            '/build',
+            '/building',
             {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -284,7 +284,7 @@ export class GameApiClient {
 
     async sellBuilding(playerId: string, propertyId: number): Promise<any> {
         return this.makeRequest(
-            '/build',
+            '/building',
             {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
