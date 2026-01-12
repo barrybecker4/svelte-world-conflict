@@ -16,9 +16,10 @@
         showDice: boolean;
         hasPendingAction?: boolean;
         isProcessingDice?: boolean;
+        isProcessingEndTurn?: boolean;
     }
 
-    let { gameState, playerSlotIndex, currentTurnSlotIndex, onRollDice, onEndTurn, onJailAction, onBankrupt, onTrade, diceValues, diceColor, showDice, hasPendingAction = false, isProcessingDice = false }: Props = $props();
+    let { gameState, playerSlotIndex, currentTurnSlotIndex, onRollDice, onEndTurn, onJailAction, onBankrupt, onTrade, diceValues, diceColor, showDice, hasPendingAction = false, isProcessingDice = false, isProcessingEndTurn = false }: Props = $props();
 </script>
 
 <div class="board-center">
@@ -39,6 +40,7 @@
                 {showDice}
                 {hasPendingAction}
                 {isProcessingDice}
+                {isProcessingEndTurn}
             />
         {/if}
     </div>

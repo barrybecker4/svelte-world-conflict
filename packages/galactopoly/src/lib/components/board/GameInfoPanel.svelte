@@ -31,9 +31,10 @@
         showDice: boolean;
         hasPendingAction?: boolean;
         isProcessingDice?: boolean;
+        isProcessingEndTurn?: boolean;
     }
 
-    let { gameState, playerSlotIndex, currentTurnSlotIndex, onRollDice, onEndTurn, onJailAction, onBankrupt, onTrade, diceValues, diceColor, showDice, hasPendingAction = false, isProcessingDice = false }: Props = $props();
+    let { gameState, playerSlotIndex, currentTurnSlotIndex, onRollDice, onEndTurn, onJailAction, onBankrupt, onTrade, diceValues, diceColor, showDice, hasPendingAction = false, isProcessingDice = false, isProcessingEndTurn = false }: Props = $props();
 
     // Subscribe to movement animations store for reactivity
     let animationsStore = $state(get(movementAnimations));
@@ -154,12 +155,14 @@
     // End Turn button should be disabled if:
     // - There are pending actions
     // - Dice is being processed (rolled but landing action not yet handled)
+    // - End Turn is being processed (to prevent double clicks)
     // - Player is currently animating
     // - Turn cannot be ended based on game rules
     // - Player has negative credits
     const isEndTurnDisabled = $derived(
         hasPendingAction ||
         isProcessingDice ||
+        isProcessingEndTurn ||
         isPlayerCurrentlyAnimating ||
         !canEndTurn ||
         hasNegativeCredits

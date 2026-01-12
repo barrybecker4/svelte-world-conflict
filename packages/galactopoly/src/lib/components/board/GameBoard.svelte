@@ -17,6 +17,7 @@ import BoardCenter from './BoardCenter.svelte';
         onTrade = null,
         hasPendingAction = false,
         isProcessingDice = false,
+        isProcessingEndTurn = false,
         onPropertyClick = null
     }: {
         gameState?: GalactopolyGameStateData | null;
@@ -28,6 +29,7 @@ import BoardCenter from './BoardCenter.svelte';
         onTrade?: (() => void) | null;
         hasPendingAction?: boolean;
         isProcessingDice?: boolean;
+        isProcessingEndTurn?: boolean;
         onPropertyClick?: ((propertyId: number) => void) | null;
     } = $props();
 
@@ -229,6 +231,7 @@ import BoardCenter from './BoardCenter.svelte';
                 {showDice}
                 {hasPendingAction}
                 {isProcessingDice}
+                {isProcessingEndTurn}
             />
 
             <!-- Right column -->

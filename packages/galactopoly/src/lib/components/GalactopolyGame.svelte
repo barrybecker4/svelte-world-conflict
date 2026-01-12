@@ -32,6 +32,7 @@
     let loading = $state(true);
     let error = $state<string | null>(null);
     let pendingDiceResult = $state<{ gameState: GalactopolyGameStateData; landingAction?: LandingAction; passedHyperwarp?: boolean } | null>(null);
+    let isProcessingEndTurn = $state(false);
 
     // Landing actions state
     const landingActionsState = $state({
@@ -303,8 +304,9 @@
 
 
     async function handleEndTurn() {
-        if (!gameState || landingActionsState.hasPendingAction) return;
+        if (!gameState || landingActionsState.hasPendingAction || isProcessingEndTurn) return;
         try {
+            isProcessingEndTurn = true;
             error = null;
             const apiClient = new GameApiClient(gameId);
             const result = await apiClient.endTurn(playerId);
@@ -324,6 +326,8 @@
         } catch (err) {
             if (await refreshIfOutOfDate(err)) return;
             error = err instanceof Error ? err.message : 'Failed to end turn';
+        } finally {
+            isProcessingEndTurn = false;
         }
     }
 
@@ -564,6 +568,7 @@
                     onTrade={handleTrade}
                     hasPendingAction={landingActionsState.hasPendingAction}
                     isProcessingDice={pendingDiceResult !== null}
+                    isProcessingEndTurn={isProcessingEndTurn}
                     onPropertyClick={handlePropertyClick}
                 />
             </div>
