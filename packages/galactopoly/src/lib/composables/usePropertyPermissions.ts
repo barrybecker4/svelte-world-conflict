@@ -4,7 +4,8 @@
 import type { GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
 import { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
 import { RentCalculator } from '$lib/game/mechanics/RentCalculator';
-import type { AnyProperty } from '$lib/game/mechanics/propertyUtils';
+import { getPropertyByAnyType, type AnyProperty } from '$lib/game/mechanics/propertyUtils';
+import type { Property } from '$lib/game/entities/gameTypes';
 
 export interface PropertyTypeInfo {
     isSpaceport: boolean;
@@ -91,8 +92,29 @@ export function usePropertyPermissions(
     const canBuildCity = cities === 0 && colonies >= 4 &&
         state.getPlayerCredits(playerSlotIndex) >= costs.cityCost;
     const canSellBuilding = colonies > 0 || cities > 0;
-    const canSellProperty = colonies === 0 && cities === 0 && !ownership.isMortgaged;
-    const canMortgage = !ownership.isMortgaged && colonies === 0 && cities === 0;
+    
+    // Check if property can be sold - must have no buildings on this property
+    // AND no buildings on any property in the solar system set (if part of a completed set)
+    const hasNoBuildingsOnThisProperty = colonies === 0 && cities === 0;
+    const canSellPropertyBasedOnBuildings = hasNoBuildingsOnThisProperty && !ownership.isMortgaged;
+    
+    let canSellProperty = canSellPropertyBasedOnBuildings;
+    if (canSellPropertyBasedOnBuildings) {
+        const hasSolarSystemImprovements = hasImprovementsInSolarSystemSet(state, playerSlotIndex, property);
+        canSellProperty = !hasSolarSystemImprovements;
+    }
+    
+    // Check if property can be mortgaged - must have no buildings on this property
+    // AND no buildings on any property in the solar system set (if part of a completed set)
+    const canMortgageBasedOnBuildings = !ownership.isMortgaged && hasNoBuildingsOnThisProperty;
+    
+    // Additional check: if part of a completed solar system set, all properties in set must have no buildings
+    let canMortgage = canMortgageBasedOnBuildings;
+    if (canMortgageBasedOnBuildings) {
+        const hasSolarSystemImprovements = hasImprovementsInSolarSystemSet(state, playerSlotIndex, property);
+        canMortgage = !hasSolarSystemImprovements;
+    }
+    
     const canUnmortgage = ownership.isMortgaged &&
         state.getPlayerCredits(playerSlotIndex) >= costs.unmortgageCost;
 
@@ -104,4 +126,46 @@ export function usePropertyPermissions(
         canMortgage,
         canUnmortgage
     };
+}
+
+/**
+ * Check if there are any improvements on any property in a completed solar system set
+ * Returns true if improvements exist, false otherwise
+ */
+function hasImprovementsInSolarSystemSet(
+    state: GalactopolyGameState,
+    playerSlot: number,
+    property: AnyProperty
+): boolean {
+    if (!property || property.type !== 'property') {
+        return false; // Not a regular property, so not part of a solar system
+    }
+
+    const planetProperty = property as Property;
+    const color = planetProperty.color;
+
+    // Check if player has monopoly (owns all properties of this color)
+    const hasMonopoly = RentCalculator.hasColorMonopoly(state, color, playerSlot);
+    if (!hasMonopoly) {
+        return false; // Not a completed set
+    }
+
+    // Get all properties of this color
+    const allPropsOfColor = state.state.properties.filter(p => p.color === color);
+    
+    // Check if all properties in the set are unmortgaged
+    const allUnmortgaged = allPropsOfColor.every(prop => !state.isPropertyMortgaged(prop.id));
+    if (!allUnmortgaged) {
+        return false; // Set is not complete (some properties are mortgaged)
+    }
+
+    // Check if there are any improvements (colonies or cities) on any property in the solar system
+    for (const prop of allPropsOfColor) {
+        const { colonies, cities } = state.getBuildingCount(prop.id);
+        if (colonies > 0 || cities > 0) {
+            return true; // Found improvements
+        }
+    }
+
+    return false; // No improvements found
 }
