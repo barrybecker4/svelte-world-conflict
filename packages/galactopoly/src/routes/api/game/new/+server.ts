@@ -100,6 +100,15 @@ export const POST: RequestHandler = async ({ request, platform }) => {
         const gameStorage = GameStorage.create(platform);
         if (gameRecord.status === 'ACTIVE' && gameRecord.gameState) {
             await gameStorage.saveGameStrong(gameRecord);
+            
+            // Record game started stats
+            try {
+                const { GameStatsService } = await import('$lib/server/storage/GameStatsService');
+                const statsService = GameStatsService.create(platform);
+                await statsService.recordGameStarted();
+            } catch (error) {
+                logger.error('Error recording game started stats:', error);
+            }
         } else {
             await gameStorage.saveGame(gameRecord);
         }
