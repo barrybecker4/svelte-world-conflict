@@ -243,8 +243,13 @@
     const plain = toPlainValues();
 
     // Compare plain values (safe from reactive proxy recursion)
-    const labelsChanged = JSON.stringify(plain.labels) !== JSON.stringify(prevLabels);
-    const datasetsChanged = JSON.stringify(plain.datasets) !== JSON.stringify(prevDatasets);
+    // Fast path: check lengths first to avoid expensive JSON.stringify when possible
+    const labelsChanged = plain.labels.length !== prevLabels.length 
+                         ? true 
+                         : JSON.stringify(plain.labels) !== JSON.stringify(prevLabels);
+    const datasetsChanged = plain.datasets.length !== prevDatasets.length
+                           ? true
+                           : JSON.stringify(plain.datasets) !== JSON.stringify(prevDatasets);
     const titleChanged = plain.title !== prevTitle;
     const animateChanged = plain.animate !== prevAnimate;
     const tensionChanged = plain.tension !== prevTension;
