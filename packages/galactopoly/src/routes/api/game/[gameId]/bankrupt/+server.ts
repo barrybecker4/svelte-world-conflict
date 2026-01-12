@@ -43,7 +43,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         const gameEndedAfterElimination = gameState.state.status === 'COMPLETED';
 
         // Save game state
-        await saveGameState(game, gameState, gameStorage);
+        await saveGameState(game, gameState, gameStorage, platform);
 
         // Notify via WebSocket
         await notifyGameUpdate(gameId!, game.gameState);
@@ -69,7 +69,19 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             const updatedGame = await gameStorage.getGameStrong(gameId!);
             if (updatedGame) {
                 updatedGame.gameState = finalGameState.toJSON();
+                updatedGame.status = 'COMPLETED';
                 await gameStorage.saveGameStrong(updatedGame, updatedGame.lastUpdateAt);
+                
+                // Record stats for completed game
+                if (platform) {
+                    try {
+                        const { GameStatsService } = await import('$lib/server/storage/GameStatsService');
+                        const statsService = GameStatsService.create(platform);
+                        await statsService.recordGameCompleted(updatedGame);
+                    } catch (error) {
+                        logger.error('Error recording game completion stats:', error);
+                    }
+                }
             }
         }
 

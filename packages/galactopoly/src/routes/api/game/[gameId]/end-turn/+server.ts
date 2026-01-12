@@ -36,7 +36,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         
         // If game ended after auto-bankruptions, return early
         if (gameState.state.status === 'COMPLETED') {
-            await saveGameState(game, gameState, gameStorage);
+            await saveGameState(game, gameState, gameStorage, platform);
             await notifyGameUpdate(gameId!, game.gameState);
             return json({
                 success: true,
@@ -48,7 +48,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         // If current player was auto-bankrupted, don't proceed with turn end
         if (bankruptedSlots.includes(playerSlot)) {
             // Save state and notify
-            await saveGameState(game, gameState, gameStorage);
+            await saveGameState(game, gameState, gameStorage, platform);
             await notifyGameUpdate(gameId!, game.gameState);
             
             return json({ error: 'You were automatically bankrupted due to negative credits timeout' }, { status: 400 });
@@ -64,7 +64,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
 
         // Check if game ended after advancing turn
         if (gameState.state.status === 'COMPLETED') {
-            await saveGameState(game, gameState, gameStorage);
+            await saveGameState(game, gameState, gameStorage, platform);
             await notifyGameUpdate(gameId!, game.gameState);
             return json({
                 success: true,
@@ -74,7 +74,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         }
 
         // Save game state
-        await saveGameState(game, gameState, gameStorage);
+        await saveGameState(game, gameState, gameStorage, platform);
 
         // Notify via WebSocket
         await notifyGameUpdate(gameId!, game.gameState);
@@ -91,7 +91,19 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             const updatedGame = await gameStorage.getGameStrong(gameId!);
             if (updatedGame) {
                 updatedGame.gameState = finalGameState.toJSON();
+                updatedGame.status = 'COMPLETED';
                 await gameStorage.saveGameStrong(updatedGame, updatedGame.lastUpdateAt);
+                
+                // Record stats for completed game
+                if (platform) {
+                    try {
+                        const { GameStatsService } = await import('$lib/server/storage/GameStatsService');
+                        const statsService = GameStatsService.create(platform);
+                        await statsService.recordGameCompleted(updatedGame);
+                    } catch (error) {
+                        logger.error('Error recording game completion stats:', error);
+                    }
+                }
             }
         }
 

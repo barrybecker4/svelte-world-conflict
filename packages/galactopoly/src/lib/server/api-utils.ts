@@ -8,6 +8,7 @@ import { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
 import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifier';
 import type { GameRecord, PlayerEventType, TokenType } from '$lib/game/entities/gameTypes';
 import { VersionConflictError } from '$lib/server/storage/GameStateStoreClient';
+import { GameStatsService } from '$lib/server/storage/GameStatsService';
 
 export function generateGameId(): string {
     return `galactopoly-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
@@ -95,17 +96,34 @@ export async function validateAndLoadGame(
 
 /**
  * Saves game state with timestamp
+ * Also records stats if the game just completed
  */
 export async function saveGameState(
     game: GameRecord,
     gameState: GalactopolyGameState,
-    gameStorage: GameStorage
+    gameStorage: GameStorage,
+    platform?: App.Platform
 ): Promise<void> {
+    const wasCompleted = game.status === 'COMPLETED';
     game.gameState = gameState.toJSON();
+    game.status = gameState.state.status;
+    const justCompleted = !wasCompleted && game.status === 'COMPLETED';
+    
     const expectedLastUpdateAt = game.lastUpdateAt;
     // lastUpdateAt is set by DO store on write (monotonic) and returned to us.
     const { lastUpdateAt } = await gameStorage.saveGameStrong(game, expectedLastUpdateAt);
     game.lastUpdateAt = lastUpdateAt;
+    
+    // Record stats if game just completed
+    if (justCompleted && platform) {
+        try {
+            const statsService = GameStatsService.create(platform);
+            await statsService.recordGameCompleted(game);
+        } catch (error) {
+            // Don't fail the save if stats recording fails
+            logger.error('Error recording game completion stats:', error);
+        }
+    }
 }
 
 /**
