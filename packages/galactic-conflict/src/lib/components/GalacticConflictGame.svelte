@@ -11,6 +11,7 @@
     import ResignConfirmModal from './modals/ResignConfirmModal.svelte';
     import { getWebSocketClient } from '$lib/client/websocket/GameWebSocketClient';
     import { GameApiClient } from '$lib/client/gameController/GameApiClient';
+    import { RequestThrottler } from '$lib/client/utils/requestThrottler';
     import { loadGameCreator } from '$lib/client/stores/clientStorage';
     import {
         gameState,
@@ -40,11 +41,15 @@
     let devEventProcessingInterval: ReturnType<typeof setInterval> | null = null;
     const processedEventIds = new Set<string>();
     let sidePanelOpen = false;
-    
+
+    // Request throttling - limit to 1 request per 500ms (2 requests/second)
+    const requestThrottler = new RequestThrottler(500);
+    let isThrottling = false;
+
     // Action error feedback
     let actionError: string | null = null;
     let actionErrorTimeout: ReturnType<typeof setTimeout> | null = null;
-    
+
     function showActionError(message: string) {
         actionError = message;
         // Clear any existing timeout
@@ -258,23 +263,49 @@
 
         if (!sourcePlanet || currentPlayer === null) return;
 
+        // Capture sourcePlanet in a const to avoid null check issues in closure
+        const sourcePlanetId = sourcePlanet.id;
+
         try {
-            await GameApiClient.sendArmada(
-                gameId,
-                currentPlayer,
-                sourcePlanet.id,
-                destinationPlanetId,
-                shipCount
+            // Check if throttling is needed
+            const queueLength = requestThrottler.getQueueLength();
+            if (queueLength > 0 || requestThrottler.isProcessing()) {
+                isThrottling = true;
+            }
+
+            // Throttle the request to prevent hitting rate limits
+            await requestThrottler.throttle(() =>
+                GameApiClient.sendArmada(
+                    gameId,
+                    currentPlayer,
+                    sourcePlanetId,
+                    destinationPlanetId,
+                    shipCount
+                )
             );
 
             // Success - close modal and wait for WebSocket update
+            isThrottling = false;
             showSendArmadaModal = false;
             destinationPlanet = null;
             selectedPlanetId.set(null);
         } catch (error) {
+            isThrottling = false;
             logger.error('Failed to send armada:', error);
-            // Show error to user so they know to retry
-            const message = error instanceof Error ? error.message : 'Failed to send fleet';
+
+            // Provide user-friendly error messages
+            let message: string;
+            if (error instanceof Error) {
+                // Check if it's a rate limit error
+                if (error.message.includes('Rate limited') || error.message.includes('rate limit')) {
+                    message = 'Too many requests - please wait a moment and try again';
+                } else {
+                    message = error.message;
+                }
+            } else {
+                message = 'Failed to send fleet';
+            }
+
             showActionError(message);
             // Close modal - user can try again
             showSendArmadaModal = false;
@@ -356,7 +387,7 @@
     {:else if $gameState}
         <div class="game-layout">
             {#if sidePanelOpen}
-                <div 
+                <div
                     class="side-panel-backdrop"
                     on:click={() => sidePanelOpen = false}
                     on:keydown={(e) => e.key === 'Escape' && (sidePanelOpen = false)}
@@ -377,7 +408,7 @@
                 />
             </div>
             <div class="map-area">
-                <button 
+                <button
                     class="side-panel-toggle"
                     on:click={() => sidePanelOpen = !sidePanelOpen}
                     aria-label="Toggle side panel"
@@ -459,6 +490,13 @@
         <span class="error-icon">⚠️</span>
         <span class="error-message">{actionError}</span>
         <button class="error-dismiss" on:click={() => actionError = null}>×</button>
+    </div>
+{/if}
+
+{#if isThrottling}
+    <div class="throttling-indicator" role="status" aria-live="polite">
+        <span class="throttling-icon">⏳</span>
+        <span class="throttling-message">Processing request...</span>
     </div>
 {/if}
 
@@ -669,6 +707,40 @@
 
     .error-dismiss:hover {
         opacity: 1;
+    }
+
+    /* Throttling indicator */
+    .throttling-indicator {
+        position: fixed;
+        bottom: 2rem;
+        left: 50%;
+        transform: translateX(-50%);
+        background: rgba(59, 130, 246, 0.95);
+        color: white;
+        padding: 0.75rem 1rem;
+        border-radius: 0.5rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+        z-index: 999;
+        animation: slideUp 0.3s ease-out;
+        font-size: 0.9rem;
+        font-weight: 500;
+    }
+
+    .throttling-icon {
+        font-size: 1.1rem;
+        animation: pulse 1.5s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+        0%, 100% {
+            opacity: 1;
+        }
+        50% {
+            opacity: 0.6;
+        }
     }
 
 </style>
