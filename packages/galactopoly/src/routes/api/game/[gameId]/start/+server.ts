@@ -16,7 +16,8 @@ export const POST: RequestHandler = async ({ params, platform }) => {
         }
 
         const gameStorage = GameStorage.create(platform!);
-        const game = await gameStorage.getGameStrong(gameId);
+        // PENDING games are stored in KV, so use getGame() instead of getGameStrong()
+        const game = await gameStorage.getGame(gameId);
 
         if (!game) {
             return json({ error: 'Game not found' }, { status: 404 });

@@ -23,7 +23,11 @@ export const GET: RequestHandler = async ({ params, platform }) => {
         }
 
         const gameStorage = GameStorage.create(platform);
-        const game = await gameStorage.getGameStrong(gameId);
+        // Try DO first (for ACTIVE/COMPLETED games), then KV (for PENDING games)
+        let game = await gameStorage.getGameStrong(gameId);
+        if (!game) {
+            game = await gameStorage.getGame(gameId);
+        }
 
         if (!game) {
             return json({ error: 'Game not found' }, { status: 404 });
