@@ -56,17 +56,25 @@ export class GameStorage {
     /**
      * Save a game record with optimistic locking
      * Throws VersionConflictError if the game was modified by another request
+     * 
+     * Storage strategy:
+     * - PENDING games: Stored in KV only
+     * - ACTIVE/COMPLETED games: Stored in DO only (strongly consistent)
      */
     async saveGame(game: GameRecord, expectedLastUpdateAt?: number): Promise<void> {
         const key = `${GAME_KEY_PREFIX}${game.gameId}`;
-
-        // Cloudflare KV is eventually consistent. Using it as the source of truth can cause stale reads
-        // to overwrite fresh writes (lost updates). We therefore treat the WebSocket Durable Object
-        // (one per gameId) as the authoritative, strongly-consistent store for game records.
-        //
-        // KV is still written best-effort for listing/caching and backward compatibility.
         const existingGame = await this.loadGame(game.gameId);
 
+        // PENDING games: write to KV only
+        if (game.status === 'PENDING') {
+            await this.storage.put(key, game);
+            // Delegate cache updates and status change handling
+            await this.cacheCoordinator.onGameSaved(game, existingGame?.status);
+            await this.statusHandler.handleStatusChange(game, existingGame?.status);
+            return;
+        }
+
+        // ACTIVE/COMPLETED games: write to DO only (strongly consistent)
         try {
             await this.remoteStore.saveGame(game.gameId, game, expectedLastUpdateAt);
         } catch (error) {
@@ -79,19 +87,9 @@ export class GameStorage {
                     'Game was modified by another request. Please retry.'
                 );
             }
-
-            // In local dev, allow falling back to KV if the worker isn't running
-            const isDev = import.meta.env.DEV ?? false;
-            if (isDev) {
-                logger.warn(`[GameStorage] Remote store save failed in DEV, falling back to KV:`, error);
-                game.lastUpdateAt = Date.now();
-            } else {
-                throw error;
-            }
+            // Fail fast - no fallbacks
+            throw error;
         }
-
-        // Best-effort KV mirror (non-authoritative)
-        await this.storage.put(key, game);
 
         // Delegate cache updates and status change handling
         await this.cacheCoordinator.onGameSaved(game, existingGame?.status);
@@ -101,48 +99,48 @@ export class GameStorage {
 
     /**
      * Load a game record
+     * 
+     * Storage strategy:
+     * - Try DO first (for ACTIVE/COMPLETED games)
+     * - If DO returns null, try KV (for PENDING games)
+     * - Fail fast on errors (no fallbacks)
      */
     async loadGame(gameId: string): Promise<GameRecord | null> {
         const key = `${GAME_KEY_PREFIX}${gameId}`;
-        // Prefer the strongly-consistent DO-backed store
+        
+        // Try DO first (for ACTIVE/COMPLETED games)
         try {
             const remote = await this.remoteStore.loadGame(gameId);
             if (remote) return remote;
         } catch (error) {
-            const isDev = import.meta.env.DEV ?? false;
-            if (!isDev) {
-                // In production, do not silently fall back (that reintroduces KV consistency bugs)
-                throw error;
-            }
-            logger.warn(`[GameStorage] Remote store load failed in DEV, falling back to KV:`, error);
+            // Fail fast on errors - no fallbacks
+            throw error;
         }
 
-        // Fallback to KV (primarily for local dev and migration)
+        // DO returned null - try KV (for PENDING games)
         const kvRecord = await this.storage.get<GameRecord>(key);
-
-        // Best-effort migration: hydrate the DO store once (preserving lastUpdateAt)
-        if (kvRecord) {
-            try {
-                await this.remoteStore.saveGame(gameId, kvRecord);
-            } catch (error) {
-                // Don't fail reads due to migration writes
-                logger.debug(`[GameStorage] Best-effort DO hydration failed for game ${gameId}:`, error);
-            }
-        }
-
         return kvRecord;
     }
 
     /**
      * Delete a game record
+     * 
+     * Deletes from both KV (for PENDING games) and DO (for ACTIVE/COMPLETED games)
      */
     async deleteGame(gameId: string): Promise<void> {
         const key = `${GAME_KEY_PREFIX}${gameId}`;
+        
+        // Try to delete from DO (for ACTIVE/COMPLETED games)
+        // Fail fast on errors - don't silently ignore
         try {
             await this.remoteStore.deleteGame(gameId);
         } catch (error) {
-            logger.warn(`[GameStorage] Remote store delete failed for game ${gameId}:`, error);
+            // If DO delete fails, still try KV delete (game might be PENDING)
+            // But log the error for visibility
+            logger.warn(`[GameStorage] DO delete failed for game ${gameId}, continuing with KV delete:`, error);
         }
+        
+        // Delete from KV (for PENDING games, or as cleanup)
         await this.storage.delete(key);
         await this.cacheCoordinator.onGameDeleted(gameId);
     }

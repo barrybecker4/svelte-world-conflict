@@ -34,30 +34,12 @@ export class GameStorage {
 
     /**
      * Strongly-consistent read for ACTIVE games.
-     * - Prefer Durable Object store (via websocket worker `/state`)
-     * - Fallback to KV for PENDING games or migration seeding
+     * Reads from DO only - fail fast on errors (no fallbacks).
+     * For PENDING games, use getGame() instead.
      */
     async getGameStrong(gameId: string): Promise<GameRecord | null> {
-        // Try strongly-consistent DO store first
-        try {
-            const record = await this.stateStoreClient.getGameRecord(gameId);
-            if (record) return record;
-        } catch (error) {
-            logger.warn(`Error getting Galactopoly game ${gameId} from DO store (falling back to KV):`, error);
-        }
-
-        // Fallback to KV (PENDING games, or not-yet-migrated ACTIVE games)
-        const kvGame = await this.getGame(gameId);
-        if (!kvGame) return null;
-
-        // Best-effort migration: if KV has an ACTIVE record, seed DO store so subsequent reads are consistent.
-        if (kvGame.status === 'ACTIVE' && kvGame.gameState) {
-            this.stateStoreClient
-                .putGameRecord(gameId, kvGame)
-                .catch(err => logger.warn(`Failed to seed DO store for Galactopoly game ${gameId}:`, err));
-        }
-
-        return kvGame;
+        // Read from DO only - fail fast on errors
+        return await this.stateStoreClient.getGameRecord(gameId);
     }
 
     async saveGame(game: GameRecord): Promise<void> {
@@ -79,16 +61,19 @@ export class GameStorage {
     /**
      * Strongly-consistent write for ACTIVE games.
      * Uses optimistic locking (`expectedLastUpdateAt`) to avoid overwriting a newer record.
-     *
-     * Note: we still write a non-authoritative snapshot to KV to preserve existing behavior
-     * (e.g., open-games list removal, basic introspection).
+     * 
+     * Writes to DO only. Updates open games registry if status changed.
      */
     async saveGameStrong(game: GameRecord, expectedLastUpdateAt?: number): Promise<{ lastUpdateAt: number }> {
         const { lastUpdateAt } = await this.stateStoreClient.putGameRecord(game.gameId, game, expectedLastUpdateAt);
-
-        // Keep KV snapshot in sync (non-authoritative)
         game.lastUpdateAt = lastUpdateAt;
-        await this.saveGame(game);
+
+        // Update open games registry based on status
+        if (game.status === 'PENDING') {
+            await this.addToOpenGamesList(game);
+        } else {
+            await this.removeFromOpenGamesList(game.gameId);
+        }
 
         return { lastUpdateAt };
     }
@@ -161,21 +146,23 @@ export class GameStorage {
     }
 
     async deleteGame(gameId: string): Promise<void> {
+        // Try to delete from DO (for ACTIVE/COMPLETED games)
+        // Fail fast on errors - don't silently ignore
         try {
-            // Best effort: delete from DO store
-            this.stateStoreClient.deleteGameRecord(gameId).catch(() => {});
-
-            // Delete the game from KV storage
-            await this.kv.delete(`galactopoly_game:${gameId}`);
-            
-            // Remove from open games list
-            await this.removeFromOpenGamesList(gameId);
-            
-            logger.debug(`Deleted Galactopoly game: ${gameId}`);
+            await this.stateStoreClient.deleteGameRecord(gameId);
         } catch (error) {
-            logger.error(`Error deleting Galactopoly game ${gameId}:`, error);
-            throw error;
+            // If DO delete fails, still try KV delete (game might be PENDING)
+            // But log the error for visibility
+            logger.warn(`[GameStorage] DO delete failed for game ${gameId}, continuing with KV delete:`, error);
         }
+
+        // Delete from KV (for PENDING games, or as cleanup)
+        await this.kv.delete(`galactopoly_game:${gameId}`);
+        
+        // Remove from open games list
+        await this.removeFromOpenGamesList(gameId);
+        
+        logger.debug(`Deleted Galactopoly game: ${gameId}`);
     }
 }
 
