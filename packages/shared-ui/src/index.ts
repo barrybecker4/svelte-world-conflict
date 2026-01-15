@@ -14,6 +14,7 @@ export { default as Tooltip } from './components/ui/Tooltip.svelte';
 export { default as AdBanner } from './components/ui/AdBanner.svelte';
 export { default as FloatingTextMessage } from './components/ui/FloatingTextMessage.svelte';
 export { default as DiceDisplay } from './components/ui/DiceDisplay.svelte';
+export { default as FeedbackButton } from './components/ui/FeedbackButton.svelte';
 
 // Charts
 export { default as LineChart } from './components/charts/LineChart.svelte';
@@ -25,6 +26,7 @@ export { default as AudioButton } from './components/audio/AudioButton.svelte';
 // Modals
 export { default as SoundTestModal } from './components/modals/SoundTestModal.svelte';
 export { default as GameInstructionsModal } from './components/modals/GameInstructionsModal.svelte';
+export { default as FeedbackDialog } from './components/modals/FeedbackDialog.svelte';
 
 // Composables
 export { useDraggableModal } from './composables/useDraggableModal.svelte';
@@ -39,6 +41,8 @@ export { default as GameInfoHeader } from './components/waitingRoom/GameInfoHead
 
 // Utils
 export * from './utils/slotUtils';
+export * from './utils/browserDetection';
+export * from './utils/gameInfo';
 
 // Types
 export type { AudioSystem, SoundItem, Dataset, TutorialCard } from './types';

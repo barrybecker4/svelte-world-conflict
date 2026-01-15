@@ -2,7 +2,7 @@
     import { onMount, onDestroy } from 'svelte';
     import type { GalacticGameStateData, Player } from '$lib/game/entities/gameTypes';
     import { isGameCompleted, isPlayerEliminated } from '$lib/client/utils/gameStateChecks';
-    import { AudioButton } from 'shared-ui';
+    import { AudioButton, FeedbackButton, FeedbackDialog } from 'shared-ui';
     import { audioSystem, SOUNDS } from '$lib/client/audio';
     import { battleAnimations } from '$lib/client/stores/battleAnimationStore';
     import PlayerStatsDisplay from './info-panel/PlayerStatsDisplay.svelte';
@@ -78,6 +78,9 @@
     $: visibleEliminatedPlayers = (gameState.eliminatedPlayers ?? []).filter(
         playerId => !playersBeingAttacked.has(playerId)
     );
+
+    // Feedback dialog state
+    let showFeedbackDialog = $state(false);
 </script>
 
 <div class="panel">
@@ -148,8 +151,16 @@
     <!-- Icon buttons row -->
     <div class="icon-buttons">
         <AudioButton {audioSystem} testSound={SOUNDS.CLICK} />
+        <FeedbackButton onclick={() => showFeedbackDialog = true} />
     </div>
 </div>
+
+<FeedbackDialog
+    isOpen={showFeedbackDialog}
+    gameName="Galactic Conflict"
+    gameVersion="1.0.2"
+    onclose={() => showFeedbackDialog = false}
+/>
 
 <style>
     .panel {

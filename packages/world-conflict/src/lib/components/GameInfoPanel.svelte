@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { Button, IconButton, Panel, Section, AudioButton } from 'shared-ui';
+    import { Button, IconButton, Panel, Section, AudioButton, FeedbackButton, FeedbackDialog } from 'shared-ui';
     import type { GameStateData, Player } from '$lib/game/state/GameState';
     import TurnTimer from '$lib/components/TurnTimer.svelte';
     import { getPlayerConfig, getPlayerColor, getPlayerEndColor } from '$lib/game/constants/playerConfigs';
@@ -45,6 +45,9 @@
     function isPlayerAlive(slotIndex: number): boolean {
         return getRegionCount(slotIndex) > 0;
     }
+
+    // Feedback dialog state
+    let showFeedbackDialog = $state(false);
 
     // Reactive instruction text based on game state and move mode
     $: instructionText = (() => {
@@ -171,6 +174,7 @@
                 <AudioButton {audioSystem} testSound={SOUNDS.CLICK} />
                 <IconButton title="Instructions" onclick={onShowInstructions}>❓</IconButton>
                 <IconButton title="Resign" onclick={onResign}>🏳️</IconButton>
+                <FeedbackButton onclick={() => showFeedbackDialog = true} />
                 {#if import.meta.env.DEV}
                     <IconButton title="Test Sounds" onclick={onOpenSoundTest}>🎵</IconButton>
                 {/if}
@@ -178,6 +182,13 @@
         </Section>
     </Panel>
 </div>
+
+<FeedbackDialog
+    isOpen={showFeedbackDialog}
+    gameName="World Conflict"
+    gameVersion="1.0.1"
+    onclose={() => showFeedbackDialog = false}
+/>
 
 <style>
     /* Note: Main .game-info-panel styles are in $lib/styles/sidePanel.css */
