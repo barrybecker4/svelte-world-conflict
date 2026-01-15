@@ -6,7 +6,7 @@
     import { formatCurrency as formatCurrencyUtil } from '$lib/utils/currencyFormatting';
     import { GameWebSocketClient } from '$lib/client/websocket/GameWebSocketClient';
     import { loadGameCreator } from '$lib/client/stores/clientStorage';
-    import type { GameState, Company, GameStateData } from '$lib/game/types';
+    import type { GameStateData } from '$lib/game/types';
     import { logger } from 'multiplayer-framework/shared';
     import DashboardPage from './pages/DashboardPage.svelte';
     import CompanyPage from './pages/CompanyPage.svelte';
@@ -17,6 +17,7 @@
     import WorldPage from './pages/WorldPage.svelte';
     import EventsPage from './pages/EventsPage.svelte';
     import BlackSwanEventDialog from './BlackSwanEventDialog.svelte';
+    import { FeedbackButton, FeedbackDialog } from 'shared-ui';
     import type { ActiveEvent } from '$lib/game/types';
 
     let wsClient: GameWebSocketClient | null = null;
@@ -28,20 +29,21 @@
     let currentPage: 'dashboard' | 'company' | 'allocate' | 'workforce' | 'research' | 'markets' | 'world' | 'events' = 'dashboard';
     let blackSwanEvent: ActiveEvent | null = null;
     let lastEventCount = 0;
+    let showFeedbackDialog = $state(false);
 
-    $: state = $gameState;
-    $: company = $currentCompany;
-    $: macro = $macroState;
-    $: mode = $currencyMode;
+    let gameStateData = $derived($gameState);
+    let company = $derived($currentCompany);
+    let macro = $derived($macroState);
+    let mode = $derived($currencyMode);
 
-    // Calculate actual time rate from state
+    // Calculate actual time rate from gameStateData
     // Note: We pass undefined for humanPlayerIds on client-side since we don't have direct access to players array.
     // This is fine because we've fixed the factory to not set AI votes, so all votes should be from human players.
-    $: actualTimeRate = state ? state.timeControl.calculateActualRate() : 1;
+    let actualTimeRate = $derived(gameStateData ? gameStateData.timeControl.calculateActualRate() : 1);
 
     // Pre-compute formatted values for top bar (ensures reactivity)
-    $: formattedCash = formatCurrencyUtil(company?.cash || 0, macro, mode);
-    $: formattedNetWorth = formatCurrencyUtil(company?.netWorth || 0, macro, mode);
+    let formattedCash = $derived(formatCurrencyUtil(company?.cash || 0, macro, mode));
+    let formattedNetWorth = $derived(formatCurrencyUtil(company?.netWorth || 0, macro, mode));
 
     onMount(async () => {
         // Get gameId from route
@@ -58,17 +60,17 @@
         }
 
         // If no playerId, try to get from first company
-        if (!playerId && state) {
-            const firstCompany = Array.from(state.companies.values())[0];
+        if (!playerId && gameStateData) {
+            const firstCompany = Array.from(gameStateData.companies.values())[0];
             if (firstCompany) {
                 playerId = firstCompany.founderId;
                 setCurrentPlayerId(playerId);
             }
         }
 
-        // Update requested time rate from state
-        if (state && playerId) {
-            const playerVote = state.timeControl.playerVotes.get(playerId);
+        // Update requested time rate from gameStateData
+        if (gameStateData && playerId) {
+            const playerVote = gameStateData.timeControl.playerVotes.get(playerId);
             if (playerVote !== undefined) {
                 requestedTimeRate = playerVote;
             }
@@ -111,7 +113,7 @@
                             const response = await fetch(`/api/game/${gameId}/tick`, {
                                 method: 'POST'
                             });
-                            const result = await response.json();
+                            const result = await response.json() as { gameState?: GameStateData };
                             if (result?.gameState) {
                                 updateGameState(result.gameState);
                             }
@@ -123,16 +125,16 @@
 
                 // Start periodic UI updates (every 1 second) to ensure metrics refresh
                 updateInterval = setInterval(() => {
-                    // Trigger reactivity by accessing state
-                    if (state) {
-                        // Force reactivity by reading state properties
-                        const _ = state.currentDate;
+                    // Trigger reactivity by accessing gameStateData
+                    if (gameStateData) {
+                        // Force reactivity by reading gameStateData properties
+                        const _ = gameStateData.currentDate;
                         
                         // Check for new black swan events
-                        const currentEventCount = state.macro.activeEvents.length;
+                        const currentEventCount = gameStateData.macro.activeEvents.length;
                         if (currentEventCount > lastEventCount) {
                             // New black swan event detected
-                            const newEvents = state.macro.activeEvents.slice(lastEventCount);
+                            const newEvents = gameStateData.macro.activeEvents.slice(lastEventCount);
                             if (newEvents.length > 0) {
                                 blackSwanEvent = newEvents[0];
                             }
@@ -167,9 +169,11 @@
         const newRate = parseFloat(target.value);
         requestedTimeRate = newRate;
 
-        if (state && company && gameId && playerId) {
+        if (gameStateData && company && gameId && playerId) {
             // Update player's time vote locally
-            state.timeControl.setPlayerVote(playerId, newRate);
+            // Clamp rate to 0-10 and set directly on the Map
+            const clampedRate = Math.max(0, Math.min(10, newRate));
+            gameStateData.timeControl.playerVotes.set(playerId, clampedRate);
 
             // Send vote to server
             try {
@@ -193,7 +197,7 @@
     }
 </script>
 
-{#if state && company}
+{#if gameStateData && company}
     <div class="h-screen flex flex-col bg-gray-900 text-white">
         <!-- Top Bar -->
         <div class="bg-gray-800 border-b border-gray-700 p-4">
@@ -201,7 +205,7 @@
                 <div class="flex items-center gap-6">
                     <div>
                         <div class="text-sm text-gray-400">Date</div>
-                        <div class="text-lg font-semibold">{formatGameDate(state.currentDate)}</div>
+                        <div class="text-lg font-semibold">{formatGameDate(gameStateData.currentDate)}</div>
                     </div>
                     <div>
                         <div class="text-sm text-gray-400">Time Rate</div>
@@ -300,6 +304,9 @@
                     >
                         Events
                     </button>
+                    <div class="mt-4 pt-4 border-t border-gray-700">
+                        <FeedbackButton onclick={() => showFeedbackDialog = true} />
+                    </div>
                 </nav>
             </div>
 
@@ -329,6 +336,14 @@
 
         <!-- Black Swan Event Dialog -->
         <BlackSwanEventDialog event={blackSwanEvent} onClose={() => blackSwanEvent = null} />
+
+        <!-- Feedback Dialog -->
+        <FeedbackDialog
+            isOpen={showFeedbackDialog}
+            gameName="Into the Singularity"
+            gameVersion="1.0.0"
+            onclose={() => showFeedbackDialog = false}
+        />
     </div>
 {:else}
     <div class="h-screen flex items-center justify-center bg-gray-900 text-white">

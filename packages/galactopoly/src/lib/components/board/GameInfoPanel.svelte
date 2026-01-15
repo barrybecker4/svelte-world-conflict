@@ -1,6 +1,6 @@
 <script lang="ts">
     import type { GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
-    import { DiceDisplay } from 'shared-ui';
+    import { DiceDisplay, FeedbackButton, FeedbackDialog } from 'shared-ui';
     import { formatCredits } from '$lib/utils/formatUtils';
     import { movementAnimations } from '$lib/client/stores/movementAnimationStore';
     import { get } from 'svelte/store';
@@ -203,6 +203,9 @@
     // Bankruptcy confirmation modal state
     let showBankruptcyModal = $state(false);
 
+    // Feedback dialog state
+    let showFeedbackDialog = $state(false);
+
     // Reference to CreditChangeFloatingText component to access its setCreditRef action
     let creditChangeFloatingText: CreditChangeFloatingText | null = $state(null);
 
@@ -333,6 +336,7 @@
                             </svg>
                         </button>
                     {/if}
+                    <FeedbackButton onclick={() => showFeedbackDialog = true} />
                 </div>
             {/if}
         </div>
@@ -349,6 +353,13 @@
         onCancel={handleBankruptcyCancel}
     />
 {/if}
+
+<FeedbackDialog
+    isOpen={showFeedbackDialog}
+    gameName="Galactopoly"
+    gameVersion="1.0.0"
+    onclose={() => showFeedbackDialog = false}
+/>
 
 <CreditChangeFloatingText bind:this={creditChangeFloatingText} {gameState} />
 
