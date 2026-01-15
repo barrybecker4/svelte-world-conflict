@@ -9,33 +9,49 @@
     import { SYMBOLS } from '$lib/game/constants/symbols';
     import { IDLE, SELECT_SOURCE, ADJUST_SOLDIERS, SELECT_TARGET, BUILD } from '$lib/game/mechanics/moveConstants';
 
-    export let gameState: GameStateData | null = null;
-    export let players: Player[] = [];
-    export let onEndTurn: () => void = () => {};
-    export let onUndo: () => void = () => {};
-    export let onShowInstructions: () => void = () => {};
-    export let onResign: () => void = () => {};
-    export let onOpenSoundTest: () => void = () => {};
-    export let moveMode: string = IDLE;
-    export let playerSlotIndex: number;
-    export let canUndo: boolean = false;
-    export let battleInProgress: boolean = false;
+    interface Props {
+        gameState?: GameStateData | null;
+        players?: Player[];
+        onEndTurn?: () => void;
+        onUndo?: () => void;
+        onShowInstructions?: () => void;
+        onResign?: () => void;
+        onOpenSoundTest?: () => void;
+        moveMode?: string;
+        playerSlotIndex: number;
+        canUndo?: boolean;
+        battleInProgress?: boolean;
+    }
+
+    let {
+        gameState = null,
+        players = [],
+        onEndTurn = () => {},
+        onUndo = () => {},
+        onShowInstructions = () => {},
+        onResign = () => {},
+        onOpenSoundTest = () => {},
+        moveMode = IDLE,
+        playerSlotIndex,
+        canUndo = false,
+        battleInProgress = false
+    }: Props = $props();
 
     // Reactive statements - these will update whenever gameState changes
-    $: currentPlayerSlot = gameState?.currentPlayerSlot ?? 0;
-    $: currentPlayer = players.find(p => p.slotIndex === currentPlayerSlot);
-    $: isMyTurn = currentPlayerSlot === playerSlotIndex;
-    $: currentPlayerDarkColor = currentPlayer ? getPlayerEndColor(currentPlayer.slotIndex) : '';
+    const currentPlayerSlot = $derived(gameState?.currentPlayerSlot ?? 0);
+    const currentPlayer = $derived(players.find(p => p.slotIndex === currentPlayerSlot));
+    const isMyTurn = $derived(currentPlayerSlot === playerSlotIndex);
+    const currentPlayerDarkColor = $derived(currentPlayer ? getPlayerEndColor(currentPlayer.slotIndex) : '');
 
-    $: turnNumber = (gameState?.turnNumber ?? 0) + 1;
-    $: maxTurns =
-        gameState?.maxTurns && gameState.maxTurns !== GAME_CONSTANTS.UNLIMITED_TURNS ? gameState.maxTurns : null;
-    $: movesRemaining = gameState?.movesRemaining ?? 3;
-    $: turnLimitExceeded = maxTurns !== null && turnNumber > maxTurns;
-    $: isGameOver = (gameState?.endResult !== null && gameState?.endResult !== undefined) || turnLimitExceeded;
+    const turnNumber = $derived((gameState?.turnNumber ?? 0) + 1);
+    const maxTurns = $derived(
+        gameState?.maxTurns && gameState.maxTurns !== GAME_CONSTANTS.UNLIMITED_TURNS ? gameState.maxTurns : null);
+    const movesRemaining = $derived(gameState?.movesRemaining ?? 3);
+    const turnLimitExceeded = $derived(maxTurns !== null && turnNumber > maxTurns);
+    const isGameOver = $derived((gameState?.endResult !== null && gameState?.endResult !== undefined) || turnLimitExceeded);
 
     // Make faith counts reactive to gameState changes
-    $: faithByPlayer = gameState?.faithByPlayer ?? {};
+    const faithByPlayer = $derived(gameState?.faithByPlayer ?? {});
 
     function getRegionCount(slotIndex: number): number {
         if (!gameState?.ownersByRegion) return 0;
@@ -50,7 +66,7 @@
     let showFeedbackDialog = $state(false);
 
     // Reactive instruction text based on game state and move mode
-    $: instructionText = (() => {
+    const instructionText = $derived((() => {
         if (!isMyTurn && currentPlayer) {
             return `${currentPlayer.name} is taking their turn.`;
         }
@@ -67,7 +83,7 @@
             default:
                 return 'Click on a region to move or attack with its army.\nClick on a temple to buy soldiers or upgrades.';
         }
-    })();
+    })());
 </script>
 
 <div

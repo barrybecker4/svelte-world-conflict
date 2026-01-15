@@ -9,19 +9,31 @@
     import Leaderboard from './info-panel/Leaderboard.svelte';
     import GameResultDisplay from './info-panel/GameResultDisplay.svelte';
 
-    export let gameState: GalacticGameStateData;
-    export let currentPlayerId: number | null = null;
-    export let isConnected: boolean = false;
-    export let onNewGame: (() => void) | null = null;
-    export let onResign: (() => void) | null = null;
-    export let onLeave: (() => void) | null = null;
-    export let hasResigned: boolean = false;
+    interface Props {
+        gameState: GalacticGameStateData;
+        currentPlayerId?: number | null;
+        isConnected?: boolean;
+        onNewGame?: (() => void) | null;
+        onResign?: (() => void) | null;
+        onLeave?: (() => void) | null;
+        hasResigned?: boolean;
+    }
+
+    let {
+        gameState,
+        currentPlayerId = null,
+        isConnected = false,
+        onNewGame = null,
+        onResign = null,
+        onLeave = null,
+        hasResigned = false
+    }: Props = $props();
 
     // Check if current player is eliminated (resigned or defeated)
-    $: isEliminated = isPlayerEliminated(gameState, currentPlayerId);
+    const isEliminated = $derived(isPlayerEliminated(gameState, currentPlayerId));
 
     // Time tracking with interval for live updates
-    let currentTime = Date.now();
+    let currentTime = $state(Date.now());
     let timerInterval: ReturnType<typeof setInterval>;
 
     onMount(() => {
@@ -36,18 +48,18 @@
         }
     });
 
-    $: currentPlayer = gameState.players.find(p => p.slotIndex === currentPlayerId);
-    $: myPlanets = gameState.planets.filter(p => p.ownerId === currentPlayerId);
-    $: myShipsOnPlanets = myPlanets.reduce((sum, p) => sum + p.ships, 0);
-    $: myArmadaShips = gameState.armadas
+    const currentPlayer = $derived(gameState.players.find(p => p.slotIndex === currentPlayerId));
+    const myPlanets = $derived(gameState.planets.filter(p => p.ownerId === currentPlayerId));
+    const myShipsOnPlanets = $derived(myPlanets.reduce((sum, p) => sum + p.ships, 0));
+    const myArmadaShips = $derived(gameState.armadas
         .filter(a => a.ownerId === currentPlayerId)
-        .reduce((sum, a) => sum + a.ships, 0);
-    $: totalShips = myShipsOnPlanets + myArmadaShips;
-    $: totalResources = currentPlayerId !== null ? (gameState.resourcesByPlayer?.[currentPlayerId] ?? 0) : 0;
+        .reduce((sum, a) => sum + a.ships, 0));
+    const totalShips = $derived(myShipsOnPlanets + myArmadaShips);
+    const totalResources = $derived(currentPlayerId !== null ? (gameState.resourcesByPlayer?.[currentPlayerId] ?? 0) : 0);
     
-    $: timeRemaining = Math.max(0, (gameState.startTime + gameState.durationMinutes * 60 * 1000) - currentTime);
-    $: minutesRemaining = Math.floor(timeRemaining / 60000);
-    $: secondsRemaining = Math.floor((timeRemaining % 60000) / 1000);
+    const timeRemaining = $derived(Math.max(0, (gameState.startTime + gameState.durationMinutes * 60 * 1000) - currentTime));
+    const minutesRemaining = $derived(Math.floor(timeRemaining / 60000));
+    const secondsRemaining = $derived(Math.floor((timeRemaining % 60000) / 1000));
 
     function getPlayerStats(player: Player) {
         const planets = gameState.planets.filter(p => p.ownerId === player.slotIndex);
@@ -57,27 +69,27 @@
     }
 
     // Sort players by planets owned (descending)
-    $: sortedPlayers = [...gameState.players].sort((a, b) => {
+    const sortedPlayers = $derived([...gameState.players].sort((a, b) => {
         const aStats = getPlayerStats(a);
         const bStats = getPlayerStats(b);
         if (aStats.planets !== bStats.planets) return bStats.planets - aStats.planets;
         return bStats.ships - aStats.ships;
-    });
+    }));
 
     // Delay showing game over until all battle animations complete
-    $: shouldShowGameOver = isGameCompleted(gameState) && $battleAnimations.size === 0;
+    const shouldShowGameOver = $derived(isGameCompleted(gameState) && $battleAnimations.size === 0);
     
     // Delay showing eliminated/resigned message until battle animations complete
-    $: shouldShowEliminatedMessage = (isEliminated || hasResigned) && $battleAnimations.size === 0;
+    const shouldShowEliminatedMessage = $derived((isEliminated || hasResigned) && $battleAnimations.size === 0);
 
     // Only show players as eliminated in leaderboard if they're not currently being attacked
     // This prevents showing elimination before the battle animation finishes
-    $: playersBeingAttacked = new Set(
+    const playersBeingAttacked = $derived(new Set(
         Array.from($battleAnimations.values()).map(anim => anim.replay.defenderPlayerId)
-    );
-    $: visibleEliminatedPlayers = (gameState.eliminatedPlayers ?? []).filter(
+    ));
+    const visibleEliminatedPlayers = $derived((gameState.eliminatedPlayers ?? []).filter(
         playerId => !playersBeingAttacked.has(playerId)
-    );
+    ));
 
     // Feedback dialog state
     let showFeedbackDialog = $state(false);
