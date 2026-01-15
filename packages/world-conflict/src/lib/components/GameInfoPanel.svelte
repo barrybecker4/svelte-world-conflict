@@ -42,6 +42,7 @@
     const currentPlayer = $derived(players.find(p => p.slotIndex === currentPlayerSlot));
     const isMyTurn = $derived(currentPlayerSlot === playerSlotIndex);
     const currentPlayerDarkColor = $derived(currentPlayer ? getPlayerEndColor(currentPlayer.slotIndex) : '');
+    const myPlayer = $derived(players.find(p => p.slotIndex === playerSlotIndex));
 
     const turnNumber = $derived((gameState?.turnNumber ?? 0) + 1);
     const maxTurns = $derived(
@@ -203,6 +204,7 @@
     isOpen={showFeedbackDialog}
     gameName="World Conflict"
     gameVersion="1.0.1"
+    playerName={myPlayer?.name}
     onclose={() => showFeedbackDialog = false}
 />
 

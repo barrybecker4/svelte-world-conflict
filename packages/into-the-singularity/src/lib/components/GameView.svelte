@@ -35,6 +35,7 @@
     let company = $derived($currentCompany);
     let macro = $derived($macroState);
     let mode = $derived($currencyMode);
+    let myPlayerName = $derived(company?.founderName);
 
     // Calculate actual time rate from gameStateData
     // Note: We pass undefined for humanPlayerIds on client-side since we don't have direct access to players array.
@@ -342,6 +343,7 @@
             isOpen={showFeedbackDialog}
             gameName="Into the Singularity"
             gameVersion="1.0.0"
+            playerName={myPlayerName}
             onclose={() => showFeedbackDialog = false}
         />
     </div>

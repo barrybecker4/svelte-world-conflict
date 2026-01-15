@@ -7,6 +7,7 @@
     isOpen?: boolean;
     gameName?: string;
     gameVersion?: string;
+    playerName?: string;
     onclose?: () => void;
   }
 
@@ -14,6 +15,7 @@
     isOpen = false,
     gameName: providedGameName,
     gameVersion: providedGameVersion,
+    playerName: providedPlayerName,
     onclose
   }: Props = $props();
 
@@ -23,6 +25,7 @@
   // Form fields
   let gameName = $state('');
   let version = $state('');
+  let submitter = $state('');
   let device = $state('');
   let browser = $state('');
   let problem = $state('');
@@ -48,6 +51,7 @@
       // Auto-fill game info
       gameName = providedGameName || getGameName();
       version = providedGameVersion || getGameVersion();
+      submitter = providedPlayerName || '';
       device = getDeviceString();
       browser = getBrowserString();
     }
@@ -95,6 +99,7 @@
         type: feedbackType!,
         gameName,
         version,
+        submitter,
         device,
         browser,
         ...(feedbackType === 'bug' ? {
@@ -161,35 +166,41 @@
   {:else if feedbackType === 'bug'}
     <!-- Bug report form -->
     <div class="feedback-form">
-      <div class="form-field">
+      <div class="form-field horizontal">
         <label for="bug-game-name">Game Name</label>
         <input id="bug-game-name" type="text" bind:value={gameName} disabled />
       </div>
 
-      <div class="form-field">
+      <div class="form-field horizontal">
         <label for="bug-version">Version</label>
         <input id="bug-version" type="text" bind:value={version} disabled />
       </div>
 
-      <div class="form-field">
-        <label for="bug-device">Device</label>
-        <input id="bug-device" type="text" bind:value={device} disabled />
-      </div>
-
-      <div class="form-field">
+      <div class="form-field horizontal">
         <label for="bug-browser">Browser</label>
         <input id="bug-browser" type="text" bind:value={browser} disabled />
       </div>
 
-      <div class="form-field">
-        <label for="problem">Problem <span class="required">*</span></label>
-        <textarea
-          id="problem"
-          bind:value={problem}
-          placeholder="Describe the problem you encountered..."
-          rows="4"
+      <div class="form-field horizontal">
+        <label for="bug-submitter">Submitter</label>
+        <input
+          id="bug-submitter"
+          type="text"
+          bind:value={submitter}
+          placeholder="Your name..."
           disabled={isSubmitting}
-        ></textarea>
+        />
+      </div>
+
+      <div class="form-field horizontal">
+        <label for="problem">Problem <span class="required">*</span></label>
+        <input
+          id="problem"
+          type="text"
+          bind:value={problem}
+          placeholder="Brief summary of the issue..."
+          disabled={isSubmitting}
+        />
       </div>
 
       <div class="form-field">
@@ -224,14 +235,25 @@
   {:else if feedbackType === 'feature'}
     <!-- Feature request form -->
     <div class="feedback-form">
-      <div class="form-field">
+      <div class="form-field horizontal">
         <label for="feature-game-name">Game Name</label>
         <input id="feature-game-name" type="text" bind:value={gameName} disabled />
       </div>
 
-      <div class="form-field">
+      <div class="form-field horizontal">
         <label for="feature-version">Version</label>
         <input id="feature-version" type="text" bind:value={version} disabled />
+      </div>
+
+      <div class="form-field horizontal">
+        <label for="feature-submitter">Submitter</label>
+        <input
+          id="feature-submitter"
+          type="text"
+          bind:value={submitter}
+          placeholder="Your name..."
+          disabled={isSubmitting}
+        />
       </div>
 
       <div class="form-field">
@@ -292,12 +314,26 @@
     margin-bottom: 1.5rem;
   }
 
+  .form-field.horizontal {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    margin-bottom: 1rem;
+  }
+
   .form-field label {
     display: block;
     margin-bottom: 0.5rem;
     font-weight: 600;
     color: var(--text-primary, #e5e7eb);
     font-size: 0.9rem;
+    white-space: nowrap;
+  }
+
+  .form-field.horizontal label {
+    flex: 0 0 120px;
+    margin-bottom: 0;
+    text-align: right;
   }
 
   .required {

@@ -198,6 +198,8 @@
         (gameState.eliminatedPlayers || []).includes(playerSlotIndex)
     );
 
+    const myPlayerName = $derived(gameState.players.find(p => p.slotIndex === playerSlotIndex)?.name);
+
     const bankruptcyIconContent = $derived(extractSvgContent(BankruptcyIcon));
 
     // Bankruptcy confirmation modal state
@@ -357,7 +359,8 @@
 <FeedbackDialog
     isOpen={showFeedbackDialog}
     gameName="Galactopoly"
-    gameVersion="1.0.0"
+    gameVersion="1.0.1"
+    playerName={myPlayerName}
     onclose={() => showFeedbackDialog = false}
 />
 
