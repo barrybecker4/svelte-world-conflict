@@ -1,0 +1,98 @@
+/**
+ * Shared utilities for macro history recording
+ * Used by both server-side MacroHistoryManager and client-side macroHistoryRecorder
+ */
+
+import type { MacroState, MacroHistoryEntry, MacroHistorySnapshot, GameState } from '../types';
+import { RECENT_YEAR_DAYS, WEEKLY_GRANULARITY_DAYS, MONTHLY_GRANULARITY_DAYS } from '../constants/gameConstants';
+import { calculateAIWorkforcePercentage } from '../macro/macroIndicators';
+
+/**
+ * Create a snapshot of current macro indicators from MacroState
+ */
+export function createMacroSnapshotFromMacro(macro: MacroState): MacroHistorySnapshot {
+    return {
+        gdpGrowthRate: macro.gdpGrowthRate,
+        inflationRate: macro.inflationRate,
+        unemploymentRate: macro.unemploymentRate,
+        interestRate: macro.interestRate,
+        marketSentiment: macro.marketSentiment,
+        bitcoinAdoption: macro.bitcoinAdoption,
+        fiatConfidence: macro.fiatConfidence,
+        btcDeflationRate: macro.btcDeflationRate,
+        aiWorkforcePercentage: calculateAIWorkforcePercentage(macro),
+        assetPrices: {
+            stockIndex: macro.assetPrices.stockIndex || 0,
+            bondIndex: macro.assetPrices.bondIndex || 0,
+            gold: macro.assetPrices.gold || 0,
+            bitcoin: macro.assetPrices.bitcoin || 0,
+            realEstate: macro.assetPrices.realEstate || 0,
+        },
+    };
+}
+
+/**
+ * Create a snapshot of current macro indicators from GameState
+ */
+export function createMacroSnapshotFromGameState(state: GameState): MacroHistorySnapshot {
+    return createMacroSnapshotFromMacro(state.macro);
+}
+
+/**
+ * Check if macro indicators have changed significantly
+ */
+export function hasSignificantChanges(
+    previous: MacroHistorySnapshot,
+    current: MacroHistorySnapshot
+): boolean {
+    return (
+        previous.gdpGrowthRate !== current.gdpGrowthRate ||
+        previous.inflationRate !== current.inflationRate ||
+        previous.unemploymentRate !== current.unemploymentRate ||
+        previous.interestRate !== current.interestRate ||
+        Math.abs(previous.marketSentiment - current.marketSentiment) > 0.001 ||
+        Math.abs(previous.bitcoinAdoption - current.bitcoinAdoption) > 0.001 ||
+        Math.abs(previous.fiatConfidence - current.fiatConfidence) > 0.5
+    );
+}
+
+/**
+ * Calculate days between two dates
+ */
+export function daysBetween(date1: Date, date2: Date): number {
+    const diffTime = Math.abs(date2.getTime() - date1.getTime());
+    return Math.floor(diffTime / (1000 * 60 * 60 * 24));
+}
+
+/**
+ * Check if we should record based on granularity rules:
+ * - Most recent year (last 365 days from current date): weekly (7+ days) or significant change
+ * - Years 2-5 (older than 365 days): monthly (30+ days) or significant change
+ */
+export function shouldRecordByGranularity(
+    previous: MacroHistoryEntry | null,
+    currentDate: Date,
+    valuesChanged: boolean
+): boolean {
+    // Always record if values changed significantly
+    if (valuesChanged) {
+        return true;
+    }
+
+    if (!previous) {
+        return true;
+    }
+
+    const daysSinceLastEntry = daysBetween(previous.date, currentDate);
+    
+    // Check if the previous entry is within the most recent year (365 days from current date)
+    const isWithinRecentYear = daysSinceLastEntry <= RECENT_YEAR_DAYS;
+    
+    // Most recent year: weekly granularity (7+ days since last entry)
+    if (isWithinRecentYear) {
+        return daysSinceLastEntry >= WEEKLY_GRANULARITY_DAYS;
+    }
+    
+    // Years 2-5: monthly granularity (30+ days since last entry)
+    return daysSinceLastEntry >= MONTHLY_GRANULARITY_DAYS;
+}

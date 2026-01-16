@@ -3,9 +3,8 @@
  */
 
 import type { GameState, Company, GameEvent } from '$lib/game/types';
+import { MAX_EVENT_LOG_SIZE } from '$lib/game/constants/gameConstants';
 import { v4 as uuidv4 } from 'uuid';
-
-const MAX_EVENT_LOG_SIZE = 1000;
 
 /**
  * Process company-specific events
@@ -53,13 +52,13 @@ export function processCompanyEvents(
     }
 
     // Track significant company metric changes
-    const prevMetrics = companyMetrics.get(company.id) || { 
-        productQuality: company.productQuality, 
-        brandStrength: company.brandStrength 
+    const prevMetrics = companyMetrics.get(company.id) || {
+        productQuality: company.productQuality,
+        brandStrength: company.brandStrength
     };
     const prevQuality = prevMetrics.productQuality;
     const prevBrand = prevMetrics.brandStrength;
-    
+
     // Check for significant changes (5+ points)
     if (Math.abs(company.productQuality - prevQuality) > 5) {
         logEvent(state, {
@@ -85,7 +84,7 @@ export function processCompanyEvents(
             data: { metric: 'brandStrength', oldValue: prevBrand, newValue: company.brandStrength }
         });
     }
-    
+
     // Update tracked metrics
     companyMetrics.set(company.id, {
         productQuality: company.productQuality,
@@ -156,7 +155,7 @@ export function generatePeriodicEvents(state: GameState): void {
  */
 function logEvent(state: GameState, event: GameEvent): void {
     state.eventLog.push(event);
-    // Keep only last 1000 events
+    // Keep only recent events
     if (state.eventLog.length > MAX_EVENT_LOG_SIZE) {
         state.eventLog = state.eventLog.slice(-MAX_EVENT_LOG_SIZE);
     }

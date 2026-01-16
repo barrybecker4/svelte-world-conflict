@@ -21,6 +21,11 @@ export const INFRASTRUCTURE_PER_EMPLOYEE = 10_000;
 /** Maximum macro history days (5 years) */
 export const MAX_HISTORY_DAYS = 1825;
 
+/** Granularity thresholds for macro history sampling */
+export const RECENT_YEAR_DAYS = 365; // Most recent year uses weekly granularity
+export const WEEKLY_GRANULARITY_DAYS = 7; // Record weekly for most recent year
+export const MONTHLY_GRANULARITY_DAYS = 30; // Record monthly for years 2-5
+
 /** R&D base cost for 1% progress ($10M) */
 export const RD_BASE_COST_PER_PERCENT = 10_000_000;
 
@@ -41,3 +46,6 @@ export const PROPOSAL_EXPIRATION_DAYS = 7;
 
 /** First mover bonus percentage (20%) */
 export const FIRST_MOVER_BONUS = 0.2;
+
+/** Maximum event log size (keep only recent events) */
+export const MAX_EVENT_LOG_SIZE = 500;
