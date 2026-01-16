@@ -179,11 +179,23 @@
             clearInterval(updateInterval);
             updateInterval = null;
         }
+        if (timeRateDebounceTimer) {
+            clearTimeout(timeRateDebounceTimer);
+            timeRateDebounceTimer = null;
+        }
+        if (pendingTimeRateRequest) {
+            pendingTimeRateRequest.abort();
+            pendingTimeRateRequest = null;
+        }
         if (wsClient) {
             wsClient.disconnect();
             wsClient = null;
         }
     });
+
+    // Debounce timer for time rate changes
+    let timeRateDebounceTimer: ReturnType<typeof setTimeout> | null = null;
+    let pendingTimeRateRequest: AbortController | null = null;
 
     async function handleTimeRateChange(event: Event) {
         const target = event.target as HTMLInputElement;
@@ -191,28 +203,94 @@
         requestedTimeRate = newRate;
 
         if (gameStateData && company && gameId && playerId) {
-            // Update player's time vote locally
-            // Clamp rate to 0-10 and set directly on the Map
+            // Update player's time vote locally (optimistic update)
             const clampedRate = Math.max(0, Math.min(10, newRate));
             gameStateData.timeControl.playerVotes.set(playerId, clampedRate);
 
-            // Send vote to server
-            try {
-                const response = await fetch(`/api/game/${gameId}/action`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        action: 'time_vote',
-                        playerId: playerId,
-                        data: { rate: newRate }
-                    })
-                });
+            // Cancel any pending request
+            if (pendingTimeRateRequest) {
+                pendingTimeRateRequest.abort();
+            }
 
-                if (!response.ok) {
-                    logger.error(`Failed to send time vote: ${await response.text()}`);
+            // Clear existing debounce timer
+            if (timeRateDebounceTimer) {
+                clearTimeout(timeRateDebounceTimer);
+            }
+
+            // Debounce: wait 300ms after user stops moving slider before sending
+            timeRateDebounceTimer = setTimeout(async () => {
+                await sendTimeRateVote(newRate, 0);
+            }, 300);
+        }
+    }
+
+    async function sendTimeRateVote(rate: number, retryCount: number = 0): Promise<void> {
+        if (!gameId || !playerId) return;
+
+        // Cancel any existing request
+        if (pendingTimeRateRequest) {
+            pendingTimeRateRequest.abort();
+        }
+
+        const controller = new AbortController();
+        pendingTimeRateRequest = controller;
+
+        try {
+            const response = await fetch(`/api/game/${gameId}/action`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    action: 'time_vote',
+                    playerId: playerId,
+                    data: { rate: rate }
+                }),
+                signal: controller.signal
+            });
+
+            if (response.status === 409) {
+                // Version conflict - retry with exponential backoff
+                const errorData = await response.json() as { 
+                    expectedLastUpdateAt?: number; 
+                    actualLastUpdateAt?: number;
+                };
+                
+                if (retryCount < 3) {
+                    // Wait a bit before retrying (exponential backoff: 50ms, 100ms, 200ms)
+                    const delay = 50 * Math.pow(2, retryCount);
+                    await new Promise(resolve => setTimeout(resolve, delay));
+                    
+                    // Reload game state to get latest lastUpdateAt
+                    try {
+                        const gameResponse = await fetch(`/api/game/${gameId}`);
+                        if (gameResponse.ok) {
+                            const gameData = await gameResponse.json() as { gameState?: any };
+                            if (gameData.gameState) {
+                                // Update local state with latest
+                                updateGameState(gameData.gameState, playerId);
+                            }
+                        }
+                    } catch (e) {
+                        // Ignore errors loading game state
+                    }
+                    
+                    // Retry with same rate
+                    return await sendTimeRateVote(rate, retryCount + 1);
+                } else {
+                    logger.warn(`Time rate vote failed after ${retryCount} retries: version conflict`);
                 }
-            } catch (error) {
-                logger.error('Error sending time vote:', error);
+            } else if (!response.ok) {
+                const errorText = await response.text();
+                logger.error(`Failed to send time vote: ${errorText}`);
+            }
+        } catch (error) {
+            // Ignore abort errors (cancelled requests)
+            if (error instanceof Error && error.name === 'AbortError') {
+                return;
+            }
+            logger.error('Error sending time vote:', error);
+        } finally {
+            if (pendingTimeRateRequest === controller) {
+                pendingTimeRateRequest = null;
             }
         }
     }
