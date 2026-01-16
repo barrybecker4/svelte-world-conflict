@@ -2,8 +2,7 @@
     import type { ActiveEvent } from '$lib/game/types';
     import { formatGameDate } from '$lib/stores/gameState';
 
-    export let event: ActiveEvent | null = null;
-    export let onClose: () => void = () => {};
+    let { event = null, onClose = () => {} }: { event?: ActiveEvent | null, onClose?: () => void } = $props();
 
     function getSeverityColor(severity: number): string {
         switch (severity) {
@@ -28,16 +27,16 @@
 {#if event}
     <div 
         class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50" 
-        on:click={onClose}
-        on:keydown={(e) => e.key === 'Escape' && onClose()}
+        onclick={onClose}
+        onkeydown={(e) => e.key === 'Escape' && onClose()}
         role="button"
         tabindex="0"
         aria-label="Close dialog"
     >
         <div 
             class="bg-gray-800 rounded-lg p-6 max-w-2xl w-full mx-4 border-2 border-red-500" 
-            on:click|stopPropagation
-            on:keydown|stopPropagation
+            onclick={(e) => e.stopPropagation()}
+            onkeydown={(e) => e.stopPropagation()}
             role="dialog"
             aria-modal="true"
             aria-labelledby="black-swan-title"
@@ -45,7 +44,7 @@
             <div class="flex items-center justify-between mb-4">
                 <h2 id="black-swan-title" class="text-2xl font-bold text-red-400">⚠️ Black Swan Event</h2>
                 <button
-                    on:click={onClose}
+                    onclick={onClose}
                     class="text-gray-400 hover:text-white text-2xl"
                 >
                     ×
@@ -84,7 +83,7 @@
 
                 <div class="flex justify-end pt-4">
                     <button
-                        on:click={onClose}
+                        onclick={onClose}
                         class="px-6 py-2 bg-red-600 hover:bg-red-700 rounded font-medium"
                     >
                         Acknowledge

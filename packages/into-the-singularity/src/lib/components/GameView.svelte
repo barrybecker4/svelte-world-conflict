@@ -21,13 +21,13 @@
     import type { ActiveEvent } from '$lib/game/types';
 
     let wsClient: GameWebSocketClient | null = null;
-    let requestedTimeRate = 1;
+    let requestedTimeRate = $state(1);
     let gameId: string | null = null;
     let playerId: string | null = null;
     let tickInterval: ReturnType<typeof setInterval> | null = null;
     let updateInterval: ReturnType<typeof setInterval> | null = null;
-    let currentPage: 'dashboard' | 'company' | 'allocate' | 'workforce' | 'research' | 'markets' | 'world' | 'events' = 'dashboard';
-    let blackSwanEvent: ActiveEvent | null = null;
+    let currentPage: 'dashboard' | 'company' | 'allocate' | 'workforce' | 'research' | 'markets' | 'world' | 'events' = $state('dashboard');
+    let blackSwanEvent = $state<ActiveEvent | null>(null);
     let lastEventCount = 0;
     let showFeedbackDialog = $state(false);
 
@@ -218,7 +218,7 @@
                                     max="10"
                                     step="0.1"
                                     value={requestedTimeRate}
-                                    on:input={handleTimeRateChange}
+                                    oninput={handleTimeRateChange}
                                     class="w-32"
                                 />
                                 <span class="text-sm">Requested: {requestedTimeRate.toFixed(1)} days/sec</span>
@@ -240,7 +240,7 @@
                     </div>
                     <div>
                         <button
-                            on:click={toggleCurrencyMode}
+                            onclick={toggleCurrencyMode}
                             class="px-3 py-1 bg-gray-700 hover:bg-gray-600 rounded text-sm font-medium transition-colors"
                             title="Toggle currency display"
                         >
@@ -258,49 +258,49 @@
                 <nav class="space-y-2">
                     <div class="text-xs uppercase text-gray-500 font-semibold mb-2">Navigation</div>
                     <button
-                        on:click={() => currentPage = 'dashboard'}
+                        onclick={() => currentPage = 'dashboard'}
                         class="w-full text-left block px-3 py-2 rounded {currentPage === 'dashboard' ? 'bg-gray-700 text-blue-400' : 'hover:bg-gray-700'}"
                     >
                         Dashboard
                     </button>
                     <button
-                        on:click={() => currentPage = 'company'}
+                        onclick={() => currentPage = 'company'}
                         class="w-full text-left block px-3 py-2 rounded {currentPage === 'company' ? 'bg-gray-700 text-blue-400' : 'hover:bg-gray-700'}"
                     >
                         Company
                     </button>
                     <button
-                        on:click={() => currentPage = 'allocate'}
+                        onclick={() => currentPage = 'allocate'}
                         class="w-full text-left block px-3 py-2 rounded {currentPage === 'allocate' ? 'bg-gray-700 text-blue-400' : 'hover:bg-gray-700'}"
                     >
                         Allocate
                     </button>
                     <button
-                        on:click={() => currentPage = 'workforce'}
+                        onclick={() => currentPage = 'workforce'}
                         class="w-full text-left block px-3 py-2 rounded {currentPage === 'workforce' ? 'bg-gray-700 text-blue-400' : 'hover:bg-gray-700'}"
                     >
                         Workforce
                     </button>
                     <button
-                        on:click={() => currentPage = 'research'}
+                        onclick={() => currentPage = 'research'}
                         class="w-full text-left block px-3 py-2 rounded {currentPage === 'research' ? 'bg-gray-700 text-blue-400' : 'hover:bg-gray-700'}"
                     >
                         Research
                     </button>
                     <button
-                        on:click={() => currentPage = 'markets'}
+                        onclick={() => currentPage = 'markets'}
                         class="w-full text-left block px-3 py-2 rounded {currentPage === 'markets' ? 'bg-gray-700 text-blue-400' : 'hover:bg-gray-700'}"
                     >
                         Markets
                     </button>
                     <button
-                        on:click={() => currentPage = 'world'}
+                        onclick={() => currentPage = 'world'}
                         class="w-full text-left block px-3 py-2 rounded {currentPage === 'world' ? 'bg-gray-700 text-blue-400' : 'hover:bg-gray-700'}"
                     >
                         World
                     </button>
                     <button
-                        on:click={() => currentPage = 'events'}
+                        onclick={() => currentPage = 'events'}
                         class="w-full text-left block px-3 py-2 rounded {currentPage === 'events' ? 'bg-gray-700 text-blue-400' : 'hover:bg-gray-700'}"
                     >
                         Events

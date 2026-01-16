@@ -2,14 +2,14 @@
     import { gameState, macroState, formatGameDate } from '$lib/stores/gameState';
     import type { GameEvent } from '$lib/game/types';
 
-    $: state = $gameState;
-    $: macro = $macroState;
-    $: events = state?.eventLog || [];
+    let state = $derived($gameState);
+    let macro = $derived($macroState);
+    let events = $derived(state?.eventLog || []);
 
-    let filterType: string | null = null;
-    let searchQuery = '';
+    let filterType = $state<string | null>(null);
+    let searchQuery = $state('');
 
-    $: filteredEvents = (state?.eventLog || [])
+    let filteredEvents = $derived((state?.eventLog || [])
         .slice()
         .reverse()
         .filter((event: GameEvent) => {
@@ -19,7 +19,7 @@
                 return false;
             }
             return true;
-        });
+        }));
 
     function getEventTypeColor(type: GameEvent['type']): string {
         switch (type) {

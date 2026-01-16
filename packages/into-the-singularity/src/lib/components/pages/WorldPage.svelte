@@ -8,20 +8,20 @@
     import { calculateAIWorkforcePercentage } from '$lib/game/macro/macroIndicators';
     import MetricTooltip from '$lib/components/MetricTooltip.svelte';
 
-    $: macro = $macroState;
-    $: state = $gameState;
-    $: mode = $currencyMode;
+    let macro = $derived($macroState);
+    let state = $derived($gameState);
+    let mode = $derived($currencyMode);
 
     // Time period selector
-    let timePeriod: TimePeriod = 'month';
+    let timePeriod = $state<TimePeriod>('month');
 
     // Reactive currency formatter - updates when mode changes
-    $: formatCurrency = (amount: number | null | undefined) => formatCurrencyUtil(amount, macro, mode);
+    let formatCurrency = $derived((amount: number | null | undefined) => formatCurrencyUtil(amount, macro, mode));
 
     // Get aggregated history data for selected time period
-    $: historyData = state && state.macroHistory && macro
+    let historyData = $derived(state && state.macroHistory && macro
         ? getHistoryForPeriod(state.macroHistory, timePeriod, state.currentDate)
-        : [];
+        : []);
 
     // Chart colors
     const CHART_COLORS = {
@@ -35,16 +35,16 @@
     };
 
     // Prepare chart data for each indicator
-    $: gdpChartData = {
+    let gdpChartData = $derived({
         labels: historyData.map(d => d.label),
         datasets: [{
             label: 'GDP Growth Rate',
             data: historyData.map(d => d.indicators.gdpGrowthRate * 100),
             color: CHART_COLORS.gdp
         }] as Dataset[]
-    };
+    });
 
-    $: inflationChartData = {
+    let inflationChartData = $derived({
         labels: historyData.map(d => d.label),
         datasets: [{
             label: macro?.monetaryStandard === 'bitcoin' ? 'Deflation Rate' : 'Inflation Rate',
@@ -55,64 +55,64 @@
             ),
             color: CHART_COLORS.inflation
         }] as Dataset[]
-    };
+    });
 
-    $: unemploymentChartData = {
+    let unemploymentChartData = $derived({
         labels: historyData.map(d => d.label),
         datasets: [{
             label: 'Unemployment Rate',
             data: historyData.map(d => d.indicators.unemploymentRate * 100),
             color: CHART_COLORS.unemployment
         }] as Dataset[]
-    };
+    });
 
-    $: interestChartData = {
+    let interestChartData = $derived({
         labels: historyData.map(d => d.label),
         datasets: [{
             label: 'Interest Rate',
             data: historyData.map(d => d.indicators.interestRate * 100),
             color: CHART_COLORS.interest
         }] as Dataset[]
-    };
+    });
 
-    $: sentimentChartData = {
+    let sentimentChartData = $derived({
         labels: historyData.map(d => d.label),
         datasets: [{
             label: 'Market Sentiment',
             data: historyData.map(d => d.indicators.marketSentiment * 100),
             color: CHART_COLORS.sentiment
         }] as Dataset[]
-    };
+    });
 
-    $: bitcoinChartData = {
+    let bitcoinChartData = $derived({
         labels: historyData.map(d => d.label),
         datasets: [{
             label: 'Bitcoin Adoption',
             data: historyData.map(d => d.indicators.bitcoinAdoption),
             color: CHART_COLORS.bitcoin
         }] as Dataset[]
-    };
+    });
 
-    $: fiatChartData = {
+    let fiatChartData = $derived({
         labels: historyData.map(d => d.label),
         datasets: [{
             label: 'Fiat Confidence',
             data: historyData.map(d => d.indicators.fiatConfidence),
             color: CHART_COLORS.fiat
         }] as Dataset[]
-    };
+    });
 
-    $: aiWorkforceChartData = {
+    let aiWorkforceChartData = $derived({
         labels: historyData.map(d => d.label),
         datasets: [{
             label: 'AI Workforce Percentage',
             data: historyData.map(d => d.indicators.aiWorkforcePercentage * 100),
             color: CHART_COLORS.bitcoin // Reuse bitcoin color
         }] as Dataset[]
-    };
+    });
 
     // Calculate current AI workforce percentage
-    $: currentAIWorkforcePct = macro ? calculateAIWorkforcePercentage(macro) : 0;
+    let currentAIWorkforcePct = $derived(macro ? calculateAIWorkforcePercentage(macro) : 0);
 </script>
 
 {#if macro && state}
@@ -243,19 +243,19 @@
                     <div class="flex gap-2">
                         <button
                             class="px-3 py-1 rounded text-sm transition-colors {timePeriod === 'month' ? 'bg-blue-600 text-white' : 'bg-gray-700 text-gray-300 hover:bg-gray-600'}"
-                            on:click={() => timePeriod = 'month'}
+                            onclick={() => timePeriod = 'month'}
                         >
                             Last Month
                         </button>
                         <button
                             class="px-3 py-1 rounded text-sm transition-colors {timePeriod === 'year' ? 'bg-blue-600 text-white' : 'bg-gray-700 text-gray-300 hover:bg-gray-600'}"
-                            on:click={() => timePeriod = 'year'}
+                            onclick={() => timePeriod = 'year'}
                         >
                             Last Year
                         </button>
                         <button
                             class="px-3 py-1 rounded text-sm transition-colors {timePeriod === '5years' ? 'bg-blue-600 text-white' : 'bg-gray-700 text-gray-300 hover:bg-gray-600'}"
-                            on:click={() => timePeriod = '5years'}
+                            onclick={() => timePeriod = '5years'}
                         >
                             Last 5 Years
                         </button>
