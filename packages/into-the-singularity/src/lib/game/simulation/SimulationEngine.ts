@@ -100,7 +100,7 @@ export class SimulationEngine {
         recordMacroHistory(this.state.macro, this.state.macroHistory, this.state.currentDate);
 
         // 3. Update market prices
-        updateMarketPrices(this.state.macro);
+        updateMarketPrices(this.state.macro, this.state.currentDate);
         updateAssetPricesInHistory(this.state.macro, this.state.macroHistory);
 
         // 4. Advance global tech

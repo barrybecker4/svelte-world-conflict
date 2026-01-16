@@ -136,10 +136,23 @@ function checkPendingCascades(state: GameState): void {
     for (const cascade of toTrigger) {
         const event = BLACK_SWAN_EVENTS.find(e => e.id === cascade.eventId);
         if (event && !state.macro.activeEvents.some(e => e.id === event.id)) {
-            triggerEvent(event, state);
-            // Apply effects
+            const activeEvent = triggerEvent(event, state);
+            // Apply primary effects
             for (const effect of event.primaryEffects) {
                 applyEventEffect(effect, state.macro);
+            }
+            // Roll for secondary effects
+            for (const secondary of event.secondaryEffects) {
+                if (Math.random() < secondary.probability) {
+                    applyEventEffect(secondary.effect, state.macro);
+                    activeEvent.appliedEffects.push(secondary.effect);
+                }
+            }
+            // Queue cascade events (cascades can trigger more cascades)
+            for (const cascadeTrigger of event.cascadeTriggers) {
+                if (Math.random() < cascadeTrigger.probability) {
+                    queueCascadeEvent(cascadeTrigger, state);
+                }
             }
         }
     }

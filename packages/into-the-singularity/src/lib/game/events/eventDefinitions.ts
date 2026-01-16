@@ -9,9 +9,10 @@ export const BLACK_SWAN_EVENTS: BlackSwanEvent[] = [
         id: 'flash_crash',
         name: 'Flash Crash',
         description: 'A sudden, severe market crash triggered by algorithmic trading and panic selling.',
-        baseProbability: 0.1,
-        severity: 2,
-        duration: { type: 'days', count: 1 },
+        baseProbability: 0.08,
+        severity: 3,
+        duration: { type: 'weeks', count: 2 },
+        assetsAffected: ['stock_index'],
         primaryEffects: [
             {
                 type: 'stock_change',
@@ -23,6 +24,11 @@ export const BLACK_SWAN_EVENTS: BlackSwanEvent[] = [
                 absolute: -30,
                 description: 'Market sentiment drops 30 points',
             },
+            {
+                type: 'fear_index_change',
+                absolute: 25,
+                description: 'Fear index increases 25 points',
+            },
         ],
         secondaryEffects: [],
         cascadeTriggers: [],
@@ -31,9 +37,10 @@ export const BLACK_SWAN_EVENTS: BlackSwanEvent[] = [
         id: 'financial_crisis',
         name: 'Major Financial Crisis',
         description: 'A systemic financial crisis causing widespread economic disruption.',
-        baseProbability: 0.04,
+        baseProbability: 0.03,
         severity: 5,
         duration: { type: 'years', count: 2 },
+        assetsAffected: ['stock_index', 'bond_index'],
         primaryEffects: [
             {
                 type: 'stock_change',
@@ -54,6 +61,16 @@ export const BLACK_SWAN_EVENTS: BlackSwanEvent[] = [
                 type: 'fiat_confidence_change',
                 absolute: -15,
                 description: 'Fiat confidence drops 15 points',
+            },
+            {
+                type: 'market_sentiment_change',
+                absolute: -50,
+                description: 'Market sentiment drops 50 points',
+            },
+            {
+                type: 'fear_index_change',
+                absolute: 60,
+                description: 'Fear index increases 60 points',
             },
         ],
         secondaryEffects: [
@@ -79,15 +96,21 @@ export const BLACK_SWAN_EVENTS: BlackSwanEvent[] = [
         id: 'sovereign_debt_crisis',
         name: 'Sovereign Debt Crisis',
         description: 'Major nations default on sovereign debt, shaking global financial markets.',
-        baseProbability: 0.03,
+        baseProbability: 0.02,
         severity: 4,
         duration: { type: 'years', count: 1 },
+        assetsAffected: ['stock_index', 'bond_index'],
         primaryEffects: [
             {
                 type: 'stock_change',
                 target: 'bond_index',
                 factor: 0.80,
                 description: 'Bond markets drop 20%',
+            },
+            {
+                type: 'stock_change',
+                factor: 0.90,
+                description: 'Stock markets drop 10%',
             },
             {
                 type: 'fiat_confidence_change',
@@ -99,6 +122,16 @@ export const BLACK_SWAN_EVENTS: BlackSwanEvent[] = [
                 absolute: 0.12,
                 description: 'Bitcoin adoption increases 12%',
             },
+            {
+                type: 'market_sentiment_change',
+                absolute: -40,
+                description: 'Market sentiment drops 40 points',
+            },
+            {
+                type: 'fear_index_change',
+                absolute: 50,
+                description: 'Fear index increases 50 points',
+            },
         ],
         secondaryEffects: [],
         cascadeTriggers: [],
@@ -109,9 +142,10 @@ export const BLACK_SWAN_EVENTS: BlackSwanEvent[] = [
         id: 'major_war',
         name: 'Major War',
         description: 'A significant international conflict breaks out, disrupting global trade and markets.',
-        baseProbability: 0.03,
+        baseProbability: 0.015,
         severity: 5,
         duration: { type: 'years', count: 2 },
+        assetsAffected: ['stock_index'],
         primaryEffects: [
             {
                 type: 'stock_change',
@@ -129,16 +163,26 @@ export const BLACK_SWAN_EVENTS: BlackSwanEvent[] = [
                 factor: 1.5,
                 description: 'Defense industry TAM increases 50%',
             },
+            {
+                type: 'market_sentiment_change',
+                absolute: -35,
+                description: 'Market sentiment drops 35 points',
+            },
+            {
+                type: 'fear_index_change',
+                absolute: 50,
+                description: 'Fear index increases 50 points',
+            },
         ],
         secondaryEffects: [
             {
-                probability: 0.5,
+                probability: 0.3,
                 effect: {
                     type: 'fear_index_change',
-                    absolute: 40,
-                    description: 'Fear index increases 40 points',
+                    absolute: 30,
+                    description: 'Fear index increases additional 30 points',
                 },
-                description: 'War escalates public fear',
+                description: 'War escalates further',
             },
         ],
         cascadeTriggers: [],
@@ -147,7 +191,7 @@ export const BLACK_SWAN_EVENTS: BlackSwanEvent[] = [
         id: 'terrorist_attack',
         name: 'Major Terrorist Attack',
         description: 'A devastating terrorist attack creates widespread fear and market disruption.',
-        baseProbability: 0.05,
+        baseProbability: 0.04,
         severity: 3,
         duration: { type: 'weeks', count: 4 },
         primaryEffects: [
@@ -169,7 +213,7 @@ export const BLACK_SWAN_EVENTS: BlackSwanEvent[] = [
         id: 'cyberattack',
         name: 'Major Cyberattack',
         description: 'A coordinated cyberattack targets critical infrastructure and financial systems.',
-        baseProbability: 0.09,
+        baseProbability: 0.07,
         severity: 3,
         duration: { type: 'weeks', count: 2 },
         primaryEffects: [
@@ -184,6 +228,16 @@ export const BLACK_SWAN_EVENTS: BlackSwanEvent[] = [
                 factor: 0.85,
                 description: 'Finance industry TAM decreases 15%',
             },
+            {
+                type: 'market_sentiment_change',
+                absolute: -25,
+                description: 'Market sentiment drops 25 points',
+            },
+            {
+                type: 'fear_index_change',
+                absolute: 30,
+                description: 'Fear index increases 30 points',
+            },
         ],
         secondaryEffects: [],
         cascadeTriggers: [],
@@ -192,7 +246,7 @@ export const BLACK_SWAN_EVENTS: BlackSwanEvent[] = [
         id: 'presidential_assassination',
         name: 'Presidential Assassination',
         description: 'The assassination of a world leader creates political instability and market panic.',
-        baseProbability: 0.01,
+        baseProbability: 0.008,
         severity: 4,
         duration: { type: 'months', count: 6 },
         primaryEffects: [
@@ -221,7 +275,7 @@ export const BLACK_SWAN_EVENTS: BlackSwanEvent[] = [
         id: 'pandemic',
         name: 'Major Pandemic',
         description: 'A new pandemic sweeps across the globe, disrupting economies and accelerating AI adoption.',
-        baseProbability: 0.03,
+        baseProbability: 0.025,
         severity: 4,
         duration: { type: 'years', count: 1 },
         primaryEffects: [
@@ -241,6 +295,16 @@ export const BLACK_SWAN_EVENTS: BlackSwanEvent[] = [
                 absolute: 0.20,
                 description: 'AI adoption increases 20%',
             },
+            {
+                type: 'market_sentiment_change',
+                absolute: -30,
+                description: 'Market sentiment drops 30 points',
+            },
+            {
+                type: 'fear_index_change',
+                absolute: 40,
+                description: 'Fear index increases 40 points',
+            },
         ],
         secondaryEffects: [],
         cascadeTriggers: [],
@@ -249,7 +313,7 @@ export const BLACK_SWAN_EVENTS: BlackSwanEvent[] = [
         id: 'civil_unrest',
         name: 'Civil Unrest',
         description: 'Widespread civil unrest breaks out due to economic hardship.',
-        baseProbability: 0.06,
+        baseProbability: 0.04,
         prerequisites: ['unemployment_16'], // Requires unemployment > 15%
         severity: 3,
         duration: { type: 'months', count: 3 },
@@ -315,6 +379,7 @@ export const BLACK_SWAN_EVENTS: BlackSwanEvent[] = [
         prerequisites: ['agi'], // Requires AGI milestone
         severity: 5,
         duration: { type: 'years', count: 1 },
+        assetsAffected: ['stock_index'],
         primaryEffects: [
             {
                 type: 'stock_change',
@@ -327,6 +392,16 @@ export const BLACK_SWAN_EVENTS: BlackSwanEvent[] = [
                 factor: 0.60,
                 description: 'AI industry TAM decreases 40%',
             },
+            {
+                type: 'market_sentiment_change',
+                absolute: -45,
+                description: 'Market sentiment drops 45 points',
+            },
+            {
+                type: 'fear_index_change',
+                absolute: 80,
+                description: 'Fear index increases 80 points',
+            },
         ],
         secondaryEffects: [],
         cascadeTriggers: [],
@@ -337,7 +412,7 @@ export const BLACK_SWAN_EVENTS: BlackSwanEvent[] = [
         id: 'nation_btc_reserve',
         name: 'Nation Adopts Bitcoin Reserve',
         description: 'A major nation adds Bitcoin to its reserves, driving adoption and price.',
-        baseProbability: 0.06,
+        baseProbability: 0.05,
         severity: 2,
         duration: { type: 'instant' },
         primaryEffects: [
@@ -415,9 +490,10 @@ export const BLACK_SWAN_EVENTS: BlackSwanEvent[] = [
         id: 'alien_contact',
         name: 'Alien Contact',
         description: 'First contact with extraterrestrial intelligence is confirmed, causing global upheaval.',
-        baseProbability: 0.004,
+        baseProbability: 0.003,
         severity: 5,
         duration: { type: 'years', count: 5 },
+        assetsAffected: ['stock_index'],
         primaryEffects: [
             {
                 type: 'stock_change',

@@ -43,24 +43,7 @@ export class GameLoop {
      * Process a single game day tick
      */
     processDayTick(): void {
-        // 1. Process black swan events
-        const newBlackSwanEvents = processBlackSwanEvents(this.state);
-        if (newBlackSwanEvents.length > 0) {
-            logger.info(`[GameLoop] ${newBlackSwanEvents.length} new black swan events triggered`);
-            for (const event of newBlackSwanEvents) {
-                this.logEvent({
-                    id: uuidv4(),
-                    type: 'black_swan',
-                    timestamp: new Date(this.state.currentDate),
-                    title: event.name,
-                    description: event.description,
-                    severity: event.severity,
-                    data: { eventId: event.id }
-                });
-            }
-        }
-
-        // 2. Update macro economy (may trigger events)
+        // 1. Update macro economy (may trigger events)
         const previousInterestRate = this.state.macro.interestRate;
         updateMacroEconomy(this.state.macro, this.state);
 
@@ -79,11 +62,30 @@ export class GameLoop {
         // Record macro history snapshot
         recordSnapshot(this.state);
 
-        // 3. Update market prices
-        updateMarketPrices(this.state.macro);
+        // 2. Update market prices (normal daily market movement)
+        updateMarketPrices(this.state.macro, this.state.currentDate);
 
         // Update asset prices in history
         updateAssetPrices(this.state);
+
+        // 3. Process black swan events (apply price effects after market update so they persist)
+        const newBlackSwanEvents = processBlackSwanEvents(this.state);
+        if (newBlackSwanEvents.length > 0) {
+            logger.info(`[GameLoop] ${newBlackSwanEvents.length} new black swan events triggered`);
+            for (const event of newBlackSwanEvents) {
+                this.logEvent({
+                    id: uuidv4(),
+                    type: 'black_swan',
+                    timestamp: new Date(this.state.currentDate),
+                    title: event.name,
+                    description: event.description,
+                    severity: event.severity,
+                    data: { eventId: event.id }
+                });
+            }
+            // Update asset prices in history again after event effects
+            updateAssetPrices(this.state);
+        }
 
         // 4. Advance global tech (may trigger tech unlock events)
         const previousMilestones = [...this.state.macro.achievedMilestones];
