@@ -7,6 +7,8 @@ export type EventDuration =
     | { type: 'months'; count: number }
     | { type: 'years'; count: number };
 
+export type TradableAsset = 'stock_index' | 'bond_index' | 'gold' | 'bitcoin' | 'real_estate';
+
 export type EventEffectType =
     | 'stock_change'
     | 'gdp_change'
@@ -55,6 +57,7 @@ export interface BlackSwanEvent {
     primaryEffects: EventEffect[];
     secondaryEffects: ConditionalEffect[];
     cascadeTriggers: CascadeTrigger[];
+    assetsAffected?: TradableAsset[];     // Assets that receive ongoing return modifiers while event is active
 }
 
 export interface ActiveEvent {

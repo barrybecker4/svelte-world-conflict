@@ -1,6 +1,46 @@
 // Market price simulation and updates
 
 import type { MacroState } from './types';
+import { BLACK_SWAN_EVENTS } from './events/eventCatalog';
+import type { TradableAsset as EventTradableAsset } from './types/events';
+
+/**
+ * Calculate ongoing return modifiers from active events
+ * Severe long-duration events apply additional daily return penalties
+ */
+function getEventReturnModifiers(asset: TradableAsset, macro: MacroState, currentDate: Date): number {
+    let modifier = 0;
+    
+    for (const activeEvent of macro.activeEvents) {
+        // Skip instant events
+        if (activeEvent.endDate === null) continue;
+        
+        // Skip expired events
+        if (activeEvent.endDate <= currentDate) continue;
+        
+        // Look up the event definition to get metadata
+        const eventDef = BLACK_SWAN_EVENTS.find(e => e.id === activeEvent.id);
+        if (!eventDef) continue;
+        
+        // Only apply ongoing modifiers for severe events (severity 3-5) that last > 1 month
+        if (eventDef.severity < 3) continue;
+        
+        // Check if this event affects the asset using metadata
+        const assetKey = asset as EventTradableAsset;
+        if (eventDef.assetsAffected && eventDef.assetsAffected.includes(assetKey)) {
+            // Apply daily return penalty based on severity
+            // Severity 5: -0.02% daily (-7.3% annual) - major crisis
+            // Severity 4: -0.015% daily (-5.48% annual) - significant crisis
+            // Severity 3: -0.01% daily (-3.65% annual) - moderate crisis
+            const dailyPenalty = eventDef.severity === 5 ? -0.0002 
+                : eventDef.severity === 4 ? -0.00015 
+                : -0.0001;
+            modifier += dailyPenalty;
+        }
+    }
+    
+    return modifier;
+}
 
 export type TradableAsset =
     | 'stock_index'
@@ -125,10 +165,11 @@ function calculateExpectedReturn(asset: TradableAsset, macro: MacroState): numbe
             // Base: interestRate (yield matches fed rate)
             // Bond prices are inversely correlated with interest rate changes
             // This is handled separately in updateMarketPrices via price adjustment
-            // Enhanced adjustments for inflation (negative), credit risk
+            // Enhanced adjustments for inflation (negative), credit risk, fear index
             returnAdjustment =
                 -macro.inflationRate * 0.3 + // Enhanced: inflation erodes real returns (was 0.2)
-                (1 - macro.politicalStability) * 0.01; // Credit risk
+                (1 - macro.politicalStability) * 0.01 + // Credit risk
+                -macro.fearIndex * 0.15; // Fear index: high fear = credit risk = lower bond returns
             break;
 
         case 'gold':
@@ -202,7 +243,9 @@ function calculateExpectedReturn(asset: TradableAsset, macro: MacroState): numbe
  * Update market prices for all assets
  * Called daily in simulation
  */
-export function updateMarketPrices(macro: MacroState): void {
+export function updateMarketPrices(macro: MacroState, currentDate?: Date): void {
+    // Use provided date or current date as fallback
+    const now = currentDate || new Date();
     const assets: TradableAsset[] = ['stock_index', 'bond_index', 'gold', 'bitcoin', 'real_estate'];
 
     // Track interest rate change for bond price inverse correlation
@@ -237,6 +280,9 @@ export function updateMarketPrices(macro: MacroState): void {
 
         // Convert annual return to daily return
         let dailyReturn = expectedReturn / 365;
+        
+        // Apply ongoing return modifiers from active events
+        dailyReturn += getEventReturnModifiers(asset, macro, now);
         
         // Apply correlation breakdown shock to stocks and bonds
         if (isCorrelationBreakdown && (asset === 'stock_index' || asset === 'bond_index')) {
