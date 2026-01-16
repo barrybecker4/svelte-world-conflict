@@ -88,6 +88,43 @@ function createInitialMacroState(config: GameConfiguration): MacroState {
         expectedInterestRate: 0.05, // Initialize with default interest rate
         unemploymentHistory: [0.05], // Initialize with default unemployment
         previousUnemploymentRate: 0.05, // Initialize with default unemployment
+
+        // Wealth effect tracking - initialize with calculated baseline wealth
+        // Calculate initial wealth from initial asset prices
+        aggregateWealth: (() => {
+            const stockWealth = config.initialAssetPrices.stockIndex * 0.5;
+            const bondWealth = config.initialAssetPrices.bondIndex * 0.3;
+            const realEstateWealth = config.initialAssetPrices.realEstateIndex * 0.8;
+            const goldWealth = config.initialAssetPrices.goldPerOz * 0.2;
+            const bitcoinWealth = config.initialAssetPrices.bitcoinPrice * 0.2;
+            const wealthMultiplier = 1_000_000;
+            return (stockWealth + bondWealth + realEstateWealth + goldWealth + bitcoinWealth) * wealthMultiplier;
+        })(),
+        previousAggregateWealth: (() => {
+            // Initialize to same as aggregateWealth so first calculation shows no change
+            const stockWealth = config.initialAssetPrices.stockIndex * 0.5;
+            const bondWealth = config.initialAssetPrices.bondIndex * 0.3;
+            const realEstateWealth = config.initialAssetPrices.realEstateIndex * 0.8;
+            const goldWealth = config.initialAssetPrices.goldPerOz * 0.2;
+            const bitcoinWealth = config.initialAssetPrices.bitcoinPrice * 0.2;
+            const wealthMultiplier = 1_000_000;
+            return (stockWealth + bondWealth + realEstateWealth + goldWealth + bitcoinWealth) * wealthMultiplier;
+        })(),
+        wealthChangeRate: 0, // No change initially
+
+        // Dynamic asset correlations - baseline correlations (normal market conditions)
+        assetCorrelations: {
+            stockBond: -0.3, // Negative: stocks up when bonds down (rate changes)
+            stockGold: -0.2, // Negative: gold as safe haven
+            stockBitcoin: 0.4, // Positive: both risk-on assets
+            stockRealEstate: 0.6, // Positive: both respond to growth
+            bondGold: 0.3, // Positive: both safe havens
+            bondBitcoin: -0.2, // Negative: different asset classes
+            bondRealEstate: -0.4, // Negative: rates affect both inversely
+            goldBitcoin: 0.1, // Low positive: both alternative assets
+            goldRealEstate: 0.0, // Near zero: different drivers
+            bitcoinRealEstate: 0.1, // Low positive: minimal correlation
+        },
     };
 }
 

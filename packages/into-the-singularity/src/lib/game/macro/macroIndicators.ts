@@ -69,14 +69,40 @@ export function updateEffectiveInterestRate(macro: MacroState): void {
 }
 
 /**
+ * Calculate aggregate household wealth from asset prices
+ * Wealth is primarily from stocks, bonds, and real estate holdings
+ * Used for wealth effect on consumption/GDP
+ */
+export function calculateAggregateWealth(macro: MacroState): number {
+    // Estimate household holdings (simplified model):
+    // - Stock holdings: assume 50% of stock market value is held by households
+    // - Bond holdings: assume 30% of bond market value is held by households
+    // - Real estate: assume 80% of real estate value is owner-occupied
+    // - Gold and Bitcoin: assume 20% held by households (rest by institutions)
+    
+    const stockWealth = (macro.assetPrices.stockIndex || 0) * 0.5;
+    const bondWealth = (macro.assetPrices.bondIndex || 0) * 0.3;
+    const realEstateWealth = (macro.assetPrices.realEstate || 0) * 0.8;
+    const goldWealth = (macro.assetPrices.gold || 0) * 0.2;
+    const bitcoinWealth = (macro.assetPrices.bitcoin || 0) * 0.2;
+    
+    // Scale by a base multiplier to get realistic wealth levels
+    // (asset prices are indices, not absolute values)
+    const wealthMultiplier = 1_000_000; // Scale factor to convert indices to wealth
+    return (stockWealth + bondWealth + realEstateWealth + goldWealth + bitcoinWealth) * wealthMultiplier;
+}
+
+/**
  * Update GDP growth rate
- * Responds to effectiveInterestRate (lagged effect) and unemployment (scaled by human workforce)
+ * Responds to effectiveInterestRate (lagged effect), unemployment (scaled by human workforce),
+ * and wealth effect (asset price changes affecting consumption)
  */
 export function updateGDPGrowth(macro: MacroState): void {
     // GDP growth influenced by:
     // - AI productivity gains (positive)
     // - Unemployment (negative, scaled by human workforce percentage)
     // - Interest rates (negative, using lagged effective rate)
+    // - Wealth effect (positive when wealth increases, negative when wealth decreases)
     // - Base growth rate
 
     const baseGrowth = 0.02; // 2% base
@@ -93,8 +119,31 @@ export function updateGDPGrowth(macro: MacroState): void {
     // Higher effective rates slow GDP growth (borrowing costs, reduced investment)
     // Note: AI productivity can partially offset rate impacts (AI doesn't need to borrow as much)
 
+    // Wealth effect: changes in aggregate wealth affect consumption
+    // Calculate current wealth
+    const currentWealth = calculateAggregateWealth(macro);
+    
+    // Calculate wealth change rate (year-over-year equivalent)
+    // Use previous wealth if available, otherwise assume no change
+    if (macro.previousAggregateWealth > 0) {
+        const wealthChange = (currentWealth - macro.previousAggregateWealth) / macro.previousAggregateWealth;
+        // Annualize the change (assuming quarterly updates, so multiply by 4)
+        macro.wealthChangeRate = wealthChange * 4;
+    } else {
+        // First calculation: initialize with no change
+        macro.wealthChangeRate = 0;
+    }
+    
+    // Wealth effect: 1% wealth increase → ~0.03% GDP increase (marginal propensity to consume from wealth ~3%)
+    // This is a conservative estimate (empirical studies show 2-5% MPC from wealth)
+    const wealthEffect = macro.wealthChangeRate * 0.03;
+    
+    // Update previous wealth for next calculation
+    macro.previousAggregateWealth = currentWealth;
+    macro.aggregateWealth = currentWealth;
+
     macro.gdpGrowthRate = Math.max(-0.05, Math.min(0.10,
-        baseGrowth + aiBoost + unemploymentPenalty + rateImpact
+        baseGrowth + aiBoost + unemploymentPenalty + rateImpact + wealthEffect
     ));
 }
 
@@ -258,7 +307,9 @@ export function updateMarketSentiment(macro: MacroState): void {
     // Sentiment follows GDP growth and fear index
     const baseSentiment = 0.5; // Neutral
     const growthImpact = macro.gdpGrowthRate * 10; // Positive growth = positive sentiment
-    const fearImpact = -macro.fearIndex * 0.5; // Fear = negative sentiment
+    // fearIndex is 0-100 scale, normalize to 0-1
+    const normalizedFear = macro.fearIndex / 100;
+    const fearImpact = -normalizedFear * 0.5; // Fear = negative sentiment
     
     // Interest rate expectations: expected cuts = positive, expected hikes = negative
     const rateExpectationImpact = (macro.expectedInterestRate - macro.interestRate) * -5;
@@ -272,10 +323,18 @@ export function updateMarketSentiment(macro: MacroState): void {
     const fundamentalSentiment = baseSentiment + growthImpact + fearImpact + rateExpectationImpact + unemploymentImpact;
     
     // Market sentiment can override fundamentals for extended periods
-    // Add momentum/persistence: current sentiment influences next sentiment (70% weight)
+    // Add momentum/persistence: current sentiment influences next sentiment (65% weight)
     // Only 30% weight to fundamentals, allowing sentiment to diverge from fundamentals
-    const momentumWeight = 0.7;
-    const fundamentalWeight = 0.3;
+    // Add 5% mean reversion to prevent getting stuck at extremes
+    const momentumWeight = 0.65;
+    const fundamentalWeight = 0.30;
+    const meanReversionWeight = 0.05;
+    const neutralSentiment = 0.5;
+    
+    // Mean reversion: pull toward neutral (0.5) when far from it
+    // Stronger reversion when further from neutral
+    const distanceFromNeutral = Math.abs(macro.marketSentiment - neutralSentiment);
+    const meanReversionForce = (neutralSentiment - macro.marketSentiment) * distanceFromNeutral * 2;
     
     // Add daily random fluctuation (0-3% = 0 to 0.03)
     const randomChange = (Math.random() - 0.5) * 0.06; // -3% to +3%
@@ -283,6 +342,7 @@ export function updateMarketSentiment(macro: MacroState): void {
     const newSentiment = 
         macro.marketSentiment * momentumWeight + 
         fundamentalSentiment * fundamentalWeight + 
+        meanReversionForce * meanReversionWeight +
         randomChange;
     
     macro.marketSentiment = Math.max(0, Math.min(1, newSentiment));

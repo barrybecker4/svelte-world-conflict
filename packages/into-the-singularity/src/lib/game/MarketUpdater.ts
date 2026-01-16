@@ -117,6 +117,137 @@ function normalRandom(): number {
 }
 
 /**
+ * Update dynamic asset correlations based on market stress
+ * During crises, correlations increase (everything falls together)
+ * During calm periods, correlations return to baseline
+ */
+function updateAssetCorrelations(macro: MacroState): void {
+    const stress = macro.marketStress; // 0-1, higher = more stress
+    const fear = macro.fearIndex / 100; // Convert to 0-1 scale
+    
+    // Combined stress indicator (0-1)
+    const combinedStress = Math.min(1.0, (stress * 0.6 + fear * 0.4));
+    
+    // Baseline correlations (normal market conditions)
+    const baseline = {
+        stockBond: -0.3,
+        stockGold: -0.2,
+        stockBitcoin: 0.4,
+        stockRealEstate: 0.6,
+        bondGold: 0.3,
+        bondBitcoin: -0.2,
+        bondRealEstate: -0.4,
+        goldBitcoin: 0.1,
+        goldRealEstate: 0.0,
+        bitcoinRealEstate: 0.1,
+    };
+    
+    // Crisis correlations (high stress: everything becomes more correlated)
+    // During crises, even normally negatively correlated assets can move together
+    const crisis = {
+        stockBond: 0.5, // Stocks and bonds fall together during severe crises
+        stockGold: 0.3, // Gold may not rise as much during severe crises (liquidity needs)
+        stockBitcoin: 0.6, // Both risk assets fall together
+        stockRealEstate: 0.7, // Both fall together
+        bondGold: 0.5, // Both safe havens, but can fall if liquidity crisis
+        bondBitcoin: 0.2, // Less negative during crisis
+        bondRealEstate: 0.3, // Less negative during crisis
+        goldBitcoin: 0.4, // Both alternative assets, more correlated during crisis
+        goldRealEstate: 0.2, // Slight positive during crisis
+        bitcoinRealEstate: 0.3, // Slight positive during crisis
+    };
+    
+    // Interpolate between baseline and crisis based on stress
+    macro.assetCorrelations.stockBond = baseline.stockBond + (crisis.stockBond - baseline.stockBond) * combinedStress;
+    macro.assetCorrelations.stockGold = baseline.stockGold + (crisis.stockGold - baseline.stockGold) * combinedStress;
+    macro.assetCorrelations.stockBitcoin = baseline.stockBitcoin + (crisis.stockBitcoin - baseline.stockBitcoin) * combinedStress;
+    macro.assetCorrelations.stockRealEstate = baseline.stockRealEstate + (crisis.stockRealEstate - baseline.stockRealEstate) * combinedStress;
+    macro.assetCorrelations.bondGold = baseline.bondGold + (crisis.bondGold - baseline.bondGold) * combinedStress;
+    macro.assetCorrelations.bondBitcoin = baseline.bondBitcoin + (crisis.bondBitcoin - baseline.bondBitcoin) * combinedStress;
+    macro.assetCorrelations.bondRealEstate = baseline.bondRealEstate + (crisis.bondRealEstate - baseline.bondRealEstate) * combinedStress;
+    macro.assetCorrelations.goldBitcoin = baseline.goldBitcoin + (crisis.goldBitcoin - baseline.goldBitcoin) * combinedStress;
+    macro.assetCorrelations.goldRealEstate = baseline.goldRealEstate + (crisis.goldRealEstate - baseline.goldRealEstate) * combinedStress;
+    macro.assetCorrelations.bitcoinRealEstate = baseline.bitcoinRealEstate + (crisis.bitcoinRealEstate - baseline.bitcoinRealEstate) * combinedStress;
+    
+    // Clamp correlations to valid range [-1, 1]
+    macro.assetCorrelations.stockBond = Math.max(-1, Math.min(1, macro.assetCorrelations.stockBond));
+    macro.assetCorrelations.stockGold = Math.max(-1, Math.min(1, macro.assetCorrelations.stockGold));
+    macro.assetCorrelations.stockBitcoin = Math.max(-1, Math.min(1, macro.assetCorrelations.stockBitcoin));
+    macro.assetCorrelations.stockRealEstate = Math.max(-1, Math.min(1, macro.assetCorrelations.stockRealEstate));
+    macro.assetCorrelations.bondGold = Math.max(-1, Math.min(1, macro.assetCorrelations.bondGold));
+    macro.assetCorrelations.bondBitcoin = Math.max(-1, Math.min(1, macro.assetCorrelations.bondBitcoin));
+    macro.assetCorrelations.bondRealEstate = Math.max(-1, Math.min(1, macro.assetCorrelations.bondRealEstate));
+    macro.assetCorrelations.goldBitcoin = Math.max(-1, Math.min(1, macro.assetCorrelations.goldBitcoin));
+    macro.assetCorrelations.goldRealEstate = Math.max(-1, Math.min(1, macro.assetCorrelations.goldRealEstate));
+    macro.assetCorrelations.bitcoinRealEstate = Math.max(-1, Math.min(1, macro.assetCorrelations.bitcoinRealEstate));
+}
+
+/**
+ * Get correlation between two assets
+ */
+function getAssetCorrelation(asset1: TradableAsset, asset2: TradableAsset, macro: MacroState): number {
+    // Create sorted pair key to look up correlation
+    const assets = [asset1, asset2].sort();
+    const key = `${assets[0]}_${assets[1]}`;
+    
+    // Map asset pairs to correlation keys
+    const correlationMap: Record<string, keyof MacroState['assetCorrelations']> = {
+        'bond_index_stock_index': 'stockBond',
+        'gold_stock_index': 'stockGold',
+        'bitcoin_stock_index': 'stockBitcoin',
+        'real_estate_stock_index': 'stockRealEstate',
+        'bond_index_gold': 'bondGold',
+        'bitcoin_bond_index': 'bondBitcoin',
+        'bond_index_real_estate': 'bondRealEstate',
+        'bitcoin_gold': 'goldBitcoin',
+        'gold_real_estate': 'goldRealEstate',
+        'bitcoin_real_estate': 'bitcoinRealEstate',
+    };
+    
+    const correlationKey = correlationMap[key];
+    if (correlationKey) {
+        return macro.assetCorrelations[correlationKey];
+    }
+    
+    // Default to zero correlation if pair not found
+    return 0;
+}
+
+/**
+ * Generate correlated random shocks for assets
+ * Uses Cholesky decomposition approach (simplified for 2-asset case)
+ * 
+ * @param asset - The asset to generate shock for
+ * @param referenceAsset - The reference asset (stocks) to correlate with
+ * @param referenceShock - Normalized random shock for reference asset (from normalRandom())
+ * @param correlation - Correlation coefficient between assets
+ * @param volatility - Daily volatility for this asset
+ */
+function generateCorrelatedShock(
+    asset: TradableAsset,
+    referenceAsset: TradableAsset | null,
+    referenceShock: number | null,
+    correlation: number,
+    volatility: number
+): number {
+    // If no reference asset, return independent shock
+    if (!referenceAsset || referenceShock === null) {
+        return normalRandom() * volatility;
+    }
+    
+    // Generate independent random component (normalized)
+    const independentComponent = normalRandom();
+    
+    // Generate correlated shock: Z = ρ * X + sqrt(1 - ρ²) * Y
+    // where X is the normalized reference shock, Y is normalized independent component, ρ is correlation
+    // Then scale by this asset's volatility
+    const correlatedShock = correlation * referenceShock + 
+        Math.sqrt(Math.max(0, 1 - correlation * correlation)) * independentComponent;
+    
+    return correlatedShock * volatility;
+}
+
+/**
  * Calculate expected return for an asset based on macro conditions
  */
 function calculateExpectedReturn(asset: TradableAsset, macro: MacroState, currentPrice: number): number {
@@ -166,10 +297,14 @@ function calculateExpectedReturn(asset: TradableAsset, macro: MacroState, curren
             // Bond prices are inversely correlated with interest rate changes
             // This is handled separately in updateMarketPrices via price adjustment
             // Enhanced adjustments for inflation (negative), credit risk, fear index
+            // fearIndex is 0-100 scale, normalize to 0-1
+            const normalizedFear = macro.fearIndex / 100;
+            // politicalStability is 0-100 scale, normalize to 0-1
+            const normalizedStability = macro.politicalStability / 100;
             returnAdjustment =
                 -macro.inflationRate * 0.3 + // Enhanced: inflation erodes real returns (was 0.2)
-                (1 - macro.politicalStability) * 0.01 + // Credit risk
-                -macro.fearIndex * 0.15; // Fear index: high fear = credit risk = lower bond returns
+                (1 - normalizedStability) * 0.01 + // Credit risk
+                -normalizedFear * 0.15; // Fear index: high fear = credit risk = lower bond returns
             break;
 
         case 'gold':
@@ -179,7 +314,9 @@ function calculateExpectedReturn(asset: TradableAsset, macro: MacroState, curren
             const realRate = macro.interestRate - macro.inflationRate;
             
             // Calculate raw adjustments
-            const goldFearComponent = macro.fearIndex * 0.20; // Reduced from 0.35
+            // fearIndex is 0-100 scale, normalize to 0-1
+            const normalizedFearGold = macro.fearIndex / 100;
+            const goldFearComponent = normalizedFearGold * 0.20; // Reduced from 0.35
             const goldConfidenceComponent = (1 - macro.fiatConfidence / 100) * 0.10; // Reduced from 0.15
             const goldRealRateComponent = -realRate * 0.10; // Reduced from 0.15
             const goldLowConfidenceBonus = macro.fiatConfidence < 50 ? 0.05 : 0; // Reduced from 0.1
@@ -207,8 +344,10 @@ function calculateExpectedReturn(asset: TradableAsset, macro: MacroState, curren
             
             // Gold-like component (digital gold behavior) - reduced multipliers
             const btcRealRate = macro.interestRate - macro.inflationRate;
+            // fearIndex is 0-100 scale, normalize to 0-1
+            const normalizedFearBtc = macro.fearIndex / 100;
             const goldLikeComponent = 
-                macro.fearIndex * 0.15 + // Reduced from 0.2
+                normalizedFearBtc * 0.15 + // Reduced from 0.2
                 (1 - macro.fiatConfidence / 100) * 0.10 + // Reduced from 0.15
                 -btcRealRate * 0.08; // Reduced from 0.1
             
@@ -219,11 +358,12 @@ function calculateExpectedReturn(asset: TradableAsset, macro: MacroState, curren
                 macro.aiProductivityGain * 0.03; // Reduced from 0.05
             
             // Weight based on market conditions
+            // fearIndex is 0-100 scale, so check > 60 (not 0.6) and < 30 (not 0.3)
             let goldWeight: number;
-            if (macro.fearIndex > 0.6 || macro.marketSentiment < 0.4) {
+            if (macro.fearIndex > 60 || macro.marketSentiment < 0.4) {
                 // High fear/low sentiment → 70% gold, 30% tech
                 goldWeight = 0.7;
-            } else if (macro.fearIndex < 0.3 && macro.marketSentiment > 0.6) {
+            } else if (macro.fearIndex < 30 && macro.marketSentiment > 0.6) {
                 // Low fear/high sentiment → 30% gold, 70% tech
                 goldWeight = 0.3;
             } else {
@@ -286,14 +426,27 @@ export function updateMarketPrices(macro: MacroState, currentDate?: Date): void 
     const bondDuration = 7; // 7-year average duration
 
     // Correlation breakdown mechanism: detect stress conditions
-    // When fearIndex > 0.7 AND inflationRate > 0.06: stocks and bonds can fall together
-    const isCorrelationBreakdown = macro.fearIndex > 0.7 && macro.inflationRate > 0.06;
-    macro.marketStress = isCorrelationBreakdown ? Math.min(1.0, macro.fearIndex * 0.8 + (macro.inflationRate - 0.06) * 5) : 0;
+    // fearIndex is 0-100 scale, so check > 70 (not 0.7)
+    // When fearIndex > 70 AND inflationRate > 0.06: stocks and bonds can fall together
+    const isCorrelationBreakdown = macro.fearIndex > 70 && macro.inflationRate > 0.06;
+    // Normalize fearIndex to 0-1 for stress calculation
+    const normalizedFear = macro.fearIndex / 100;
+    macro.marketStress = isCorrelationBreakdown ? Math.min(1.0, normalizedFear * 0.8 + (macro.inflationRate - 0.06) * 5) : 0;
+    
+    // Update dynamic correlations based on current market stress
+    updateAssetCorrelations(macro);
     
     // Calculate correlation breakdown shock if applicable
     const correlationShock = isCorrelationBreakdown 
         ? -(0.02 + Math.random() * 0.03) // -0.02 to -0.05 daily return
         : 0;
+
+    // Generate reference shock for stocks (most liquid and influential asset)
+    // Other assets will be correlated to this
+    const stockConfig = ASSET_CONFIGS.stock_index;
+    let stockAnnualVolatility = stockConfig.volatility;
+    const stockDailyVolatility = stockAnnualVolatility / Math.sqrt(365);
+    const stockReferenceShock = normalRandom(); // Independent shock for stocks
 
     for (const asset of assets) {
         const config = ASSET_CONFIGS[asset];
@@ -336,8 +489,24 @@ export function updateMarketPrices(macro: MacroState, currentDate?: Date): void 
         }
         const dailyVolatility = annualVolatility / Math.sqrt(365);
 
-        // Apply volatility using normal distribution (geometric Brownian motion)
-        const randomShock = normalRandom() * dailyVolatility;
+        // Apply volatility using correlated random shocks
+        // Stocks are the reference asset; other assets correlate to stocks
+        let randomShock: number;
+        if (asset === 'stock_index') {
+            // Stocks use independent shock (they are the reference)
+            randomShock = stockReferenceShock * dailyVolatility;
+        } else {
+            // Other assets use correlated shocks relative to stocks
+            const correlation = getAssetCorrelation(asset, 'stock_index', macro);
+            randomShock = generateCorrelatedShock(
+                asset,
+                'stock_index',
+                stockReferenceShock,
+                correlation,
+                dailyVolatility
+            );
+        }
+        
         const randomFactor = 1 + randomShock;
 
         // Update price: geometric Brownian motion model
@@ -349,6 +518,10 @@ export function updateMarketPrices(macro: MacroState, currentDate?: Date): void 
         // Apply bond price adjustment for interest rate changes (immediate price impact)
         if (asset === 'bond_index') {
             newPrice *= bondPriceMultiplier;
+            // Bonds should have a minimum floor to prevent trending to zero
+            // Minimum is 10% of initial price (bonds can lose value but shouldn't become worthless)
+            const minBondPrice = 10; // 10% of initial bond index price of 100
+            newPrice = Math.max(minBondPrice, newPrice);
         }
         
         macro.assetPrices[priceKey] = Math.max(0.01, newPrice); // Prevent negative prices
