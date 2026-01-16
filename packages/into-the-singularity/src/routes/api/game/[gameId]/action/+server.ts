@@ -95,8 +95,14 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
 
         await storage.saveGame(game);
 
-        // Notify clients
-        await WebSocketNotifications.gameUpdate(game);
+        // Notify clients (fire-and-forget to avoid blocking on large payloads)
+        // Errors are already handled inside gameUpdate, so we don't need to await
+        WebSocketNotifications.gameUpdate(game).catch(err => {
+            // Only log if it's not a timeout/connection error (those are expected for large payloads)
+            if (!(err instanceof Error && (err.name === 'AbortError' || err.message.includes('fetch failed')))) {
+                logger.error(`Unexpected error in notification for game ${gameId}:`, err);
+            }
+        });
 
         logger.info(`Action ${action} executed by player ${playerId} in game ${gameId}`);
 
