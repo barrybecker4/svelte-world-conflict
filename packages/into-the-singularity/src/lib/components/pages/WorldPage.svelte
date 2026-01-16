@@ -278,7 +278,7 @@
                     <!-- Inflation/Deflation Rate -->
                     <div class="flex flex-col min-h-[200px]">
                         <LineChart
-                            title="{macro.monetaryStandard === 'bitcoin' ? 'Deflation Rate (%)' : 'Inflation Rate (%)'}"
+                            title={macro.monetaryStandard === 'bitcoin' ? 'Deflation Rate (%)' : 'Inflation Rate (%)'}
                             labels={inflationChartData.labels}
                             datasets={inflationChartData.datasets}
                             height="100%"
