@@ -69,11 +69,6 @@ export class GameStorage {
                 if (remote.gameState) {
                     remote.gameState = deserializeGameState(remote.gameState as GameStateData | GameState);
                 }
-                // Migration: Copy lastUpdated to lastUpdateAt for old games (backward compatibility)
-                // This handles games created before lastUpdated was removed
-                if (!remote.lastUpdateAt && (remote as any).lastUpdated) {
-                    remote.lastUpdateAt = (remote as any).lastUpdated;
-                }
                 return remote;
             }
         } catch (error) {
@@ -94,12 +89,6 @@ export class GameStorage {
         // Deserialize playerSetups object back to Map
         if (game.playerSetups && typeof game.playerSetups === 'object' && !(game.playerSetups instanceof Map)) {
             game.playerSetups = new Map(Object.entries(game.playerSetups).map(([k, v]) => [Number(k), v]));
-        }
-
-        // Migration: Copy lastUpdated to lastUpdateAt for old games (backward compatibility)
-        // This handles games created before lastUpdated was removed
-        if (!game.lastUpdateAt && (game as any).lastUpdated) {
-            game.lastUpdateAt = (game as any).lastUpdated;
         }
 
         return game as GameRecord;
