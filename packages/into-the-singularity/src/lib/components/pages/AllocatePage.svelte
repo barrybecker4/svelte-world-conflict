@@ -41,11 +41,23 @@
 
     let isSubmitting = $state(false);
     let showSuccess = $state(false);
+    let hasUserModified = $state(false);
+    let lastCompanyId = $state<string | null>(null);
 
-    // Initialize budget from company
+    // Initialize budget from company - only when company ID changes or on first load
+    // This prevents WebSocket updates from resetting user's in-progress changes
     $effect(() => {
         if (company) {
-            budget = { ...company.weeklyBudget };
+            const currentCompanyId = company.id;
+            // Only reset budget if:
+            // 1. This is the first time we see a company (lastCompanyId is null)
+            // 2. The company ID changed (different company)
+            // 3. User hasn't modified the budget yet (hasUserModified is false)
+            if (lastCompanyId === null || lastCompanyId !== currentCompanyId || !hasUserModified) {
+                budget = { ...company.weeklyBudget };
+                lastCompanyId = currentCompanyId;
+                hasUserModified = false;
+            }
         }
     });
 
@@ -94,6 +106,9 @@
                 throw new Error('Failed to update budget');
             }
 
+            // Reset modification flag after successful submission
+            // This allows future WebSocket updates to update the budget if user hasn't made new changes
+            hasUserModified = false;
             showSuccess = true;
             setTimeout(() => showSuccess = false, 3000);
         } catch (error) {
@@ -120,6 +135,7 @@
             {totalPercent}
             {formatCurrency}
             {normalizePercentages}
+            onBudgetChange={() => { hasUserModified = true; }}
         />
 
         <!-- Workforce Changes -->
