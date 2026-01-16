@@ -13,6 +13,9 @@ const WORKER_URL = typeof window === 'undefined'
     ? WEBSOCKET_CONFIG.workerUrl
     : WEBSOCKET_CONFIG.localHost || WEBSOCKET_CONFIG.workerUrl;
 
+// Timeout for WebSocket notifications (5 seconds should be enough for most payloads)
+const NOTIFICATION_TIMEOUT_MS = 5000;
+
 /**
  * Send a notification to all connected clients for a game
  */
@@ -20,6 +23,7 @@ async function notifyClients<TMessage>(
     gameId: string,
     message: TMessage
 ): Promise<void> {
+    let bodySizeKB = 0;
     try {
         const url = `${WORKER_URL}/notify`;
         const payload: NotificationPayload<TMessage> = {
@@ -27,13 +31,42 @@ async function notifyClients<TMessage>(
             message
         };
 
-        await fetch(url, {
+        const body = JSON.stringify(payload);
+        bodySizeKB = Math.round(Buffer.byteLength(body, 'utf8') / 1024);
+        
+        // Log large payloads for debugging
+        if (bodySizeKB > 1000) {
+            logger.warn(`Large notification payload for game ${gameId}: ${bodySizeKB}KB`);
+        }
+
+        const response = await fetch(url, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
+            body,
+            signal: AbortSignal.timeout(NOTIFICATION_TIMEOUT_MS)
         });
+
+        if (!response.ok) {
+            const errorText = await response.text();
+            logger.error(`WebSocket worker error for game ${gameId}: ${response.status} - ${errorText}`);
+        }
     } catch (error) {
-        logger.error(`Failed to notify clients for game ${gameId}:`, error);
+        // Distinguish timeout/connection errors (expected for large payloads) from other errors
+        if (error instanceof Error) {
+            const isConnectionError = 
+                error.name === 'AbortError' || 
+                error.message.includes('fetch failed') ||
+                (error.cause && typeof error.cause === 'object' && 'code' in error.cause && error.cause.code === 'UND_ERR_SOCKET');
+            
+            if (isConnectionError) {
+                // Log at warn level for expected connection issues with large payloads
+                logger.warn(`Notification connection issue for game ${gameId} (payload: ${bodySizeKB}KB) - ${error.name}: ${error.message}`);
+            } else {
+                logger.error(`Failed to notify clients for game ${gameId}:`, error);
+            }
+        } else {
+            logger.error(`Failed to notify clients for game ${gameId}:`, error);
+        }
         // Don't throw - notification failures shouldn't break the API
     }
 }

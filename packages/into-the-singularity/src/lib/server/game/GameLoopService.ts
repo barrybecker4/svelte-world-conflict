@@ -130,7 +130,10 @@ export async function processGameTick(gameId: string, storage: GameStorage): Pro
     if (shouldBroadcast) {
         active.lastBroadcast = now;
         game.gameState = active.loop.getState();
-        await WebSocketNotifications.gameUpdate(game);
+        // Fire-and-forget notification to avoid blocking game loop
+        WebSocketNotifications.gameUpdate(game).catch(err => {
+            // Errors are already logged in WebSocketNotifications, just prevent unhandled rejection
+        });
     }
 
     return stateChanged;
