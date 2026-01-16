@@ -6,7 +6,7 @@
     import { formatCurrency as formatCurrencyUtil } from '$lib/utils/currencyFormatting';
     import { GameWebSocketClient } from '$lib/client/websocket/GameWebSocketClient';
     import { loadGameCreator } from '$lib/client/stores/clientStorage';
-    import type { GameStateData } from '$lib/game/types';
+    import type { GameStateData, PlayerRecord } from '$lib/game/types';
     import { logger } from 'multiplayer-framework/shared';
     import DashboardPage from './pages/DashboardPage.svelte';
     import CompanyPage from './pages/CompanyPage.svelte';
@@ -30,12 +30,13 @@
     let blackSwanEvent = $state<ActiveEvent | null>(null);
     let lastEventCount = 0;
     let showFeedbackDialog = $state(false);
+    let playerName = $state<string | undefined>(undefined);
 
     let gameStateData = $derived($gameState);
     let company = $derived($currentCompany);
     let macro = $derived($macroState);
     let mode = $derived($currencyMode);
-    let myPlayerName = $derived(company?.founderName);
+    let myPlayerName = $derived(playerName);
 
     // Calculate actual time rate from gameStateData
     // Note: We pass undefined for humanPlayerIds on client-side since we don't have direct access to players array.
@@ -45,6 +46,23 @@
     // Pre-compute formatted values for top bar (ensures reactivity)
     let formattedCash = $derived(formatCurrencyUtil(company?.cash || 0, macro, mode));
     let formattedNetWorth = $derived(formatCurrencyUtil(company?.netWorth || 0, macro, mode));
+
+    // Fetch player name when we have gameId and playerId
+    $effect(() => {
+        if (gameId && playerId && typeof window !== 'undefined') {
+            fetch(`/api/game/${gameId}`)
+                .then(async res => res.ok ? (await res.json()) as { players?: PlayerRecord[] } : null)
+                .then((data) => {
+                    if (data?.players) {
+                        const player = data.players.find(p => p.playerId === playerId);
+                        if (player) {
+                            playerName = player.name;
+                        }
+                    }
+                })
+                .catch(err => logger.warn('Failed to fetch player name:', err));
+        }
+    });
 
     onMount(async () => {
         // Get gameId from route

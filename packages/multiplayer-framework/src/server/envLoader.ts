@@ -34,9 +34,9 @@ async function loadDevVars(): Promise<Record<string, string>> {
       const fsModuleName = 'node:fs';
       const pathModuleName = 'node:path';
       const urlModuleName = 'node:url';
-      fs = await import(fsModuleName);
-      path = await import(pathModuleName);
-      const url = await import(urlModuleName);
+      fs = await import(/* @vite-ignore */ fsModuleName);
+      path = await import(/* @vite-ignore */ pathModuleName);
+      const url = await import(/* @vite-ignore */ urlModuleName);
       
       // Handle the case where they are default exports or named exports
       if (fs.default) fs = fs.default;

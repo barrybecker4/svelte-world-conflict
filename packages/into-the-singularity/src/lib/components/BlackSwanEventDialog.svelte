@@ -40,6 +40,7 @@
             role="dialog"
             aria-modal="true"
             aria-labelledby="black-swan-title"
+            tabindex="0"
         >
             <div class="flex items-center justify-between mb-4">
                 <h2 id="black-swan-title" class="text-2xl font-bold text-red-400">⚠️ Black Swan Event</h2>

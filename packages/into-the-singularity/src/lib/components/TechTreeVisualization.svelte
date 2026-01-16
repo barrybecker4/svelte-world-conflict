@@ -199,6 +199,7 @@
     </div>
     
     <!-- Scrollable Container (scrollbars stay normal size) -->
+    <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
     <div
         class="absolute inset-0 overflow-auto"
         onwheel={handleWheel}
