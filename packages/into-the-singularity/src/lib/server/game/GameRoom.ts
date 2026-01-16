@@ -8,7 +8,7 @@ import type { GameRecord } from '$lib/game/types';
 import { GameLoop } from './GameLoop';
 import { deserializeGameState } from '$lib/game/gameStateDeserializer';
 import { serializeGameState } from '$lib/game/gameStateSerializer';
-import { GameStorage } from '../storage/GameStorage';
+import { GameStorage, VersionConflictError } from '../storage/GameStorage';
 import { WebSocketNotifications } from '../websocket/WebSocketNotifications';
 import { logger } from 'multiplayer-framework/shared';
 import { processTimeControl } from './TimeControlProcessor';
@@ -262,7 +262,7 @@ export class GameRoom {
     }
 
     /**
-     * Save game state to storage
+     * Save game state to storage with optimistic locking
      */
     private async saveGameState(): Promise<void> {
         if (!this.gameLoop || !this.gameRecord) {
@@ -271,8 +271,40 @@ export class GameRoom {
 
         const gameState = this.gameLoop.getState();
         this.gameRecord.gameState = serializeGameState(gameState);
-
-        await this.gameStorage.saveGame(this.gameRecord);
+        
+        // Use optimistic locking to prevent lost updates
+        const expectedLastUpdateAt = this.gameRecord.lastUpdateAt || this.gameRecord.lastUpdated || 0;
+        
+        try {
+            await this.gameStorage.saveGame(this.gameRecord, expectedLastUpdateAt);
+            // Update lastUpdateAt from the response (DO storage sets it)
+            const updated = await this.gameStorage.getGame(this.gameId);
+            if (updated) {
+                this.gameRecord.lastUpdateAt = updated.lastUpdateAt;
+                this.gameRecord.lastUpdated = updated.lastUpdated;
+            }
+        } catch (error) {
+            // If version conflict, reload and retry once
+            if (error instanceof Error && error.name === 'VersionConflictError') {
+                logger.warn(`[GameRoom] Version conflict saving ${this.gameId}, reloading and retrying...`);
+                const reloaded = await this.gameStorage.getGame(this.gameId);
+                if (reloaded) {
+                    this.gameRecord = reloaded;
+                    // Update game loop with latest state
+                    if (reloaded.gameState) {
+                        const deserialized = deserializeGameState(reloaded.gameState);
+                        this.gameLoop = new GameLoop(deserialized);
+                    }
+                    // Retry once with new lastUpdateAt
+                    this.gameRecord.gameState = serializeGameState(this.gameLoop.getState());
+                    await this.gameStorage.saveGame(this.gameRecord, this.gameRecord.lastUpdateAt);
+                } else {
+                    throw error;
+                }
+            } else {
+                throw error;
+            }
+        }
     }
 
     /**

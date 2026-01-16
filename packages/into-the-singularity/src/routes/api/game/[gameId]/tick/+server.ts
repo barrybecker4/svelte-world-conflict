@@ -7,6 +7,7 @@ import type { RequestHandler } from './$types';
 import { handleApiError, requirePlatform, serializeGameStateForResponse } from '$lib/server/api-utils';
 import { GameStorage } from '$lib/server/storage/GameStorage';
 import { processGameTick } from '$lib/server/game/GameLoopService';
+import { deserializeGameState } from '$lib/game/gameStateDeserializer';
 import { logger } from 'multiplayer-framework/shared';
 
 export const POST: RequestHandler = async ({ params, platform }) => {
@@ -25,13 +26,22 @@ export const POST: RequestHandler = async ({ params, platform }) => {
         const updatedGame = await storage.getGame(gameId);
         const updatedState = updatedGame?.gameState;
 
+        // Ensure gameState is deserialized before serializing for response
+        // getGame should deserialize it, but be defensive
+        let serializedState = undefined;
+        if (updatedState) {
+            // deserializeGameState is safe to call on already-deserialized data
+            const deserialized = deserializeGameState(updatedState as any);
+            serializedState = serializeGameStateForResponse(deserialized);
+        }
+
         return json({
             success: true,
             stateChanged,
             currentDate: updatedState?.currentDate instanceof Date
                 ? updatedState.currentDate.toISOString()
                 : updatedState?.currentDate,
-            gameState: updatedState ? serializeGameStateForResponse(updatedState) : undefined,
+            gameState: serializedState,
             message: stateChanged ? 'Tick processed, state updated' : 'Tick processed, no changes'
         });
     } catch (error) {

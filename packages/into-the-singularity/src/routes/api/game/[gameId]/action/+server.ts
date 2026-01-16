@@ -4,7 +4,7 @@
 
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { GameStorage } from '$lib/server/storage/GameStorage';
+import { GameStorage, VersionConflictError } from '$lib/server/storage/GameStorage';
 import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifications';
 import { handleApiError, requirePlatform } from '$lib/server/api-utils';
 import type { WeeklyBudget, InvestmentOrder } from '$lib/game/types';
@@ -30,6 +30,9 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         if (!game || !game.gameState) {
             return json({ error: 'Game not found' }, { status: 404 });
         }
+
+        // Store expectedLastUpdateAt for optimistic locking
+        const expectedLastUpdateAt = game.lastUpdateAt || game.lastUpdated || 0;
 
         // Ensure gameState is properly deserialized (getGame should do this, but be defensive)
         if (!(game.gameState.timeControl?.playerVotes instanceof Map)) {
@@ -93,7 +96,21 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
                 return json({ error: 'Invalid action' }, { status: 400 });
         }
 
-        await storage.saveGame(game);
+        // Save with optimistic locking
+        try {
+            await storage.saveGame(game, expectedLastUpdateAt);
+        } catch (error) {
+            // If version conflict, return error so client can retry
+            if (error instanceof VersionConflictError) {
+                return json({ 
+                    error: 'Game was modified by another request. Please retry.',
+                    code: 'VERSION_CONFLICT',
+                    expectedLastUpdateAt: error.expectedLastUpdateAt,
+                    actualLastUpdateAt: error.actualLastUpdateAt
+                }, { status: 409 });
+            }
+            throw error;
+        }
 
         // Notify clients (fire-and-forget to avoid blocking on large payloads)
         // Errors are already handled inside gameUpdate, so we don't need to await

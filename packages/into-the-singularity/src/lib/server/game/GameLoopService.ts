@@ -119,10 +119,28 @@ export async function processGameTick(gameId: string, storage: GameStorage): Pro
         logger.info(`[GameLoopService] Processed ${daysToProcess} day(s) for game ${gameId}, new date: ${active.loop.getState().currentDate.toISOString()}`);
     }
 
-    // Save state if changed
+    // Save state if changed (with optimistic locking)
     if (stateChanged) {
         game.gameState = active.loop.getState();
-        await storage.saveGame(game);
+        const expectedLastUpdateAt = game.lastUpdateAt || game.lastUpdated || 0;
+        
+        try {
+            await storage.saveGame(game, expectedLastUpdateAt);
+            // Update lastUpdateAt from the response (DO storage sets it)
+            const updated = await storage.getGame(gameId);
+            if (updated) {
+                game.lastUpdateAt = updated.lastUpdateAt;
+                game.lastUpdated = updated.lastUpdated;
+            }
+        } catch (error) {
+            // If version conflict, log and continue - acceptable for tick processing
+            // The next tick will pick up the latest state
+            if (error instanceof Error && error.name === 'VersionConflictError') {
+                logger.debug(`[GameLoopService] Version conflict for ${gameId}, will retry on next tick`);
+            } else {
+                throw error;
+            }
+        }
     }
 
     // Broadcast if needed (either on state change or every 2 seconds)
