@@ -100,4 +100,25 @@ export interface MacroState {
     expectedInterestRate: number; // Market expectation of future rates
     unemploymentHistory: number[]; // Track last 6 months of unemployment for trend detection
     previousUnemploymentRate: number; // Previous unemployment rate for trend calculation
+
+    // Wealth effect tracking
+    aggregateWealth: number; // Aggregate household wealth from asset prices
+    previousAggregateWealth: number; // Previous period wealth for change calculation
+    wealthChangeRate: number; // Year-over-year wealth change rate (for GDP impact)
+
+    // Dynamic asset correlations
+    assetCorrelations: {
+        // Correlation matrix between assets (0-1, where 1 = perfect correlation)
+        // Values change with market stress: higher stress = higher correlations (everything falls together)
+        stockBond: number; // Typically negative, but can become positive during crises
+        stockGold: number; // Typically negative (gold as safe haven)
+        stockBitcoin: number; // Can be positive (risk-on) or negative (safe haven)
+        stockRealEstate: number; // Typically positive
+        bondGold: number; // Typically positive (both safe havens)
+        bondBitcoin: number; // Typically negative
+        bondRealEstate: number; // Typically negative (rates affect both)
+        goldBitcoin: number; // Can vary, both alternative assets
+        goldRealEstate: number; // Typically low correlation
+        bitcoinRealEstate: number; // Typically low correlation
+    };
 }
