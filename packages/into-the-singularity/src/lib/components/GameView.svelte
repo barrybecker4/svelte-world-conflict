@@ -124,8 +124,10 @@
                 await wsClient.connect(gameId);
                 logger.info(`[GameView] Connected to game ${gameId}`);
 
-                // Start periodic tick processing (every 100ms to match server loop)
-                // This ensures the server-side game loop processes time
+                // Start periodic tick processing (every 1 second)
+                // The server can process multiple days per tick, so 1 second is sufficient
+                // even at high time rates (e.g., 10 days/sec will process 10 days in one tick)
+                // When time rate is 0, the server efficiently skips processing, so no need to skip ticks
                 tickInterval = setInterval(async () => {
                     if (gameId) {
                         try {
@@ -140,7 +142,7 @@
                             // Silently fail - server may not be processing ticks yet
                         }
                     }
-                }, 100);
+                }, 1000);
 
                 // Start periodic UI updates (every 1 second) to ensure metrics refresh
                 updateInterval = setInterval(() => {
