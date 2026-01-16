@@ -122,7 +122,7 @@ export async function processGameTick(gameId: string, storage: GameStorage): Pro
     // Save state if changed (with optimistic locking)
     if (stateChanged) {
         game.gameState = active.loop.getState();
-        const expectedLastUpdateAt = game.lastUpdateAt || game.lastUpdated || 0;
+        const expectedLastUpdateAt = game.lastUpdateAt || 0;
         
         try {
             await storage.saveGame(game, expectedLastUpdateAt);
@@ -130,7 +130,6 @@ export async function processGameTick(gameId: string, storage: GameStorage): Pro
             const updated = await storage.getGame(gameId);
             if (updated) {
                 game.lastUpdateAt = updated.lastUpdateAt;
-                game.lastUpdated = updated.lastUpdated;
             }
         } catch (error) {
             // If version conflict, log and continue - acceptable for tick processing

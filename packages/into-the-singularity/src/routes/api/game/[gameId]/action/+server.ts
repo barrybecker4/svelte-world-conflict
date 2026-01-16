@@ -32,7 +32,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         }
 
         // Store expectedLastUpdateAt for optimistic locking
-        const expectedLastUpdateAt = game.lastUpdateAt || game.lastUpdated || 0;
+        const expectedLastUpdateAt = game.lastUpdateAt || 0;
 
         // Ensure gameState is properly deserialized (getGame should do this, but be defensive)
         if (!(game.gameState.timeControl?.playerVotes instanceof Map)) {

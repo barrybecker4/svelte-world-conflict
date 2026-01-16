@@ -204,7 +204,7 @@ function createGameRecord(
         players,
         gameState,
         createdAt: Date.now(),
-        lastUpdated: Date.now(),
+        lastUpdateAt: Date.now(),
         pendingConfiguration: gameStatus === 'PENDING' ? pendingConfiguration : undefined,
         gameType,
         playerSetups: gameStatus === 'PENDING' ? playerSetups : undefined
