@@ -5,12 +5,12 @@
     import { formatCurrency as formatCurrencyUtil } from '$lib/utils/currencyFormatting';
     import MetricTooltip from '$lib/components/MetricTooltip.svelte';
 
-    $: company = $currentCompany;
-    $: macro = $macroState;
-    $: mode = $currencyMode;
+    let company = $derived($currentCompany);
+    let macro = $derived($macroState);
+    let mode = $derived($currencyMode);
 
     // Reactive currency formatter - updates when mode changes
-    $: formatCurrency = (amount: number | null | undefined) => formatCurrencyUtil(amount, macro, mode);
+    let formatCurrency = $derived((amount: number | null | undefined) => formatCurrencyUtil(amount, macro, mode));
 </script>
 
 {#if company && macro}

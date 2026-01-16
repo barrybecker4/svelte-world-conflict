@@ -10,16 +10,16 @@
     import { formatCurrency as formatCurrencyUtil } from '$lib/utils/currencyFormatting';
     import DiscretionarySpendingSection from './DiscretionarySpendingSection.svelte';
 
-    $: company = $currentCompany;
-    $: macro = $macroState;
-    $: mode = $currencyMode;
-    $: gameId = $page.params.gameId;
-    $: playerId = typeof window !== 'undefined' && gameId
+    let company = $derived($currentCompany);
+    let macro = $derived($macroState);
+    let mode = $derived($currencyMode);
+    let gameId = $derived($page.params.gameId);
+    let playerId = $derived(typeof window !== 'undefined' && gameId
         ? loadGameCreator(gameId)?.playerId || null
-        : null;
+        : null);
 
     // Budget state
-    let budget: WeeklyBudget = {
+    let budget = $state<WeeklyBudget>({
         rdPercent: 0,
         marketingPercent: 0,
         lobbyingPercent: 0,
@@ -37,25 +37,27 @@
         investmentOrders: [],
         loanRequest: 0,
         loanRepayment: 0
-    };
+    });
 
-    let isSubmitting = false;
-    let showSuccess = false;
+    let isSubmitting = $state(false);
+    let showSuccess = $state(false);
 
     // Initialize budget from company
-    $: if (company) {
-        budget = { ...company.weeklyBudget };
-    }
+    $effect(() => {
+        if (company) {
+            budget = { ...company.weeklyBudget };
+        }
+    });
 
-    $: discretionaryBudget = company
+    let discretionaryBudget = $derived(company
         ? (company.weeklyBudgetRemaining !== undefined 
             ? company.weeklyBudgetRemaining 
             : CorporateCalculator.calculateDiscretionaryBudget(company))
-        : 0;
+        : 0);
 
-    $: totalPercent = budget.rdPercent + budget.marketingPercent + budget.lobbyingPercent + 
+    let totalPercent = $derived(budget.rdPercent + budget.marketingPercent + budget.lobbyingPercent + 
         budget.maWarChestPercent + budget.engineeringPercent + budget.manufacturingPercent + 
-        budget.reservePercent;
+        budget.reservePercent);
 
     function normalizePercentages() {
         if (totalPercent > 100) {
@@ -71,7 +73,7 @@
     }
 
     // Reactive currency formatter - updates when mode changes
-    $: formatCurrency = (amount: number | null | undefined) => formatCurrencyUtil(amount, macro, mode);
+    let formatCurrency = $derived((amount: number | null | undefined) => formatCurrencyUtil(amount, macro, mode));
 
     async function submitBudget() {
         if (!company || !gameId || !playerId) return;

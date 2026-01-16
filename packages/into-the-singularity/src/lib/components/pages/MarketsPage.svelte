@@ -7,21 +7,21 @@
     import { formatCurrency as formatCurrencyUtil } from '$lib/utils/currencyFormatting';
     import MetricTooltip from '$lib/components/MetricTooltip.svelte';
 
-    $: company = $currentCompany;
-    $: macro = $macroState;
-    $: state = $gameState;
-    $: mode = $currencyMode;
+    let company = $derived($currentCompany);
+    let macro = $derived($macroState);
+    let state = $derived($gameState);
+    let mode = $derived($currencyMode);
 
     // Time period selector
-    let timePeriod: TimePeriod = 'month';
+    let timePeriod = $state<TimePeriod>('month');
 
     // Reactive currency formatter - updates when mode changes
-    $: formatCurrency = (amount: number | null | undefined) => formatCurrencyUtil(amount, macro, mode);
+    let formatCurrency = $derived((amount: number | null | undefined) => formatCurrencyUtil(amount, macro, mode));
 
     // Get aggregated history data for selected time period
-    $: historyData = state && state.macroHistory && macro
+    let historyData = $derived(state && state.macroHistory && macro
         ? getHistoryForPeriod(state.macroHistory, timePeriod, state.currentDate)
-        : [];
+        : []);
 
     // Chart colors
     const CHART_COLORS = {
@@ -34,7 +34,7 @@
 
     // Prepare chart data for each asset
     // Use current prices as fallback for entries without assetPrices (backward compatibility)
-    $: stockChartData = {
+    let stockChartData = $derived({
         labels: historyData.map(d => d.label),
         datasets: [{
             label: 'Stock Index',
@@ -44,9 +44,9 @@
             }),
             color: CHART_COLORS.stockIndex
         }] as Dataset[]
-    };
+    });
 
-    $: bondChartData = {
+    let bondChartData = $derived({
         labels: historyData.map(d => d.label),
         datasets: [{
             label: 'Bond Index',
@@ -56,9 +56,9 @@
             }),
             color: CHART_COLORS.bondIndex
         }] as Dataset[]
-    };
+    });
 
-    $: goldChartData = {
+    let goldChartData = $derived({
         labels: historyData.map(d => d.label),
         datasets: [{
             label: 'Gold (oz)',
@@ -68,9 +68,9 @@
             }),
             color: CHART_COLORS.gold
         }] as Dataset[]
-    };
+    });
 
-    $: bitcoinChartData = {
+    let bitcoinChartData = $derived({
         labels: historyData.map(d => d.label),
         datasets: [{
             label: 'Bitcoin',
@@ -80,9 +80,9 @@
             }),
             color: CHART_COLORS.bitcoin
         }] as Dataset[]
-    };
+    });
 
-    $: realEstateChartData = {
+    let realEstateChartData = $derived({
         labels: historyData.map(d => d.label),
         datasets: [{
             label: 'Real Estate',
@@ -92,7 +92,7 @@
             }),
             color: CHART_COLORS.realEstate
         }] as Dataset[]
-    };
+    });
 </script>
 
 {#if company && macro}
@@ -196,19 +196,19 @@
                     <div class="flex gap-2">
                         <button
                             class="px-3 py-1 rounded text-sm transition-colors {timePeriod === 'month' ? 'bg-blue-600 text-white' : 'bg-gray-700 text-gray-300 hover:bg-gray-600'}"
-                            on:click={() => timePeriod = 'month'}
+                            onclick={() => timePeriod = 'month'}
                         >
                             Last Month
                         </button>
                         <button
                             class="px-3 py-1 rounded text-sm transition-colors {timePeriod === 'year' ? 'bg-blue-600 text-white' : 'bg-gray-700 text-gray-300 hover:bg-gray-600'}"
-                            on:click={() => timePeriod = 'year'}
+                            onclick={() => timePeriod = 'year'}
                         >
                             Last Year
                         </button>
                         <button
                             class="px-3 py-1 rounded text-sm transition-colors {timePeriod === '5years' ? 'bg-blue-600 text-white' : 'bg-gray-700 text-gray-300 hover:bg-gray-600'}"
-                            on:click={() => timePeriod = '5years'}
+                            onclick={() => timePeriod = '5years'}
                         >
                             Last 5 Years
                         </button>
