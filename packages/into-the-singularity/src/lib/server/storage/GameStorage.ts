@@ -69,9 +69,10 @@ export class GameStorage {
                 if (remote.gameState) {
                     remote.gameState = deserializeGameState(remote.gameState as GameStateData | GameState);
                 }
-                // Ensure lastUpdateAt is set (for backward compatibility)
-                if (!remote.lastUpdateAt && remote.lastUpdated) {
-                    remote.lastUpdateAt = remote.lastUpdated;
+                // Migration: Copy lastUpdated to lastUpdateAt for old games (backward compatibility)
+                // This handles games created before lastUpdated was removed
+                if (!remote.lastUpdateAt && (remote as any).lastUpdated) {
+                    remote.lastUpdateAt = (remote as any).lastUpdated;
                 }
                 return remote;
             }
@@ -95,9 +96,10 @@ export class GameStorage {
             game.playerSetups = new Map(Object.entries(game.playerSetups).map(([k, v]) => [Number(k), v]));
         }
 
-        // Ensure lastUpdateAt is set (for backward compatibility)
-        if (!game.lastUpdateAt && game.lastUpdated) {
-            game.lastUpdateAt = game.lastUpdated;
+        // Migration: Copy lastUpdated to lastUpdateAt for old games (backward compatibility)
+        // This handles games created before lastUpdated was removed
+        if (!game.lastUpdateAt && (game as any).lastUpdated) {
+            game.lastUpdateAt = (game as any).lastUpdated;
         }
 
         return game as GameRecord;
@@ -119,8 +121,7 @@ export class GameStorage {
         if (game.status === 'PENDING') {
             const recordToSave: StoredGameRecord = {
                 ...game,
-                lastUpdated: Date.now(),
-                lastUpdateAt: Date.now(), // Set both for consistency
+                lastUpdateAt: game.lastUpdateAt || Date.now(),
                 // KV storage requires JSON-serializable data (Maps/Dates must be serialized)
                 gameState: game.gameState
                     ? serializeGameState(game.gameState)
@@ -140,8 +141,7 @@ export class GameStorage {
             const gameToSave: GameRecord = {
                 ...game,
                 gameState: game.gameState ? serializeGameState(game.gameState) as any : null,
-                lastUpdated: game.lastUpdated || Date.now(),
-                lastUpdateAt: game.lastUpdateAt || game.lastUpdated || Date.now()
+                lastUpdateAt: game.lastUpdateAt || Date.now()
             };
             
             await this.remoteStore.saveGame(game.gameId, gameToSave, expectedLastUpdateAt);

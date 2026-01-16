@@ -273,7 +273,7 @@ export class GameRoom {
         this.gameRecord.gameState = serializeGameState(gameState);
         
         // Use optimistic locking to prevent lost updates
-        const expectedLastUpdateAt = this.gameRecord.lastUpdateAt || this.gameRecord.lastUpdated || 0;
+        const expectedLastUpdateAt = this.gameRecord.lastUpdateAt || 0;
         
         try {
             await this.gameStorage.saveGame(this.gameRecord, expectedLastUpdateAt);
@@ -281,7 +281,6 @@ export class GameRoom {
             const updated = await this.gameStorage.getGame(this.gameId);
             if (updated) {
                 this.gameRecord.lastUpdateAt = updated.lastUpdateAt;
-                this.gameRecord.lastUpdated = updated.lastUpdated;
             }
         } catch (error) {
             // If version conflict, reload and retry once

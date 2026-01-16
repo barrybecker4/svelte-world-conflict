@@ -91,7 +91,6 @@ export interface GameRecord {
     players: PlayerRecord[];
     gameState: GameState | null;            // null for PENDING games
     createdAt: number;
-    lastUpdated: number;                    // Legacy field, kept for backward compatibility
     lastUpdateAt: number;                   // Used for optimistic locking with DO storage
     startedAt?: number;
     completedAt?: number;
