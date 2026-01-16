@@ -1,6 +1,8 @@
 /**
  * Game storage service for Into the Singularity
- * Handles persistence of game state in Cloudflare KV
+ * Handles persistence of game state with hybrid approach:
+ * - PENDING games: KV storage (eventual consistency OK for lobby)
+ * - ACTIVE/COMPLETED games: DO storage (strongly consistent for gameplay)
  */
 
 import { KVStorageAdapter } from 'multiplayer-framework/server';
@@ -8,19 +10,34 @@ import type { GameRecord, PlayerRecord, GameState, GameStateData } from '$lib/ga
 import { logger } from 'multiplayer-framework/shared';
 import { deserializeGameState } from '$lib/game/gameStateDeserializer';
 import { serializeGameState } from '$lib/game/gameStateSerializer';
+import { WebSocketWorkerGameRecordStore } from './WebSocketWorkerGameRecordStore';
 
 interface StoredGameRecord extends Omit<GameRecord, 'gameState' | 'playerSetups'> {
     gameState?: GameStateData | null;
     playerSetups?: Record<number, unknown> | Map<number, unknown>;
 }
 
+export class VersionConflictError extends Error {
+    constructor(
+        public gameId: string,
+        public expectedLastUpdateAt: number,
+        public actualLastUpdateAt: number,
+        message: string
+    ) {
+        super(message);
+        this.name = 'VersionConflictError';
+    }
+}
+
 export class GameStorage {
     private storage: KVStorageAdapter;
     private platform: App.Platform | null = null;
+    private remoteStore: WebSocketWorkerGameRecordStore;
 
     constructor(storage: KVStorageAdapter, platform?: App.Platform) {
         this.storage = storage;
         this.platform = platform || null;
+        this.remoteStore = new WebSocketWorkerGameRecordStore();
     }
 
     /**
@@ -37,8 +54,32 @@ export class GameStorage {
 
     /**
      * Get a game by ID
+     * 
+     * Storage strategy:
+     * - Try DO first (for ACTIVE/COMPLETED games)
+     * - If DO returns null, try KV (for PENDING games)
      */
     async getGame(gameId: string): Promise<GameRecord | null> {
+        // Try DO first (for ACTIVE/COMPLETED games)
+        try {
+            const remote = await this.remoteStore.loadGame(gameId);
+            if (remote) {
+                // Always deserialize game state (safe to call on already-deserialized data)
+                // deserializeGameState checks if it's already deserialized and returns early
+                if (remote.gameState) {
+                    remote.gameState = deserializeGameState(remote.gameState as GameStateData | GameState);
+                }
+                // Ensure lastUpdateAt is set (for backward compatibility)
+                if (!remote.lastUpdateAt && remote.lastUpdated) {
+                    remote.lastUpdateAt = remote.lastUpdated;
+                }
+                return remote;
+            }
+        } catch (error) {
+            logger.warn(`[GameStorage] Error loading from DO for ${gameId}, falling back to KV:`, error);
+        }
+
+        // DO returned null - try KV (for PENDING games)
         const game = await this.storage.get<StoredGameRecord>(`its_game:${gameId}`);
         if (!game) {
             return null;
@@ -54,32 +95,85 @@ export class GameStorage {
             game.playerSetups = new Map(Object.entries(game.playerSetups).map(([k, v]) => [Number(k), v]));
         }
 
+        // Ensure lastUpdateAt is set (for backward compatibility)
+        if (!game.lastUpdateAt && game.lastUpdated) {
+            game.lastUpdateAt = game.lastUpdated;
+        }
+
         return game as GameRecord;
     }
 
     /**
-     * Save a game
+     * Save a game with optimistic locking
+     * 
+     * Storage strategy:
+     * - PENDING games: Stored in KV only (eventual consistency OK for lobby)
+     * - ACTIVE/COMPLETED games: Stored in DO only (strongly consistent)
+     * 
+     * @param expectedLastUpdateAt Optional timestamp for optimistic locking (prevents lost updates)
      */
-    async saveGame(game: GameRecord): Promise<void> {
-        const recordToSave: StoredGameRecord = {
-            ...game,
-            lastUpdated: Date.now(),
-            // KV storage requires JSON-serializable data (Maps/Dates must be serialized)
-            gameState: game.gameState
-                ? serializeGameState(game.gameState)
-                : null,
-            // Serialize playerSetups Map to object
-            playerSetups: game.playerSetups 
-                ? Object.fromEntries(game.playerSetups)
-                : undefined
-        };
-        await this.storage.put<StoredGameRecord>(`its_game:${game.gameId}`, recordToSave);
+    async saveGame(game: GameRecord, expectedLastUpdateAt?: number): Promise<void> {
+        const existingGame = await this.getGame(game.gameId);
+
+        // PENDING games: write to KV only
+        if (game.status === 'PENDING') {
+            const recordToSave: StoredGameRecord = {
+                ...game,
+                lastUpdated: Date.now(),
+                lastUpdateAt: Date.now(), // Set both for consistency
+                // KV storage requires JSON-serializable data (Maps/Dates must be serialized)
+                gameState: game.gameState
+                    ? serializeGameState(game.gameState)
+                    : null,
+                // Serialize playerSetups Map to object
+                playerSetups: game.playerSetups 
+                    ? Object.fromEntries(game.playerSetups)
+                    : undefined
+            };
+            await this.storage.put<StoredGameRecord>(`its_game:${game.gameId}`, recordToSave);
+            return;
+        }
+
+        // ACTIVE/COMPLETED games: write to DO only (strongly consistent)
+        try {
+            // Ensure game state is serialized before sending to DO
+            const gameToSave: GameRecord = {
+                ...game,
+                gameState: game.gameState ? serializeGameState(game.gameState) as any : null,
+                lastUpdated: game.lastUpdated || Date.now(),
+                lastUpdateAt: game.lastUpdateAt || game.lastUpdated || Date.now()
+            };
+            
+            await this.remoteStore.saveGame(game.gameId, gameToSave, expectedLastUpdateAt);
+        } catch (error) {
+            // Translate remote version conflicts into our standard error type
+            if (error instanceof Error && (error as any).name === 'RemoteVersionConflict') {
+                throw new VersionConflictError(
+                    game.gameId,
+                    (error as any).expectedLastUpdateAt ?? expectedLastUpdateAt ?? 0,
+                    (error as any).actualLastUpdateAt ?? (existingGame?.lastUpdateAt ?? 0),
+                    'Game was modified by another request. Please retry.'
+                );
+            }
+            // Fail fast - no fallbacks
+            throw error;
+        }
     }
 
     /**
      * Delete a game
+     * 
+     * Deletes from both KV (for PENDING games) and DO (for ACTIVE/COMPLETED games)
      */
     async deleteGame(gameId: string): Promise<void> {
+        // Delete from DO (for ACTIVE/COMPLETED games)
+        try {
+            await this.remoteStore.deleteGame(gameId);
+        } catch (error) {
+            logger.warn(`[GameStorage] Error deleting from DO for ${gameId}:`, error);
+        }
+
+        // Delete from KV (for PENDING games)
         await this.storage.delete(`its_game:${gameId}`);
     }
 
