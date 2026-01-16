@@ -9,6 +9,9 @@
     import { logger } from 'multiplayer-framework/shared';
     import { formatCurrency as formatCurrencyUtil } from '$lib/utils/currencyFormatting';
     import DiscretionarySpendingSection from './DiscretionarySpendingSection.svelte';
+    import BudgetSlider from './BudgetSlider.svelte';
+    import { BASE_ANNUAL_SALARY } from '$lib/game/constants/gameConstants';
+    import { LOCATIONS } from '$lib/game/constants';
 
     let company = $derived($currentCompany);
     let macro = $derived($macroState);
@@ -27,6 +30,7 @@
         engineeringPercent: 0,
         manufacturingPercent: 0,
         reservePercent: 0,
+        aiPayrollPercent: 0,
         hiringPlan: {
             humans: 0,
             aiAssistants: 0,
@@ -54,7 +58,10 @@
             // 2. The company ID changed (different company)
             // 3. User hasn't modified the budget yet (hasUserModified is false)
             if (lastCompanyId === null || lastCompanyId !== currentCompanyId || !hasUserModified) {
-                budget = { ...company.weeklyBudget };
+                budget = { 
+                    ...company.weeklyBudget,
+                    aiPayrollPercent: company.weeklyBudget.aiPayrollPercent ?? 0 // Default to 0 for backward compatibility
+                };
                 lastCompanyId = currentCompanyId;
                 hasUserModified = false;
             }
@@ -86,6 +93,39 @@
 
     // Reactive currency formatter - updates when mode changes
     let formatCurrency = $derived((amount: number | null | undefined) => formatCurrencyUtil(amount, macro, mode));
+
+    // Calculate projected workforce based on AI payroll percentage
+    let projectedWorkforce = $derived.by(() => {
+        if (!company || !macro) return { humanCount: 0, aiCount: 0, totalPayroll: 0, humanPayroll: 0, aiPayroll: 0 };
+        
+        // Calculate total payroll budget from categories that use workforce
+        const payrollCategories = budget.engineeringPercent + budget.manufacturingPercent;
+        const totalPayrollBudget = discretionaryBudget * (payrollCategories / 100);
+        
+        // Split based on AI payroll percentage
+        const humanPayroll = totalPayrollBudget * (1 - budget.aiPayrollPercent / 100);
+        const aiPayroll = totalPayrollBudget * (budget.aiPayrollPercent / 100);
+        
+        // Calculate headcount
+        const location = LOCATIONS[company.location];
+        const baseSalary = BASE_ANNUAL_SALARY * location.costMultiplier;
+        const weeklySalary = baseSalary / 52;
+        
+        const humanCount = humanPayroll > 0 ? Math.floor(humanPayroll / weeklySalary) : 0;
+        
+        // For AI, use effective cost per human-equivalent
+        const effectiveAICost = CorporateCalculator.calculateEffectiveAICostPerHumanEquivalent(company, macro);
+        const weeklyAICost = effectiveAICost * 30 / 7; // Monthly to weekly
+        const aiCount = aiPayroll > 0 ? Math.floor(aiPayroll / weeklyAICost) : 0;
+        
+        return {
+            humanCount,
+            aiCount,
+            totalPayroll: totalPayrollBudget,
+            humanPayroll,
+            aiPayroll
+        };
+    });
 
     async function submitBudget() {
         if (!company || !gameId || !playerId) return;
@@ -138,65 +178,56 @@
             onBudgetChange={() => { hasUserModified = true; }}
         />
 
-        <!-- Workforce Changes -->
+        <!-- AI to Human Workforce Allocation -->
         <div class="game-panel p-6">
-            <h3 class="text-xl font-semibold mb-4">Workforce Changes</h3>
-            <div class="grid grid-cols-2 md:grid-cols-5 gap-4">
-                <div>
-                    <label for="humans-input" class="text-sm text-gray-400 block mb-2">Humans</label>
-                    <input
-                        id="humans-input"
-                        type="number"
-                        bind:value={budget.hiringPlan.humans}
-                        class="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded"
-                        placeholder="0"
-                    />
-                    <div class="text-xs text-gray-500 mt-1">Current: {company.humanEmployees}</div>
+            <h3 class="text-xl font-semibold mb-4">AI to Human Workforce Allocation</h3>
+            <div class="mb-4">
+                <div class="text-sm text-gray-400 mb-2">
+                    This setting determines what percentage of payroll goes to AI vs human employees across all budget categories (Engineering, Manufacturing, etc.).
                 </div>
-                <div>
-                    <label for="ai-assistants-input" class="text-sm text-gray-400 block mb-2">AI Assistants</label>
-                    <input
-                        id="ai-assistants-input"
-                        type="number"
-                        bind:value={budget.hiringPlan.aiAssistants}
-                        class="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded"
-                        placeholder="0"
-                    />
-                    <div class="text-xs text-gray-500 mt-1">Current: {company.aiEmployees.assistants}</div>
+                <div class="text-xs text-gray-500 mb-4">
+                    At 0%, all employees are human. At 100%, all employees are AI. The system will automatically adjust your workforce based on this allocation.
                 </div>
-                <div>
-                    <label for="ai-workers-input" class="text-sm text-gray-400 block mb-2">AI Workers</label>
-                    <input
-                        id="ai-workers-input"
-                        type="number"
-                        bind:value={budget.hiringPlan.aiWorkers}
-                        class="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded"
-                        placeholder="0"
-                    />
-                    <div class="text-xs text-gray-500 mt-1">Current: {company.aiEmployees.workers}</div>
+            </div>
+
+            <BudgetSlider
+                id="ai-payroll-percent"
+                label="AI Payroll Percentage"
+                value={budget.aiPayrollPercent}
+                amount={formatCurrency(projectedWorkforce.aiPayroll)}
+                onChange={(newValue) => {
+                    budget.aiPayrollPercent = newValue;
+                    hasUserModified = true;
+                }}
+            />
+
+            <div class="mt-4 pt-4 border-t border-gray-700">
+                <h4 class="text-sm font-medium mb-2">Projected Workforce</h4>
+                <div class="grid grid-cols-2 gap-4 text-sm">
+                    <div>
+                        <div class="text-gray-400">Human Employees</div>
+                        <div class="text-lg font-semibold">{projectedWorkforce.humanCount}</div>
+                        <div class="text-xs text-gray-500">Current: {company.humanEmployees}</div>
+                        <div class="text-xs text-gray-500">Payroll: {formatCurrency(projectedWorkforce.humanPayroll)}/week</div>
+                    </div>
+                    <div>
+                        <div class="text-gray-400">AI Employees (human-equivalent)</div>
+                        <div class="text-lg font-semibold">{projectedWorkforce.aiCount}</div>
+                        <div class="text-xs text-gray-500">Current: {Math.floor(
+                            company.aiEmployees.assistants * 0.5 +
+                            company.aiEmployees.workers * 1.0 +
+                            company.aiEmployees.managers * 3.0 +
+                            company.aiEmployees.executives * 10.0
+                        )}</div>
+                        <div class="text-xs text-gray-500">Payroll: {formatCurrency(projectedWorkforce.aiPayroll)}/week</div>
+                    </div>
                 </div>
-                <div>
-                    <label for="ai-managers-input" class="text-sm text-gray-400 block mb-2">AI Managers</label>
-                    <input
-                        id="ai-managers-input"
-                        type="number"
-                        bind:value={budget.hiringPlan.aiManagers}
-                        class="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded"
-                        placeholder="0"
-                    />
-                    <div class="text-xs text-gray-500 mt-1">Current: {company.aiEmployees.managers}</div>
-                </div>
-                <div>
-                    <label for="ai-executives-input" class="text-sm text-gray-400 block mb-2">AI Executives</label>
-                    <input
-                        id="ai-executives-input"
-                        type="number"
-                        bind:value={budget.hiringPlan.aiExecutives}
-                        class="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded"
-                        placeholder="0"
-                    />
-                    <div class="text-xs text-gray-500 mt-1">Current: {company.aiEmployees.executives}</div>
-                </div>
+                {#if (new Date().getFullYear() + macro.yearsElapsed) < 2027}
+                    <div class="mt-3 text-xs text-yellow-400 bg-yellow-900/20 p-2 rounded">
+                        ⚠️ Early Game: AI is less effective in {new Date().getFullYear() + macro.yearsElapsed}. 
+                        Productivity multiplier: {CorporateCalculator.calculateAIProductivityMultiplier(company, macro).toFixed(2)}x
+                    </div>
+                {/if}
             </div>
         </div>
 

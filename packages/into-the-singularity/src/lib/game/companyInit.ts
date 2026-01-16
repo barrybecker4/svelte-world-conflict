@@ -81,6 +81,7 @@ export function createCompany(
             engineeringPercent: 0,
             manufacturingPercent: 0,
             reservePercent: 0,
+            aiPayrollPercent: 0, // Start with 0% AI (all human employees)
             hiringPlan: {
                 humans: 0,
                 aiAssistants: 0,

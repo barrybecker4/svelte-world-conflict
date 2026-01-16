@@ -15,6 +15,12 @@ export function calculateDailyRevenue(
     macro: MacroState,
     gameDate: Date
 ): number {
+    // Companies with no employees cannot generate revenue
+    const totalHeadcount = CorporateCalculator.calculateTotalHeadcount(company);
+    if (totalHeadcount <= 0) {
+        return 0;
+    }
+
     const industry = INDUSTRIES[company.industry];
     const location = LOCATIONS[company.location];
 
@@ -81,6 +87,7 @@ export function calculateDailyCosts(company: Company, macro: MacroState): DailyC
     const gameYear = new Date().getFullYear() + macro.yearsElapsed;
 
     // === PAYROLL (Human) ===
+    // Calculate human payroll based on current human employees
     const baseAnnualSalary = BASE_ANNUAL_SALARY * location.costMultiplier;
     let humanPayroll = company.humanEmployees * baseAnnualSalary;
 
@@ -96,6 +103,8 @@ export function calculateDailyCosts(company: Company, macro: MacroState): DailyC
     humanPayroll *= Math.max(0.7, unemploymentDiscount);
 
     // === AI SERVICES ===
+    // Calculate AI costs based on current AI employees
+    // Note: Workforce will be automatically adjusted in weekly updates based on aiPayrollPercent
     const aiMonthlyCosts = CorporateCalculator.calculateAICosts(company.aiEmployees, macro);
     const aiDailyCosts = aiMonthlyCosts / 30;
 

@@ -44,7 +44,11 @@ export interface WeeklyBudget {
     manufacturingPercent: number;
     reservePercent: number;
 
-    // Workforce changes
+    // AI to Human workforce allocation (0-100%, separate from discretionary spending)
+    // 0% = all human employees, 100% = all AI employees
+    aiPayrollPercent: number;              // 0-100
+
+    // Workforce changes (deprecated - kept for backward compatibility)
     hiringPlan: {
         humans: number;                      // Positive = hire, negative = fire
         aiAssistants: number;
