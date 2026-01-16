@@ -9,10 +9,12 @@ import { mapToObject } from './utils/serializationUtils';
 /**
  * Serialize game state for transmission
  * Converts Maps and Dates to JSON-serializable formats
+ * Excludes static data like BLACK_SWAN_EVENTS catalog (only needed server-side)
  */
 export function serializeGameState(gameState: GameState): GameStateData {
+    const { events, ...stateWithoutEvents } = gameState;
     return {
-        ...gameState,
+        ...stateWithoutEvents,
         companies: mapToObject(gameState.companies),
         proposals: mapToObject(gameState.proposals || new Map()),
         currentDate: gameState.currentDate instanceof Date

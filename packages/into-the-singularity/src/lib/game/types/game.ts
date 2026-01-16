@@ -115,7 +115,7 @@ export interface GameStateData {
     publicCompanies: Record<string, PublicCompanyInfo>;
     proposals: Record<string, Proposal>;   // Serialized Map
     alliances: Alliance[];
-    events: BlackSwanEvent[];
+    // events: BlackSwanEvent[]; // Excluded - static catalog only needed server-side
     eventLog: GameEvent[];
     techMilestones: import('../techTree/techTreeMilestones').TechMilestone[];
     currentDate: string;                    // ISO string

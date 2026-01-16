@@ -3,7 +3,7 @@
  * Shared utility for both client and server
  */
 
-import type { GameState, GameEvent, ActiveEvent, PendingCascade, MacroHistoryEntry, Company, Proposal } from '$lib/game/types';
+import type { GameState, GameEvent, ActiveEvent, PendingCascade, MacroHistoryEntry, Company, Proposal, BlackSwanEvent } from '$lib/game/types';
 import { TimeControlImpl } from './TimeControl';
 import { objectToMap, deserializeDate } from './utils/serializationUtils';
 import { CompanyDeserializer } from './utils/CompanyDeserializer';
@@ -105,12 +105,18 @@ export function deserializeGameState(data: SerializedGameState | GameState): Gam
         indicators: entry.indicators as MacroHistoryEntry['indicators']
     }));
 
+    // events field is excluded from transmission (static catalog only needed server-side)
+    // Server-side code will restore it from BLACK_SWAN_EVENTS when needed
+    // Client doesn't need it at all
+    const events: BlackSwanEvent[] = (serialized as any).events || [];
+
     return {
         ...serialized,
         companies,
         proposals,
         currentDate,
         timeControl,
+        events,
         eventLog: eventLog || [],
         macro: macro || serialized.macro,
         macroHistory: macroHistory || []

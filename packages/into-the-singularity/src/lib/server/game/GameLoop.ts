@@ -8,6 +8,8 @@ import { updateMarketPrices } from '$lib/game/MarketUpdater';
 import { updateMacroEconomy, updateGlobalAIPopulation } from '$lib/game/macro/macroEconomy';
 import { advanceGlobalTech } from '$lib/game/techTree/techTree';
 import { processBlackSwanEvents } from '$lib/game/events/EventProcessor';
+import { BLACK_SWAN_EVENTS } from '$lib/game/events/eventCatalog';
+import { MAX_EVENT_LOG_SIZE } from '$lib/game/constants/gameConstants';
 import { logger } from 'multiplayer-framework/shared';
 import { v4 as uuidv4 } from 'uuid';
 import { recordSnapshot, updateAssetPrices } from './MacroHistoryManager';
@@ -24,6 +26,10 @@ export class GameLoop {
     constructor(state: GameState) {
         this.state = state;
         this.lastBroadcastTime = Date.now();
+        // Initialize events list if empty (restore from catalog if missing from deserialization)
+        if (this.state.events.length === 0) {
+            this.state.events = BLACK_SWAN_EVENTS;
+        }
         // Initialize company metrics tracking
         for (const company of state.companies.values()) {
             this.companyMetrics.set(company.id, {
@@ -173,9 +179,9 @@ export class GameLoop {
      */
     private logEvent(event: GameEvent): void {
         this.state.eventLog.push(event);
-        // Keep only last 1000 events
-        if (this.state.eventLog.length > 1000) {
-            this.state.eventLog = this.state.eventLog.slice(-1000);
+        // Keep only recent events
+        if (this.state.eventLog.length > MAX_EVENT_LOG_SIZE) {
+            this.state.eventLog = this.state.eventLog.slice(-MAX_EVENT_LOG_SIZE);
         }
     }
 
