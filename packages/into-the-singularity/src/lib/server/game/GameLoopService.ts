@@ -19,7 +19,7 @@ const activeLoops = new Map<string, {
     accumulatedDays: number; // Track fractional days across ticks
 }>();
 
-const TICK_INTERVAL_MS = 100; // Process ticks every 100ms
+const TICK_INTERVAL_MS = 1000; // Process ticks every 1 second (client requests at this interval)
 const BROADCAST_INTERVAL_MS = 2000; // Broadcast every 2 seconds
 
 /**

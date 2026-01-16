@@ -29,7 +29,7 @@ export class GameRoom {
     private isRunning: boolean = false;
     private lastTickTime: number = 0;
     private accumulatedDays: number = 0; // Track fractional days across ticks
-    private readonly TICK_INTERVAL_MS = 100; // Run loop every 100ms
+    private readonly TICK_INTERVAL_MS = 1000; // Run loop every 1 second
 
     constructor(state: DurableObjectState, env: GameRoomEnv) {
         this.state = state;
@@ -228,7 +228,8 @@ export class GameRoom {
                 }
 
                 // Save state periodically (every 5 seconds)
-                if (stateChanged && now % 5000 < this.TICK_INTERVAL_MS) {
+                // Check if we're in the first tick interval of a 5-second window
+                if (stateChanged && (now % 5000) < this.TICK_INTERVAL_MS) {
                     await this.saveGameState();
                 }
 
