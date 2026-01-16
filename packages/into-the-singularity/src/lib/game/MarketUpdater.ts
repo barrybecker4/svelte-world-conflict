@@ -119,7 +119,7 @@ function normalRandom(): number {
 /**
  * Calculate expected return for an asset based on macro conditions
  */
-function calculateExpectedReturn(asset: TradableAsset, macro: MacroState): number {
+function calculateExpectedReturn(asset: TradableAsset, macro: MacroState, currentPrice: number): number {
     const config = ASSET_CONFIGS[asset];
     const baseReturn = typeof config.baseReturn === 'function'
         ? config.baseReturn(macro)
@@ -174,34 +174,49 @@ function calculateExpectedReturn(asset: TradableAsset, macro: MacroState): numbe
 
         case 'gold':
             // Base: inflationRate (preserve purchasing power)
-            // Enhanced adjustments: stronger real rate sensitivity, better fear trade, allow rises despite low inflation
+            // Gold can be mined/manufactured, so it shouldn't have unlimited scarcity value
+            // Cap adjustments to prevent unrealistic price explosions
             const realRate = macro.interestRate - macro.inflationRate;
-            returnAdjustment =
-                macro.fearIndex * 0.35 + // Enhanced fear trade (was 0.25)
-                (1 - macro.fiatConfidence / 100) * 0.15 + // Loss of fiat confidence
-                -realRate * 0.15 + // Stronger real rate sensitivity (was 0.08)
-                (macro.fiatConfidence < 50 ? 0.1 : 0); // Stronger response when confidence drops below 50
-            // Gold can rise despite low inflation when fear is high (flight to safety)
-            // This is already captured by the fearIndex component
+            
+            // Calculate raw adjustments
+            const goldFearComponent = macro.fearIndex * 0.20; // Reduced from 0.35
+            const goldConfidenceComponent = (1 - macro.fiatConfidence / 100) * 0.10; // Reduced from 0.15
+            const goldRealRateComponent = -realRate * 0.10; // Reduced from 0.15
+            const goldLowConfidenceBonus = macro.fiatConfidence < 50 ? 0.05 : 0; // Reduced from 0.1
+            
+            // Calculate mean reversion: if gold has risen significantly above inflation-adjusted baseline,
+            // apply downward pressure. Baseline is initial price adjusted for cumulative inflation.
+            // We'll use a simple heuristic: if price is >3x inflation-adjusted, apply mean reversion
+            const goldBaseline = 2800; // Initial price from constants
+            const inflationAdjustedBaseline = goldBaseline * (1 + macro.cumulativeInflation);
+            const priceRatio = currentPrice / inflationAdjustedBaseline;
+            const meanReversionFactor = priceRatio > 3 ? -0.05 * (priceRatio - 3) : 0; // -5% per 1x above 3x
+            const meanReversion = Math.max(-0.15, meanReversionFactor); // Cap mean reversion at -15%
+            
+            // Sum adjustments and cap total return adjustment
+            const rawGoldAdjustment = goldFearComponent + goldConfidenceComponent + goldRealRateComponent + goldLowConfidenceBonus + meanReversion;
+            returnAdjustment = Math.max(-0.10, Math.min(0.15, rawGoldAdjustment)); // Cap between -10% and +15%
             break;
 
         case 'bitcoin':
             // Base: inflationRate (grows relative to inflation due to fixed supply)
+            // Bitcoin is perfectly scarce (unlike gold which can be mined), so it can have higher returns
+            // But still cap to prevent unrealistic explosions
             // Hybrid behavior: weighted combination of "digital gold" and "risk-on tech"
             const adoptionFactor = macro.bitcoinAdoption / 100;
             
-            // Gold-like component (digital gold behavior)
+            // Gold-like component (digital gold behavior) - reduced multipliers
             const btcRealRate = macro.interestRate - macro.inflationRate;
             const goldLikeComponent = 
-                macro.fearIndex * 0.2 + // Fear drives demand
-                (1 - macro.fiatConfidence / 100) * 0.15 + // Loss of fiat confidence
-                -btcRealRate * 0.1; // Real rate sensitivity
+                macro.fearIndex * 0.15 + // Reduced from 0.2
+                (1 - macro.fiatConfidence / 100) * 0.10 + // Reduced from 0.15
+                -btcRealRate * 0.08; // Reduced from 0.1
             
-            // Tech-like component (risk-on tech asset behavior)
+            // Tech-like component (risk-on tech asset behavior) - reduced multipliers
             const techLikeComponent = 
-                macro.gdpGrowthRate * 0.4 + // GDP growth drives tech assets
-                (macro.marketSentiment - 0.5) * 0.1 + // Market sentiment
-                macro.aiProductivityGain * 0.05; // AI productivity boost
+                macro.gdpGrowthRate * 0.25 + // Reduced from 0.4
+                (macro.marketSentiment - 0.5) * 0.08 + // Reduced from 0.1
+                macro.aiProductivityGain * 0.03; // Reduced from 0.05
             
             // Weight based on market conditions
             let goldWeight: number;
@@ -218,8 +233,20 @@ function calculateExpectedReturn(asset: TradableAsset, macro: MacroState): numbe
             
             const hybridComponent = goldLikeComponent * goldWeight + techLikeComponent * (1 - goldWeight);
             
-            // Adoption factor is separate and additive
-            returnAdjustment = hybridComponent + adoptionFactor * 0.12;
+            // Adoption factor - reduced and capped
+            const adoptionComponent = adoptionFactor * 0.08; // Reduced from 0.12
+            
+            // Calculate mean reversion: if bitcoin has risen significantly above inflation-adjusted baseline,
+            // apply downward pressure. Bitcoin can rise more than gold due to perfect scarcity, but still needs limits.
+            const btcBaseline = 100000; // Initial price from constants
+            const btcInflationAdjustedBaseline = btcBaseline * (1 + macro.cumulativeInflation);
+            const btcPriceRatio = currentPrice / btcInflationAdjustedBaseline;
+            const btcMeanReversionFactor = btcPriceRatio > 5 ? -0.04 * (btcPriceRatio - 5) : 0; // -4% per 1x above 5x
+            const btcMeanReversion = Math.max(-0.20, btcMeanReversionFactor); // Cap mean reversion at -20%
+            
+            // Sum adjustments and cap total return adjustment (bitcoin can have higher cap than gold due to scarcity)
+            const rawBtcAdjustment = hybridComponent + adoptionComponent + btcMeanReversion;
+            returnAdjustment = Math.max(-0.15, Math.min(0.25, rawBtcAdjustment)); // Cap between -15% and +25%
             break;
 
         case 'real_estate':
@@ -276,7 +303,7 @@ export function updateMarketPrices(macro: MacroState, currentDate?: Date): void 
         if (currentPrice <= 0) continue; // Skip if price not initialized
 
         // Calculate expected annual return
-        let expectedReturn = calculateExpectedReturn(asset, macro);
+        let expectedReturn = calculateExpectedReturn(asset, macro, currentPrice);
 
         // Convert annual return to daily return
         let dailyReturn = expectedReturn / 365;
