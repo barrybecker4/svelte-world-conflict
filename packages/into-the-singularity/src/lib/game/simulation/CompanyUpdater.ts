@@ -1,6 +1,6 @@
 // Company update logic for simulation
 
-import type { Company, GameState, MacroState, PlayerRecord } from '../types';
+import type { Company, GameState, MacroState, PlayerRecord, BankruptcyCause } from '../types';
 import { calculateDailyRevenue, calculateDailyCosts, calculateValuation } from '../formulas';
 import { calculatePortfolioValue, processInvestmentOrders } from '../investments';
 import { CorporateCalculator } from '../CorporateCalculator';
@@ -59,6 +59,10 @@ export function updateCompany(
         company.status = 'bankrupt';
         company.valuation = 0;
         company.sharePrice = 0;
+        
+        // Determine and record the cause of bankruptcy (simplified for simulation)
+        company.bankruptcyCause = determineBankruptcyCauseSimulation(company, macro, prev, rawValuation, dailyRevenue, dailyCosts);
+        
         return; // Stop all updates for bankrupt companies
     }
     
@@ -285,4 +289,70 @@ export function processYearlyUpdates(state: GameState): void {
             company.valuationAtStartOfYear = company.valuation;
         }
     }
+}
+
+/**
+ * Determine the cause of bankruptcy for simulation (simplified version without full game state)
+ */
+function determineBankruptcyCauseSimulation(
+    company: Company,
+    macro: MacroState,
+    previousValuation: number,
+    rawValuation: number,
+    dailyRevenue: number,
+    dailyCosts: any
+): BankruptcyCause {
+    // Check if costs significantly exceed revenue (likely due to budget decisions)
+    const costRevenueRatio = dailyCosts.total / (dailyRevenue || 1);
+    if (costRevenueRatio > 1.5) {
+        // High costs relative to revenue - likely due to player's budget allocation
+        const highCostCategories: string[] = [];
+        if (dailyCosts.payroll > dailyRevenue * 0.5) highCostCategories.push('excessive payroll');
+        if (dailyCosts.aiServices > dailyRevenue * 0.3) highCostCategories.push('high AI service costs');
+        if (dailyCosts.debtService > dailyRevenue * 0.2) highCostCategories.push('heavy debt burden');
+        if (dailyCosts.rdSpend + dailyCosts.marketingSpend + dailyCosts.lobbyingSpend > dailyRevenue * 0.4) {
+            highCostCategories.push('high discretionary spending');
+        }
+
+        if (highCostCategories.length > 0) {
+            return {
+                type: 'player_action',
+                description: `Your company went bankrupt due to unsustainable costs. Your budget allocations led to ${highCostCategories.join(', ')} that exceeded your revenue.`,
+                details: {
+                    actionType: 'budget_allocation'
+                }
+            };
+        }
+    }
+
+    // Check if revenue dropped significantly
+    if (dailyRevenue < company.trailingAnnualRevenue / 365 * 0.3) {
+        // Revenue dropped by more than 70% - could be market forces or poor decisions
+        if (company.productQuality < 30 || company.brandStrength < 30) {
+            return {
+                type: 'player_action',
+                description: `Your company went bankrupt due to declining revenue. Your low product quality (${company.productQuality.toFixed(1)}) and brand strength (${company.brandStrength.toFixed(1)}) caused customers to abandon your products.`,
+                details: {
+                    actionType: 'insufficient_investment'
+                }
+            };
+        }
+    }
+
+    // Check for macro conditions that might have contributed
+    if (macro.marketSentiment < -0.5 || macro.gdpGrowthRate < -0.1) {
+        return {
+            type: 'macro_event',
+            description: `Your company went bankrupt due to poor macroeconomic conditions. Market sentiment was very negative (${(macro.marketSentiment * 100).toFixed(1)}%) and GDP growth was ${(macro.gdpGrowthRate * 100).toFixed(1)}%, creating a challenging business environment.`,
+            details: {
+                eventType: 'economic_downturn'
+            }
+        };
+    }
+
+    // Default: market forces
+    return {
+        type: 'market_forces',
+        description: `Your company went bankrupt due to market forces. Revenue declined while costs remained high, leading to an unsustainable financial position. This could be due to increased competition, changing market conditions, or natural business cycles.`
+    };
 }

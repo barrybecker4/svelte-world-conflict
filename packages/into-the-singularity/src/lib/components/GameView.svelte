@@ -17,6 +17,7 @@
     import WorldPage from './pages/WorldPage.svelte';
     import EventsPage from './pages/EventsPage.svelte';
     import BlackSwanEventDialog from './BlackSwanEventDialog.svelte';
+    import BankruptcyDialog from './BankruptcyDialog.svelte';
     import { FeedbackButton, FeedbackDialog } from 'shared-ui';
     import type { ActiveEvent } from '$lib/game/types';
 
@@ -31,6 +32,8 @@
     let lastEventCount = 0;
     let showFeedbackDialog = $state(false);
     let playerName = $state<string | undefined>(undefined);
+    let bankruptCompany = $state<import('$lib/game/types').Company | null>(null);
+    let previousCompanyStatus: 'active' | 'bankrupt' | 'acquired' | null = null;
 
     let gameStateData = $derived($gameState);
     let company = $derived($currentCompany);
@@ -95,6 +98,11 @@
             }
         }
 
+        // Initialize previous company status
+        if (company) {
+            previousCompanyStatus = company.status;
+        }
+
         // Connect websocket if we have gameId
         if (gameId && typeof window !== 'undefined') {
             try {
@@ -104,6 +112,14 @@
                 wsClient.onGameUpdate((gameStateData: GameStateData) => {
                     if (gameStateData) {
                         updateGameState(gameStateData, playerId);
+                        // Check for bankruptcy after state update
+                        if (company) {
+                            const currentStatus = company.status;
+                            if (previousCompanyStatus === 'active' && currentStatus === 'bankrupt') {
+                                bankruptCompany = company;
+                            }
+                            previousCompanyStatus = currentStatus;
+                        }
                     }
                 });
 
@@ -147,7 +163,7 @@
                 // Start periodic UI updates (every 1 second) to ensure metrics refresh
                 updateInterval = setInterval(() => {
                     // Trigger reactivity by accessing gameStateData
-                    if (gameStateData) {
+                    if (gameStateData && company) {
                         // Force reactivity by reading gameStateData properties
                         const _ = gameStateData.currentDate;
                         
@@ -161,6 +177,14 @@
                             }
                         }
                         lastEventCount = currentEventCount;
+
+                        // Check for bankruptcy
+                        const currentStatus = company.status;
+                        if (previousCompanyStatus === 'active' && currentStatus === 'bankrupt') {
+                            // Company just went bankrupt - show dialog
+                            bankruptCompany = company;
+                        }
+                        previousCompanyStatus = currentStatus;
                     }
                 }, 1000);
             } catch (error) {
@@ -435,6 +459,9 @@
 
         <!-- Black Swan Event Dialog -->
         <BlackSwanEventDialog event={blackSwanEvent} onClose={() => blackSwanEvent = null} />
+
+        <!-- Bankruptcy Dialog -->
+        <BankruptcyDialog company={bankruptCompany} onClose={() => bankruptCompany = null} />
 
         <!-- Feedback Dialog -->
         <FeedbackDialog

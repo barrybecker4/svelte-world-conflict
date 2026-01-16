@@ -97,6 +97,17 @@ export interface HumanityMetrics {
     crisisProfiteering: number;
 }
 
+export interface BankruptcyCause {
+    type: 'player_action' | 'other_player_action' | 'macro_event' | 'market_forces';
+    description: string;
+    details?: {
+        actionType?: string;
+        playerName?: string;
+        eventName?: string;
+        eventType?: string;
+    };
+}
+
 export interface Company {
     id: string;
     name: string;
@@ -104,6 +115,7 @@ export interface Company {
     industry: Industry;
     location: Location;
     status: 'active' | 'bankrupt' | 'acquired';
+    bankruptcyCause?: BankruptcyCause;  // Set when company goes bankrupt
 
     // Financials
     cash: number;
