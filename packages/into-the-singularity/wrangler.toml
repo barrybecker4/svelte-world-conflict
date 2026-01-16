@@ -9,18 +9,6 @@ binding = "INTO_THE_SINGULARITY_KV"
 id = "local-dev-storage"
 preview_id = "local-dev-storage"
 
-# Durable Objects binding
-# References the separate worker for local development compatibility
-[[durable_objects.bindings]]
-name = "GAME_ROOM"
-class_name = "GameRoom"
-script_name = "into-the-singularity-game-room"
-
-# Migration to enable Durable Objects
-[[migrations]]
-tag = "v1"
-new_sqlite_classes = ["GameRoom"]
-
 [env.preview]
 kv_namespaces = [
     { binding = "INTO_THE_SINGULARITY_KV", id = "local-dev-storage" }
@@ -28,6 +16,6 @@ kv_namespaces = [
 
 [env.production]
 kv_namespaces = [
-    { binding = "INTO_THE_SINGULARITY_KV", id = "local-dev-storage" }
+    { binding = "INTO_THE_SINGULARITY_KV", id = "b59c3d4904ba473fbc4e4e781f8ecc78" }
 ]
 
