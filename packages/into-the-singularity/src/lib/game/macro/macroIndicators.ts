@@ -3,6 +3,7 @@
 import type { MacroState, GameState } from '../types';
 import type { GlobalAIPopulation } from '../types/macro';
 import { updateCreditLine } from '../loans';
+import { BLACK_SWAN_EVENTS } from '../events/eventCatalog';
 
 /**
  * Calculate the percentage of productive workforce that is AI
@@ -313,8 +314,9 @@ export function updateBitcoinAdoption(macro: MacroState, gameState: GameState): 
 /**
  * Update fiat confidence
  * Roughly inversely correlated with bitcoin adoption, but loose correlation with fluctuations
+ * Also incorporates active event effects that modify fiat confidence
  */
-export function updateFiatConfidence(macro: MacroState): void {
+export function updateFiatConfidence(macro: MacroState, gameState?: GameState): void {
     // Base inverse correlation: as bitcoin adoption increases, fiat confidence decreases
     const inverseCorrelation = 100 - (macro.bitcoinAdoption * 0.5); // Loose correlation (0.5x)
     
@@ -326,9 +328,40 @@ export function updateFiatConfidence(macro: MacroState): void {
         ? (macro.inflationRate - 0.03) * -100 // High inflation reduces confidence
         : 0;
     
-    macro.fiatConfidence = Math.max(0, Math.min(100,
-        inverseCorrelation + randomFluctuation + inflationImpact
-    ));
+    // Calculate base fiat confidence
+    let baseFiatConfidence = inverseCorrelation + randomFluctuation + inflationImpact;
+    
+    // Apply active event effects that modify fiat confidence
+    // Events apply their effects when triggered, and those effects should persist
+    // while the event is active. We need to re-apply them here since updateFiatConfidence
+    // recalculates from scratch each day.
+    if (gameState) {
+        const currentDate = gameState.currentDate;
+        for (const activeEvent of macro.activeEvents) {
+            // Skip expired events
+            if (activeEvent.endDate && activeEvent.endDate <= currentDate) continue;
+            
+            // Look up the event definition to get its effects
+            const eventDef = BLACK_SWAN_EVENTS.find(e => e.id === activeEvent.id);
+            if (!eventDef) continue;
+            
+            // Apply fiat confidence effects from this event
+            for (const effect of eventDef.primaryEffects) {
+                if (effect.type === 'fiat_confidence_change') {
+                    baseFiatConfidence += effect.absolute || 0;
+                }
+            }
+            
+            // Also check applied secondary effects
+            for (const effect of activeEvent.appliedEffects) {
+                if (effect.type === 'fiat_confidence_change') {
+                    baseFiatConfidence += effect.absolute || 0;
+                }
+            }
+        }
+    }
+    
+    macro.fiatConfidence = Math.max(0, Math.min(100, baseFiatConfidence));
 }
 
 /**

@@ -81,7 +81,7 @@ export function updateMacroEconomy(macro: MacroState, gameState: GameState): voi
     updateBitcoinAdoption(macro, gameState);
 
     // Update fiat confidence (inversely correlated with bitcoin adoption, but loose with fluctuations)
-    updateFiatConfidence(macro);
+    updateFiatConfidence(macro, gameState);
 
     // Check for monetary standard transitions
     checkMonetaryStandardTransition(macro, gameState);
