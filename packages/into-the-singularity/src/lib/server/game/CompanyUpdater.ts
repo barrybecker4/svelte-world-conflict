@@ -2,7 +2,7 @@
  * Handles daily company updates (financials, valuation, metrics)
  */
 
-import type { GameState, Company } from '$lib/game/types';
+import type { GameState, Company, BankruptcyCause } from '$lib/game/types';
 import { calculateDailyRevenue, calculateDailyCosts, calculateValuation } from '$lib/game/formulas';
 import { calculatePortfolioValue } from '$lib/game/investments';
 import { CorporateCalculator } from '$lib/game/CorporateCalculator';
@@ -66,6 +66,10 @@ export function updateCompany(company: Company, state: GameState): void {
         company.status = 'bankrupt';
         company.valuation = 0;
         company.sharePrice = 0;
+        
+        // Determine and record the cause of bankruptcy
+        company.bankruptcyCause = determineBankruptcyCause(company, state, prev, rawValuation, dailyRevenue, dailyCosts);
+        
         return; // Stop all updates for bankrupt companies
     }
     
@@ -112,4 +116,138 @@ function calculateDailyBudgetConsumption(company: Company): number {
                         company.weeklyBudget.reservePercent;
     const weeklyAllocated = discretionary * (totalPercent / 100);
     return weeklyAllocated / 7; // 1/7th per day
+}
+
+/**
+ * Determine the cause of bankruptcy by analyzing recent events and company state
+ */
+function determineBankruptcyCause(
+    company: Company,
+    state: GameState,
+    previousValuation: number,
+    rawValuation: number,
+    dailyRevenue: number,
+    dailyCosts: DailyCosts
+): BankruptcyCause {
+    // Check for recent black swan events (within last 7 days)
+    const recentEvents = state.eventLog
+        .filter(e => {
+            const eventDate = new Date(e.timestamp);
+            const daysDiff = (state.currentDate.getTime() - eventDate.getTime()) / (1000 * 60 * 60 * 24);
+            return daysDiff <= 7 && (e.type === 'black_swan' || e.severity && e.severity >= 4);
+        })
+        .slice(-3); // Get last 3 recent events
+
+    if (recentEvents.length > 0) {
+        const latestEvent = recentEvents[recentEvents.length - 1];
+        return {
+            type: 'macro_event',
+            description: `Your company went bankrupt due to a major economic event: ${latestEvent.title}. ${latestEvent.description}`,
+            details: {
+                eventName: latestEvent.title,
+                eventType: latestEvent.type
+            }
+        };
+    }
+
+    // Check for recent interest rate changes or monetary standard changes
+    const recentMacroEvents = state.eventLog
+        .filter(e => {
+            const eventDate = new Date(e.timestamp);
+            const daysDiff = (state.currentDate.getTime() - eventDate.getTime()) / (1000 * 60 * 60 * 24);
+            return daysDiff <= 7 && (e.type === 'fed_rate_change' || e.type === 'monetary_standard_change');
+        })
+        .slice(-1);
+
+    if (recentMacroEvents.length > 0) {
+        const latestEvent = recentMacroEvents[0];
+        return {
+            type: 'macro_event',
+            description: `Your company went bankrupt due to a macroeconomic change: ${latestEvent.title}. ${latestEvent.description}`,
+            details: {
+                eventName: latestEvent.title,
+                eventType: latestEvent.type
+            }
+        };
+    }
+
+    // Check if costs significantly exceed revenue (likely due to budget decisions)
+    const costRevenueRatio = dailyCosts.total / (dailyRevenue || 1);
+    if (costRevenueRatio > 1.5) {
+        // High costs relative to revenue - likely due to player's budget allocation
+        const highCostCategories: string[] = [];
+        if (dailyCosts.payroll > dailyRevenue * 0.5) highCostCategories.push('excessive payroll');
+        if (dailyCosts.aiServices > dailyRevenue * 0.3) highCostCategories.push('high AI service costs');
+        if (dailyCosts.debtService > dailyRevenue * 0.2) highCostCategories.push('heavy debt burden');
+        if (dailyCosts.rdSpend + dailyCosts.marketingSpend + dailyCosts.lobbyingSpend > dailyRevenue * 0.4) {
+            highCostCategories.push('high discretionary spending');
+        }
+
+        if (highCostCategories.length > 0) {
+            return {
+                type: 'player_action',
+                description: `Your company went bankrupt due to unsustainable costs. Your budget allocations led to ${highCostCategories.join(', ')} that exceeded your revenue.`,
+                details: {
+                    actionType: 'budget_allocation'
+                }
+            };
+        }
+    }
+
+    // Check if revenue dropped significantly (could be due to market conditions or player actions)
+    if (dailyRevenue < company.trailingAnnualRevenue / 365 * 0.3) {
+        // Revenue dropped by more than 70% - could be market forces or poor decisions
+        if (company.productQuality < 30 || company.brandStrength < 30) {
+            return {
+                type: 'player_action',
+                description: `Your company went bankrupt due to declining revenue. Your low product quality (${company.productQuality.toFixed(1)}) and brand strength (${company.brandStrength.toFixed(1)}) caused customers to abandon your products.`,
+                details: {
+                    actionType: 'insufficient_investment'
+                }
+            };
+        }
+    }
+
+    // Check for proposals/acquisitions that might have affected the company
+    const recentProposals = Array.from(state.proposals.values())
+        .filter(p => {
+            const proposalDate = new Date(p.createdAt);
+            const daysDiff = (state.currentDate.getTime() - proposalDate.getTime()) / (1000 * 60 * 60 * 24);
+            // Check if proposal involves this company (by founderId)
+            return daysDiff <= 7 && (p.fromPlayerId === company.founderId || p.toPlayerId === company.founderId);
+        });
+
+    if (recentProposals.length > 0) {
+        const latestProposal = recentProposals[recentProposals.length - 1];
+        // Find the other company involved in the proposal
+        const otherPlayerId = latestProposal.fromPlayerId === company.founderId 
+            ? latestProposal.toPlayerId 
+            : latestProposal.fromPlayerId;
+        
+        // Find company by founderId
+        let otherCompany: Company | undefined;
+        for (const c of state.companies.values()) {
+            if (c.founderId === otherPlayerId) {
+                otherCompany = c;
+                break;
+            }
+        }
+        
+        if (otherCompany) {
+            return {
+                type: 'other_player_action',
+                description: `Your company went bankrupt following a business proposal from ${otherCompany.name}. The proposal may have disrupted your operations or market position.`,
+                details: {
+                    actionType: 'proposal',
+                    playerName: otherCompany.name
+                }
+            };
+        }
+    }
+
+    // Default: market forces (natural decline, competition, etc.)
+    return {
+        type: 'market_forces',
+        description: `Your company went bankrupt due to market forces. Revenue declined while costs remained high, leading to an unsustainable financial position. This could be due to increased competition, changing market conditions, or natural business cycles.`
+    };
 }

@@ -28,6 +28,20 @@ export function calculateDailyRevenue(
     // Brand multiplier (from marketing): 0.7x - 1.3x
     const brandMultiplier = 0.7 + (company.brandStrength / 100) * 0.6;
 
+    // Manufacturing efficiency multiplier: 0.9x - 1.1x
+    // Higher manufacturing allocation improves production efficiency
+    const manufacturingEfficiency = 0.9 + (company.weeklyBudget.manufacturingPercent / 100) * 0.2;
+
+    // Engineering efficiency multiplier: 0.95x - 1.05x
+    // Engineering improves operational efficiency and product quality
+    const engineeringEfficiency = 0.95 + (company.weeklyBudget.engineeringPercent / 100) * 0.1;
+
+    // Reserve growth penalty: excessive reserve signals lack of growth opportunities
+    // Reserve > 30% reduces revenue growth signal (up to 7% penalty)
+    const reserveGrowthPenalty = company.weeklyBudget.reservePercent > 30
+        ? 1 - ((company.weeklyBudget.reservePercent - 30) / 100) * 0.1
+        : 1.0;
+
     // Economic conditions: ~0.9x - 1.1x
     const economyMultiplier = 1 + macro.gdpGrowthRate;
 
@@ -48,6 +62,9 @@ export function calculateDailyRevenue(
     const annualRevenue = baseRevenue
         * qualityMultiplier
         * brandMultiplier
+        * manufacturingEfficiency
+        * engineeringEfficiency
+        * reserveGrowthPenalty
         * economyMultiplier
         * totalLocationMultiplier
         * standardMultiplier;
@@ -156,11 +173,15 @@ export function calculateValuation(company: Company, macro: MacroState): number 
         standardAdjustment = 0.6;
     }
 
+    // Budget allocation efficiency: rewards good allocations, penalizes bad ones (0.7x - 1.3x)
+    const budgetEfficiency = CorporateCalculator.calculateBudgetAllocationEfficiency(company);
+
     return annualRevenue
         * basePSRatio
         * growthPremium
         * profitFactor
         * techPremium
         * sentimentFactor
-        * standardAdjustment;
+        * standardAdjustment
+        * budgetEfficiency;
 }

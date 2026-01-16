@@ -176,4 +176,164 @@ export class CorporateCalculator {
         // Brand decays slowly if marketing stops (0.5 points per month)
         // This will be handled in weekly updates
     }
+
+    /**
+     * Calculate budget allocation efficiency multiplier (0.7x - 1.3x)
+     * Rewards good allocations for the industry, penalizes bad allocations
+     */
+    static calculateBudgetAllocationEfficiency(company: Company): number {
+        const budget = company.weeklyBudget;
+        const industry = company.industry;
+
+        // Base efficiency score
+        let efficiency = 1.0;
+
+        // === Reserve Penalty ===
+        // Excessive reserve (>30%) signals lack of growth opportunities or poor management
+        if (budget.reservePercent > 30) {
+            const excessReserve = budget.reservePercent - 30;
+            efficiency -= (excessReserve / 100) * 0.01; // -0.01 per 1% over 30%
+        }
+
+        // === Industry-Specific Allocation Preferences ===
+        // Define optimal ranges and minimum requirements per industry
+        const industryPreferences: Record<Industry, {
+            rdMin?: number;           // Minimum R&D required
+            rdOptimal?: [number, number]; // Optimal R&D range
+            marketingMin?: number;    // Minimum marketing required
+            marketingOptimal?: [number, number];
+            manufacturingOptimal?: [number, number]; // Optimal manufacturing range
+            engineeringOptimal?: [number, number];  // Optimal engineering range
+        }> = {
+            ai_ml: {
+                rdMin: 10,              // Tech companies need R&D
+                rdOptimal: [15, 40],
+                marketingOptimal: [5, 25],
+                engineeringOptimal: [10, 30],
+                manufacturingOptimal: [0, 15], // Less important for software
+            },
+            robotics: {
+                rdMin: 10,
+                rdOptimal: [10, 35],
+                marketingOptimal: [5, 20],
+                manufacturingOptimal: [15, 40], // Critical for hardware
+                engineeringOptimal: [15, 35],
+            },
+            biotech: {
+                rdMin: 20,              // Very R&D intensive
+                rdOptimal: [25, 50],
+                marketingOptimal: [5, 20],
+                manufacturingOptimal: [5, 20],
+                engineeringOptimal: [5, 20],
+            },
+            energy: {
+                rdMin: 5,
+                rdOptimal: [10, 30],
+                marketingOptimal: [5, 15],
+                manufacturingOptimal: [10, 35], // Infrastructure matters
+                engineeringOptimal: [10, 30],
+            },
+            finance: {
+                rdMin: 5,
+                rdOptimal: [5, 20],
+                marketingOptimal: [10, 30], // Brand matters in finance
+                manufacturingOptimal: [0, 10], // Not important
+                engineeringOptimal: [10, 30], // Tech infrastructure matters
+            },
+            semiconductors: {
+                rdMin: 15,
+                rdOptimal: [20, 40],
+                marketingOptimal: [5, 20],
+                manufacturingOptimal: [20, 45], // Critical for chip production
+                engineeringOptimal: [15, 35],
+            },
+            consumer_tech: {
+                rdMin: 5,
+                rdOptimal: [10, 30],
+                marketingMin: 10,       // Marketing critical for consumer
+                marketingOptimal: [15, 40],
+                manufacturingOptimal: [5, 25],
+                engineeringOptimal: [5, 25],
+            },
+            defense: {
+                rdMin: 10,
+                rdOptimal: [10, 30],
+                marketingOptimal: [0, 10], // Less important
+                manufacturingOptimal: [15, 40], // Production matters
+                engineeringOptimal: [15, 35],
+            },
+        };
+
+        const prefs = industryPreferences[industry];
+
+        // === Minimum Requirements Penalties ===
+        // Penalize if critical allocations are zero
+        if (prefs.rdMin && budget.rdPercent < prefs.rdMin) {
+            const deficit = prefs.rdMin - budget.rdPercent;
+            efficiency -= (deficit / 100) * 0.02; // -0.02 per 1% below minimum
+        }
+
+        if (prefs.marketingMin && budget.marketingPercent < prefs.marketingMin) {
+            const deficit = prefs.marketingMin - budget.marketingPercent;
+            efficiency -= (deficit / 100) * 0.015; // -0.015 per 1% below minimum
+        }
+
+        // === Optimal Range Bonuses ===
+        // Reward allocations within optimal ranges
+        if (prefs.rdOptimal) {
+            const [min, max] = prefs.rdOptimal;
+            if (budget.rdPercent >= min && budget.rdPercent <= max) {
+                // Within optimal range: bonus based on how close to center
+                const center = (min + max) / 2;
+                const distanceFromCenter = Math.abs(budget.rdPercent - center);
+                const maxDistance = (max - min) / 2;
+                const bonus = (1 - distanceFromCenter / maxDistance) * 0.05; // Up to 5% bonus
+                efficiency += bonus;
+            } else if (budget.rdPercent > max) {
+                // Too much R&D: diminishing returns
+                const excess = budget.rdPercent - max;
+                efficiency -= (excess / 100) * 0.005; // Small penalty
+            }
+        }
+
+        if (prefs.marketingOptimal) {
+            const [min, max] = prefs.marketingOptimal;
+            if (budget.marketingPercent >= min && budget.marketingPercent <= max) {
+                const center = (min + max) / 2;
+                const distanceFromCenter = Math.abs(budget.marketingPercent - center);
+                const maxDistance = (max - min) / 2;
+                const bonus = (1 - distanceFromCenter / maxDistance) * 0.04; // Up to 4% bonus
+                efficiency += bonus;
+            }
+        }
+
+        if (prefs.manufacturingOptimal) {
+            const [min, max] = prefs.manufacturingOptimal;
+            if (budget.manufacturingPercent >= min && budget.manufacturingPercent <= max) {
+                const center = (min + max) / 2;
+                const distanceFromCenter = Math.abs(budget.manufacturingPercent - center);
+                const maxDistance = (max - min) / 2;
+                const bonus = (1 - distanceFromCenter / maxDistance) * 0.03; // Up to 3% bonus
+                efficiency += bonus;
+            } else if (budget.manufacturingPercent > max && prefs.manufacturingOptimal[1] < 20) {
+                // Penalty for over-investing in manufacturing when it's not important
+                const excess = budget.manufacturingPercent - max;
+                efficiency -= (excess / 100) * 0.01; // Penalty for waste
+            }
+        }
+
+        if (prefs.engineeringOptimal) {
+            const [min, max] = prefs.engineeringOptimal;
+            if (budget.engineeringPercent >= min && budget.engineeringPercent <= max) {
+                const center = (min + max) / 2;
+                const distanceFromCenter = Math.abs(budget.engineeringPercent - center);
+                const maxDistance = (max - min) / 2;
+                const bonus = (1 - distanceFromCenter / maxDistance) * 0.03; // Up to 3% bonus
+                efficiency += bonus;
+            }
+        }
+
+        // Cap efficiency between 0.7x and 1.3x
+        return Math.max(0.7, Math.min(1.3, efficiency));
+    }
 }

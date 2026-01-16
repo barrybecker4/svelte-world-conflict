@@ -1,0 +1,168 @@
+<script lang="ts">
+    import type { Company, BankruptcyCause } from '$lib/game/types';
+    import { formatGameDate } from '$lib/stores/gameState';
+
+    let { company = null, onClose = () => {} }: { company?: Company | null, onClose?: () => void } = $props();
+
+    function getCauseTypeLabel(type: BankruptcyCause['type']): string {
+        switch (type) {
+            case 'player_action':
+                return 'Your Actions';
+            case 'other_player_action':
+                return 'Another Player\'s Actions';
+            case 'macro_event':
+                return 'Macroeconomic Event';
+            case 'market_forces':
+                return 'Market Forces';
+            default:
+                return 'Unknown';
+        }
+    }
+
+    function getCauseTypeColor(type: BankruptcyCause['type']): string {
+        switch (type) {
+            case 'player_action':
+                return 'text-yellow-400';
+            case 'other_player_action':
+                return 'text-orange-400';
+            case 'macro_event':
+                return 'text-red-400';
+            case 'market_forces':
+                return 'text-gray-400';
+            default:
+                return 'text-gray-400';
+        }
+    }
+
+    function getCauseTypeIcon(type: BankruptcyCause['type']): string {
+        switch (type) {
+            case 'player_action':
+                return '⚠️';
+            case 'other_player_action':
+                return '👥';
+            case 'macro_event':
+                return '🌍';
+            case 'market_forces':
+                return '📉';
+            default:
+                return '❓';
+        }
+    }
+</script>
+
+{#if company && company.status === 'bankrupt' && company.bankruptcyCause}
+    <div 
+        class="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50" 
+        onclick={onClose}
+        onkeydown={(e) => e.key === 'Escape' && onClose()}
+        role="button"
+        tabindex="0"
+        aria-label="Close dialog"
+    >
+        <div 
+            class="bg-gray-800 rounded-lg p-8 max-w-2xl w-full mx-4 border-4 border-red-600 shadow-2xl" 
+            onclick={(e) => e.stopPropagation()}
+            onkeydown={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="bankruptcy-title"
+            tabindex="0"
+        >
+            <div class="flex items-center justify-between mb-6">
+                <div class="flex items-center gap-3">
+                    <div class="text-5xl">💀</div>
+                    <h2 id="bankruptcy-title" class="text-3xl font-bold text-red-400">Company Bankrupt</h2>
+                </div>
+                <button
+                    onclick={onClose}
+                    class="text-gray-400 hover:text-white text-3xl font-bold transition-colors"
+                    aria-label="Close"
+                >
+                    ×
+                </button>
+            </div>
+
+            <div class="space-y-6">
+                <div class="bg-red-900 bg-opacity-30 border border-red-700 rounded-lg p-4">
+                    <p class="text-xl text-red-200 font-semibold">
+                        {company.name} has gone bankrupt. Your share price dropped to $0.00, and you are now out of the game.
+                    </p>
+                </div>
+
+                <div class="bg-gray-700 rounded-lg p-5">
+                    <div class="flex items-center gap-3 mb-4">
+                        <span class="text-2xl">{getCauseTypeIcon(company.bankruptcyCause.type)}</span>
+                        <div>
+                            <div class="text-sm text-gray-400 uppercase tracking-wide">Cause</div>
+                            <div class="text-xl font-semibold {getCauseTypeColor(company.bankruptcyCause.type)}">
+                                {getCauseTypeLabel(company.bankruptcyCause.type)}
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="text-gray-300 leading-relaxed">
+                        {company.bankruptcyCause.description}
+                    </div>
+
+                    {#if company.bankruptcyCause.details}
+                        <div class="mt-4 pt-4 border-t border-gray-600">
+                            {#if company.bankruptcyCause.details.playerName}
+                                <div class="text-sm text-gray-400">
+                                    <span class="font-semibold">Involved Player:</span> {company.bankruptcyCause.details.playerName}
+                                </div>
+                            {/if}
+                            {#if company.bankruptcyCause.details.eventName}
+                                <div class="text-sm text-gray-400">
+                                    <span class="font-semibold">Event:</span> {company.bankruptcyCause.details.eventName}
+                                </div>
+                            {/if}
+                            {#if company.bankruptcyCause.details.actionType}
+                                <div class="text-sm text-gray-400">
+                                    <span class="font-semibold">Action Type:</span> {company.bankruptcyCause.details.actionType}
+                                </div>
+                            {/if}
+                        </div>
+                    {/if}
+                </div>
+
+                <div class="bg-gray-700 rounded-lg p-4">
+                    <h3 class="text-lg font-semibold mb-3 text-gray-300">Final Company Status</h3>
+                    <div class="grid grid-cols-2 gap-4 text-sm">
+                        <div>
+                            <div class="text-gray-400">Final Valuation</div>
+                            <div class="text-red-400 font-semibold">$0.00</div>
+                        </div>
+                        <div>
+                            <div class="text-gray-400">Final Share Price</div>
+                            <div class="text-red-400 font-semibold">$0.00</div>
+                        </div>
+                        <div>
+                            <div class="text-gray-400">Final Cash</div>
+                            <div class="text-gray-300">${company.cash.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
+                        </div>
+                        <div>
+                            <div class="text-gray-400">Total Debt</div>
+                            <div class="text-gray-300">${company.totalDebt.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex justify-end pt-4">
+                    <button
+                        onclick={onClose}
+                        class="px-8 py-3 bg-red-600 hover:bg-red-700 rounded-lg font-semibold text-lg transition-colors"
+                    >
+                        Acknowledge
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+{/if}
+
+<style>
+    /* Ensure dialog is above other modals */
+    :global(.bankruptcy-dialog) {
+        z-index: 9999;
+    }
+</style>
