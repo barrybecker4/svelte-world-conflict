@@ -27,6 +27,8 @@ export { default as AudioButton } from './components/audio/AudioButton.svelte';
 export { default as SoundTestModal } from './components/modals/SoundTestModal.svelte';
 export { default as GameInstructionsModal } from './components/modals/GameInstructionsModal.svelte';
 export { default as FeedbackDialog } from './components/modals/FeedbackDialog.svelte';
+export { default as HistoricalStatsModal } from './components/modals/HistoricalStatsModal.svelte';
+export { default as ConfirmationModal } from './components/modals/ConfirmationModal.svelte';
 
 // Composables
 export { useDraggableModal } from './composables/useDraggableModal.svelte';

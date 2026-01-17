@@ -4,7 +4,7 @@
     import { NameInput } from 'shared-ui';
     import { loadPlayerName, savePlayerName } from '$lib/client/stores/clientStorage';
     import { OpenGamesManager, type OpenGame } from './OpenGamesManager';
-    import OpenGameRow from './OpenGameRow.svelte';
+    import { OpenGameRow } from 'shared-ui';
     import HistoricalStatsModal from '$lib/components/modals/HistoricalStatsModal.svelte';
 
     const dispatch = createEventDispatcher();
@@ -143,7 +143,7 @@
                         <div class="games-list">
                             <h3>Available Games ({games.length})</h3>
                             {#each games as game (game.gameId)}
-                                <OpenGameRow {game} {gamesManager} />
+                                <OpenGameRow {game} {gamesManager} maxPlayers={6} />
                             {/each}
                         </div>
                     {:else}
