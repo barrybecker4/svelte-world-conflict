@@ -1,6 +1,6 @@
 # Svelte Multiplayer Games Monorepo
 
-A collection of multiplayer games built with SvelteKit and Cloudflare infrastructure. This monorepo contains multiple multiplayer games and a reusable **Svelte Multiplayer Framework** that powers them.
+A collection of multiplayer games built with SvelteKit and Cloudflare infrastructure. This monorepo contains several multiplayer games and a reusable **Multiplayer Framework** that powers them.
 
 ## 📦 Packages
 
@@ -14,6 +14,7 @@ A minimal WebSocket framework for building real-time multiplayer games.
 - Cloudflare Durable Objects worker for WebSocket sessions
 - Type-safe and extensible
 - Generic - works with any turn-based or real-time game
+- It's not dependent on Svelte, so it can be used in other frameworks too
 
 **Games:**
 - [World Conflict]((./packages/world-conflict))
@@ -46,8 +47,8 @@ Each game requires the WebSocket worker to be running. You can start them separa
 npm run dev:websocket
 
 # Terminal 2: Start a game (specify workspace)
-npm run dev -w world-conflict
-# or
+npm run dev -w <game-name>>
+# for example
 npm run dev -w galactic-conflict
 ```
 
