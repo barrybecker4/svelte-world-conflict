@@ -56,7 +56,8 @@
 
     .player-token-wrapper.diagonal {
         animation: pieceMoveDiagonal 1.5s ease-in-out;
-        z-index: 100;
+        z-index: 200;
+        position: relative;
     }
 
     .player-token-wrapper.current-player {
@@ -84,28 +85,25 @@
 
     @keyframes pieceMoveDiagonal {
         0% {
-            opacity: 0.8;
-            transform: scale(1) rotate(0deg) translateY(0);
-            filter: brightness(1.2);
-        }
-        25% {
             opacity: 1;
-            transform: scale(1.4) rotate(90deg) translateY(-30px);
-            filter: brightness(1.6) drop-shadow(0 0 15px currentColor);
+            transform: scale(5) translateX(0) translateY(0);
+            filter: brightness(3) drop-shadow(0 0 50px red);
+            background-color: red !important;
+            border: 10px solid yellow;
         }
         50% {
-            transform: scale(1.5) rotate(180deg) translateY(-40px);
-            filter: brightness(1.8) drop-shadow(0 0 20px currentColor);
-        }
-        75% {
             opacity: 1;
-            transform: scale(1.4) rotate(270deg) translateY(-30px);
-            filter: brightness(1.6) drop-shadow(0 0 15px currentColor);
+            transform: scale(6) translateX(-500px) translateY(500px);
+            filter: brightness(3) drop-shadow(0 0 100px red);
+            background-color: red !important;
+            border: 10px solid yellow;
         }
         100% {
             opacity: 1;
-            transform: scale(1) rotate(360deg) translateY(0);
-            filter: brightness(1);
+            transform: scale(5) translateX(-1000px) translateY(1000px);
+            filter: brightness(3) drop-shadow(0 0 50px red);
+            background-color: red !important;
+            border: 10px solid yellow;
         }
     }
 

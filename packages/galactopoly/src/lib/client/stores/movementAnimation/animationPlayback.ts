@@ -96,7 +96,7 @@ export async function playMovementAnimation(replayId: string): Promise<void> {
 
     const { replay } = state;
 
-    console.log(`[MovementAnimation] Starting animation for player ${replay.playerSlotIndex}`);
+    console.log(`[MovementAnimation] Starting animation for player ${replay.playerSlotIndex}, isDiagonal: ${replay.isDiagonal}, from ${replay.fromPosition} to ${replay.toPosition}`);
 
     try {
         // Phase 1: Dice rolling animation
@@ -235,7 +235,7 @@ async function animateDiagonalMovement(replayId: string): Promise<void> {
     // Keep piece at starting position during most of the animation
     // The CSS animation (pieceMoveDiagonal) provides the visual effect
     // Only update to target position near the end to ensure smooth transition
-    console.log(`[MovementAnimation] Starting diagonal movement from ${replay.fromPosition} to ${replay.toPosition}`);
+    console.log(`[MovementAnimation] *** DIAGONAL ANIMATION *** from ${replay.fromPosition} to ${replay.toPosition}`);
 
     // Wait for most of the diagonal animation (1.3 seconds)
     // The piece stays at fromPosition during this time, allowing CSS animation to show
