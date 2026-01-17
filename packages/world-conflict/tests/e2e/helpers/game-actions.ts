@@ -1,4 +1,4 @@
-import { expect } from '@playwright/test';
+import { expect } from '../fixtures/base-test';
 import type { Page } from '@playwright/test';
 import { TIMEOUTS } from '../fixtures/test-data';
 

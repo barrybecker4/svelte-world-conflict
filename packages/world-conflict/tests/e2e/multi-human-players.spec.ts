@@ -1,13 +1,5 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures/base-test';
 import {
-    skipInstructions,
-    navigateToConfiguration,
-    enterPlayerName,
-    configurePlayerSlot,
-    setGameSettings,
-    createGame,
-    waitForGameReady,
-    getGameIdFromUrl,
     joinExistingGame,
     waitForPlayerToJoin,
     startGameAnywayFromWaitingRoom,
@@ -275,7 +267,7 @@ test.describe('Multi-Human Player Tests', () => {
 
             // AI should take turns now (we won't verify AI names, just wait for turn to come back)
             console.log('⏳ Waiting for AI turns...');
-            await player1Page.waitForTimeout(5000); // Give AI time to take turns
+            await player1Page.waitForTimeout(3000); // Give AI time to take turns
 
             // Eventually it should be back to a human player
             // This could be Player 2 again or Player 1 depending on turn order
@@ -310,33 +302,36 @@ test.describe('Multi-Human Player Tests', () => {
             console.log('👤 PLAYER 1: Creating game');
 
             await player1Page.goto('/');
-            await skipInstructions(player1Page);
-            await navigateToConfiguration(player1Page);
-            await enterPlayerName(player1Page, TEST_PLAYERS.PLAYER1);
 
-            // Configure: P1 in slot 0, slot 1 OFF, slots 2-3 open
-            await configurePlayerSlot(player1Page, 1, 'Off');
-            await configurePlayerSlot(player1Page, 2, 'Open');
-            await configurePlayerSlot(player1Page, 3, 'Open');
+            // Use API to create game - P1 in slot 0, slot 1 OFF, slots 2-3 open
+            const gameResult = await createGameWithSeed(player1Page, TEST_PLAYERS.PLAYER1, {
+                playerSlots: [
+                    { type: 'Set', name: TEST_PLAYERS.PLAYER1, slotIndex: 0 },
+                    { type: 'Off', slotIndex: 1 },
+                    { type: 'Open', slotIndex: 2 },
+                    { type: 'Open', slotIndex: 3 }
+                ],
+                settings: GAME_SETTINGS.QUICK,
+                gameType: 'MULTIPLAYER'
+            });
 
-            await setGameSettings(player1Page, GAME_SETTINGS.QUICK);
-            await createGame(player1Page);
-            await waitForGameReady(player1Page);
+            const gameId = gameResult.gameId;
+            await player1Page.goto(`/game/${gameId}`);
+            await player1Page.waitForTimeout(1000);
 
-            const gameId = getGameIdFromUrl(player1Page);
+            const waitingRoom = player1Page.getByTestId('waiting-room');
+            await waitingRoom.waitFor({ state: 'visible', timeout: 10000 }).catch(() => {});
+
             console.log(`📋 Game created: ${gameId}`);
 
             // ===== PLAYER 2: JOIN =====
             console.log('\n👤 PLAYER 2: Joining game');
-            await player2Page.goto('/');
-            await skipInstructions(player2Page);
+            // joinExistingGame handles navigation and instructions internally
             await joinExistingGame(player2Page, gameId, TEST_PLAYERS.PLAYER2);
             await waitForPlayerToJoin(player1Page, TEST_PLAYERS.PLAYER2, 2);
 
             // ===== PLAYER 3: JOIN =====
             console.log('\n👤 PLAYER 3: Joining game');
-            await player3Page.goto('/');
-            await skipInstructions(player3Page);
             await joinExistingGame(player3Page, gameId, TEST_PLAYERS.PLAYER3);
             await waitForPlayerToJoin(player1Page, TEST_PLAYERS.PLAYER3, 3);
 
@@ -419,38 +414,38 @@ test.describe('Multi-Human Player Tests', () => {
             console.log('👤 PLAYER 1: Creating game with all 4 slots open');
 
             await player1Page.goto('/');
-            await skipInstructions(player1Page);
-            await navigateToConfiguration(player1Page);
-            await enterPlayerName(player1Page, TEST_PLAYERS.PLAYER1);
 
-            // Configure: P1 in slot 0, all others open
-            await configurePlayerSlot(player1Page, 1, 'Open');
-            await configurePlayerSlot(player1Page, 2, 'Open');
-            await configurePlayerSlot(player1Page, 3, 'Open');
+            // Use API to create game - P1 in slot 0, all others open
+            const gameResult = await createGameWithSeed(player1Page, TEST_PLAYERS.PLAYER1, {
+                playerSlots: [
+                    { type: 'Set', name: TEST_PLAYERS.PLAYER1, slotIndex: 0 },
+                    { type: 'Open', slotIndex: 1 },
+                    { type: 'Open', slotIndex: 2 },
+                    { type: 'Open', slotIndex: 3 }
+                ],
+                settings: GAME_SETTINGS.QUICK,
+                gameType: 'MULTIPLAYER'
+            });
 
-            await setGameSettings(player1Page, GAME_SETTINGS.QUICK);
-            await createGame(player1Page);
-            await waitForGameReady(player1Page);
+            const gameId = gameResult.gameId;
+            await player1Page.goto(`/game/${gameId}`);
+            await player1Page.waitForTimeout(1000);
 
-            const gameId = getGameIdFromUrl(player1Page);
+            const waitingRoom = player1Page.getByTestId('waiting-room');
+            await waitingRoom.waitFor({ state: 'visible', timeout: 10000 }).catch(() => {});
+
             console.log(`📋 Game created: ${gameId}`);
 
             // ===== PLAYERS 2, 3, 4: JOIN GAME =====
             console.log('\n👤 PLAYER 2: Joining game');
-            await player2Page.goto('/');
-            await skipInstructions(player2Page);
             await joinExistingGame(player2Page, gameId, TEST_PLAYERS.PLAYER2);
             await waitForPlayerToJoin(player1Page, TEST_PLAYERS.PLAYER2, 1);
 
             console.log('\n👤 PLAYER 3: Joining game');
-            await player3Page.goto('/');
-            await skipInstructions(player3Page);
             await joinExistingGame(player3Page, gameId, TEST_PLAYERS.PLAYER3);
             await waitForPlayerToJoin(player1Page, TEST_PLAYERS.PLAYER3, 2);
 
             console.log('\n👤 PLAYER 4: Joining game');
-            await player4Page.goto('/');
-            await skipInstructions(player4Page);
             await joinExistingGame(player4Page, gameId, TEST_PLAYERS.PLAYER4);
             await waitForPlayerToJoin(player1Page, TEST_PLAYERS.PLAYER4, 3);
 
@@ -534,27 +529,30 @@ test.describe('Multi-Human Player Tests', () => {
             console.log('👤 PLAYER 1: Creating game in middle slot with AI');
 
             await player1Page.goto('/');
-            await skipInstructions(player1Page);
-            await navigateToConfiguration(player1Page);
-            await enterPlayerName(player1Page, TEST_PLAYERS.PLAYER1);
 
-            // Configure: slot 0 open, slot 1 off, slot 2 self, slot 3 AI
-            await configurePlayerSlot(player1Page, 0, 'Open');
-            await configurePlayerSlot(player1Page, 1, 'Off');
-            await configurePlayerSlot(player1Page, 2, 'Set');
-            await configurePlayerSlot(player1Page, 3, 'AI');
+            // Use API to create game - slot 0 open, slot 1 off, slot 2 self, slot 3 AI
+            const gameResult = await createGameWithSeed(player1Page, TEST_PLAYERS.PLAYER1, {
+                playerSlots: [
+                    { type: 'Open', slotIndex: 0 },
+                    { type: 'Off', slotIndex: 1 },
+                    { type: 'Set', name: TEST_PLAYERS.PLAYER1, slotIndex: 2 },
+                    { type: 'AI', slotIndex: 3 }
+                ],
+                settings: GAME_SETTINGS.QUICK,
+                gameType: 'MULTIPLAYER'
+            });
 
-            await setGameSettings(player1Page, GAME_SETTINGS.QUICK);
-            await createGame(player1Page);
-            await waitForGameReady(player1Page);
+            const gameId = gameResult.gameId;
+            await player1Page.goto(`/game/${gameId}`);
+            await player1Page.waitForTimeout(1000);
 
-            const gameId = getGameIdFromUrl(player1Page);
+            const waitingRoom = player1Page.getByTestId('waiting-room');
+            await waitingRoom.waitFor({ state: 'visible', timeout: 10000 }).catch(() => {});
+
             console.log(`📋 Game created: ${gameId}`);
 
             // ===== PLAYER 2: JOIN SLOT 0 =====
             console.log('\n👤 PLAYER 2: Joining slot 0');
-            await player2Page.goto('/');
-            await skipInstructions(player2Page);
             await joinExistingGame(player2Page, gameId, TEST_PLAYERS.PLAYER2);
             await waitForPlayerToJoin(player1Page, TEST_PLAYERS.PLAYER2, 0);
 
@@ -595,7 +593,7 @@ test.describe('Multi-Human Player Tests', () => {
 
             // AI turn (we won't verify AI name, just wait for it to complete)
             console.log('⏳ Waiting for AI turn (slot 3)...');
-            await player1Page.waitForTimeout(5000);
+            await player1Page.waitForTimeout(3000);
 
             // Should cycle back to Player 2
             console.log('⏳ Waiting for turn to return to Player 2...');
@@ -636,25 +634,30 @@ test.describe('Multi-Human Player Tests', () => {
             console.log('👤 PLAYER 1: Creating game with 2 open slots');
 
             await player1Page.goto('/');
-            await skipInstructions(player1Page);
-            await navigateToConfiguration(player1Page);
-            await enterPlayerName(player1Page, TEST_PLAYERS.PLAYER1);
 
-            await configurePlayerSlot(player1Page, 1, 'Open');
-            await configurePlayerSlot(player1Page, 2, 'Open');
-            await configurePlayerSlot(player1Page, 3, 'Off');
+            // Use API to create game - P1 in slot 0, slots 1-2 open, slot 3 off
+            const gameResult = await createGameWithSeed(player1Page, TEST_PLAYERS.PLAYER1, {
+                playerSlots: [
+                    { type: 'Set', name: TEST_PLAYERS.PLAYER1, slotIndex: 0 },
+                    { type: 'Open', slotIndex: 1 },
+                    { type: 'Open', slotIndex: 2 },
+                    { type: 'Off', slotIndex: 3 }
+                ],
+                settings: GAME_SETTINGS.QUICK,
+                gameType: 'MULTIPLAYER'
+            });
 
-            await setGameSettings(player1Page, GAME_SETTINGS.QUICK);
-            await createGame(player1Page);
-            await waitForGameReady(player1Page);
+            const gameId = gameResult.gameId;
+            await player1Page.goto(`/game/${gameId}`);
+            await player1Page.waitForTimeout(1000);
 
-            const gameId = getGameIdFromUrl(player1Page);
+            const waitingRoom = player1Page.getByTestId('waiting-room');
+            await waitingRoom.waitFor({ state: 'visible', timeout: 10000 }).catch(() => {});
+
             console.log(`📋 Game created: ${gameId}`);
 
             // ===== PLAYER 2: JOIN =====
             console.log('\n👤 PLAYER 2: Joining game');
-            await player2Page.goto('/');
-            await skipInstructions(player2Page);
             await joinExistingGame(player2Page, gameId, TEST_PLAYERS.PLAYER2);
             await waitForPlayerToJoin(player1Page, TEST_PLAYERS.PLAYER2, 1);
 
@@ -669,9 +672,6 @@ test.describe('Multi-Human Player Tests', () => {
 
             // ===== PLAYER 3: ATTEMPT TO JOIN (LATE) =====
             console.log('\n👤 PLAYER 3: Attempting to join already-started game');
-
-            await player3Page.goto('/');
-            await skipInstructions(player3Page);
 
             // Try to join - should fail or redirect
             let joinFailed = false;
@@ -751,31 +751,34 @@ test.describe('Multi-Human Player Tests', () => {
             console.log('👤 PLAYER 1: Creating game with 3 open slots');
 
             await player1Page.goto('/');
-            await skipInstructions(player1Page);
-            await navigateToConfiguration(player1Page);
-            await enterPlayerName(player1Page, TEST_PLAYERS.PLAYER1);
 
-            await configurePlayerSlot(player1Page, 1, 'Open');
-            await configurePlayerSlot(player1Page, 2, 'Open');
-            await configurePlayerSlot(player1Page, 3, 'Open');
+            // Use API to create game - P1 in slot 0, all others open
+            const gameResult = await createGameWithSeed(player1Page, TEST_PLAYERS.PLAYER1, {
+                playerSlots: [
+                    { type: 'Set', name: TEST_PLAYERS.PLAYER1, slotIndex: 0 },
+                    { type: 'Open', slotIndex: 1 },
+                    { type: 'Open', slotIndex: 2 },
+                    { type: 'Open', slotIndex: 3 }
+                ],
+                settings: GAME_SETTINGS.QUICK,
+                gameType: 'MULTIPLAYER'
+            });
 
-            await setGameSettings(player1Page, GAME_SETTINGS.QUICK);
-            await createGame(player1Page);
-            await waitForGameReady(player1Page);
+            const gameId = gameResult.gameId;
+            await player1Page.goto(`/game/${gameId}`);
+            await player1Page.waitForTimeout(1000);
 
-            const gameId = getGameIdFromUrl(player1Page);
+            const waitingRoom = player1Page.getByTestId('waiting-room');
+            await waitingRoom.waitFor({ state: 'visible', timeout: 10000 }).catch(() => {});
+
             console.log(`📋 Game created: ${gameId}`);
 
             // ===== PLAYERS 2 AND 3: JOIN =====
             console.log('\n👤 PLAYER 2: Joining game');
-            await player2Page.goto('/');
-            await skipInstructions(player2Page);
             await joinExistingGame(player2Page, gameId, TEST_PLAYERS.PLAYER2);
             await waitForPlayerToJoin(player1Page, TEST_PLAYERS.PLAYER2, 1);
 
             console.log('\n👤 PLAYER 3: Joining game');
-            await player3Page.goto('/');
-            await skipInstructions(player3Page);
             await joinExistingGame(player3Page, gameId, TEST_PLAYERS.PLAYER3);
             await waitForPlayerToJoin(player1Page, TEST_PLAYERS.PLAYER3, 2);
 
@@ -786,27 +789,24 @@ test.describe('Multi-Human Player Tests', () => {
             await context2.close();
 
             // Wait for WebSocket to detect disconnect
-            await player1Page.waitForTimeout(3000);
+            await player1Page.waitForTimeout(2000);
 
             console.log('✅ Player 2 left - slot 1 should be available again');
 
             // ===== PLAYER 4 JOINS IN FREED SLOT =====
             console.log('\n👤 PLAYER 4: Joining game (should take slot 1)');
-            await player4Page.goto('/');
-            await skipInstructions(player4Page);
             await joinExistingGame(player4Page, gameId, TEST_PLAYERS.PLAYER4);
 
             // Wait for Player 4 to appear in waiting room for Player 1
             // Note: Player 4 might be in slot 1 (freed) or slot 3 (next available)
-            await player1Page.waitForTimeout(3000);
+            await player1Page.waitForTimeout(1500);
 
             console.log('✅ Player 4 joined');
 
             // ===== VERIFY WAITING ROOM STATE =====
             console.log('\n🔍 Verifying waiting room state...');
 
-            // Check if Player 1 is still in waiting room
-            const waitingRoom = player1Page.getByTestId('waiting-room');
+            // Check if Player 1 is still in waiting room (reuse waitingRoom from earlier)
             const isInWaitingRoom = await waitingRoom.isVisible().catch(() => false);
 
             if (!isInWaitingRoom) {
@@ -871,30 +871,33 @@ test.describe('Multi-Human Player Tests', () => {
             console.log('👤 PLAYER 1: Creating game with 3 open slots');
 
             await player1Page.goto('/');
-            await skipInstructions(player1Page);
-            await navigateToConfiguration(player1Page);
-            await enterPlayerName(player1Page, TEST_PLAYERS.PLAYER1);
 
-            await configurePlayerSlot(player1Page, 1, 'Open');
-            await configurePlayerSlot(player1Page, 2, 'Open');
-            await configurePlayerSlot(player1Page, 3, 'Open');
+            // Use API to create game directly - faster and more reliable
+            const gameResult = await createGameWithSeed(player1Page, TEST_PLAYERS.PLAYER1, {
+                playerSlots: [
+                    { type: 'Set', name: TEST_PLAYERS.PLAYER1, slotIndex: 0 },
+                    { type: 'Open', slotIndex: 1 },
+                    { type: 'Open', slotIndex: 2 },
+                    { type: 'Open', slotIndex: 3 }
+                ],
+                settings: GAME_SETTINGS.QUICK,
+                gameType: 'MULTIPLAYER'
+            });
 
-            await setGameSettings(player1Page, GAME_SETTINGS.QUICK);
-            await createGame(player1Page);
-            await waitForGameReady(player1Page);
+            const gameId = gameResult.gameId;
+            await player1Page.goto(`/game/${gameId}`);
+            await player1Page.waitForTimeout(1000);
 
-            const gameId = getGameIdFromUrl(player1Page);
+            // Wait for waiting room to appear
+            const waitingRoom = player1Page.getByTestId('waiting-room');
+            await waitingRoom.waitFor({ state: 'visible', timeout: 10000 }).catch(() => {});
+
             console.log(`📋 Game created: ${gameId}`);
 
             // ===== PLAYERS 2 AND 3: JOIN SIMULTANEOUSLY =====
             console.log('\n👥 PLAYERS 2 AND 3: Joining simultaneously...');
 
-            await player2Page.goto('/');
-            await skipInstructions(player2Page);
-            await player3Page.goto('/');
-            await skipInstructions(player3Page);
-
-            // Join in parallel
+            // Join in parallel - joinExistingGame handles navigation internally
             const [join2Result, join3Result] = await Promise.allSettled([
                 joinExistingGame(player2Page, gameId, TEST_PLAYERS.PLAYER2),
                 joinExistingGame(player3Page, gameId, TEST_PLAYERS.PLAYER3)
@@ -908,7 +911,7 @@ test.describe('Multi-Human Player Tests', () => {
             expect(join3Result.status).toBe('fulfilled');
 
             // Wait for both to appear in waiting room
-            await player1Page.waitForTimeout(3000);
+            await player1Page.waitForTimeout(1500);
 
             console.log('✅ Both players joined successfully (no collision)');
 
@@ -952,19 +955,27 @@ test.describe('Multi-Human Player Tests', () => {
             console.log('👤 PLAYER 1: Creating game with all slots open');
 
             await player1Page.goto('/');
-            await skipInstructions(player1Page);
-            await navigateToConfiguration(player1Page);
-            await enterPlayerName(player1Page, TEST_PLAYERS.PLAYER1);
 
-            await configurePlayerSlot(player1Page, 1, 'Open');
-            await configurePlayerSlot(player1Page, 2, 'Open');
-            await configurePlayerSlot(player1Page, 3, 'Open');
+            // Use API to create game directly - faster and more reliable
+            const gameResult = await createGameWithSeed(player1Page, TEST_PLAYERS.PLAYER1, {
+                playerSlots: [
+                    { type: 'Set', name: TEST_PLAYERS.PLAYER1, slotIndex: 0 },
+                    { type: 'Open', slotIndex: 1 },
+                    { type: 'Open', slotIndex: 2 },
+                    { type: 'Open', slotIndex: 3 }
+                ],
+                settings: GAME_SETTINGS.QUICK,
+                gameType: 'MULTIPLAYER'
+            });
 
-            await setGameSettings(player1Page, GAME_SETTINGS.QUICK);
-            await createGame(player1Page);
-            await waitForGameReady(player1Page);
+            const gameId = gameResult.gameId;
+            await player1Page.goto(`/game/${gameId}`);
+            await player1Page.waitForTimeout(1000);
 
-            const gameId = getGameIdFromUrl(player1Page);
+            // Wait for waiting room to appear
+            const waitingRoom = player1Page.getByTestId('waiting-room');
+            await waitingRoom.waitFor({ state: 'visible', timeout: 10000 }).catch(() => {});
+
             console.log(`📋 Game created: ${gameId}`);
 
             // ===== START ANYWAY (NO OTHER PLAYERS) =====
@@ -1011,11 +1022,11 @@ test.describe('Multi-Human Player Tests', () => {
                     turnsPlayed++;
 
                     // Wait for AI turns to complete
-                    await player1Page.waitForTimeout(8000);
+                    await player1Page.waitForTimeout(5000);
                 } else {
                     // AI is playing
                     console.log(`⏳ Turn ${i + 1}: Waiting for AI...`);
-                    await player1Page.waitForTimeout(3000);
+                    await player1Page.waitForTimeout(2000);
                 }
             }
 

@@ -4,7 +4,7 @@
  * These tests verify that games with the same seed produce identical outcomes,
  * which is crucial for reproducible testing of battle sequences and AI behavior.
  */
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures/base-test';
 import { createGameWithSeed } from './helpers/game-setup';
 import { TEST_PLAYERS, GAME_SETTINGS, SLOT_TYPES } from './fixtures/test-data';
 

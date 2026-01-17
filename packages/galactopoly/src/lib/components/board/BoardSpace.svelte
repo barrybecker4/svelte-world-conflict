@@ -131,6 +131,12 @@
         if (!gameState || !space.id) return false;
         return isPropertyInCompletedSet(gameState, space.id);
     });
+
+    // Check if any player at this position has a diagonal animation
+    const hasDiagonalAnimation = $derived.by(() => {
+        const playersAtPosition = getPlayersAtPosition(space.position);
+        return playersAtPosition.some(player => isDiagonalAnimation(player.slotIndex));
+    });
 </script>
 
 <div
@@ -143,6 +149,7 @@
     class:current-player-landed={hasCurrentPlayerLanded}
     class:clickable={space.id !== undefined && (space.type === 'property' || space.type === 'spaceport' || space.type === 'utility')}
     class:completed-set={isInCompletedSet}
+    class:diagonal-animation-source={hasDiagonalAnimation}
     style="--space-color: {getSpaceTypeColor(space.type)}; --property-color: {getPropertyColor(space) || 'transparent'}"
     onclick={() => {
         if (space.id !== undefined && (space.type === 'property' || space.type === 'spaceport' || space.type === 'utility') && onPropertyClick) {
@@ -212,10 +219,21 @@
         position: relative;
         font-size: 1em;
         border-radius: 0.25rem;
-        overflow: hidden;
+        overflow: visible; /* Changed from hidden to visible for diagonal animations */
         box-sizing: border-box;
         aspect-ratio: 1 / 1;
         transition: transform 0.3s ease-out;
+    }
+
+    /* Allow overflow for diagonal animations */
+    .board-space.diagonal-animation-source {
+        overflow: visible !important;
+        z-index: 300 !important;
+    }
+
+    /* Also need to allow overflow on parent containers during diagonal animations */
+    .board-space.diagonal-animation-source * {
+        overflow: visible !important;
     }
 
     /* Enlarge space when piece is landing */
