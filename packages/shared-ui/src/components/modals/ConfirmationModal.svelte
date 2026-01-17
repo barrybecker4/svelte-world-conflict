@@ -1,0 +1,158 @@
+<script lang="ts">
+    import { createEventDispatcher } from 'svelte';
+    import Button from '../ui/Button.svelte';
+
+    interface Props {
+        isOpen?: boolean;
+        title?: string;
+        message?: string;
+        subMessage?: string;
+        confirmText?: string;
+        cancelText?: string;
+        variant?: 'danger' | 'warning' | 'primary';
+        onconfirm?: () => void;
+        oncancel?: () => void;
+    }
+
+    let { 
+        isOpen = false,
+        title = "Confirm Action",
+        message = "Are you sure you want to proceed?",
+        subMessage = "",
+        confirmText = "Confirm",
+        cancelText = "Cancel",
+        variant = "danger",
+        onconfirm,
+        oncancel
+    }: Props = $props();
+
+    const dispatch = createEventDispatcher();
+
+    function handleConfirm() {
+        dispatch('confirm');
+        onconfirm?.();
+    }
+
+    function handleCancel() {
+        dispatch('cancel');
+        oncancel?.();
+    }
+
+    function handleKeydown(e: KeyboardEvent) {
+        if (e.key === 'Escape') {
+            handleCancel();
+        }
+    }
+
+    function handleOverlayClick(e: MouseEvent) {
+        if (e.target === e.currentTarget) {
+            handleCancel();
+        }
+    }
+
+    const variantStyles = {
+        danger: {
+            titleColor: '#f87171',
+            confirmVariant: 'danger' as const
+        },
+        warning: {
+            titleColor: '#fbbf24',
+            confirmVariant: 'secondary' as const  
+        },
+        primary: {
+            titleColor: '#60a5fa',
+            confirmVariant: 'primary' as const
+        }
+    };
+
+    const currentVariant = $derived(variantStyles[variant]);
+</script>
+
+{#if isOpen}
+    <div
+        class="modal-overlay"
+        onclick={handleOverlayClick}
+        onkeydown={handleKeydown}
+        role="button"
+        tabindex="0"
+    >
+        <div
+            class="confirmation-modal"
+            onclick={(e) => e.stopPropagation()}
+            onkeydown={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="confirmation-modal-title"
+            tabindex="-1"
+        >
+            <h2 id="confirmation-modal-title" style="color: {currentVariant.titleColor}">
+                {title}
+            </h2>
+            <p class="main-message">{message}</p>
+            {#if subMessage}
+                <p class="sub-message">{subMessage}</p>
+            {/if}
+            <div class="modal-buttons">
+                <Button variant="secondary" onclick={handleCancel}>
+                    {cancelText}
+                </Button>
+                <Button variant={currentVariant.confirmVariant} onclick={handleConfirm}>
+                    {confirmText}
+                </Button>
+            </div>
+        </div>
+    </div>
+{/if}
+
+<style>
+    .modal-overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.7);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 1000;
+        backdrop-filter: blur(4px);
+    }
+
+    .confirmation-modal {
+        background: var(--bg-panel-dark, linear-gradient(145deg, #1a1a2e, #16162a));
+        border: 1px solid var(--border-medium, #374151);
+        border-radius: var(--radius-xl, 16px);
+        padding: 2rem;
+        max-width: 400px;
+        width: 90%;
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+    }
+
+    h2 {
+        font-size: 1.5rem;
+        margin: 0 0 1rem 0;
+        text-align: center;
+        font-weight: 600;
+    }
+
+    .main-message {
+        color: var(--text-primary, #e5e7eb);
+        margin: 0 0 0.75rem 0;
+        text-align: center;
+        line-height: 1.5;
+    }
+
+    .sub-message {
+        color: var(--text-tertiary, #9ca3af);
+        font-size: 0.9rem;
+        font-style: italic;
+        margin: 0 0 0.75rem 0;
+        text-align: center;
+        line-height: 1.4;
+    }
+
+    .modal-buttons {
+        display: flex;
+        gap: 1rem;
+        margin-top: 1.5rem;
+        justify-content: center;
+    }
+</style>

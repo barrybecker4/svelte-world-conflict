@@ -120,3 +120,4 @@ playwright/.cache/
 
 # Reference files (old versions)
 **/OLD_GAS_VERSION/
+/.claude/settings.local.json
