@@ -1,0 +1,127 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Project Overview
+
+This is a monorepo containing multiple multiplayer games built with SvelteKit and Cloudflare infrastructure. The centerpiece is a reusable **multiplayer-framework** that powers real-time multiplayer games through WebSockets and Cloudflare Durable Objects.
+
+## Key Commands
+
+### Development
+```bash
+# Install dependencies for all packages
+npm install
+
+# Start WebSocket worker and a specific game
+npm run dev:full                                    # Start worker + default game
+npm run dev:websocket                               # Start WebSocket worker only
+npm run dev -w world-conflict                       # Start specific game (requires worker)
+npm run dev -w galactic-conflict
+npm run dev -w galactopoly
+npm run dev -w into-the-singularity
+
+# Alternative development with Cloudflare bindings
+npm run dev:wrangler -w world-conflict              # Run with KV bindings
+```
+
+### Building and Deployment
+```bash
+# Build all packages
+npm run build
+
+# Build specific packages
+npm run build -w multiplayer-framework
+npm run build -w world-conflict
+
+# Deploy WebSocket worker (required first)
+npm run deploy:worker
+
+# Deploy games
+npm run deploy -w world-conflict
+```
+
+### Code Quality
+```bash
+npm run format                                      # Format code with Prettier
+npm run lint                                        # Lint with Prettier + ESLint
+npm run check                                       # Type check all packages
+npm run check -w world-conflict                     # Type check specific package
+```
+
+### Testing
+```bash
+npm test                                            # Run all tests
+npm run test -w world-conflict                      # Run unit tests for specific package
+npm run test:e2e -w world-conflict                  # Run Playwright E2E tests
+npm run test:e2e:multi -w world-conflict            # Run multi-player E2E tests
+npm run test:e2e:headed -w world-conflict           # Run E2E tests with browser UI
+```
+
+## Architecture
+
+### Monorepo Structure
+- **multiplayer-framework/**: Reusable WebSocket framework with client, server, and worker components
+- **shared-ui/**: Common Svelte components used across all games
+- **world-conflict/**: Risk-like strategy game
+- **galactic-conflict/**: Space-themed strategy game
+- **galactopoly/**: Monopoly-inspired game
+- **into-the-singularity/**: AI-themed strategy game
+
+### Framework Components
+- **client/**: WebSocket client with reconnection handling
+- **server/**: Storage adapters (Cloudflare KV included)
+- **worker/**: Cloudflare Durable Objects worker for WebSocket sessions
+- **shared/**: Common types and utilities
+
+### Game Architecture
+Each game follows SvelteKit structure:
+- `src/lib/`: Game logic, state management, and utilities
+- `src/routes/`: SvelteKit pages and API routes
+- `src/app.html`: Main HTML template
+- `static/`: Static assets
+
+## Technology Stack
+- **Frontend**: SvelteKit 2.x, TypeScript, TailwindCSS 4.x
+- **Backend**: Cloudflare Workers, Durable Objects, KV storage
+- **Testing**: Vitest (unit), Playwright (E2E)
+- **Deployment**: Cloudflare Pages + Workers
+
+## Development Workflow
+
+1. **WebSocket Worker Required**: All games require the multiplayer-framework worker to be running
+2. **Build Order**: multiplayer-framework must be built before games that depend on it
+3. **Type Safety**: All packages use strict TypeScript configuration
+4. **Code Style**: Enforced via Prettier (4 spaces, single quotes, no trailing commas)
+
+## Coding Conventions
+
+From `.clinerules` and `.claude-instructions.md`:
+- Prefer simplicity and fast failure over complex workarounds
+- Use small, single-purpose files, classes, and functions
+- Minimal comments - avoid commenting obvious code
+- Work towards generic, reusable multiplayer framework patterns
+- No emojis in logs (interferes with IDE colors)
+
+## Environment Configuration
+
+### Required for Development
+```bash
+# .env file
+VITE_LOG_LEVEL=DEBUG                               # Client logging
+LOG_LEVEL=INFO                                     # Server logging
+```
+
+### Optional - Ad Monetization
+```bash
+VITE_ADSENSE_PUBLISHER_ID=ca-pub-XXXXXXXXXXXXXXXX  # AdSense publisher ID
+VITE_ADSENSE_AD_UNIT_ID=1234567890                 # Ad unit ID
+VITE_ADSENSE_ENABLED=true                          # Enable/disable ads
+```
+
+## Important Notes
+
+- **Workspace Commands**: Use `-w <package-name>` flag for package-specific operations
+- **Worker Dependency**: Games won't function without the WebSocket worker running
+- **License**: AGPL-3.0-only - network services must provide source code
+- **Framework Focus**: Aim for generic, reusable multiplayer game patterns
