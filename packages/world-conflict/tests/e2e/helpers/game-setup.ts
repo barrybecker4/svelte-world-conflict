@@ -371,12 +371,12 @@ export async function joinExistingGame(page: Page, gameId: string, playerName: s
     console.log(`  ✓ API join successful, slot: ${joinResponse.player.slotIndex}`);
 
     // Save player data to localStorage BEFORE navigating to game page
-    // NOTE: The key must be 'game_' prefix (not 'gameCreator_') to match clientStorage.ts
+    // NOTE: The key must be 'wc_game_' prefix to match World Conflict's clientStorage.ts
     console.log(`  💾 Saving player data to localStorage...`);
     await page.evaluate(
         ({ gameId, player }) => {
             localStorage.setItem(
-                `game_${gameId}`,
+                `wc_game_${gameId}`,
                 JSON.stringify({
                     playerId: player.slotIndex.toString(),
                     playerSlotIndex: player.slotIndex,
@@ -662,10 +662,11 @@ export async function createGameWithSeed(
     });
 
     // Save player data to localStorage
+    // NOTE: The key must be 'wc_game_' prefix to match World Conflict's clientStorage.ts
     await page.evaluate(
         ({ gameId, player }) => {
             localStorage.setItem(
-                `game_${gameId}`,
+                `wc_game_${gameId}`,
                 JSON.stringify({
                     playerId: player.slotIndex.toString(),
                     playerSlotIndex: player.slotIndex,
