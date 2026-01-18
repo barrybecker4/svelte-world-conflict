@@ -5,6 +5,7 @@
     import { AudioButton, FeedbackButton, FeedbackDialog } from 'shared-ui';
     import { audioSystem, SOUNDS } from '$lib/client/audio';
     import { battleAnimations } from '$lib/client/stores/battleAnimationStore';
+    import { isConnected as isConnectedStore } from '$lib/client/stores/gameStateStore';
     import PlayerStatsDisplay from './info-panel/PlayerStatsDisplay.svelte';
     import Leaderboard from './info-panel/Leaderboard.svelte';
     import GameResultDisplay from './info-panel/GameResultDisplay.svelte';
@@ -12,7 +13,7 @@
     interface Props {
         gameState: GalacticGameStateData;
         currentPlayerId?: number | null;
-        isConnected?: boolean;
+        isConnected?: boolean; // Keep for backward compatibility, but use store directly
         onNewGame?: (() => void) | null;
         onResign?: (() => void) | null;
         onLeave?: (() => void) | null;
@@ -22,12 +23,16 @@
     let {
         gameState,
         currentPlayerId = null,
-        isConnected = false,
+        isConnected: isConnectedProp = false, // Keep prop but don't use it
         onNewGame = null,
         onResign = null,
         onLeave = null,
         hasResigned = false
     }: Props = $props();
+
+    // Use the store directly for reactive connection status
+    // This ensures the UI updates when the connection status changes
+    const isConnected = $derived($isConnectedStore);
 
     // Check if current player is eliminated (resigned or defeated)
     const isEliminated = $derived(isPlayerEliminated(gameState, currentPlayerId));

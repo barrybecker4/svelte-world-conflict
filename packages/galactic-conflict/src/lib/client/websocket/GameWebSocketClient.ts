@@ -74,7 +74,17 @@ export class GameWebSocketClient {
         this.client.onDisconnected(() => {
             logger.warn('WebSocket disconnected');
             isConnected.set(false);
-            // No reconnect - fail fast. User must refresh page.
+            
+            // Auto-reconnect logic for better resilience
+            const gameId = this.gameId;
+            if (gameId) {
+                logger.info('Attempting to reconnect in 2 seconds...');
+                setTimeout(() => {
+                    if (!this.isConnected() && this.gameId === gameId) {
+                        this.connect(gameId).catch(err => logger.error('Reconnect failed', err));
+                    }
+                }, 2000);
+            }
         });
     }
 

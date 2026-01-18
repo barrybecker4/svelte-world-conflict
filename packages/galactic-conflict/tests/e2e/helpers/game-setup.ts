@@ -49,30 +49,19 @@ export async function createGameWithSeed(
         }
     }
 
-    const response = (await page.evaluate(
-        async ({ playerName, config, apiSettings }) => {
-            const response = await fetch('/api/game/new', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    playerName,
-                    playerSlots: config.playerSlots,
-                    settings: apiSettings,
-                    gameType: config.gameType
-                })
-            });
-
-            if (!response.ok) {
-                const error = (await response.json().catch(() => ({ error: 'Unknown error' }))) as {
-                    error?: string;
-                };
-                throw new Error(error.error || `Game creation failed: ${response.status}`);
-            }
-
-            return await response.json();
+    const response = (await page.request.post('/api/game/new', {
+        data: {
+            playerName,
+            playerSlots: config.playerSlots,
+            settings: apiSettings,
+            gameType: config.gameType
         },
-        { playerName, config, apiSettings }
-    )) as any;
+        timeout: 10000
+    }).then(r => r.json())) as any;
+
+    if (!response.gameId) {
+        throw new Error(`Game creation failed: ${JSON.stringify(response)}`);
+    }
 
     console.log(`Game created: ${response.gameId}, status: ${response.status}`);
 
@@ -109,28 +98,83 @@ export async function joinExistingGame(page: Page, gameId: string, playerName: s
     // Navigate to home page first to establish context
     await page.goto('/');
 
-    // Call the join API
-    const joinResponse = (await page.evaluate(
-        async ({ gameId, playerName }) => {
-            const response = await fetch(`/api/game/${gameId}/join`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ playerName })
+    // First, fetch the game to find an open slot
+    const gameData = (await page.request.get(`/api/game/${gameId}`, {
+        timeout: 10000
+    }).then(r => r.json())) as any;
+
+    // For PENDING games, check pendingConfiguration.playerSlots for open slots
+    // For ACTIVE games, we can't join, so this shouldn't happen
+    if (gameData.status !== 'PENDING') {
+        throw new Error(`Cannot join game: status is ${gameData.status}`);
+    }
+
+    if (!gameData.pendingConfiguration || !gameData.pendingConfiguration.playerSlots) {
+        console.error('Game data:', JSON.stringify(gameData, null, 2));
+        throw new Error('Game configuration not available');
+    }
+
+    // Find available open slots by checking which slots are:
+    // 1. Configured as 'Open' type
+    // 2. Not already taken by a player
+    const joinedSlotIndices = new Set((gameData.players || []).map((p: any) => p.slotIndex));
+    const availableSlots = gameData.pendingConfiguration.playerSlots.filter(
+        (slot: any) => slot.type === 'Open' && !joinedSlotIndices.has(slot.slotIndex)
+    );
+    
+    if (availableSlots.length === 0) {
+        console.error('Available slots:', JSON.stringify(gameData.pendingConfiguration.playerSlots, null, 2));
+        console.error('Already joined players:', JSON.stringify(gameData.players, null, 2));
+        throw new Error('No open slots available');
+    }
+
+    // Try to join the first available slot
+    // If it fails (race condition), we'll retry with the next slot
+    let joinResponse: any;
+    let lastError: Error | null = null;
+    
+    for (const slot of availableSlots) {
+        const slotIndex = slot.slotIndex;
+        console.log(`${playerName} attempting to join at slot ${slotIndex}...`);
+
+        try {
+            const joinRes = await page.request.post(`/api/game/${gameId}/join`, {
+                data: { playerName, slotIndex },
+                timeout: 10000
             });
-
-            if (!response.ok) {
-                const error = (await response.json().catch(() => ({ error: 'Unknown error' }))) as {
-                    error?: string;
-                };
-                throw new Error(error.error || `Join failed: ${response.status}`);
+            
+            if (!joinRes.ok()) {
+                const err = await joinRes.json().catch(() => ({}));
+                throw new Error(err.error || `Join failed: ${joinRes.status()}`);
             }
+            
+            joinResponse = await joinRes.json();
+            
+            // Success!
+            break;
+        } catch (error) {
+            lastError = error instanceof Error ? error : new Error(String(error));
+            // If error indicates slot is taken, try next slot
+            if (lastError.message.includes('slot') || lastError.message.includes('taken') || lastError.message.includes('failed')) {
+                console.log(`Slot ${slotIndex} failed, trying next available slot...`);
+                continue;
+            }
+            // Otherwise, rethrow the error
+            throw lastError;
+        }
+    }
 
-            return await response.json();
-        },
-        { gameId, playerName }
-    )) as any;
+    if (!joinResponse) {
+        throw lastError || new Error('Failed to join any available slot');
+    }
 
     console.log(`${playerName} joined, slot: ${joinResponse.player.slotIndex}`);
+    
+    // Check if game auto-started
+    const gameStarted = joinResponse.gameStarted === true;
+    if (gameStarted) {
+        console.log(`${playerName} joined - game auto-started (all slots filled)`);
+    }
 
     // Save player data to localStorage
     await page.evaluate(
@@ -149,25 +193,48 @@ export async function joinExistingGame(page: Page, gameId: string, playerName: s
     );
 
     // Navigate to the game page
-    await page.goto(`/game/${gameId}`);
-
-    // Wait for page to settle
-    await page.waitForTimeout(1000);
+    await navigateToGame(page, gameId);
 
     // Wait for waiting room or game interface to appear
     const waitingRoom = page.getByTestId('waiting-room');
     const gameInterface = page.getByTestId('game-interface');
 
-    await Promise.race([
-        expect(waitingRoom).toBeVisible({ timeout: TIMEOUTS.GAME_LOAD }),
-        expect(gameInterface).toBeVisible({ timeout: TIMEOUTS.GAME_LOAD })
-    ]);
-
-    const inGame = await gameInterface.isVisible().catch(() => false);
-    if (inGame) {
-        console.log(`${playerName} joined - game already started`);
+    // If game auto-started, expect game interface; otherwise wait for either
+    if (gameStarted) {
+        console.log(`${playerName} waiting for game interface (auto-started)...`);
+        await expect(gameInterface).toBeVisible({ timeout: TIMEOUTS.GAME_LOAD });
+        console.log(`${playerName} in game interface`);
     } else {
-        console.log(`${playerName} joined waiting room`);
+        // Wait for either waiting room or game interface (game might have started between join and navigation)
+        console.log(`${playerName} waiting for waiting room or game interface...`);
+        try {
+            await Promise.race([
+                expect(waitingRoom).toBeVisible({ timeout: TIMEOUTS.GAME_LOAD }),
+                expect(gameInterface).toBeVisible({ timeout: TIMEOUTS.GAME_LOAD })
+            ]);
+        } catch (error) {
+            // Debug: check what's actually on the page
+            const url = page.url();
+            const bodyText = await page.locator('body').textContent().catch(() => 'Could not read page');
+            const hasError = await page.locator('.error-container').isVisible().catch(() => false);
+            console.error(`Failed to find waiting room or game interface for ${playerName}`);
+            console.error(`URL: ${url}`);
+            console.error(`Has error: ${hasError}`);
+            console.error(`Page content preview: ${bodyText.substring(0, 500)}`);
+            throw error;
+        }
+
+        const inGame = await gameInterface.isVisible().catch(() => false);
+        if (inGame) {
+            console.log(`${playerName} joined - game already started`);
+        } else {
+            const inWaitingRoom = await waitingRoom.isVisible().catch(() => false);
+            if (inWaitingRoom) {
+                console.log(`${playerName} joined waiting room`);
+            } else {
+                throw new Error(`${playerName} - neither waiting room nor game interface visible after join`);
+            }
+        }
     }
 }
 
@@ -176,6 +243,29 @@ export async function joinExistingGame(page: Page, gameId: string, playerName: s
  */
 export async function startGameFromWaitingRoom(page: Page): Promise<void> {
     console.log('Starting game from waiting room...');
+
+    // First check if we're already in the game (might have auto-started)
+    const gameInterface = page.getByTestId('game-interface');
+    const alreadyInGame = await gameInterface.isVisible({ timeout: 2000 }).catch(() => false);
+    if (alreadyInGame) {
+        console.log('Game already started (auto-started or already in progress)');
+        return;
+    }
+
+    // Verify we're in waiting room
+    const waitingRoom = page.getByTestId('waiting-room');
+    const inWaitingRoom = await waitingRoom.isVisible({ timeout: 5000 }).catch(() => false);
+    if (!inWaitingRoom) {
+        // Debug what's on the page
+        const url = page.url();
+        const bodyText = await page.locator('body').textContent().catch(() => 'Could not read page');
+        const hasError = await page.locator('.error-container').isVisible().catch(() => false);
+        console.error('Not in waiting room when trying to start game');
+        console.error(`URL: ${url}`);
+        console.error(`Has error: ${hasError}`);
+        console.error(`Page content preview: ${bodyText.substring(0, 500)}`);
+        throw new Error('Cannot start game: not in waiting room');
+    }
 
     const startButton = page.getByTestId('start-game-btn');
 
@@ -186,7 +276,6 @@ export async function startGameFromWaitingRoom(page: Page): Promise<void> {
     await startButton.click();
 
     // Wait for game interface to appear
-    const gameInterface = page.getByTestId('game-interface');
     await expect(gameInterface).toBeVisible({ timeout: TIMEOUTS.GAME_LOAD });
 
     console.log('Game started successfully');
@@ -221,4 +310,288 @@ export function getGameIdFromUrl(page: Page): string {
         throw new Error('Could not extract game ID from URL: ' + url);
     }
     return match[1];
+}
+
+/**
+ * Start game from waiting room (works for both "all slots filled" and "start anyway" scenarios)
+ */
+export async function startGameAnywayFromWaitingRoom(page: Page): Promise<void> {
+    console.log('Starting game from waiting room (start anyway)...');
+
+    const startButton = page.getByTestId('start-game-btn');
+
+    // Wait for button to be enabled
+    await expect(startButton).toBeEnabled({ timeout: TIMEOUTS.ELEMENT_LOAD });
+
+    // Click to start
+    await startButton.click();
+
+    // Wait for game interface to appear
+    const gameInterface = page.getByTestId('game-interface');
+    await expect(gameInterface).toBeVisible({ timeout: TIMEOUTS.GAME_LOAD });
+
+    console.log('Game started successfully');
+}
+
+/**
+ * Wait for waiting room or game interface to appear (whichever comes first)
+ */
+export async function waitForWaitingRoomOrGameInterface(page: Page, timeout: number = TIMEOUTS.GAME_LOAD): Promise<'waiting-room' | 'game-interface'> {
+    const waitingRoom = page.getByTestId('waiting-room');
+    const gameInterface = page.getByTestId('game-interface');
+
+    // Poll for either element to appear
+    const startTime = Date.now();
+    
+    while (Date.now() - startTime < timeout) {
+        const inWaitingRoom = await waitingRoom.isVisible().catch(() => false);
+        const inGame = await gameInterface.isVisible().catch(() => false);
+        
+        if (inWaitingRoom) {
+            await page.waitForTimeout(200); // Small delay to ensure state is stable
+            return 'waiting-room';
+        }
+        if (inGame) {
+            await page.waitForTimeout(200);
+            return 'game-interface';
+        }
+        
+        // Wait before next check
+        await page.waitForTimeout(200);
+    }
+
+    // Timeout - neither appeared
+    throw new Error(`Neither waiting room nor game interface appeared within ${timeout}ms`);
+}
+
+/**
+ * Wait for the loading screen to disappear
+ */
+export async function waitForLoadingComplete(page: Page, timeout: number = 10000): Promise<void> {
+    const loadingText = page.getByText('Loading galaxy...');
+    await loadingText.waitFor({ state: 'hidden', timeout }).catch(() => {
+        // Loading might not appear if page loads quickly, that's fine
+    });
+}
+
+/**
+ * Navigate to a game page and wait for it to load
+ */
+export async function navigateToGame(page: Page, gameId: string): Promise<void> {
+    await page.goto(`/game/${gameId}`);
+    await waitForLoadingComplete(page);
+    await page.waitForTimeout(1000); // Wait for components to render
+}
+
+/**
+ * Skip the instructions modal that appears on first load
+ * Uses the close button for quick dismissal
+ */
+export async function skipInstructionsQuick(page: Page) {
+    // First check if we're already past the instructions
+    // Check for multiple indicators that we're past instructions
+    // Name input appears FIRST (before lobby), so check that first
+    const nameInput = page.getByTestId('player-name-input');
+    const newGameBtn = page.locator('.new-game-btn');
+    const lobbyHeading = page.getByRole('heading', { name: /Galactic Conflict/i });
+    
+    // Check name input first (most likely to appear first)
+    const alreadyAtNameInput = await nameInput.isVisible({ timeout: 1000 }).catch(() => false);
+    const alreadyAtLobby = await newGameBtn.isVisible({ timeout: 1000 }).catch(() => false);
+    const alreadyAtLobbyHeading = await lobbyHeading.isVisible({ timeout: 1000 }).catch(() => false);
+    
+    if (alreadyAtNameInput || alreadyAtLobby || alreadyAtLobbyHeading) {
+        // Already past instructions, nothing to do
+        return;
+    }
+
+    // Wait for instructions modal to be visible and page to be ready
+    await page.waitForLoadState('networkidle', { timeout: 5000 }).catch(() => {});
+    await page.waitForTimeout(500); // Small delay for Svelte to render
+    
+    const instructionsModal = page.getByTestId('instructions-modal');
+    const modalVisible = await instructionsModal.isVisible({ timeout: TIMEOUTS.ELEMENT_LOAD }).catch(() => false);
+    
+    if (!modalVisible) {
+        // Modal not visible, might already be dismissed
+        // Check again for next screen
+        const checkLobby = await newGameBtn.isVisible({ timeout: 2000 }).catch(() => false);
+        const checkNameInput = await nameInput.isVisible({ timeout: 2000 }).catch(() => false);
+        const checkLobbyHeading = await lobbyHeading.isVisible({ timeout: 2000 }).catch(() => false);
+        if (checkLobby || checkNameInput || checkLobbyHeading) {
+            return;
+        }
+        // If neither, something is wrong but continue anyway
+        return;
+    }
+    
+    // Wait a bit more to ensure modal is fully interactive
+    await page.waitForTimeout(500);
+
+    // Try clicking the close button first
+    const closeButton = page.getByTestId('instructions-close-btn');
+    const closeButtonVisible = await closeButton.isVisible({ timeout: 2000 }).catch(() => false);
+    
+    if (closeButtonVisible) {
+        console.log('Clicking instructions close button...');
+        // Try clicking with force in case button is covered or not fully interactive
+        try {
+            await closeButton.click({ force: true });
+        } catch (e) {
+            // If force click fails, try normal click
+            await closeButton.click();
+        }
+        // Wait longer for Svelte to process the state change
+        await page.waitForTimeout(2000);
+        
+        // Check if it worked - check name input first (appears before lobby)
+        const quickCheck = await nameInput.isVisible({ timeout: 2000 }).catch(() => false) ||
+                          await newGameBtn.isVisible({ timeout: 2000 }).catch(() => false) ||
+                          await lobbyHeading.isVisible({ timeout: 2000 }).catch(() => false);
+        
+        if (quickCheck) {
+            console.log('Close button click successful - navigated to next screen');
+            return; // Success!
+        }
+        console.log('Close button clicked but next screen not visible yet, trying other methods...');
+    }
+    
+    // If close button didn't work or wasn't visible, try navigating to last card and clicking "Got it!"
+    console.log('Close button not effective, trying "Got it!" button...');
+    
+    // First check if "Got it!" button is already visible (we might be on last card)
+    const gotItButton = page.getByRole('button', { name: /Got it!/i });
+    let isGotItVisible = await gotItButton.isVisible({ timeout: 1000 }).catch(() => false);
+    
+    if (!isGotItVisible) {
+        // Not on last card, navigate through tutorial cards
+        console.log('Not on last card, navigating through tutorial cards...');
+        let clickedNext = 0;
+        const maxClicks = 10;
+        
+        while (clickedNext < maxClicks) {
+            isGotItVisible = await gotItButton.isVisible({ timeout: 500 }).catch(() => false);
+            
+            if (isGotItVisible) {
+                break; // Found it!
+            }
+            
+            // Try to click next button
+            const nextButton = page.locator('button[title="Next"]').first();
+            const isNextVisible = await nextButton.isVisible({ timeout: 500 }).catch(() => false);
+            
+            if (isNextVisible) {
+                await nextButton.click();
+                await page.waitForTimeout(300);
+                clickedNext++;
+            } else {
+                // No next button, we're probably on the last card or there's only one card
+                console.log('No next button found, might be on last card');
+                break;
+            }
+        }
+    }
+    
+    // If we found "Got it!" button, click it
+    if (isGotItVisible) {
+        console.log('Found "Got it!" button, clicking...');
+        try {
+            await gotItButton.click({ force: true });
+        } catch (e) {
+            await gotItButton.click();
+        }
+        await page.waitForTimeout(2000);
+        
+        // Check if it worked - check name input first
+        const quickCheck = await nameInput.isVisible({ timeout: 2000 }).catch(() => false) ||
+                          await newGameBtn.isVisible({ timeout: 2000 }).catch(() => false) ||
+                          await lobbyHeading.isVisible({ timeout: 2000 }).catch(() => false);
+        
+        if (quickCheck) {
+            console.log('"Got it!" button click successful - navigated to next screen');
+            return; // Success!
+        }
+        console.log('"Got it!" button clicked but next screen not visible yet...');
+    }
+
+    // Try pressing Escape as a fallback
+    console.log('Trying Escape key as fallback...');
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(1000);
+    
+    // Quick check after Escape - check name input first
+    const escapeCheck = await nameInput.isVisible({ timeout: 1000 }).catch(() => false) ||
+                        await newGameBtn.isVisible({ timeout: 1000 }).catch(() => false) ||
+                        await lobbyHeading.isVisible({ timeout: 1000 }).catch(() => false);
+    
+    if (escapeCheck) {
+        console.log('Escape key successful - navigated to next screen');
+        return; // Success!
+    }
+
+    // Poll for the next screen to appear (don't wait for modal to disappear)
+    const startTime = Date.now();
+    const maxWait = 10000; // Increase timeout to 10 seconds
+    
+    while (Date.now() - startTime < maxWait) {
+        // Check if we're at the next screen (name input appears first, then lobby)
+        // Check name input first as it's the first thing that appears
+        const isAtNameInput = await nameInput.isVisible({ timeout: 300 }).catch(() => false);
+        const isAtLobby = await newGameBtn.isVisible({ timeout: 300 }).catch(() => false);
+        const isAtLobbyHeading = await lobbyHeading.isVisible({ timeout: 300 }).catch(() => false);
+        
+        if (isAtNameInput || isAtLobby || isAtLobbyHeading) {
+            // We've progressed to the next screen, modal is effectively dismissed
+            // Even if modal is still in DOM, we're on the next screen
+            console.log('Successfully navigated past instructions modal');
+            return;
+        }
+        
+        // Small delay before next check
+        await page.waitForTimeout(300);
+    }
+    
+    // Final check - if we're at next screen, that's fine even if modal is still in DOM
+    // Check name input first (appears before lobby)
+    const finalNameInputCheck = await nameInput.isVisible({ timeout: 1000 }).catch(() => false);
+    const finalLobbyCheck = await newGameBtn.isVisible({ timeout: 1000 }).catch(() => false);
+    const finalLobbyHeadingCheck = await lobbyHeading.isVisible({ timeout: 1000 }).catch(() => false);
+    
+    if (!finalNameInputCheck && !finalLobbyCheck && !finalLobbyHeadingCheck) {
+        // Not at next screen - this is a real issue
+        // Debug: log what's actually on the page
+        const bodyText = await page.locator('body').textContent().catch(() => 'Could not read page');
+        const modalStillVisible = await instructionsModal.isVisible().catch(() => false);
+        const url = page.url();
+        
+        console.error('Failed to navigate past instructions modal');
+        console.error(`Modal still visible: ${modalStillVisible}`);
+        console.error(`Current URL: ${url}`);
+        console.error(`Page content preview: ${bodyText.substring(0, 500)}`);
+        
+        throw new Error(`Failed to navigate past instructions modal - neither lobby nor name input appeared after 10 seconds. Modal visible: ${modalStillVisible}, URL: ${url}`);
+    }
+    
+    // We're at the next screen, which is what matters
+    // Don't throw error even if modal is still in DOM - we've successfully navigated
+    console.log('Successfully navigated past instructions modal (final check passed)');
+}
+
+/**
+ * Enter player name in the name input component
+ */
+export async function enterPlayerName(page: Page, name: string) {
+    // Wait for name input to be visible
+    const nameInput = page.getByTestId('player-name-input');
+    await expect(nameInput).toBeVisible({ timeout: TIMEOUTS.ELEMENT_LOAD });
+
+    // Enter name
+    await nameInput.fill(name);
+
+    // Click submit button
+    const submitButton = page.getByTestId('player-name-submit');
+    await submitButton.click();
+
+    // Wait for name input to disappear (should transition to lobby)
+    await page.waitForTimeout(1000);
 }
