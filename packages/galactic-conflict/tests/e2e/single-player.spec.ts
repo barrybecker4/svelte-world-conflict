@@ -1,5 +1,5 @@
 import { test, expect } from './fixtures/base-test';
-import { createGameWithSeed, startGameFromWaitingRoom } from './helpers/game-setup';
+import { createGameWithSeed, startGameFromWaitingRoom, navigateToGame } from './helpers/game-setup';
 import { waitForGameLoad, getTimeRemaining, isConnected } from './helpers/game-actions';
 import { TEST_PLAYERS, GAME_SETTINGS } from './fixtures/test-data';
 
@@ -27,8 +27,7 @@ test.describe('Single Player Tests', () => {
         expect(gameId).toBeTruthy();
 
         // Navigate to game
-        await page.goto(`/game/${gameId}`);
-        await page.waitForTimeout(1000);
+        await navigateToGame(page, gameId);
 
         // If in waiting room, start the game
         const waitingRoom = page.getByTestId('waiting-room');
@@ -60,8 +59,7 @@ test.describe('Single Player Tests', () => {
             gameType: 'SINGLEPLAYER'
         });
 
-        await page.goto(`/game/${gameResult.gameId}`);
-        await page.waitForTimeout(1000);
+        await navigateToGame(page, gameResult.gameId);
 
         // Start if in waiting room
         const waitingRoom = page.getByTestId('waiting-room');
@@ -108,8 +106,7 @@ test.describe('Single Player Tests', () => {
             gameType: 'SINGLEPLAYER'
         });
 
-        await page.goto(`/game/${gameResult.gameId}`);
-        await page.waitForTimeout(1000);
+        await navigateToGame(page, gameResult.gameId);
 
         // Start if in waiting room
         const waitingRoom = page.getByTestId('waiting-room');
@@ -148,8 +145,7 @@ test.describe('Single Player Tests', () => {
             gameType: 'SINGLEPLAYER'
         });
 
-        await page.goto(`/game/${gameResult.gameId}`);
-        await page.waitForTimeout(1000);
+        await navigateToGame(page, gameResult.gameId);
 
         // Start if in waiting room
         const waitingRoom = page.getByTestId('waiting-room');

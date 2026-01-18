@@ -400,7 +400,6 @@
                 <GameInfoPanel
                     gameState={$gameState}
                     currentPlayerId={$currentPlayerId}
-                    isConnected={$isConnected}
                     onNewGame={handleNewGame}
                     onResign={handleResignClick}
                     onLeave={handleLeaveGame}

@@ -40,7 +40,9 @@ export default defineConfig({
             command: 'npm run dev',
             url: 'http://localhost:5174',
             reuseExistingServer: !process.env.CI,
-            timeout: 120 * 1000
+            timeout: 120 * 1000,
+            stdout: 'pipe',  // to see output
+            stderr: 'pipe'   // to see errors
         },
         {
             // Use npx to run wrangler (works regardless of where it's installed)
@@ -49,7 +51,9 @@ export default defineConfig({
             cwd: '../multiplayer-framework/src/worker',
             url: 'http://localhost:8787/health', // Use health check endpoint
             reuseExistingServer: !process.env.CI,
-            timeout: 120 * 1000
+            timeout: 120 * 1000,
+            stdout: 'pipe',
+            stderr: 'pipe'
         }
     ]
 });

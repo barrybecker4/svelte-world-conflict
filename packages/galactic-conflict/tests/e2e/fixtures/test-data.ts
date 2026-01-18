@@ -6,7 +6,10 @@ export const TEST_PLAYERS = {
     PLAYER1: 'TestPlayer1',
     PLAYER2: 'TestPlayer2',
     PLAYER3: 'TestPlayer3',
-    PLAYER4: 'TestPlayer4'
+    PLAYER4: 'TestPlayer4',
+    PLAYER5: 'TestPlayer5',
+    PLAYER6: 'TestPlayer6',
+    PLAYER7: 'TestPlayer7'
 };
 
 // Generic AI player name used when creating games via API
@@ -20,6 +23,10 @@ export const GAME_SETTINGS = {
     QUICK: {
         durationMinutes: 1, // 1 minute games for fast tests
         neutralPlanetCount: 2 // Fewer planets for simplicity
+    },
+    COMPLETE_GAME: {
+        durationMinutes: 1, // 1 minute for test completion
+        neutralPlanetCount: 12 // More planets for more targets
     }
 };
 
