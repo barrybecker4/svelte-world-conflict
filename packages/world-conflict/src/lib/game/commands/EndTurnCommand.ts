@@ -9,6 +9,7 @@ import { logger } from 'multiplayer-framework/shared';
 export class EndTurnCommand extends Command {
     private income: number = 0;
     private generatedSoldiers: number[] = [];
+    public isSimulation: boolean = false;
 
     constructor(gameState: GameState, player: Player) {
         super(gameState, player);
@@ -43,16 +44,15 @@ export class EndTurnCommand extends Command {
         // Check if game should end due to turn limit or elimination
         const gameEndResult = checkGameEnd(newState.toJSON(), newState.players);
         const currentTurn = newState.turnNumber + 1;
-        logger.info(
-            `EndTurnCommand: checkGameEnd called. turnNumber=${newState.turnNumber}, currentTurn=${currentTurn}, maxTurns=${newState.maxTurns}, isGameEnded=${gameEndResult.isGameEnded}, reason=${gameEndResult.reason}`
-        );
 
         if (gameEndResult.isGameEnded) {
             newState.endResult = gameEndResult.winner;
             // Don't advance turn when game ends - keep current player as the one who ended the game
-            logger.info(
-                `🏁 Game ENDED! reason=${gameEndResult.reason}, winner=${JSON.stringify(gameEndResult.winner)}, endResult set on newState`
-            );
+            if (!this.isSimulation) {
+                logger.debug(
+                    `Game ENDED! reason=${gameEndResult.reason}, winner=${JSON.stringify(gameEndResult.winner)}, endResult set on newState`
+                );
+            }
             newState.movesRemaining = 0; // No more moves
             newState.conqueredRegions = [];
             newState.state.eliminatedPlayers = [];
