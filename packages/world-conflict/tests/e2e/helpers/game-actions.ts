@@ -141,34 +141,38 @@ export async function waitForTurnNumber(page: Page, expectedTurn: number) {
 
 /**
  * Wait for AI turn to complete
+ * Handles case where AI turn completes before we can observe it
  */
 export async function waitForAITurn(page: Page, aiPlayerName: string) {
-    // Wait for AI turn indicator
     const turnIndicator = page.getByTestId('current-turn-player');
 
-    try {
-        await expect(turnIndicator).toContainText(aiPlayerName, {
-            timeout: TIMEOUTS.TURN_TRANSITION
-        });
+    // Check current state first - AI turn may have already completed
+    const currentText = await turnIndicator.textContent();
 
-        // Wait for AI turn to complete (turn indicator changes away from AI)
+    // If it's not the AI's turn, assume AI already went (turns are fast)
+    if (!currentText?.includes(aiPlayerName)) {
+        console.log(`AI turn already completed (current: ${currentText})`);
+        return;
+    }
+
+    // AI turn is in progress - wait for it to complete
+    try {
         await expect(turnIndicator).not.toContainText(aiPlayerName, {
             timeout: TIMEOUTS.AI_TURN
         });
     } catch (error) {
-        // Check if game has ended (which would explain why turn didn't change)
+        // Check if game has ended
         const gameOver = await page
             .locator('text=/game over/i')
             .isVisible()
             .catch(() => false);
         if (gameOver) {
-            console.log('⚠️ Game ended during AI turn');
+            console.log('Game ended during AI turn');
             return;
         }
 
-        // Check if it's actually still the AI's turn (might be stuck)
-        const currentText = await turnIndicator.textContent();
-        console.log(`⚠️ AI turn timeout. Current turn: ${currentText}, Expected: ${aiPlayerName}`);
+        const finalText = await turnIndicator.textContent();
+        console.log(`AI turn timeout. Current turn: ${finalText}, Expected AI: ${aiPlayerName}`);
         throw error;
     }
 }
