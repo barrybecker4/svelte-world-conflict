@@ -116,6 +116,7 @@
         viewBox="0 0 {width} {height}"
         preserveAspectRatio="xMidYMid meet"
         class="galaxy-map"
+        data-testid="galaxy-map"
     >
         <!-- SVG Definitions and Background -->
         <GalaxySVGDefinitions />
