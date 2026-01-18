@@ -119,7 +119,7 @@
 </script>
 
 <div class="waiting-room-overlay">
-    <div class="waiting-room">
+    <div class="waiting-room" data-testid="waiting-room">
         <header>
             <h1>🌌 Waiting Room</h1>
             <div class="game-info">
@@ -157,8 +157,9 @@
 
         <footer>
             {#if isCreator && openSlots > 0}
-                <button 
+                <button
                     class="start-btn"
+                    data-testid="start-game-btn"
                     on:click={handleStartGame}
                     disabled={loading}
                 >

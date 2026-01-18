@@ -97,7 +97,7 @@
 
 <div class="panel">
     <!-- Connection status -->
-    <div class="connection-status" class:connected={isConnected}>
+    <div class="connection-status" class:connected={isConnected} data-testid="connection-status">
         <span class="status-dot"></span>
         {isConnected ? 'Connected' : 'Disconnected'}
     </div>
@@ -105,7 +105,7 @@
     <!-- Game timer -->
     <div class="timer-section">
         <h3>Time Remaining</h3>
-        <div class="timer">
+        <div class="timer" data-testid="time-remaining">
             {minutesRemaining}:{secondsRemaining.toString().padStart(2, '0')}
         </div>
     </div>

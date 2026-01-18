@@ -381,7 +381,7 @@
     }
 </script>
 
-<div class="game-container">
+<div class="game-container" data-testid="game-interface">
     {#if connectionError}
         <ConnectionError errorMessage={connectionError} />
     {:else if $gameState}
