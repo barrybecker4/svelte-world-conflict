@@ -95,12 +95,37 @@ export async function skipInstructionsQuick(page: Page) {
     await page.waitForTimeout(1000);
 
     // Verify modal is gone (or at least we've moved to the next screen)
-    await expect(instructionsModal)
-        .not.toBeVisible({ timeout: 10000 })
-        .catch(() => {
-            // If modal is still visible, that's ok if we're at lobby/config already
-            console.log('⚠️ Modal still visible but continuing (parent may not have handled event)');
-        });
+    // Use a more tolerant approach - check if we've moved to the next screen
+    // rather than strictly requiring modal to be invisible
+    try {
+        // First check if we're already at the next screen (lobby or config)
+        const newGameBtn = page.getByTestId('new-game-btn');
+        const nameInput = page.getByTestId('player-name-input');
+        
+        const isAtLobby = await newGameBtn.isVisible({ timeout: 2000 }).catch(() => false);
+        const isAtConfig = await nameInput.isVisible({ timeout: 2000 }).catch(() => false);
+        
+        if (isAtLobby || isAtConfig) {
+            // We've progressed to the next screen, modal is effectively dismissed
+            return;
+        }
+        
+        // If not at next screen yet, wait for modal to close
+        await expect(instructionsModal).not.toBeVisible({ timeout: 8000 });
+    } catch (error) {
+        // Final check - if modal is still visible but we're at next screen, that's ok
+        const newGameBtn = page.getByTestId('new-game-btn');
+        const nameInput = page.getByTestId('player-name-input');
+        const isAtLobby = await newGameBtn.isVisible({ timeout: 1000 }).catch(() => false);
+        const isAtConfig = await nameInput.isVisible({ timeout: 1000 }).catch(() => false);
+        
+        if (!isAtLobby && !isAtConfig) {
+            // Not at next screen and modal still visible - this is a real issue
+            console.log('⚠️ Modal still visible and not at next screen');
+            throw error;
+        }
+        // Otherwise, we're at next screen so it's fine
+    }
 }
 
 /**
@@ -412,25 +437,15 @@ export async function joinExistingGame(page: Page, gameId: string, playerName: s
 
     // Wait for waiting room or game interface to appear
     // The game might auto-start if all slots are now filled
-    const waitingRoom = page.getByTestId('waiting-room');
-    const gameInterface = page.getByTestId('game-interface');
-
     console.log(`  ⏳ Waiting for waiting room or game interface...`);
 
     try {
-        // Try to wait for either waiting room or game interface
-        await Promise.race([
-            expect(waitingRoom).toBeVisible({ timeout: TIMEOUTS.GAME_LOAD }),
-            expect(gameInterface).toBeVisible({ timeout: TIMEOUTS.GAME_LOAD })
-        ]);
+        // Use the robust helper to wait for either state
+        const result = await waitForWaitingRoomOrGameInterface(page, TIMEOUTS.GAME_LOAD);
 
-        // Check which one is visible
-        const inWaitingRoom = await waitingRoom.isVisible().catch(() => false);
-        const inGame = await gameInterface.isVisible().catch(() => false);
-
-        if (inGame) {
+        if (result === 'game-interface') {
             console.log(`  ✅ ${playerName} joined - game auto-started`);
-        } else if (inWaitingRoom) {
+        } else {
             console.log(`  ✅ ${playerName} joined waiting room`);
         }
     } catch (error) {
@@ -545,13 +560,20 @@ export async function startGameAnywayFromWaitingRoom(page: Page): Promise<void> 
     }
 
     // Wait for transition - either waiting room hides or game interface shows
+    // Use waitFor instead of expect to avoid intermediate failures
     try {
         await Promise.race([
-            expect(waitingRoom).not.toBeVisible({
-                timeout: TIMEOUTS.GAME_LOAD
-            }),
-            expect(gameInterface).toBeVisible({ timeout: TIMEOUTS.GAME_LOAD })
+            waitingRoom.waitFor({ state: 'hidden', timeout: TIMEOUTS.GAME_LOAD }).catch(() => null),
+            gameInterface.waitFor({ state: 'visible', timeout: TIMEOUTS.GAME_LOAD }).catch(() => null)
         ]);
+        
+        // Verify game interface is actually visible
+        await page.waitForTimeout(200); // Small delay for state to stabilize
+        const isGameInterfaceVisible = await gameInterface.isVisible().catch(() => false);
+        
+        if (!isGameInterfaceVisible) {
+            throw new Error('Game interface did not appear after start button click');
+        }
     } catch (error) {
         console.log('❌ Transition timeout - waiting room still visible, game interface not appearing');
         console.log(
@@ -568,6 +590,38 @@ export async function startGameAnywayFromWaitingRoom(page: Page): Promise<void> 
     await expect(gameInterface).toBeVisible({ timeout: TIMEOUTS.GAME_LOAD });
 
     console.log('✅ Game started successfully');
+}
+
+/**
+ * Wait for waiting room or game interface to appear (whichever comes first)
+ * This is a common pattern and helps avoid flaky tests from Promise.race failures
+ */
+export async function waitForWaitingRoomOrGameInterface(page: Page, timeout: number = TIMEOUTS.GAME_LOAD): Promise<'waiting-room' | 'game-interface'> {
+    const waitingRoom = page.getByTestId('waiting-room');
+    const gameInterface = page.getByTestId('game-interface');
+
+    // Poll for either element to appear instead of using waitFor which can show intermediate failures
+    const startTime = Date.now();
+    
+    while (Date.now() - startTime < timeout) {
+        const inWaitingRoom = await waitingRoom.isVisible().catch(() => false);
+        const inGame = await gameInterface.isVisible().catch(() => false);
+        
+        if (inWaitingRoom) {
+            await page.waitForTimeout(200); // Small delay to ensure state is stable
+            return 'waiting-room';
+        }
+        if (inGame) {
+            await page.waitForTimeout(200);
+            return 'game-interface';
+        }
+        
+        // Wait before next check
+        await page.waitForTimeout(200);
+    }
+
+    // Timeout - neither appeared
+    throw new Error(`Neither waiting room nor game interface appeared within ${timeout}ms`);
 }
 
 /**

@@ -75,12 +75,8 @@ test.describe('Multi-Human Player Gameplay Tests', () => {
             await player1Page.waitForTimeout(1000);
 
             // Wait for waiting room or game interface to appear
-            const waitingRoom = player1Page.getByTestId('waiting-room');
-            const gameInterface = player1Page.getByTestId('game-interface');
-            await Promise.race([
-                waitingRoom.waitFor({ state: 'visible', timeout: 10000 }).catch(() => {}),
-                gameInterface.waitFor({ state: 'visible', timeout: 10000 }).catch(() => {})
-            ]);
+            const { waitForWaitingRoomOrGameInterface } = await import('./helpers/game-setup');
+            await waitForWaitingRoomOrGameInterface(player1Page, 10000);
 
             console.log(`📋 Game created: ${gameId}`);
 
@@ -322,12 +318,8 @@ test.describe('Multi-Human Player Gameplay Tests', () => {
             await player1Page.waitForTimeout(1000);
 
             // Wait for waiting room or game interface to appear
-            const waitingRoom = player1Page.getByTestId('waiting-room');
-            const gameInterface = player1Page.getByTestId('game-interface');
-            await Promise.race([
-                waitingRoom.waitFor({ state: 'visible', timeout: 10000 }).catch(() => {}),
-                gameInterface.waitFor({ state: 'visible', timeout: 10000 }).catch(() => {})
-            ]);
+            const { waitForWaitingRoomOrGameInterface } = await import('./helpers/game-setup');
+            await waitForWaitingRoomOrGameInterface(player1Page, 10000);
 
             console.log(`📋 Game created: ${gameId}`);
 

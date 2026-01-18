@@ -89,6 +89,11 @@
         controller.checkGameEnd($gameState, $players);
     }
 
+    // Expose game state for E2E test debugging
+    $: if (typeof window !== 'undefined' && $gameState) {
+        (window as any).__GAME_STATE__ = $gameState;
+    }
+
     // Show victory banner when game ends
     $: if ($gameState && $players.length > 0 && $modalState.showGameSummary && !showVictoryBanner && !showGameSummary) {
         // Game just ended, show victory banner

@@ -11,7 +11,8 @@ import {
     joinExistingGame,
     waitForPlayerToJoin,
     waitForAllGamesToLoad,
-    createGameWithSeed
+    createGameWithSeed,
+    waitForWaitingRoomOrGameInterface
 } from './helpers/game-setup';
 import {
     endTurn,
@@ -19,7 +20,8 @@ import {
     getCurrentTurn,
     synchronizeTurnTransition,
     verifyTurnNumberSync,
-    executeMultiPlayerTurnCycle
+    executeMultiPlayerTurnCycle,
+    executeMultiPlayerTurnCycleFlexible
 } from './helpers/game-actions';
 import { TEST_PLAYERS, GAME_SETTINGS } from './fixtures/test-data';
 
@@ -123,12 +125,7 @@ test.describe('Multi-Game Concurrent Tests', () => {
                         await creatorPage.waitForTimeout(1000); // Wait for page to load
 
                         // Wait for waiting room or game interface to appear
-                        const waitingRoom = creatorPage.getByTestId('waiting-room');
-                        const gameInterface = creatorPage.getByTestId('game-interface');
-                        await Promise.race([
-                            waitingRoom.waitFor({ state: 'visible', timeout: 10000 }).catch(() => {}),
-                            gameInterface.waitFor({ state: 'visible', timeout: 10000 }).catch(() => {})
-                        ]);
+                        await waitForWaitingRoomOrGameInterface(creatorPage, 10000);
 
                         console.log(`[${game.name}] ✅ Game created successfully: ${gameId}\n`);
 
@@ -248,18 +245,40 @@ test.describe('Multi-Game Concurrent Tests', () => {
                     try {
                         console.log(`[${game.name}] 🔄 Starting turn cycle 1...`);
 
-                        // Turn Cycle 1
-                        await executeMultiPlayerTurnCycle(
-                            game.players.map((name, idx) => ({
-                                page: game.pages[idx],
-                                name: name
-                            }))
-                        );
+                        // Turn Cycle 1 - with error handling for concurrent execution
+                        // Use flexible version that adapts to actual turn order
+                        try {
+                            await executeMultiPlayerTurnCycleFlexible(
+                                game.players.map((name, idx) => ({
+                                    page: game.pages[idx],
+                                    name: name
+                                }))
+                            );
 
-                        const turn2 = await verifyTurnNumberSync(game.pages);
-                        console.log(`[${game.name}] ✅ Turn cycle 1 complete, now on turn ${turn2}\n`);
+                            const turn2 = await verifyTurnNumberSync(game.pages);
+                            console.log(`[${game.name}] ✅ Turn cycle 1 complete, now on turn ${turn2}\n`);
+                        } catch (cycleError) {
+                            // Check if game ended during cycle 1
+                            const gameOver = await game.pages[0]
+                                .locator('text=/game over|ended|complete/i')
+                                .isVisible({ timeout: 1000 })
+                                .catch(() => false);
 
-                        // Check if game ended
+                            if (gameOver) {
+                                console.log(`[${game.name}] ⚠️ Game ended during turn cycle 1 (acceptable)\n`);
+                                return {
+                                    game: game.name,
+                                    gameId: game.gameId,
+                                    status: 'ended_early' as const,
+                                    turnsCompleted: 1
+                                };
+                            }
+
+                            // Re-throw if it's not a game end
+                            throw cycleError;
+                        }
+
+                        // Check if game ended after cycle 1
                         const gameOver = await game.pages[0]
                             .locator('text=/game over|ended|complete/i')
                             .isVisible({ timeout: 1000 })
@@ -275,18 +294,39 @@ test.describe('Multi-Game Concurrent Tests', () => {
                             };
                         }
 
-                        // Turn Cycle 2
+                        // Turn Cycle 2 - with error handling
                         console.log(`[${game.name}] 🔄 Starting turn cycle 2...`);
 
-                        await executeMultiPlayerTurnCycle(
-                            game.players.map((name, idx) => ({
-                                page: game.pages[idx],
-                                name: name
-                            }))
-                        );
+                        try {
+                            await executeMultiPlayerTurnCycleFlexible(
+                                game.players.map((name, idx) => ({
+                                    page: game.pages[idx],
+                                    name: name
+                                }))
+                            );
 
-                        const turn3 = await verifyTurnNumberSync(game.pages);
-                        console.log(`[${game.name}] ✅ Turn cycle 2 complete, now on turn ${turn3}\n`);
+                            const turn3 = await verifyTurnNumberSync(game.pages);
+                            console.log(`[${game.name}] ✅ Turn cycle 2 complete, now on turn ${turn3}\n`);
+                        } catch (cycleError) {
+                            // Check if game ended during cycle 2
+                            const gameOver2 = await game.pages[0]
+                                .locator('text=/game over|ended|complete/i')
+                                .isVisible({ timeout: 1000 })
+                                .catch(() => false);
+
+                            if (gameOver2) {
+                                console.log(`[${game.name}] ⚠️ Game ended during turn cycle 2 (acceptable)\n`);
+                                return {
+                                    game: game.name,
+                                    gameId: game.gameId,
+                                    status: 'ended_early' as const,
+                                    turnsCompleted: 2
+                                };
+                            }
+
+                            // Re-throw if it's not a game end
+                            throw cycleError;
+                        }
 
                         return {
                             game: game.name,
@@ -300,15 +340,25 @@ test.describe('Multi-Game Concurrent Tests', () => {
                         // Check if game ended (not an error)
                         const gameOver = await game.pages[0]
                             .locator('text=/game over|ended|complete/i')
-                            .isVisible({ timeout: 1000 })
+                            .isVisible({ timeout: 2000 })
                             .catch(() => false);
 
                         if (gameOver) {
+                            // Try to get how many turns were completed
+                            let turnsCompleted = 0;
+                            try {
+                                const currentTurn = await verifyTurnNumberSync(game.pages);
+                                turnsCompleted = Math.max(0, currentTurn - 1); // Approximate
+                            } catch {
+                                // Ignore turn sync errors if game ended
+                            }
+
                             return {
                                 game: game.name,
                                 gameId: game.gameId,
                                 status: 'ended_early' as const,
-                                error: 'Game ended during turn cycle'
+                                error: 'Game ended during turn cycle',
+                                turnsCompleted
                             };
                         }
 
