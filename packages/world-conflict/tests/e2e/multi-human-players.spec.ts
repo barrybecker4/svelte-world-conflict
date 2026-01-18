@@ -4,7 +4,8 @@ import {
     waitForPlayerToJoin,
     startGameAnywayFromWaitingRoom,
     waitForAllGamesToLoad,
-    createGameWithSeed
+    createGameWithSeed,
+    waitForWaitingRoomOrGameInterface
 } from './helpers/game-setup';
 import {
     endTurn,
@@ -12,9 +13,10 @@ import {
     getCurrentTurn,
     synchronizeTurnTransition,
     verifyTurnNumberSync,
-    executeMultiPlayerTurnCycle
+    executeMultiPlayerTurnCycle,
+    verifyTurnOrder
 } from './helpers/game-actions';
-import { TEST_PLAYERS, GAME_SETTINGS, SLOT_TYPES } from './fixtures/test-data';
+import { TEST_PLAYERS, GAME_SETTINGS, SLOT_TYPES, TIMEOUTS } from './fixtures/test-data';
 
 /**
  * Multi-Human Player E2E Tests
@@ -72,12 +74,7 @@ test.describe('Multi-Human Player Tests', () => {
             await player1Page.waitForTimeout(1000);
 
             // Wait for waiting room or game interface to appear
-            const waitingRoom = player1Page.getByTestId('waiting-room');
-            const gameInterface = player1Page.getByTestId('game-interface');
-            await Promise.race([
-                waitingRoom.waitFor({ state: 'visible', timeout: 10000 }).catch(() => {}),
-                gameInterface.waitFor({ state: 'visible', timeout: 10000 }).catch(() => {})
-            ]);
+            await waitForWaitingRoomOrGameInterface(player1Page, 10000);
 
             console.log(`📋 Game created: ${gameId}`);
 
@@ -217,12 +214,7 @@ test.describe('Multi-Human Player Tests', () => {
             await player1Page.waitForTimeout(1000);
 
             // Wait for waiting room or game interface to appear
-            const waitingRoom = player1Page.getByTestId('waiting-room');
-            const gameInterface = player1Page.getByTestId('game-interface');
-            await Promise.race([
-                waitingRoom.waitFor({ state: 'visible', timeout: 10000 }).catch(() => {}),
-                gameInterface.waitFor({ state: 'visible', timeout: 10000 }).catch(() => {})
-            ]);
+            await waitForWaitingRoomOrGameInterface(player1Page, 10000);
 
             console.log(`📋 Game created: ${gameId}`);
 
@@ -592,12 +584,67 @@ test.describe('Multi-Human Player Tests', () => {
             await endTurn(player1Page);
 
             // AI turn (we won't verify AI name, just wait for it to complete)
-            console.log('⏳ Waiting for AI turn (slot 3)...');
-            await player1Page.waitForTimeout(3000);
-
-            // Should cycle back to Player 2
-            console.log('⏳ Waiting for turn to return to Player 2...');
-            await synchronizeTurnTransition(allPages, TEST_PLAYERS.PLAYER1, TEST_PLAYERS.PLAYER2);
+            // AI turns are processed asynchronously and can take variable time
+            console.log('⏳ Waiting for AI turn (slot 3) to complete...');
+            
+            // The turn order is: P2 (slot 0) -> P1 (slot 2) -> AI (slot 3) -> P2 (slot 0)
+            // Wait for turn to transition away from Player 1 (to AI)
+            const turnIndicator = player1Page.getByTestId('current-turn-player');
+            await expect(turnIndicator).not.toContainText(TEST_PLAYERS.PLAYER1, {
+                timeout: TIMEOUTS.TURN_TRANSITION
+            });
+            
+            console.log('✅ Turn transitioned from Player 1 (AI turn starting)');
+            
+            // Now wait for turn to return to Player 2 (AI turn completed)
+            // Poll all pages until they all show Player 2's turn
+            console.log('⏳ Waiting for AI turn to complete and return to Player 2...');
+            
+            const maxWaitTime = TIMEOUTS.AI_TURN;
+            const startTime = Date.now();
+            let allPagesShowPlayer2 = false;
+            
+            while (Date.now() - startTime < maxWaitTime && !allPagesShowPlayer2) {
+                // Check all pages
+                const playerTexts = await Promise.all(
+                    allPages.map(page => 
+                        page.getByTestId('current-turn-player')
+                            .textContent({ timeout: 1000 })
+                            .catch(() => '')
+                    )
+                );
+                
+                // Check if all pages show Player 2
+                allPagesShowPlayer2 = playerTexts.every(text => text?.includes(TEST_PLAYERS.PLAYER2));
+                
+                if (allPagesShowPlayer2) {
+                    break;
+                }
+                
+                // Log current state for debugging
+                if ((Date.now() - startTime) % 5000 < 1000) { // Log every ~5 seconds
+                    console.log(`  Current players: ${playerTexts.join(', ')}`);
+                }
+                
+                // Wait before next check
+                await player1Page.waitForTimeout(1000);
+            }
+            
+            if (!allPagesShowPlayer2) {
+                // Final attempt with explicit wait
+                console.log('Polling did not find Player 2 on all pages, using waitForTurnStart...');
+                await Promise.all(
+                    allPages.map(page => 
+                        waitForTurnStart(page, TEST_PLAYERS.PLAYER2, undefined)
+                            .catch(err => console.log(`Warning: ${err}`))
+                    )
+                );
+            }
+            
+            // Verify all pages see Player 2's turn
+            await verifyTurnOrder(allPages, TEST_PLAYERS.PLAYER2);
+            
+            console.log('✅ AI turn completed, now Player 2\'s turn (all pages synchronized)');
 
             const turn2 = await verifyTurnNumberSync(allPages);
             expect(turn2).toBe(2);

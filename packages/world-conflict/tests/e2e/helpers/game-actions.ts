@@ -309,6 +309,15 @@ export async function verifyTurnNumberSync(pages: Page[]): Promise<number> {
 }
 
 /**
+ * Get current player name from the turn indicator
+ */
+export async function getCurrentPlayerName(page: Page): Promise<string> {
+    const turnIndicator = page.getByTestId('current-turn-player');
+    const text = await turnIndicator.textContent();
+    return text?.trim() || '';
+}
+
+/**
  * Execute a complete turn cycle for multiple players
  * Each player takes their turn in sequence
  */
@@ -333,4 +342,63 @@ export async function executeMultiPlayerTurnCycle(playersData: Array<{ page: Pag
     }
 
     console.log('✅ Turn cycle completed');
+}
+
+/**
+ * Execute a complete turn cycle for multiple players - flexible version
+ * Adapts to the actual turn order instead of assuming array order
+ * Useful for concurrent games where turn order may vary
+ */
+export async function executeMultiPlayerTurnCycleFlexible(playersData: Array<{ page: Page; name: string }>): Promise<void> {
+    console.log(`🔄 Executing flexible turn cycle for ${playersData.length} players...`);
+
+    const allPages = playersData.map(p => p.page);
+    const startingTurn = await getCurrentTurn(playersData[0].page);
+    
+    // Track which players have taken their turn
+    const playersTurnsTaken = new Set<string>();
+    const maxIterations = playersData.length + 2; // Allow a bit of slack
+    let iterations = 0;
+
+    while (playersTurnsTaken.size < playersData.length && iterations < maxIterations) {
+        iterations++;
+        
+        // Get current player from game state
+        const currentPlayerName = await getCurrentPlayerName(playersData[0].page);
+        
+        // Find which player object matches the current player
+        const currentPlayerData = playersData.find(p => currentPlayerName.includes(p.name));
+        
+        if (!currentPlayerData) {
+            console.log(`  ⚠️  Unknown player: ${currentPlayerName}, skipping...`);
+            await playersData[0].page.waitForTimeout(1000);
+            continue;
+        }
+        
+        if (playersTurnsTaken.has(currentPlayerData.name)) {
+            // This player already took their turn this cycle, we've completed the cycle
+            console.log(`  ✅ ${currentPlayerData.name} already took turn, cycle complete`);
+            break;
+        }
+
+        console.log(`  🎲 ${currentPlayerData.name}'s turn (iteration ${iterations})`);
+
+        // Wait for current player's turn
+        await waitForTurnStart(currentPlayerData.page, currentPlayerData.name);
+
+        // End turn
+        await endTurn(currentPlayerData.page);
+        
+        // Mark this player as having taken their turn
+        playersTurnsTaken.add(currentPlayerData.name);
+
+        // Wait for turn to transition
+        await playersData[0].page.waitForTimeout(1000);
+    }
+
+    if (playersTurnsTaken.size < playersData.length) {
+        console.log(`  ⚠️  Only ${playersTurnsTaken.size}/${playersData.length} players took turns`);
+    }
+
+    console.log('✅ Flexible turn cycle completed');
 }

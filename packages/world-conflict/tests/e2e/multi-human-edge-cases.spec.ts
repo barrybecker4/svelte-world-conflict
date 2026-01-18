@@ -11,7 +11,8 @@ import {
     joinExistingGame,
     waitForPlayerToJoin,
     waitForAllGamesToLoad,
-    createGameWithSeed
+    createGameWithSeed,
+    waitForWaitingRoomOrGameInterface
 } from './helpers/game-setup';
 import {
     endTurn,
@@ -252,12 +253,7 @@ test.describe('Multi-Human Player Advanced Edge Cases', () => {
             await player1Page.waitForTimeout(1000);
 
             // Wait for waiting room or game interface to appear
-            const waitingRoom = player1Page.getByTestId('waiting-room');
-            const gameInterface = player1Page.getByTestId('game-interface');
-            await Promise.race([
-                waitingRoom.waitFor({ state: 'visible', timeout: 10000 }).catch(() => {}),
-                gameInterface.waitFor({ state: 'visible', timeout: 10000 }).catch(() => {})
-            ]);
+            await waitForWaitingRoomOrGameInterface(player1Page, 10000);
 
             console.log(`📋 Game created: ${gameId} (maxTurns: 3)`);
 
@@ -319,56 +315,127 @@ test.describe('Multi-Human Player Advanced Edge Cases', () => {
 
             await waitForTurnStart(player2Page, TEST_PLAYERS.PLAYER2);
             console.log('🎲 Turn 3: Player 2 taking final turn');
+            
+            // After P2 ends turn, the round completes and turnNumber becomes 3
+            // Then checkGameEnd sees turnNumber=3 >= maxTurns=3 and ends the game
             await endTurn(player2Page);
 
-            // Wait for game to end
-            await player1Page.waitForTimeout(3000);
+            // Wait for game state to update with endResult
+            console.log('⏳ Waiting for game to end at turn limit...');
+            
+            // Wait for either game end or timeout - use Promise.race to avoid hanging
+            const gameEndCheck = Promise.race([
+                // Wait for end turn button to become disabled (game ended)
+                player1Page
+                    .getByRole('button', { name: /end turn/i })
+                    .waitFor({ state: 'hidden' }, { timeout: 10000 })
+                    .then(() => 'button-hidden'),
+                // Or wait for game over message
+                player1Page
+                    .locator('text=/game over|ended|complete|final/i')
+                    .waitFor({ state: 'visible' }, { timeout: 10000 })
+                    .then(() => 'game-over-message'),
+                // Or timeout after 5 seconds
+                player1Page.waitForTimeout(5000).then(() => 'timeout')
+            ]).catch(() => 'timeout');
 
-            console.log('✅ All 3 turns completed');
+            await gameEndCheck;
+            await player1Page.waitForTimeout(1000); // Small delay for state to stabilize
 
-            // ===== VERIFY GAME ENDED =====
-            console.log('\n🔍 Verifying game ended...');
-
-            // Check for game over state (this may vary based on implementation)
-            // Try to get the turn number with a short timeout
-            let finalTurn = 3;
-            try {
-                const turnDisplay = player1Page.getByTestId('turn-number');
-                await turnDisplay.waitFor({ timeout: 2000 });
-                const text = await turnDisplay.textContent({ timeout: 2000 });
-                const match = text?.match(/\d+/);
-                finalTurn = match ? parseInt(match[0]) : 3;
-            } catch (error) {
-                console.log('⚠️ Could not read turn number (game may have ended)');
-                finalTurn = 3; // Assume it's at turn 3
-            }
-
-            console.log(`Final turn number: ${finalTurn}`);
-
-            // The game should have ended at turn 3
-            expect(finalTurn).toBeLessThanOrEqual(3);
-
-            // Try to detect game over state (may not be implemented yet)
-            // Use a very short timeout to avoid hanging
-            const hasGameOver = await player1Page
-                .locator('text=/game over|ended|complete/i')
-                .isVisible({ timeout: 1000 })
+            // Debug: Check actual game state
+            const turnDisplay = player1Page.getByTestId('turn-number');
+            const turnText = await turnDisplay.textContent({ timeout: 2000 }).catch(() => '');
+            const displayedTurn = parseInt(turnText?.match(/\d+/)?.[0] || '0');
+            
+            const turnIndicator = player1Page.getByTestId('current-turn-player');
+            const currentPlayer = await turnIndicator.textContent({ timeout: 2000 }).catch(() => '');
+            
+            const endTurnButton = player1Page.getByRole('button', { name: /end turn/i });
+            const endTurnDisabled = await endTurnButton.isDisabled({ timeout: 2000 }).catch(() => true);
+            const endTurnVisible = await endTurnButton.isVisible({ timeout: 2000 }).catch(() => false);
+            
+            const hasGameEndMessage = await player1Page
+                .locator('text=/game over|ended|complete|final/i')
+                .isVisible({ timeout: 2000 })
                 .catch(() => false);
-
-            if (hasGameOver) {
-                console.log('✅ Game over state detected');
-
-                // Verify both players see it
-                const hasGameOver2 = await player2Page
-                    .locator('text=/game over|ended|complete/i')
-                    .isVisible({ timeout: 1000 })
-                    .catch(() => false);
-
-                expect(hasGameOver2).toBe(true);
-                console.log('✅ Both players see game over state');
+            
+            console.log(`📊 Game State After P2's Final Turn:`);
+            console.log(`  - Displayed Turn: ${displayedTurn}`);
+            console.log(`  - Current Player: ${currentPlayer}`);
+            console.log(`  - End Turn Button: visible=${endTurnVisible}, disabled=${endTurnDisabled}`);
+            console.log(`  - Game Over Message: ${hasGameEndMessage}`);
+            
+            // Try to get the actual game state from browser console (with timeout)
+            let gameStateInfo: any = { available: false };
+            try {
+                gameStateInfo = await Promise.race([
+                    player1Page.evaluate(() => {
+                        // @ts-ignore - accessing window object
+                        const state = (window as any).__GAME_STATE__;
+                        if (!state) return { available: false };
+                        return {
+                            available: true,
+                            turnNumber: state.turnNumber,
+                            maxTurns: state.maxTurns,
+                            endResult: state.endResult,
+                            currentPlayerSlot: state.currentPlayerSlot
+                        };
+                    }),
+                    new Promise(resolve => setTimeout(() => resolve({ available: false, error: 'timeout' }), 2000))
+                ]);
+            } catch (error) {
+                gameStateInfo = { available: false, error: String(error) };
+            }
+            
+            console.log(`  - Internal State:`, JSON.stringify(gameStateInfo, null, 2));
+            
+            // Game should have ended - check endResult in state (most reliable)
+            const gameEnded = gameStateInfo.endResult !== null && gameStateInfo.endResult !== undefined;
+            
+            if (!gameEnded) {
+                throw new Error(
+                    `Game did not end at turn limit! Turn: ${displayedTurn}, Player: ${currentPlayer}, ` +
+                    `EndTurnEnabled: ${!endTurnDisabled}, endResult: ${gameStateInfo.endResult}, ` +
+                    `turnNumber: ${gameStateInfo.turnNumber}, maxTurns: ${gameStateInfo.maxTurns}`
+                );
+            }
+            
+            console.log(`✅ Game ended successfully! endResult: ${gameStateInfo.endResult}`);
+            
+            // Verify both players see game as ended
+            // Check player2's game state
+            let player2GameStateInfo: any = { available: false };
+            try {
+                player2GameStateInfo = await Promise.race([
+                    player2Page.evaluate(() => {
+                        // @ts-ignore - accessing window object
+                        const state = (window as any).__GAME_STATE__;
+                        if (!state) return { available: false };
+                        return {
+                            available: true,
+                            endResult: state.endResult
+                        };
+                    }),
+                    new Promise(resolve => setTimeout(() => resolve({ available: false, error: 'timeout' }), 2000))
+                ]);
+            } catch (error) {
+                player2GameStateInfo = { available: false, error: String(error) };
+            }
+            
+            // Verify player2 also sees the game as ended
+            if (player2GameStateInfo.available && player2GameStateInfo.endResult) {
+                console.log(`✅ Player 2 also sees game as ended (endResult: ${player2GameStateInfo.endResult})`);
             } else {
-                console.log('⚠️ No explicit game over message (may not be implemented)');
-                console.log('   But game completed all 3 turns successfully');
+                // Try to check end turn button as fallback
+                const endTurnButton2 = player2Page.getByRole('button', { name: /end turn/i });
+                const endTurnDisabled2 = await endTurnButton2.isDisabled({ timeout: 2000 }).catch(() => true);
+                const endTurnVisible2 = await endTurnButton2.isVisible({ timeout: 2000 }).catch(() => false);
+                
+                if (!endTurnVisible2 || endTurnDisabled2) {
+                    console.log(`✅ Player 2's end turn button is ${endTurnVisible2 ? 'disabled' : 'hidden'}`);
+                } else {
+                    console.log(`⚠️  Player 2's end turn button is still enabled, but game state shows endResult: ${gameStateInfo.endResult}`);
+                }
             }
 
             console.log('\n✅ ===== TEST 13 COMPLETED SUCCESSFULLY =====');

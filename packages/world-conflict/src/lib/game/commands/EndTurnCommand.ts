@@ -41,13 +41,37 @@ export class EndTurnCommand extends Command {
 
         this.generateSoldiersAtTemples(newState);
 
+        const players = newState.players;
+
+        const nextSlotIndex = this.getNextActiveSlot(newState.currentPlayerSlot, players, newState);
+
+        // Check if we completed a full round (back to first active slot)
+        // If so, increment turn number BEFORE checking game end
+        const activeSlots = this.getActiveSlots(players, newState);
+        const completedRound = nextSlotIndex === activeSlots[0];
+        if (completedRound) {
+            newState.state.turnNumber++;
+            if (!this.isSimulation) {
+                logger.debug(
+                    `EndTurnCommand: Completed round, turnNumber incremented to ${newState.turnNumber}, maxTurns=${newState.state.maxTurns}`
+                );
+            }
+        }
+
         // Check if game should end due to turn limit or elimination
+        // This is checked AFTER incrementing turnNumber so that maxTurns works correctly
         const gameEndResult = checkGameEnd(newState.toJSON(), newState.players);
         const currentTurn = newState.turnNumber + 1;
+        
+        if (!this.isSimulation && completedRound) {
+            logger.debug(
+                `EndTurnCommand: After round completion - turnNumber=${newState.turnNumber}, maxTurns=${newState.state.maxTurns}, isGameEnded=${gameEndResult.isGameEnded}, reason=${gameEndResult.reason}`
+            );
+        }
 
         if (gameEndResult.isGameEnded) {
             newState.endResult = gameEndResult.winner;
-            // Don't advance turn when game ends - keep current player as the one who ended the game
+            // Keep current player slot as-is (the player who just ended their turn)
             if (!this.isSimulation) {
                 logger.debug(
                     `Game ENDED! reason=${gameEndResult.reason}, winner=${JSON.stringify(gameEndResult.winner)}, endResult set on newState`
@@ -59,9 +83,7 @@ export class EndTurnCommand extends Command {
             return newState;
         }
 
-        const players = newState.players;
-
-        const nextSlotIndex = this.getNextActiveSlot(newState.currentPlayerSlot, players, newState);
+        // Game continues - advance to next player
         newState.currentPlayerSlot = nextSlotIndex;
 
         // Calculate moves for next player including Air temple bonuses
@@ -73,12 +95,6 @@ export class EndTurnCommand extends Command {
         newState.numBoughtSoldiers = 0;
         newState.conqueredRegions = [];
         newState.state.eliminatedPlayers = []; // Clear elimination events for next turn
-
-        // Check if we completed a full round (back to first active slot)
-        const activeSlots = this.getActiveSlots(players, newState);
-        if (nextSlotIndex === activeSlots[0]) {
-            newState.state.turnNumber++;
-        }
 
         return newState;
     }

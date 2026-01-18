@@ -143,6 +143,8 @@ function createGameRecord(body: any, platform: App.Platform): GameRecord {
     let initialGameState;
     // Generate seed if not provided - use gameId and timestamp for uniqueness
     const rngSeed = seed || `${gameId}-${Date.now()}`;
+    // Use settings.maxTurns if provided, otherwise use the default from body
+    const finalMaxTurns = settings?.maxTurns ?? maxTurns;
 
     if (gameStatus === 'ACTIVE') {
         const difficulty = settings?.aiDifficulty || aiDifficulty || 'Normal';
@@ -150,7 +152,7 @@ function createGameRecord(body: any, platform: App.Platform): GameRecord {
             gameId,
             players,
             regions,
-            maxTurns,
+            finalMaxTurns,
             timeLimit,
             difficulty,
             seed
@@ -162,7 +164,7 @@ function createGameRecord(body: any, platform: App.Platform): GameRecord {
             players,
             currentPlayerSlot: 0,
             turnNumber: 0,
-            maxTurns,
+            maxTurns: finalMaxTurns,
             moveTimeLimit: timeLimit,
             aiDifficulty: settings?.aiDifficulty || aiDifficulty || 'Normal',
             gamePhase: 'SETUP',
@@ -185,7 +187,7 @@ function createGameRecord(body: any, platform: App.Platform): GameRecord {
                 players: players.map(p => ({ ...p })),
                 currentPlayerSlot: 0,
                 turnNumber: 0,
-                maxTurns,
+                maxTurns: finalMaxTurns,
                 moveTimeLimit: timeLimit,
                 aiDifficulty: settings?.aiDifficulty || aiDifficulty || 'Normal',
                 rngSeed
@@ -323,7 +325,9 @@ function determineGameAttributes(
                     continue;
                 } else if (slot.type === 'AI') {
                     // AI player - create with difficulty-based personality
-                    players.push(createPlayer(slot.defaultName, slot.slotIndex, true, aiDifficulty));
+                    // Use defaultName from slot if provided, otherwise generate a default name
+                    const aiName = slot.defaultName || slot.name || `AI Player ${slot.slotIndex + 1}`;
+                    players.push(createPlayer(aiName, slot.slotIndex, true, aiDifficulty));
                 }
             }
 
