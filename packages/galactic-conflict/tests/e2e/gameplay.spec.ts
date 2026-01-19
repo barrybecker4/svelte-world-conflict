@@ -43,7 +43,6 @@ test.describe('Gameplay Interaction Tests', () => {
             // Player 2 joins
             console.log('\n👤 PLAYER 2: Joining game');
             await joinExistingGame(page2, gameId, TEST_PLAYERS.PLAYER2);
-            await page1.waitForTimeout(2000);
 
             // Start the game
             console.log('\n🚀 Starting game...');
@@ -60,7 +59,7 @@ test.describe('Gameplay Interaction Tests', () => {
             await expect(galaxyMap2).toBeVisible();
 
             // Wait a bit for planets to initialize
-            await page1.waitForTimeout(2000);
+            await waitForStateSync([page1, page2]);
 
             // Player 1 selects a planet
             console.log('\n🎯 Player 1 selecting a planet...');
@@ -111,7 +110,6 @@ test.describe('Gameplay Interaction Tests', () => {
             // Player 2 joins
             console.log('\n👤 PLAYER 2: Joining game');
             await joinExistingGame(page2, gameId, TEST_PLAYERS.PLAYER2);
-            await page1.waitForTimeout(2000);
 
             // Start the game
             console.log('\n🚀 Starting game...');
@@ -120,7 +118,6 @@ test.describe('Gameplay Interaction Tests', () => {
 
             // Wait for state to sync and planets to initialize
             await waitForStateSync([page1, page2]);
-            await page1.waitForTimeout(3000);
 
             // Player 1 attempts to send an armada
             console.log('\n🚀 Player 1 attempting to send armada...');
@@ -217,7 +214,6 @@ test.describe('Gameplay Interaction Tests', () => {
             // Player 2 joins
             console.log('\n👤 PLAYER 2: Joining game');
             await joinExistingGame(page2, gameId, TEST_PLAYERS.PLAYER2);
-            await page1.waitForTimeout(2000);
 
             // Start the game
             console.log('\n🚀 Starting game...');
@@ -226,7 +222,6 @@ test.describe('Gameplay Interaction Tests', () => {
 
             // Wait for state to sync and planets to initialize
             await waitForStateSync([page1, page2]);
-            await page1.waitForTimeout(3000);
 
             // Player 1 sends an armada to an enemy/neutral planet (potential battle)
             console.log('\n⚔️ Player 1 sending armada (potential battle)...');
@@ -234,7 +229,7 @@ test.describe('Gameplay Interaction Tests', () => {
 
             // Wait for armada to travel and potentially battle
             console.log('⏳ Waiting for armada to travel...');
-            await page1.waitForTimeout(5000);
+            await page1.waitForTimeout(3000);
 
             // Verify both players still see the game (battle completed or in progress)
             const galaxyMap1 = page1.getByTestId('galaxy-map');
@@ -297,7 +292,7 @@ test.describe('Gameplay Interaction Tests', () => {
         console.log(`Initial time: ${initialTime}`);
 
         // Wait a few seconds and verify timer decreased
-        await page.waitForTimeout(3000);
+        await page.waitForTimeout(1000);
         const laterTime = await timer.textContent();
         console.log(`Later time: ${laterTime}`);
 
