@@ -95,10 +95,11 @@ export class GameWebSocketClient {
         this.gameId = gameId;
         
         try {
-            await this.client.connect(gameId);
-            // Re-setup event handlers in case they were cleared by a previous disconnect
-            // (e.g., when transitioning from WaitingRoom to game component)
+            // Setup event handlers BEFORE connecting to ensure we don't miss 
+            // the 'connected' event, especially after a previous disconnect()
             this.setupEventHandlers();
+            
+            await this.client.connect(gameId);
             this.client.startKeepAlive(30000);
         } catch (error) {
             logger.error('Failed to connect:', error);
