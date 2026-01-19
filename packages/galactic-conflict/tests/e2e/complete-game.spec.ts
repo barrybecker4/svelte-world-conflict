@@ -72,8 +72,8 @@ test.describe('Complete Game Tests', () => {
                         { type: 'Open', slotIndex: 6 },
                     ],
                     settings: {
-                        durationMinutes: 2,
-                        neutralPlanetCount: 12,
+                        durationMinutes: GAME_SETTINGS.COMPLETE_GAME.durationMinutes,
+                        neutralPlanetCount: GAME_SETTINGS.COMPLETE_GAME.neutralPlanetCount,
                     },
                     gameType: 'MULTIPLAYER',
                 });
@@ -90,10 +90,10 @@ test.describe('Complete Game Tests', () => {
                     TEST_PLAYERS.PLAYER4, TEST_PLAYERS.PLAYER5, TEST_PLAYERS.PLAYER6, TEST_PLAYERS.PLAYER7
                 ];
 
-                for (let i = 1; i < 7; i++) {
-                    console.log(`👤 PLAYER ${i + 1}: Joining...`);
-                    await joinExistingGame(pages[i], gameId, playerNames[i]);
-                }
+                console.log('👤 PLAYERS 2-7: Joining in parallel...');
+                await Promise.all(
+                    pages.slice(1).map((page, i) => joinExistingGame(page, gameId, playerNames[i + 1]))
+                );
                 console.log('  ✅ All players joined');
             });
 
@@ -119,8 +119,8 @@ test.describe('Complete Game Tests', () => {
                 console.log('\n🎮 Step 3: Gameplay Phase');
                 
                 // Wait for resources
-                console.log('⏳ Waiting 10s for resource accumulation...');
-                for (let s = 1; s <= 10; s++) {
+                console.log('⏳ Waiting 5s for resource accumulation...');
+                for (let s = 1; s <= 5; s++) {
                     await new Promise(r => setTimeout(r, 1000));
                     // Poke pages to keep them alive
                     await pages[s % pages.length].evaluate(() => window.scrollTo(0, 0));
@@ -132,7 +132,7 @@ test.describe('Complete Game Tests', () => {
                 const apiData = await getGameApi(pages[0]);
                 console.log(`📊 API check: Game is ${apiData?.status}, ${apiData?.players?.length} players`);
 
-                for (let wave = 1; wave <= 3; wave++) {
+                for (let wave = 1; wave <= 4; wave++) {
                     console.log(`\n🌊 WAVE ${wave}`);
                     
                     const armadaPromises = pages.map(async (page, i) => {
@@ -158,8 +158,16 @@ test.describe('Complete Game Tests', () => {
 
                     if (wave === 1 && total === 0) throw new Error('Failed to send any armadas in Wave 1');
 
-                    console.log('⏳ 10s delay for battles...');
-                    await new Promise(r => setTimeout(r, 10000));
+                    // Waves at T=5s, T=17s, T=29s, T=41s (if wave delay is 12s)
+                    // Or T=5s, T=15s, T=25s, T=35s etc.
+                    // User said: Adjust waves to happen more frequently (e.g., every 12s) and add a 4th wave at T=50s.
+                    
+                    let delay = 12000;
+                    if (wave === 3) delay = 21000; // From T=29 to T=50 is 21s
+                    if (wave === 4) delay = 5000; // Just a small wait after last wave before polling
+
+                    console.log(`⏳ ${delay/1000}s delay for battles...`);
+                    await new Promise(r => setTimeout(r, delay));
                 }
             });
 
@@ -175,7 +183,7 @@ test.describe('Complete Game Tests', () => {
                         console.log(`🏆 Result: ${JSON.stringify(data.gameState?.endResult)}`);
                         return;
                     }
-                    await new Promise(r => setTimeout(r, 5000));
+                    await new Promise(r => setTimeout(r, 1000));
                 }
                 throw new Error('Game timed out before completion after 3m of polling');
             });

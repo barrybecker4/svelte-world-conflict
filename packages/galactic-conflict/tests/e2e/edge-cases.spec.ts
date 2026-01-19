@@ -5,7 +5,7 @@
 
 import { test, expect } from './fixtures/base-test';
 import { createGameWithSeed, startGameFromWaitingRoom, joinExistingGame, waitForAllGamesToLoad, navigateToGame } from './helpers/game-setup';
-import { waitForGameLoad, waitForStateSync, verifyAllConnected, isConnected } from './helpers/game-actions';
+import { waitForGameLoad, waitForStateSync, verifyAllConnected, waitForConnection } from './helpers/game-actions';
 import { TEST_PLAYERS, GAME_SETTINGS, TIMEOUTS } from './fixtures/test-data';
 import type { BrowserContext, Page } from '@playwright/test';
 
@@ -43,7 +43,6 @@ test.describe('Edge Case Tests', () => {
             // Player 2 joins
             console.log('\n👤 PLAYER 2: Joining game');
             await joinExistingGame(page2, gameId, TEST_PLAYERS.PLAYER2);
-            await page1.waitForTimeout(2000);
 
             // Start the game
             console.log('\n🚀 Starting game...');
@@ -59,17 +58,13 @@ test.describe('Edge Case Tests', () => {
             // Player 1 reloads the page
             console.log('\n🔄 Player 1 reloading page...');
             await page1.reload();
-            await page1.waitForTimeout(2000);
 
             // Wait for game to reload
             await waitForGameLoad(page1);
 
-            // Verify Player 1 reconnected
+            // Verify Player 1 reconnected - wait for connection to be established
             console.log('⏳ Waiting for Player 1 to reconnect...');
-            await page1.waitForTimeout(3000);
-
-            const reconnected = await isConnected(page1);
-            expect(reconnected).toBe(true);
+            await waitForConnection(page1);
 
             // Verify both players still see the game
             const galaxyMap1 = page1.getByTestId('galaxy-map');
@@ -141,7 +136,6 @@ test.describe('Edge Case Tests', () => {
             await navigateToGame(page3, gameIdB);
 
             await joinExistingGame(page4, gameIdB, TEST_PLAYERS.PLAYER4);
-            await page3.waitForTimeout(2000);
 
             // Start both games
             console.log('\n🚀 Starting both games...');
@@ -262,7 +256,6 @@ test.describe('Edge Case Tests', () => {
             // Player 2 joins
             console.log('\n👤 PLAYER 2: Joining game');
             await joinExistingGame(page2, gameId, TEST_PLAYERS.PLAYER2);
-            await page1.waitForTimeout(2000);
 
             // Start the game
             console.log('\n🚀 Starting game...');

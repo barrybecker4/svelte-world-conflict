@@ -380,7 +380,7 @@ export async function waitForLoadingComplete(page: Page, timeout: number = 10000
 export async function navigateToGame(page: Page, gameId: string): Promise<void> {
     await page.goto(`/game/${gameId}`);
     await waitForLoadingComplete(page);
-    await page.waitForTimeout(1000); // Wait for components to render
+    await expect(page.locator('[data-testid="game-interface"], [data-testid="waiting-room"]').first()).toBeVisible();
 }
 
 /**

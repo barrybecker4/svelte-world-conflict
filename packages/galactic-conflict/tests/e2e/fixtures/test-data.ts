@@ -42,7 +42,7 @@ export const TIMEOUTS = {
     GAME_COMPLETION: 90000, // Wait for 1-minute game to complete + buffer
     ELEMENT_LOAD: 5000,
     WEBSOCKET_CONNECT: 10000,
-    STATE_SYNC: 3000
+    STATE_SYNC: 1000
 };
 
 export const WAITING_ROOM_TIMEOUTS = {
