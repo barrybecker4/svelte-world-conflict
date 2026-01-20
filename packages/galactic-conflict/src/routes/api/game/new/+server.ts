@@ -9,7 +9,7 @@ import { GalacticGameState } from '$lib/game/state/GalacticGameState';
 import type { Player, PlayerSlot, GameSettings } from '$lib/game/entities/gameTypes';
 import { generateGameId, createPlayer, handleApiError } from '$lib/server/api-utils';
 import { GALACTIC_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { logger } from 'multiplayer-framework/shared';
+import { logger, findDuplicatePlayerName } from 'multiplayer-framework/shared';
 
 interface CreateGameRequest {
     playerName?: string;
@@ -84,6 +84,14 @@ function createGameRecord(body: CreateGameRequest & { playerName: string }): Gam
         players,
         gameSettings.aiDifficulty
     );
+
+    // Validate no duplicate player names in created players
+    for (let i = 0; i < players.length; i++) {
+        const duplicate = findDuplicatePlayerName(players[i].name, players.slice(0, i));
+        if (duplicate) {
+            throw new Error(`Duplicate player name: "${players[i].name}" is already taken`);
+        }
+    }
 
     // Only create full game state for ACTIVE games
     let gameState;

@@ -9,7 +9,7 @@ import { generateGameId, generatePlayerId, validateGameConfig, validatePlayerSet
 import { createInitialGameState, createInitialGameStateFromSlots } from '$lib/game/gameStateFactory';
 import { startGameLoop } from '$lib/server/game/GameLoopService';
 import type { GameConfiguration, PlayerSetup, GameRecord, PlayerRecord, PlayerSlot, PendingGameConfiguration } from '$lib/game/types';
-import { logger } from 'multiplayer-framework/shared';
+import { logger, findDuplicatePlayerName } from 'multiplayer-framework/shared';
 import { DEFAULT_MIN_PLAYERS } from '$lib/game/constants';
 
 export const POST: RequestHandler = async ({ request, platform }) => {
@@ -55,6 +55,17 @@ export const POST: RequestHandler = async ({ request, platform }) => {
 
         // Create players from slots
         const players = createPlayersFromSlots(playerSlots, playerName, playerId);
+
+        // Validate no duplicate player names in created players
+        for (let i = 0; i < players.length; i++) {
+            const duplicate = findDuplicatePlayerName(players[i].name, players.slice(0, i));
+            if (duplicate) {
+                return json(
+                    { error: `Duplicate player name: "${players[i].name}" is already taken` },
+                    { status: 400 }
+                );
+            }
+        }
 
         // Store player setups for all players
         const playerSetups = new Map<number, PlayerSetup>();

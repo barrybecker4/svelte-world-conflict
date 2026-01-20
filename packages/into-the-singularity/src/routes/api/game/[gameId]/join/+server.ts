@@ -9,7 +9,7 @@ import { generatePlayerId, validatePlayerSetup, handleApiError, requirePlatform 
 import { startGameLoop } from '$lib/server/game/GameLoopService';
 import type { PlayerSetup, GameRecord, PlayerRecord } from '$lib/game/types';
 import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifications';
-import { logger } from 'multiplayer-framework/shared';
+import { logger, validatePlayerNameNotDuplicate } from 'multiplayer-framework/shared';
 import { convertSlotsToActive, ensurePlayerSetups, shouldAutoStartGame, initializeGameForStart } from '$lib/server/game/gameStartHelpers';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
@@ -48,7 +48,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         }
 
         // Validate join request
-        validateJoinRequest(game, slotIndex);
+        validateJoinRequest(game, slotIndex, playerName);
 
         // Add player to game
         const player = addPlayerToGame(game, playerName, playerSetup, slotIndex);
@@ -87,7 +87,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
 /**
  * Validate join request (throws on error)
  */
-function validateJoinRequest(game: GameRecord, slotIndex: number): void {
+function validateJoinRequest(game: GameRecord, slotIndex: number, playerName: string): void {
     if (game.status !== 'PENDING') {
         throw new Error('Game is not accepting new players');
     }
@@ -108,6 +108,12 @@ function validateJoinRequest(game: GameRecord, slotIndex: number): void {
     const existingPlayer = game.players.find(p => p.slotIndex === slotIndex);
     if (existingPlayer) {
         throw new Error('Slot is already taken');
+    }
+
+    // Check for duplicate player name
+    const nameValidation = validatePlayerNameNotDuplicate(playerName, game.players);
+    if (!nameValidation.valid) {
+        throw new Error(nameValidation.error);
     }
 }
 
