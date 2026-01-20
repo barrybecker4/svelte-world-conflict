@@ -20,11 +20,14 @@ export class WebSocketClient<
   private config: WebSocketConfig;
   private _connected: boolean = false;
   private connectionChangeCallbacks: Set<(connected: boolean) => void> = new Set();
+  private visibilityChangeHandler: (() => void) | null = null;
+  private enableVisibilityDisconnect: boolean = true;
 
-  constructor(config: WebSocketConfig, playerId?: string) {
+  constructor(config: WebSocketConfig, playerId?: string, enableVisibilityDisconnect: boolean = true) {
     this.config = config;
     this.playerId = playerId || null;
     this.messageHandler = new MessageHandler<TGameState>();
+    this.enableVisibilityDisconnect = enableVisibilityDisconnect;
   }
 
   /**
@@ -81,6 +84,9 @@ export class WebSocketClient<
       // Wait for connection to establish (one-time)
       // Note: operational onclose handler will be set up after successful connection
       await this.waitForConnection();
+
+      // Set up visibility change handler after successful connection
+      this.setupVisibilityHandler();
     } catch (error) {
       this.clearConnectionTimeout();
       throw error;
@@ -232,6 +238,7 @@ export class WebSocketClient<
   private cleanup(): void {
     this.clearConnectionTimeout();
     this.stopKeepAlive();
+    this.removeVisibilityHandler();
     this.setConnected(false);
     if (this.ws) {
       this.ws.onopen = null;
@@ -353,5 +360,49 @@ export class WebSocketClient<
    */
   on<TPayload = unknown>(messageType: string, callback: (data: TPayload) => void): void {
     this.messageHandler.on<TPayload>(messageType, callback);
+  }
+
+  /**
+   * Set up Page Visibility API handler to disconnect when tab is hidden
+   * This reduces Cloudflare usage costs by disconnecting idle tabs
+   */
+  private setupVisibilityHandler(): void {
+    // Only set up in browser environment
+    if (typeof document === 'undefined' || !this.enableVisibilityDisconnect) {
+      return;
+    }
+
+    // Remove existing handler if any
+    this.removeVisibilityHandler();
+
+    this.visibilityChangeHandler = () => {
+      if (document.hidden) {
+        // Tab is hidden - disconnect to save resources
+        if (this.isConnected()) {
+          console.log('👁️ Tab hidden - disconnecting WebSocket to save resources');
+          this.disconnect();
+        }
+      } else {
+        // Tab is visible again - reconnect if we have a gameId
+        if (!this.isConnected() && this.gameId) {
+          console.log('👁️ Tab visible - reconnecting WebSocket');
+          this.connect(this.gameId).catch((error) => {
+            console.error('Failed to reconnect after tab became visible:', error);
+          });
+        }
+      }
+    };
+
+    document.addEventListener('visibilitychange', this.visibilityChangeHandler);
+  }
+
+  /**
+   * Remove the visibility change handler
+   */
+  private removeVisibilityHandler(): void {
+    if (this.visibilityChangeHandler && typeof document !== 'undefined') {
+      document.removeEventListener('visibilitychange', this.visibilityChangeHandler);
+      this.visibilityChangeHandler = null;
+    }
   }
 }

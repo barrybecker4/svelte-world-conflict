@@ -42,6 +42,10 @@ export class WebSocketServer {
   async fetch(request: Request): Promise<Response> {
     const url = new URL(request.url);
 
+    // Check for idle sessions on each request (lightweight check)
+    // This ensures idle connections are cleaned up even if no messages are received
+    this.checkIdleConnections();
+
     if (url.pathname === '/websocket') {
       return this.handleWebSocketUpgrade(request);
     }
@@ -231,6 +235,12 @@ export class WebSocketServer {
       playerId: 'playerId' in message ? message.playerId : 'NONE'
     });
 
+    // Update activity for non-ping messages (pings are keep-alive, not real activity)
+    // This allows us to distinguish between active users and idle connections
+    if (message.type !== 'ping') {
+      this.sessionManager.updateActivity(sessionId);
+    }
+
     switch (message.type) {
       case 'subscribe': {
         const subscribeMsg = message as SubscribeMessage;
@@ -327,6 +337,14 @@ export class WebSocketServer {
       };
       this.sessionManager.sendToSession(sessionId, unsubscribedMsg);
     }
+  }
+
+  /**
+   * Check for idle connections and disconnect them
+   * Called periodically to clean up inactive sessions
+   */
+  private checkIdleConnections(): void {
+    this.sessionManager.checkIdleSessions();
   }
 
   /**

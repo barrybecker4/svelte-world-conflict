@@ -721,4 +721,191 @@ describe('WebSocketClient', () => {
             await promise;
         });
     });
+
+    describe('Page Visibility API', () => {
+        let mockDocument: any;
+        let visibilityChangeListeners: Array<() => void>;
+
+        beforeEach(() => {
+            visibilityChangeListeners = [];
+            mockDocument = {
+                hidden: false,
+                addEventListener: vi.fn((event: string, handler: () => void) => {
+                    if (event === 'visibilitychange') {
+                        visibilityChangeListeners.push(handler);
+                    }
+                }),
+                removeEventListener: vi.fn((event: string, handler: () => void) => {
+                    if (event === 'visibilitychange') {
+                        const index = visibilityChangeListeners.indexOf(handler);
+                        if (index > -1) {
+                            visibilityChangeListeners.splice(index, 1);
+                        }
+                    }
+                })
+            };
+            global.document = mockDocument as any;
+        });
+
+        afterEach(() => {
+            delete (global as any).document;
+        });
+
+        it('should set up visibility handler on connect', async () => {
+            const client = new WebSocketClient(mockConfig);
+            
+            const connectPromise = client.connect('test-game');
+            vi.advanceTimersByTime(20);
+            await connectPromise;
+
+            expect(mockDocument.addEventListener).toHaveBeenCalledWith(
+                'visibilitychange',
+                expect.any(Function)
+            );
+        });
+
+        it('should disconnect when tab becomes hidden', async () => {
+            const client = new WebSocketClient(mockConfig);
+            
+            const connectPromise = client.connect('test-game');
+            vi.advanceTimersByTime(20);
+            await connectPromise;
+
+            expect(client.isConnected()).toBe(true);
+
+            // Simulate tab becoming hidden
+            mockDocument.hidden = true;
+            visibilityChangeListeners.forEach(handler => handler());
+
+            vi.advanceTimersByTime(10); // Allow disconnect to complete
+
+            expect(client.isConnected()).toBe(false);
+        });
+
+        it('should reconnect when tab becomes visible again', async () => {
+            const client = new WebSocketClient(mockConfig);
+            
+            const connectPromise1 = client.connect('test-game');
+            vi.advanceTimersByTime(20);
+            await connectPromise1;
+
+            // Simulate tab becoming hidden
+            mockDocument.hidden = true;
+            visibilityChangeListeners.forEach(handler => handler());
+            vi.advanceTimersByTime(10);
+
+            expect(client.isConnected()).toBe(false);
+
+            // Simulate tab becoming visible
+            mockDocument.hidden = false;
+            visibilityChangeListeners.forEach(handler => handler());
+
+            // Should reconnect
+            const connectPromise2 = client.connect('test-game');
+            vi.advanceTimersByTime(20);
+            await connectPromise2;
+
+            expect(client.isConnected()).toBe(true);
+        });
+
+        it('should not reconnect if gameId is not set when tab becomes visible', async () => {
+            const client = new WebSocketClient(mockConfig);
+            
+            const connectPromise = client.connect('test-game');
+            vi.advanceTimersByTime(20);
+            await connectPromise;
+
+            // Disconnect and clear gameId
+            client.disconnect();
+            (client as any).gameId = null;
+
+            // Simulate tab becoming visible
+            mockDocument.hidden = false;
+            visibilityChangeListeners.forEach(handler => handler());
+            vi.advanceTimersByTime(10);
+
+            // Should not reconnect without gameId
+            expect(client.isConnected()).toBe(false);
+        });
+
+        it('should not set up visibility handler if enableVisibilityDisconnect is false', async () => {
+            const client = new WebSocketClient(mockConfig, undefined, false);
+            
+            const connectPromise = client.connect('test-game');
+            vi.advanceTimersByTime(20);
+            await connectPromise;
+
+            expect(mockDocument.addEventListener).not.toHaveBeenCalled();
+        });
+
+        it('should not set up visibility handler in non-browser environment', async () => {
+            delete (global as any).document;
+            const client = new WebSocketClient(mockConfig);
+            
+            const connectPromise = client.connect('test-game');
+            vi.advanceTimersByTime(20);
+            await connectPromise;
+
+            // Should not throw and should connect normally
+            expect(client.isConnected()).toBe(true);
+        });
+
+        it('should clean up visibility handler on disconnect', async () => {
+            const client = new WebSocketClient(mockConfig);
+            
+            const connectPromise = client.connect('test-game');
+            vi.advanceTimersByTime(20);
+            await connectPromise;
+
+            const handlerCount = visibilityChangeListeners.length;
+            expect(handlerCount).toBeGreaterThan(0);
+
+            client.disconnect();
+
+            expect(mockDocument.removeEventListener).toHaveBeenCalledWith(
+                'visibilitychange',
+                expect.any(Function)
+            );
+        });
+
+        it('should handle visibility change when already disconnected', async () => {
+            const client = new WebSocketClient(mockConfig);
+            
+            const connectPromise = client.connect('test-game');
+            vi.advanceTimersByTime(20);
+            await connectPromise;
+
+            // Disconnect manually
+            client.disconnect();
+            expect(client.isConnected()).toBe(false);
+
+            // Simulate tab becoming hidden (should not cause issues)
+            mockDocument.hidden = true;
+            visibilityChangeListeners.forEach(handler => handler());
+            vi.advanceTimersByTime(10);
+
+            // Should still be disconnected
+            expect(client.isConnected()).toBe(false);
+        });
+
+        it('should handle visibility change when already connected', async () => {
+            const client = new WebSocketClient(mockConfig);
+            
+            const connectPromise = client.connect('test-game');
+            vi.advanceTimersByTime(20);
+            await connectPromise;
+
+            expect(client.isConnected()).toBe(true);
+
+            // Simulate tab becoming visible while already connected (should not reconnect)
+            mockDocument.hidden = false;
+            const wsBefore = (client as any).ws;
+            visibilityChangeListeners.forEach(handler => handler());
+            vi.advanceTimersByTime(10);
+
+            // Should still be connected with same WebSocket
+            expect(client.isConnected()).toBe(true);
+            expect((client as any).ws).toBe(wsBefore);
+        });
+    });
 });

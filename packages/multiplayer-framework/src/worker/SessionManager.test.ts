@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { SessionManager } from './SessionManager';
 import type { BaseMessage } from '../shared/types';
 
@@ -57,6 +57,18 @@ describe('SessionManager', () => {
             const session = sessionManager.getSession(sessionId);
             expect(session).toBeDefined();
             expect(session?.webSocket).toBe(mockWebSocket);
+        });
+
+        it('should initialize lastActivity when adding a session', () => {
+            const sessionId = sessionManager.generateSessionId();
+            const beforeAdd = Date.now();
+            sessionManager.addSession(sessionId, mockWebSocket as any);
+            const afterAdd = Date.now();
+            
+            const session = sessionManager.getSession(sessionId);
+            expect(session?.lastActivity).toBeDefined();
+            expect(session?.lastActivity).toBeGreaterThanOrEqual(beforeAdd);
+            expect(session?.lastActivity).toBeLessThanOrEqual(afterAdd);
         });
 
         it('should allow adding multiple sessions', () => {
@@ -391,6 +403,170 @@ describe('SessionManager', () => {
 
             sessionManager.removeSession(id1);
             expect(sessionManager.getAllSessionCount()).toBe(1);
+        });
+    });
+
+    describe('updateActivity', () => {
+        beforeEach(() => {
+            vi.useFakeTimers();
+        });
+
+        afterEach(() => {
+            vi.useRealTimers();
+        });
+
+        it('should update lastActivity timestamp', () => {
+            const sessionId = sessionManager.generateSessionId();
+            sessionManager.addSession(sessionId, mockWebSocket as any);
+            
+            const session = sessionManager.getSession(sessionId);
+            const initialActivity = session!.lastActivity;
+            
+            // Wait a bit to ensure timestamp changes
+            vi.advanceTimersByTime(100);
+            sessionManager.updateActivity(sessionId);
+            
+            const updatedSession = sessionManager.getSession(sessionId);
+            expect(updatedSession!.lastActivity).toBeGreaterThan(initialActivity);
+        });
+
+        it('should not throw for non-existent session', () => {
+            expect(() => {
+                sessionManager.updateActivity('non-existent');
+            }).not.toThrow();
+        });
+    });
+
+    describe('checkIdleSessions', () => {
+        beforeEach(() => {
+            vi.useFakeTimers();
+        });
+
+        afterEach(() => {
+            vi.useRealTimers();
+        });
+
+        it('should not disconnect active sessions', () => {
+            const sessionId = sessionManager.generateSessionId();
+            sessionManager.addSession(sessionId, mockWebSocket as any);
+            
+            const disconnected = sessionManager.checkIdleSessions();
+            
+            expect(disconnected).toBe(0);
+            expect(sessionManager.getSession(sessionId)).toBeDefined();
+        });
+
+        it('should disconnect idle sessions after timeout', () => {
+            // Create SessionManager with short timeout for testing (1 second)
+            const shortTimeoutManager = new SessionManager(1000);
+            const sessionId = shortTimeoutManager.generateSessionId();
+            const ws = new MockWebSocket();
+            ws.readyState = MockWebSocket.OPEN;
+            shortTimeoutManager.addSession(sessionId, ws as any);
+            shortTimeoutManager.subscribeToGame(sessionId, 'game1', 'player1');
+            
+            // Advance time past timeout
+            vi.advanceTimersByTime(1001);
+            
+            const disconnected = shortTimeoutManager.checkIdleSessions();
+            
+            expect(disconnected).toBe(1);
+            expect(shortTimeoutManager.getSession(sessionId)).toBeUndefined();
+            expect(ws.readyState).toBe(MockWebSocket.CLOSED);
+        });
+
+        it('should not disconnect recently active sessions', () => {
+            const shortTimeoutManager = new SessionManager(1000);
+            const sessionId = shortTimeoutManager.generateSessionId();
+            const ws = new MockWebSocket();
+            ws.readyState = MockWebSocket.OPEN;
+            shortTimeoutManager.addSession(sessionId, ws as any);
+            
+            // Update activity halfway through timeout
+            vi.advanceTimersByTime(500);
+            shortTimeoutManager.updateActivity(sessionId);
+            
+            // Advance past original timeout, but session was recently active
+            vi.advanceTimersByTime(600);
+            
+            const disconnected = shortTimeoutManager.checkIdleSessions();
+            
+            expect(disconnected).toBe(0);
+            expect(shortTimeoutManager.getSession(sessionId)).toBeDefined();
+        });
+
+        it('should disconnect multiple idle sessions', () => {
+            const shortTimeoutManager = new SessionManager(1000);
+            const id1 = shortTimeoutManager.generateSessionId();
+            const id2 = shortTimeoutManager.generateSessionId();
+            const id3 = shortTimeoutManager.generateSessionId();
+            const ws1 = new MockWebSocket();
+            const ws2 = new MockWebSocket();
+            const ws3 = new MockWebSocket();
+            
+            shortTimeoutManager.addSession(id1, ws1 as any);
+            shortTimeoutManager.addSession(id2, ws2 as any);
+            shortTimeoutManager.addSession(id3, ws3 as any);
+            
+            // Update activity for id2 only
+            vi.advanceTimersByTime(500);
+            shortTimeoutManager.updateActivity(id2);
+            
+            // Advance past timeout
+            vi.advanceTimersByTime(600);
+            
+            const disconnected = shortTimeoutManager.checkIdleSessions();
+            
+            expect(disconnected).toBe(2); // id1 and id3 should be disconnected
+            expect(shortTimeoutManager.getSession(id1)).toBeUndefined();
+            expect(shortTimeoutManager.getSession(id2)).toBeDefined(); // Still active
+            expect(shortTimeoutManager.getSession(id3)).toBeUndefined();
+        });
+
+        it('should handle closed WebSocket gracefully', () => {
+            const shortTimeoutManager = new SessionManager(1000);
+            const sessionId = shortTimeoutManager.generateSessionId();
+            const ws = new MockWebSocket();
+            ws.readyState = MockWebSocket.CLOSED;
+            shortTimeoutManager.addSession(sessionId, ws as any);
+            
+            vi.advanceTimersByTime(1001);
+            
+            const disconnected = shortTimeoutManager.checkIdleSessions();
+            
+            // Should still disconnect even if WebSocket is already closed
+            expect(disconnected).toBe(1);
+            expect(shortTimeoutManager.getSession(sessionId)).toBeUndefined();
+        });
+
+        it('should use default timeout of 15 minutes', () => {
+            const defaultManager = new SessionManager();
+            // Default should be 15 * 60 * 1000 = 900000ms
+            // We can't directly access the private field, but we can test behavior
+            const sessionId = defaultManager.generateSessionId();
+            defaultManager.addSession(sessionId, mockWebSocket as any);
+            
+            // Advance 14 minutes - should not disconnect
+            vi.advanceTimersByTime(14 * 60 * 1000);
+            expect(defaultManager.checkIdleSessions()).toBe(0);
+            
+            // Advance past 15 minutes - should disconnect
+            vi.advanceTimersByTime(2 * 60 * 1000);
+            expect(defaultManager.checkIdleSessions()).toBe(1);
+        });
+
+        it('should respect custom timeout', () => {
+            const customTimeoutManager = new SessionManager(5000); // 5 seconds
+            const sessionId = customTimeoutManager.generateSessionId();
+            customTimeoutManager.addSession(sessionId, mockWebSocket as any);
+            
+            // Advance 4 seconds - should not disconnect
+            vi.advanceTimersByTime(4000);
+            expect(customTimeoutManager.checkIdleSessions()).toBe(0);
+            
+            // Advance past 5 seconds - should disconnect
+            vi.advanceTimersByTime(2000);
+            expect(customTimeoutManager.checkIdleSessions()).toBe(1);
         });
     });
 });
