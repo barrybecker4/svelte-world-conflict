@@ -76,15 +76,19 @@
 
     .slot-btn {
         padding: 0.5rem 1rem;
-        background: #374151;
-        border: none;
+        background: linear-gradient(135deg, #10b981, #059669);
+        border: 2px solid #047857;
         border-radius: 4px;
-        color: #e5e7eb;
+        color: white;
         cursor: pointer;
         font-size: 0.85rem;
+        font-weight: 600;
+        transition: all 0.2s ease;
     }
 
     .slot-btn:hover {
-        background: #4b5563;
+        background: linear-gradient(135deg, #059669, #047857);
+        box-shadow: 0 4px 12px rgba(16, 185, 129, 0.4);
+        transform: translateY(-1px);
     }
 </style>

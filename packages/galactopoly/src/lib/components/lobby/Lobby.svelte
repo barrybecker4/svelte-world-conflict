@@ -141,10 +141,17 @@
                 <LoadingState {loading} loadingText="Loading games..." showRetry={true} onretry={handleRetry}>
                     {#if games.length > 0}
                         <div class="games-list">
-                            <h3>Available Games ({games.length})</h3>
-                            {#each games as game (game.gameId)}
-                                <OpenGameRow {game} {gamesManager} maxPlayers={6} />
-                            {/each}
+                            <div class="games-header">
+                                <h3>Available Games ({games.length})</h3>
+                                <Button variant="ghost" size="sm" onclick={() => (showStats = true)}>
+                                    📊 Historical Statistics
+                                </Button>
+                            </div>
+                            <div class="games-scroll-container">
+                                {#each games as game (game.gameId)}
+                                    <OpenGameRow {game} {gamesManager} maxPlayers={6} />
+                                {/each}
+                            </div>
                         </div>
                     {:else}
                         <div class="no-games-message">
@@ -153,12 +160,6 @@
                         </div>
                     {/if}
                 </LoadingState>
-
-                <div class="stats-button-container">
-                    <Button variant="ghost" size="sm" onclick={() => (showStats = true)}>
-                        📊 Historical Statistics
-                    </Button>
-                </div>
             </div>
 
             <div class="bottom-box">
@@ -182,9 +183,13 @@
     .lobby-container {
         background: rgba(31, 41, 55, 0.9);
         border-radius: 1rem;
-        padding: 2rem;
-        max-width: 800px;
+        padding: 1.5rem;
+        max-width: 700px;
         width: 100%;
+    }
+
+    .lobby-header {
+        text-align: center;
     }
 
     .lobby-header h1 {
@@ -200,7 +205,7 @@
     .subtitle {
         display: flex;
         align-items: center;
-        justify-content: flex-start;
+        justify-content: center;
         flex-wrap: wrap;
         gap: 0.25rem;
     }
@@ -240,13 +245,46 @@
     .games-list {
         display: flex;
         flex-direction: column;
-        gap: 1rem;
         margin-top: 1rem;
+    }
+
+    .games-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 0.75rem;
+    }
+
+    .games-scroll-container {
+        max-height: 580px;
+        overflow-y: auto;
+        padding-right: 0.5rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+    }
+
+    .games-scroll-container::-webkit-scrollbar {
+        width: 8px;
+    }
+
+    .games-scroll-container::-webkit-scrollbar-track {
+        background: rgba(0, 0, 0, 0.1);
+        border-radius: 4px;
+    }
+
+    .games-scroll-container::-webkit-scrollbar-thumb {
+        background: rgba(148, 163, 184, 0.5);
+        border-radius: 4px;
+    }
+
+    .games-scroll-container::-webkit-scrollbar-thumb:hover {
+        background: rgba(148, 163, 184, 0.7);
     }
 
     .games-list h3 {
         color: #f8fafc;
-        margin: 0 0 1rem;
+        margin: 0;
         font-size: 1.2rem;
     }
 
@@ -275,19 +313,28 @@
         color: #fca5a5;
     }
 
-    .stats-button-container {
-        display: flex;
-        justify-content: center;
-        margin-top: 1.5rem;
-        padding-top: 1rem;
-        border-top: 1px solid rgba(71, 85, 105, 0.3);
-    }
 
     .bottom-box {
         margin-top: 2rem;
         display: flex;
         justify-content: center;
         gap: 1rem;
+    }
+
+    @media (max-width: 640px) {
+        .games-header {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 0.75rem;
+        }
+
+        .games-header :global(button) {
+            align-self: flex-end;
+        }
+
+        .games-scroll-container {
+            max-height: 500px;
+        }
     }
 </style>
 

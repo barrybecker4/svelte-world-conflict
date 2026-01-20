@@ -66,7 +66,7 @@ export function getSlotInfoFromGame(game: any, slotIndex: number, options: SlotI
             }
             return {
                 type: 'open',
-                name: 'Open',
+                name: 'Join',
                 canJoin: true,
                 color: '#10b981'
             };
@@ -86,7 +86,7 @@ export function getSlotInfoFromGame(game: any, slotIndex: number, options: SlotI
     }
     return {
         type: 'open',
-        name: 'Open',
+        name: 'Join',
         canJoin: slotIndex < maxPlayers,
         color: '#10b981'
     };
