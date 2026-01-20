@@ -86,24 +86,15 @@
     @keyframes pieceMoveDiagonal {
         0% {
             opacity: 1;
-            transform: scale(5) translateX(0) translateY(0);
-            filter: brightness(3) drop-shadow(0 0 50px red);
-            background-color: red !important;
-            border: 10px solid yellow;
+            transform: scale(1) translateX(0) translateY(0);
         }
         50% {
             opacity: 1;
-            transform: scale(6) translateX(-500px) translateY(500px);
-            filter: brightness(3) drop-shadow(0 0 100px red);
-            background-color: red !important;
-            border: 10px solid yellow;
+            transform: scale(1) translateX(0) translateY(0);
         }
         100% {
             opacity: 1;
-            transform: scale(5) translateX(-1000px) translateY(1000px);
-            filter: brightness(3) drop-shadow(0 0 50px red);
-            background-color: red !important;
-            border: 10px solid yellow;
+            transform: scale(1) translateX(0) translateY(0);
         }
     }
 
