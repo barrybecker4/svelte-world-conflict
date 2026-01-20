@@ -15,6 +15,22 @@ export interface EmailService {
 }
 
 /**
+ * Extract error message from a failed HTTP response
+ */
+async function extractErrorMessage(response: Response, serviceName: string): Promise<string> {
+  let error = `HTTP ${response.status}`;
+  try {
+    const errorText = await response.text();
+    if (errorText) {
+      error = errorText;
+    }
+  } catch {
+    // If we can't read the error body, use the status code
+  }
+  return `${serviceName} error: ${response.status} - ${error}`;
+}
+
+/**
  * Resend email service implementation
  */
 class ResendEmailService implements EmailService {
@@ -43,8 +59,8 @@ class ResendEmailService implements EmailService {
     });
 
     if (!response.ok) {
-      const error = await response.text();
-      throw new Error(`Resend API error: ${response.status} - ${error}`);
+      const errorMessage = await extractErrorMessage(response, 'Resend API');
+      throw new Error(errorMessage);
     }
   }
 }
@@ -83,8 +99,8 @@ class GenericEmailService implements EmailService {
     });
 
     if (!response.ok) {
-      const error = await response.text();
-      throw new Error(`Email service error: ${response.status} - ${error}`);
+      const errorMessage = await extractErrorMessage(response, 'Email service');
+      throw new Error(errorMessage);
     }
   }
 }
@@ -183,9 +199,9 @@ export function formatFeedbackEmail(data: {
 }
 
 function escapeHtml(text: string): string {
-  const div = { innerHTML: '' } as any;
-  div.textContent = text;
-  return div.innerHTML || text
+  // Escape HTML special characters
+  // Must escape & first to avoid double-escaping
+  return text
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
