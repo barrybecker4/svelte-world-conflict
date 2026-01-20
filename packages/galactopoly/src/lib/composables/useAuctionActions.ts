@@ -1,0 +1,83 @@
+/**
+ * Composable for managing auction actions
+ */
+import type { GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
+import { GameApiClient } from '$lib/client/gameController/GameApiClient';
+import { addEvent } from '$lib/client/stores/playerEventStore';
+
+export interface UseAuctionActionsCallbacks {
+    onGameStateUpdate: (gameState: GalactopolyGameStateData) => void;
+    onError: (error: string) => void;
+}
+
+export interface UseAuctionActionsReturn {
+    handleAuctionBid: (amount: number) => Promise<void>;
+    handleAuctionPass: () => Promise<void>;
+    handleEndAuction: () => Promise<void>;
+}
+
+/**
+ * Composable for managing auction actions
+ */
+export function useAuctionActions(
+    getGameId: () => string,
+    getPlayerId: () => string,
+    callbacks: UseAuctionActionsCallbacks
+): UseAuctionActionsReturn {
+    const handleAuctionBid = async (amount: number): Promise<void> => {
+        try {
+            callbacks.onError('');
+            const apiClient = new GameApiClient(getGameId());
+            const result = await apiClient.placeAuctionBid(getPlayerId(), amount);
+            
+            if (result?.gameState) {
+                callbacks.onGameStateUpdate(result.gameState);
+            }
+            if (result?.playerEvent) {
+                addEvent(result.playerEvent);
+            }
+        } catch (err) {
+            callbacks.onError(err instanceof Error ? err.message : 'Failed to place bid');
+            throw err; // Re-throw so modal can handle it
+        }
+    };
+
+    const handleAuctionPass = async (): Promise<void> => {
+        try {
+            callbacks.onError('');
+            const apiClient = new GameApiClient(getGameId());
+            const result = await apiClient.passOnAuction(getPlayerId());
+            
+            if (result?.gameState) {
+                callbacks.onGameStateUpdate(result.gameState);
+            }
+            if (result?.playerEvent) {
+                addEvent(result.playerEvent);
+            }
+        } catch (err) {
+            callbacks.onError(err instanceof Error ? err.message : 'Failed to pass on auction');
+            throw err; // Re-throw so modal can handle it
+        }
+    };
+
+    const handleEndAuction = async (): Promise<void> => {
+        try {
+            const apiClient = new GameApiClient(getGameId());
+            const result = await apiClient.endAuction();
+            if (result?.gameState) {
+                callbacks.onGameStateUpdate(result.gameState);
+            }
+            if (result?.playerEvent) {
+                addEvent(result.playerEvent);
+            }
+        } catch (err) {
+            console.warn('Failed to end auction:', err);
+        }
+    };
+
+    return {
+        handleAuctionBid,
+        handleAuctionPass,
+        handleEndAuction
+    };
+}
