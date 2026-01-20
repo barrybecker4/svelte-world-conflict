@@ -143,11 +143,13 @@
                     {/each}
                 </div>
 
-                {#if isLastCard}
-                    <div class="start-button-wrapper">
+                <div class="button-wrapper">
+                    {#if isLastCard}
                         <Button variant="primary" size="lg" title="Got it" onclick={complete}>Got it!</Button>
-                    </div>
-                {/if}
+                    {:else}
+                        <Button variant="secondary" size="md" title="Skip instructions" onclick={handleClose}>Skip instructions</Button>
+                    {/if}
+                </div>
             </div>
         {:else}
             <div class="tutorial-content">
@@ -186,7 +188,8 @@
     .tutorial-header h1 {
         font-size: 3rem;
         font-weight: bold;
-        background: linear-gradient(135deg, #60a5fa, #a855f7, #ec4899);
+        background: linear-gradient(135deg, #60a5fa, #a855f7, #ec4899, #f59e0b);
+        background-size: 200% 200%;
         background-clip: text;
         -webkit-background-clip: text;
         -webkit-text-fill-color: transparent;
@@ -227,18 +230,37 @@
     }
 
     .tutorial-content {
-        background: rgba(15, 23, 42, 0.8);
-        border: 2px solid #475569;
-        border-radius: 12px;
-        padding: 1.25rem;
+        background: linear-gradient(135deg, rgba(15, 23, 42, 0.95), rgba(30, 41, 59, 0.9));
+        border: 2px solid rgba(96, 165, 250, 0.3);
+        border-radius: 16px;
+        padding: 1.5rem;
         height: 280px;
         backdrop-filter: blur(10px);
         overflow: hidden;
         position: relative;
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(96, 165, 250, 0.1) inset;
+        transition: all 0.3s ease;
+    }
+
+    .tutorial-content:hover {
+        border-color: rgba(96, 165, 250, 0.5);
+        box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(96, 165, 250, 0.2) inset;
     }
 
     .tutorial-card {
         height: 100%;
+        animation: fadeIn 0.4s ease-in-out;
+    }
+
+    @keyframes fadeIn {
+        from {
+            opacity: 0;
+            transform: translateY(10px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
     }
 
     .card-header {
@@ -252,10 +274,22 @@
         font-size: 1.25rem;
         color: #f8fafc;
         margin: 0;
+        text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
     }
 
     .icon {
         font-size: 2rem;
+        filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3));
+        animation: float 2s ease-in-out infinite;
+    }
+
+    @keyframes float {
+        0%, 100% {
+            transform: translateY(0);
+        }
+        50% {
+            transform: translateY(-5px);
+        }
     }
 
     .card-content {
@@ -274,11 +308,12 @@
     }
 
     .card-content li::before {
-        content: '•';
+        content: '✦';
         color: #60a5fa;
         position: absolute;
         left: 0;
         font-weight: bold;
+        text-shadow: 0 0 8px rgba(96, 165, 250, 0.5);
     }
 
     .card-body {
@@ -301,11 +336,18 @@
     .card-image img {
         max-width: 100%;
         height: auto;
-        border-radius: 8px;
-        border: 2px solid #475569;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+        border-radius: 12px;
+        border: 2px solid rgba(96, 165, 250, 0.3);
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(96, 165, 250, 0.1) inset;
         display: block;
         object-fit: contain;
+        transition: all 0.5s ease;
+    }
+
+    .card-image img:hover {
+        border-color: rgba(96, 165, 250, 0.5);
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(96, 165, 250, 0.2) inset;
+        transform: scale(1.02);
     }
 
     .close-button-wrapper {
@@ -343,14 +385,18 @@
     }
 
     .nav-button-wrapper :global(.icon-btn) {
-        background: rgba(59, 130, 246, 0.8);
+        background: linear-gradient(135deg, rgba(59, 130, 246, 0.9), rgba(96, 165, 250, 0.8));
         backdrop-filter: blur(10px);
         font-size: 2rem;
+        box-shadow: 0 4px 16px rgba(59, 130, 246, 0.4);
+        border: 1px solid rgba(96, 165, 250, 0.3);
+        transition: all 0.3s ease;
     }
 
     .nav-button-wrapper :global(.icon-btn:hover:not(.icon-btn-disabled)) {
-        background: rgba(59, 130, 246, 1);
-        transform: scale(1.2);
+        background: linear-gradient(135deg, rgba(59, 130, 246, 1), rgba(96, 165, 250, 0.95));
+        transform: scale(1.15);
+        box-shadow: 0 6px 20px rgba(59, 130, 246, 0.6);
     }
 
     /* Mobile responsive adjustments */
@@ -383,8 +429,15 @@
     }
 
     .dot.active {
-        background: #60a5fa;
-        transform: scale(1.2);
+        background: linear-gradient(135deg, #60a5fa, #a855f7);
+        transform: scale(1.3);
+        box-shadow: 0 0 12px rgba(96, 165, 250, 0.6);
+    }
+
+    .button-wrapper {
+        margin-top: 1rem;
+        display: flex;
+        justify-content: center;
     }
 
     .start-button-wrapper {

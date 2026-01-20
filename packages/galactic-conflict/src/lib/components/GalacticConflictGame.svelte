@@ -2,7 +2,7 @@
     import { onMount, onDestroy } from 'svelte';
     import { get } from 'svelte/store';
     import { goto } from '$app/navigation';
-    import { AdBanner, ConnectionError } from 'shared-ui';
+    import { AdBanner, ConnectionError, GameInstructionsModal } from 'shared-ui';
     import type { GalacticGameStateData, Planet } from '$lib/game/entities/gameTypes';
     import GalaxyMap from './galaxy/GalaxyMap.svelte';
     import GameInfoPanel from './GameInfoPanel.svelte';
@@ -24,30 +24,36 @@
     import { logger } from 'multiplayer-framework/shared';
     import { audioSystem, SOUNDS } from '$lib/client/audio';
     import { battleAnimations } from '$lib/client/stores/battleAnimationStore';
+    import { TUTORIAL_CARDS } from '$lib/game/constants/tutorialContent';
 
-    export let gameId: string;
-    export let initialState: GalacticGameStateData;
+    interface Props {
+        gameId: string;
+        initialState: GalacticGameStateData;
+    }
 
-    let showSendArmadaModal = false;
-    let showBuildShipsModal = false;
-    let showResignConfirmModal = false;
-    let sourcePlanet: Planet | null = null;
-    let destinationPlanet: Planet | null = null;
+    let { gameId, initialState }: Props = $props();
+
+    let showSendArmadaModal = $state(false);
+    let showBuildShipsModal = $state(false);
+    let showResignConfirmModal = $state(false);
+    let showInstructionsModal = $state(false);
+    let sourcePlanet = $state<Planet | null>(null);
+    let destinationPlanet = $state<Planet | null>(null);
     let wsClient = getWebSocketClient();
 
-    let connectionError: string | null = null;
-    let hasResigned = false;
-    let gameEndSoundPlayed = false;
+    let connectionError = $state<string | null>(null);
+    let hasResigned = $state(false);
+    let gameEndSoundPlayed = $state(false);
     let devEventProcessingInterval: ReturnType<typeof setInterval> | null = null;
     const processedEventIds = new Set<string>();
-    let sidePanelOpen = false;
+    let sidePanelOpen = $state(false);
 
     // Request throttling - limit to 1 request per 500ms (2 requests/second)
     const requestThrottler = new RequestThrottler(500);
-    let isThrottling = false;
+    let isThrottling = $state(false);
 
     // Action error feedback
-    let actionError: string | null = null;
+    let actionError = $state<string | null>(null);
     let actionErrorTimeout: ReturnType<typeof setTimeout> | null = null;
 
     function showActionError(message: string) {
@@ -63,50 +69,54 @@
     }
 
     // Ad configuration
-    $: adUnitId = import.meta.env.VITE_ADSENSE_AD_UNIT_ID || '';
-    $: showAds = adUnitId && $gameState && $gameState.status !== 'COMPLETED';
+    const adUnitId = $derived(import.meta.env.VITE_ADSENSE_AD_UNIT_ID || '');
+    const showAds = $derived(adUnitId && $gameState && $gameState.status !== 'COMPLETED');
 
     // Track when to show game end announcement (after battle animations complete)
     // Don't check hasUnprocessedReplays - just wait for animations to finish
-    $: shouldShowGameEndAnnouncement = $gameState?.status === 'COMPLETED' && $battleAnimations.size === 0;
+    const shouldShowGameEndAnnouncement = $derived($gameState?.status === 'COMPLETED' && $battleAnimations.size === 0);
 
     // Track game completion and play appropriate sound (wait for battle animations to finish)
-    $: if ($gameState?.status === 'COMPLETED' && !gameEndSoundPlayed && $battleAnimations.size === 0) {
-        gameEndSoundPlayed = true;
-        const myPlayerId = $currentPlayerId;
-        const winnerId = typeof $gameState.endResult === 'object' && $gameState.endResult
-            ? $gameState.endResult.slotIndex
-            : undefined;
+    $effect(() => {
+        if ($gameState?.status === 'COMPLETED' && !gameEndSoundPlayed && $battleAnimations.size === 0) {
+            gameEndSoundPlayed = true;
+            const myPlayerId = $currentPlayerId;
+            const winnerId = typeof $gameState.endResult === 'object' && $gameState.endResult
+                ? $gameState.endResult.slotIndex
+                : undefined;
 
-        if (winnerId !== undefined && winnerId === myPlayerId) {
-            audioSystem.playSound(SOUNDS.GAME_WON);
-        } else if (winnerId !== undefined) {
-            audioSystem.playSound(SOUNDS.GAME_LOST);
+            if (winnerId !== undefined && winnerId === myPlayerId) {
+                audioSystem.playSound(SOUNDS.GAME_WON);
+            } else if (winnerId !== undefined) {
+                audioSystem.playSound(SOUNDS.GAME_LOST);
+            }
         }
-    }
+    });
 
     // Play sounds for reinforcement and conquest events
-    $: if ($gameState && $currentPlayerId !== null) {
-        const myPlayerId = $currentPlayerId;
+    $effect(() => {
+        if ($gameState && $currentPlayerId !== null) {
+            const myPlayerId = $currentPlayerId;
 
-        // Process reinforcement events
-        const reinforcementEvents = $gameState.recentReinforcementEvents ?? [];
-        for (const event of reinforcementEvents) {
-            if (!processedEventIds.has(event.id) && event.playerId === myPlayerId) {
-                processedEventIds.add(event.id);
-                audioSystem.playSound(SOUNDS.REINFORCEMENT_ARRIVED);
+            // Process reinforcement events
+            const reinforcementEvents = $gameState.recentReinforcementEvents ?? [];
+            for (const event of reinforcementEvents) {
+                if (!processedEventIds.has(event.id) && event.playerId === myPlayerId) {
+                    processedEventIds.add(event.id);
+                    audioSystem.playSound(SOUNDS.REINFORCEMENT_ARRIVED);
+                }
+            }
+
+            // Process conquest events
+            const conquestEvents = $gameState.recentConquestEvents ?? [];
+            for (const event of conquestEvents) {
+                if (!processedEventIds.has(event.id) && event.attackerPlayerId === myPlayerId) {
+                    processedEventIds.add(event.id);
+                    audioSystem.playSound(SOUNDS.PLANET_CONQUERED);
+                }
             }
         }
-
-        // Process conquest events
-        const conquestEvents = $gameState.recentConquestEvents ?? [];
-        for (const event of conquestEvents) {
-            if (!processedEventIds.has(event.id) && event.attackerPlayerId === myPlayerId) {
-                processedEventIds.add(event.id);
-                audioSystem.playSound(SOUNDS.PLANET_CONQUERED);
-            }
-        }
-    }
+    });
 
     /**
      * Start periodic event processing on the server.
@@ -403,6 +413,7 @@
                     onNewGame={handleNewGame}
                     onResign={handleResignClick}
                     onLeave={handleLeaveGame}
+                    onShowInstructions={() => showInstructionsModal = true}
                     {hasResigned}
                 />
             </div>
@@ -477,10 +488,18 @@
     />
 {/if}
 
-{#if showResignConfirmModal}
-    <ResignConfirmModal
-        on:confirm={handleConfirmResign}
-        on:cancel={handleCancelResign}
+<ResignConfirmModal
+    isOpen={showResignConfirmModal}
+    onconfirm={handleConfirmResign}
+    oncancel={handleCancelResign}
+/>
+
+{#if showInstructionsModal}
+    <GameInstructionsModal
+        tutorialCards={TUTORIAL_CARDS}
+        gameTitle="Galactic Conflict"
+        subtitle="A Real-Time Space Strategy Game"
+        onclose={() => showInstructionsModal = false}
     />
 {/if}
 
