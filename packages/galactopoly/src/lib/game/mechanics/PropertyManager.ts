@@ -47,6 +47,38 @@ export class PropertyManager {
     }
 
     /**
+     * Buy a property at a specific price (used for auctions)
+     */
+    static buyPropertyAtPrice(
+        state: GalactopolyGameState,
+        playerSlot: number,
+        propertyId: number,
+        price: number
+    ): { success: boolean; error?: string } {
+        // Check if property is already owned
+        const owner = state.getPropertyOwner(propertyId);
+        if (owner !== undefined) {
+            return { success: false, error: 'Property is already owned' };
+        }
+
+        // Validate price
+        if (price <= 0) {
+            return { success: false, error: 'Invalid price' };
+        }
+
+        // Check if player can afford
+        if (!state.canAfford(playerSlot, price)) {
+            return { success: false, error: 'Insufficient credits' };
+        }
+
+        // Transfer credits and property
+        state.subtractCredits(playerSlot, price);
+        state.addProperty(playerSlot, propertyId);
+
+        return { success: true };
+    }
+
+    /**
      * Get property price (with cost multiple applied)
      */
     static getPropertyPrice(state: GalactopolyGameState, propertyId: number): number {

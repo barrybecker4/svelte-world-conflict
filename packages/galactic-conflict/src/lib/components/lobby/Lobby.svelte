@@ -28,12 +28,12 @@
             playerName = storedName;
             showNameInput = false;
             await loadGames();
-            
+
             // Only start polling if page is visible
             if (!document.hidden) {
                 startPolling();
             }
-            
+
             // Stop polling when page is hidden, resume when visible
             visibilityChangeHandler = () => {
                 if (document.hidden) {
@@ -169,7 +169,7 @@
     {:else}
         <div class="lobby-container">
             <header>
-                <h1>Galactic Conflict</h1>
+                <h1>Galactic Conflict Lobby</h1>
                 <p class="subtitle">
                     {#if isEditingName}
                         <input

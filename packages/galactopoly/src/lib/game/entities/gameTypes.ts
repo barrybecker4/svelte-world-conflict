@@ -205,6 +205,9 @@ export interface GalactopolyGameStateData {
     
     // Trading
     pendingTrades?: TradeOffer[]; // Active trade offers
+    
+    // Auctions
+    activeAuction?: AuctionState; // Current auction data
 }
 
 export interface MovementReplay {
@@ -243,7 +246,10 @@ export type PlayerEventType =
     | 'trade-offer'
     | 'trade-accept'
     | 'trade-reject'
-    | 'trade-negotiate';
+    | 'trade-negotiate'
+    | 'auction-start'
+    | 'auction-bid'
+    | 'auction-end';
 
 export interface TradeOffer {
     id: string; // Unique trade offer ID
@@ -256,5 +262,23 @@ export interface TradeOffer {
     status: 'pending' | 'negotiated'; // Status of the trade
     createdAt: number; // Timestamp when trade was created
     lastUpdated: number; // Timestamp when trade was last updated
+}
+
+export interface AuctionBid {
+    playerSlot: number;
+    amount: number;
+    timestamp: number;
+}
+
+export interface AuctionState {
+    propertyId: number;
+    propertyName: string;
+    currentBid: number; // Starts at 1
+    highestBidderSlot: number | null;
+    startTime: number; // Timestamp when auction started
+    lastBidTime: number | null; // Timestamp of last bid
+    bids: AuctionBid[]; // Bid history
+    originalLanderSlot: number; // Player who declined to buy (gets property if no bids)
+    passedPlayers: number[]; // Player slots who have passed on the auction
 }
 
