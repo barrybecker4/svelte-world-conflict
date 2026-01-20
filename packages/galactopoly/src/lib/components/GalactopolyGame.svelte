@@ -1,28 +1,24 @@
 <script lang="ts">
-    import { onMount, onDestroy, tick } from 'svelte';
+    import { onMount, onDestroy } from 'svelte';
     import { GameApiClient } from '$lib/client/gameController/GameApiClient';
     import type { GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
     import type { LandingAction } from '$lib/game/mechanics/LandingHandler';
-    import { processNewMovementReplays, isPlayerAnimating } from '$lib/client/stores/movementAnimationStore';
-    import { useAudio, SOUNDS } from '$lib/client/audio';
-    import { waitForPlayerAnimations } from '$lib/client/utils/gameStateUtils';
+    import { processNewMovementReplays } from '$lib/client/stores/movementAnimationStore';
+    import { useAudio } from '$lib/client/audio';
     import { useLandingActions } from '$lib/composables/useLandingActions';
     import { useGameModals } from '$lib/composables/useGameModals';
     import { useGameWebSocket } from '$lib/composables/useGameWebSocket';
     import { usePropertyActions } from '$lib/composables/usePropertyActions';
-    import { addEvent } from '$lib/client/stores/playerEventStore';
+    import { useGameActions } from '$lib/composables/useGameActions';
+    import { useTradeActions } from '$lib/composables/useTradeActions';
+    import { useAuctionActions } from '$lib/composables/useAuctionActions';
+    import { useGameStateEffects } from '$lib/composables/useGameStateEffects';
     import { GALACTOPOLY_CONSTANTS } from '$lib/game/constants/gameConstants';
     import GameBoard from './board/GameBoard.svelte';
-    import BuyPropertyModal from './modals/BuyPropertyModal.svelte';
-    import PayRentModal from './modals/PayRentModal.svelte';
-    import CardModal from './modals/CardModal.svelte';
-    import PropertyDialog from './modals/PropertyDialog.svelte';
-    import TradeModal from './modals/TradeModal.svelte';
-    import VictoryModal from './modals/VictoryModal.svelte';
-    import AuctionModal from './modals/AuctionModal.svelte';
+    import GameModals from './GameModals.svelte';
     import { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
     import type { TradeOffer } from '$lib/game/entities/gameTypes';
-    import { AuctionManager } from '$lib/game/mechanics/AuctionManager';
+    import type { AuctionState } from '$lib/game/entities/gameTypes';
 
     let { gameId, playerId, playerSlotIndex }: {
         gameId: string;
@@ -33,8 +29,6 @@
     let gameState = $state<GalactopolyGameStateData | null>(null);
     let loading = $state(true);
     let error = $state<string | null>(null);
-    let pendingDiceResult = $state<{ gameState: GalactopolyGameStateData; landingAction?: LandingAction; passedHyperwarp?: boolean } | null>(null);
-    let isProcessingEndTurn = $state(false);
 
     // Landing actions state
     const landingActionsState = $state({
@@ -72,6 +66,12 @@
 
     // Auction modal state
     let showAuctionModal = $state(false);
+    
+    // Game actions state
+    const gameActionsState = $state({
+        hasPendingAction: false,
+        isProcessingEndTurn: false
+    });
 
     // WebSocket state (kept for backward compatibility with useGameWebSocket interface)
     const websocketState = $state({});
@@ -83,6 +83,23 @@
     async function handlePropertyClick(propertyId: number) {
         propertyDialogState.propertyId = propertyId;
         propertyDialogState.isOpen = true;
+    }
+
+    // Helper function for refreshIfOutOfDate
+    async function refreshIfOutOfDate(err: unknown): Promise<boolean> {
+        const message = err instanceof Error ? err.message : '';
+        // If the server says it's not our turn (or we hit a version conflict), refresh once.
+        if (message === 'Not your turn' || message === 'Version conflict') {
+            try {
+                await loadGame();
+            } catch {
+                // ignore; we'll fall through to show the original error
+                return false;
+            }
+            error = 'Game state refreshed. Please try again.';
+            return true;
+        }
+        return false;
     }
 
     // Property actions using composable
@@ -138,6 +155,75 @@
         modalState,
         () => landingActionsState.pendingLandingAction,
         modalCallbacks
+    );
+
+    // Initialize game actions composable
+    const gameActions = useGameActions(
+        () => gameId,
+        () => playerId,
+        () => playerSlotIndex,
+        () => gameState,
+        gameActionsState,
+        {
+            onGameStateUpdate: (newState) => { gameState = newState; },
+            onError: (err) => { error = err; },
+            onLandingAction: async (action: LandingAction, passedHyperwarp?: boolean) => {
+                await landingActions.handleLandingAction(action, passedHyperwarp);
+            },
+            refreshIfOutOfDate
+        }
+    );
+
+    // Update gameActionsState.hasPendingAction when landingActionsState changes
+    $effect(() => {
+        gameActionsState.hasPendingAction = landingActionsState.hasPendingAction;
+    });
+
+    // Initialize trade actions composable
+    const tradeActions = useTradeActions(
+        () => gameId,
+        () => playerId,
+        () => gameState,
+        tradeModalState,
+        {
+            onGameStateUpdate: (newState) => { gameState = newState; },
+            onError: (err) => { error = err; }
+        }
+    );
+
+    // Initialize auction actions composable
+    const auctionActions = useAuctionActions(
+        () => gameId,
+        () => playerId,
+        {
+            onGameStateUpdate: (newState) => { gameState = newState; },
+            onError: (err) => { error = err; }
+        }
+    );
+
+    // Initialize game state effects composable
+    const gameStateEffects = useGameStateEffects(
+        () => gameId,
+        {
+            onTradeDetected: (trade: TradeOffer) => {
+                tradeModalState.isOpen = true;
+                tradeModalState.mode = 'view';
+                tradeModalState.tradeOffer = trade;
+                tradeModalState.selectedRecipientSlot = null;
+            },
+            onVictoryDetected: () => {
+                showVictoryModal = true;
+                hasShownVictoryModal = true;
+            },
+            onAuctionDetected: (auction: AuctionState | null) => {
+                if (auction && !showAuctionModal) {
+                    showAuctionModal = true;
+                } else if (!auction && showAuctionModal) {
+                    showAuctionModal = false;
+                }
+            },
+            onGameStateUpdate: (newState) => { gameState = newState; }
+        }
     );
 
     // Initialize websocket (needs gameId and playerId from props - these are stable)
@@ -241,280 +327,28 @@
         }
     }
 
-    async function refreshIfOutOfDate(err: unknown): Promise<boolean> {
-        const message = err instanceof Error ? err.message : '';
-        // If the server says it's not our turn (or we hit a version conflict), refresh once.
-        if (message === 'Not your turn' || message === 'Version conflict') {
-            try {
-                await loadGame();
-            } catch {
-                // ignore; we'll fall through to show the original error
-                return false;
-            }
-            error = 'Game state refreshed. Please try again.';
-            return true;
-        }
-        return false;
-    }
-
-    async function handleRollDice() {
-        if (!gameState || landingActionsState.hasPendingAction) {
-            if (landingActionsState.hasPendingAction) {
-                console.warn('Cannot roll dice: pending action not resolved', landingActionsState.pendingLandingAction);
-            }
-            return;
-        }
-        try {
-            error = null;
-            // Play dice roll sound
-            await playSound(SOUNDS.DICE_ROLL);
-            const apiClient = new GameApiClient(gameId);
-            const result = await apiClient.rollDice(playerId);
-
-            // Store result for after animation
-            pendingDiceResult = result;
-
-            // Process movement replays BEFORE updating game state
-            // This ensures the animation state is set before the reactive statement runs
-            if (result.gameState?.recentMovementReplays && result.gameState.recentMovementReplays.length > 0) {
-                processNewMovementReplays(result.gameState.recentMovementReplays);
-                // Wait for Svelte to process the store update so reactive statements see it
-                await tick();
-            }
-
-            // Update game state immediately - dice roll happens instantly
-            if (result.gameState) {
-                gameState = result.gameState;
-            }
-
-            // Wait for piece movement animation to complete
-            await waitForPlayerAnimations(playerSlotIndex, 10000);
-
-            // Handle landing action after animation completes
-            if (result.landingAction) {
-                await landingActions.handleLandingAction(result.landingAction, result.passedHyperwarp);
-            }
-
-            pendingDiceResult = null;
-        } catch (err) {
-            // If this was caused by a stale read or version conflict, refresh and let the user retry.
-            if (await refreshIfOutOfDate(err)) {
-                pendingDiceResult = null;
-                return;
-            }
-            error = err instanceof Error ? err.message : 'Failed to roll dice';
-            pendingDiceResult = null;
-        }
-    }
-
-
-    async function handleEndTurn() {
-        if (!gameState || landingActionsState.hasPendingAction || isProcessingEndTurn) return;
-        try {
-            isProcessingEndTurn = true;
-            error = null;
-            const apiClient = new GameApiClient(gameId);
-            const result = await apiClient.endTurn(playerId);
-
-            // Process movement replays before updating game state
-            // This ensures animations start before the game state updates
-            if (result.gameState?.recentMovementReplays && result.gameState.recentMovementReplays.length > 0) {
-                processNewMovementReplays(result.gameState.recentMovementReplays);
-                // Wait for Svelte to process the store update so reactive statements see it
-                await tick();
-            }
-
-            // Update game state - animation store will control visual position during animation
-            if (result.gameState) {
-                gameState = result.gameState;
-            }
-        } catch (err) {
-            if (await refreshIfOutOfDate(err)) return;
-            error = err instanceof Error ? err.message : 'Failed to end turn';
-        } finally {
-            isProcessingEndTurn = false;
-        }
-    }
-
-    async function handleJailAction(action: 'pay' | 'use-card' | 'roll-doubles') {
-        if (!gameState || landingActionsState.hasPendingAction) return;
-        try {
-            error = null;
-            const apiClient = new GameApiClient(gameId);
-            const result = await apiClient.jailAction(playerId, action);
-
-            // Process movement replays BEFORE updating game state
-            // This ensures the animation state is set before the reactive statement runs
-            if (result.gameState?.recentMovementReplays && result.gameState.recentMovementReplays.length > 0) {
-                processNewMovementReplays(result.gameState.recentMovementReplays);
-                // Wait for Svelte to process the store update so reactive statements see it
-                await tick();
-            }
-
-            // Update game state
-            if (result.gameState) {
-                if (result.playerEvent) {
-                    // Handle both single event and array of events
-                    if (Array.isArray(result.playerEvent)) {
-                        for (const event of result.playerEvent) {
-                            addEvent(event);
-                        }
-                    } else {
-                        addEvent(result.playerEvent);
-                    }
-                }
-                gameState = result.gameState;
-            }
-
-            // Wait for piece movement animation to complete (if movement occurred)
-            if (result.landingAction) {
-                await waitForPlayerAnimations(playerSlotIndex, 10000);
-                
-                // Handle landing action after animation completes
-                await landingActions.handleLandingAction(result.landingAction, result.passedHyperwarp);
-            }
-        } catch (err) {
-            if (await refreshIfOutOfDate(err)) return;
-            error = err instanceof Error ? err.message : 'Failed to execute jail action';
-        }
-    }
-
-    async function handleBankrupt() {
-        if (!gameState) return;
-        try {
-            error = null;
-            const apiClient = new GameApiClient(gameId);
-            const result = await apiClient.bankrupt(playerId);
-
-            // Update game state
-            if (result.gameState) {
-                gameState = result.gameState;
-            }
-        } catch (err) {
-            error = err instanceof Error ? err.message : 'Failed to declare bankruptcy';
-        }
-    }
-
-    async function handleTrade() {
-        if (!gameState) return;
-        console.log('[GalactopolyGame] handleTrade called, opening modal');
-        console.log('[GalactopolyGame] Before: tradeModalState.isOpen =', tradeModalState.isOpen);
-        tradeModalState.isOpen = true;
-        tradeModalState.mode = 'create';
-        tradeModalState.tradeOffer = null;
-        tradeModalState.selectedRecipientSlot = null;
-        console.log('[GalactopolyGame] After: tradeModalState.isOpen =', tradeModalState.isOpen);
-    }
-
-    async function handleTradeOffer(offer: {
-        recipientSlot: number;
-        initiatorProperties: number[];
-        recipientProperties: number[];
-        initiatorMoney: number;
-        recipientMoney: number;
-    }) {
-        if (!gameState) return;
-        try {
-            error = null;
-            const apiClient = new GameApiClient(gameId);
-            const result = await apiClient.offerTrade(
-                playerId,
-                offer.recipientSlot,
-                offer.initiatorProperties,
-                offer.recipientProperties,
-                offer.initiatorMoney,
-                offer.recipientMoney
-            );
-
-            if (result.gameState) {
-                gameState = result.gameState;
-            }
-            tradeModalState.isOpen = false;
-        } catch (err) {
-            error = err instanceof Error ? err.message : 'Failed to offer trade';
-        }
-    }
-
-    async function handleTradeAccept(tradeId: string) {
-        if (!gameState) return;
-        try {
-            error = null;
-            const apiClient = new GameApiClient(gameId);
-            const result = await apiClient.acceptTrade(playerId, tradeId);
-
-            if (result.gameState) {
-                gameState = result.gameState;
-            }
-            tradeModalState.isOpen = false;
-        } catch (err) {
-            error = err instanceof Error ? err.message : 'Failed to accept trade';
-        }
-    }
-
-    async function handleTradeReject(tradeId: string) {
-        if (!gameState) return;
-        try {
-            error = null;
-            const apiClient = new GameApiClient(gameId);
-            const result = await apiClient.rejectTrade(playerId, tradeId);
-
-            if (result.gameState) {
-                gameState = result.gameState;
-            }
-            tradeModalState.isOpen = false;
-        } catch (err) {
-            error = err instanceof Error ? err.message : 'Failed to reject trade';
-        }
-    }
-
-    async function handleTradeNegotiate(
-        tradeId: string,
-        offer: {
-            newInitiatorProperties: number[];
-            newRecipientProperties: number[];
-            newInitiatorMoney: number;
-            newRecipientMoney: number;
-        }
-    ) {
-        if (!gameState) return;
-        try {
-            error = null;
-            const apiClient = new GameApiClient(gameId);
-            const result = await apiClient.negotiateTrade(
-                playerId,
-                tradeId,
-                offer.newInitiatorProperties,
-                offer.newRecipientProperties,
-                offer.newInitiatorMoney,
-                offer.newRecipientMoney
-            );
-
-            if (result.gameState) {
-                gameState = result.gameState;
-            }
-            tradeModalState.isOpen = false;
-        } catch (err) {
-            error = err instanceof Error ? err.message : 'Failed to negotiate trade';
-        }
-    }
-
-    // Check for pending trades when game state updates
+    // Set up reactive effects
     $effect(() => {
-        if (!gameState) return;
-        const state = GalactopolyGameState.fromJSON(gameState);
-        const pendingTrades = state.getPlayerTrades(playerSlotIndex);
-        
-        console.log('[GalactopolyGame] Trade check effect running. Pending trades:', pendingTrades.length, 'Modal open:', tradeModalState.isOpen);
-        
-        // Check if there's a trade where we're the recipient
-        const incomingTrade = pendingTrades.find(t => t.recipientSlot === playerSlotIndex && t.status === 'pending');
-        if (incomingTrade && !tradeModalState.isOpen) {
-            console.log('[GalactopolyGame] Opening modal for incoming trade');
-            tradeModalState.isOpen = true;
-            tradeModalState.mode = 'view';
-            tradeModalState.tradeOffer = incomingTrade;
-            tradeModalState.selectedRecipientSlot = null;
-        }
+        gameStateEffects.setupTradeEffect(
+            () => gameState,
+            playerSlotIndex,
+            () => tradeModalState.isOpen
+        )();
+    });
+
+    $effect(() => {
+        gameStateEffects.setupVictoryEffect(
+            () => gameState,
+            playerSlotIndex,
+            () => hasShownVictoryModal
+        )();
+    });
+
+    $effect(() => {
+        gameStateEffects.setupAuctionEffect(
+            () => gameState,
+            () => auctionActions.handleEndAuction()
+        )();
     });
 
     const canAffordProperty = $derived(
@@ -529,153 +363,15 @@
             : true
     );
 
-    // Check for active auction and show modal
-    $effect(() => {
-        if (!gameState) return;
-        
-        const state = GalactopolyGameState.fromJSON(gameState);
-        const activeAuction = state.state.activeAuction;
-        
-        // Show auction modal if there's an active auction
-        if (activeAuction && !showAuctionModal) {
-            showAuctionModal = true;
-        } else if (!activeAuction && showAuctionModal) {
-            // Close modal when auction ends
-            showAuctionModal = false;
-        }
-    });
-
-    // Check for victory condition
-    $effect(() => {
-        if (!gameState) return;
-        
-        const state = GalactopolyGameState.fromJSON(gameState);
-        const isGameComplete = state.isGameComplete();
-        const winner = state.endResult;
-        
-        // Show victory modal if game is complete, winner is a player (not DRAWN_GAME), 
-        // winner matches current player, and we haven't shown it yet
-        if (isGameComplete && 
-            winner && 
-            winner !== 'DRAWN_GAME' && 
-            typeof winner === 'object' &&
-            winner.slotIndex === playerSlotIndex &&
-            !hasShownVictoryModal) {
-            showVictoryModal = true;
-            hasShownVictoryModal = true;
-        }
-    });
-
-    function handleVictoryModalClose() {
-        showVictoryModal = false;
-    }
-
-    async function handleAuctionBid(amount: number) {
-        if (!gameState) return;
-        try {
-            error = null;
-            const apiClient = new GameApiClient(gameId);
-            const result = await apiClient.placeAuctionBid(playerId, amount);
-            
-            if (result?.gameState) {
-                gameState = result.gameState;
-            }
-            if (result?.playerEvent) {
-                addEvent(result.playerEvent);
-            }
-        } catch (err) {
-            error = err instanceof Error ? err.message : 'Failed to place bid';
-            throw err; // Re-throw so modal can handle it
-        }
-    }
-
-    async function handleAuctionPass() {
-        if (!gameState) return;
-        try {
-            error = null;
-            const apiClient = new GameApiClient(gameId);
-            const result = await apiClient.passOnAuction(playerId);
-            
-            if (result?.gameState) {
-                gameState = result.gameState;
-            }
-            if (result?.playerEvent) {
-                addEvent(result.playerEvent);
-            }
-            // If auction ended, the modal will close automatically via the reactive effect
-        } catch (err) {
-            error = err instanceof Error ? err.message : 'Failed to pass on auction';
-            throw err; // Re-throw so modal can handle it
-        }
-    }
-
-    // Poll for auction expiration
-    let auctionCheckInterval: ReturnType<typeof setInterval> | null = null;
-
-    $effect(() => {
-        if (!gameState) {
-            if (auctionCheckInterval) {
-                clearInterval(auctionCheckInterval);
-                auctionCheckInterval = null;
-            }
-            return;
-        }
-
-        const state = GalactopolyGameState.fromJSON(gameState);
-        const activeAuction = state.state.activeAuction;
-
-        if (activeAuction) {
-            // Start polling to check if auction should end
-            if (!auctionCheckInterval) {
-                auctionCheckInterval = setInterval(async () => {
-                    if (!gameState) return;
-                    const currentState = GalactopolyGameState.fromJSON(gameState);
-                    if (!currentState.state.activeAuction) {
-                        if (auctionCheckInterval) {
-                            clearInterval(auctionCheckInterval);
-                            auctionCheckInterval = null;
-                        }
-                        return;
-                    }
-
-                    // Check if auction should end
-                    if (AuctionManager.checkAuctionExpired(currentState)) {
-                        try {
-                            const apiClient = new GameApiClient(gameId);
-                            const result = await apiClient.endAuction();
-                            if (result?.gameState) {
-                                gameState = result.gameState;
-                            }
-                            if (result?.playerEvent) {
-                                addEvent(result.playerEvent);
-                            }
-                        } catch (err) {
-                            console.warn('Failed to end auction:', err);
-                        }
-                    }
-                }, 1000); // Check every second
-            }
-        } else {
-            // No active auction, clear interval
-            if (auctionCheckInterval) {
-                clearInterval(auctionCheckInterval);
-                auctionCheckInterval = null;
-            }
-        }
-    });
-
-    onDestroy(() => {
-        if (auctionCheckInterval) {
-            clearInterval(auctionCheckInterval);
-        }
-    });
-
     // Get active auction from game state
     const activeAuction = $derived.by(() => {
         if (!gameState) return null;
         const state = GalactopolyGameState.fromJSON(gameState);
         return state.state.activeAuction ?? null;
     });
+
+    // Get pending dice result
+    const pendingDiceResult = $derived(gameActions.getPendingDiceResult());
 </script>
 
 <div class="game-container">
@@ -689,100 +385,58 @@
                 <GameBoard
                     {gameState}
                     {playerSlotIndex}
-                    onRollDice={handleRollDice}
-                    onEndTurn={handleEndTurn}
-                    onJailAction={handleJailAction}
-                    onBankrupt={handleBankrupt}
-                    onTrade={handleTrade}
+                    onRollDice={gameActions.handleRollDice}
+                    onEndTurn={gameActions.handleEndTurn}
+                    onJailAction={gameActions.handleJailAction}
+                    onBankrupt={gameActions.handleBankrupt}
+                    onTrade={tradeActions.handleTrade}
                     hasPendingAction={landingActionsState.hasPendingAction}
                     isProcessingDice={pendingDiceResult !== null}
-                    isProcessingEndTurn={isProcessingEndTurn}
+                    isProcessingEndTurn={gameActionsState.isProcessingEndTurn}
                     onPropertyClick={handlePropertyClick}
                 />
             </div>
         </div>
     {/if}
 
-    <!-- Modals -->
-    <BuyPropertyModal
-        isOpen={modalState.showBuyPropertyModal}
-        propertyName={landingActionsState.pendingLandingAction?.propertyName || ''}
-        propertyPrice={landingActionsState.pendingLandingAction?.propertyPrice || 0}
-        propertyId={landingActionsState.pendingLandingAction?.propertyId}
-        canAfford={canAffordProperty}
-        onbuy={modals.handleBuyProperty}
-        ondecline={modals.handleDeclineBuy}
-    />
-
-    <PayRentModal
-        isOpen={modalState.showPayRentModal}
-        propertyName={landingActionsState.pendingLandingAction?.propertyName || ''}
-        rent={landingActionsState.pendingLandingAction?.rent || 0}
-        ownerSlot={landingActionsState.pendingLandingAction?.ownerSlot}
-        ownerName={landingActionsState.pendingLandingAction?.ownerName}
-        propertyId={landingActionsState.pendingLandingAction?.propertyId}
-        {gameState}
-        canAfford={canAffordRent}
-        onpay={modals.handlePayRent}
-    />
-
-    <CardModal
-        isOpen={modalState.showCardModal}
-        card={modalState.currentCard}
-        onacknowledge={modals.handleCardAcknowledge}
-    />
-
-    <PropertyDialog
-        isOpen={propertyDialogState.isOpen}
-        propertyId={propertyDialogState.propertyId}
+    <GameModals
+        showBuyPropertyModal={modalState.showBuyPropertyModal}
+        showPayRentModal={modalState.showPayRentModal}
+        showCardModal={modalState.showCardModal}
+        currentCard={modalState.currentCard}
+        {propertyDialogState}
+        {tradeModalState}
+        {showVictoryModal}
+        {showAuctionModal}
         {gameState}
         {playerSlotIndex}
-        onclose={() => { propertyDialogState.isOpen = false; }}
-        onMortgage={propertyActions.handleMortgage}
-        onUnmortgage={propertyActions.handleUnmortgage}
-        onBuildColony={propertyActions.handleBuildColony}
-        onBuildCity={propertyActions.handleBuildCity}
-        onSellBuilding={propertyActions.handleSellBuilding}
-        onSellProperty={propertyActions.handleSellProperty}
-    />
-
-    <TradeModal
-        isOpen={tradeModalState.isOpen}
-        {gameState}
-        {playerSlotIndex}
-        tradeOffer={tradeModalState.tradeOffer}
-        selectedRecipientSlot={tradeModalState.selectedRecipientSlot}
-        onclose={() => { 
+        pendingLandingAction={landingActionsState.pendingLandingAction}
+        {canAffordProperty}
+        {canAffordRent}
+        {activeAuction}
+        onBuyProperty={modals.handleBuyProperty}
+        onDeclineBuy={modals.handleDeclineBuy}
+        onPayRent={modals.handlePayRent}
+        onCardAcknowledge={modals.handleCardAcknowledge}
+        onPropertyDialogClose={() => { propertyDialogState.isOpen = false; }}
+        onPropertyMortgage={propertyActions.handleMortgage}
+        onPropertyUnmortgage={propertyActions.handleUnmortgage}
+        onPropertyBuildColony={propertyActions.handleBuildColony}
+        onPropertyBuildCity={propertyActions.handleBuildCity}
+        onPropertySellBuilding={propertyActions.handleSellBuilding}
+        onPropertySell={propertyActions.handleSellProperty}
+        onTradeClose={() => { 
             console.log('[GalactopolyGame] TradeModal onclose called, current isOpen:', tradeModalState.isOpen);
-            // Force reactivity by reassigning the entire object
             tradeModalState.isOpen = false;
             console.log('[GalactopolyGame] Set tradeModalState.isOpen to false');
         }}
-        onoffer={handleTradeOffer}
-        onaccept={handleTradeAccept}
-        onreject={handleTradeReject}
-        onnegotiate={handleTradeNegotiate}
-    />
-
-    {#if gameState}
-        {@const state = GalactopolyGameState.fromJSON(gameState)}
-        {@const winner = state.endResult}
-        {#if winner && winner !== 'DRAWN_GAME' && typeof winner === 'object'}
-            <VictoryModal
-                isOpen={showVictoryModal}
-                winner={winner}
-                onClose={handleVictoryModalClose}
-            />
-        {/if}
-    {/if}
-
-    <AuctionModal
-        isOpen={showAuctionModal}
-        auction={activeAuction}
-        {gameState}
-        {playerSlotIndex}
-        onbid={handleAuctionBid}
-        onpass={handleAuctionPass}
+        onTradeOffer={tradeActions.handleTradeOffer}
+        onTradeAccept={tradeActions.handleTradeAccept}
+        onTradeReject={tradeActions.handleTradeReject}
+        onTradeNegotiate={tradeActions.handleTradeNegotiate}
+        onVictoryModalClose={() => { showVictoryModal = false; }}
+        onAuctionBid={auctionActions.handleAuctionBid}
+        onAuctionPass={auctionActions.handleAuctionPass}
     />
 </div>
 
