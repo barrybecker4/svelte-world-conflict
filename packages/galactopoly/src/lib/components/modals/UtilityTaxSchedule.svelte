@@ -13,18 +13,22 @@
 </script>
 
 <TaxSchedule title="Utility Tax" iconSvg={utilityIcon}>
-    <TaxScheduleRow
-        label="1 Utility"
-        value="4× Dice"
-        isHighlighted={highlightedTaxRow === 'utility-1'}
-    />
-    <TaxScheduleRow
-        label="2 Utilities"
-        value="10× Dice"
-        isHighlighted={highlightedTaxRow === 'utility-2'}
-    />
-    <TaxScheduleHint slot="hint">
-        Utility tax is based on the dice roll and owned utilities (non-mortgaged).
-        For example, if you have one utility and someone lands on it after having rolled a 7, then they pay you $28.
-    </TaxScheduleHint>
+    {#snippet children()}
+        <TaxScheduleRow
+            label="1 Utility"
+            value="4× Dice"
+            isHighlighted={highlightedTaxRow === 'utility-1'}
+        />
+        <TaxScheduleRow
+            label="2 Utilities"
+            value="10× Dice"
+            isHighlighted={highlightedTaxRow === 'utility-2'}
+        />
+    {/snippet}
+    {#snippet hint()}
+        <TaxScheduleHint>
+            Utility tax is based on the dice roll and owned utilities (non-mortgaged).
+            For example, if you have one utility and someone lands on it after having rolled a 7, then they pay you $28.
+        </TaxScheduleHint>
+    {/snippet}
 </TaxSchedule>

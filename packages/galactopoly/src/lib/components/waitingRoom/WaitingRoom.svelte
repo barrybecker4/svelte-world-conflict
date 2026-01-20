@@ -42,14 +42,15 @@
     );
 
     // Setup WebSocket
-    useWaitingRoomWebSocket(gameId, gameRef, {
+    const currentGameId = gameId;
+    useWaitingRoomWebSocket(currentGameId, gameRef, {
         onGameStarted: (gameId) => {
             dispatch('gameStarted', { gameId });
         },
         onGameUpdate: async (gameData) => {
             if (typeof window !== 'undefined') {
                 try {
-                    const apiClient = new GameApiClient(gameId);
+                    const apiClient = new GameApiClient(currentGameId);
                     const currentGame = await apiClient.getGameState();
                     gameRef.value = currentGame;
                 } catch (error) {
@@ -63,7 +64,7 @@
         if (!canStartGame) return;
 
         try {
-            const apiClient = new GameApiClient(gameId);
+            const apiClient = new GameApiClient(currentGameId);
             await apiClient.startGame();
             // The game will start and we'll receive a WebSocket notification or polling will detect it
             // The dispatch will happen automatically when game status changes

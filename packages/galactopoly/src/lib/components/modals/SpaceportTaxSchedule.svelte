@@ -15,14 +15,18 @@
 </script>
 
 <TaxSchedule title="Spaceport Tax" iconSvg={spaceportIcon}>
-    {#each spaceportTaxSchedule as tax, index}
-        <TaxScheduleRow
-            label="{index + 1} Spaceports"
-            value={formatCredits(tax)}
-            isHighlighted={highlightedTaxRow === `spaceport-${index + 1}`}
-        />
-    {/each}
-    <TaxScheduleHint slot="hint">
-        Tax increases with the number of spaceports owned (non-mortgaged).
-    </TaxScheduleHint>
+    {#snippet children()}
+        {#each spaceportTaxSchedule as tax, index}
+            <TaxScheduleRow
+                label="{index + 1} Spaceports"
+                value={formatCredits(tax)}
+                isHighlighted={highlightedTaxRow === `spaceport-${index + 1}`}
+            />
+        {/each}
+    {/snippet}
+    {#snippet hint()}
+        <TaxScheduleHint>
+            Tax increases with the number of spaceports owned (non-mortgaged).
+        </TaxScheduleHint>
+    {/snippet}
 </TaxSchedule>

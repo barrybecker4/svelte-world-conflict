@@ -28,36 +28,40 @@
 </script>
 
 <TaxSchedule title="Tax Schedule" iconSvg={taxScheduleIcon}>
-    <TaxScheduleRow
-        label="Base"
-        value={formatCredits(baseTax)}
-        isHighlighted={highlightedTaxRow === 'base'}
-    />
-    {#each taxWithColonies as tax, index}
+    {#snippet children()}
         <TaxScheduleRow
-            label="{index + 1} {index + 1 === 1 ? 'Colony' : 'Colonies'}"
-            value={formatCredits(tax)}
-            isHighlighted={highlightedTaxRow === `colony-${index + 1}`}
+            label="Base"
+            value={formatCredits(baseTax)}
+            isHighlighted={highlightedTaxRow === 'base'}
         />
-    {/each}
-    <TaxScheduleRow
-        label="City"
-        value={formatCredits(taxWithCity)}
-        isHighlighted={highlightedTaxRow === 'city'}
-    />
+        {#each taxWithColonies as tax, index}
+            <TaxScheduleRow
+                label="{index + 1} {index + 1 === 1 ? 'Colony' : 'Colonies'}"
+                value={formatCredits(tax)}
+                isHighlighted={highlightedTaxRow === `colony-${index + 1}`}
+            />
+        {/each}
+        <TaxScheduleRow
+            label="City"
+            value={formatCredits(taxWithCity)}
+            isHighlighted={highlightedTaxRow === 'city'}
+        />
+    {/snippet}
 </TaxSchedule>
 
 <TaxSchedule title="Upgrade Costs" iconSvg={upgradeCostsIcon}>
-    <TaxScheduleRow value={formatCredits(colonyCost)}>
-        <svelte:fragment slot="label">
-            <ColonyIcon size="1em" />
-            Colony
-        </svelte:fragment>
-    </TaxScheduleRow>
-    <TaxScheduleRow value={formatCredits(cityCost)}>
-        <svelte:fragment slot="label">
-            <CityIcon size="1em" />
-            City
-        </svelte:fragment>
-    </TaxScheduleRow>
+    {#snippet children()}
+        <TaxScheduleRow value={formatCredits(colonyCost)}>
+            {#snippet label()}
+                <ColonyIcon size="1em" />
+                Colony
+            {/snippet}
+        </TaxScheduleRow>
+        <TaxScheduleRow value={formatCredits(cityCost)}>
+            {#snippet label()}
+                <CityIcon size="1em" />
+                City
+            {/snippet}
+        </TaxScheduleRow>
+    {/snippet}
 </TaxSchedule>

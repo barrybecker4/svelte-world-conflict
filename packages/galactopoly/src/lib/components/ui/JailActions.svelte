@@ -85,16 +85,14 @@
         transform: translateY(0);
     }
 
-    .game-button-primary:disabled,
-    .game-button-primary.disabled {
+    .game-button-primary:disabled {
         background-color: #475569;
         color: #94a3b8;
         cursor: not-allowed;
         opacity: 0.6;
     }
 
-    .game-button-primary:disabled:hover,
-    .game-button-primary.disabled:hover {
+    .game-button-primary:disabled:hover {
         background-color: #475569;
         transform: none;
         box-shadow: none;
