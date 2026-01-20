@@ -3,7 +3,7 @@
     import type { PlayerSlot, GameSettings, AiDifficulty } from '$lib/game/entities/gameTypes';
     import { GALACTIC_CONSTANTS } from '$lib/game/constants/gameConstants';
     import { getPlayerDefaultName } from '$lib/game/constants/playerConfigs';
-    import { loadPlayerName } from '$lib/client/stores/clientStorage';
+    import { loadPlayerName, saveGameConfiguration, loadGameConfiguration } from '$lib/client/stores/clientStorage';
     import { AudioButton, SoundTestModal } from 'shared-ui';
     import { audioSystem, SOUNDS, SOUND_ICONS } from '$lib/client/audio';
     import GalaxySettingsPanel from './GalaxySettingsPanel.svelte';
@@ -38,37 +38,86 @@
         await audioSystem.playSound(soundType);
     }
 
-    // Game settings
-    let neutralPlanetCount = $state(GALACTIC_CONSTANTS.DEFAULT_NEUTRAL_PLANET_COUNT);
-    let gameDuration = $state(GALACTIC_CONSTANTS.DEFAULT_GAME_DURATION_MINUTES);
-    let armadaSpeed = $state(GALACTIC_CONSTANTS.DEFAULT_ARMADA_SPEED);
-    let neutralShipsMin = $state(GALACTIC_CONSTANTS.NEUTRAL_SHIPS_MIN);
-    let neutralShipsMultiplierMax = $state(GALACTIC_CONSTANTS.NEUTRAL_SHIPS_MULTIPLIER_MAX);
-    let productionRate = $state(GALACTIC_CONSTANTS.DEFAULT_PRODUCTION_RATE);
+    // Default game settings from constants
+    const defaultSettings = {
+        neutralPlanetCount: GALACTIC_CONSTANTS.DEFAULT_NEUTRAL_PLANET_COUNT,
+        gameDuration: GALACTIC_CONSTANTS.DEFAULT_GAME_DURATION_MINUTES,
+        armadaSpeed: GALACTIC_CONSTANTS.DEFAULT_ARMADA_SPEED,
+        productionRate: GALACTIC_CONSTANTS.DEFAULT_PRODUCTION_RATE,
+        neutralShipsMin: GALACTIC_CONSTANTS.NEUTRAL_SHIPS_MIN,
+        neutralShipsMultiplierMax: GALACTIC_CONSTANTS.NEUTRAL_SHIPS_MULTIPLIER_MAX,
+    };
+
+    // Game settings - initialize with defaults, will be overridden by saved config if available
+    let neutralPlanetCount = $state<number>(defaultSettings.neutralPlanetCount);
+    let gameDuration = $state<number>(defaultSettings.gameDuration);
+    let armadaSpeed = $state<number>(defaultSettings.armadaSpeed);
+    let neutralShipsMin = $state<number>(defaultSettings.neutralShipsMin);
+    let neutralShipsMultiplierMax = $state<number>(defaultSettings.neutralShipsMultiplierMax);
+    let productionRate = $state<number>(defaultSettings.productionRate);
 
     // Dynamic player slots - start with creator and one AI player
     let playerSlots: PlayerSlot[] = $state([]);
     let nextSlotIndex = 0; // Tracks the next available slot index for color assignment
+    let isInitialLoad = $state(true); // Flag to prevent saving during initial load
 
-    // Initialize slots on mount
+    // Initialize slots and load saved configuration on mount
     onMount(() => {
         const currentName = loadPlayerName() || 'Player';
         
-        // Creator slot (index 0) and default AI opponent
-        playerSlots = [
-            {
-                slotIndex: 0,
-                type: 'Set',
-                name: currentName,
-            },
-            {
-                slotIndex: 1,
-                type: 'AI',
-                name: getPlayerDefaultName(1),
-                difficulty: 'easy',
+        // Load saved game configuration
+        const savedConfig = loadGameConfiguration();
+        if (savedConfig) {
+            // Apply saved slider values
+            neutralPlanetCount = savedConfig.neutralPlanetCount;
+            gameDuration = savedConfig.gameDuration;
+            armadaSpeed = savedConfig.armadaSpeed;
+            productionRate = savedConfig.productionRate;
+            neutralShipsMin = savedConfig.neutralShipsMin;
+            neutralShipsMultiplierMax = savedConfig.neutralShipsMultiplierMax;
+            
+            // Load saved player slots if available
+            if (savedConfig.playerSlots && savedConfig.playerSlots.length > 0) {
+                playerSlots = savedConfig.playerSlots;
+                // Find the highest slot index to set nextSlotIndex
+                nextSlotIndex = Math.max(...playerSlots.map(s => s.slotIndex), -1) + 1;
+            } else {
+                // Default: Creator slot (index 0) and default AI opponent
+                playerSlots = [
+                    {
+                        slotIndex: 0,
+                        type: 'Set',
+                        name: currentName,
+                    },
+                    {
+                        slotIndex: 1,
+                        type: 'AI',
+                        name: getPlayerDefaultName(1),
+                        difficulty: 'easy',
+                    }
+                ];
+                nextSlotIndex = 2;
             }
-        ];
-        nextSlotIndex = 2;
+        } else {
+            // No saved config: Creator slot (index 0) and default AI opponent
+            playerSlots = [
+                {
+                    slotIndex: 0,
+                    type: 'Set',
+                    name: currentName,
+                },
+                {
+                    slotIndex: 1,
+                    type: 'AI',
+                    name: getPlayerDefaultName(1),
+                    difficulty: 'easy',
+                }
+            ];
+            nextSlotIndex = 2;
+        }
+        
+        // Mark initial load as complete - now we can save on changes
+        isInitialLoad = false;
     });
 
     // Get the next available slot index
@@ -151,6 +200,37 @@
         onclose?.();
     }
 
+    // Save configuration whenever slider values change (but not during initial load)
+    $effect(() => {
+        if (!isInitialLoad && neutralPlanetCount !== undefined && gameDuration !== undefined && armadaSpeed !== undefined && 
+            productionRate !== undefined && neutralShipsMin !== undefined && neutralShipsMultiplierMax !== undefined) {
+            saveConfiguration();
+        }
+    });
+
+    function saveConfiguration() {
+        const config = {
+            neutralPlanetCount,
+            gameDuration,
+            armadaSpeed,
+            productionRate,
+            neutralShipsMin,
+            neutralShipsMultiplierMax,
+            playerSlots: playerSlots.length > 0 ? playerSlots : undefined,
+        };
+        saveGameConfiguration(config);
+    }
+
+    function resetToDefaults() {
+        neutralPlanetCount = defaultSettings.neutralPlanetCount;
+        gameDuration = defaultSettings.gameDuration;
+        armadaSpeed = defaultSettings.armadaSpeed;
+        productionRate = defaultSettings.productionRate;
+        neutralShipsMin = defaultSettings.neutralShipsMin;
+        neutralShipsMultiplierMax = defaultSettings.neutralShipsMultiplierMax;
+        // Configuration will be saved automatically via reactive statement
+    }
+
     const canAddMorePlayers = $derived(playerSlots.length < GALACTIC_CONSTANTS.MAX_PLAYERS);
 </script>
 
@@ -205,13 +285,18 @@
             <button class="back-btn" onclick={handleClose}>
                 Back
             </button>
-            <button 
-                class="create-btn" 
-                onclick={handleCreateGame}
-                disabled={playerSlots.length < 2}
-            >
-                Create Game 🚀
-            </button>
+            <div class="footer-right">
+                <button class="reset-btn" onclick={resetToDefaults} title="Reset all settings to defaults">
+                    Reset
+                </button>
+                <button 
+                    class="create-btn" 
+                    onclick={handleCreateGame}
+                    disabled={playerSlots.length < 2}
+                >
+                    Create Game 🚀
+                </button>
+            </div>
         </footer>
     </div>
 </div>
@@ -284,6 +369,7 @@
     footer {
         display: flex;
         justify-content: space-between;
+        align-items: center;
         padding: 1.5rem;
         border-top: 1px solid #374151;
     }
@@ -299,6 +385,28 @@
 
     .back-btn:hover {
         background: #4b5563;
+    }
+
+    .footer-right {
+        display: flex;
+        gap: 0.75rem;
+        align-items: center;
+    }
+
+    .reset-btn {
+        padding: 0.75rem 1.5rem;
+        background: #4b5563;
+        border: 1px solid #6b7280;
+        border-radius: 8px;
+        color: #e5e7eb;
+        font-size: 0.9rem;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+
+    .reset-btn:hover {
+        background: #6b7280;
+        border-color: #9ca3af;
     }
 
     .create-btn {
