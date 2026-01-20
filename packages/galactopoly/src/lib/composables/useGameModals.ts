@@ -131,15 +131,19 @@ export function useGameModals(
 
         if (!pendingLandingAction?.propertyId) return;
 
-        try {
-            const gameId = getGameId();
-            const playerId = getPlayerId();
-            const apiClient = createApiClient(gameId);
-            const result = await apiClient.declineProperty(playerId, pendingLandingAction.propertyId);
-            if (result?.playerEvent) addEvent(result.playerEvent);
-        } catch (err) {
-            // Non-fatal: declining doesn't affect game state, but we want best-effort event broadcast
-            console.warn('Failed to broadcast decline-property event:', err);
+        const gameId = getGameId();
+        const playerId = getPlayerId();
+        const apiClient = createApiClient(gameId);
+        
+        const result = await handleGameStateApiCall(
+            () => apiClient.declineProperty(playerId, pendingLandingAction.propertyId),
+            callbacks.onError,
+            callbacks.onGameStateUpdate,
+            'Failed to decline property'
+        );
+        
+        if (result?.playerEvent) {
+            addEvent(result.playerEvent);
         }
     };
 

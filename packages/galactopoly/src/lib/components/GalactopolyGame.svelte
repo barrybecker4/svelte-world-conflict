@@ -19,8 +19,10 @@
     import PropertyDialog from './modals/PropertyDialog.svelte';
     import TradeModal from './modals/TradeModal.svelte';
     import VictoryModal from './modals/VictoryModal.svelte';
+    import AuctionModal from './modals/AuctionModal.svelte';
     import { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
     import type { TradeOffer } from '$lib/game/entities/gameTypes';
+    import { AuctionManager } from '$lib/game/mechanics/AuctionManager';
 
     let { gameId, playerId, playerSlotIndex }: {
         gameId: string;
@@ -67,6 +69,9 @@
     // Victory modal state
     let showVictoryModal = $state(false);
     let hasShownVictoryModal = $state(false);
+
+    // Auction modal state
+    let showAuctionModal = $state(false);
 
     // WebSocket state (kept for backward compatibility with useGameWebSocket interface)
     const websocketState = $state({});
@@ -524,6 +529,22 @@
             : true
     );
 
+    // Check for active auction and show modal
+    $effect(() => {
+        if (!gameState) return;
+        
+        const state = GalactopolyGameState.fromJSON(gameState);
+        const activeAuction = state.state.activeAuction;
+        
+        // Show auction modal if there's an active auction
+        if (activeAuction && !showAuctionModal) {
+            showAuctionModal = true;
+        } else if (!activeAuction && showAuctionModal) {
+            // Close modal when auction ends
+            showAuctionModal = false;
+        }
+    });
+
     // Check for victory condition
     $effect(() => {
         if (!gameState) return;
@@ -548,6 +569,113 @@
     function handleVictoryModalClose() {
         showVictoryModal = false;
     }
+
+    async function handleAuctionBid(amount: number) {
+        if (!gameState) return;
+        try {
+            error = null;
+            const apiClient = new GameApiClient(gameId);
+            const result = await apiClient.placeAuctionBid(playerId, amount);
+            
+            if (result?.gameState) {
+                gameState = result.gameState;
+            }
+            if (result?.playerEvent) {
+                addEvent(result.playerEvent);
+            }
+        } catch (err) {
+            error = err instanceof Error ? err.message : 'Failed to place bid';
+            throw err; // Re-throw so modal can handle it
+        }
+    }
+
+    async function handleAuctionPass() {
+        if (!gameState) return;
+        try {
+            error = null;
+            const apiClient = new GameApiClient(gameId);
+            const result = await apiClient.passOnAuction(playerId);
+            
+            if (result?.gameState) {
+                gameState = result.gameState;
+            }
+            if (result?.playerEvent) {
+                addEvent(result.playerEvent);
+            }
+            // If auction ended, the modal will close automatically via the reactive effect
+        } catch (err) {
+            error = err instanceof Error ? err.message : 'Failed to pass on auction';
+            throw err; // Re-throw so modal can handle it
+        }
+    }
+
+    // Poll for auction expiration
+    let auctionCheckInterval: ReturnType<typeof setInterval> | null = null;
+
+    $effect(() => {
+        if (!gameState) {
+            if (auctionCheckInterval) {
+                clearInterval(auctionCheckInterval);
+                auctionCheckInterval = null;
+            }
+            return;
+        }
+
+        const state = GalactopolyGameState.fromJSON(gameState);
+        const activeAuction = state.state.activeAuction;
+
+        if (activeAuction) {
+            // Start polling to check if auction should end
+            if (!auctionCheckInterval) {
+                auctionCheckInterval = setInterval(async () => {
+                    if (!gameState) return;
+                    const currentState = GalactopolyGameState.fromJSON(gameState);
+                    if (!currentState.state.activeAuction) {
+                        if (auctionCheckInterval) {
+                            clearInterval(auctionCheckInterval);
+                            auctionCheckInterval = null;
+                        }
+                        return;
+                    }
+
+                    // Check if auction should end
+                    if (AuctionManager.checkAuctionExpired(currentState)) {
+                        try {
+                            const apiClient = new GameApiClient(gameId);
+                            const result = await apiClient.endAuction();
+                            if (result?.gameState) {
+                                gameState = result.gameState;
+                            }
+                            if (result?.playerEvent) {
+                                addEvent(result.playerEvent);
+                            }
+                        } catch (err) {
+                            console.warn('Failed to end auction:', err);
+                        }
+                    }
+                }, 1000); // Check every second
+            }
+        } else {
+            // No active auction, clear interval
+            if (auctionCheckInterval) {
+                clearInterval(auctionCheckInterval);
+                auctionCheckInterval = null;
+            }
+        }
+    });
+
+    onDestroy(() => {
+        if (auctionCheckInterval) {
+            clearInterval(auctionCheckInterval);
+        }
+    });
+
+    // Get active auction from game state
+    const activeAuction = $derived.by(() => {
+        if (!gameState) return null;
+        const state = GalactopolyGameState.fromJSON(gameState);
+        return state.state.activeAuction ?? null;
+    });
 </script>
 
 <div class="game-container">
@@ -647,6 +775,15 @@
             />
         {/if}
     {/if}
+
+    <AuctionModal
+        isOpen={showAuctionModal}
+        auction={activeAuction}
+        {gameState}
+        {playerSlotIndex}
+        onbid={handleAuctionBid}
+        onpass={handleAuctionPass}
+    />
 </div>
 
 <style>

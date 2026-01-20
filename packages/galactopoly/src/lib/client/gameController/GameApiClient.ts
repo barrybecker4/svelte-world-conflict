@@ -381,5 +381,40 @@ export class GameApiClient {
             'Failed to negotiate trade'
         );
     }
+
+    async placeAuctionBid(playerId: string, amount: number): Promise<any> {
+        return this.makeRequest(
+            '/auction/bid',
+            {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ playerId, amount })
+            },
+            'Failed to place bid'
+        );
+    }
+
+    async passOnAuction(playerId: string): Promise<any> {
+        return this.makeRequest(
+            '/auction/pass',
+            {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ playerId })
+            },
+            'Failed to pass on auction'
+        );
+    }
+
+    async endAuction(): Promise<any> {
+        return this.makeRequest(
+            '/auction/end',
+            {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' }
+            },
+            'Failed to end auction'
+        );
+    }
 }
 
