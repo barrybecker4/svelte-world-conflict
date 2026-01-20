@@ -7,7 +7,7 @@
     import { useAnimationTime } from '$lib/client/hooks/useAnimationTime';
     import { useDragAndDrop } from '$lib/client/interactions/useDragAndDrop';
     import { useBattleCoordinator } from '$lib/client/hooks/useBattleCoordinator';
-    import { getAdjustedTooltipPosition, calculatePlanetTooltipPosition } from '$lib/client/utils/svgCoordinates';
+    import { getAdjustedTooltipPosition, calculatePlanetTooltipPosition, screenToSVGCoordinates, findPlanetAtPosition } from '$lib/client/utils/svgCoordinates';
     import Planet from './Planet.svelte';
     import Armada from './Armada.svelte';
     import BattleAnimationOverlay from './battle-animation/BattleAnimationOverlay.svelte';
@@ -107,6 +107,51 @@
         return gameState.planets.find(p => p.id === id);
     }
 
+    // Fallback double-click handler for clicks that might not hit planet elements directly
+    // This is needed when the SVG has borders due to aspect ratio preservation
+    let lastSvgPointerDownTime = 0;
+    let lastSvgPointerDownPlanetId: number | null = null;
+
+    function handleSvgPointerDown(event: PointerEvent) {
+        if (!svgElement) return;
+        
+        // Skip if the click target is within a planet element (let planet handler process it)
+        const target = event.target as Element;
+        if (target && (target.closest('.planet') || target.classList.contains('planet'))) {
+            return;
+        }
+        
+        // Check if player can interact
+        if (!canPlayerInteract(gameState, currentPlayerId, hasResigned)) {
+            return;
+        }
+
+        // Convert click coordinates to SVG coordinates
+        const coords = screenToSVGCoordinates(event, svgElement);
+        if (!coords) return;
+
+        // Find planet at this position
+        const planet = findPlanetAtPosition(gameState.planets, coords.x, coords.y, 30);
+        if (!planet || planet.ownerId !== currentPlayerId) return;
+
+        // Check for double-click timing (within 300ms) - same logic as useDragAndDrop
+        const now = Date.now();
+        const timeSinceLastClick = now - lastSvgPointerDownTime;
+        
+        if (lastSvgPointerDownPlanetId === planet.id && timeSinceLastClick < 300 && timeSinceLastClick > 0) {
+            // Double-click detected
+            event.preventDefault();
+            event.stopPropagation();
+            lastSvgPointerDownTime = 0;
+            lastSvgPointerDownPlanetId = null;
+            handlePlanetDoubleClick(planet);
+        } else {
+            // First click
+            lastSvgPointerDownTime = now;
+            lastSvgPointerDownPlanetId = planet.id;
+        }
+    }
+
     $: width = GALACTIC_CONSTANTS.GALAXY_WIDTH;
     $: height = GALACTIC_CONSTANTS.GALAXY_HEIGHT;
 </script>
@@ -118,6 +163,7 @@
         preserveAspectRatio="xMidYMid meet"
         class="galaxy-map"
         data-testid="galaxy-map"
+        on:pointerdown={handleSvgPointerDown}
     >
         <!-- SVG Definitions and Background -->
         <GalaxySVGDefinitions />
