@@ -27,6 +27,16 @@
 
     let { game, gamesManager, maxPlayers = 4 }: Props = $props();
 
+    let visibleSlots = $derived(
+        Array(maxPlayers)
+            .fill(0)
+            .map((_, slotIndex) => ({
+                slotIndex,
+                slotInfo: gamesManager.getSlotInfo(game, slotIndex)
+            }))
+            .filter(({ slotInfo }) => slotInfo.type !== 'disabled')
+    );
+
     function handleSlotClick(slotIndex: number, slotInfo: GameSlotInfo) {
         if (slotInfo.canJoin) {
             gamesManager.joinGameInSlot(game.gameId, slotIndex);
@@ -50,9 +60,8 @@
         </div>
     </div>
 
-    <div class="player-slots" style="grid-template-columns: repeat({maxPlayers}, 1fr);">
-        {#each Array(maxPlayers) as _, slotIndex}
-            {@const slotInfo = gamesManager.getSlotInfo(game, slotIndex)}
+    <div class="player-slots">
+        {#each visibleSlots as { slotIndex, slotInfo }}
             <div class="player-slot">
                 <div class="slot-label">Player {slotIndex + 1}</div>
                 <Button
@@ -74,8 +83,8 @@
         background: var(--bg-panel-light, rgba(30, 41, 59, 0.8));
         border: 1px solid var(--border-light, #475569);
         border-radius: var(--radius-lg, 8px);
-        padding: 1.5rem;
-        margin-bottom: 1rem;
+        padding: 1rem;
+        margin-bottom: 0.75rem;
         transition: all 0.2s;
     }
 
@@ -88,7 +97,7 @@
         display: flex;
         justify-content: space-between;
         align-items: center;
-        margin-bottom: 1rem;
+        margin-bottom: 0.75rem;
     }
 
     .game-title {
@@ -108,25 +117,27 @@
     }
 
     .player-slots {
-        display: grid;
-        gap: 0.75rem;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        justify-content: flex-start;
     }
 
     .player-slot {
         display: flex;
         flex-direction: column;
         align-items: center;
-        gap: 0.5rem;
+        gap: 0.375rem;
     }
 
     .slot-label {
-        font-size: 0.8rem;
+        font-size: 0.75rem;
         color: var(--text-tertiary, #94a3b8);
         font-weight: 500;
     }
 
     :global(.slot-button) {
-        min-width: 120px;
+        min-width: 80px;
         transition: all 0.2s;
     }
 
@@ -154,7 +165,7 @@
 
     @media (max-width: 640px) {
         .player-slots {
-            grid-template-columns: 1fr;
+            flex-direction: column;
             gap: 0.75rem;
         }
 
@@ -165,7 +176,7 @@
         }
 
         :global(.slot-button) {
-            min-width: 100px;
+            min-width: 70px;
         }
     }
 </style>
