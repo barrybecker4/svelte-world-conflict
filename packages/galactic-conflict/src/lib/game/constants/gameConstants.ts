@@ -54,9 +54,9 @@ export const GALACTIC_CONSTANTS = {
     /** Minimum armada speed (units per minute) */
     ARMADA_SPEED_MIN: 10,
     /** Maximum armada speed (units per minute) */
-    ARMADA_SPEED_MAX: 3000,
+    ARMADA_SPEED_MAX: 5000,
     /** Default armada speed */
-    DEFAULT_ARMADA_SPEED: 800,
+    DEFAULT_ARMADA_SPEED: 1000,
 
     // ==================== GAME TIMING ====================
 
