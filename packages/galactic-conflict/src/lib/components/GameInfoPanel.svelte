@@ -2,7 +2,7 @@
     import { onMount, onDestroy } from 'svelte';
     import type { GalacticGameStateData, Player } from '$lib/game/entities/gameTypes';
     import { isGameCompleted, isPlayerEliminated } from '$lib/client/utils/gameStateChecks';
-    import { AudioButton, FeedbackButton, FeedbackDialog } from 'shared-ui';
+    import { AudioButton, FeedbackButton, FeedbackDialog, IconButton } from 'shared-ui';
     import { audioSystem, SOUNDS } from '$lib/client/audio';
     import { battleAnimations } from '$lib/client/stores/battleAnimationStore';
     import { isConnected as isConnectedStore } from '$lib/client/stores/gameStateStore';
@@ -17,6 +17,7 @@
         onNewGame?: (() => void) | null;
         onResign?: (() => void) | null;
         onLeave?: (() => void) | null;
+        onShowInstructions?: (() => void) | null;
         hasResigned?: boolean;
     }
 
@@ -27,6 +28,7 @@
         onNewGame = null,
         onResign = null,
         onLeave = null,
+        onShowInstructions = null,
         hasResigned = false
     }: Props = $props();
 
@@ -168,6 +170,9 @@
     <!-- Icon buttons row -->
     <div class="icon-buttons">
         <AudioButton {audioSystem} testSound={SOUNDS.CLICK} />
+        {#if onShowInstructions}
+            <IconButton title="Instructions" onclick={onShowInstructions}>❓</IconButton>
+        {/if}
         <FeedbackButton onclick={() => showFeedbackDialog = true} />
     </div>
 </div>
