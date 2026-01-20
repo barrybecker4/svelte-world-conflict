@@ -1,0 +1,365 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { GameStateStore } from './GameStateStore';
+
+// Mock DurableObjectStorage
+class MockDurableObjectStorage {
+    private storage: Map<string, any> = new Map();
+
+    async get<T = unknown>(key: string): Promise<T | undefined> {
+        return this.storage.get(key) as T | undefined;
+    }
+
+    async put(key: string, value: any): Promise<void> {
+        this.storage.set(key, value);
+    }
+
+    async delete(key: string): Promise<boolean> {
+        return this.storage.delete(key);
+    }
+
+    // Helper for testing
+    clear(): void {
+        this.storage.clear();
+    }
+}
+
+describe('GameStateStore', () => {
+    let storage: MockDurableObjectStorage;
+    let gameStateStore: GameStateStore;
+    const storageKey = 'gameRecord';
+
+    beforeEach(() => {
+        storage = new MockDurableObjectStorage();
+        gameStateStore = new GameStateStore(storage as any, storageKey);
+    });
+
+    describe('handleRequest - OPTIONS', () => {
+        it('should handle OPTIONS request with CORS headers', async () => {
+            const request = new Request('https://example.com/state', {
+                method: 'OPTIONS'
+            });
+
+            const response = await gameStateStore.handleRequest(request);
+
+            expect(response.status).toBe(200);
+            const headers = Object.fromEntries(response.headers.entries());
+            expect(headers['access-control-allow-origin']).toBe('*');
+            expect(headers['access-control-allow-methods']).toContain('OPTIONS');
+        });
+    });
+
+    describe('handleRequest - GET', () => {
+        it('should return game record when it exists', async () => {
+            const gameRecord = { id: 'game1', state: 'active', lastUpdateAt: 1000 };
+            await storage.put(storageKey, gameRecord);
+
+            const request = new Request('https://example.com/state?gameId=game1', {
+                method: 'GET'
+            });
+
+            const response = await gameStateStore.handleRequest(request);
+            const data = await response.json();
+
+            expect(response.status).toBe(200);
+            expect(data.gameRecord).toEqual(gameRecord);
+        });
+
+        it('should return 404 when game record does not exist', async () => {
+            const request = new Request('https://example.com/state?gameId=game1', {
+                method: 'GET'
+            });
+
+            const response = await gameStateStore.handleRequest(request);
+            const data = await response.json();
+
+            expect(response.status).toBe(404);
+            expect(data.error).toBe('Game record not found');
+        });
+
+        it('should include CORS headers in GET response', async () => {
+            const gameRecord = { id: 'game1' };
+            await storage.put(storageKey, gameRecord);
+
+            const request = new Request('https://example.com/state', {
+                method: 'GET'
+            });
+
+            const response = await gameStateStore.handleRequest(request);
+            const headers = Object.fromEntries(response.headers.entries());
+
+            expect(headers['access-control-allow-origin']).toBe('*');
+            expect(headers['content-type']).toBe('application/json');
+        });
+    });
+
+    describe('handleRequest - PUT', () => {
+        it('should store game record on first write', async () => {
+            const gameRecord = { id: 'game1', state: 'active' };
+            const request = new Request('https://example.com/state', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ gameRecord })
+            });
+
+            const response = await gameStateStore.handleRequest(request);
+            const data = await response.json();
+
+            expect(response.status).toBe(200);
+            expect(data.success).toBe(true);
+            expect(data.lastUpdateAt).toBeDefined();
+            expect(typeof data.lastUpdateAt).toBe('number');
+
+            const stored = await storage.get(storageKey);
+            expect(stored).toMatchObject(gameRecord);
+            expect(stored.lastUpdateAt).toBe(data.lastUpdateAt);
+        });
+
+        it('should preserve existing lastUpdateAt on first write if provided', async () => {
+            const gameRecord = { id: 'game1', state: 'active', lastUpdateAt: 5000 };
+            const request = new Request('https://example.com/state', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ gameRecord })
+            });
+
+            const response = await gameStateStore.handleRequest(request);
+            const data = await response.json();
+
+            expect(response.status).toBe(200);
+            expect(data.lastUpdateAt).toBe(5000);
+
+            const stored = await storage.get(storageKey);
+            expect(stored.lastUpdateAt).toBe(5000);
+        });
+
+        it('should update lastUpdateAt on subsequent writes', async () => {
+            const initialRecord = { id: 'game1', state: 'active', lastUpdateAt: 1000 };
+            await storage.put(storageKey, initialRecord);
+
+            const updatedRecord = { id: 'game1', state: 'updated' };
+            const request = new Request('https://example.com/state', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ gameRecord: updatedRecord })
+            });
+
+            const response = await gameStateStore.handleRequest(request);
+            const data = await response.json();
+
+            expect(response.status).toBe(200);
+            expect(data.lastUpdateAt).toBeGreaterThan(1000);
+
+            const stored = await storage.get(storageKey);
+            expect(stored.lastUpdateAt).toBe(data.lastUpdateAt);
+        });
+
+        it('should reject PUT with version conflict', async () => {
+            const existingRecord = { id: 'game1', state: 'active', lastUpdateAt: 2000 };
+            await storage.put(storageKey, existingRecord);
+
+            const updatedRecord = { id: 'game1', state: 'updated' };
+            const request = new Request('https://example.com/state', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    gameRecord: updatedRecord,
+                    expectedLastUpdateAt: 1000 // Older than existing (2000)
+                })
+            });
+
+            const response = await gameStateStore.handleRequest(request);
+            const data = await response.json();
+
+            expect(response.status).toBe(409);
+            expect(data.error).toBe('Version conflict');
+            expect(data.expectedLastUpdateAt).toBe(1000);
+            expect(data.actualLastUpdateAt).toBe(2000);
+
+            // Record should not be updated
+            const stored = await storage.get(storageKey);
+            expect(stored.lastUpdateAt).toBe(2000);
+        });
+
+        it('should accept PUT when expected version matches', async () => {
+            const existingRecord = { id: 'game1', state: 'active', lastUpdateAt: 2000 };
+            await storage.put(storageKey, existingRecord);
+
+            const updatedRecord = { id: 'game1', state: 'updated' };
+            const request = new Request('https://example.com/state', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    gameRecord: updatedRecord,
+                    expectedLastUpdateAt: 2000 // Matches existing
+                })
+            });
+
+            const response = await gameStateStore.handleRequest(request);
+            const data = await response.json();
+
+            expect(response.status).toBe(200);
+            expect(data.success).toBe(true);
+        });
+
+        it('should accept PUT when expected version is newer (optimistic lock)', async () => {
+            const existingRecord = { id: 'game1', state: 'active', lastUpdateAt: 1000 };
+            await storage.put(storageKey, existingRecord);
+
+            const updatedRecord = { id: 'game1', state: 'updated' };
+            const request = new Request('https://example.com/state', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    gameRecord: updatedRecord,
+                    expectedLastUpdateAt: 2000 // Newer than existing (1000) - should accept
+                })
+            });
+
+            const response = await gameStateStore.handleRequest(request);
+            const data = await response.json();
+
+            expect(response.status).toBe(200);
+            expect(data.success).toBe(true);
+        });
+
+        it('should reject PUT without gameRecord', async () => {
+            const request = new Request('https://example.com/state', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({})
+            });
+
+            const response = await gameStateStore.handleRequest(request);
+            const data = await response.json();
+
+            expect(response.status).toBe(400);
+            expect(data.error).toBe('Missing gameRecord');
+        });
+
+        it('should reject PUT with non-object gameRecord', async () => {
+            const request = new Request('https://example.com/state', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ gameRecord: 'not-an-object' })
+            });
+
+            const response = await gameStateStore.handleRequest(request);
+            const data = await response.json();
+
+            expect(response.status).toBe(400);
+            expect(data.error).toBe('Missing gameRecord');
+        });
+
+        it('should handle PUT when existing record has no lastUpdateAt', async () => {
+            const existingRecord = { id: 'game1', state: 'active' }; // No lastUpdateAt
+            await storage.put(storageKey, existingRecord);
+
+            const updatedRecord = { id: 'game1', state: 'updated' };
+            const request = new Request('https://example.com/state', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    gameRecord: updatedRecord,
+                    expectedLastUpdateAt: 1000
+                })
+            });
+
+            const response = await gameStateStore.handleRequest(request);
+            const data = await response.json();
+
+            // Should succeed since existing has no lastUpdateAt
+            expect(response.status).toBe(200);
+            expect(data.success).toBe(true);
+        });
+    });
+
+    describe('handleRequest - DELETE', () => {
+        it('should delete game record', async () => {
+            const gameRecord = { id: 'game1', state: 'active' };
+            await storage.put(storageKey, gameRecord);
+
+            const request = new Request('https://example.com/state?gameId=game1', {
+                method: 'DELETE'
+            });
+
+            const response = await gameStateStore.handleRequest(request);
+            const data = await response.json();
+
+            expect(response.status).toBe(200);
+            expect(data.success).toBe(true);
+
+            const stored = await storage.get(storageKey);
+            expect(stored).toBeUndefined();
+        });
+
+        it('should succeed deleting non-existent record', async () => {
+            const request = new Request('https://example.com/state?gameId=game1', {
+                method: 'DELETE'
+            });
+
+            const response = await gameStateStore.handleRequest(request);
+            const data = await response.json();
+
+            expect(response.status).toBe(200);
+            expect(data.success).toBe(true);
+        });
+
+        it('should include CORS headers in DELETE response', async () => {
+            const request = new Request('https://example.com/state', {
+                method: 'DELETE'
+            });
+
+            const response = await gameStateStore.handleRequest(request);
+            const headers = Object.fromEntries(response.headers.entries());
+
+            expect(headers['access-control-allow-origin']).toBe('*');
+        });
+    });
+
+    describe('handleRequest - error handling', () => {
+        it('should return 405 for unsupported method', async () => {
+            const request = new Request('https://example.com/state', {
+                method: 'POST'
+            });
+
+            const response = await gameStateStore.handleRequest(request);
+            const data = await response.json();
+
+            expect(response.status).toBe(405);
+            expect(data.error).toBe('Method not allowed');
+        });
+
+        it('should handle JSON parse errors gracefully', async () => {
+            const request = new Request('https://example.com/state', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: 'invalid json'
+            });
+
+            const response = await gameStateStore.handleRequest(request);
+
+            expect(response.status).toBe(500);
+            const data = await response.json();
+            expect(data.error).toBe('Error processing request');
+        });
+
+        it('should handle storage errors gracefully', async () => {
+            const errorStorage = {
+                get: vi.fn().mockRejectedValue(new Error('Storage error')),
+                put: vi.fn(),
+                delete: vi.fn()
+            };
+
+            const store = new GameStateStore(errorStorage as any, storageKey);
+            const request = new Request('https://example.com/state', {
+                method: 'GET'
+            });
+
+            const response = await store.handleRequest(request);
+
+            expect(response.status).toBe(500);
+            const data = await response.json();
+            expect(data.error).toBe('Error processing request');
+        });
+    });
+});
