@@ -42,7 +42,7 @@ describe('GameStateStore', () => {
             const response = await gameStateStore.handleRequest(request);
 
             expect(response.status).toBe(200);
-            const headers = Object.fromEntries(response.headers.entries());
+            const headers = Object.fromEntries((response.headers as Headers).entries());
             expect(headers['access-control-allow-origin']).toBe('*');
             expect(headers['access-control-allow-methods']).toContain('OPTIONS');
         });
@@ -85,7 +85,7 @@ describe('GameStateStore', () => {
             });
 
             const response = await gameStateStore.handleRequest(request);
-            const headers = Object.fromEntries(response.headers.entries());
+            const headers = Object.fromEntries((response.headers as Headers).entries());
 
             expect(headers['access-control-allow-origin']).toBe('*');
             expect(headers['content-type']).toBe('application/json');
@@ -310,7 +310,7 @@ describe('GameStateStore', () => {
             });
 
             const response = await gameStateStore.handleRequest(request);
-            const headers = Object.fromEntries(response.headers.entries());
+            const headers = Object.fromEntries((response.headers as Headers).entries());
 
             expect(headers['access-control-allow-origin']).toBe('*');
         });
