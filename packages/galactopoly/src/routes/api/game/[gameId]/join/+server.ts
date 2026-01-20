@@ -6,7 +6,7 @@ import type { RequestHandler } from './$types';
 import { GameStorage } from '$lib/server/storage/GameStorage';
 import { createPlayerWithConfig } from '$lib/game/constants/playerConfigs';
 import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifier';
-import { logger } from 'multiplayer-framework/shared';
+import { logger, validatePlayerNameNotDuplicate } from 'multiplayer-framework/shared';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {
@@ -54,6 +54,12 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             if (slot.type !== 'Open') {
                 return json({ error: 'Slot is not available for joining' }, { status: 400 });
             }
+        }
+
+        // Check for duplicate player name
+        const nameValidation = validatePlayerNameNotDuplicate(playerName, game.players);
+        if (!nameValidation.valid) {
+            return json({ error: nameValidation.error }, { status: 400 });
         }
 
         // Create player

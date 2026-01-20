@@ -7,7 +7,7 @@ import type { RequestHandler } from './$types';
 import { GameStorage } from '$lib/server/storage/GameStorage';
 import { createPlayer, handleApiError, startGame } from '$lib/server/api-utils';
 import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifier';
-import { logger } from 'multiplayer-framework/shared';
+import { logger, validatePlayerNameNotDuplicate } from 'multiplayer-framework/shared';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {
@@ -32,6 +32,12 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
 
         if (gameRecord.status !== 'PENDING') {
             return json({ error: 'Game is not accepting new players' }, { status: 400 });
+        }
+
+        // Check for duplicate player name
+        const nameValidation = validatePlayerNameNotDuplicate(playerName, gameRecord.players);
+        if (!nameValidation.valid) {
+            return json({ error: nameValidation.error }, { status: 400 });
         }
 
         // Create player and add to game

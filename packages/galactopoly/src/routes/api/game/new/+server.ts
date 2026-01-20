@@ -8,7 +8,7 @@ import { GalactopolyGameStateFactory } from '$lib/game/state/GalactopolyGameStat
 import type { PlayerSlot, GameSettings, GameRecord } from '$lib/game/entities/gameTypes';
 import { createPlayerWithConfig } from '$lib/game/constants/playerConfigs';
 import { GALACTOPOLY_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { logger } from 'multiplayer-framework/shared';
+import { logger, findDuplicatePlayerName } from 'multiplayer-framework/shared';
 
 function generateGameId(): string {
     return `galactopoly-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
@@ -63,6 +63,17 @@ export const POST: RequestHandler = async ({ request, platform }) => {
                     true,
                     slot.difficulty
                 ));
+            }
+        }
+
+        // Validate no duplicate player names in created players
+        for (let i = 0; i < players.length; i++) {
+            const duplicate = findDuplicatePlayerName(players[i].name, players.slice(0, i));
+            if (duplicate) {
+                return json(
+                    { error: `Duplicate player name: "${players[i].name}" is already taken` },
+                    { status: 400 }
+                );
             }
         }
 

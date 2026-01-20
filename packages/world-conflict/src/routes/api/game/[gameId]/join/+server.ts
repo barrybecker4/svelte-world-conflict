@@ -5,7 +5,7 @@ import { createPlayer, handleApiError } from '$lib/server/api-utils';
 import { GameState } from '$lib/game/state/GameState';
 import { GAME_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifier';
-import { logger } from 'multiplayer-framework/shared';
+import { logger, validatePlayerNameNotDuplicate } from 'multiplayer-framework/shared';
 
 interface JoinRequest {
     playerName?: string;
@@ -46,11 +46,12 @@ function validateJoinRequest(
         };
     }
 
-    const existingPlayer = game.players.find(p => p.name.toLowerCase() === playerName.trim().toLowerCase());
-    if (existingPlayer) {
+    // Check for duplicate player name using shared validation utility
+    const nameValidation = validatePlayerNameNotDuplicate(playerName, game.players);
+    if (!nameValidation.valid) {
         return {
             valid: false,
-            error: `Player name "${playerName}" is already taken`,
+            error: nameValidation.error,
             statusCode: 400
         };
     }
