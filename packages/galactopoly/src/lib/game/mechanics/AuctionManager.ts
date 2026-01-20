@@ -10,7 +10,7 @@ import { PropertyManager } from './PropertyManager';
 import { getActivePlayers } from './playerUtils';
 
 const AUCTION_DURATION_MS = 30000; // 30 seconds
-const BID_EXTENSION_MS = 5000; // 5 seconds after last bid
+const BID_EXTENSION_MS = 10000; // extend time beyond last bid
 
 /**
  * Get property name by ID (handles all property types)
@@ -164,7 +164,7 @@ export class AuctionManager {
     }
 
     /**
-     * Check if auction should end (30s total OR 5s since last bid OR only one player remains)
+     * Check if auction should end (30s total OR 5s since last bid - whichever is later, OR only one player remains)
      */
     static checkAuctionExpired(state: GalactopolyGameState): boolean {
         const auction = state.state.activeAuction;
@@ -177,23 +177,10 @@ export class AuctionManager {
             return true;
         }
 
-        const now = Date.now();
-        const elapsed = now - auction.startTime;
-
-        // Check if 30 seconds have passed
-        if (elapsed >= AUCTION_DURATION_MS) {
-            return true;
-        }
-
-        // Check if 5 seconds have passed since last bid (and there was at least one bid)
-        if (auction.lastBidTime !== null) {
-            const timeSinceLastBid = now - auction.lastBidTime;
-            if (timeSinceLastBid >= BID_EXTENSION_MS) {
-                return true;
-            }
-        }
-
-        return false;
+        // Use getTimeRemaining to check if time has expired
+        // This ensures we use the maximum of (30s from start, 5s after last bid)
+        const timeRemaining = this.getTimeRemaining(state);
+        return timeRemaining <= 0;
     }
 
     /**
@@ -213,7 +200,7 @@ export class AuctionManager {
         if (auction.lastBidTime !== null) {
             const timeSinceLastBid = now - auction.lastBidTime;
             const timeRemainingFromBid = Math.max(0, BID_EXTENSION_MS - timeSinceLastBid);
-            
+
             // Return the maximum (whichever comes later)
             return Math.max(timeRemainingFromStart, timeRemainingFromBid);
         }
@@ -226,10 +213,10 @@ export class AuctionManager {
      */
     static endAuction(
         state: GalactopolyGameState
-    ): { 
-        success: boolean; 
-        error?: string; 
-        winnerSlot?: number; 
+    ): {
+        success: boolean;
+        error?: string;
+        winnerSlot?: number;
         winningBid?: number;
         propertyId?: number;
     } {
