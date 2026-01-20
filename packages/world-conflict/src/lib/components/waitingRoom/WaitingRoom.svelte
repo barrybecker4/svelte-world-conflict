@@ -17,6 +17,9 @@
 
     let { gameId, initialGame = null }: Props = $props();
 
+    // Use $derived to create a reactive reference that can be safely used in closures
+    const currentGameId = $derived(gameId);
+
     let manager: WaitingRoomManager;
     let game: PendingGameData | null = null;
     let loading = true;
@@ -26,7 +29,6 @@
     let isCreator = false;
 
     onMount(() => {
-        const currentGameId = gameId;
         const gameCreator = loadGameCreator(currentGameId);
         if (gameCreator) {
             currentPlayerId = gameCreator.playerSlotIndex;
@@ -63,7 +65,6 @@
     });
 
     function handleStartGame() {
-        const currentGameId = gameId;
         manager.startGame(() => {
             dispatch('gameStarted', { gameId: currentGameId });
         });
