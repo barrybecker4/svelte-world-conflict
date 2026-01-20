@@ -1,6 +1,9 @@
 <script lang="ts">
     import type { Planet, Player } from '$lib/game/entities/gameTypes';
     import { getPlanetProduction } from '$lib/game/entities/Planet';
+    import { TOOLTIP_WIDTH } from './tooltipConstants';
+
+    const TOOLTIP_INNER_WIDTH = TOOLTIP_WIDTH - 10; // Account for padding
 
     export let planet: Planet;
     export let players: Player[];
@@ -8,15 +11,15 @@
     export let x: number = 0;
     export let y: number = 0;
 
-    $: owner = planet.ownerId !== null 
+    $: owner = planet.ownerId !== null
         ? players.find(p => p.slotIndex === planet.ownerId)?.name || 'Unknown'
         : 'Neutral';
-    
+
     $: production = (getPlanetProduction(planet.volume) * productionRate).toFixed(1);
 </script>
 
-<foreignObject {x} {y} width="140" height="100" class="tooltip-container">
-    <div class="tooltip">
+<foreignObject {x} {y} width={TOOLTIP_WIDTH} height="100" class="tooltip-container">
+    <div class="tooltip" style="--tooltip-inner-width: {TOOLTIP_INNER_WIDTH}px;">
         <div class="tooltip-header">{planet.name}</div>
         <div class="tooltip-row">
             <span class="label">Owner:</span>
@@ -49,7 +52,7 @@
         color: #e5e7eb;
         box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3);
         backdrop-filter: blur(8px);
-        width: 130px;
+        width: var(--tooltip-inner-width);
     }
 
     .tooltip-header {

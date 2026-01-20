@@ -15,6 +15,7 @@
     import GalaxySVGDefinitions from './GalaxySVGDefinitions.svelte';
     import DragVisualization from './DragVisualization.svelte';
     import PlanetTooltip from './PlanetTooltip.svelte';
+    import { TOOLTIP_WIDTH } from './tooltipConstants';
 
     export let gameState: GalacticGameStateData;
     export let currentPlayerId: number | null = null;
@@ -57,12 +58,12 @@
     });
 
     // Use battle coordinator hook (doesn't need a reactive gameState parameter)
-    const { 
-        battleAnimations, 
-        hasAnimationAtPlanet, 
-        getDisplayPlanet, 
+    const {
+        battleAnimations,
+        hasAnimationAtPlanet,
+        getDisplayPlanet,
         processReplays,
-        pendingEliminationTexts 
+        pendingEliminationTexts
     } = useBattleCoordinator();
 
     onMount(() => {
@@ -94,9 +95,9 @@
         if (!canPlayerInteract(gameState, currentPlayerId, hasResigned)) {
             return;
         }
-        
+
         handlers.handleDoubleClick(planet);
-        
+
         if (planet.ownerId === currentPlayerId) {
             dispatch('doubleClick', { planet });
         }
@@ -182,14 +183,13 @@
             {@const hoveredPlanet = gameState.planets.find(p => p.id === hoveredPlanetId)}
             {#if hoveredPlanet && selectedPlanetId !== hoveredPlanetId}
                 {@const radius = getPlanetRadius(hoveredPlanet.volume)}
-                {@const TOOLTIP_WIDTH = 140}
                 {@const TOOLTIP_HEIGHT = 100}
                 {@const TOOLTIP_OFFSET = 8}
                 {@const spaceOnRight = GALACTIC_CONSTANTS.GALAXY_WIDTH - (hoveredPlanet.position.x + radius)}
                 {@const spaceOnLeft = hoveredPlanet.position.x - radius}
                 {@const showTooltipOnLeft = spaceOnRight < TOOLTIP_WIDTH + TOOLTIP_OFFSET && spaceOnLeft > TOOLTIP_WIDTH + TOOLTIP_OFFSET}
-                {@const tooltipX = showTooltipOnLeft 
-                    ? hoveredPlanet.position.x - radius - TOOLTIP_WIDTH - TOOLTIP_OFFSET 
+                {@const tooltipX = showTooltipOnLeft
+                    ? hoveredPlanet.position.x - radius - TOOLTIP_WIDTH - TOOLTIP_OFFSET
                     : hoveredPlanet.position.x + radius + TOOLTIP_OFFSET}
                 {@const tooltipY = Math.max(5, Math.min(hoveredPlanet.position.y - TOOLTIP_HEIGHT / 2, GALACTIC_CONSTANTS.GALAXY_HEIGHT - TOOLTIP_HEIGHT - 5))}
                 <PlanetTooltip
