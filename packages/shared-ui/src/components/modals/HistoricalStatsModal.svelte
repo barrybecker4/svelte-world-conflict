@@ -122,8 +122,8 @@
             </div>
         {:else}
             {#if chartComponent}
-                <svelte:component 
-                    this={chartComponent}
+                {@const Chart = chartComponent}
+                <Chart 
                     {stats}
                     {dateLabels}
                     {CHART_COLORS}

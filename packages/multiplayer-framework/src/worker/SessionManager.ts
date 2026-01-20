@@ -7,6 +7,7 @@ export interface SessionInfo {
   webSocket: WebSocket;
   gameId?: string;
   playerId?: string;
+  lastActivity: number; // Timestamp of last non-ping activity
 }
 
 /**
@@ -22,9 +23,12 @@ export interface SessionRemovalResult {
  */
 export class SessionManager {
   private sessions: Map<string, SessionInfo>;
+  private readonly idleTimeoutMs: number;
 
-  constructor() {
+  constructor(idleTimeoutMs: number = 15 * 60 * 1000) {
+    // Default: 15 minutes idle timeout
     this.sessions = new Map();
+    this.idleTimeoutMs = idleTimeoutMs;
   }
 
   generateSessionId(): string {
@@ -35,7 +39,10 @@ export class SessionManager {
   }
 
   addSession(sessionId: string, webSocket: WebSocket): void {
-    this.sessions.set(sessionId, { webSocket });
+    this.sessions.set(sessionId, { 
+      webSocket, 
+      lastActivity: Date.now() 
+    });
     console.log(`Session ${sessionId} added`);
   }
 
@@ -177,5 +184,58 @@ export class SessionManager {
 
   getAllSessionCount(): number {
     return this.sessions.size;
+  }
+
+  /**
+   * Update the last activity timestamp for a session
+   * Should be called for non-ping messages (pings are keep-alive, not real activity)
+   */
+  updateActivity(sessionId: string): void {
+    const session = this.sessions.get(sessionId);
+    if (session) {
+      session.lastActivity = Date.now();
+    }
+  }
+
+  /**
+   * Check for idle sessions and disconnect them
+   * @returns Number of sessions disconnected
+   */
+  checkIdleSessions(): number {
+    const now = Date.now();
+    let disconnectedCount = 0;
+    const sessionsToDisconnect: string[] = [];
+
+    for (const [sessionId, session] of this.sessions.entries()) {
+      const idleTime = now - session.lastActivity;
+      if (idleTime > this.idleTimeoutMs) {
+        sessionsToDisconnect.push(sessionId);
+      }
+    }
+
+    // Disconnect idle sessions
+    for (const sessionId of sessionsToDisconnect) {
+      const session = this.sessions.get(sessionId);
+      if (session) {
+        const idleTime = Math.round((now - session.lastActivity) / 1000);
+        console.log(
+          `⏱️ [DO] Disconnecting idle session ${sessionId} ` +
+          `(idle for ${idleTime}s, gameId: ${session.gameId || 'none'}, playerId: ${session.playerId || 'none'})`
+        );
+        try {
+          session.webSocket.close(1000, 'Idle timeout');
+        } catch (e) {
+          // Ignore errors - session may already be closed
+        }
+        this.removeSession(sessionId);
+        disconnectedCount++;
+      }
+    }
+
+    if (disconnectedCount > 0) {
+      console.log(`✅ [DO] Disconnected ${disconnectedCount} idle session(s)`);
+    }
+
+    return disconnectedCount;
   }
 }

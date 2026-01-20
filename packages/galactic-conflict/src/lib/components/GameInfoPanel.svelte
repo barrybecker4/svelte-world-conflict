@@ -152,13 +152,13 @@
                         <p>You have been defeated. You can continue watching.</p>
                     {/if}
                     {#if onLeave}
-                        <button class="leave-btn" on:click={onLeave}>
+                        <button class="leave-btn" onclick={onLeave}>
                             Leave Game
                         </button>
                     {/if}
                 </div>
             {:else if onResign && !isEliminated && !hasResigned && gameState.status !== 'COMPLETED'}
-                <button class="resign-btn" on:click={onResign}>
+                <button class="resign-btn" onclick={onResign}>
                     Resign
                 </button>
             {/if}
