@@ -1,10 +1,14 @@
 <script lang="ts">
+    import type { Snippet } from 'svelte';
+
     interface Props {
         title: string;
         iconSvg?: string;
+        children?: Snippet;
+        hint?: Snippet;
     }
 
-    let { title, iconSvg }: Props = $props();
+    let { title, iconSvg, children, hint }: Props = $props();
 </script>
 
 <div class="section">
@@ -17,9 +21,9 @@
         {title}
     </div>
     <div class="kv">
-        <slot />
+        {@render children?.()}
     </div>
-    <slot name="hint" />
+    {@render hint?.()}
 </div>
 
 <style>

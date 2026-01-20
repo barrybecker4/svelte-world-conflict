@@ -25,7 +25,8 @@
     let wsClient = getWebSocketClient();
 
     onMount(async () => {
-        const creatorInfo = loadGameCreator(gameId);
+        const currentGameId = gameId;
+        const creatorInfo = loadGameCreator(currentGameId);
         if (creatorInfo) {
             currentPlayerId = creatorInfo.playerSlotIndex;
             isCreator = creatorInfo.isCreator === true;
@@ -33,12 +34,12 @@
 
         // Connect to WebSocket
         try {
-            await wsClient.connect(gameId);
+            await wsClient.connect(currentGameId);
             isConnected = true;
 
             // Listen for game started
             wsClient.on('gameStarted', () => {
-                dispatch('gameStarted', { gameId });
+                dispatch('gameStarted', { gameId: currentGameId });
             });
 
             // Listen for player joined
@@ -61,10 +62,11 @@
     });
 
     async function refreshGame() {
+        const currentGameId = gameId;
         try {
-            const data = await GameApiClient.getGame(gameId);
+            const data = await GameApiClient.getGame(currentGameId);
             if (data.status === 'ACTIVE') {
-                dispatch('gameStarted', { gameId });
+                dispatch('gameStarted', { gameId: currentGameId });
             } else {
                 // Only update if player slots actually changed to prevent flickering
                 const currentSlots = game?.pendingConfiguration?.playerSlots || [];

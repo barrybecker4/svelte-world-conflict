@@ -42,7 +42,7 @@
                 {#if slot.slotIndex !== 0}
                     <button
                         class="remove-btn"
-                        on:click={() => onRemoveSlot(slot.slotIndex)}
+                        onclick={() => onRemoveSlot(slot.slotIndex)}
                         title="Remove player"
                     >
                         ×

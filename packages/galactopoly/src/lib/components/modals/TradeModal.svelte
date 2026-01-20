@@ -49,8 +49,10 @@
         onnegotiate
     }: Props = $props();
 
-    // Log prop values on component render
-    console.log('[TradeModal] Component rendering - isOpen:', isOpen, 'selectedRecipientSlot:', selectedRecipientSlot);
+    // Log prop values on component render (in effect to capture current values)
+    $effect(() => {
+        console.log('[TradeModal] Component rendering - isOpen:', isOpen, 'selectedRecipientSlot:', selectedRecipientSlot);
+    });
 
     // Determine mode: 'create' (new trade), 'view' (viewing existing as recipient), 'negotiate' (counter-offering)
     const mode = $derived.by(() => {
@@ -218,8 +220,10 @@
     let lastOpenTime = $state(0);
     let wasOpen = $state(false);
 
-    // Log state after initialization
-    console.log('[TradeModal] State initialized - selectedRecipient:', selectedRecipient);
+    // Log state after initialization (in effect to capture current values)
+    $effect(() => {
+        console.log('[TradeModal] State initialized - selectedRecipient:', selectedRecipient);
+    });
 
     // Initialize/reset state when modal opens (only on transition from closed to open)
     $effect(() => {

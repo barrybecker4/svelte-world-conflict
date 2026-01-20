@@ -68,7 +68,7 @@
     {/snippet}
 
     {#snippet footer()}
-        <Button variant="primary" onclick={handleClose} class="victory-button">
+        <Button variant="primary" onclick={handleClose}>
             Celebrate Victory!
         </Button>
     {/snippet}
@@ -239,25 +239,6 @@
         color: #fbbf24;
         font-weight: 600;
         margin: 0.5rem 0;
-    }
-
-    .victory-button {
-        font-size: 1.2rem;
-        padding: 0.75rem 2rem;
-        font-weight: 700;
-        background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
-        border: none;
-        box-shadow: 0 4px 15px rgba(251, 191, 36, 0.4);
-        transition: all 0.3s ease;
-    }
-
-    .victory-button:hover {
-        transform: scale(1.05);
-        box-shadow: 0 6px 20px rgba(251, 191, 36, 0.6);
-    }
-
-    .victory-button:active {
-        transform: scale(0.98);
     }
 </style>
 

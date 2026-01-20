@@ -1,10 +1,13 @@
 <script lang="ts">
+    import type { Snippet } from 'svelte';
+
     interface Props {
         label: string;
         iconSvg: string;
+        children?: Snippet;
     }
 
-    let { label, iconSvg }: Props = $props();
+    let { label, iconSvg, children }: Props = $props();
 </script>
 
 <div class="meta-row">
@@ -14,7 +17,7 @@
         </span>
         {label}
     </span>
-    <slot />
+    {@render children?.()}
 </div>
 
 <style>

@@ -1,6 +1,8 @@
 <script lang="ts">
+    import type { Snippet } from 'svelte';
+
     interface Props {
-        label?: string;
+        label?: string | Snippet;
         value: string;
         isHighlighted?: boolean;
     }
@@ -10,10 +12,10 @@
 
 <div class="kv-row" class:highlighted={isHighlighted}>
     <span class="k">
-        {#if label}
+        {#if typeof label === 'string'}
             {label}
-        {:else}
-            <slot name="label" />
+        {:else if label}
+            {@render label()}
         {/if}
     </span>
     <span class="v">{value}</span>

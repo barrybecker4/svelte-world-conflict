@@ -38,7 +38,8 @@
     let wsClient: GameWebSocketClient | null = null;
 
     onMount(async () => {
-        const creatorInfo = loadGameCreator(gameId);
+        const currentGameId = gameId;
+        const creatorInfo = loadGameCreator(currentGameId);
         if (creatorInfo) {
             currentPlayerId = creatorInfo.playerSlotIndex ?? null;
             isCreator = creatorInfo.isCreator === true;
@@ -46,14 +47,14 @@
 
         // Connect to WebSocket
         try {
-            const creatorInfo = loadGameCreator(gameId);
-            const playerId = creatorInfo?.playerId;
+            const creatorInfoForWs = loadGameCreator(currentGameId);
+            const playerId = creatorInfoForWs?.playerId;
             wsClient = new GameWebSocketClient(playerId);
             
             // Listen for game started
             wsClient.onGameStarted(() => {
                 console.log('[WaitingRoom] Received gameStarted WebSocket notification');
-                dispatch('gameStarted', { gameId });
+                dispatch('gameStarted', { gameId: currentGameId });
                 // Trigger a refresh to update the game status
                 refreshGame();
             });
@@ -64,7 +65,7 @@
                 await refreshGame();
             });
 
-            await wsClient.connect(gameId);
+            await wsClient.connect(currentGameId);
             isConnected = true;
         } catch (err) {
             logger.error('Failed to connect WebSocket:', err);
@@ -83,8 +84,9 @@
     });
 
     async function refreshGame() {
+        const currentGameId = gameId;
         try {
-            const response = await fetch(`/api/game/${gameId}`);
+            const response = await fetch(`/api/game/${currentGameId}`);
             if (!response.ok) {
                 throw new Error('Failed to load game');
             }
@@ -102,7 +104,7 @@
             
             if (data.status === 'ACTIVE') {
                 console.log('[WaitingRoom] Game status is ACTIVE, dispatching gameStarted event');
-                dispatch('gameStarted', { gameId });
+                dispatch('gameStarted', { gameId: currentGameId });
                 // Don't call goto() here - let the parent page component handle the navigation
                 // by reacting to the gameStarted event and reloading game data
             } else {
@@ -114,11 +116,12 @@
     }
 
     async function handleStartGame() {
+        const currentGameId = gameId;
         loading = true;
         error = null;
         try {
-            console.log('[WaitingRoom] Starting game:', { gameId, gameStatus: game?.status });
-            const response = await fetch(`/api/game/${gameId}/start`, {
+            console.log('[WaitingRoom] Starting game:', { gameId: currentGameId, gameStatus: game?.status });
+            const response = await fetch(`/api/game/${currentGameId}/start`, {
                 method: 'POST'
             });
             
@@ -136,8 +139,8 @@
                 await refreshGame();
             }
             
-            dispatch('gameStarted', { gameId });
-            goto(`/game/${gameId}`);
+            dispatch('gameStarted', { gameId: currentGameId });
+            goto(`/game/${currentGameId}`);
         } catch (err) {
             console.error('[WaitingRoom] Start game error:', err);
             error = err instanceof Error ? err.message : 'Failed to start game';

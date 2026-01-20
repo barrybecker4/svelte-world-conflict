@@ -10,8 +10,12 @@
 
     const dispatch = createEventDispatcher();
 
-    export let gameId: string;
-    export let initialGame: PendingGameData | null = null;
+    interface Props {
+        gameId: string;
+        initialGame?: PendingGameData | null;
+    }
+
+    let { gameId, initialGame = null }: Props = $props();
 
     let manager: WaitingRoomManager;
     let game: PendingGameData | null = null;
@@ -22,15 +26,23 @@
     let isCreator = false;
 
     onMount(() => {
-        const gameCreator = loadGameCreator(gameId);
+        const currentGameId = gameId;
+        const gameCreator = loadGameCreator(currentGameId);
         if (gameCreator) {
             currentPlayerId = gameCreator.playerSlotIndex;
         }
 
-        manager = new WaitingRoomManager(gameId, currentPlayerId);
+        function checkIfCreator() {
+            const gameCreator = loadGameCreator(currentGameId);
+            if (game && gameCreator && gameCreator.playerSlotIndex !== undefined) {
+                isCreator = currentPlayerId === gameCreator.playerSlotIndex;
+            }
+        }
+
+        manager = new WaitingRoomManager(currentGameId, currentPlayerId);
         manager.initialize(initialGame, () => {
             // Auto-start callback when game starts via WebSocket
-            dispatch('gameStarted', { gameId });
+            dispatch('gameStarted', { gameId: currentGameId });
         });
 
         const unsubGame = manager.game.subscribe(value => {
@@ -50,16 +62,10 @@
         };
     });
 
-    function checkIfCreator() {
-        const gameCreator = loadGameCreator(gameId);
-        if (game && gameCreator && gameCreator.playerSlotIndex !== undefined) {
-            isCreator = currentPlayerId === gameCreator.playerSlotIndex;
-        }
-    }
-
     function handleStartGame() {
+        const currentGameId = gameId;
         manager.startGame(() => {
-            dispatch('gameStarted', { gameId });
+            dispatch('gameStarted', { gameId: currentGameId });
         });
     }
 
