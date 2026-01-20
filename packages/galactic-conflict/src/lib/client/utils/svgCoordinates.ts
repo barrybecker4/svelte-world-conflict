@@ -1,4 +1,7 @@
 import type { Planet } from '$lib/game/entities/gameTypes';
+import { getPlanetRadius } from '$lib/game/entities/Planet';
+import { GALACTIC_CONSTANTS } from '$lib/game/constants/gameConstants';
+import { TOOLTIP_WIDTH, TOOLTIP_HEIGHT, TOOLTIP_OFFSET } from '$lib/components/galaxy/tooltipConstants';
 
 /**
  * Convert screen coordinates to SVG coordinates
@@ -40,4 +43,84 @@ export function findPlanetAtPosition(
         const dy = planet.position.y - y;
         return Math.sqrt(dx * dx + dy * dy) < clickRadius;
     });
+}
+
+/**
+ * Adjust tooltip position to account for SVG viewBox scaling within container
+ * The SVG uses preserveAspectRatio="xMidYMid meet", so it may not fill the container
+ * This converts SVG-relative percentages to container-relative percentages
+ */
+export function getAdjustedTooltipPosition(
+    svgElement: SVGSVGElement | null,
+    tooltipX: number,
+    tooltipY: number
+): { x: number; y: number } {
+    if (!svgElement) {
+        return { x: tooltipX, y: tooltipY };
+    }
+
+    const container = svgElement.parentElement;
+    if (!container) {
+        return { x: tooltipX, y: tooltipY };
+    }
+
+    const svgRect = svgElement.getBoundingClientRect();
+    const containerRect = container.getBoundingClientRect();
+    const viewBox = svgElement.viewBox.baseVal;
+
+    // Calculate how the SVG is scaled and positioned within the container
+    const scaleX = svgRect.width / viewBox.width;
+    const scaleY = svgRect.height / viewBox.height;
+    const scale = Math.min(scaleX, scaleY); // preserveAspectRatio uses the smaller scale
+
+    // Calculate actual SVG dimensions within container (accounting for aspect ratio)
+    const actualSvgWidth = viewBox.width * scale;
+    const actualSvgHeight = viewBox.height * scale;
+
+    // Calculate offset from container edges (centered)
+    const offsetX = (containerRect.width - actualSvgWidth) / 2;
+    const offsetY = (containerRect.height - actualSvgHeight) / 2;
+
+    // Convert SVG percentage to container percentage
+    // tooltipX and tooltipY are percentages (0-100) of the SVG viewBox
+    const svgXPercent = tooltipX / 100;
+    const svgYPercent = tooltipY / 100;
+
+    // Calculate position in container pixels
+    const containerX = offsetX + (svgXPercent * actualSvgWidth);
+    const containerY = offsetY + (svgYPercent * actualSvgHeight);
+
+    // Convert back to container percentages
+    const containerXPercent = (containerX / containerRect.width) * 100;
+    const containerYPercent = (containerY / containerRect.height) * 100;
+
+    return {
+        x: containerXPercent,
+        y: containerYPercent
+    };
+}
+
+/**
+ * Calculate the position for a planet tooltip, accounting for available space
+ * and ensuring the tooltip stays within the galaxy bounds
+ */
+export function calculatePlanetTooltipPosition(planet: Planet): { x: number; y: number } {
+    const radius = getPlanetRadius(planet.volume);
+    const spaceOnRight = GALACTIC_CONSTANTS.GALAXY_WIDTH - (planet.position.x + radius);
+    const spaceOnLeft = planet.position.x - radius;
+    const showTooltipOnLeft = spaceOnRight < TOOLTIP_WIDTH + TOOLTIP_OFFSET && spaceOnLeft > TOOLTIP_WIDTH + TOOLTIP_OFFSET;
+    
+    const tooltipX = showTooltipOnLeft
+        ? planet.position.x - radius - TOOLTIP_WIDTH - TOOLTIP_OFFSET
+        : planet.position.x + radius + TOOLTIP_OFFSET;
+    
+    const tooltipY = Math.max(
+        5,
+        Math.min(
+            planet.position.y - TOOLTIP_HEIGHT / 2,
+            GALACTIC_CONSTANTS.GALAXY_HEIGHT - TOOLTIP_HEIGHT - 5
+        )
+    );
+    
+    return { x: tooltipX, y: tooltipY };
 }
