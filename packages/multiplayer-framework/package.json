@@ -13,7 +13,9 @@
     "./shared": "./dist/shared/index.js"
   },
   "scripts": {
-    "build": "tsc"
+    "build": "tsc",
+    "test": "vitest",
+    "test:watch": "vitest --watch"
   },
   "keywords": [
     "multiplayer",
@@ -29,6 +31,8 @@
   },
   "devDependencies": {
     "@types/seedrandom": "^3.0.8",
-    "typescript": "^5.0.0"
+    "typescript": "^5.0.0",
+    "vitest": "^3.2.3",
+    "vite": "^6.2.6"
   }
 }

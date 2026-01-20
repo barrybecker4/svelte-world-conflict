@@ -63,7 +63,7 @@ export class WebSocketClient<
     if (this.ws && this.ws.readyState !== WebSocket.CLOSED && this.ws.readyState !== WebSocket.CLOSING) {
       console.log('Disconnecting existing WebSocket before reconnecting');
       this.ws.close(1000, 'Reconnecting');
-      this.ws = null as any;
+      this.ws = null;
       this.setConnected(false);
     }
 
@@ -75,10 +75,11 @@ export class WebSocketClient<
 
       this.ws = new WebSocket(wsUrl);
 
-      // Set up handlers that persist for the lifetime of the connection
-      this.setupOperationalHandlers();
+      // Set up message handler early (messages shouldn't arrive before OPEN, but be safe)
+      this.setupMessageHandler();
 
       // Wait for connection to establish (one-time)
+      // Note: operational onclose handler will be set up after successful connection
       await this.waitForConnection();
     } catch (error) {
       this.clearConnectionTimeout();
@@ -87,9 +88,9 @@ export class WebSocketClient<
   }
 
   /**
-   * Set up message handler that persists after connection
+   * Set up message handler
    */
-  private setupOperationalHandlers(): void {
+  private setupMessageHandler(): void {
     if (!this.ws) return;
 
     // Handle incoming messages (persists for lifetime of connection)
@@ -107,6 +108,16 @@ export class WebSocketClient<
         this.messageHandler.triggerError('Failed to parse message');
       }
     };
+  }
+
+  /**
+   * Set up operational handlers that persist after connection
+   */
+  private setupOperationalHandlers(): void {
+    if (!this.ws) return;
+
+    // Set up message handler if not already set
+    this.setupMessageHandler();
 
     // Handle disconnection (after successful connection)
     this.ws.onclose = (event) => {
@@ -144,6 +155,9 @@ export class WebSocketClient<
         console.log('WebSocket connected');
         this.clearConnectionTimeout();
         this.setConnected(true);
+
+        // Restore operational handlers (waitForFailure may have overwritten onclose)
+        this.setupOperationalHandlers();
 
         // Send subscribe message with optional playerId for disconnect tracking
         const subscribeMessage: SubscribeMessage = {
@@ -184,7 +198,7 @@ export class WebSocketClient<
 
       // Temporarily override close handler for initial connection
       this.ws.onclose = (event) => {
-        console.log(`🔌 WebSocket closed: code=${event.code}`);
+        console.log(`WebSocket closed: code=${event.code}`);
         this.clearConnectionTimeout();
         this.setConnected(false);
         this.messageHandler.triggerDisconnected();
@@ -291,7 +305,7 @@ export class WebSocketClient<
     };
 
     setTimeout(keepAlive, 1000);
-    this.keepAliveInterval = window.setInterval(keepAlive, intervalMs);
+    this.keepAliveInterval = setInterval(keepAlive, intervalMs) as unknown as number;
   }
 
   private stopKeepAlive(): void {

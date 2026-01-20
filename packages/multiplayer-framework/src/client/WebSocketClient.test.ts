@@ -1,0 +1,724 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { WebSocketClient } from './WebSocketClient';
+import type { WebSocketConfig, BaseMessage } from '../shared';
+
+// Mock window for buildWebSocketUrl (must be set before imports that use it)
+if (typeof global.window === 'undefined') {
+    global.window = {
+        location: {
+            hostname: 'localhost',
+            port: '5173'
+        }
+    } as any;
+}
+
+// Mock WebSocket
+class MockWebSocket {
+    static CONNECTING = 0;
+    static OPEN = 1;
+    static CLOSING = 2;
+    static CLOSED = 3;
+
+    readyState: number = MockWebSocket.CONNECTING;
+    url: string;
+    onopen: ((event: Event) => void) | null = null;
+    onclose: ((event: CloseEvent) => void) | null = null;
+    onerror: ((event: Event) => void) | null = null;
+    onmessage: ((event: MessageEvent) => void) | null = null;
+    sentMessages: string[] = [];
+
+    constructor(url: string) {
+        this.url = url;
+        // Simulate async connection
+        setTimeout(() => {
+            if (this.readyState === MockWebSocket.CONNECTING) {
+                this.readyState = MockWebSocket.OPEN;
+                if (this.onopen) {
+                    this.onopen(new Event('open'));
+                }
+            }
+        }, 10);
+    }
+
+    send(data: string): void {
+        this.sentMessages.push(data);
+    }
+
+    close(code?: number, reason?: string): void {
+        this.readyState = MockWebSocket.CLOSING;
+        setTimeout(() => {
+            this.readyState = MockWebSocket.CLOSED;
+            if (this.onclose) {
+                this.onclose(new CloseEvent('close', { code: code || 1000, reason }));
+            }
+        }, 10);
+    }
+
+    // Helper methods for testing
+    simulateOpen(): void {
+        this.readyState = MockWebSocket.OPEN;
+        if (this.onopen) {
+            this.onopen(new Event('open'));
+        }
+    }
+
+    simulateClose(code: number = 1000, reason?: string): void {
+        this.readyState = MockWebSocket.CLOSED;
+        if (this.onclose) {
+            this.onclose(new CloseEvent('close', { code, reason }));
+        }
+    }
+
+    simulateError(): void {
+        if (this.onerror) {
+            this.onerror(new Event('error'));
+        }
+    }
+
+    simulateMessage(data: any): void {
+        if (this.onmessage) {
+            this.onmessage(new MessageEvent('message', { data: JSON.stringify(data) }));
+        }
+    }
+}
+
+// Store original WebSocket
+const OriginalWebSocket = global.WebSocket;
+
+describe('WebSocketClient', () => {
+    let mockWs: MockWebSocket | null = null;
+    const mockConfig: WebSocketConfig = {
+        workerUrl: 'test-worker.workers.dev',
+        localHost: 'localhost:8787'
+    };
+
+    beforeEach(() => {
+        // Replace global WebSocket with our mock
+        global.WebSocket = MockWebSocket as any;
+        vi.useFakeTimers();
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
+        global.WebSocket = OriginalWebSocket;
+        mockWs = null;
+    });
+
+    describe('constructor', () => {
+        it('should create client with config', () => {
+            const client = new WebSocketClient(mockConfig);
+            expect(client).toBeDefined();
+            expect(client.connected).toBe(false);
+        });
+
+        it('should create client with playerId', () => {
+            const client = new WebSocketClient(mockConfig, 'player-123');
+            expect(client).toBeDefined();
+        });
+    });
+
+    describe('connection state', () => {
+        it('should track connection state', () => {
+            const client = new WebSocketClient(mockConfig);
+            expect(client.connected).toBe(false);
+        });
+
+        it('should provide connection state getter', () => {
+            const client = new WebSocketClient(mockConfig);
+            expect(typeof client.connected).toBe('boolean');
+        });
+    });
+
+    describe('onConnectionChange', () => {
+        it('should call callback immediately with current state', () => {
+            const client = new WebSocketClient(mockConfig);
+            const callback = vi.fn();
+
+            client.onConnectionChange(callback);
+
+            expect(callback).toHaveBeenCalledOnce();
+            expect(callback).toHaveBeenCalledWith(false);
+        });
+
+        it('should return unsubscribe function', () => {
+            const client = new WebSocketClient(mockConfig);
+            const callback = vi.fn();
+
+            const unsubscribe = client.onConnectionChange(callback);
+            expect(typeof unsubscribe).toBe('function');
+
+            unsubscribe();
+            // Should not be called again after unsubscribe
+            const callCount = callback.mock.calls.length;
+            // Trigger a connection change
+            client.connect('test-game').catch(() => {});
+            vi.advanceTimersByTime(20);
+            expect(callback.mock.calls.length).toBe(callCount);
+        });
+
+        it('should notify callbacks on connection state changes', async () => {
+            const client = new WebSocketClient(mockConfig);
+            const callback = vi.fn();
+
+            client.onConnectionChange(callback);
+            callback.mockClear(); // Clear initial call
+
+            const connectPromise = client.connect('test-game');
+            vi.advanceTimersByTime(20);
+            await connectPromise;
+
+            expect(callback).toHaveBeenCalledWith(true);
+        });
+    });
+
+    describe('connect', () => {
+        it('should establish WebSocket connection', async () => {
+            const client = new WebSocketClient(mockConfig);
+
+            const connectPromise = client.connect('test-game-123');
+            vi.advanceTimersByTime(20);
+            await connectPromise;
+
+            expect(client.connected).toBe(true);
+            expect(client.isConnected()).toBe(true);
+        });
+
+        it('should send subscribe message on connection', async () => {
+            const client = new WebSocketClient(mockConfig);
+
+            const connectPromise = client.connect('test-game-123');
+            vi.advanceTimersByTime(20);
+            await connectPromise;
+
+            // Get the mock WebSocket instance
+            const ws = (client as any).ws as MockWebSocket;
+            expect(ws.sentMessages.length).toBeGreaterThan(0);
+            const subscribeMsg = JSON.parse(ws.sentMessages[0]);
+            expect(subscribeMsg.type).toBe('subscribe');
+            expect(subscribeMsg.gameId).toBe('test-game-123');
+        });
+
+        it('should include playerId in subscribe message if provided', async () => {
+            const client = new WebSocketClient(mockConfig, 'player-456');
+
+            const connectPromise = client.connect('test-game-123');
+            vi.advanceTimersByTime(20);
+            await connectPromise;
+
+            const ws = (client as any).ws as MockWebSocket;
+            const subscribeMsg = JSON.parse(ws.sentMessages[0]);
+            expect(subscribeMsg.playerId).toBe('player-456');
+        });
+
+        it('should not include playerId in subscribe message if not provided', async () => {
+            const client = new WebSocketClient(mockConfig);
+
+            const connectPromise = client.connect('test-game-123');
+            vi.advanceTimersByTime(20);
+            await connectPromise;
+
+            const ws = (client as any).ws as MockWebSocket;
+            const subscribeMsg = JSON.parse(ws.sentMessages[0]);
+            expect(subscribeMsg.playerId).toBeUndefined();
+        });
+
+        it('should disconnect existing connection before reconnecting', async () => {
+            const client = new WebSocketClient(mockConfig);
+
+            // First connection
+            const connectPromise1 = client.connect('game-1');
+            vi.advanceTimersByTime(20);
+            await connectPromise1;
+
+            const ws1 = (client as any).ws as MockWebSocket;
+            const initialReadyState = ws1.readyState;
+
+            // Second connection should close first
+            const connectPromise2 = client.connect('game-2');
+            vi.advanceTimersByTime(5);
+            // First connection should be closing
+            expect(ws1.readyState).toBe(MockWebSocket.CLOSING);
+
+            vi.advanceTimersByTime(20);
+            await connectPromise2;
+        });
+
+        it('should timeout if connection takes too long', async () => {
+            const client = new WebSocketClient(mockConfig);
+
+            // Create a WebSocket that never opens
+            const originalWebSocket = global.WebSocket;
+            class SlowWebSocket {
+                static CONNECTING = 0;
+                static OPEN = 1;
+                static CLOSING = 2;
+                static CLOSED = 3;
+
+                readyState: number = SlowWebSocket.CONNECTING;
+                url: string;
+                onopen: ((event: Event) => void) | null = null;
+                onclose: ((event: CloseEvent) => void) | null = null;
+                onerror: ((event: Event) => void) | null = null;
+                onmessage: ((event: MessageEvent) => void) | null = null;
+                sentMessages: string[] = [];
+
+                constructor(url: string) {
+                    this.url = url;
+                    // Intentionally never opens - no setTimeout
+                }
+
+                send(data: string): void {
+                    this.sentMessages.push(data);
+                }
+
+                close(code?: number, reason?: string): void {
+                    this.readyState = SlowWebSocket.CLOSED;
+                }
+            }
+            global.WebSocket = SlowWebSocket as any;
+
+            const connectPromise = client.connect('test-game');
+            
+            // Advance past timeout (10000ms)
+            vi.advanceTimersByTime(10001);
+
+            await expect(connectPromise).rejects.toThrow('WebSocket connection timeout');
+            
+            global.WebSocket = originalWebSocket;
+        });
+
+        it('should reject on connection error', async () => {
+            const client = new WebSocketClient(mockConfig);
+
+            // Create a WebSocket that errors immediately
+            const originalWebSocket = global.WebSocket;
+            class ErrorWebSocket extends MockWebSocket {
+                constructor(url: string) {
+                    super(url);
+                    setTimeout(() => {
+                        this.simulateError();
+                    }, 5);
+                }
+            }
+            global.WebSocket = ErrorWebSocket as any;
+
+            const connectPromise = client.connect('test-game');
+            vi.advanceTimersByTime(10);
+
+            await expect(connectPromise).rejects.toThrow('WebSocket connection failed');
+            
+            global.WebSocket = originalWebSocket;
+        });
+
+        it('should reject if WebSocket closes before connecting', async () => {
+            const client = new WebSocketClient(mockConfig);
+
+            // Create a WebSocket that closes immediately
+            const originalWebSocket = global.WebSocket;
+            class ClosingWebSocket extends MockWebSocket {
+                constructor(url: string) {
+                    super(url);
+                    setTimeout(() => {
+                        this.simulateClose(1006);
+                    }, 5);
+                }
+            }
+            global.WebSocket = ClosingWebSocket as any;
+
+            const connectPromise = client.connect('test-game');
+            vi.advanceTimersByTime(10);
+
+            await expect(connectPromise).rejects.toThrow('WebSocket closed before connection established');
+            
+            global.WebSocket = originalWebSocket;
+        });
+    });
+
+    describe('disconnect', () => {
+        it('should close WebSocket connection', async () => {
+            const client = new WebSocketClient(mockConfig);
+
+            const connectPromise = client.connect('test-game');
+            vi.advanceTimersByTime(20);
+            await connectPromise;
+
+            expect(client.connected).toBe(true);
+
+            client.disconnect();
+
+            expect(client.connected).toBe(false);
+            expect(client.isConnected()).toBe(false);
+        });
+
+        it('should clear callbacks on disconnect', async () => {
+            const client = new WebSocketClient(mockConfig);
+            const callback = vi.fn();
+
+            client.onGameUpdate(callback);
+
+            const connectPromise = client.connect('test-game');
+            vi.advanceTimersByTime(20);
+            await connectPromise;
+
+            // Store reference to ws and message handler before disconnect
+            const ws = (client as any).ws as MockWebSocket;
+            const messageHandler = (client as any).messageHandler;
+            
+            // Verify callback works before disconnect
+            ws.simulateMessage({ type: 'gameUpdate', gameId: 'test', gameState: { test: 'before' } });
+            expect(callback).toHaveBeenCalledTimes(1);
+            callback.mockClear();
+
+            client.disconnect();
+
+            // After disconnect, ws is null, so we can't simulate messages through it
+            // Instead, verify that callbacks are cleared by directly calling the message handler
+            // If callbacks were cleared, the callback should not be called
+            messageHandler.handleMessage({ type: 'gameUpdate', gameId: 'test', gameState: { test: 'after' } } as any);
+            expect(callback).not.toHaveBeenCalled();
+        });
+
+        it('should stop keep-alive on disconnect', async () => {
+            const client = new WebSocketClient(mockConfig);
+
+            const connectPromise = client.connect('test-game');
+            vi.advanceTimersByTime(20);
+            await connectPromise;
+
+            client.startKeepAlive(1000);
+            const ws = (client as any).ws as MockWebSocket;
+            const initialMessageCount = ws.sentMessages.length;
+
+            client.disconnect();
+
+            // Advance time - no more keep-alive messages should be sent
+            vi.advanceTimersByTime(2000);
+            expect(ws.sentMessages.length).toBe(initialMessageCount);
+        });
+    });
+
+    describe('isConnected', () => {
+        it('should return false when not connected', () => {
+            const client = new WebSocketClient(mockConfig);
+            expect(client.isConnected()).toBe(false);
+        });
+
+        it('should return true when connected', async () => {
+            const client = new WebSocketClient(mockConfig);
+
+            const connectPromise = client.connect('test-game');
+            vi.advanceTimersByTime(20);
+            await connectPromise;
+
+            expect(client.isConnected()).toBe(true);
+        });
+
+        it('should return false after disconnect', async () => {
+            const client = new WebSocketClient(mockConfig);
+
+            const connectPromise = client.connect('test-game');
+            vi.advanceTimersByTime(20);
+            await connectPromise;
+
+            client.disconnect();
+            expect(client.isConnected()).toBe(false);
+        });
+    });
+
+    describe('send', () => {
+        it('should send message when connected', async () => {
+            const client = new WebSocketClient(mockConfig);
+
+            const connectPromise = client.connect('test-game');
+            vi.advanceTimersByTime(20);
+            await connectPromise;
+
+            const message: BaseMessage = { type: 'test-message' };
+            client.send(message);
+
+            const ws = (client as any).ws as MockWebSocket;
+            const sentMessages = ws.sentMessages.map((msg: string) => JSON.parse(msg));
+            const testMessage = sentMessages.find((msg: any) => msg.type === 'test-message');
+            expect(testMessage).toBeDefined();
+        });
+
+        it('should not send message when not connected', () => {
+            const client = new WebSocketClient(mockConfig);
+
+            const message: BaseMessage = { type: 'test-message' };
+            client.send(message);
+
+            const ws = (client as any).ws;
+            expect(ws).toBeNull();
+        });
+
+        it('should handle send errors gracefully', async () => {
+            const client = new WebSocketClient(mockConfig);
+
+            const connectPromise = client.connect('test-game');
+            vi.advanceTimersByTime(20);
+            await connectPromise;
+
+            const ws = (client as any).ws as MockWebSocket;
+            // Make send throw an error
+            const originalSend = ws.send;
+            ws.send = vi.fn(() => {
+                throw new Error('Send failed');
+            });
+
+            const message: BaseMessage = { type: 'test-message' };
+            // Should not throw
+            expect(() => client.send(message)).not.toThrow();
+
+            ws.send = originalSend;
+        });
+    });
+
+    describe('message handling', () => {
+        it('should handle incoming messages', async () => {
+            const client = new WebSocketClient(mockConfig);
+            const callback = vi.fn();
+
+            client.onGameUpdate(callback);
+
+            const connectPromise = client.connect('test-game');
+            vi.advanceTimersByTime(20);
+            await connectPromise;
+
+            const ws = (client as any).ws as MockWebSocket;
+            ws.simulateMessage({
+                type: 'gameUpdate',
+                gameId: 'test-game',
+                gameState: { test: 'data' }
+            });
+
+            expect(callback).toHaveBeenCalledWith({ test: 'data' }, expect.any(Object));
+        });
+
+        it('should handle malformed JSON messages', async () => {
+            const client = new WebSocketClient(mockConfig);
+            const errorCallback = vi.fn();
+
+            client.onError(errorCallback);
+
+            const connectPromise = client.connect('test-game');
+            vi.advanceTimersByTime(20);
+            await connectPromise;
+
+            const ws = (client as any).ws as MockWebSocket;
+            // Simulate malformed message
+            if (ws.onmessage) {
+                ws.onmessage(new MessageEvent('message', { data: 'invalid json{' }));
+            }
+
+            expect(errorCallback).toHaveBeenCalledWith('Failed to parse message');
+        });
+
+        it('should handle different message types', async () => {
+            const client = new WebSocketClient(mockConfig);
+            const gameStartedCallback = vi.fn();
+            const playerJoinedCallback = vi.fn();
+            const gameEndedCallback = vi.fn();
+
+            client.onGameStarted(gameStartedCallback);
+            client.onPlayerJoined(playerJoinedCallback);
+            client.onGameEnded(gameEndedCallback);
+
+            const connectPromise = client.connect('test-game');
+            vi.advanceTimersByTime(20);
+            await connectPromise;
+
+            const ws = (client as any).ws as MockWebSocket;
+            const gameState = { test: 'data' };
+
+            ws.simulateMessage({ type: 'gameStarted', gameId: 'test', gameState });
+            ws.simulateMessage({ type: 'playerJoined', gameId: 'test', gameState });
+            ws.simulateMessage({ type: 'gameEnded', gameId: 'test', gameState });
+
+            expect(gameStartedCallback).toHaveBeenCalledWith(gameState);
+            expect(playerJoinedCallback).toHaveBeenCalledWith(gameState);
+            expect(gameEndedCallback).toHaveBeenCalledWith(gameState);
+        });
+
+        it('should handle custom message types', async () => {
+            const client = new WebSocketClient(mockConfig);
+            const customCallback = vi.fn();
+
+            client.on('customType', customCallback);
+
+            const connectPromise = client.connect('test-game');
+            vi.advanceTimersByTime(20);
+            await connectPromise;
+
+            const ws = (client as any).ws as MockWebSocket;
+            ws.simulateMessage({
+                type: 'customType',
+                gameId: 'test',
+                gameState: { custom: 'data' }
+            });
+
+            expect(customCallback).toHaveBeenCalledWith({ custom: 'data' });
+        });
+    });
+
+    describe('connection callbacks', () => {
+        it('should trigger connected callback on connection', async () => {
+            const client = new WebSocketClient(mockConfig);
+            const callback = vi.fn();
+
+            client.onConnected(callback);
+
+            const connectPromise = client.connect('test-game');
+            vi.advanceTimersByTime(20);
+            await connectPromise;
+
+            expect(callback).toHaveBeenCalledOnce();
+        });
+
+        it('should trigger disconnected callback on close', async () => {
+            const client = new WebSocketClient(mockConfig);
+            const callback = vi.fn();
+
+            client.onDisconnected(callback);
+
+            const connectPromise = client.connect('test-game');
+            vi.advanceTimersByTime(20);
+            await connectPromise;
+
+            const ws = (client as any).ws as MockWebSocket;
+            ws.simulateClose();
+
+            vi.advanceTimersByTime(20);
+            expect(callback).toHaveBeenCalledOnce();
+        });
+
+        it('should trigger error callback on error', async () => {
+            const client = new WebSocketClient(mockConfig);
+            const callback = vi.fn();
+
+            client.onError(callback);
+
+            const connectPromise = client.connect('test-game');
+            vi.advanceTimersByTime(20);
+            await connectPromise;
+
+            const ws = (client as any).ws as MockWebSocket;
+            ws.simulateError();
+
+            // Error callback should be called
+            expect(callback).toHaveBeenCalled();
+        });
+    });
+
+    describe('keep-alive', () => {
+        it('should send ping messages at interval', async () => {
+            const client = new WebSocketClient(mockConfig);
+
+            const connectPromise = client.connect('test-game');
+            vi.advanceTimersByTime(20);
+            await connectPromise;
+
+            client.startKeepAlive(1000);
+            const ws = (client as any).ws as MockWebSocket;
+            const initialCount = ws.sentMessages.length;
+
+            // Advance past initial 1s delay
+            vi.advanceTimersByTime(1001);
+            expect(ws.sentMessages.length).toBeGreaterThan(initialCount);
+
+            // Check that ping was sent
+            const pingMessages = ws.sentMessages
+                .map((msg: string) => JSON.parse(msg))
+                .filter((msg: any) => msg.type === 'ping');
+            expect(pingMessages.length).toBeGreaterThan(0);
+        });
+
+        it('should stop sending pings when disconnected', async () => {
+            const client = new WebSocketClient(mockConfig);
+
+            const connectPromise = client.connect('test-game');
+            vi.advanceTimersByTime(20);
+            await connectPromise;
+
+            client.startKeepAlive(1000);
+            const ws = (client as any).ws as MockWebSocket;
+            const countBeforeDisconnect = ws.sentMessages.length;
+
+            client.disconnect();
+
+            vi.advanceTimersByTime(2000);
+            expect(ws.sentMessages.length).toBe(countBeforeDisconnect);
+        });
+
+        it('should replace existing keep-alive when called again', async () => {
+            const client = new WebSocketClient(mockConfig);
+
+            const connectPromise = client.connect('test-game');
+            vi.advanceTimersByTime(20);
+            await connectPromise;
+
+            client.startKeepAlive(1000);
+            const ws = (client as any).ws as MockWebSocket;
+            const firstIntervalCount = ws.sentMessages.length;
+
+            // Start again with different interval
+            client.startKeepAlive(500);
+            vi.advanceTimersByTime(600);
+
+            // Should have more messages (faster interval)
+            expect(ws.sentMessages.length).toBeGreaterThan(firstIntervalCount);
+        });
+
+        it('should not send pings when not connected', () => {
+            const client = new WebSocketClient(mockConfig);
+
+            client.startKeepAlive(1000);
+            vi.advanceTimersByTime(2000);
+
+            const ws = (client as any).ws;
+            expect(ws).toBeNull();
+        });
+    });
+
+    describe('edge cases', () => {
+        it('should handle rapid connect/disconnect cycles', async () => {
+            const client = new WebSocketClient(mockConfig);
+
+            for (let i = 0; i < 5; i++) {
+                const connectPromise = client.connect(`game-${i}`);
+                vi.advanceTimersByTime(20);
+                await connectPromise;
+                client.disconnect();
+                vi.advanceTimersByTime(10);
+            }
+
+            expect(client.connected).toBe(false);
+        });
+
+        it('should handle multiple connection state callbacks', async () => {
+            const client = new WebSocketClient(mockConfig);
+            const callbacks = [vi.fn(), vi.fn(), vi.fn()];
+
+            callbacks.forEach(cb => client.onConnectionChange(cb));
+
+            const connectPromise = client.connect('test-game');
+            vi.advanceTimersByTime(20);
+            await connectPromise;
+
+            callbacks.forEach(cb => {
+                expect(cb).toHaveBeenCalledWith(true);
+            });
+        });
+
+        it('should handle null WebSocket in waitForOpen', async () => {
+            const client = new WebSocketClient(mockConfig);
+            // This tests the edge case where ws becomes null
+            (client as any).ws = null;
+
+            // Should not throw
+            const promise = (client as any).waitForOpen();
+            vi.advanceTimersByTime(10);
+            await promise;
+        });
+    });
+});
