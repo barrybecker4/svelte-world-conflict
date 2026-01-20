@@ -25,6 +25,7 @@
     import { audioSystem, SOUNDS } from '$lib/client/audio';
     import { battleAnimations } from '$lib/client/stores/battleAnimationStore';
     import { TUTORIAL_CARDS } from '$lib/game/constants/tutorialContent';
+    import { TutorialTips, type TooltipData } from '$lib/client/feedback/TutorialTips';
 
     interface Props {
         gameId: string;
@@ -56,6 +57,10 @@
     let actionError = $state<string | null>(null);
     let actionErrorTimeout: ReturnType<typeof setTimeout> | null = null;
 
+    // Tutorial tips
+    const tutorialTips = new TutorialTips();
+    let tutorialTooltips = $state<TooltipData[]>([]);
+
     function showActionError(message: string) {
         actionError = message;
         // Clear any existing timeout
@@ -75,6 +80,18 @@
     // Track when to show game end announcement (after battle animations complete)
     // Don't check hasUnprocessedReplays - just wait for animations to finish
     const shouldShowGameEndAnnouncement = $derived($gameState?.status === 'COMPLETED' && $battleAnimations.size === 0);
+
+    // Update tutorial tooltips based on game state
+    // Explicitly track resourcesByPlayer to ensure updates when resources change
+    $effect(() => {
+        if ($gameState && $currentPlayerId !== null) {
+            // Access resourcesByPlayer to ensure reactivity
+            const _ = $gameState.resourcesByPlayer?.[$currentPlayerId];
+            tutorialTooltips = tutorialTips.getTooltips($gameState, $currentPlayerId);
+        } else {
+            tutorialTooltips = [];
+        }
+    });
 
     // Track game completion and play appropriate sound (wait for battle animations to finish)
     $effect(() => {
@@ -389,6 +406,12 @@
         // Navigate to home page
         goto('/');
     }
+
+    function handleDismissTooltip(tooltipId: string) {
+        tutorialTips.dismissTooltip(tooltipId);
+        // Update tooltips after dismissal
+        tutorialTooltips = tutorialTips.getTooltips($gameState, $currentPlayerId);
+    }
 </script>
 
 <div class="game-container" data-testid="game-interface">
@@ -430,9 +453,11 @@
                     currentPlayerId={$currentPlayerId}
                     selectedPlanetId={$selectedPlanetId}
                     {hasResigned}
+                    tutorialTooltips={tutorialTooltips}
                     onPlanetClick={handlePlanetClick}
                     on:dragSend={handleDragSend}
                     on:doubleClick={handlePlanetDoubleClick}
+                    onDismissTooltip={handleDismissTooltip}
                 />
             </div>
 

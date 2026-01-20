@@ -43,3 +43,12 @@ export function loadGameCreator(gameId: string): GameCreatorInfo | null {
 export function clearGameCreator(gameId: string): void {
     storage.removeGameCreator(gameId);
 }
+
+// First-time instructions
+export function hasInstructionBeenShown(instructionKey: string): boolean {
+    return storage.hasInstructionBeenShown(instructionKey);
+}
+
+export function markInstructionAsShown(instructionKey: string): void {
+    storage.markInstructionAsShown(instructionKey);
+}

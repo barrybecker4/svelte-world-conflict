@@ -16,12 +16,16 @@
     import DragVisualization from './DragVisualization.svelte';
     import PlanetTooltip from './PlanetTooltip.svelte';
     import { TOOLTIP_WIDTH } from './tooltipConstants';
+    import { Tooltip } from 'shared-ui';
+    import type { TooltipData } from '$lib/client/feedback/TutorialTips';
 
     export let gameState: GalacticGameStateData;
     export let currentPlayerId: number | null = null;
     export let selectedPlanetId: number | null = null;
     export let hasResigned: boolean = false;
     export let onPlanetClick: (planet: PlanetType) => void = () => {};
+    export let tutorialTooltips: TooltipData[] = [];
+    export let onDismissTooltip: (tooltipId: string) => void = () => {};
 
     const dispatch = createEventDispatcher<{
         dragSend: { sourcePlanet: PlanetType; destinationPlanet: PlanetType };
@@ -105,6 +109,57 @@
 
     function getPlanetById(id: number): PlanetType | undefined {
         return gameState.planets.find(p => p.id === id);
+    }
+
+    /**
+     * Adjust tooltip position to account for SVG viewBox scaling within container
+     * The SVG uses preserveAspectRatio="xMidYMid meet", so it may not fill the container
+     * This converts SVG-relative percentages to container-relative percentages
+     */
+    function getAdjustedTooltipPosition(tooltip: TooltipData): { x: number; y: number } {
+        if (!svgElement) {
+            return { x: tooltip.x, y: tooltip.y };
+        }
+
+        const container = svgElement.parentElement;
+        if (!container) {
+            return { x: tooltip.x, y: tooltip.y };
+        }
+
+        const svgRect = svgElement.getBoundingClientRect();
+        const containerRect = container.getBoundingClientRect();
+        const viewBox = svgElement.viewBox.baseVal;
+
+        // Calculate how the SVG is scaled and positioned within the container
+        const scaleX = svgRect.width / viewBox.width;
+        const scaleY = svgRect.height / viewBox.height;
+        const scale = Math.min(scaleX, scaleY); // preserveAspectRatio uses the smaller scale
+
+        // Calculate actual SVG dimensions within container (accounting for aspect ratio)
+        const actualSvgWidth = viewBox.width * scale;
+        const actualSvgHeight = viewBox.height * scale;
+
+        // Calculate offset from container edges (centered)
+        const offsetX = (containerRect.width - actualSvgWidth) / 2;
+        const offsetY = (containerRect.height - actualSvgHeight) / 2;
+
+        // Convert SVG percentage to container percentage
+        // tooltip.x and tooltip.y are percentages (0-100) of the SVG viewBox
+        const svgXPercent = tooltip.x / 100;
+        const svgYPercent = tooltip.y / 100;
+
+        // Calculate position in container pixels
+        const containerX = offsetX + (svgXPercent * actualSvgWidth);
+        const containerY = offsetY + (svgYPercent * actualSvgHeight);
+
+        // Convert back to container percentages
+        const containerXPercent = (containerX / containerRect.width) * 100;
+        const containerYPercent = (containerY / containerRect.height) * 100;
+
+        return {
+            x: containerXPercent,
+            y: containerYPercent
+        };
     }
 
     $: width = GALACTIC_CONSTANTS.GALAXY_WIDTH;
@@ -213,6 +268,19 @@
     {pendingEliminationTexts}
 />
 
+<!-- Tutorial Tooltips (rendered outside SVG, positioned absolutely) -->
+{#each tutorialTooltips as tooltip (tooltip.id)}
+    {@const adjustedPosition = getAdjustedTooltipPosition(tooltip)}
+    <Tooltip
+        id={tooltip.id}
+        x={adjustedPosition.x}
+        y={adjustedPosition.y}
+        text={tooltip.text}
+        width={tooltip.width || 14}
+        onDismiss={onDismissTooltip}
+    />
+{/each}
+
 <style>
     .galaxy-container {
         width: 100%;
@@ -230,5 +298,10 @@
         user-select: none;
         touch-action: none;
         -webkit-user-select: none;
+    }
+
+    /* Tutorial tooltips are positioned absolutely relative to galaxy-container */
+    :global(.galaxy-container) {
+        position: relative;
     }
 </style>

@@ -52,7 +52,7 @@ export const GALACTIC_CONSTANTS = {
     // ==================== ARMADA MOVEMENT ====================
 
     /** Minimum armada speed (units per minute) */
-    ARMADA_SPEED_MIN: 10,
+    ARMADA_SPEED_MIN: 100,
     /** Maximum armada speed (units per minute) */
     ARMADA_SPEED_MAX: 5000,
     /** Default armada speed */
