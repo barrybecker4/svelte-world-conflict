@@ -52,7 +52,7 @@ describe('Worker index', () => {
             const response = await worker.fetch(request, env, {} as ExecutionContext);
 
             expect(response.status).toBe(200);
-            const headers = Object.fromEntries(response.headers.entries());
+            const headers = Object.fromEntries((response.headers as Headers).entries());
             expect(headers['access-control-allow-origin']).toBe('*');
             expect(headers['access-control-allow-methods']).toContain('OPTIONS');
         });
@@ -78,7 +78,7 @@ describe('Worker index', () => {
             });
 
             const response = await worker.fetch(request, env, {} as ExecutionContext);
-            const headers = Object.fromEntries(response.headers.entries());
+            const headers = Object.fromEntries((response.headers as Headers).entries());
 
             expect(headers['access-control-allow-origin']).toBe('*');
         });
@@ -257,7 +257,7 @@ describe('Worker index', () => {
             });
 
             const response = await worker.fetch(request, env, {} as ExecutionContext);
-            const headers = Object.fromEntries(response.headers.entries());
+            const headers = Object.fromEntries((response.headers as Headers).entries());
 
             expect(headers['access-control-allow-origin']).toBe('*');
         });
@@ -282,7 +282,7 @@ describe('Worker index', () => {
             });
 
             const response = await worker.fetch(request, env, {} as ExecutionContext);
-            const headers = Object.fromEntries(response.headers.entries());
+            const headers = Object.fromEntries((response.headers as Headers).entries());
 
             expect(headers['access-control-allow-origin']).toBe('*');
         });
