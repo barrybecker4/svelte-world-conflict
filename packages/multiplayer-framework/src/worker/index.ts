@@ -106,7 +106,7 @@ async function handleDurableObjectRequest(request: Request, env: WorkerEnv): Pro
       locationHint: isLocalDev ? 'none' : locationHint
     });
 
-    return durableObject.fetch(request);
+    return await durableObject.fetch(request);
   } catch (error) {
     console.error('[Worker] Error routing to Durable Object:', error);
     return new Response(
