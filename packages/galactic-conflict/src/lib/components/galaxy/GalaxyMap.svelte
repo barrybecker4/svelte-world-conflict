@@ -7,7 +7,7 @@
     import { useAnimationTime } from '$lib/client/hooks/useAnimationTime';
     import { useDragAndDrop } from '$lib/client/interactions/useDragAndDrop';
     import { useBattleCoordinator } from '$lib/client/hooks/useBattleCoordinator';
-    import { getPlanetRadius } from '$lib/game/entities/Planet';
+    import { getAdjustedTooltipPosition, calculatePlanetTooltipPosition } from '$lib/client/utils/svgCoordinates';
     import Planet from './Planet.svelte';
     import Armada from './Armada.svelte';
     import BattleAnimationOverlay from './battle-animation/BattleAnimationOverlay.svelte';
@@ -15,7 +15,6 @@
     import GalaxySVGDefinitions from './GalaxySVGDefinitions.svelte';
     import DragVisualization from './DragVisualization.svelte';
     import PlanetTooltip from './PlanetTooltip.svelte';
-    import { TOOLTIP_WIDTH } from './tooltipConstants';
     import { Tooltip } from 'shared-ui';
     import type { TooltipData } from '$lib/client/feedback/TutorialTips';
 
@@ -95,71 +94,17 @@
     }
 
     function handlePlanetDoubleClick(planet: PlanetType) {
-        // Check if player can interact
+        // Check if player can interact before processing double-click
         if (!canPlayerInteract(gameState, currentPlayerId, hasResigned)) {
             return;
         }
 
+        // The handler will call onDoubleClick callback which dispatches the event
         handlers.handleDoubleClick(planet);
-
-        if (planet.ownerId === currentPlayerId) {
-            dispatch('doubleClick', { planet });
-        }
     }
 
     function getPlanetById(id: number): PlanetType | undefined {
         return gameState.planets.find(p => p.id === id);
-    }
-
-    /**
-     * Adjust tooltip position to account for SVG viewBox scaling within container
-     * The SVG uses preserveAspectRatio="xMidYMid meet", so it may not fill the container
-     * This converts SVG-relative percentages to container-relative percentages
-     */
-    function getAdjustedTooltipPosition(tooltip: TooltipData): { x: number; y: number } {
-        if (!svgElement) {
-            return { x: tooltip.x, y: tooltip.y };
-        }
-
-        const container = svgElement.parentElement;
-        if (!container) {
-            return { x: tooltip.x, y: tooltip.y };
-        }
-
-        const svgRect = svgElement.getBoundingClientRect();
-        const containerRect = container.getBoundingClientRect();
-        const viewBox = svgElement.viewBox.baseVal;
-
-        // Calculate how the SVG is scaled and positioned within the container
-        const scaleX = svgRect.width / viewBox.width;
-        const scaleY = svgRect.height / viewBox.height;
-        const scale = Math.min(scaleX, scaleY); // preserveAspectRatio uses the smaller scale
-
-        // Calculate actual SVG dimensions within container (accounting for aspect ratio)
-        const actualSvgWidth = viewBox.width * scale;
-        const actualSvgHeight = viewBox.height * scale;
-
-        // Calculate offset from container edges (centered)
-        const offsetX = (containerRect.width - actualSvgWidth) / 2;
-        const offsetY = (containerRect.height - actualSvgHeight) / 2;
-
-        // Convert SVG percentage to container percentage
-        // tooltip.x and tooltip.y are percentages (0-100) of the SVG viewBox
-        const svgXPercent = tooltip.x / 100;
-        const svgYPercent = tooltip.y / 100;
-
-        // Calculate position in container pixels
-        const containerX = offsetX + (svgXPercent * actualSvgWidth);
-        const containerY = offsetY + (svgYPercent * actualSvgHeight);
-
-        // Convert back to container percentages
-        const containerXPercent = (containerX / containerRect.width) * 100;
-        const containerYPercent = (containerY / containerRect.height) * 100;
-
-        return {
-            x: containerXPercent,
-            y: containerYPercent
-        };
     }
 
     $: width = GALACTIC_CONSTANTS.GALAXY_WIDTH;
@@ -237,22 +182,13 @@
         {#if hoveredPlanetId !== null}
             {@const hoveredPlanet = gameState.planets.find(p => p.id === hoveredPlanetId)}
             {#if hoveredPlanet && selectedPlanetId !== hoveredPlanetId}
-                {@const radius = getPlanetRadius(hoveredPlanet.volume)}
-                {@const TOOLTIP_HEIGHT = 100}
-                {@const TOOLTIP_OFFSET = 8}
-                {@const spaceOnRight = GALACTIC_CONSTANTS.GALAXY_WIDTH - (hoveredPlanet.position.x + radius)}
-                {@const spaceOnLeft = hoveredPlanet.position.x - radius}
-                {@const showTooltipOnLeft = spaceOnRight < TOOLTIP_WIDTH + TOOLTIP_OFFSET && spaceOnLeft > TOOLTIP_WIDTH + TOOLTIP_OFFSET}
-                {@const tooltipX = showTooltipOnLeft
-                    ? hoveredPlanet.position.x - radius - TOOLTIP_WIDTH - TOOLTIP_OFFSET
-                    : hoveredPlanet.position.x + radius + TOOLTIP_OFFSET}
-                {@const tooltipY = Math.max(5, Math.min(hoveredPlanet.position.y - TOOLTIP_HEIGHT / 2, GALACTIC_CONSTANTS.GALAXY_HEIGHT - TOOLTIP_HEIGHT - 5))}
+                {@const tooltipPosition = calculatePlanetTooltipPosition(hoveredPlanet)}
                 <PlanetTooltip
                     planet={hoveredPlanet}
                     players={gameState.players}
                     productionRate={gameState.productionRate}
-                    x={tooltipX}
-                    y={tooltipY}
+                    x={tooltipPosition.x}
+                    y={tooltipPosition.y}
                 />
             {/if}
         {/if}
@@ -270,7 +206,7 @@
 
 <!-- Tutorial Tooltips (rendered outside SVG, positioned absolutely) -->
 {#each tutorialTooltips as tooltip (tooltip.id)}
-    {@const adjustedPosition = getAdjustedTooltipPosition(tooltip)}
+    {@const adjustedPosition = getAdjustedTooltipPosition(svgElement, tooltip.x, tooltip.y)}
     <Tooltip
         id={tooltip.id}
         x={adjustedPosition.x}
