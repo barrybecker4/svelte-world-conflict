@@ -9,7 +9,7 @@ import { handleApiError, requirePlatform } from '$lib/server/api-utils';
 import { startGameLoop } from '$lib/server/game/GameLoopService';
 import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifications';
 import { logger } from 'multiplayer-framework/shared';
-import { convertSlotsToActive, ensurePlayerSetups, initializeGameForStart } from '$lib/server/game/gameStartHelpers';
+import { convertSlotsToActive, ensurePlayerSetups, fillUnfilledOpenSlotsWithEasyAi, initializeGameForStart } from '$lib/server/game/gameStartHelpers';
 
 export const POST: RequestHandler = async ({ params, platform }) => {
     try {
@@ -32,6 +32,9 @@ export const POST: RequestHandler = async ({ params, platform }) => {
 
         // Validate start request (fail fast)
         validateStartRequest(game);
+
+        // "Start anyway": fill any unfilled Open slots with easy AI players.
+        fillUnfilledOpenSlotsWithEasyAi(game);
 
         // Prepare active slots
         const activeSlots = prepareActiveSlots(game);

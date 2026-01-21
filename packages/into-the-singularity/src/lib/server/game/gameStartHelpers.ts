@@ -2,8 +2,10 @@
  * Shared utilities for game starting logic
  */
 
-import type { PlayerSlot, PlayerRecord, PlayerSetup, GameRecord } from '$lib/game/types';
+import type { AiDifficulty, GameRecord, PlayerRecord, PlayerSetup, PlayerSlot } from '$lib/game/types';
 import { createInitialGameStateFromSlots } from '$lib/game/gameStateFactory';
+import { generatePlayerId } from '$lib/server/api-utils';
+import { findDuplicatePlayerName } from 'multiplayer-framework/shared';
 
 /**
  * Convert player slots to active slots (filter out unfilled Open slots, convert filled Open to Set)
@@ -26,6 +28,88 @@ export function convertSlotsToActive(
             }
             return s;
         });
+}
+
+function makeUniqueAiName(baseName: string, existingPlayers: PlayerRecord[]): string {
+    if (!findDuplicatePlayerName(baseName, existingPlayers)) return baseName;
+    for (let i = 2; i <= 1000; i++) {
+        const candidate = `${baseName} (${i})`;
+        if (!findDuplicatePlayerName(candidate, existingPlayers)) return candidate;
+    }
+    // Extremely unlikely fallback; still return something deterministic-ish.
+    return `${baseName} (${Date.now()})`;
+}
+
+/**
+ * Start-anyway helper: convert any unfilled Open slots into easy AI players.
+ *
+ * This avoids starting a game with fewer players than configured, and prevents
+ * the "no other player" scenario by ensuring every slot is occupied.
+ */
+export function fillUnfilledOpenSlotsWithEasyAi(game: GameRecord): void {
+    if (game.status !== 'PENDING') {
+        throw new Error(`Game is not in PENDING status (current: ${game.status})`);
+    }
+    if (!game.pendingConfiguration) {
+        throw new Error('Game configuration not found');
+    }
+
+    const playerSlots = game.pendingConfiguration.playerSlots;
+    const existingPlayers = game.players;
+
+    const occupiedSlotIndexes = new Set<number>(
+        existingPlayers
+            .map((p) => p.slotIndex)
+            .filter((idx): idx is number => typeof idx === 'number')
+    );
+
+    const unfilledOpenSlots = playerSlots.filter(
+        (s) => s.type === 'Open' && !occupiedSlotIndexes.has(s.slotIndex)
+    );
+
+    if (unfilledOpenSlots.length === 0) {
+        return;
+    }
+
+    if (!game.playerSetups) {
+        game.playerSetups = new Map<number, PlayerSetup>();
+    }
+
+    const difficulty: AiDifficulty = 'easy';
+
+    for (const slot of unfilledOpenSlots) {
+        const baseName = `AI ${slot.slotIndex + 1}`;
+        const name = makeUniqueAiName(baseName, existingPlayers);
+
+        const aiPlayer: PlayerRecord = {
+            playerId: generatePlayerId(),
+            name,
+            isAI: true,
+            joinedAt: Date.now(),
+            slotIndex: slot.slotIndex
+        };
+
+        existingPlayers.push(aiPlayer);
+
+        // Convert the slot itself into an AI slot so downstream helpers can
+        // infer setup/name consistently.
+        slot.type = 'AI';
+        slot.name = slot.name || name;
+        slot.difficulty = difficulty;
+
+        if (!game.playerSetups.has(slot.slotIndex)) {
+            game.playerSetups.set(slot.slotIndex, {
+                companyName: name,
+                industry: 'ai_ml',
+                location: 'san_francisco',
+                startingTier: 'seed'
+            });
+        }
+    }
+
+    // Keep config metadata roughly accurate for the started game.
+    game.pendingConfiguration.settings.aiPlayerCount = existingPlayers.filter((p) => p.isAI).length;
+    game.pendingConfiguration.settings.aiDifficulty = difficulty;
 }
 
 /**
