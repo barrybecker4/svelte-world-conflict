@@ -11,8 +11,8 @@
 </script>
 
 <section class="settings-section">
-    <h2>Galaxy Settings</h2>
-    
+    <h2>Settings</h2>
+
     <div class="setting-row">
         <label for="neutral-planet-count">
             <span class="label-text">Neutral Planets</span>
