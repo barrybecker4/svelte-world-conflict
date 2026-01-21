@@ -5,13 +5,23 @@
 
 import type { GameStateData, GameRecord } from '$lib/game/types';
 import type { GameUpdateMessage, NotificationPayload } from 'multiplayer-framework/shared';
-import { logger } from 'multiplayer-framework/shared';
+import { logger, getWorkerHttpUrl, isLocalDevelopment } from 'multiplayer-framework/shared';
 import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
 import { serializeGameState } from '$lib/game/gameStateSerializer';
 
-const WORKER_URL = typeof window === 'undefined'
-    ? WEBSOCKET_CONFIG.workerUrl
-    : WEBSOCKET_CONFIG.localHost || WEBSOCKET_CONFIG.workerUrl;
+function shouldUseLocalWorker(): boolean {
+    // Browser: use hostname-based detection.
+    const browserLocal = isLocalDevelopment();
+
+    // Server (Node): rely on build flag.
+    const maybeProcess = (globalThis as any).process as any;
+    const isNode = !!maybeProcess?.versions?.node;
+    const nodeLocal = isNode && (import.meta.env.DEV ?? false);
+
+    return (browserLocal || nodeLocal) && !!WEBSOCKET_CONFIG.localHost;
+}
+
+const WORKER_URL = getWorkerHttpUrl(WEBSOCKET_CONFIG, shouldUseLocalWorker());
 
 // Timeout for WebSocket notifications (5 seconds should be enough for most payloads)
 const NOTIFICATION_TIMEOUT_MS = 5000;

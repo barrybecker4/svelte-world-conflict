@@ -1,5 +1,5 @@
 /**
- * API route for game actions (budget updates, time votes, investment orders)
+ * API route for game actions (budget updates, time votes, investment orders, bankruptcy)
  */
 
 import { json } from '@sveltejs/kit';
@@ -10,6 +10,7 @@ import { handleApiError, requirePlatform } from '$lib/server/api-utils';
 import type { WeeklyBudget, InvestmentOrder } from '$lib/game/types';
 import { logger } from 'multiplayer-framework/shared';
 import { deserializeGameState } from '$lib/game/gameStateDeserializer';
+import { calculatePortfolioValue } from '$lib/game/investments';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {
@@ -17,7 +18,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
 
         const { gameId } = params;
         const body = await request.json() as {
-            action: 'budget_update' | 'time_vote' | 'investment_order';
+            action: 'budget_update' | 'time_vote' | 'investment_order' | 'declare_bankruptcy';
             playerId: string;
             data: any;
         };
@@ -61,10 +62,16 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         // Handle different actions
         switch (action) {
             case 'budget_update':
+                if (company.status !== 'active') {
+                    return json({ error: 'Company is not active' }, { status: 403 });
+                }
                 company.weeklyBudget = data as WeeklyBudget;
                 break;
 
             case 'time_vote':
+                if (company.status !== 'active') {
+                    return json({ error: 'Company is not active' }, { status: 403 });
+                }
                 const rate = data.rate as number;
                 if (rate < 0 || rate > 10) {
                     return json({ error: 'Time vote must be between 0 and 10' }, { status: 400 });
@@ -88,9 +95,42 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
                 break;
 
             case 'investment_order':
+                if (company.status !== 'active') {
+                    return json({ error: 'Company is not active' }, { status: 403 });
+                }
                 const order = data as InvestmentOrder;
                 company.weeklyBudget.investmentOrders.push(order);
                 break;
+
+            case 'declare_bankruptcy': {
+                if (company.status === 'bankrupt') {
+                    return json({ success: true });
+                }
+
+                // Ensure timeControl is a proper TimeControlImpl instance (needs removePlayerVote)
+                if (!(game.gameState.timeControl?.removePlayerVote)) {
+                    game.gameState = deserializeGameState(game.gameState);
+                }
+
+                company.status = 'bankrupt';
+                company.valuation = 0;
+                company.sharePrice = 0;
+
+                // Remove the player's time vote so they no longer influence game speed.
+                game.gameState.timeControl.removePlayerVote(playerId);
+                company.timeVote = 0;
+
+                // Update net worth to exclude valuation (company is bankrupt).
+                const portfolioValue = calculatePortfolioValue(company.portfolio, game.gameState.macro, game.gameState.companies);
+                company.netWorth = company.cash + portfolioValue - company.totalDebt;
+
+                company.bankruptcyCause = {
+                    type: 'player_action',
+                    description: 'You declared bankruptcy and quit playing. You may continue watching the game as a spectator.',
+                    details: { actionType: 'declare_bankruptcy' }
+                };
+                break;
+            }
 
             default:
                 return json({ error: 'Invalid action' }, { status: 400 });
