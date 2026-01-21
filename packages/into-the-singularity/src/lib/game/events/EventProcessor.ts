@@ -43,7 +43,21 @@ export function processBlackSwanEvents(
 
             // Apply primary effects
             for (const effect of event.primaryEffects) {
-                applyEventEffect(effect, state.macro);
+                // Special handling for alien_collaboration tech unlock
+                if (event.id === 'alien_collaboration' && effect.type === 'tech_milestone_unlock' && effect.target === 'warp_speed') {
+                    // Check if warp_speed is already unlocked
+                    if (state.macro.achievedMilestones.includes('warp_speed')) {
+                        // Unlock energy_free instead (bypass prerequisites for alien gift)
+                        if (!state.macro.achievedMilestones.includes('energy_free')) {
+                            state.macro.achievedMilestones.push('energy_free');
+                        }
+                    } else {
+                        // Unlock warp_speed (bypass prerequisites for alien gift)
+                        state.macro.achievedMilestones.push('warp_speed');
+                    }
+                } else {
+                    applyEventEffect(effect, state.macro);
+                }
             }
 
             // Roll for secondary effects
@@ -55,9 +69,26 @@ export function processBlackSwanEvents(
             }
 
             // Queue cascade events
-            for (const cascade of event.cascadeTriggers) {
-                if (Math.random() < cascade.probability) {
-                    queueCascadeEvent(cascade, state);
+            if (event.cascadeMode === 'exclusive' && event.cascadeTriggers.length > 0) {
+                // Mutually exclusive: pick one cascade based on weighted probabilities
+                const totalWeight = event.cascadeTriggers.reduce((sum, c) => sum + c.probability, 0);
+                if (totalWeight > 0) {
+                    const roll = Math.random() * totalWeight;
+                    let cumulative = 0;
+                    for (const cascade of event.cascadeTriggers) {
+                        cumulative += cascade.probability;
+                        if (roll <= cumulative) {
+                            queueCascadeEvent(cascade, state);
+                            break;
+                        }
+                    }
+                }
+            } else {
+                // Independent: each cascade rolls separately
+                for (const cascade of event.cascadeTriggers) {
+                    if (Math.random() < cascade.probability) {
+                        queueCascadeEvent(cascade, state);
+                    }
                 }
             }
         }
@@ -139,7 +170,21 @@ function checkPendingCascades(state: GameState): void {
             const activeEvent = triggerEvent(event, state);
             // Apply primary effects
             for (const effect of event.primaryEffects) {
-                applyEventEffect(effect, state.macro);
+                // Special handling for alien_collaboration tech unlock
+                if (event.id === 'alien_collaboration' && effect.type === 'tech_milestone_unlock' && effect.target === 'warp_speed') {
+                    // Check if warp_speed is already unlocked
+                    if (state.macro.achievedMilestones.includes('warp_speed')) {
+                        // Unlock energy_free instead (bypass prerequisites for alien gift)
+                        if (!state.macro.achievedMilestones.includes('energy_free')) {
+                            state.macro.achievedMilestones.push('energy_free');
+                        }
+                    } else {
+                        // Unlock warp_speed (bypass prerequisites for alien gift)
+                        state.macro.achievedMilestones.push('warp_speed');
+                    }
+                } else {
+                    applyEventEffect(effect, state.macro);
+                }
             }
             // Roll for secondary effects
             for (const secondary of event.secondaryEffects) {
@@ -149,9 +194,26 @@ function checkPendingCascades(state: GameState): void {
                 }
             }
             // Queue cascade events (cascades can trigger more cascades)
-            for (const cascadeTrigger of event.cascadeTriggers) {
-                if (Math.random() < cascadeTrigger.probability) {
-                    queueCascadeEvent(cascadeTrigger, state);
+            if (event.cascadeMode === 'exclusive' && event.cascadeTriggers.length > 0) {
+                // Mutually exclusive: pick one cascade based on weighted probabilities
+                const totalWeight = event.cascadeTriggers.reduce((sum, c) => sum + c.probability, 0);
+                if (totalWeight > 0) {
+                    const roll = Math.random() * totalWeight;
+                    let cumulative = 0;
+                    for (const cascade of event.cascadeTriggers) {
+                        cumulative += cascade.probability;
+                        if (roll <= cumulative) {
+                            queueCascadeEvent(cascade, state);
+                            break;
+                        }
+                    }
+                }
+            } else {
+                // Independent: each cascade rolls separately
+                for (const cascadeTrigger of event.cascadeTriggers) {
+                    if (Math.random() < cascadeTrigger.probability) {
+                        queueCascadeEvent(cascadeTrigger, state);
+                    }
                 }
             }
         }

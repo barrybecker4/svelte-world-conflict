@@ -11,6 +11,7 @@ import { startGameLoop } from '$lib/server/game/GameLoopService';
 import type { GameConfiguration, PlayerSetup, GameRecord, PlayerRecord, PlayerSlot, PendingGameConfiguration } from '$lib/game/types';
 import { logger, findDuplicatePlayerName } from 'multiplayer-framework/shared';
 import { DEFAULT_MIN_PLAYERS } from '$lib/game/constants';
+import { GameStatsService } from '$lib/server/storage/GameStatsService';
 
 export const POST: RequestHandler = async ({ request, platform }) => {
     try {
@@ -102,6 +103,9 @@ export const POST: RequestHandler = async ({ request, platform }) => {
         // Save game
         const storage = GameStorage.create(validPlatform);
         await storage.saveGame(gameRecord);
+
+        // Record game started in statistics (best-effort)
+        await GameStatsService.create(validPlatform).recordGameStarted();
 
         // Start game loop if game is active (fail fast)
         if (gameRecord.status === 'ACTIVE' && gameState) {

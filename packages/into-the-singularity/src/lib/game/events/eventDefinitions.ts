@@ -31,7 +31,13 @@ export const BLACK_SWAN_EVENTS: BlackSwanEvent[] = [
             },
         ],
         secondaryEffects: [],
-        cascadeTriggers: [],
+        cascadeTriggers: [
+            {
+                targetEvent: 'financial_crisis',
+                probability: 0.15,
+                delay: { type: 'months', count: 1 },
+            },
+        ],
     },
     {
         id: 'financial_crisis',
@@ -134,7 +140,23 @@ export const BLACK_SWAN_EVENTS: BlackSwanEvent[] = [
             },
         ],
         secondaryEffects: [],
-        cascadeTriggers: [],
+        cascadeTriggers: [
+            {
+                targetEvent: 'civil_unrest',
+                probability: 0.3,
+                delay: { type: 'months', count: 3 },
+            },
+            {
+                targetEvent: 'authoritarian_rise',
+                probability: 0.25,
+                delay: { type: 'months', count: 6 },
+            },
+            {
+                targetEvent: 'major_war',
+                probability: 0.2,
+                delay: { type: 'months', count: 9 },
+            },
+        ],
     },
 
     // Geopolitical Events
@@ -185,7 +207,13 @@ export const BLACK_SWAN_EVENTS: BlackSwanEvent[] = [
                 description: 'War escalates further',
             },
         ],
-        cascadeTriggers: [],
+        cascadeTriggers: [
+            {
+                targetEvent: 'nuclear_war_limited',
+                probability: 0.1,
+                delay: { type: 'months', count: 5 },
+            },
+        ],
     },
     {
         id: 'terrorist_attack',
@@ -369,7 +397,13 @@ export const BLACK_SWAN_EVENTS: BlackSwanEvent[] = [
             },
         ],
         secondaryEffects: [],
-        cascadeTriggers: [],
+        cascadeTriggers: [
+            {
+                targetEvent: 'major_war',
+                probability: 0.3,
+                delay: { type: 'months', count: 6 },
+            },
+        ],
     },
     {
         id: 'ai_revolt',
@@ -485,7 +519,579 @@ export const BLACK_SWAN_EVENTS: BlackSwanEvent[] = [
         cascadeTriggers: [],
     },
 
+    // Nuclear War Events
+    {
+        id: 'nuclear_war_limited',
+        name: 'Limited Nuclear War',
+        description: 'A limited nuclear exchange destroys major cities, killing 10% of humanity and devastating economies.',
+        baseProbability: 0.0, // Only triggered by cascade
+        severity: 5,
+        duration: { type: 'years', count: 3 },
+        assetsAffected: ['stock_index', 'bond_index', 'real_estate'],
+        primaryEffects: [
+            {
+                type: 'population_change',
+                absolute: -0.10,
+                description: '10% of humanity destroyed',
+            },
+            {
+                type: 'stock_change',
+                factor: 0.50,
+                description: 'Stock markets drop 50%',
+            },
+            {
+                type: 'stock_change',
+                target: 'bond_index',
+                factor: 0.60,
+                description: 'Bond markets drop 40%',
+            },
+            {
+                type: 'gdp_change',
+                absolute: -0.15,
+                description: 'GDP growth drops 15%',
+            },
+            {
+                type: 'unemployment_change',
+                absolute: 0.10,
+                description: 'Unemployment increases 10%',
+            },
+            {
+                type: 'inflation_change',
+                absolute: 0.08,
+                description: 'Inflation increases 8%',
+            },
+            {
+                type: 'fiat_confidence_change',
+                absolute: -30,
+                description: 'Fiat confidence drops 30 points',
+            },
+            {
+                type: 'market_sentiment_change',
+                absolute: -60,
+                description: 'Market sentiment drops 60 points',
+            },
+            {
+                type: 'fear_index_change',
+                absolute: 85,
+                description: 'Fear index increases 85 points',
+            },
+            {
+                type: 'political_stability_change',
+                absolute: -50,
+                description: 'Political stability drops 50 points',
+            },
+        ],
+        secondaryEffects: [],
+        cascadeTriggers: [
+            {
+                targetEvent: 'nuclear_war_collapse',
+                probability: 0.4,
+                delay: { type: 'months', count: 12 },
+            },
+        ],
+    },
+    {
+        id: 'nuclear_war_collapse',
+        name: 'Nuclear War Collapse',
+        description: 'Nuclear war escalates, destroying 90% of humanity and causing complete economic collapse.',
+        baseProbability: 0.0, // Only triggered by cascade
+        severity: 5,
+        duration: { type: 'years', count: 5 },
+        assetsAffected: ['stock_index', 'bond_index', 'real_estate'],
+        primaryEffects: [
+            {
+                type: 'population_change',
+                absolute: -0.90,
+                description: '90% of humanity destroyed',
+            },
+            {
+                type: 'stock_change',
+                factor: 0.20,
+                description: 'Stock markets drop 80%',
+            },
+            {
+                type: 'stock_change',
+                target: 'bond_index',
+                factor: 0.10,
+                description: 'Bond markets drop 90%',
+            },
+            {
+                type: 'gdp_change',
+                absolute: -0.50,
+                description: 'GDP growth drops 50%',
+            },
+            {
+                type: 'unemployment_change',
+                absolute: 0.50,
+                description: 'Unemployment increases 50%',
+            },
+            {
+                type: 'inflation_change',
+                absolute: 0.20,
+                description: 'Inflation increases 20%',
+            },
+            {
+                type: 'fiat_confidence_change',
+                absolute: -80,
+                description: 'Fiat confidence drops 80 points',
+            },
+            {
+                type: 'market_sentiment_change',
+                absolute: -90,
+                description: 'Market sentiment drops 90 points',
+            },
+            {
+                type: 'fear_index_change',
+                absolute: 95,
+                description: 'Fear index increases 95 points',
+            },
+            {
+                type: 'political_stability_change',
+                absolute: -90,
+                description: 'Political stability drops 90 points',
+            },
+        ],
+        secondaryEffects: [],
+        cascadeTriggers: [
+            {
+                targetEvent: 'nuclear_war_extinction',
+                probability: 0.3,
+                delay: { type: 'months', count: 6 },
+            },
+        ],
+    },
+    {
+        id: 'nuclear_war_extinction',
+        name: 'Nuclear War Extinction',
+        description: 'Total nuclear war wipes out all life on Earth. The game ends immediately.',
+        baseProbability: 0.001, // very unlikely to happen normally
+        severity: 5,
+        duration: { type: 'instant' },
+        primaryEffects: [
+            {
+                type: 'population_change',
+                absolute: -1.0,
+                description: '100% of humanity destroyed',
+            },
+        ],
+        secondaryEffects: [],
+        cascadeTriggers: [],
+    },
+
+    // Technology Disaster Events
+    {
+        id: 'grey_goo',
+        name: 'Grey Goo',
+        description: 'Self-replicating nanobots convert large regions into sludge, causing massive environmental and economic damage.',
+        baseProbability: 0.01,
+        prerequisites: ['agi'], // Requires AGI to create self-replicating nanobots
+        severity: 5,
+        duration: { type: 'years', count: 2 },
+        assetsAffected: ['stock_index', 'real_estate'],
+        primaryEffects: [
+            {
+                type: 'stock_change',
+                factor: 0.70,
+                description: 'Stock markets drop 30%',
+            },
+            {
+                type: 'gdp_change',
+                absolute: -0.10,
+                description: 'GDP growth drops 10%',
+            },
+            {
+                type: 'population_change',
+                absolute: -0.05,
+                description: '5% of humanity lost to grey goo',
+            },
+            {
+                type: 'market_sentiment_change',
+                absolute: -50,
+                description: 'Market sentiment drops 50 points',
+            },
+            {
+                type: 'fear_index_change',
+                absolute: 70,
+                description: 'Fear index increases 70 points',
+            },
+        ],
+        secondaryEffects: [],
+        cascadeTriggers: [
+            {
+                targetEvent: 'ai_revolt',
+                probability: 0.3,
+                delay: { type: 'months', count: 6 },
+            },
+            {
+                targetEvent: 'civil_unrest',
+                probability: 0.4,
+                delay: { type: 'months', count: 3 },
+            },
+        ],
+    },
+    {
+        id: 'nuclear_meltdown',
+        name: 'Major Nuclear Meltdown',
+        description: 'A Chernobyl-like nuclear disaster causes widespread contamination and economic disruption.',
+        baseProbability: 0.03,
+        severity: 4,
+        duration: { type: 'years', count: 1 },
+        assetsAffected: ['stock_index', 'real_estate'],
+        primaryEffects: [
+            {
+                type: 'stock_change',
+                factor: 0.85,
+                description: 'Stock markets drop 15%',
+            },
+            {
+                type: 'gdp_change',
+                absolute: -0.05,
+                description: 'GDP growth drops 5%',
+            },
+            {
+                type: 'population_change',
+                absolute: -0.02,
+                description: '2% of humanity lost to radiation',
+            },
+            {
+                type: 'industry_tam_multiply',
+                target: 'energy',
+                factor: 0.70,
+                description: 'Energy industry TAM decreases 30%',
+            },
+            {
+                type: 'market_sentiment_change',
+                absolute: -40,
+                description: 'Market sentiment drops 40 points',
+            },
+            {
+                type: 'fear_index_change',
+                absolute: 60,
+                description: 'Fear index increases 60 points',
+            },
+        ],
+        secondaryEffects: [],
+        cascadeTriggers: [
+            {
+                targetEvent: 'ai_revolt',
+                probability: 0.2,
+                delay: { type: 'months', count: 12 },
+            },
+            {
+                targetEvent: 'civil_unrest',
+                probability: 0.35,
+                delay: { type: 'months', count: 6 },
+            },
+        ],
+    },
+    {
+        id: 'ai_takeover',
+        name: 'AI Takeover',
+        description: 'An AI is given control over a major country, leading to unpredictable consequences.',
+        baseProbability: 0.015,
+        prerequisites: ['agi'], // Requires AGI milestone
+        severity: 5,
+        duration: { type: 'years', count: 3 },
+        assetsAffected: ['stock_index'],
+        primaryEffects: [
+            {
+                type: 'stock_change',
+                factor: 0.75,
+                description: 'Stock markets drop 25%',
+            },
+            {
+                type: 'gdp_change',
+                absolute: -0.08,
+                description: 'GDP growth drops 8%',
+            },
+            {
+                type: 'political_stability_change',
+                absolute: -60,
+                description: 'Political stability drops 60 points',
+            },
+            {
+                type: 'regulatory_change',
+                absolute: -0.50,
+                description: 'Regulatory environment decreases 50%',
+            },
+            {
+                type: 'market_sentiment_change',
+                absolute: -55,
+                description: 'Market sentiment drops 55 points',
+            },
+            {
+                type: 'fear_index_change',
+                absolute: 75,
+                description: 'Fear index increases 75 points',
+            },
+        ],
+        secondaryEffects: [],
+        cascadeTriggers: [
+            {
+                targetEvent: 'ai_revolt',
+                probability: 0.5,
+                delay: { type: 'months', count: 6 },
+            },
+            {
+                targetEvent: 'civil_unrest',
+                probability: 0.45,
+                delay: { type: 'months', count: 3 },
+            },
+        ],
+    },
+
+    // Optional Catastrophic Events
+    {
+        id: 'climate_catastrophe',
+        name: 'Climate Catastrophe',
+        description: 'Extreme weather events and sea level rise cause massive economic disruption and displacement.',
+        baseProbability: 0.03,
+        severity: 4,
+        duration: { type: 'years', count: 2 },
+        assetsAffected: ['stock_index', 'real_estate'],
+        primaryEffects: [
+            {
+                type: 'stock_change',
+                factor: 0.80,
+                description: 'Stock markets drop 20%',
+            },
+            {
+                type: 'gdp_change',
+                absolute: -0.06,
+                description: 'GDP growth drops 6%',
+            },
+            {
+                type: 'population_change',
+                absolute: -0.03,
+                description: '3% of humanity lost to climate disasters',
+            },
+            {
+                type: 'industry_tam_multiply',
+                target: 'energy',
+                factor: 1.3,
+                description: 'Energy industry TAM increases 30% (renewable push)',
+            },
+            {
+                type: 'market_sentiment_change',
+                absolute: -35,
+                description: 'Market sentiment drops 35 points',
+            },
+            {
+                type: 'fear_index_change',
+                absolute: 50,
+                description: 'Fear index increases 50 points',
+            },
+        ],
+        secondaryEffects: [],
+        cascadeTriggers: [
+            {
+                targetEvent: 'civil_unrest',
+                probability: 0.3,
+                delay: { type: 'months', count: 6 },
+            },
+        ],
+    },
+    {
+        id: 'asteroid_impact',
+        name: 'Asteroid Impact',
+        description: 'A near-Earth object collides with Earth, causing regional devastation and global economic shock.',
+        baseProbability: 0.002,
+        severity: 5,
+        duration: { type: 'years', count: 1 },
+        assetsAffected: ['stock_index'],
+        primaryEffects: [
+            {
+                type: 'stock_change',
+                factor: 0.60,
+                description: 'Stock markets drop 40%',
+            },
+            {
+                type: 'gdp_change',
+                absolute: -0.12,
+                description: 'GDP growth drops 12%',
+            },
+            {
+                type: 'population_change',
+                absolute: -0.08,
+                description: '8% of humanity lost to impact',
+            },
+            {
+                type: 'industry_tam_multiply',
+                target: 'defense',
+                factor: 1.6,
+                description: 'Defense industry TAM increases 60% (planetary defense)',
+            },
+            {
+                type: 'market_sentiment_change',
+                absolute: -70,
+                description: 'Market sentiment drops 70 points',
+            },
+            {
+                type: 'fear_index_change',
+                absolute: 85,
+                description: 'Fear index increases 85 points',
+            },
+        ],
+        secondaryEffects: [],
+        cascadeTriggers: [
+            {
+                targetEvent: 'major_war',
+                probability: 0.2,
+                delay: { type: 'months', count: 12 },
+            },
+        ],
+    },
+    {
+        id: 'quantum_cryptography_break',
+        name: 'Quantum Cryptography Break',
+        description: 'Quantum computers break all existing encryption, causing financial chaos and security collapse.',
+        baseProbability: 0.03,
+        prerequisites: ['quantum_supremacy'], // Requires quantum supremacy
+        severity: 4,
+        duration: { type: 'years', count: 1 },
+        assetsAffected: ['stock_index', 'bond_index'],
+        primaryEffects: [
+            {
+                type: 'stock_change',
+                factor: 0.75,
+                description: 'Stock markets drop 25%',
+            },
+            {
+                type: 'stock_change',
+                target: 'bond_index',
+                factor: 0.80,
+                description: 'Bond markets drop 20%',
+            },
+            {
+                type: 'industry_tam_multiply',
+                target: 'finance',
+                factor: 0.60,
+                description: 'Finance industry TAM decreases 40%',
+            },
+            {
+                type: 'fiat_confidence_change',
+                absolute: -25,
+                description: 'Fiat confidence drops 25 points',
+            },
+            {
+                type: 'bitcoin_adoption_change',
+                absolute: 0.15,
+                description: 'Bitcoin adoption increases 15% (quantum-resistant)',
+            },
+            {
+                type: 'market_sentiment_change',
+                absolute: -50,
+                description: 'Market sentiment drops 50 points',
+            },
+            {
+                type: 'fear_index_change',
+                absolute: 65,
+                description: 'Fear index increases 65 points',
+            },
+        ],
+        secondaryEffects: [],
+        cascadeTriggers: [
+            {
+                targetEvent: 'financial_crisis',
+                probability: 0.4,
+                delay: { type: 'months', count: 3 },
+            },
+        ],
+    },
+    {
+        id: 'resource_depletion',
+        name: 'Resource Depletion',
+        description: 'Critical resource shortages cause economic disruption and geopolitical tensions.',
+        baseProbability: 0.03,
+        severity: 3,
+        duration: { type: 'years', count: 2 },
+        assetsAffected: ['stock_index'],
+        primaryEffects: [
+            {
+                type: 'stock_change',
+                factor: 0.85,
+                description: 'Stock markets drop 15%',
+            },
+            {
+                type: 'gdp_change',
+                absolute: -0.04,
+                description: 'GDP growth drops 4%',
+            },
+            {
+                type: 'inflation_change',
+                absolute: 0.05,
+                description: 'Inflation increases 5%',
+            },
+            {
+                type: 'energy_cost_change',
+                factor: 1.5,
+                description: 'Energy costs increase 50%',
+            },
+            {
+                type: 'market_sentiment_change',
+                absolute: -30,
+                description: 'Market sentiment drops 30 points',
+            },
+            {
+                type: 'fear_index_change',
+                absolute: 40,
+                description: 'Fear index increases 40 points',
+            },
+        ],
+        secondaryEffects: [],
+        cascadeTriggers: [
+            {
+                targetEvent: 'major_war',
+                probability: 0.2,
+                delay: { type: 'months', count: 18 },
+            },
+            {
+                targetEvent: 'civil_unrest',
+                probability: 0.35,
+                delay: { type: 'months', count: 6 },
+            },
+        ],
+    },
+
     // Extraordinary Events
+    {
+        id: 'alien_collaboration',
+        name: 'Alien Collaboration',
+        description: 'Humanity successfully collaborates with aliens, receiving advanced technology and economic benefits.',
+        baseProbability: 0.0, // Only triggered by cascade
+        severity: 2,
+        duration: { type: 'instant' },
+        primaryEffects: [
+            {
+                type: 'tech_milestone_unlock',
+                target: 'warp_speed',
+                description: 'Unlock warp speed technology (or energy_free if already unlocked)',
+            },
+            {
+                type: 'gdp_change',
+                absolute: 0.05,
+                description: 'GDP growth increases 5%',
+            },
+            {
+                type: 'market_sentiment_change',
+                absolute: 40,
+                description: 'Market sentiment increases 40 points',
+            },
+            {
+                type: 'fear_index_change',
+                absolute: -30,
+                description: 'Fear index decreases 30 points',
+            },
+            {
+                type: 'industry_tam_multiply',
+                target: 'defense',
+                factor: 1.5,
+                description: 'Defense industry TAM increases 50% (space technology)',
+            },
+        ],
+        secondaryEffects: [],
+        cascadeTriggers: [],
+    },
     {
         id: 'alien_contact',
         name: 'Alien Contact',
@@ -512,6 +1118,39 @@ export const BLACK_SWAN_EVENTS: BlackSwanEvent[] = [
                 description: 'Defense industry TAM increases 80%',
             },
         ],
+        secondaryEffects: [],
+        cascadeMode: 'exclusive',
+        cascadeTriggers: [
+            {
+                targetEvent: 'alien_collaboration',
+                probability: 0.4,
+                delay: { type: 'months', count: 3 },
+            },
+            {
+                targetEvent: 'major_war',
+                probability: 0.3,
+                delay: { type: 'months', count: 6 },
+            },
+            {
+                targetEvent: 'pandemic',
+                probability: 0.2,
+                delay: { type: 'months', count: 9 },
+            },
+            {
+                targetEvent: 'humanity_wipeout',
+                probability: 0.1,
+                delay: { type: 'months', count: 12 },
+            },
+        ],
+    },
+    {
+        id: 'humanity_wipeout',
+        name: 'Humanity Wiped Out',
+        description: 'A catastrophic event wipes out humanity. The game ends immediately.',
+        baseProbability: 0.0005,
+        severity: 5,
+        duration: { type: 'instant' },
+        primaryEffects: [],
         secondaryEffects: [],
         cascadeTriggers: [],
     },

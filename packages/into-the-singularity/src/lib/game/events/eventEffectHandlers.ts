@@ -2,6 +2,7 @@
 
 import type { MacroState, EventEffect, Industry } from '../types';
 import type { GlobalAIPopulation } from '../types/macro';
+import { TECH_MILESTONES } from '../techTree/techTreeMilestones';
 
 /**
  * Apply stock change effect
@@ -132,6 +133,41 @@ export function applyEnergyCostChange(effect: EventEffect, macro: MacroState): v
 }
 
 /**
+ * Apply population change effect
+ * Reduces both global population and labor force proportionally
+ */
+export function applyPopulationChange(effect: EventEffect, macro: MacroState): void {
+    const changeFactor = 1 + (effect.absolute || 0); // e.g., -0.10 means 0.90 factor (10% reduction)
+    macro.globalPopulation = Math.max(0, macro.globalPopulation * changeFactor);
+    macro.laborForce = Math.max(0, macro.laborForce * changeFactor);
+}
+
+/**
+ * Apply tech milestone unlock effect
+ * Unlocks a tech milestone if prerequisites are met
+ */
+export function applyTechMilestoneUnlock(effect: EventEffect, macro: MacroState): void {
+    if (!effect.target) return;
+    
+    const milestoneId = effect.target;
+    const milestone = TECH_MILESTONES.find(m => m.id === milestoneId);
+    
+    if (!milestone) return;
+    
+    // Check if already unlocked
+    if (macro.achievedMilestones.includes(milestoneId)) return;
+    
+    // Check prerequisites
+    const prereqsMet = milestone.prerequisites.every(
+        p => macro.achievedMilestones.includes(p)
+    );
+    
+    if (prereqsMet) {
+        macro.achievedMilestones.push(milestoneId);
+    }
+}
+
+/**
  * Apply an event effect to the macro state
  */
 export function applyEventEffect(effect: EventEffect, macro: MacroState): void {
@@ -180,6 +216,12 @@ export function applyEventEffect(effect: EventEffect, macro: MacroState): void {
             break;
         case 'energy_cost_change':
             applyEnergyCostChange(effect, macro);
+            break;
+        case 'population_change':
+            applyPopulationChange(effect, macro);
+            break;
+        case 'tech_milestone_unlock':
+            applyTechMilestoneUnlock(effect, macro);
             break;
     }
 }
