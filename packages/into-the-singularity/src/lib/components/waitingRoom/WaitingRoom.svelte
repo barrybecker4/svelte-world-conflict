@@ -2,6 +2,7 @@
     import { onMount, onDestroy, createEventDispatcher } from 'svelte';
     import { goto } from '$app/navigation';
     import { logger } from 'multiplayer-framework/shared';
+    import { CopyToClipboardButton } from 'shared-ui';
     import { loadGameCreator } from '$lib/client/stores/clientStorage';
     import { GameWebSocketClient } from '$lib/client/websocket/GameWebSocketClient';
     import type { PendingGameConfiguration, PlayerSlot } from '$lib/game/types';
@@ -205,7 +206,17 @@
         <header>
             <h1>🌌 Waiting Room</h1>
             <div class="game-info">
-                <span class="game-id">Game: {gameId}</span>
+                <span class="game-id">
+                    Game: <strong>{gameId}</strong>
+                    <CopyToClipboardButton
+                        size="sm"
+                        variant="default"
+                        title="Copy game ID"
+                        copiedTitle="Copied!"
+                        ariaLabel="Copy game ID"
+                        text={gameId}
+                    />
+                </span>
                 <span class="connection-status" class:connected={isConnected}>
                     {isConnected ? '🟢 Connected' : '🔴 Disconnected'}
                 </span>
@@ -268,7 +279,20 @@
                 <div class="status-message">
                     {#if openSlots > 0}
                         <p>⏳ Waiting for {openSlots} more player{openSlots !== 1 ? 's' : ''}...</p>
-                        <p class="share-hint">Share game ID: <strong>{gameId}</strong></p>
+                        <p class="share-hint">
+                            Share game ID:
+                            <span class="share-id">
+                                <strong>{gameId}</strong>
+                                <CopyToClipboardButton
+                                    size="sm"
+                                    variant="default"
+                                    title="Copy game ID"
+                                    copiedTitle="Copied!"
+                                    ariaLabel="Copy game ID"
+                                    text={gameId}
+                                />
+                            </span>
+                        </p>
                     {:else}
                         <p class="ready">🚀 All players ready!</p>
                     {/if}
@@ -339,6 +363,17 @@
         font-size: 0.9rem;
         color: #9ca3af;
         flex-wrap: wrap;
+    }
+
+    .game-id {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .game-id strong {
+        color: #a78bfa;
+        font-family: monospace;
     }
 
     .connection-status {
@@ -468,6 +503,13 @@
     .share-hint strong {
         color: #a78bfa;
         font-family: monospace;
+    }
+
+    .share-id {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        margin-left: 0.35rem;
     }
 
     footer {

@@ -1,6 +1,6 @@
 <script lang="ts">
     import { onMount, onDestroy, createEventDispatcher } from 'svelte';
-    import { AdBanner, ConnectionStatus, IconButton, NameInput } from 'shared-ui';
+    import { AdBanner, ConnectionStatus, CopyToClipboardButton, NameInput } from 'shared-ui';
     import type { PendingGameData } from '$lib/game/entities/gameTypes';
     import { GameApiClient } from '$lib/client/gameController/GameApiClient';
     import { getWebSocketClient } from '$lib/client/websocket/GameWebSocketClient';
@@ -27,8 +27,6 @@
     let joinLoading = false;
     let joinError: string | null = null;
 
-    let copyFeedback: 'idle' | 'copied' = 'idle';
-    let copyTimeout: ReturnType<typeof setTimeout> | null = null;
 
     onMount(async () => {
         const currentGameId = gameId;
@@ -78,10 +76,6 @@
     onDestroy(() => {
         if (pollInterval) {
             clearInterval(pollInterval);
-        }
-        if (copyTimeout) {
-            clearTimeout(copyTimeout);
-            copyTimeout = null;
         }
         wsClient.disconnect();
     });
@@ -135,33 +129,6 @@
         playerName = name;
         savePlayerName(name);
         attemptJoin(name);
-    }
-
-    async function copyGameId() {
-        try {
-            if (navigator.clipboard?.writeText) {
-                await navigator.clipboard.writeText(gameId);
-            } else {
-                const textarea = document.createElement('textarea');
-                textarea.value = gameId;
-                textarea.style.position = 'fixed';
-                textarea.style.top = '-1000px';
-                textarea.style.left = '-1000px';
-                document.body.appendChild(textarea);
-                textarea.focus();
-                textarea.select();
-                document.execCommand('copy');
-                document.body.removeChild(textarea);
-            }
-
-            copyFeedback = 'copied';
-            if (copyTimeout) clearTimeout(copyTimeout);
-            copyTimeout = setTimeout(() => {
-                copyFeedback = 'idle';
-            }, 1200);
-        } catch (err) {
-            logger.warn('Failed to copy game ID:', err);
-        }
     }
 
     async function refreshGame() {
@@ -272,28 +239,14 @@
                         Share game ID:
                         <span class="share-id">
                             <strong>{gameId}</strong>
-                            <IconButton
+                            <CopyToClipboardButton
                                 size="sm"
                                 variant="default"
-                                title={copyFeedback === 'copied' ? 'Copied!' : 'Copy game ID'}
-                                onclick={copyGameId}
                                 aria-label="Copy game ID"
-                                disabled={copyFeedback === 'copied'}
-                            >
-                                <svg
-                                    class="copy-icon"
-                                    viewBox="0 0 24 24"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    stroke-width="2"
-                                    stroke-linecap="round"
-                                    stroke-linejoin="round"
-                                    aria-hidden="true"
-                                >
-                                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-                                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-                                </svg>
-                            </IconButton>
+                                title="Copy game ID"
+                                copiedTitle="Copied!"
+                                text={gameId}
+                            />
                         </span>
                     </p>
                 {:else}
@@ -432,11 +385,6 @@
         align-items: center;
         gap: 0.5rem;
         margin-left: 0.35rem;
-    }
-
-    .copy-icon {
-        width: 16px;
-        height: 16px;
     }
 
     footer {
