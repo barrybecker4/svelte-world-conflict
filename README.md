@@ -213,12 +213,8 @@ See the [framework README](./packages/multiplayer-framework/README.md) for detai
 cd packages/multiplayer-framework/src/worker
 npx wrangler deploy
 
-# 2. Deploy a game
-cd ../../..
-npm run deploy -w world-conflict
-# or
-npm run deploy -w galactic-conflict
-```
+The deployment build in Cloudflare UI runs when code is pushed.
+See [Worker & Pages](https://dash.cloudflare.com/e2161e2e91bba3566a9b3d337e6e8039/workers-and-pages)
 
 ### Full Deployment Guide
 
@@ -230,14 +226,10 @@ See [DEPLOYMENT.md](./DEPLOYMENT.md) for complete deployment instructions includ
 - Production best practices
 - Monitoring and logs
 
-The deployment guide covers both initial setup and updates. See individual game READMEs for game-specific deployment details.
-
 ## 📚 Documentation
 
 - [Framework Documentation](./packages/multiplayer-framework/README.md) - How to use the multiplayer framework
 - [Shared UI Components](./packages/shared-ui/) - Reusable UI components for games
-- [World Conflict Documentation](./packages/world-conflict/README.md) - World Conflict game documentation
-- [Galactic Conflict Documentation](./packages/galactic-conflict/README.md) - Galactic Conflict game documentation
 - [Architecture Guide](./ARCHITECTURE.md) - System architecture and design
 - [Deployment Guide](./DEPLOYMENT.md) - Complete deployment instructions
 
@@ -255,15 +247,10 @@ This project is licensed under the GNU Affero General Public License v3.0 - see 
 
 **Important:** If you run this software as a network service (hosting it online for users), you must make your source code available under AGPL-3.0.
 
-For commercial licensing options, contact: barrybecker4@yahoo.com (GitHub: [@barrybecker4](https://github.com/barrybecker4))
+For commercial licensing options, contact: barrybecker4@gmail.com (GitHub: [@barrybecker4](https://github.com/barrybecker4))
 
 ## 🙏 Credits
 
 - Original World Conflict game by Jakub Wasilewski
 - Google Apps Script version by Barry Becker
-- SvelteKit port, modernization, framework extraction, and additional games by Barry Becker (with help from Claude AI)
-
----
-
-**Framework Status**: ✅ Ready for use  
-**Game Status**: 🚧 Active development
+- SvelteKit port, modernization, framework extraction, and additional games by Barry Becker (with help from AI)
