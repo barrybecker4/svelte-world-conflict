@@ -8,7 +8,7 @@ The deployment consists of:
 
 1. **WebSocket Worker** (Durable Objects) - Handles real-time connections (shared by all games)
 2. **Separate Cloudflare Pages Projects** - Each game has its own Pages project:
-   - World Conflict: `https://svelte-world-conflict.pages.dev/`
+   - World Conflict: `https://world-conflict.pages.dev/`
    - Galactic Conflict: `https://galactic-conflict.pages.dev/`
    - Galactopoly: `https://galactictopoly.pages.dev/`
    - Into the Singularity: `https://into-the-singularity.pages.dev/`
@@ -136,7 +136,7 @@ npx wrangler pages deploy dist
 ```
 ✨ Success! Uploaded 123 files
 ✨ Deployment complete!
-🌍  https://svelte-world-conflict.pages.dev
+🌍  https://world-conflict.pages.dev
 ```
 
 ## 🔧 Configuration
@@ -449,7 +449,7 @@ npx wrangler tail --status error
 1. **CORS**: The worker allows all origins (`*`) by default. For production, consider restricting this in `worker/index.ts`:
    ```typescript
    const CORS_HEADERS = {
-     'Access-Control-Allow-Origin': 'https://svelte-world-conflict.pages.dev',
+    'Access-Control-Allow-Origin': 'https://world-conflict.pages.dev',
      // ...
    };
    ```

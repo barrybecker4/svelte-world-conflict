@@ -86,25 +86,25 @@ An admin endpoint is also available to manually clean up old game entries.
 **Get game entry statistics:**
 
 ```bash
-curl https://svelte-world-conflict.pages.dev/api/admin/cleanup
+curl https://world-conflict.pages.dev/api/admin/cleanup
 ```
 
 **Dry run (see what would be deleted):**
 
 ```bash
-curl -X POST "https://svelte-world-conflict.pages.dev/api/admin/cleanup?dryRun=true"
+curl -X POST "https://world-conflict.pages.dev/api/admin/cleanup?dryRun=true"
 ```
 
 **Delete games older than 1 day:**
 
 ```bash
-curl -X POST "https://svelte-world-conflict.pages.dev/api/admin/cleanup"
+curl -X POST "https://world-conflict.pages.dev/api/admin/cleanup"
 ```
 
 **Delete games older than N days:**
 
 ```bash
-curl -X POST "https://svelte-world-conflict.pages.dev/api/admin/cleanup?maxAgeDays=7"
+curl -X POST "https://world-conflict.pages.dev/api/admin/cleanup?maxAgeDays=7"
 ```
 
 > **Note:** When running locally, the cleanup operates on in-memory storage, not production KV. To clean up production, run against the deployed URL or use `wrangler kv:key` commands with the namespace ID from `wrangler.toml`.

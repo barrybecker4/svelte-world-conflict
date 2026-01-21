@@ -76,11 +76,14 @@ npx playwright test --config=playwright.config.production.ts
 
 # Or specify a custom URL
 BASE_URL=https://your-custom-url.pages.dev npx playwright test --config=playwright.config.production.ts
+
+# Or specify a Pages project name (expands to https://<name>.pages.dev)
+PAGES_PROJECT=world-conflict npx playwright test --config=playwright.config.production.ts
 ```
 
 **Important Notes:**
 
-- The production config (`playwright.config.production.ts`) uses `https://svelte-world-conflict.pages.dev` by default
+- The production config (`playwright.config.production.ts`) uses `https://world-conflict.pages.dev` by default
 - Tests will interact with the live production environment and create real game data in KV storage
 - Make sure both the game app AND the WebSocket worker are deployed before running tests
 - WebSocket worker URL: `https://multiplayer-games-websocket.barrybecker4.workers.dev`
