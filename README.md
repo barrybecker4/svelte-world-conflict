@@ -1,6 +1,7 @@
 # Svelte Multiplayer Games Monorepo
 
-A collection of multiplayer games built with SvelteKit and Cloudflare infrastructure. This monorepo contains several multiplayer games and a reusable **Multiplayer Framework** that powers them.
+A collection of multiplayer games built with SvelteKit and Cloudflare infrastructure. 
+This monorepo contains several multiplayer games backed by a reusable **Multiplayer Framework**.
 
 ## 📦 Packages
 
@@ -12,13 +13,13 @@ A minimal WebSocket framework for building real-time multiplayer games.
 - Client WebSocket management with reconnection
 - Server storage abstraction (Cloudflare KV included)
 - Cloudflare Durable Objects worker for WebSocket sessions
-- Type-safe and extensible
 - Generic - works with any turn-based or real-time game
-- It's not dependent on Svelte, so it can be used in other frameworks too
 
 **Games:**
 - [World Conflict]((./packages/world-conflict))
 - [Galactic Conflict](./packages/galactic-conflict)
+- [Galactictopoly](./packages/galactictopoly)
+- [Into the Singularity](./packages/into-the-singularity)
 
 ### [`shared-ui`](./packages/shared-ui)
 
@@ -47,7 +48,7 @@ Each game requires the WebSocket worker to be running. You can start them separa
 npm run dev:websocket
 
 # Terminal 2: Start a game (specify workspace)
-npm run dev -w <game-name>>
+npm run dev -w <game-name>
 # for example
 npm run dev -w galactic-conflict
 ```
@@ -74,15 +75,6 @@ For server-side code (Node.js/Cloudflare Workers):
 ```bash
 # In your .env file or environment
 LOG_LEVEL=INFO
-```
-
-**Examples:**
-```bash
-# Development with verbose logging
-VITE_LOG_LEVEL=DEBUG npm run dev -w world-conflict
-
-# Production with minimal logging
-LOG_LEVEL=WARN npm run build -w world-conflict
 ```
 
 **Note:** DEBUG logs will only appear if both `LOG_LEVEL=DEBUG` (or `VITE_LOG_LEVEL=DEBUG`) is set AND the code is running in development mode (`NODE_ENV=development` or Vite dev mode).
@@ -172,49 +164,6 @@ npm run build -w galactic-conflict
 ```
 
 **Note:** The `shared-ui` package doesn't require a separate build step. Its components are compiled as part of each game's build process through Vite's alias configuration.
-
-## 🏗️ Monorepo Structure
-
-```
-svelte-world-conflict/
-├── packages/
-│   ├── multiplayer-framework/          # Reusable WebSocket framework
-│   │   ├── src/
-│   │   │   ├── client/                 # WebSocket client
-│   │   │   ├── server/                 # Storage adapters
-│   │   │   ├── worker/                 # Cloudflare Durable Objects worker
-│   │   │   └── shared/                 # Shared types and utilities
-│   │   ├── package.json
-│   │   └── README.md
-│   │
-│   ├── shared-ui/                      # Shared UI components
-│   │   ├── src/
-│   │   │   ├── components/
-│   │   │   │   ├── ui/                 # Base UI components
-│   │   │   │   ├── charts/             # Chart components
-│   │   │   │   ├── audio/              # Audio components
-│   │   │   │   └── modals/             # Modal components
-│   │   │   ├── index.ts                # Barrel exports
-│   │   │   └── types.ts                # Shared types
-│   │   ├── package.json
-│   │   └── tsconfig.json
-│   │
-│   ├── world-conflict/                 # World Conflict game
-│   │   ├── src/                        # Game source code
-│   │   ├── static/                     # Static assets
-│   │   ├── package.json
-│   │   └── README.md
-│   │
-│   └── galactic-conflict/              # Galactic Conflict game
-│       ├── src/                        # Game source code
-│       ├── static/                     # Static assets
-│       ├── package.json
-│       └── README.md
-│
-├── package.json                        # Root workspace config
-├── ARCHITECTURE.md                     # Architecture documentation
-└── README.md                           # This file
-```
 
 ## 🛠️ Available Scripts
 
