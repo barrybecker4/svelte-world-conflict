@@ -109,7 +109,16 @@
 
     function handleNewGame() {
         stopPolling();
-        dispatch('close');
+        dispatch('newGame');
+    }
+
+    function handleBackHome() {
+        stopPolling();
+        dispatch('backHome');
+    }
+
+    function handleHowToPlay() {
+        dispatch('howToPlay');
     }
 
     function handleNameSubmit(event: CustomEvent<{ name: string }>) {
@@ -169,6 +178,10 @@
     {:else}
         <div class="lobby-container">
             <header>
+                <div class="nav-row">
+                    <button class="nav-btn" type="button" on:click={handleBackHome}>Home</button>
+                    <button class="nav-btn" type="button" on:click={handleHowToPlay}>How to play</button>
+                </div>
                 <h1>Galactic Conflict Lobby</h1>
                 <p class="subtitle">
                     {#if isEditingName}
@@ -268,8 +281,36 @@
 
     header {
         text-align: center;
-        padding: 1.5rem;
+        padding: 3.25rem 1.5rem 1.5rem;
         border-bottom: 1px solid #374151;
+        position: relative;
+    }
+
+    .nav-row {
+        position: absolute;
+        top: 1rem;
+        left: 1rem;
+        right: 1rem;
+        display: flex;
+        justify-content: space-between;
+        gap: 0.75rem;
+    }
+
+    .nav-btn {
+        padding: 0.5rem 0.75rem;
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid rgba(148, 163, 184, 0.35);
+        border-radius: 10px;
+        color: #cbd5e1;
+        font-size: 0.85rem;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+
+    .nav-btn:hover {
+        background: rgba(255, 255, 255, 0.1);
+        border-color: rgba(96, 165, 250, 0.6);
+        color: #fff;
     }
 
     h1 {

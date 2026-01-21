@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { onMount } from 'svelte';
+    import { createEventDispatcher, onMount } from 'svelte';
     import type { PlayerSlot, GameSettings, AiDifficulty } from '$lib/game/entities/gameTypes';
     import { GALACTIC_CONSTANTS } from '$lib/game/constants/gameConstants';
     import { getPlayerDefaultName } from '$lib/game/constants/playerConfigs';
@@ -9,12 +9,7 @@
     import GalaxySettingsPanel from './GalaxySettingsPanel.svelte';
     import PlayerSlotsManager from './PlayerSlotsManager.svelte';
 
-    interface Props {
-        onclose?: () => void;
-        ongameCreated?: (event: { playerSlots: PlayerSlot[]; settings: GameSettings }) => void;
-    }
-
-    let { onclose, ongameCreated }: Props = $props();
+    const dispatch = createEventDispatcher();
 
     let showSoundTestModal = $state(false);
 
@@ -190,14 +185,18 @@
             productionRate,
         };
 
-        ongameCreated?.({
+        dispatch('gameCreated', {
             playerSlots,
             settings,
         });
     }
 
-    function handleClose() {
-        onclose?.();
+    function handleBackHome() {
+        dispatch('backHome');
+    }
+
+    function handleHowToPlay() {
+        dispatch('howToPlay');
     }
 
     // Save configuration whenever slider values change (but not during initial load)
@@ -239,6 +238,9 @@
         <header>
             <h1>🌌 New Game</h1>
             <p class="subtitle">Configure your galactic conquest</p>
+            <button class="howto-btn" onclick={handleHowToPlay} type="button">
+                How to play
+            </button>
         </header>
 
         <div class="content">
@@ -281,17 +283,18 @@
         </div>
 
         <footer>
-            <button class="back-btn" onclick={handleClose}>
-                Back
+            <button class="back-btn" onclick={handleBackHome} type="button">
+                Home
             </button>
             <div class="footer-right">
-                <button class="reset-btn" onclick={resetToDefaults} title="Reset all settings to defaults">
+                <button class="reset-btn" onclick={resetToDefaults} title="Reset all settings to defaults" type="button">
                     Reset
                 </button>
                 <button
                     class="create-btn"
                     onclick={handleCreateGame}
                     disabled={playerSlots.length < 2}
+                    type="button"
                 >
                     Create Game
                 </button>
@@ -337,8 +340,9 @@
 
     header {
         text-align: center;
-        padding: 1.5rem;
+        padding: 3.25rem 1.5rem 1.5rem;
         border-bottom: 1px solid #374151;
+        position: relative;
     }
 
     h1 {
@@ -358,6 +362,26 @@
     .subtitle {
         margin: 0.5rem 0 0;
         color: #9ca3af;
+    }
+
+    .howto-btn {
+        position: absolute;
+        right: 1rem;
+        top: 1rem;
+        padding: 0.5rem 0.75rem;
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid rgba(148, 163, 184, 0.35);
+        border-radius: 10px;
+        color: #cbd5e1;
+        font-size: 0.85rem;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+
+    .howto-btn:hover {
+        background: rgba(255, 255, 255, 0.1);
+        border-color: rgba(96, 165, 250, 0.6);
+        color: #fff;
     }
 
     .content {
