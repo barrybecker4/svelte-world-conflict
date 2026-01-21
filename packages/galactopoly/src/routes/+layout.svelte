@@ -25,6 +25,8 @@
         margin: 0;
         padding: 0;
         font-family: system-ui, -apple-system, sans-serif;
+        background: linear-gradient(135deg, #0f0f1a 0%, #1a1a2e 50%, #16213e 100%);
+        min-height: 100vh;
     }
 
     :global(.game-button) {
@@ -54,7 +56,7 @@
     }
 
     :global(.game-panel) {
-        background-color: rgba(31, 41, 55, 0.9);
+        background-color: rgba(15, 15, 26, 0.95);
         border: 1px solid #374151;
         border-radius: 0.5rem;
         backdrop-filter: blur(4px);
