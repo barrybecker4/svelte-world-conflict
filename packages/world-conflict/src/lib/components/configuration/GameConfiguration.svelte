@@ -171,6 +171,14 @@
         }
     }
 
+    function handleBackHome() {
+        dispatch('backHome');
+    }
+
+    function handleHowToPlay() {
+        dispatch('howToPlay');
+    }
+
     function buildGameConfig() {
         const currentPreviewRegions = mapPreviewPanel?.getCurrentPreviewRegions();
         const currentPreviewState = mapPreviewPanel?.getCurrentPreviewState();
@@ -203,6 +211,10 @@
     <div class="configuration-main">
         <!-- Left Panel: Configuration -->
         <Panel variant="dark" blur={true} customClass="config-panel">
+            <div class="config-nav">
+                <Button variant="ghost" size="sm" onclick={handleBackHome}>Home</Button>
+                <Button variant="ghost" size="sm" onclick={handleHowToPlay}>How to play</Button>
+            </div>
             <Section title="Player {playerName} Setup" borderBottom={true} padding="8px"></Section>
 
             <PlayerSlots
@@ -270,6 +282,13 @@
         max-height: 100%;
         flex-direction: column;
         display: flex;
+    }
+
+    .config-nav {
+        display: flex;
+        justify-content: space-between;
+        gap: var(--space-3, 12px);
+        margin-bottom: var(--space-2, 8px);
     }
 
     .error-message {
