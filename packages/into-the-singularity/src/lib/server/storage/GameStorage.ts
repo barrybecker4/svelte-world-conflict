@@ -156,8 +156,21 @@ export class GameStorage {
                 await statsService?.recordGameCompleted(game);
             }
         } catch (error) {
+            // Check for version conflicts first - these should be handled properly even in local dev
+            // Version conflicts indicate real concurrency issues that should be retried, not silently
+            // fall back to KV (which loses optimistic locking protection).
+            if (error instanceof Error && (error as any).name === 'RemoteVersionConflict') {
+                throw new VersionConflictError(
+                    game.gameId,
+                    (error as any).expectedLastUpdateAt ?? expectedLastUpdateAt ?? 0,
+                    (error as any).actualLastUpdateAt ?? (existingGame?.lastUpdateAt ?? 0),
+                    'Game was modified by another request. Please retry.'
+                );
+            }
+
             // Local dev fallback: if the WebSocket worker/DO isn't running, keep ACTIVE games in KV
             // so gameplay can still function via polling/ticks.
+            // This should only happen for connection/timeout errors, not version conflicts.
             const maybeProcess = (globalThis as any).process as any;
             const isNode = !!maybeProcess?.versions?.node;
             const isLocalNodeDev = isNode && (import.meta.env.DEV ?? false);
@@ -187,15 +200,6 @@ export class GameStorage {
                 return;
             }
 
-            // Translate remote version conflicts into our standard error type
-            if (error instanceof Error && (error as any).name === 'RemoteVersionConflict') {
-                throw new VersionConflictError(
-                    game.gameId,
-                    (error as any).expectedLastUpdateAt ?? expectedLastUpdateAt ?? 0,
-                    (error as any).actualLastUpdateAt ?? (existingGame?.lastUpdateAt ?? 0),
-                    'Game was modified by another request. Please retry.'
-                );
-            }
             // Fail fast - no fallbacks
             throw error;
         }
