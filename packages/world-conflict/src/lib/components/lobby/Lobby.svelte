@@ -1,7 +1,6 @@
 <script lang="ts">
     import { Button, LoadingState, ConnectionStatus, NameInput, OpenGameRow } from 'shared-ui';
     import { createEventDispatcher, onMount, onDestroy } from 'svelte';
-    import HistoricalStatsModal from '$lib/components/modals/HistoricalStatsModal.svelte';
     import { OpenGamesManager, type OpenGame } from './OpenGamesManager';
     import { loadPlayerName, savePlayerName } from '$lib/client/stores/clientStorage';
     import { logger } from 'multiplayer-framework/shared';
@@ -16,7 +15,6 @@
     let wsConnected = false;
     let showNameInput = true;
     let playerName = '';
-    let showStats = false;
 
     let unsubGames: () => void;
     let unsubLoading: () => void;
@@ -130,12 +128,6 @@
                             </div>
                         {/if}
                     </LoadingState>
-
-                    <div class="stats-button-container">
-                        <Button variant="ghost" size="sm" onclick={() => (showStats = true)}
-                            >📊 Historical Statistics</Button
-                        >
-                    </div>
                 </div>
 
                 <div class="bottom-box">
@@ -155,8 +147,6 @@
         {/if}
     </div>
 {/if}
-
-<HistoricalStatsModal bind:isOpen={showStats} />
 
 <style>
     .lobby-overlay {
@@ -254,14 +244,6 @@
     .no-games-subtitle {
         font-size: 1rem;
         color: var(--text-tertiary, #94a3b8);
-    }
-
-    .stats-button-container {
-        display: flex;
-        justify-content: center;
-        margin-top: 1.5rem;
-        padding-top: 1rem;
-        border-top: 1px solid rgba(71, 85, 105, 0.3);
     }
 
     .bottom-box {
