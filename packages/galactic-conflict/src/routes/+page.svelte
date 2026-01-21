@@ -1,23 +1,24 @@
 <script lang="ts">
   import { goto } from '$app/navigation';
   import { AdBanner, GameInstructionsModal } from 'shared-ui';
+  import Home from '$lib/components/home/Home.svelte';
   import GameConfiguration from '$lib/components/configuration/GameConfiguration.svelte';
   import Lobby from '$lib/components/lobby/Lobby.svelte';
   import { TUTORIAL_CARDS } from '$lib/game/constants/tutorialContent';
   import { saveGameCreator } from '$lib/client/stores/clientStorage';
   import { GameApiClient } from '$lib/client/gameController/GameApiClient';
 
-  let showInstructions = true;
-  let showLobby = false;
-  let showConfiguration = false;
+  type View = 'home' | 'lobby' | 'configure';
+
+  let currentView: View = 'home';
+  let showInstructionsModal = false;
 
   // Ad configuration - use environment variable or default
   $: adUnitId = import.meta.env.VITE_ADSENSE_AD_UNIT_ID || '';
-  $: showAds = adUnitId && (showLobby || showConfiguration);
+  $: showAds = adUnitId && (currentView === 'lobby' || currentView === 'configure');
 
   function handleInstructionsComplete() {
-    showInstructions = false;
-    showLobby = true;
+    showInstructionsModal = false;
   }
 
   async function handleGameCreated(gameConfig: { playerSlots: any[]; settings: any }) {
@@ -51,21 +52,11 @@
     }
     return humanPlayer;
   }
-
-  function handleLobbyClose() {
-    showLobby = false;
-    showConfiguration = true;
-  }
-
-  function handleConfigurationClose() {
-    showConfiguration = false;
-    showLobby = true;
-  }
 </script>
 
 <div class="page-container">
   <div class="main-content">
-    {#if showInstructions}
+    {#if showInstructionsModal}
       <GameInstructionsModal
         tutorialCards={TUTORIAL_CARDS}
         gameTitle="Galactic Conflict"
@@ -74,14 +65,27 @@
       />
     {/if}
 
-    {#if showLobby}
-      <Lobby on:close={handleLobbyClose} />
+    {#if currentView === 'home'}
+      <Home
+        onPlayLobby={() => currentView = 'lobby'}
+        onConfigureNewGame={() => currentView = 'configure'}
+        onHowToPlay={() => showInstructionsModal = true}
+      />
     {/if}
 
-    {#if showConfiguration}
+    {#if currentView === 'lobby'}
+      <Lobby
+        on:newGame={() => currentView = 'configure'}
+        on:backHome={() => currentView = 'home'}
+        on:howToPlay={() => showInstructionsModal = true}
+      />
+    {/if}
+
+    {#if currentView === 'configure'}
       <GameConfiguration
-        onclose={handleConfigurationClose}
-        ongameCreated={handleGameCreated}
+        on:backHome={() => currentView = 'home'}
+        on:howToPlay={() => showInstructionsModal = true}
+        on:gameCreated={(event: CustomEvent<{ playerSlots: any[]; settings: any }>) => handleGameCreated(event.detail)}
       />
     {/if}
   </div>
