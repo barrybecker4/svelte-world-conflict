@@ -9,8 +9,20 @@ import { defineConfig, devices } from '@playwright/test';
  * Usage:
  *   npx playwright test --config=playwright.config.production.ts
  *
+ *   # Override URL explicitly (custom domain / preview deploy)
+ *   BASE_URL=https://world-conflict.pages.dev npx playwright test --config=playwright.config.production.ts
+ *
+ *   # Convenience for Pages projects (defaults to https://<name>.pages.dev)
+ *   PAGES_PROJECT=world-conflict npx playwright test --config=playwright.config.production.ts
+ *
  * See: https://playwright.dev/docs/test-configuration
  */
+const baseURL =
+    process.env.BASE_URL ||
+    process.env.PAGES_URL ||
+    (process.env.PAGES_PROJECT ? `https://${process.env.PAGES_PROJECT}.pages.dev` : undefined) ||
+    'https://world-conflict.pages.dev';
+
 export default defineConfig({
     testDir: './tests/e2e',
     /* Run tests in files in parallel */
@@ -26,7 +38,7 @@ export default defineConfig({
     /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
     use: {
         /* Base URL to use in actions like `await page.goto('/')`. */
-        baseURL: process.env.BASE_URL || 'https://svelte-world-conflict.pages.dev',
+        baseURL,
         /* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */
         trace: 'on-first-retry',
         /* Screenshot on failure */
@@ -43,6 +55,6 @@ export default defineConfig({
 
     /* No webServer configuration - tests run against deployed app */
     // The deployed app uses:
-    // - App: https://svelte-world-conflict.pages.dev
+    // - App: https://world-conflict.pages.dev
     // - WebSocket Worker: https://multiplayer-games-websocket.barrybecker4.workers.dev
 });
