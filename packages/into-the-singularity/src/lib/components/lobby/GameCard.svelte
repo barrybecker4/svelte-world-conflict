@@ -1,4 +1,6 @@
 <script lang="ts">
+    import { CopyToClipboardButton } from 'shared-ui';
+
     interface Props {
         game: any;
         onjoin?: (event: { gameId: string; slotIndex: number }) => void;
@@ -27,7 +29,18 @@
             {playerCount}/{maxPlayers} players
         </span>
     </div>
-    <div class="game-id">ID: {game.gameId}</div>
+    <div class="game-id">
+        <span>ID: {game.gameId}</span>
+        <CopyToClipboardButton
+            size="sm"
+            variant="default"
+            title="Copy game ID"
+            copiedTitle="Copied!"
+            ariaLabel="Copy game ID"
+            text={game.gameId}
+            showCopiedText={true}
+        />
+    </div>
     <div class="slots">
         {#if openSlots.length > 0}
             {#each openSlots as slot}
@@ -79,6 +92,9 @@
     }
 
     .game-id {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
         font-size: 0.75rem;
         color: #6b7280;
         font-family: monospace;
