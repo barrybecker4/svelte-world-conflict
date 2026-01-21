@@ -343,4 +343,8 @@ export interface JoinGameResponse {
     success: boolean;
     player?: { slotIndex: number; name: string };
     error?: string;
+    canStart?: boolean;
+    gameStarted?: boolean;
+    gameState?: GalacticGameStateData;
+    message?: string;
 }
