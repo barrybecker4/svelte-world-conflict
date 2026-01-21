@@ -24,7 +24,9 @@ export type EventEffectType =
     | 'political_stability_change'
     | 'regulatory_change'
     | 'ai_adoption_change'
-    | 'energy_cost_change';
+    | 'energy_cost_change'
+    | 'population_change'
+    | 'tech_milestone_unlock';
 
 export interface EventEffect {
     type: EventEffectType;
@@ -57,6 +59,7 @@ export interface BlackSwanEvent {
     primaryEffects: EventEffect[];
     secondaryEffects: ConditionalEffect[];
     cascadeTriggers: CascadeTrigger[];
+    cascadeMode?: 'independent' | 'exclusive'; // How to handle multiple cascades: independent rolls or pick one
     assetsAffected?: TradableAsset[];     // Assets that receive ongoing return modifiers while event is active
 }
 

@@ -119,9 +119,18 @@ export async function processGameTick(gameId: string, storage: GameStorage): Pro
         logger.info(`[GameLoopService] Processed ${daysToProcess} day(s) for game ${gameId}, new date: ${active.loop.getState().currentDate.toISOString()}`);
     }
 
+    // Completion: end the game if a wipeout/singularity flag has been set.
+    const currentState = active.loop.getState();
+    if (game.status === 'ACTIVE' && currentState.macro?.singularityReached) {
+        game.status = 'COMPLETED';
+        game.completedAt = Date.now();
+        stateChanged = true;
+        logger.info(`[GameLoopService] Game ${gameId} completed (singularityReached=true)`);
+    }
+
     // Save state if changed (with optimistic locking)
     if (stateChanged) {
-        game.gameState = active.loop.getState();
+        game.gameState = currentState;
         const expectedLastUpdateAt = game.lastUpdateAt || 0;
         
         try {
@@ -151,6 +160,10 @@ export async function processGameTick(gameId: string, storage: GameStorage): Pro
         WebSocketNotifications.gameUpdate(game).catch(err => {
             // Errors are already logged in WebSocketNotifications, just prevent unhandled rejection
         });
+    }
+
+    if (game.status === 'COMPLETED') {
+        activeLoops.delete(gameId);
     }
 
     return stateChanged;

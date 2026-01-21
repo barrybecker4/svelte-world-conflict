@@ -87,6 +87,11 @@ export class GameLoop {
             updateAssetPrices(this.state);
         }
 
+        // If a humanity wipeout or nuclear war extinction event triggers, mark game as ended.
+        if (newBlackSwanEvents.some((e) => e.id === 'humanity_wipeout' || e.id === 'nuclear_war_extinction')) {
+            this.state.macro.singularityReached = true;
+        }
+
         // 4. Advance global tech (may trigger tech unlock events)
         const previousMilestones = [...this.state.macro.achievedMilestones];
         advanceGlobalTech(this.state.macro, this.state.currentDate);

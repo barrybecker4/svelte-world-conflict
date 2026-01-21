@@ -11,6 +11,7 @@ import { logger } from 'multiplayer-framework/shared';
 import { deserializeGameState } from '$lib/game/gameStateDeserializer';
 import { serializeGameState } from '$lib/game/gameStateSerializer';
 import { WebSocketWorkerGameRecordStore } from './WebSocketWorkerGameRecordStore';
+import { GameStatsService } from './GameStatsService';
 
 interface StoredGameRecord extends Omit<GameRecord, 'gameState' | 'playerSetups'> {
     gameState?: GameStateData | null;
@@ -50,6 +51,11 @@ export class GameStorage {
         }
         const storageAdapter = new KVStorageAdapter(kv, 'INTO_THE_SINGULARITY_KV');
         return new GameStorage(storageAdapter, platform);
+    }
+
+    private getStatsService(): GameStatsService | null {
+        if (!this.platform) return null;
+        return GameStatsService.create(this.platform);
     }
 
     /**
@@ -105,6 +111,7 @@ export class GameStorage {
      */
     async saveGame(game: GameRecord, expectedLastUpdateAt?: number): Promise<void> {
         const existingGame = await this.getGame(game.gameId);
+        const previousStatus = existingGame?.status;
 
         // PENDING games: write to KV only
         if (game.status === 'PENDING') {
@@ -142,6 +149,12 @@ export class GameStorage {
             } catch (error) {
                 logger.warn(`[GameStorage] Failed to delete stale KV record for ${game.gameId}:`, error);
             }
+
+            // Record stats on status transition (best-effort)
+            if (previousStatus !== 'COMPLETED' && game.status === 'COMPLETED') {
+                const statsService = this.getStatsService();
+                await statsService?.recordGameCompleted(game);
+            }
         } catch (error) {
             // Local dev fallback: if the WebSocket worker/DO isn't running, keep ACTIVE games in KV
             // so gameplay can still function via polling/ticks.
@@ -164,6 +177,13 @@ export class GameStorage {
                 };
 
                 await this.storage.put<StoredGameRecord>(`its_game:${game.gameId}`, recordToSave);
+
+                // Record stats on status transition (best-effort)
+                if (previousStatus !== 'COMPLETED' && game.status === 'COMPLETED') {
+                    const statsService = this.getStatsService();
+                    await statsService?.recordGameCompleted(game);
+                }
+
                 return;
             }
 
@@ -187,6 +207,17 @@ export class GameStorage {
      * Deletes from both KV (for PENDING games) and DO (for ACTIVE/COMPLETED games)
      */
     async deleteGame(gameId: string): Promise<void> {
+        // Record as abandoned if game was not completed (best-effort)
+        try {
+            const game = await this.getGame(gameId);
+            if (game && game.status !== 'COMPLETED') {
+                const statsService = this.getStatsService();
+                await statsService?.recordGameAbandoned(gameId);
+            }
+        } catch (error) {
+            logger.warn(`[GameStorage] Failed to record abandoned stats for ${gameId}:`, error);
+        }
+
         // Delete from DO (for ACTIVE/COMPLETED games)
         try {
             await this.remoteStore.deleteGame(gameId);
