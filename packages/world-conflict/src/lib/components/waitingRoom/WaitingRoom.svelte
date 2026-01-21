@@ -20,13 +20,14 @@
     // Use $derived to create a reactive reference that can be safely used in closures
     const currentGameId = $derived(gameId);
 
-    let manager: WaitingRoomManager;
-    let game: PendingGameData | null = null;
-    let loading = true;
-    let error: string | null = null;
-    let wsConnected = false;
-    let currentPlayerId: number | null = null;
-    let isCreator = false;
+    let manager: WaitingRoomManager = $state(null as unknown as WaitingRoomManager);
+    // Use $state for reactive variables that need to trigger $derived updates
+    let game = $state<PendingGameData | null>(null);
+    let loading = $state(true);
+    let error = $state<string | null>(null);
+    let wsConnected = $state(false);
+    let currentPlayerId = $state<number | null>(null);
+    let isCreator = $state(false);
 
     onMount(() => {
         const gameCreator = loadGameCreator(currentGameId);
@@ -76,13 +77,14 @@
         });
     }
 
-    $: openSlotsCount = game ? countOpenSlots(game) : 0;
-    $: activePlayersCount = game ? countActivePlayers(game) : 0;
-    $: totalActiveSlots = game ? countTotalActiveSlots(game) : GAME_CONSTANTS.MAX_PLAYERS;
+    // Derived values using Svelte 5 runes
+    const openSlotsCount = $derived(game ? countOpenSlots(game) : 0);
+    const activePlayersCount = $derived(game ? countActivePlayers(game) : 0);
+    const totalActiveSlots = $derived(game ? countTotalActiveSlots(game) : GAME_CONSTANTS.MAX_PLAYERS);
 
     // Ad configuration
-    $: adUnitId = import.meta.env.VITE_ADSENSE_AD_UNIT_ID || '';
-    $: showAds = adUnitId && !loading && game;
+    const adUnitId = $derived(import.meta.env.VITE_ADSENSE_AD_UNIT_ID || '');
+    const showAds = $derived(adUnitId && !loading && game);
 </script>
 
 <div class="waiting-room-overlay">

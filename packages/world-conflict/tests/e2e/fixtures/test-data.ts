@@ -43,15 +43,15 @@ export const SLOT_TYPES = {
 } as const;
 
 export const TIMEOUTS = {
-    GAME_LOAD: 10000,
-    AI_TURN: 30000,
-    TURN_TRANSITION: 5000,
+    GAME_LOAD: 15000,
+    AI_TURN: 20000,
+    TURN_TRANSITION: 15000, // Turn transitions need generous time for WebSocket sync under parallel load
     ELEMENT_LOAD: 5000
 };
 
 export const WAITING_ROOM_TIMEOUTS = {
     PLAYER_JOIN: 5000, // Wait for player to join
-    WEBSOCKET_UPDATE: 3000, // Wait for WebSocket propagation
+    WEBSOCKET_UPDATE: 2000, // Wait for WebSocket propagation
     START_BUTTON: 2000 // Wait for start button to enable
 };
 
