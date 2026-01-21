@@ -64,7 +64,7 @@
     // Initialize slots and load saved configuration on mount
     onMount(() => {
         const currentName = loadPlayerName() || 'Player';
-        
+
         // Load saved game configuration
         const savedConfig = loadGameConfiguration();
         if (savedConfig) {
@@ -75,7 +75,7 @@
             productionRate = savedConfig.productionRate;
             neutralShipsMin = savedConfig.neutralShipsMin;
             neutralShipsMultiplierMax = savedConfig.neutralShipsMultiplierMax;
-            
+
             // Load saved player slots if available
             if (savedConfig.playerSlots && savedConfig.playerSlots.length > 0) {
                 playerSlots = savedConfig.playerSlots;
@@ -115,7 +115,7 @@
             ];
             nextSlotIndex = 2;
         }
-        
+
         // Mark initial load as complete - now we can save on changes
         isInitialLoad = false;
     });
@@ -132,7 +132,7 @@
         if (playerSlots.length >= GALACTIC_CONSTANTS.MAX_PLAYERS) {
             return; // Max players reached
         }
-        
+
         const slotIndex = getNextSlotIndex();
         playerSlots = [...playerSlots, {
             slotIndex,
@@ -145,7 +145,7 @@
         if (playerSlots.length >= GALACTIC_CONSTANTS.MAX_PLAYERS) {
             return; // Max players reached
         }
-        
+
         const slotIndex = getNextSlotIndex();
         playerSlots = [...playerSlots, {
             slotIndex,
@@ -157,8 +157,8 @@
 
     // Update difficulty for an AI slot
     function updateDifficulty(slotIndex: number, difficulty: AiDifficulty) {
-        playerSlots = playerSlots.map(slot => 
-            slot.slotIndex === slotIndex 
+        playerSlots = playerSlots.map(slot =>
+            slot.slotIndex === slotIndex
                 ? { ...slot, difficulty }
                 : slot
         );
@@ -170,7 +170,7 @@
         if (!slotToRemove || slotToRemove.slotIndex === 0) {
             return; // Cannot remove creator slot
         }
-        
+
         playerSlots = playerSlots.filter(s => s.slotIndex !== slotIndex);
     }
 
@@ -202,7 +202,7 @@
 
     // Save configuration whenever slider values change (but not during initial load)
     $effect(() => {
-        if (!isInitialLoad && neutralPlanetCount !== undefined && gameDuration !== undefined && armadaSpeed !== undefined && 
+        if (!isInitialLoad && neutralPlanetCount !== undefined && gameDuration !== undefined && armadaSpeed !== undefined &&
             productionRate !== undefined && neutralShipsMin !== undefined && neutralShipsMultiplierMax !== undefined) {
             saveConfiguration();
         }
@@ -242,7 +242,6 @@
         </header>
 
         <div class="content">
-            <!-- Galaxy Settings -->
             <GalaxySettingsPanel
                 bind:neutralPlanetCount
                 bind:gameDuration
@@ -269,8 +268,8 @@
                 <div class="audio-controls">
                     <AudioButton {audioSystem} testSound={SOUNDS.CLICK} />
                     {#if import.meta.env.DEV}
-                        <button 
-                            class="test-sounds-btn" 
+                        <button
+                            class="test-sounds-btn"
                             onclick={() => showSoundTestModal = true}
                             title="Test all game sounds"
                         >
@@ -289,12 +288,12 @@
                 <button class="reset-btn" onclick={resetToDefaults} title="Reset all settings to defaults">
                     Reset
                 </button>
-                <button 
-                    class="create-btn" 
+                <button
+                    class="create-btn"
                     onclick={handleCreateGame}
                     disabled={playerSlots.length < 2}
                 >
-                    Create Game 🚀
+                    Create Game
                 </button>
             </div>
         </footer>
@@ -302,8 +301,8 @@
 </div>
 
 {#if import.meta.env.DEV && showSoundTestModal}
-    <SoundTestModal 
-        isOpen={showSoundTestModal} 
+    <SoundTestModal
+        isOpen={showSoundTestModal}
         onclose={() => showSoundTestModal = false}
         {soundList}
         onPlaySound={handlePlaySound}
