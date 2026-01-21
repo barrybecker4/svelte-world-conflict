@@ -143,6 +143,30 @@ export class GameStorage {
                 logger.warn(`[GameStorage] Failed to delete stale KV record for ${game.gameId}:`, error);
             }
         } catch (error) {
+            // Local dev fallback: if the WebSocket worker/DO isn't running, keep ACTIVE games in KV
+            // so gameplay can still function via polling/ticks.
+            const maybeProcess = (globalThis as any).process as any;
+            const isNode = !!maybeProcess?.versions?.node;
+            const isLocalNodeDev = isNode && (import.meta.env.DEV ?? false);
+
+            if (isLocalNodeDev) {
+                logger.warn(
+                    `[GameStorage] DO save failed for ${game.gameId} in local dev, falling back to KV. ` +
+                    `Start the websocket worker for strongly-consistent storage.`,
+                    error
+                );
+
+                const recordToSave: StoredGameRecord = {
+                    ...game,
+                    lastUpdateAt: game.lastUpdateAt || Date.now(),
+                    gameState: game.gameState ? serializeGameState(game.gameState) : null,
+                    playerSetups: game.playerSetups ? Object.fromEntries(game.playerSetups) : undefined
+                };
+
+                await this.storage.put<StoredGameRecord>(`its_game:${game.gameId}`, recordToSave);
+                return;
+            }
+
             // Translate remote version conflicts into our standard error type
             if (error instanceof Error && (error as any).name === 'RemoteVersionConflict') {
                 throw new VersionConflictError(

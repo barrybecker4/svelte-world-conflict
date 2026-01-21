@@ -14,8 +14,12 @@ export class WebSocketWorkerGameRecordStore {
     private readonly timeoutMs = 3000;
 
     private getWorkerBaseUrl(): string {
-        // In server/worker context we don't have window; use build flag.
-        const isLocal = import.meta.env.DEV ?? false;
+        // Prefer local worker only when running under Node (SvelteKit dev server).
+        // In Cloudflare Worker runtimes (including `wrangler` dev for the app), `localhost`
+        // is not reachable in the same way, so we must use the configured workerUrl.
+        const maybeProcess = (globalThis as any).process as any;
+        const isNode = !!maybeProcess?.versions?.node;
+        const isLocal = isNode && (import.meta.env.DEV ?? false);
         return getWorkerHttpUrl(WEBSOCKET_CONFIG, isLocal);
     }
 

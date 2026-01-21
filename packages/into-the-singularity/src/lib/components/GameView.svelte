@@ -1,6 +1,7 @@
 <script lang="ts">
     import { onMount, onDestroy } from 'svelte';
     import { page } from '$app/stores';
+    import { goto } from '$app/navigation';
     import { gameState, currentCompany, macroState, formatGameDate, updateGameState, setCurrentPlayerId } from '$lib/stores/gameState';
     import { currencyMode, toggleCurrencyMode } from '$lib/stores/currencyDisplay';
     import { formatCurrency as formatCurrencyUtil } from '$lib/utils/currencyFormatting';
@@ -18,8 +19,10 @@
     import EventsPage from './pages/EventsPage.svelte';
     import BlackSwanEventDialog from './BlackSwanEventDialog.svelte';
     import BankruptcyDialog from './BankruptcyDialog.svelte';
+    import DeclareBankruptcyConfirmModal from './DeclareBankruptcyConfirmModal.svelte';
     import { FeedbackButton, FeedbackDialog } from 'shared-ui';
     import type { ActiveEvent } from '$lib/game/types';
+    import BankruptcyIcon from './icons/BankruptcyIcon.svg?raw';
 
     let wsClient: GameWebSocketClient | null = null;
     let requestedTimeRate = $state(1);
@@ -34,12 +37,16 @@
     let playerName = $state<string | undefined>(undefined);
     let bankruptCompany = $state<import('$lib/game/types').Company | null>(null);
     let previousCompanyStatus: 'active' | 'bankrupt' | 'acquired' | null = null;
+    let showDeclareBankruptcyModal = $state(false);
+    let isDeclaringBankruptcy = $state(false);
+    let hasQuitGame = $state(false);
 
     let gameStateData = $derived($gameState);
     let company = $derived($currentCompany);
     let macro = $derived($macroState);
     let mode = $derived($currencyMode);
     let myPlayerName = $derived(playerName);
+    let showLeaveActions = $derived(hasQuitGame || company?.status !== 'active');
 
     // Calculate actual time rate from gameStateData
     // Note: We pass undefined for humanPlayerIds on client-side since we don't have direct access to players array.
@@ -318,6 +325,43 @@
             }
         }
     }
+
+    async function declareBankruptcy(retryCount: number = 0): Promise<void> {
+        if (!gameId || !playerId) return;
+
+        try {
+            const response = await fetch(`/api/game/${gameId}/action`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    action: 'declare_bankruptcy',
+                    playerId,
+                    data: {}
+                })
+            });
+
+            if (response.status === 409 && retryCount < 3) {
+                const delay = 50 * Math.pow(2, retryCount);
+                await new Promise(resolve => setTimeout(resolve, delay));
+                return await declareBankruptcy(retryCount + 1);
+            }
+
+            if (!response.ok) {
+                const errorText = await response.text().catch(() => '');
+                throw new Error(errorText || 'Failed to declare bankruptcy');
+            }
+
+            hasQuitGame = true;
+        } catch (err) {
+            const message = err instanceof Error ? err.message : String(err);
+            logger.error('[GameView] Failed to declare bankruptcy:', err);
+            alert(`Failed to declare bankruptcy: ${message}`);
+        }
+    }
+
+    function handleLeaveToHome() {
+        goto('/');
+    }
 </script>
 
 {#if gameStateData && company}
@@ -427,8 +471,30 @@
                     >
                         Events
                     </button>
-                    <div class="mt-4 pt-4 border-t border-gray-700">
-                        <FeedbackButton onclick={() => showFeedbackDialog = true} />
+
+                    <div class="mt-4 pt-4 border-t border-gray-700 nav-actions-row">
+                        {#if showLeaveActions}
+                            <button
+                                class="flex-1 game-button game-button-primary"
+                                onclick={handleLeaveToHome}
+                            >
+                                Leave
+                            </button>
+                        {:else}
+                            <button
+                                class="bankrupt-button"
+                                title="Declare bankruptcy (quit playing)"
+                                onclick={() => showDeclareBankruptcyModal = true}
+                                disabled={isDeclaringBankruptcy}
+                                aria-label="Declare bankruptcy"
+                            >
+                                <span class="bankruptcy-icon" aria-hidden="true">{@html BankruptcyIcon}</span>
+                            </button>
+                        {/if}
+
+                        <div class="shrink-0">
+                            <FeedbackButton onclick={() => showFeedbackDialog = true} />
+                        </div>
                     </div>
                 </nav>
             </div>
@@ -463,6 +529,19 @@
         <!-- Bankruptcy Dialog -->
         <BankruptcyDialog company={bankruptCompany} onClose={() => bankruptCompany = null} />
 
+        <DeclareBankruptcyConfirmModal
+            isOpen={showDeclareBankruptcyModal}
+            isProcessing={isDeclaringBankruptcy}
+            onCancel={() => { if (!isDeclaringBankruptcy) showDeclareBankruptcyModal = false; }}
+            onConfirm={async () => {
+                if (!gameId || !playerId) return;
+                isDeclaringBankruptcy = true;
+                await declareBankruptcy();
+                isDeclaringBankruptcy = false;
+                showDeclareBankruptcyModal = false;
+            }}
+        />
+
         <!-- Feedback Dialog -->
         <FeedbackDialog
             isOpen={showFeedbackDialog}
@@ -477,3 +556,62 @@
         <div>Loading game...</div>
     </div>
 {/if}
+
+<style>
+    .bankrupt-button {
+        padding: 0.25rem;
+        border-radius: 0.375rem;
+        background-color: #dc2626;
+        color: white;
+        border: none;
+        cursor: pointer;
+        transition: all 0.2s;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 2rem;
+        height: 2rem;
+        flex: 0 0 auto;
+    }
+
+    .bankrupt-button:hover {
+        background-color: #b91c1c;
+        transform: translateY(-1px);
+        box-shadow: 0 4px 8px rgba(220, 38, 38, 0.35);
+    }
+
+    .bankrupt-button:active {
+        transform: translateY(0);
+    }
+
+    .bankrupt-button:disabled {
+        background-color: #475569;
+        color: #94a3b8;
+        cursor: not-allowed;
+        opacity: 0.6;
+        transform: none;
+        box-shadow: none;
+    }
+
+    .bankruptcy-icon {
+        display: inline-flex;
+        width: 100%;
+        height: 100%;
+    }
+
+    .bankruptcy-icon :global(svg) {
+        width: 100%;
+        height: 100%;
+        display: block;
+    }
+
+    .nav-actions-row {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .shrink-0 {
+        flex: 0 0 auto;
+    }
+</style>

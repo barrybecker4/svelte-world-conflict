@@ -11,7 +11,9 @@
     let { id, label, value: propValue, amount, onChange, onInput }: Props = $props();
     
     // Local state for the slider input - initialize with prop value
-    let sliderValue = $state(propValue);
+    // Don't capture `propValue` at initialization time (Svelte 5 runes warning).
+    // We sync the initial value in the $effect below.
+    let sliderValue = $state(0);
     let isInitialized = $state(false);
     
     // Sync with prop value when it changes externally (e.g., normalization)

@@ -118,18 +118,12 @@ export class SessionManager {
    * @template TMessage - The type of message being sent
    */
   sendToSession<TMessage extends BaseMessage>(sessionId: string, message: TMessage): boolean {
+    // Fast path: serialize once here, but avoid verbose logging (large messages can be frequent).
     const session = this.sessions.get(sessionId);
     // Use numeric constant 1 for OPEN state
     if (session && session.webSocket.readyState === 1) {
       try {
         const serialized = JSON.stringify(message);
-        console.log(`📤 SessionManager sending to ${sessionId}:`, {
-          messageType: message.type,
-          messageKeys: Object.keys(message),
-          serializedLength: serialized.length,
-          first100chars: serialized.substring(0, 100)
-        });
-
         session.webSocket.send(serialized);
         return true;
       } catch (error) {
@@ -146,6 +140,25 @@ export class SessionManager {
   }
 
   /**
+   * Send a pre-serialized message to a specific session.
+   * This avoids re-running JSON.stringify per recipient during broadcasts.
+   */
+  private sendSerializedToSession(sessionId: string, serialized: string): boolean {
+    const session = this.sessions.get(sessionId);
+    if (session && session.webSocket.readyState === 1) {
+      try {
+        session.webSocket.send(serialized);
+        return true;
+      } catch (error) {
+        console.error(`Error sending to session ${sessionId}:`, error);
+        this.removeSession(sessionId);
+        return false;
+      }
+    }
+    return false;
+  }
+
+  /**
    * Broadcast a typed message to all sessions in a game
    * @template TMessage - The type of message being broadcast
    */
@@ -153,15 +166,24 @@ export class SessionManager {
     let sentCount = 0;
     const gameSessions = this.getGameSessions(gameId);
 
-    console.log(`Broadcasting to ${gameSessions.length} sessions for game ${gameId}`);
+    if (gameSessions.length === 0) {
+      return 0;
+    }
+
+    let serialized: string;
+    try {
+      serialized = JSON.stringify(message);
+    } catch (error) {
+      console.error(`Error serializing broadcast message for game ${gameId}:`, error);
+      return 0;
+    }
 
     for (const sessionId of gameSessions) {
-      if (this.sendToSession(sessionId, message)) {
+      if (this.sendSerializedToSession(sessionId, serialized)) {
         sentCount++;
       }
     }
 
-    console.log(`Successfully broadcast to ${sentCount}/${gameSessions.length} sessions`);
     return sentCount;
   }
 
