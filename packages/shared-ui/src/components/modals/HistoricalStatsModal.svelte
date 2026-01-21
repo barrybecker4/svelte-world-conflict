@@ -89,9 +89,9 @@
         return `${date.getMonth() + 1}/${date.getDate()}`;
     }));
 
-    // Fetch when modal opens
+    // Fetch when modal opens (only in browser, not during SSR)
     $effect(() => {
-        if (isOpen) {
+        if (isOpen && typeof window !== 'undefined') {
             fetchStats();
         }
     });

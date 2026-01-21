@@ -52,17 +52,17 @@ export async function dismissAnyModals(page: Page) {
     const cancelButton = page.locator('button:has-text("Cancel")').first();
     if (await cancelButton.isVisible().catch(() => false)) {
         await cancelButton.click();
-        await page.waitForTimeout(200);
+        await page.waitForTimeout(100);
     }
 
     // Press Escape key to close any other modals
     await page.keyboard.press('Escape');
-    await page.waitForTimeout(200);
+    await page.waitForTimeout(100);
 }
 
 /**
  * End the current turn
- * Retries if the turn doesn't actually end (handles cases where actions are required first)
+ * Waits for the turn to actually transition before returning
  */
 export async function endTurn(page: Page) {
     // First, dismiss any open modals that might block the button
@@ -74,34 +74,30 @@ export async function endTurn(page: Page) {
     // Get current turn player before clicking
     const currentPlayerBefore = await turnIndicator.textContent().catch(() => null);
     if (!currentPlayerBefore) {
-        console.warn('⚠️ Could not read current player before ending turn');
         return;
     }
 
     // Wait for button to be enabled
     await expect(endTurnButton).toBeEnabled({ timeout: TIMEOUTS.ELEMENT_LOAD });
 
+    // Set up network monitoring to verify API call goes through
+    const responsePromise = page.waitForResponse(
+        response => response.url().includes('/end-turn') && response.status() === 200,
+        { timeout: TIMEOUTS.TURN_TRANSITION }
+    );
+
     // Click end turn
     await endTurnButton.click({ force: true });
 
-    // Wait for turn to change (with timeout)
-    try {
-        await expect(turnIndicator).not.toContainText(currentPlayerBefore, {
-            timeout: 3000
-        });
-        const currentPlayerAfter = await turnIndicator.textContent().catch(() => null);
-        console.log(`✅ Turn ended successfully: ${currentPlayerBefore} → ${currentPlayerAfter}`);
-    } catch (error) {
-        // Check if page is still alive
-        if (await page.isClosed()) {
-            console.log('⚠️ Page closed during turn end');
-            return;
-        }
+    // Wait for the API response to confirm the server processed it
+    // This ensures the click actually triggered the API call
+    await responsePromise;
 
-        const currentPlayerAfter = await turnIndicator.textContent().catch(() => 'unknown');
-        console.warn(`⚠️ Turn may not have changed: ${currentPlayerBefore} → ${currentPlayerAfter}`);
-        // Continue anyway - the next assertion will catch if something is wrong
-    }
+    // Wait for turn to change on THIS page before returning
+    // This is critical - we must confirm the turn changed before checking other pages
+    await expect(turnIndicator).not.toContainText(currentPlayerBefore, {
+        timeout: TIMEOUTS.TURN_TRANSITION
+    });
 }
 
 /**
@@ -123,9 +119,6 @@ export async function waitForTurnStart(page: Page, playerName: string, expectedT
     // If expected turn number is provided, wait for it to update
     if (expectedTurnNumber !== undefined) {
         await waitForTurnNumber(page, expectedTurnNumber);
-    } else {
-        // Otherwise just wait a bit for state updates to complete
-        await page.waitForTimeout(200);
     }
 }
 
@@ -151,7 +144,6 @@ export async function waitForAITurn(page: Page, aiPlayerName: string) {
 
     // If it's not the AI's turn, assume AI already went (turns are fast)
     if (!currentText?.includes(aiPlayerName)) {
-        console.log(`AI turn already completed (current: ${currentText})`);
         return;
     }
 
@@ -167,12 +159,8 @@ export async function waitForAITurn(page: Page, aiPlayerName: string) {
             .isVisible()
             .catch(() => false);
         if (gameOver) {
-            console.log('Game ended during AI turn');
             return;
         }
-
-        const finalText = await turnIndicator.textContent();
-        console.log(`AI turn timeout. Current turn: ${finalText}, Expected AI: ${aiPlayerName}`);
         throw error;
     }
 }
@@ -210,7 +198,37 @@ export async function isPlayerTurn(page: Page, playerName: string): Promise<bool
  */
 export async function waitForGameLoad(page: Page) {
     const gameInterface = page.getByTestId('game-interface');
-    await expect(gameInterface).toBeVisible({ timeout: TIMEOUTS.GAME_LOAD });
+    
+    try {
+        await expect(gameInterface).toBeVisible({ timeout: TIMEOUTS.GAME_LOAD });
+    } catch (error) {
+        // Capture diagnostic info before re-throwing
+        console.error('❌ game-interface not visible. Capturing page state...');
+        
+        // Check for various UI states
+        const waitingRoom = await page.getByTestId('waiting-room').isVisible().catch(() => false);
+        const loadingState = await page.locator('text=/loading/i').isVisible().catch(() => false);
+        const errorState = await page.locator('text=/error|not found|rejoin/i').first().isVisible().catch(() => false);
+        
+        // Get page content for debugging
+        const bodyText = await page.locator('body').textContent().catch(() => 'Could not read body');
+        const url = page.url();
+        
+        console.error('Page state:', {
+            url,
+            waitingRoomVisible: waitingRoom,
+            loadingVisible: loadingState,
+            errorVisible: errorState,
+            bodyPreview: bodyText?.substring(0, 500)
+        });
+        
+        // Check localStorage for player data
+        const localStorageKeys = await page.evaluate(() => Object.keys(localStorage)).catch(() => []);
+        const gameKeys = localStorageKeys.filter(k => k.startsWith('wc_game_'));
+        console.error('LocalStorage game keys:', gameKeys);
+        
+        throw error;
+    }
 
     // Wait for map to be rendered
     const mapCanvas = page.getByTestId('game-map');
@@ -238,28 +256,18 @@ export async function getPlayerInfo(page: Page, playerName: string) {
  * Ensures all players see the turn change before proceeding
  */
 export async function synchronizeTurnTransition(pages: Page[], fromPlayer: string, toPlayer: string): Promise<void> {
-    console.log(`⏳ Syncing turn transition: ${fromPlayer} → ${toPlayer}`);
-
     // Wait for all pages to show the new player's turn
     await Promise.all(
-        pages.map(async (page, index) => {
+        pages.map(async (page) => {
             const turnIndicator = page.getByTestId('current-turn-player');
-            try {
-                await expect(turnIndicator).toContainText(toPlayer, {
-                    timeout: TIMEOUTS.TURN_TRANSITION
-                });
-                console.log(`  ✅ Player ${index + 1} sees ${toPlayer}'s turn`);
-            } catch (error) {
-                console.error(`  ❌ Player ${index + 1} failed to see ${toPlayer}'s turn`);
-                throw error;
-            }
+            await expect(turnIndicator).toContainText(toPlayer, {
+                timeout: TIMEOUTS.TURN_TRANSITION
+            });
         })
     );
 
     // Verify old player is no longer shown (extra validation)
     await Promise.all(pages.map(page => expect(page.getByTestId('current-turn-player')).not.toContainText(fromPlayer)));
-
-    console.log(`✅ All ${pages.length} players synchronized on ${toPlayer}'s turn`);
 }
 
 /**
@@ -267,15 +275,11 @@ export async function synchronizeTurnTransition(pages: Page[], fromPlayer: strin
  * Ensures all players see the same current player
  */
 export async function verifyTurnOrder(pages: Page[], expectedPlayer: string): Promise<void> {
-    console.log(`🔍 Verifying all players see ${expectedPlayer}'s turn...`);
-
     // Check all pages show the same current player
     const results = await Promise.all(
-        pages.map(async (page, index) => {
+        pages.map(async (page) => {
             const indicator = page.getByTestId('current-turn-player');
-            const text = await indicator.textContent();
-            console.log(`  Player ${index + 1} sees: ${text}`);
-            return text;
+            return await indicator.textContent();
         })
     );
 
@@ -285,8 +289,6 @@ export async function verifyTurnOrder(pages: Page[], expectedPlayer: string): Pr
             throw new Error(`Page ${idx} shows wrong player: ${result}, expected: ${expectedPlayer}`);
         }
     });
-
-    console.log(`✅ All players agree: ${expectedPlayer}'s turn`);
 }
 
 /**
@@ -300,11 +302,9 @@ export async function verifyTurnNumberSync(pages: Page[]): Promise<number> {
     const allMatch = turnNumbers.every(turn => turn === firstTurn);
 
     if (!allMatch) {
-        console.error('❌ Turn number mismatch:', turnNumbers);
         throw new Error(`Turn numbers don't match across players: ${turnNumbers.join(', ')}`);
     }
 
-    console.log(`✅ All players on turn ${firstTurn}`);
     return firstTurn;
 }
 
@@ -322,13 +322,9 @@ export async function getCurrentPlayerName(page: Page): Promise<string> {
  * Each player takes their turn in sequence
  */
 export async function executeMultiPlayerTurnCycle(playersData: Array<{ page: Page; name: string }>): Promise<void> {
-    console.log(`🔄 Executing turn cycle for ${playersData.length} players...`);
-
     for (let i = 0; i < playersData.length; i++) {
         const currentPlayer = playersData[i];
         const nextPlayer = playersData[(i + 1) % playersData.length];
-
-        console.log(`  🎲 ${currentPlayer.name}'s turn`);
 
         // Wait for current player's turn
         await waitForTurnStart(currentPlayer.page, currentPlayer.name);
@@ -340,8 +336,6 @@ export async function executeMultiPlayerTurnCycle(playersData: Array<{ page: Pag
         const allPages = playersData.map(p => p.page);
         await synchronizeTurnTransition(allPages, currentPlayer.name, nextPlayer.name);
     }
-
-    console.log('✅ Turn cycle completed');
 }
 
 /**
@@ -350,11 +344,6 @@ export async function executeMultiPlayerTurnCycle(playersData: Array<{ page: Pag
  * Useful for concurrent games where turn order may vary
  */
 export async function executeMultiPlayerTurnCycleFlexible(playersData: Array<{ page: Page; name: string }>): Promise<void> {
-    console.log(`🔄 Executing flexible turn cycle for ${playersData.length} players...`);
-
-    const allPages = playersData.map(p => p.page);
-    const startingTurn = await getCurrentTurn(playersData[0].page);
-    
     // Track which players have taken their turn
     const playersTurnsTaken = new Set<string>();
     const maxIterations = playersData.length + 2; // Allow a bit of slack
@@ -370,18 +359,15 @@ export async function executeMultiPlayerTurnCycleFlexible(playersData: Array<{ p
         const currentPlayerData = playersData.find(p => currentPlayerName.includes(p.name));
         
         if (!currentPlayerData) {
-            console.log(`  ⚠️  Unknown player: ${currentPlayerName}, skipping...`);
-            await playersData[0].page.waitForTimeout(1000);
+            // Unknown player (possibly AI), wait briefly and continue
+            await playersData[0].page.waitForTimeout(500);
             continue;
         }
         
         if (playersTurnsTaken.has(currentPlayerData.name)) {
             // This player already took their turn this cycle, we've completed the cycle
-            console.log(`  ✅ ${currentPlayerData.name} already took turn, cycle complete`);
             break;
         }
-
-        console.log(`  🎲 ${currentPlayerData.name}'s turn (iteration ${iterations})`);
 
         // Wait for current player's turn
         await waitForTurnStart(currentPlayerData.page, currentPlayerData.name);
@@ -392,13 +378,8 @@ export async function executeMultiPlayerTurnCycleFlexible(playersData: Array<{ p
         // Mark this player as having taken their turn
         playersTurnsTaken.add(currentPlayerData.name);
 
-        // Wait for turn to transition
-        await playersData[0].page.waitForTimeout(1000);
+        // Wait for turn to transition (use polling instead of fixed wait)
+        const turnIndicator = playersData[0].page.getByTestId('current-turn-player');
+        await expect(turnIndicator).not.toContainText(currentPlayerData.name, { timeout: 3000 }).catch(() => {});
     }
-
-    if (playersTurnsTaken.size < playersData.length) {
-        console.log(`  ⚠️  Only ${playersTurnsTaken.size}/${playersData.length} players took turns`);
-    }
-
-    console.log('✅ Flexible turn cycle completed');
 }

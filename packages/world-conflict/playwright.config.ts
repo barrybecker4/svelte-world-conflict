@@ -12,8 +12,8 @@ export default defineConfig({
     forbidOnly: !!process.env.CI,
     /* Retry on CI only */
     retries: process.env.CI ? 2 : 0,
-    /* Run tests sequentially in local dev for easier debugging/observation */
-    workers: 1, // Always run one at a time (use --workers=N to override)
+    /* Allow parallel execution for faster test runs (use --workers=1 to override for debugging) */
+    workers: 2, // 2 workers provides good speed/stability balance for multiplayer tests
     /* Reporter to use. See https://playwright.dev/docs/test-reporters */
     reporter: [['html', { open: 'always' }]],
     /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */

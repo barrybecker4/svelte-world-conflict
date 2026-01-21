@@ -8,9 +8,9 @@
         currentPlayerSlot: number;
     } = $props();
 
-    $: currentPlayer = gameState.players.find(p => p.slotIndex === currentPlayerSlot);
-    $: playerCredits = gameState.playerCredits[currentPlayerSlot] || 0;
-    $: playerProperties = gameState.playerProperties[currentPlayerSlot] || [];
+    const currentPlayer = $derived(gameState.players.find(p => p.slotIndex === currentPlayerSlot));
+    const playerCredits = $derived(gameState.playerCredits[currentPlayerSlot] || 0);
+    const playerProperties = $derived(gameState.playerProperties[currentPlayerSlot] || []);
 </script>
 
 <Panel variant="glass" customClass="player-info-panel">
