@@ -10,6 +10,8 @@ The deployment consists of:
 2. **Separate Cloudflare Pages Projects** - Each game has its own Pages project:
    - World Conflict: `https://svelte-world-conflict.pages.dev/`
    - Galactic Conflict: `https://galactic-conflict.pages.dev/`
+   - Galactopoly: `https://galactictopoly.pages.dev/`
+   - Into the Singularity: `https://into-the-singularity.pages.dev/`
 
 Each game communicates with the worker via HTTP (for notifications) and WebSocket (for real-time updates).
 
@@ -23,7 +25,7 @@ Each game is deployed as a **separate Cloudflare Pages project** with:
 
 ## 📋 Prerequisites
 
-1. Cloudflare account (free tier works)
+1. Cloudflare account (free tier can work for low load)
 2. Wrangler CLI: `npm install -g wrangler`
 3. Logged into Wrangler: `wrangler login`
 4. KV namespaces created (see below)
@@ -32,41 +34,34 @@ Each game is deployed as a **separate Cloudflare Pages project** with:
 
 Each game needs its own KV namespace. Create them using Wrangler:
 
-### World Conflict KV Namespaces
+### Game Specific KV Namespaces
 
 ```bash
 # Create production namespace
-wrangler kv:namespace create "WORLD_CONFLICT_KV"
+wrangler kv:namespace create "<game-name>_KV"
 
 # Create preview namespace
-wrangler kv:namespace create "WORLD_CONFLICT_KV" --preview
+wrangler kv:namespace create "<game-name>_KV" --preview
 ```
 
+Where <game-name> is a game name like WORLD_CONFLICT for example
+
 Update the namespace IDs in `packages/world-conflict/wrangler.toml`:
+**Note:** For Cloudflare Pages deployments, KV bindings are configured in the dashboard (see Step 4), 
+but you can keep these in `wrangler.toml` for local development.
+
 
 ```toml
 [env.production]
 kv_namespaces = [
-    { binding = "WORLD_CONFLICT_KV", id = "your-production-id" }
+    { binding = "<game-name>_KV", id = "your-production-id" }
 ]
 
 [env.preview]
 kv_namespaces = [
-    { binding = "WORLD_CONFLICT_KV", id = "your-preview-id" }
+    { binding = "<game-name>_KV", id = "your-preview-id" }
 ]
 ```
-
-### Galactic Conflict KV Namespaces
-
-```bash
-# Create production namespace
-wrangler kv:namespace create "GALACTIC_CONFLICT_KV"
-
-# Create preview namespace
-wrangler kv:namespace create "GALACTIC_CONFLICT_KV" --preview
-```
-
-**Note:** For Cloudflare Pages deployments, KV bindings are configured in the dashboard (see Step 4), but you can keep these in `wrangler.toml` for local development.
 
 ## 🔌 Step 2: Deploy WebSocket Worker
 
@@ -144,20 +139,6 @@ npx wrangler pages deploy dist
 🌍  https://svelte-world-conflict.pages.dev
 ```
 
-#### Event Processing
-
-Galactic Conflict processes game events (armada arrivals, battles, etc.) automatically via client-side polling. When players are in a game, their browser calls the event processing API every 2 seconds. This is handled automatically by the game component - no additional setup required.
-
-#### Deploy Galactic Conflict
-
-```bash
-cd packages/galactic-conflict
-npm run build
-npx wrangler pages deploy dist --project-name=galactic-conflict
-```
-
-**Note:** If you're using the dashboard setup, deployments happen automatically on git push.
-
 ## 🔧 Configuration
 
 ### WebSocket Worker URL
@@ -220,18 +201,8 @@ curl -X POST https://multiplayer-games-websocket.barrybecker4.workers.dev/notify
 
 ### 2. Test Game Deployment (Manual)
 
-1. Visit your Cloudflare Pages URL
-2. Create a new game
-3. Verify WebSocket connection in browser console
-4. Test making moves
-5. Open in another browser/tab to test multiplayer
+1. Visit your Cloudflare Pages URL for the game and run it
 
-**Test Cross-Geographic Multiplayer:**
-1. Create a new game in one location (e.g., California)
-2. Share the game URL with a friend in another country (e.g., Japan)
-3. Have them join the game
-4. Both players should see real-time updates
-5. Check browser console and worker logs for any routing issues
 
 ### 3. Test Game Deployment (Automated E2E Tests)
 
