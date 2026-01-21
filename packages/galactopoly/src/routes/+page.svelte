@@ -2,27 +2,39 @@
     import { onMount } from 'svelte';
     import { goto } from '$app/navigation';
     import { AdBanner, GameInstructionsModal } from 'shared-ui';
+    import Home from '$lib/components/home/Home.svelte';
     import GameConfiguration from '$lib/components/configuration/GameConfiguration.svelte';
     import Lobby from '$lib/components/lobby/Lobby.svelte';
     import { saveGameCreator, loadPlayerName } from '$lib/client/stores/clientStorage';
     import { GameApiClient } from '$lib/client/gameController/GameApiClient';
     import { TUTORIAL_CARDS } from '$lib/game/constants/tutorialContent';
 
-    let showInstructions = $state(true);
-    let showLobby = $state(false);
-    let showConfiguration = $state(false);
+    type View = 'home' | 'lobby' | 'configure';
+
+    let currentView = $state<View>('home');
+    let previousView = $state<View>('home');
+    let showInstructionsModal = $state(false);
     let userName = $state('');
 
     const adUnitId = import.meta.env.VITE_ADSENSE_AD_UNIT_ID || '';
-    const showAds = $derived(adUnitId && (showLobby || showConfiguration));
+    const showAds = $derived(adUnitId && (currentView === 'lobby' || currentView === 'configure'));
 
     onMount(() => {
         userName = loadPlayerName() || '';
     });
 
+    function setView(next: View) {
+        previousView = currentView;
+        currentView = next;
+    }
+
+    function openHowToPlay() {
+        userName = loadPlayerName() || '';
+        showInstructionsModal = true;
+    }
+
     function handleInstructionsComplete() {
-        showInstructions = false;
-        showLobby = true;
+        showInstructionsModal = false;
     }
 
     async function handleGameCreated(event: CustomEvent) {
@@ -62,17 +74,15 @@
     }
 
     function handleLobbyClose() {
-        showLobby = false;
-        showConfiguration = true;
+        setView('configure');
     }
 
     function handleConfigurationClose() {
-        showConfiguration = false;
-        showLobby = true;
+        currentView = previousView === 'configure' ? 'home' : previousView;
     }
 </script>
 
-{#if showInstructions}
+{#if showInstructionsModal}
     <GameInstructionsModal
         tutorialCards={TUTORIAL_CARDS}
         gameTitle="Galactopoly"
@@ -84,11 +94,19 @@
 
 <div class="page-container">
     <div class="main-content">
-        {#if showLobby}
+        {#if currentView === 'home'}
+            <Home
+                onPlayLobby={() => setView('lobby')}
+                onConfigureNewGame={() => setView('configure')}
+                onHowToPlay={openHowToPlay}
+            />
+        {/if}
+
+        {#if currentView === 'lobby'}
             <Lobby on:close={handleLobbyClose} />
         {/if}
 
-        {#if showConfiguration}
+        {#if currentView === 'configure'}
             <GameConfiguration on:close={handleConfigurationClose} on:gameCreated={handleGameCreated} />
         {/if}
     </div>
