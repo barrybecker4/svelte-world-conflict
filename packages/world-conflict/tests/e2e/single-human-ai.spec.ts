@@ -13,6 +13,9 @@ import { TEST_PLAYERS, GAME_SETTINGS } from './fixtures/test-data';
 const AI_PLAYER_NAME = 'AI Player';
 
 test.describe('Single Human + AI Tests', () => {
+    // Run tests serially to avoid race conditions with page cleanup
+    test.describe.configure({ mode: 'serial' });
+    
     // Increase timeout for these tests as AI turns can be slow
     test.setTimeout(60000);
 

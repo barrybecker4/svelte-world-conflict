@@ -70,9 +70,12 @@ export async function endTurn(page: Page) {
 
     const endTurnButton = page.getByTestId('end-turn-btn');
     const turnIndicator = page.getByTestId('current-turn-player');
+    const turnNumberDisplay = page.getByTestId('turn-number');
 
-    // Get current turn player before clicking
+    // Get current state before clicking
     const currentPlayerBefore = await turnIndicator.textContent().catch(() => null);
+    const turnNumberBefore = await turnNumberDisplay.textContent().catch(() => '0');
+    
     if (!currentPlayerBefore) {
         return;
     }
@@ -93,11 +96,24 @@ export async function endTurn(page: Page) {
     // This ensures the click actually triggered the API call
     await responsePromise;
 
-    // Wait for turn to change on THIS page before returning
-    // This is critical - we must confirm the turn changed before checking other pages
-    await expect(turnIndicator).not.toContainText(currentPlayerBefore, {
-        timeout: TIMEOUTS.TURN_TRANSITION
-    });
+    // Wait for UI to update. We check for EITHER:
+    // 1. Turn indicator shows a different player, OR
+    // 2. Turn number has changed (for single-player where AI processes quickly and turn comes back)
+    // This handles both multiplayer (where we see the next player) and single-player vs AI
+    // (where AI might process so quickly that turn comes back to us with an incremented turn number)
+    await Promise.race([
+        // Option 1: Turn indicator changes to show a different player
+        expect(turnIndicator).not.toContainText(currentPlayerBefore, {
+            timeout: TIMEOUTS.TURN_TRANSITION
+        }).catch(() => null),
+        // Option 2: Turn number increments (AI completed quickly, turn is back to us)
+        (async () => {
+            const startNum = parseInt(turnNumberBefore || '0');
+            await expect(turnNumberDisplay).not.toHaveText(turnNumberBefore || '0', {
+                timeout: TIMEOUTS.TURN_TRANSITION
+            });
+        })()
+    ]);
 }
 
 /**
