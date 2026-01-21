@@ -67,8 +67,16 @@
         gamesManager?.destroy();
     });
 
-    function close() {
-        dispatch('close');
+    function handleNewGame() {
+        dispatch('newGame');
+    }
+
+    function handleBackHome() {
+        dispatch('backHome');
+    }
+
+    function handleHowToPlay() {
+        dispatch('howToPlay');
     }
 
     function handleRetry() {
@@ -134,13 +142,14 @@
                     <Button
                         variant="primary"
                         size="lg"
-                        onclick={close}
+                        onclick={handleNewGame}
                         data-testid="new-game-btn"
                         data-tooltip="Create a new game if none of the above are to your liking"
                     >
                         Configure New Game
                     </Button>
-                    <Button variant="ghost" size="lg" onclick={close} data-testid="lobby-back-btn">Back</Button>
+                    <Button variant="ghost" size="lg" onclick={handleHowToPlay}>How to play</Button>
+                    <Button variant="ghost" size="lg" onclick={handleBackHome} data-testid="lobby-back-btn">Home</Button>
                 </div>
             </div>
         {/if}

@@ -2,6 +2,7 @@
     import { onMount } from 'svelte';
     import { goto } from '$app/navigation';
     import { AdBanner, GameInstructionsModal } from 'shared-ui';
+    import Home from '$lib/components/home/Home.svelte';
     import GameConfiguration from '$lib/components/configuration/GameConfiguration.svelte';
     import Lobby from '$lib/components/lobby/Lobby.svelte';
     import { useAudio } from '$lib/client/audio/useAudio';
@@ -12,14 +13,15 @@
     import { TUTORIAL_CARDS } from '$lib/game/constants/tutorialContent';
     import { VERSION } from '$lib/version';
 
-    let showInstructions = $state(true); // Auto-show on load
-    let showLobby = $state(false);
-    let showConfiguration = $state(false);
+    type View = 'home' | 'lobby' | 'configure';
+
+    let currentView = $state<View>('home');
+    let showInstructionsModal = $state(false);
     let userName = $state('');
 
     // Ad configuration - use environment variable or default
     const adUnitId = import.meta.env.VITE_ADSENSE_AD_UNIT_ID || '';
-    const showAds = $derived(adUnitId && (showLobby || showConfiguration));
+    const showAds = $derived(adUnitId && (currentView === 'lobby' || currentView === 'configure'));
 
     const { initializeAudio } = useAudio();
 
@@ -28,9 +30,13 @@
         userName = loadPlayerName();
     });
 
+    function openHowToPlay() {
+        userName = loadPlayerName();
+        showInstructionsModal = true;
+    }
+
     function handleInstructionsComplete() {
-        showInstructions = false;
-        showLobby = true;
+        showInstructionsModal = false;
     }
 
     async function handleGameCreated(event: CustomEvent) {
@@ -72,18 +78,12 @@
         return humanPlayer;
     }
 
-    function handleLobbyClose() {
-        showLobby = false;
-        showConfiguration = true; // Go to game configuration when "New Game" is clicked
-    }
-
-    function handleConfigurationClose() {
-        showConfiguration = false;
-        showLobby = true; // Go back to lobby instead of instructions
+    function goHome() {
+        currentView = 'home';
     }
 </script>
 
-{#if showInstructions}
+{#if showInstructionsModal}
     <GameInstructionsModal
         tutorialCards={TUTORIAL_CARDS}
         gameTitle="World Conflict"
@@ -96,12 +96,28 @@
 
 <div class="page-container">
     <div class="main-content">
-        {#if showLobby}
-            <Lobby on:close={handleLobbyClose} />
+        {#if currentView === 'home'}
+            <Home
+                onPlayLobby={() => (currentView = 'lobby')}
+                onConfigureNewGame={() => (currentView = 'configure')}
+                onHowToPlay={openHowToPlay}
+            />
         {/if}
 
-        {#if showConfiguration}
-            <GameConfiguration on:close={handleConfigurationClose} on:gameCreated={handleGameCreated} />
+        {#if currentView === 'lobby'}
+            <Lobby
+                on:newGame={() => (currentView = 'configure')}
+                on:backHome={goHome}
+                on:howToPlay={openHowToPlay}
+            />
+        {/if}
+
+        {#if currentView === 'configure'}
+            <GameConfiguration
+                on:backHome={goHome}
+                on:howToPlay={openHowToPlay}
+                on:gameCreated={handleGameCreated}
+            />
         {/if}
     </div>
 
