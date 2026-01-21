@@ -143,13 +143,11 @@
                     {/each}
                 </div>
 
-                <div class="button-wrapper">
-                    {#if isLastCard}
+                {#if isLastCard}
+                    <div class="button-wrapper">
                         <Button variant="primary" size="lg" title="Got it" onclick={complete}>Got it!</Button>
-                    {:else}
-                        <Button variant="secondary" size="md" title="Skip instructions" onclick={handleClose}>Skip instructions</Button>
-                    {/if}
-                </div>
+                    </div>
+                {/if}
             </div>
         {:else}
             <div class="tutorial-content">
