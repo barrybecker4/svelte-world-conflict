@@ -3,6 +3,7 @@
     import { goto } from '$app/navigation';
     import { Button, Panel } from 'shared-ui';
     import JoinGameDialog from '$lib/components/lobby/JoinGameDialog.svelte';
+    import HistoricalStatsModal from '$lib/components/modals/HistoricalStatsModal.svelte';
     import { saveGameCreator, loadPlayerName } from '$lib/client/stores/clientStorage';
     import type { PlayerSetup } from '$lib/game/types';
 
@@ -17,6 +18,7 @@
     let joinGameId = $state('');
     let joinError = $state<string | null>(null);
     let joinLoading = $state(false);
+    let showStats = $state(false);
 
     let showJoinDialog = $state(false);
     let pendingJoinGameId: string | null = $state(null);
@@ -217,8 +219,12 @@
 
             <section class="quick-join">
                 <div class="quick-join-header">
-                    <h2>Quick Join</h2>
-                    <div class="quick-join-hint">Paste a link or enter an <span class="mono">its-…</span> ID</div>
+                    <div class="quick-join-title">
+                        <h2>Quick Join</h2>
+                    </div>
+                    <Button variant="ghost" size="sm" onclick={() => (showStats = true)}>
+                        Historical stats
+                    </Button>
                 </div>
 
                 <div class="join-row">
@@ -243,6 +249,8 @@
         </Panel>
     </div>
 </div>
+
+<HistoricalStatsModal bind:isOpen={showStats} />
 
 <style>
     .home-bg {
@@ -310,6 +318,12 @@
         justify-content: space-between;
         gap: 1rem;
         margin-bottom: 0.75rem;
+    }
+
+    .quick-join-title {
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem;
     }
 
     .quick-join h2 {
