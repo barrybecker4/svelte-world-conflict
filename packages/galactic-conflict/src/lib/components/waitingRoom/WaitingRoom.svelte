@@ -1,10 +1,10 @@
 <script lang="ts">
     import { onMount, onDestroy, createEventDispatcher } from 'svelte';
-    import { AdBanner, ConnectionStatus } from 'shared-ui';
+    import { AdBanner, ConnectionStatus, IconButton, NameInput } from 'shared-ui';
     import type { PendingGameData } from '$lib/game/entities/gameTypes';
     import { GameApiClient } from '$lib/client/gameController/GameApiClient';
     import { getWebSocketClient } from '$lib/client/websocket/GameWebSocketClient';
-    import { loadGameCreator } from '$lib/client/stores/clientStorage';
+    import { loadGameCreator, loadPlayerName, saveGameCreator, savePlayerName } from '$lib/client/stores/clientStorage';
     import { logger } from 'multiplayer-framework/shared';
     import PlayerSlotsList from './PlayerSlotsList.svelte';
     import GameSettingsDisplay from './GameSettingsDisplay.svelte';
@@ -23,6 +23,12 @@
     let pollInterval: ReturnType<typeof setInterval> | null = null;
 
     let wsClient = getWebSocketClient();
+    let playerName = '';
+    let joinLoading = false;
+    let joinError: string | null = null;
+
+    let copyFeedback: 'idle' | 'copied' = 'idle';
+    let copyTimeout: ReturnType<typeof setTimeout> | null = null;
 
     onMount(async () => {
         const currentGameId = gameId;
@@ -30,6 +36,11 @@
         if (creatorInfo) {
             currentPlayerId = creatorInfo.playerSlotIndex;
             isCreator = creatorInfo.isCreator === true;
+        }
+
+        const storedName = loadPlayerName();
+        if (storedName) {
+            playerName = storedName;
         }
 
         // Connect to WebSocket
@@ -50,6 +61,16 @@
             logger.error('Failed to connect WebSocket:', err);
         }
 
+        // Ensure we have the latest pending configuration (slot availability)
+        await refreshGame();
+
+        // If we navigated here via Quick Join (no stored slot), claim an open slot.
+        if (currentPlayerId === null) {
+            if (playerName) {
+                await attemptJoin(playerName);
+            }
+        }
+
         // Poll for updates (2 seconds for quick detection of game start)
         pollInterval = setInterval(refreshGame, 2000);
     });
@@ -58,8 +79,90 @@
         if (pollInterval) {
             clearInterval(pollInterval);
         }
+        if (copyTimeout) {
+            clearTimeout(copyTimeout);
+            copyTimeout = null;
+        }
         wsClient.disconnect();
     });
+
+    async function attemptJoin(name: string) {
+        if (joinLoading) return;
+        joinError = null;
+        joinLoading = true;
+
+        try {
+            const slots = game?.pendingConfiguration?.playerSlots ?? [];
+            const openSlot = slots.find(s => s.type === 'Open');
+
+            if (!openSlot) {
+                joinError = 'This game has no open slots.';
+                return;
+            }
+
+            const result = await GameApiClient.joinGame(gameId, name, openSlot.slotIndex);
+            if (!result.success || !result.player) {
+                joinError = result.error || 'Failed to join game';
+                return;
+            }
+
+            currentPlayerId = result.player.slotIndex;
+            isCreator = false;
+            saveGameCreator(gameId, {
+                playerId: result.player.slotIndex.toString(),
+                playerSlotIndex: result.player.slotIndex,
+                playerName: result.player.name,
+                isCreator: false
+            });
+
+            // If the server auto-started the game (last slot filled), transition immediately.
+            if (result.gameStarted === true) {
+                dispatch('gameStarted', { gameId });
+                return;
+            }
+
+            await refreshGame();
+        } catch (err) {
+            const message = err instanceof Error ? err.message : 'Failed to join game';
+            joinError = message;
+        } finally {
+            joinLoading = false;
+        }
+    }
+
+    function handleNameSubmit(event: CustomEvent<{ name: string }>) {
+        const { name } = event.detail;
+        playerName = name;
+        savePlayerName(name);
+        attemptJoin(name);
+    }
+
+    async function copyGameId() {
+        try {
+            if (navigator.clipboard?.writeText) {
+                await navigator.clipboard.writeText(gameId);
+            } else {
+                const textarea = document.createElement('textarea');
+                textarea.value = gameId;
+                textarea.style.position = 'fixed';
+                textarea.style.top = '-1000px';
+                textarea.style.left = '-1000px';
+                document.body.appendChild(textarea);
+                textarea.focus();
+                textarea.select();
+                document.execCommand('copy');
+                document.body.removeChild(textarea);
+            }
+
+            copyFeedback = 'copied';
+            if (copyTimeout) clearTimeout(copyTimeout);
+            copyTimeout = setTimeout(() => {
+                copyFeedback = 'idle';
+            }, 1200);
+        } catch (err) {
+            logger.warn('Failed to copy game ID:', err);
+        }
+    }
 
     async function refreshGame() {
         const currentGameId = gameId;
@@ -135,6 +238,21 @@
         {/if}
 
         <div class="content">
+            {#if currentPlayerId === null}
+                <div class="join-container">
+                    <NameInput
+                        value={playerName}
+                        title="Join this game"
+                        placeholder="Commander name..."
+                        buttonText={joinLoading ? 'Joining...' : 'Join'}
+                        loading={joinLoading}
+                        error={joinError}
+                        autofocus={true}
+                        on:submit={handleNameSubmit}
+                    />
+                </div>
+            {/if}
+
             <PlayerSlotsList
                 {playerSlots}
                 {currentPlayerId}
@@ -150,7 +268,34 @@
             <div class="status-message">
                 {#if openSlots > 0}
                     <p>⏳ Waiting for {openSlots} more player{openSlots !== 1 ? 's' : ''}...</p>
-                    <p class="share-hint">Share game ID: <strong>{gameId}</strong></p>
+                    <p class="share-hint">
+                        Share game ID:
+                        <span class="share-id">
+                            <strong>{gameId}</strong>
+                            <IconButton
+                                size="sm"
+                                variant="default"
+                                title={copyFeedback === 'copied' ? 'Copied!' : 'Copy game ID'}
+                                onclick={copyGameId}
+                                aria-label="Copy game ID"
+                                disabled={copyFeedback === 'copied'}
+                            >
+                                <svg
+                                    class="copy-icon"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="2"
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    aria-hidden="true"
+                                >
+                                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                                </svg>
+                            </IconButton>
+                        </span>
+                    </p>
                 {:else}
                     <p class="ready">🚀 All players ready!</p>
                 {/if}
@@ -247,6 +392,14 @@
         padding: 1.5rem;
     }
 
+    .join-container {
+        margin-bottom: 1.25rem;
+        padding: 1rem;
+        border: 1px solid rgba(148, 163, 184, 0.25);
+        border-radius: 12px;
+        background: rgba(2, 6, 23, 0.35);
+    }
+
 
     .status-message {
         text-align: center;
@@ -272,6 +425,18 @@
     .share-hint strong {
         color: #a78bfa;
         font-family: monospace;
+    }
+
+    .share-id {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        margin-left: 0.35rem;
+    }
+
+    .copy-icon {
+        width: 16px;
+        height: 16px;
     }
 
     footer {
