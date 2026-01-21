@@ -31,7 +31,6 @@ export const GET: RequestHandler = async ({ platform }) => {
             playerCount: game.players.length,
             maxPlayers: game.pendingConfiguration?.playerSlots?.length || game.gameState?.config.maxPlayers || 100,
             createdAt: game.createdAt,
-            gameName: game.pendingConfiguration?.settings?.gameName || game.gameState?.config.gameName || 'Untitled Game',
             pendingConfiguration: game.pendingConfiguration,
             players: game.players
         }));

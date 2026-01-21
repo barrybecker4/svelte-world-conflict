@@ -56,19 +56,17 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         // Check if game should auto-start
         const shouldStart = shouldAutoStartGame(game);
 
-        // Start game if ready
+        // Persist before starting the game loop.
+        // startGameLoop reloads state from storage; if we start before saving the initialized
+        // gameState we can hit "not found or has no game state" on the second browser join.
         if (shouldStart) {
+            // Notify lobby clients while the game is still pending (pendingConfiguration exists)
+            await WebSocketNotifications.playerJoined(gameId, game);
             await startGameIfReady(game, gameId, storage);
-        }
-
-        // Save game
-        await storage.saveGame(game);
-
-        // Notify clients
-        await WebSocketNotifications.playerJoined(gameId, game);
-        
-        if (shouldStart) {
             await WebSocketNotifications.gameStarted(gameId, game);
+        } else {
+            await storage.saveGame(game);
+            await WebSocketNotifications.playerJoined(gameId, game);
         }
 
         logger.info(`Player ${player.playerId} joined game ${gameId} in slot ${slotIndex}${shouldStart ? ' - game started' : ''}`);
@@ -168,6 +166,10 @@ async function startGameIfReady(
 
     // Initialize game for start
     initializeGameForStart(game, activeSlots, playerSetups);
+
+    // Save initialized state BEFORE starting the loop.
+    // ACTIVE games are stored in the worker-backed store, so the loop can load consistently.
+    await storage.saveGame(game);
 
     // Start game loop (fail fast)
     await startGameLoop(gameId, storage);

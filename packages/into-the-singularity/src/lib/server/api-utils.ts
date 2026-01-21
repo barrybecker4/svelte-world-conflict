@@ -56,10 +56,6 @@ export function validateGameConfig(config: unknown): { valid: boolean; error?: s
 
     const cfg = config as Partial<GameConfiguration>;
 
-    if (!cfg.gameName || typeof cfg.gameName !== 'string') {
-        return { valid: false, error: 'Game name is required' };
-    }
-
     if (typeof cfg.maxPlayers !== 'number' || cfg.maxPlayers < 2 || cfg.maxPlayers > 100) {
         return { valid: false, error: 'Max players must be between 2 and 100' };
     }

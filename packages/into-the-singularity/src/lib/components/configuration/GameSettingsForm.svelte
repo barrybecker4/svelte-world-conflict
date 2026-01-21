@@ -1,28 +1,14 @@
 <script lang="ts">
     interface Props {
-        gameName: string;
         baseTimeRate: number;
-        onGameNameChange: (name: string) => void;
         onBaseTimeRateChange: (rate: number) => void;
     }
 
-    let { gameName, baseTimeRate, onGameNameChange, onBaseTimeRateChange }: Props = $props();
+    let { baseTimeRate, onBaseTimeRateChange }: Props = $props();
 </script>
 
 <section class="game-settings-section">
     <h2>Game Settings</h2>
-    <div class="form-group">
-        <label for="gameName">Game Name</label>
-        <input
-            id="gameName"
-            type="text"
-            value={gameName}
-            oninput={(e) => onGameNameChange(e.currentTarget.value)}
-            placeholder="Enter game name"
-            class="input"
-            required
-        />
-    </div>
     <div class="form-group">
         <label for="baseTimeRate">Time Rate (game-days per second)</label>
         <input
