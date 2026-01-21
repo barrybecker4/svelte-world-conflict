@@ -54,7 +54,6 @@ Adapt:   Adjust strategy for next week
 ```typescript
 interface GameConfiguration {
   // Basic settings
-  gameName: string;
   maxPlayers: number;                    // 2-100
   aiPlayerCount: number;                 // 0 to (maxPlayers - 1)
   aiDifficulty: 'easy' | 'medium' | 'hard';

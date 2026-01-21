@@ -22,7 +22,7 @@
 
 <div class="game-card">
     <div class="game-info">
-        <span class="game-name">{game.gameName || game.gameId}</span>
+        <span class="game-name">Open game</span>
         <span class="player-count">
             {playerCount}/{maxPlayers} players
         </span>

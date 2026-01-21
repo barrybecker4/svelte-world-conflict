@@ -134,6 +134,14 @@ export class GameStorage {
             };
             
             await this.remoteStore.saveGame(game.gameId, gameToSave, expectedLastUpdateAt);
+
+            // Best-effort cleanup: remove any stale PENDING KV record so started games
+            // don't keep showing up in the lobby list (which reads KV).
+            try {
+                await this.storage.delete(`its_game:${game.gameId}`);
+            } catch (error) {
+                logger.warn(`[GameStorage] Failed to delete stale KV record for ${game.gameId}:`, error);
+            }
         } catch (error) {
             // Translate remote version conflicts into our standard error type
             if (error instanceof Error && (error as any).name === 'RemoteVersionConflict') {

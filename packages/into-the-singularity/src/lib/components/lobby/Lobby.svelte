@@ -1,20 +1,20 @@
 <script lang="ts">
-    import { onMount, onDestroy } from 'svelte';
+    import { createEventDispatcher, onMount, onDestroy } from 'svelte';
     import { goto } from '$app/navigation';
     import { logger } from 'multiplayer-framework/shared';
     import { loadPlayerName, savePlayerName, saveGameCreator } from '$lib/client/stores/clientStorage';
-    import GameConfiguration from '../configuration/GameConfiguration.svelte';
     import JoinGameDialog from './JoinGameDialog.svelte';
     import NameInputDialog from './NameInputDialog.svelte';
     import GamesList from './GamesList.svelte';
     import type { PlayerSetup } from '$lib/game/types';
+
+    const dispatch = createEventDispatcher();
 
     let games: any[] = $state([]);
     let loading = $state(true);
     let error: string | null = $state(null);
     let playerName = $state('');
     let showNameInput = $state(true);
-    let showGameConfig = $state(false);
     let showJoinDialog = $state(false);
     let pendingJoinGameId: string | null = $state(null);
     let pendingJoinSlotIndex: number | null = $state(null);
@@ -83,7 +83,6 @@
     }
 
     function handleJoinGame(gameId: string, slotIndex: number) {
-        console.log('[Lobby] handleJoinGame called:', { gameId, slotIndex });
         pendingJoinGameId = gameId;
         pendingJoinSlotIndex = slotIndex;
         showJoinDialog = true;
@@ -101,8 +100,6 @@
 
         try {
             const name = playerName || 'Player';
-            
-            console.log('[Lobby] Joining game with:', { gameId, slotIndex, playerName: name, playerSetup });
             const response = await fetch(`/api/game/${gameId}/join`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -115,13 +112,11 @@
 
             if (!response.ok) {
                 const errorData: unknown = await response.json().catch(() => null);
-                console.error('[Lobby] Join failed:', errorData);
                 throw new Error(getErrorMessageFromJson(errorData) ?? 'Failed to join game');
             }
 
             const data: unknown = await response.json().catch(() => null);
             if (!isRecord(data)) throw new Error('Invalid join response');
-            console.log('[Lobby] Join successful:', data);
 
             const playerId =
                 typeof data.playerId === 'string'
@@ -142,7 +137,6 @@
 
             await goto(`/game/${gameId}`);
         } catch (err) {
-            console.error('[Lobby] Join error:', err);
             error = err instanceof Error ? err.message : 'Failed to join game';
             startPolling(); // Resume polling if join failed
             pendingJoinGameId = null;
@@ -158,7 +152,8 @@
     }
 
     function handleNewGame() {
-        showGameConfig = true;
+        stopPolling();
+        dispatch('newGame');
     }
 
     function handleNameSubmit(name: string) {
@@ -169,90 +164,18 @@
         startPolling();
     }
 
-    function handleGameCreated(event: { playerSlots: any[]; config: any; playerSetup: any }) {
-        showGameConfig = false;
+    function handleBackHome() {
         stopPolling();
-        
-        // Create game
-        createGame(event.playerSlots, event.config, event.playerSetup);
+        dispatch('backHome');
     }
 
-    async function createGame(playerSlots: any[], config: any, playerSetup: any) {
-        try {
-            loading = true;
-            error = null;
-
-            const response = await fetch('/api/game/new', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    playerName: playerSetup.companyName,
-                    playerSetup,
-                    config,
-                    playerSlots
-                })
-            });
-
-            if (!response.ok) {
-                const errorData: unknown = await response.json().catch(() => null);
-                console.error('[Into the Singularity] Game creation failed:', errorData);
-                throw new Error(getErrorMessageFromJson(errorData) ?? 'Failed to create game');
-            }
-
-            const data: unknown = await response.json().catch(() => null);
-            if (!isRecord(data)) throw new Error('Invalid create game response');
-
-            const gameId = typeof data.gameId === 'string' ? data.gameId : '';
-            const status = typeof data.status === 'string' ? data.status : 'unknown';
-            const playerSlotIndex = typeof data.playerSlotIndex === 'number' ? data.playerSlotIndex : 0;
-            const playerId = typeof data.playerId === 'string' ? data.playerId : '';
-
-            console.log('[Into the Singularity] Game created successfully:', {
-                gameId,
-                status,
-                playerSlotIndex
-            });
-            
-            // Validate gameId format
-            if (!gameId || !gameId.startsWith('its-')) {
-                console.error('[Into the Singularity] Invalid gameId format:', gameId);
-                throw new Error(`Invalid game ID format: ${gameId}`);
-            }
-
-            // Save player info
-            saveGameCreator(gameId, {
-                playerId,
-                playerSlotIndex,
-                playerName: playerSetup.companyName,
-                isCreator: true
-            });
-
-            // Save player setup for future joins
-            if (typeof window !== 'undefined') {
-                localStorage.setItem('its_player_setup', JSON.stringify(playerSetup));
-            }
-
-            console.log(`[Into the Singularity] Navigating to /game/${gameId}`);
-            await goto(`/game/${gameId}`);
-        } catch (err) {
-            error = err instanceof Error ? err.message : 'Failed to create game';
-            loading = false;
-            startPolling();
-        }
-    }
-
-    function handleGameConfigClose() {
-        showGameConfig = false;
+    function handleHowToPlay() {
+        dispatch('howToPlay');
     }
 </script>
 
 {#if showNameInput}
     <NameInputDialog {playerName} onSubmit={handleNameSubmit} />
-{:else if showGameConfig}
-    <GameConfiguration
-        onclose={handleGameConfigClose}
-        ongameCreated={handleGameCreated}
-    />
 {:else}
     <JoinGameDialog
         isOpen={showJoinDialog}
@@ -263,7 +186,7 @@
     <div class="lobby-overlay">
         <div class="lobby-container">
             <header>
-                <h1>🚀 Into the Singularity</h1>
+                <h1>Into the Singularity</h1>
                 <p class="subtitle">
                     {playerName}, select a game to join or create a new one
                 </p>
@@ -279,9 +202,17 @@
             </div>
 
             <footer>
-                <button class="new-game-btn" onclick={handleNewGame}>
-                    + New Game
-                </button>
+                <div class="footer-actions">
+                    <button class="new-game-btn" onclick={handleNewGame}>
+                        + New Game
+                    </button>
+                    <button class="nav-btn" onclick={handleHowToPlay}>
+                        How to play
+                    </button>
+                    <button class="nav-btn" onclick={handleBackHome}>
+                        Home
+                    </button>
+                </div>
             </footer>
         </div>
     </div>
@@ -341,6 +272,13 @@
         text-align: center;
     }
 
+    .footer-actions {
+        display: flex;
+        justify-content: center;
+        gap: 0.75rem;
+        flex-wrap: wrap;
+    }
+
     .new-game-btn {
         padding: 0.75rem 2rem;
         background: linear-gradient(135deg, #7c3aed, #a855f7);
@@ -354,5 +292,21 @@
 
     .new-game-btn:hover {
         background: linear-gradient(135deg, #6d28d9, #9333ea);
+    }
+
+    .nav-btn {
+        padding: 0.75rem 1.5rem;
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid rgba(167, 139, 250, 0.35);
+        border-radius: 8px;
+        color: #e5e7eb;
+        font-weight: 600;
+        font-size: 1rem;
+        cursor: pointer;
+    }
+
+    .nav-btn:hover {
+        background: rgba(255, 255, 255, 0.1);
+        border-color: rgba(167, 139, 250, 0.55);
     }
 </style>

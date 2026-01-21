@@ -17,10 +17,11 @@
 
     interface Props {
         onclose?: () => void;
+        onhowToPlay?: () => void;
         ongameCreated?: (event: { playerSlots: PlayerSlot[]; config: GameConfiguration; playerSetup: PlayerSetup }) => void;
     }
 
-    let { onclose, ongameCreated }: Props = $props();
+    let { onclose, onhowToPlay, ongameCreated }: Props = $props();
 
     // Player info
     let companyName = $state('');
@@ -29,7 +30,6 @@
     let selectedTier: StartingTier = $state('seed');
 
     // Game settings
-    let gameName = $state('');
     let baseTimeRate = $state(DEFAULT_BASE_TIME_RATE);
 
     // Player slots
@@ -108,11 +108,6 @@
             return;
         }
 
-        if (!gameName.trim()) {
-            alert('Please enter a game name');
-            return;
-        }
-
         if (playerSlots.length < 2) {
             alert('At least 2 players are required');
             return;
@@ -120,7 +115,6 @@
 
         const tierConfig = STARTING_TIERS[selectedTier];
         const config: GameConfiguration = {
-            gameName: gameName.trim(),
             maxPlayers: playerSlots.length,
             aiPlayerCount: playerSlots.filter(s => s.type === 'AI').length,
             aiDifficulty: DEFAULT_AI_DIFFICULTY,
@@ -166,12 +160,16 @@
     function handleClose() {
         onclose?.();
     }
+
+    function handleHowToPlay() {
+        onhowToPlay?.();
+    }
 </script>
 
 <div class="config-overlay">
     <div class="config-container">
         <header>
-            <h1>🚀 New Game</h1>
+            <h1>New Game</h1>
             <p class="subtitle">Configure your game</p>
         </header>
 
@@ -188,9 +186,7 @@
             />
 
             <GameSettingsForm
-                {gameName}
                 {baseTimeRate}
-                onGameNameChange={(name) => gameName = name}
                 onBaseTimeRateChange={(rate) => baseTimeRate = rate}
             />
 
@@ -207,10 +203,13 @@
             <button class="back-btn" onclick={handleClose}>
                 Back
             </button>
+            <button class="howto-btn" onclick={handleHowToPlay}>
+                How to play
+            </button>
             <button 
                 class="create-btn" 
                 onclick={handleCreateGame}
-                disabled={playerSlots.length < 2 || !companyName.trim() || !gameName.trim()}
+                disabled={playerSlots.length < 2 || !companyName.trim()}
             >
                 Create Game 🚀
             </button>
@@ -268,6 +267,7 @@
     footer {
         display: flex;
         justify-content: space-between;
+        gap: 0.75rem;
         padding: 1.5rem;
         border-top: 1px solid #374151;
     }
@@ -303,5 +303,20 @@
     .create-btn:disabled {
         opacity: 0.5;
         cursor: not-allowed;
+    }
+
+    .howto-btn {
+        padding: 0.75rem 1.5rem;
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid rgba(167, 139, 250, 0.35);
+        border-radius: 8px;
+        color: #e5e7eb;
+        cursor: pointer;
+        white-space: nowrap;
+    }
+
+    .howto-btn:hover {
+        background: rgba(255, 255, 255, 0.1);
+        border-color: rgba(167, 139, 250, 0.55);
     }
 </style>
