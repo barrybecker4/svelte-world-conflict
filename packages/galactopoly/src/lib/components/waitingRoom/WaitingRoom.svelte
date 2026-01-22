@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { Button, NameInput, ConnectionStatus, CopyToClipboardButton } from 'shared-ui';
+    import { Button, NameInput, CopyToClipboardButton } from 'shared-ui';
     import { createEventDispatcher, onMount } from 'svelte';
     import type { PendingGameData } from '$lib/game/entities/gameTypes';
     import { logger } from 'multiplayer-framework/shared';
@@ -94,7 +94,7 @@
             }
         }
     });
-    
+
     // Sync WebSocket connection status
     $effect(() => {
         isConnected = wsConnected.value;
@@ -131,7 +131,7 @@
             // Refresh game state - if game auto-started, WebSocket will notify us
             const currentGame = await apiClient.getGameState();
             gameRef.value = currentGame;
-            
+
             // Check if game started (status changed to ACTIVE)
             if (currentGame && currentGame.status === 'ACTIVE') {
                 dispatch('gameStarted', { gameId: currentGameId });
@@ -175,10 +175,6 @@
     <div class="waiting-room-container">
         <header>
             <h1>🌌 Waiting Room</h1>
-            <div class="game-info">
-                <span class="game-id">Game: {gameId}</span>
-                <ConnectionStatus {isConnected} size="sm" />
-            </div>
         </header>
 
         {#if joinError}

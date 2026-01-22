@@ -99,7 +99,7 @@ export class GameApiClient {
         players: Array<{ slotIndex: number; name: string }>;
     }>> {
         return GameApiClient.makeApiRequest(
-            '/api/game/open',
+            '/api/games/open',
             undefined,
             'Failed to get open games'
         );
