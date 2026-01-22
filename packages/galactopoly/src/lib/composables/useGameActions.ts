@@ -56,8 +56,14 @@ export function useGameActions(
 ): UseGameActionsReturn {
     const { playSound } = useAudio();
     let pendingDiceResult: { gameState: GalactopolyGameStateData; landingAction?: LandingAction; passedHyperwarp?: boolean } | null = null;
+    let isRolling = false;
 
     const handleRollDice = async (): Promise<void> => {
+        // Prevent concurrent roll attempts (e.g., double-clicks)
+        if (isRolling) {
+            return;
+        }
+
         const gameState = getGameState();
         if (!gameState || state.hasPendingAction) {
             if (state.hasPendingAction) {
@@ -65,6 +71,8 @@ export function useGameActions(
             }
             return;
         }
+
+        isRolling = true;
         try {
             callbacks.onError('');
             // Play dice roll sound
@@ -97,10 +105,13 @@ export function useGameActions(
             // If this was caused by a stale read or version conflict, refresh and let the user retry.
             if (await callbacks.refreshIfOutOfDate(err)) {
                 pendingDiceResult = null;
+                isRolling = false;
                 return;
             }
             callbacks.onError(err instanceof Error ? err.message : 'Failed to roll dice');
             pendingDiceResult = null;
+        } finally {
+            isRolling = false;
         }
     };
 
