@@ -1,7 +1,7 @@
 <script lang="ts">
     import { onMount } from 'svelte';
     import { goto } from '$app/navigation';
-    import { GameInstructionsModal, Lobby, useLobbyPolling } from 'shared-ui';
+    import { GameInstructionsModal, Lobby, useLobbyPolling, useLobbyWebSocket } from 'shared-ui';
     import Home from '$lib/components/home/Home.svelte';
     import GameConfiguration from '$lib/components/configuration/GameConfiguration.svelte';
     import JoinGameDialog from '$lib/components/lobby/JoinGameDialog.svelte';
@@ -11,6 +11,7 @@
     import { TUTORIAL_CARDS } from '$lib/game/constants/tutorialContent';
     import { logger } from 'multiplayer-framework/shared';
     import type { PlayerSetup } from '$lib/game/types';
+    import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
 
     type View = 'home' | 'lobby' | 'configure';
 
@@ -38,13 +39,21 @@
         }
     });
 
-    // Use composable for polling with visibility handling
+    // Use composable for polling with visibility handling (fallback)
     const { startPolling, stopPolling } = useLobbyPolling({
-        pollInterval: 5000,
+        pollInterval: 10000, // Reduced frequency since WebSocket provides real-time updates
         onPoll: loadGames
     });
 
-    // Start polling after games are loaded
+    // Use WebSocket for real-time lobby updates
+    useLobbyWebSocket({
+        config: WEBSOCKET_CONFIG,
+        gameIdentifier: 'into-the-singularity',
+        onUpdate: loadGames,
+        enabled: () => currentView === 'lobby' && !showNameInput
+    });
+
+    // Start polling after games are loaded (as fallback)
     $effect(() => {
         if (!showNameInput && !loading) {
             startPolling();
@@ -77,7 +86,14 @@
         try {
             const response = await fetch('/api/game/list');
             const data: unknown = await response.json().catch(() => null);
-            games = isRecord(data) && Array.isArray(data.games) ? (data.games as any[]) : [];
+            const loadedGames = isRecord(data) && Array.isArray(data.games) ? (data.games as any[]) : [];
+            // Sort by duration (time since creation) in increasing order - most recently created first
+            const now = Date.now();
+            games = loadedGames.sort((a, b) => {
+                const durationA = now - (a.createdAt || 0);
+                const durationB = now - (b.createdAt || 0);
+                return durationA - durationB;
+            });
         } catch (err) {
             error = err instanceof Error ? err.message : 'Failed to load games';
             logger.error('Failed to load games:', err);

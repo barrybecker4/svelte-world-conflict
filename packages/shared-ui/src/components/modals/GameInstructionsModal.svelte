@@ -432,15 +432,6 @@
         margin: 0.25rem 0;
     }
 
-    .copyright-notice a {
-        color: #60a5fa;
-        text-decoration: none;
-    }
-
-    .copyright-notice a:hover {
-        text-decoration: underline;
-    }
-
     .slide-dots {
         display: flex;
         justify-content: center;

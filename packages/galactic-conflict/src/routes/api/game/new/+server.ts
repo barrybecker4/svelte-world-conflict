@@ -10,6 +10,7 @@ import type { Player, PlayerSlot, GameSettings } from '$lib/game/entities/gameTy
 import { generateGameId, createPlayer, handleApiError } from '$lib/server/api-utils';
 import { GALACTIC_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { logger, findDuplicatePlayerName } from 'multiplayer-framework/shared';
+import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifier';
 
 interface CreateGameRequest {
     playerName?: string;
@@ -31,6 +32,13 @@ export const POST: RequestHandler = async ({ request, platform }) => {
         const gameRecord = createGameRecord({ ...body, playerName: playerName.trim() });
         
         await saveGame(gameRecord, platform!);
+
+        // Notify lobby clients if game has open slots (PENDING status)
+        if (gameRecord.status === 'PENDING') {
+            WebSocketNotifications.lobbyGameCreated().catch(err => {
+                logger.warn('Failed to notify lobby of new game:', err);
+            });
+        }
 
         // Find the creator player
         const creatorPlayer = gameRecord.players.find(p => 

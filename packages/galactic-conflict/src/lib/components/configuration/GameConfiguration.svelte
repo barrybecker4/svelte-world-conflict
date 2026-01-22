@@ -358,11 +358,6 @@
         letter-spacing: 0.05em;
     }
 
-    .subtitle {
-        margin: 0.5rem 0 0;
-        color: #9ca3af;
-    }
-
     .howto-btn {
         position: absolute;
         right: 1rem;

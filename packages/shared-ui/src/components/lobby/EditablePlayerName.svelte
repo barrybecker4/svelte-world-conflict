@@ -15,7 +15,7 @@
 
     let isEditing = $state(false);
     let editingName = $state('');
-    let nameInputElement: HTMLInputElement;
+    let nameInputElement = $state<HTMLInputElement | undefined>(undefined);
 
     function startEditing() {
         isEditing = true;
