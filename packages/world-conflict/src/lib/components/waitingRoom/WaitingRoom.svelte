@@ -47,9 +47,18 @@
 
         function checkIfCreator() {
             const gameCreator = loadGameCreator(currentGameId);
-            if (game && gameCreator && gameCreator.playerSlotIndex !== undefined) {
+            if (game && gameCreator && gameCreator.isCreator && currentPlayerId !== null) {
                 isCreator = currentPlayerId === gameCreator.playerSlotIndex;
+            } else {
+                isCreator = false;
             }
+        }
+
+        // Initial check if we already have creator info
+        if (gameCreator && gameCreator.isCreator && currentPlayerId !== null) {
+            isCreator = currentPlayerId === gameCreator.playerSlotIndex;
+        } else {
+            isCreator = false;
         }
 
         manager = new WaitingRoomManager(currentGameId, currentPlayerId);
@@ -104,11 +113,8 @@
             }
 
             currentPlayerId = result.player.slotIndex;
-            saveGameCreator(currentGameId, {
-                playerId: result.player.slotIndex.toString(),
-                playerSlotIndex: result.player.slotIndex,
-                playerName: result.player.name
-            });
+            isCreator = false;
+            // Don't save game creator info when joining - only the creator saves it when creating the game
 
             // Refresh game state - if game auto-started, WebSocket will notify us
             await manager.loadGameState({ showLoading: false });
@@ -161,6 +167,39 @@
     // Ad configuration
     const adUnitId = $derived(import.meta.env.VITE_ADSENSE_AD_UNIT_ID || '');
     const showAds = $derived(adUnitId && !loading && game);
+
+    // Clean up empty AdSense containers periodically
+    $effect(() => {
+        if (typeof window === 'undefined') return;
+        
+        const cleanup = () => {
+            const adContainer = document.querySelector('.ad-container');
+            if (adContainer) {
+                const emptyHosts = adContainer.querySelectorAll('div[id^="aswift_"][id$="_host"]');
+                emptyHosts.forEach(host => {
+                    const iframe = host.querySelector('iframe');
+                    if (!iframe || iframe.offsetHeight === 0) {
+                        host.remove();
+                    }
+                });
+                
+                // Hide container if it's now empty or only has empty AdSense containers
+                if (adContainer.children.length === 0 || 
+                    (adContainer.children.length === 1 && adContainer.querySelector('div[id^="aswift_"]'))) {
+                    (adContainer as HTMLElement).style.display = 'none';
+                }
+            }
+        };
+
+        // Run cleanup after a delay to catch AdSense containers
+        const timer = setTimeout(cleanup, 2000);
+        const interval = setInterval(cleanup, 3000);
+
+        return () => {
+            clearTimeout(timer);
+            clearInterval(interval);
+        };
+    });
 </script>
 
 <div class="waiting-room-overlay">
@@ -218,27 +257,27 @@
                 <WaitingRoomStatusMessage {openSlotsCount} gameId={currentGameId} />
 
                 <div class="action-buttons">
-                        {#if isCreator && openSlotsCount > 0}
-                            <Button
-                                variant="success"
-                                size="lg"
-                                onclick={handleStartGame}
-                                disabled={loading}
-                                data-testid="start-game-btn"
-                            >
-                                Start Anyway
-                            </Button>
-                        {/if}
+                    {#if isCreator && openSlotsCount > 0}
                         <Button
-                            variant="danger"
+                            variant="success"
                             size="lg"
-                            onclick={handleLeaveGame}
+                            onclick={handleStartGame}
                             disabled={loading}
-                            data-testid="leave-game-btn"
+                            data-testid="start-game-btn"
                         >
-                            Leave Game
+                            Start Anyway
                         </Button>
-                    </div>
+                    {/if}
+                    <Button
+                        variant="danger"
+                        size="lg"
+                        onclick={handleLeaveGame}
+                        disabled={loading}
+                        data-testid="leave-game-btn"
+                    >
+                        Leave Game
+                    </Button>
+                </div>
             {/if}
         </LoadingState>
 
@@ -269,7 +308,8 @@
         background: linear-gradient(145deg, #1e293b, #334155);
         border: 2px solid #475569;
         border-radius: 16px;
-        padding: 2rem;
+        padding: 1.5rem;
+        padding-bottom: 1rem;
         width: 90%;
         max-width: 600px;
         max-height: 90vh;
@@ -282,18 +322,18 @@
         background: rgba(239, 68, 68, 0.2);
         border: 1px solid #ef4444;
         border-radius: 8px;
-        padding: 1rem;
-        margin-bottom: 1rem;
+        padding: 0.75rem;
+        margin-bottom: 0.75rem;
         text-align: center;
         color: #fecaca;
     }
 
     .players-section {
-        margin-bottom: 2rem;
+        margin-bottom: 1.25rem;
     }
 
     .players-section h2 {
-        margin: 0 0 1rem 0;
+        margin: 0 0 0.75rem 0;
         font-size: 1.3rem;
         color: #f1f5f9;
     }
@@ -309,11 +349,13 @@
         justify-content: center;
         gap: 1rem;
         flex-wrap: wrap;
+        margin-top: 0.5rem;
+        margin-bottom: 0;
     }
 
     .join-container {
-        margin-bottom: 1.25rem;
-        padding: 1rem;
+        margin-bottom: 1rem;
+        padding: 0.75rem;
         border: 1px solid rgba(148, 163, 184, 0.25);
         border-radius: 12px;
         background: rgba(2, 6, 23, 0.35);
@@ -322,7 +364,7 @@
     @media (max-width: 640px) {
         .waiting-room-container {
             width: 95%;
-            padding: 1.5rem;
+            padding: 1.25rem;
         }
 
         .player-slots {
@@ -341,10 +383,31 @@
     }
 
     .ad-container {
-        margin-top: 1.5rem;
-        padding-top: 1.5rem;
-        border-top: 1px solid rgba(71, 85, 105, 0.3);
         display: flex;
         justify-content: center;
+        margin-top: 1rem;
+    }
+
+    /* Hide ad container when it's empty (ad failed to load) */
+    .ad-container:empty {
+        display: none;
+        margin: 0;
+        padding: 0;
+        border: none;
+    }
+
+    /* Hide empty AdSense iframes that may be created */
+    .ad-container :global(div[id^="aswift_"][id$="_host"]) {
+        min-height: 0 !important;
+    }
+
+    .ad-container :global(div[id^="aswift_"][id$="_host"]:empty),
+    .ad-container :global(div[id^="aswift_"][id$="_host"]:not(:has(iframe))) {
+        display: none !important;
+        height: 0 !important;
+        width: 0 !important;
+        min-height: 0 !important;
+        margin: 0 !important;
+        padding: 0 !important;
     }
 </style>
