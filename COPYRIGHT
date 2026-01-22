@@ -1,0 +1,54 @@
+COPYRIGHT
+
+Copyright (C) 2024 Barry G Becker
+
+This software and associated documentation files (the "Software") are
+licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-only).
+
+See the LICENSE file for the full text of the AGPL-3.0-only license.
+
+===============================================================================
+Source Code Availability
+===============================================================================
+
+The source code for this project is available at:
+https://github.com/barrybecker4/svelte-world-conflict
+
+IMPORTANT: This software is licensed under the GNU Affero General Public
+License v3.0 (AGPL-3.0-only). If you run this software as a network service
+(hosting it online for users), you must make your source code available under
+AGPL-3.0 to all users of that service.
+
+For users of the network service:
+- Source code is available at the repository URL above
+- If the repository is private, source code is available upon request
+- Contact: barrybecker4@gmail.com
+- This requirement is part of the AGPL-3.0 license terms for network services
+
+===============================================================================
+Trademarks
+===============================================================================
+
+The following are trademarks of Barry G Becker:
+- World Conflict™
+- Galactic Conflict™
+- Galactopoly™
+- Into the Singularity™
+
+===============================================================================
+Third-Party Components
+===============================================================================
+
+This project includes third-party software components. See the NOTICE file
+for a complete list of third-party components and their licenses.
+
+===============================================================================
+Contact
+===============================================================================
+
+For questions about licensing, source code access, or commercial licensing
+options, please contact:
+
+Barry G Becker
+Email: barrybecker4@gmail.com
+GitHub: https://github.com/barrybecker4

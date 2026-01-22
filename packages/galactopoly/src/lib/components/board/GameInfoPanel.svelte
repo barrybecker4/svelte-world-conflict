@@ -358,7 +358,7 @@
 
 <FeedbackDialog
     isOpen={showFeedbackDialog}
-    gameName="Galactopoly"
+    gameName="Galactopoly™"
     gameVersion="1.0.1"
     playerName={myPlayerName}
     onclose={() => showFeedbackDialog = false}
