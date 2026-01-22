@@ -1,11 +1,12 @@
 <script lang="ts">
-    import { Button } from 'shared-ui';
-    import { createEventDispatcher } from 'svelte';
+    import { Button, NameInput, ConnectionStatus, CopyToClipboardButton } from 'shared-ui';
+    import { createEventDispatcher, onMount } from 'svelte';
     import type { PendingGameData } from '$lib/game/entities/gameTypes';
     import { logger } from 'multiplayer-framework/shared';
     import { GameApiClient } from '$lib/client/gameController/GameApiClient';
     import { useWaitingRoomWebSocket } from '$lib/composables/useWaitingRoomWebSocket';
     import { useSlotInfo } from '$lib/composables/useSlotInfo';
+    import { loadGameCreator, loadPlayerName, savePlayerName, saveGameCreator } from '$lib/client/stores/clientStorage';
 
     const dispatch = createEventDispatcher();
 
@@ -14,6 +15,12 @@
     // Pass a stable reactive reference object to composables
     const gameRef = $state<{ value: PendingGameData | null }>({ value: null });
 
+    let currentPlayerId = $state<number | null>(null);
+    let playerName = $state('');
+    let joinLoading = $state(false);
+    let joinError = $state<string | null>(null);
+    let isConnected = $state(false);
+
     $effect(() => {
         // Only sync the initial snapshot into local state when `initialGame` changes.
         // Do NOT also read `gameRef.value` in this effect, otherwise it will re-run on every game update
@@ -21,8 +28,37 @@
         gameRef.value = initialGame;
     });
 
+    onMount(async () => {
+        const currentGameId = gameId;
+        const creatorInfo = loadGameCreator(currentGameId);
+        if (creatorInfo) {
+            currentPlayerId = creatorInfo.playerSlotIndex;
+        }
+
+        const storedName = loadPlayerName();
+        if (storedName) {
+            playerName = storedName;
+        }
+
+        // Load initial game state
+        try {
+            const apiClient = new GameApiClient(currentGameId);
+            const currentGame = await apiClient.getGameState();
+            gameRef.value = currentGame;
+
+            // If we navigated here via Quick Join (no stored slot), claim an open slot.
+            // Wait for game to load first so we can check for open slots
+            if (currentPlayerId === null && playerName && currentGame) {
+                await attemptJoin(playerName);
+            }
+        } catch (error) {
+            logger.warn('[WaitingRoom] Error loading game state:', error);
+        }
+    });
+
     // Use slot info composable
-    const slotInfo = useSlotInfo(gameId, gameRef);
+    const currentGameId = $derived(gameId);
+    const slotInfo = useSlotInfo(currentGameId, gameRef);
     const allSlots = $derived(slotInfo.getAllSlots());
     const seatedPlayerCount = $derived(slotInfo.countSeatedPlayers());
     const isCreator = $derived(slotInfo.checkIfCreator());
@@ -42,8 +78,7 @@
     );
 
     // Setup WebSocket
-    const currentGameId = gameId;
-    useWaitingRoomWebSocket(currentGameId, gameRef, {
+    const { isConnected: wsConnected } = useWaitingRoomWebSocket(currentGameId, gameRef, {
         onGameStarted: (gameId) => {
             dispatch('gameStarted', { gameId });
         },
@@ -59,6 +94,63 @@
             }
         }
     });
+    
+    // Sync WebSocket connection status
+    $effect(() => {
+        isConnected = wsConnected.value;
+    });
+
+    async function attemptJoin(name: string) {
+        if (joinLoading) return;
+        joinError = null;
+        joinLoading = true;
+
+        try {
+            const slots = gameRef.value?.pendingConfiguration?.playerSlots ?? [];
+            const openSlot = slots.find((s: any) => s.type === 'Open');
+
+            if (!openSlot) {
+                joinError = 'This game has no open slots.';
+                return;
+            }
+
+            const apiClient = new GameApiClient(currentGameId);
+            const result = await apiClient.joinGame(name, openSlot.slotIndex);
+            if (!result.player) {
+                joinError = 'Failed to join game';
+                return;
+            }
+
+            currentPlayerId = result.player.slotIndex;
+            saveGameCreator(currentGameId, {
+                playerId: result.player.slotIndex.toString(),
+                playerSlotIndex: result.player.slotIndex,
+                playerName: result.player.name
+            });
+
+            // Refresh game state - if game auto-started, WebSocket will notify us
+            const currentGame = await apiClient.getGameState();
+            gameRef.value = currentGame;
+            
+            // Check if game started (status changed to ACTIVE)
+            if (currentGame && currentGame.status === 'ACTIVE') {
+                dispatch('gameStarted', { gameId: currentGameId });
+                return;
+            }
+        } catch (err) {
+            const message = err instanceof Error ? err.message : 'Failed to join game';
+            joinError = message;
+        } finally {
+            joinLoading = false;
+        }
+    }
+
+    function handleNameSubmit(event: CustomEvent<{ name: string }>) {
+        const { name } = event.detail;
+        playerName = name;
+        savePlayerName(name);
+        attemptJoin(name);
+    }
 
     async function handleStartGame() {
         if (!canStartGame) return;
@@ -85,8 +177,28 @@
             <h1>🌌 Waiting Room</h1>
             <div class="game-info">
                 <span class="game-id">Game: {gameId}</span>
+                <ConnectionStatus {isConnected} size="sm" />
             </div>
         </header>
+
+        {#if joinError}
+            <div class="error">{joinError}</div>
+        {/if}
+
+        {#if currentPlayerId === null}
+            <div class="join-container">
+                <NameInput
+                    value={playerName}
+                    title="Join this game"
+                    placeholder="Player name..."
+                    buttonText={joinLoading ? 'Joining...' : 'Join'}
+                    loading={joinLoading}
+                    error={joinError}
+                    autofocus={true}
+                    on:submit={handleNameSubmit}
+                />
+            </div>
+        {/if}
 
         {#if gameRef.value}
             <div class="players-section">
@@ -109,11 +221,25 @@
                 </div>
             </div>
 
-            <div class="status-section">
+            <div class="status-message">
                 {#if hasOpenSlots}
-                    <p>Waiting for {openSlotsCount} more player{openSlotsCount !== 1 ? 's' : ''} to join...</p>
+                    <p>⏳ Waiting for {openSlotsCount} more player{openSlotsCount !== 1 ? 's' : ''}...</p>
+                    <p class="share-hint">
+                        Share game ID:
+                        <span class="share-id">
+                            <strong>{gameId}</strong>
+                            <CopyToClipboardButton
+                                size="sm"
+                                variant="default"
+                                aria-label="Copy game ID"
+                                title="Copy game ID"
+                                copiedTitle="Copied!"
+                                text={gameId}
+                            />
+                        </span>
+                    </p>
                 {:else}
-                    <p>All slots filled. Ready to start!</p>
+                    <p class="ready">🚀 All players ready!</p>
                 {/if}
             </div>
         {/if}
@@ -185,6 +311,24 @@
 
     .slot-name {
         flex: 1;
+    }
+
+    .error {
+        background: rgba(239, 68, 68, 0.1);
+        border: 1px solid #ef4444;
+        padding: 0.75rem;
+        margin: 1rem;
+        border-radius: 8px;
+        color: #fca5a5;
+        text-align: center;
+    }
+
+    .join-container {
+        margin-bottom: 1.25rem;
+        padding: 1rem;
+        border: 1px solid rgba(148, 163, 184, 0.25);
+        border-radius: 12px;
+        background: rgba(2, 6, 23, 0.35);
     }
 
     footer {

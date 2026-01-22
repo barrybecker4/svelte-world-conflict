@@ -1,11 +1,13 @@
 <script lang="ts">
-    import { Button, LoadingState, AdBanner, PlayerSlotCard, WaitingRoomStatusMessage, GameInfoHeader, countOpenSlots, countActivePlayers, countTotalActiveSlots } from 'shared-ui';
+    import { Button, LoadingState, AdBanner, PlayerSlotCard, WaitingRoomStatusMessage, GameInfoHeader, NameInput, countOpenSlots, countActivePlayers, countTotalActiveSlots } from 'shared-ui';
     import { onMount, createEventDispatcher } from 'svelte';
     import GameSettingsDisplay from './GameSettingsDisplay.svelte';
     import { WaitingRoomManager } from './WaitingRoomManager';
     import { getPlayerConfig } from '$lib/game/constants/playerConfigs';
-    import { loadGameCreator } from '$lib/client/stores/clientStorage';
+    import { loadGameCreator, loadPlayerName, savePlayerName, saveGameCreator } from '$lib/client/stores/clientStorage';
     import { GAME_CONSTANTS } from '$lib/game/constants/gameConstants';
+    import { GameApiClient } from '$lib/client/gameController/GameApiClient';
+    import { logger } from 'multiplayer-framework/shared';
     import type { PendingGameData } from '$lib/game/entities/gameTypes';
 
     const dispatch = createEventDispatcher();
@@ -28,11 +30,19 @@
     let wsConnected = $state(false);
     let currentPlayerId = $state<number | null>(null);
     let isCreator = $state(false);
+    let playerName = $state('');
+    let joinLoading = $state(false);
+    let joinError = $state<string | null>(null);
 
     onMount(() => {
         const gameCreator = loadGameCreator(currentGameId);
         if (gameCreator) {
             currentPlayerId = gameCreator.playerSlotIndex;
+        }
+
+        const storedName = loadPlayerName();
+        if (storedName) {
+            playerName = storedName;
         }
 
         function checkIfCreator() {
@@ -51,6 +61,12 @@
         const unsubGame = manager.game.subscribe(value => {
             game = value;
             checkIfCreator();
+            
+            // If we navigated here via Quick Join (no stored slot), claim an open slot.
+            // Wait for game to load first so we can check for open slots
+            if (currentPlayerId === null && playerName && value && !joinLoading) {
+                attemptJoin(playerName);
+            }
         });
         const unsubLoading = manager.loading.subscribe(value => (loading = value));
         const unsubError = manager.error.subscribe(value => (error = value));
@@ -64,6 +80,66 @@
             manager?.destroy();
         };
     });
+
+    async function attemptJoin(name: string) {
+        if (joinLoading) return;
+        joinError = null;
+        joinLoading = true;
+
+        try {
+            const slots = game?.pendingConfiguration?.playerSlots ?? [];
+            const openSlot = slots.find((s: any) => s.type === 'Open');
+
+            if (!openSlot) {
+                joinError = 'This game has no open slots.';
+                return;
+            }
+
+            const apiClient = new GameApiClient(currentGameId);
+            const result = await apiClient.joinGame(name, openSlot.slotIndex);
+            
+            if (!result.player) {
+                joinError = 'Failed to join game';
+                return;
+            }
+
+            currentPlayerId = result.player.slotIndex;
+            saveGameCreator(currentGameId, {
+                playerId: result.player.slotIndex.toString(),
+                playerSlotIndex: result.player.slotIndex,
+                playerName: result.player.name
+            });
+
+            // Refresh game state - if game auto-started, WebSocket will notify us
+            await manager.loadGameState({ showLoading: false });
+            
+            // Check if game started (status changed to ACTIVE)
+            const updatedGame = manager.game;
+            let gameStatus: string | null = null;
+            const unsubscribe = updatedGame.subscribe(value => {
+                if (value) gameStatus = value.status;
+            });
+            unsubscribe();
+            
+            if (gameStatus === 'ACTIVE') {
+                dispatch('gameStarted', { gameId: currentGameId });
+                return;
+            }
+        } catch (err) {
+            const message = err instanceof Error ? err.message : 'Failed to join game';
+            joinError = message;
+            logger.error('[WaitingRoom] Error joining game:', err);
+        } finally {
+            joinLoading = false;
+        }
+    }
+
+    function handleNameSubmit(event: CustomEvent<{ name: string }>) {
+        const { name } = event.detail;
+        playerName = name;
+        savePlayerName(name);
+        attemptJoin(name);
+    }
 
     function handleStartGame() {
         manager.startGame(() => {
@@ -96,9 +172,30 @@
                 </div>
             {/if}
 
+            {#if joinError}
+                <div class="error-message">
+                    ⚠️ {joinError}
+                </div>
+            {/if}
+
+            {#if currentPlayerId === null}
+                <div class="join-container">
+                    <NameInput
+                        value={playerName}
+                        title="Join this game"
+                        placeholder="Player name..."
+                        buttonText={joinLoading ? 'Joining...' : 'Join'}
+                        loading={joinLoading}
+                        error={joinError}
+                        autofocus={true}
+                        on:submit={handleNameSubmit}
+                    />
+                </div>
+            {/if}
+
             {#if game}
                 <GameInfoHeader
-                    {gameId}
+                    gameId={currentGameId}
                     playerCount={activePlayersCount}
                     maxPlayers={totalActiveSlots}
                     isConnected={wsConnected}
@@ -118,7 +215,7 @@
 
                 <GameSettingsDisplay {game} />
 
-                <WaitingRoomStatusMessage {openSlotsCount} {gameId} />
+                <WaitingRoomStatusMessage {openSlotsCount} gameId={currentGameId} />
 
                 <div class="action-buttons">
                         {#if isCreator && openSlotsCount > 0}
@@ -212,6 +309,14 @@
         justify-content: center;
         gap: 1rem;
         flex-wrap: wrap;
+    }
+
+    .join-container {
+        margin-bottom: 1.25rem;
+        padding: 1rem;
+        border: 1px solid rgba(148, 163, 184, 0.25);
+        border-radius: 12px;
+        background: rgba(2, 6, 23, 0.35);
     }
 
     @media (max-width: 640px) {

@@ -1,5 +1,6 @@
 <script lang="ts">
     import Button from '../ui/Button.svelte';
+    import CopyToClipboardButton from '../ui/CopyToClipboardButton.svelte';
     import { getSlotButtonVariant, formatTimeAgo, type BaseSlotInfo } from '../../utils/slotUtils';
 
     interface OpenGame {
@@ -47,7 +48,16 @@
 <div class="game-card">
     <div class="game-header">
         <div class="game-title">
-            {game.creator}'s Game
+            <span class="game-id-label">Game: </span>
+            <span class="game-id-value">{game.gameId}</span>
+            <CopyToClipboardButton
+                size="sm"
+                variant="default"
+                aria-label="Copy game ID"
+                title="Copy game ID"
+                copiedTitle="Copied!"
+                text={game.gameId}
+            />
         </div>
         <div class="game-details">
             <span class="player-count">
@@ -104,6 +114,18 @@
         font-size: 1.1rem;
         font-weight: 600;
         color: var(--text-primary, #f8fafc);
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .game-id-label {
+        font-weight: 500;
+    }
+
+    .game-id-value {
+        font-family: monospace;
+        font-weight: 600;
     }
 
     .game-details {

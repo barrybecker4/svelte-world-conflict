@@ -7,12 +7,13 @@ import { logger } from 'multiplayer-framework/shared';
 import type { GameConfiguration, PlayerSetup, GameState } from '$lib/game/types';
 import { serializeGameState } from '$lib/game/gameStateSerializer';
 import type { App } from '@sveltejs/kit';
+import { generateShortGameId } from 'shared-ui';
 
 /**
- * Generate a unique game ID
+ * Generate a unique game ID with 'its-' prefix
  */
 export function generateGameId(): string {
-    return `its-${uuidv4()}`;
+    return generateShortGameId('its');
 }
 
 /**

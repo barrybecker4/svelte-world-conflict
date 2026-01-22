@@ -1,21 +1,99 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
-  import { AdBanner, GameInstructionsModal } from 'shared-ui';
+  import { AdBanner, GameInstructionsModal, Lobby, useLobbyPolling } from 'shared-ui';
   import Home from '$lib/components/home/Home.svelte';
   import GameConfiguration from '$lib/components/configuration/GameConfiguration.svelte';
-  import Lobby from '$lib/components/lobby/Lobby.svelte';
+  import GameCard from '$lib/components/lobby/GameCard.svelte';
   import { TUTORIAL_CARDS } from '$lib/game/constants/tutorialContent';
-  import { saveGameCreator } from '$lib/client/stores/clientStorage';
+  import { saveGameCreator, loadPlayerName, savePlayerName } from '$lib/client/stores/clientStorage';
   import { GameApiClient } from '$lib/client/gameController/GameApiClient';
+  import { logger } from 'multiplayer-framework/shared';
 
   type View = 'home' | 'lobby' | 'configure';
 
-  let currentView: View = 'home';
-  let showInstructionsModal = false;
+  let currentView = $state<View>('home');
+  let showInstructionsModal = $state(false);
+  let games: any[] = $state([]);
+  let loading = $state(true);
+  let error: string | null = $state(null);
+  let playerName = $state('');
+  let showNameInput = $state(true);
 
   // Ad configuration - use environment variable or default
-  $: adUnitId = import.meta.env.VITE_ADSENSE_AD_UNIT_ID || '';
-  $: showAds = adUnitId && (currentView === 'lobby' || currentView === 'configure');
+  const adUnitId = import.meta.env.VITE_ADSENSE_AD_UNIT_ID || '';
+  const showAds = $derived(adUnitId && (currentView === 'lobby' || currentView === 'configure'));
+
+  onMount(async () => {
+    const storedName = loadPlayerName();
+    if (storedName) {
+      playerName = storedName;
+      showNameInput = false;
+      await loadGames();
+    }
+  });
+
+  // Use composable for polling with visibility handling
+  const { startPolling, stopPolling } = useLobbyPolling({
+    pollInterval: 5000,
+    onPoll: loadGames
+  });
+
+  // Start polling after games are loaded
+  $effect(() => {
+    if (!showNameInput && !loading) {
+      startPolling();
+    }
+  });
+
+  async function loadGames() {
+    loading = true;
+    error = null;
+    try {
+      const result = await GameApiClient.getOpenGames();
+      games = result.games || [];
+    } catch (err) {
+      error = err instanceof Error ? err.message : 'Failed to load games';
+      logger.error('Failed to load games:', err);
+    } finally {
+      loading = false;
+    }
+  }
+
+  async function handleJoinGame(gameId: string, slotIndex: number) {
+    try {
+      stopPolling();
+      const result = await GameApiClient.joinGame(gameId, playerName, slotIndex);
+      if (result.success && result.player) {
+        saveGameCreator(gameId, {
+          playerId: result.player.slotIndex.toString(),
+          playerSlotIndex: result.player.slotIndex,
+          playerName: result.player.name,
+          isCreator: false
+        });
+        await goto(`/game/${gameId}`);
+      }
+    } catch (err) {
+      error = err instanceof Error ? err.message : 'Failed to join game';
+      startPolling();
+    }
+  }
+
+  function handleNameSubmit(name: string) {
+    playerName = name;
+    savePlayerName(name);
+    showNameInput = false;
+    loadGames();
+  }
+
+  function handleNameChange(name: string) {
+    playerName = name;
+    savePlayerName(name);
+  }
+
+  async function handleGameJoin(event: CustomEvent<{ gameId: string; slotIndex: number }>) {
+    await handleJoinGame(event.detail.gameId, event.detail.slotIndex);
+  }
 
   function handleInstructionsComplete() {
     showInstructionsModal = false;
@@ -75,10 +153,30 @@
 
     {#if currentView === 'lobby'}
       <Lobby
-        on:newGame={() => currentView = 'configure'}
-        on:backHome={() => currentView = 'home'}
-        on:howToPlay={() => showInstructionsModal = true}
-      />
+        gameTitle="Galactic Conflict"
+        {playerName}
+        {showNameInput}
+        {games}
+        {loading}
+        {error}
+        useGameCard={true}
+        onNameSubmit={handleNameSubmit}
+        onNameChange={handleNameChange}
+        onJoinGame={handleJoinGame}
+        onnewGame={() => {
+          stopPolling();
+          currentView = 'configure';
+        }}
+        onbackHome={() => {
+          stopPolling();
+          currentView = 'home';
+        }}
+        onhowToPlay={() => showInstructionsModal = true}
+      >
+        {#snippet gameCardSlot(game)}
+          <GameCard {game} on:join={handleGameJoin} />
+        {/snippet}
+      </Lobby>
     {/if}
 
     {#if currentView === 'configure'}

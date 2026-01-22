@@ -1,5 +1,6 @@
 <script lang="ts">
     import { createEventDispatcher } from 'svelte';
+    import { CopyToClipboardButton } from 'shared-ui';
 
     const dispatch = createEventDispatcher();
 
@@ -17,7 +18,17 @@
 
 <div class="game-card">
     <div class="game-info">
-        <span class="game-id">Game: {game.gameId}</span>
+        <span class="game-id">
+            Game: {game.gameId}
+            <CopyToClipboardButton
+                size="sm"
+                variant="default"
+                aria-label="Copy game ID"
+                title="Copy game ID"
+                copiedTitle="Copied!"
+                text={game.gameId}
+            />
+        </span>
         <span class="player-count">
             {game.players?.length || 0}/{game.playerSlots?.length || 0} players
         </span>
@@ -54,6 +65,9 @@
 
     .game-id {
         font-weight: 500;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
     }
 
     .player-count {
