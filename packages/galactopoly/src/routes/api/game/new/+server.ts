@@ -9,10 +9,7 @@ import type { PlayerSlot, GameSettings, GameRecord } from '$lib/game/entities/ga
 import { createPlayerWithConfig } from '$lib/game/constants/playerConfigs';
 import { GALACTOPOLY_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { logger, findDuplicatePlayerName } from 'multiplayer-framework/shared';
-
-function generateGameId(): string {
-    return `galactopoly-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
-}
+import { generateGameId } from '$lib/server/api-utils';
 
 function createPlayer(name: string, slotIndex: number, isAI: boolean = false, difficulty?: 'easy' | 'medium' | 'hard') {
     return createPlayerWithConfig(name, slotIndex, isAI, difficulty);

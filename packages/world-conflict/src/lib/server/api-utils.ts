@@ -17,11 +17,13 @@ export function getErrorMessage(error: unknown): string {
     return String(error);
 }
 
+import { generateShortGameId } from 'shared-ui';
+
 /**
- * Generate a unique game ID
+ * Generate a unique game ID with 'wc-' prefix
  */
 export function generateGameId(): string {
-    return `wc_${Date.now()}_${Math.random().toString(36).substring(2, 11)}`;
+    return generateShortGameId('wc');
 }
 
 /**

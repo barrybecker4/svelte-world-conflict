@@ -3,19 +3,19 @@
  */
 
 import { json } from '@sveltejs/kit';
-import { v4 as uuidv4 } from 'uuid';
 import type { Player, AiDifficulty } from '$lib/game/entities/gameTypes';
 import { getPlayerColor, getPlayerDefaultName } from '$lib/game/constants/playerConfigs';
 import { logger } from 'multiplayer-framework/shared';
 import { GameStorage, VersionConflictError, type GameRecord } from '$lib/server/storage/GameStorage';
 import { GalacticGameState } from '$lib/game/state/GalacticGameState';
 import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifier';
+import { generateShortGameId } from 'shared-ui';
 
 /**
- * Generate a unique game ID
+ * Generate a unique game ID with 'gc-' prefix
  */
 export function generateGameId(): string {
-    return uuidv4().substring(0, 8);
+    return generateShortGameId('gc');
 }
 
 /**

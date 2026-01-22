@@ -1,6 +1,6 @@
 <script lang="ts">
     import { goto } from '$app/navigation';
-    import { Button, Panel } from 'shared-ui';
+    import { Button, Panel, HomeQuickJoin } from 'shared-ui';
     import HistoricalStatsModal from '$lib/components/modals/HistoricalStatsModal.svelte';
 
     interface Props {
@@ -11,35 +11,17 @@
 
     let { onPlayLobby, onConfigureNewGame, onHowToPlay }: Props = $props();
 
-    let joinGameId = $state('');
     let joinError = $state<string | null>(null);
     let showStats = $state(false);
 
-    function normalizeGameId(input: string) {
-        const trimmed = input.trim();
-        if (!trimmed) return '';
-
-        // Allow pasting a full URL or a /game/{id} path.
-        const afterGame = trimmed.split('/game/').pop() ?? trimmed;
-        const lastSegment = afterGame.split('/').filter(Boolean).pop() ?? afterGame;
-        return lastSegment.trim();
-    }
-
-    async function handleJoin() {
+    async function handleJoin(event: CustomEvent<{ gameId: string }>) {
         joinError = null;
-        const id = normalizeGameId(joinGameId);
+        const id = event.detail.gameId;
         if (!id) {
             joinError = 'Enter a game ID to join.';
             return;
         }
         await goto(`/game/${id}`);
-    }
-
-    function handleJoinKeydown(event: KeyboardEvent) {
-        if (event.key === 'Enter') {
-            event.preventDefault();
-            handleJoin();
-        }
     }
 </script>
 
@@ -66,31 +48,16 @@
                 </Button>
             </div>
 
-            <section class="quick-join">
-                <div class="quick-join-header">
-                    <h2>Quick Join</h2>
+            <HomeQuickJoin
+                error={joinError}
+                on:join={handleJoin}
+            >
+                {#snippet headerActions()}
                     <Button variant="ghost" size="sm" onclick={() => (showStats = true)}>
                         Historical stats
                     </Button>
-                </div>
-
-                <div class="join-row">
-                    <input
-                        class="join-input"
-                        bind:value={joinGameId}
-                        placeholder="Enter game ID (or paste /game/...)"
-                        onkeydown={handleJoinKeydown}
-                        aria-label="Game ID"
-                        inputmode="text"
-                        autocomplete="off"
-                    />
-                    <Button variant="success" size="md" onclick={handleJoin}>Join</Button>
-                </div>
-
-                {#if joinError}
-                    <div class="join-error" role="alert">{joinError}</div>
-                {/if}
-            </section>
+                {/snippet}
+            </HomeQuickJoin>
         </Panel>
     </div>
 </div>
@@ -152,65 +119,8 @@
         margin: 1.25rem 0 1.5rem;
     }
 
-    .quick-join {
-        border-top: 1px solid rgba(148, 163, 184, 0.2);
-        padding-top: 1.25rem;
-    }
-
-    .quick-join-header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 1rem;
-        margin-bottom: 0.75rem;
-    }
-
-    .quick-join h2 {
-        margin: 0;
-        font-size: 0.9rem;
-        text-transform: uppercase;
-        letter-spacing: 0.08em;
-        color: #94a3b8;
-    }
-
-    .join-row {
-        display: grid;
-        grid-template-columns: 1fr auto;
-        gap: 0.75rem;
-        align-items: center;
-    }
-
-    .join-input {
-        width: 100%;
-        padding: 0.85rem 1rem;
-        border-radius: 10px;
-        border: 1px solid rgba(148, 163, 184, 0.35);
-        background: rgba(2, 6, 23, 0.35);
-        color: #e2e8f0;
-        font-size: 0.95rem;
-    }
-
-    .join-input:focus {
-        outline: none;
-        border-color: rgba(96, 165, 250, 0.7);
-        box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.2);
-    }
-
-    .join-error {
-        margin-top: 0.75rem;
-        color: #fca5a5;
-        background: rgba(239, 68, 68, 0.12);
-        border: 1px solid rgba(239, 68, 68, 0.3);
-        padding: 0.6rem 0.75rem;
-        border-radius: 10px;
-    }
-
     @media (max-width: 820px) {
         .cta-row {
-            grid-template-columns: 1fr;
-        }
-
-        .join-row {
             grid-template-columns: 1fr;
         }
     }

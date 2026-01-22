@@ -33,9 +33,15 @@ export { default as ConfirmationModal } from './components/modals/ConfirmationMo
 
 // Composables
 export { useDraggableModal } from './composables/useDraggableModal.svelte';
+export { useLobbyPolling } from './composables/useLobbyPolling';
+
+// Home Components
+export { default as HomeQuickJoin } from './components/home/HomeQuickJoin.svelte';
 
 // Lobby Components
+export { default as Lobby } from './components/lobby/Lobby.svelte';
 export { default as OpenGameRow } from './components/lobby/OpenGameRow.svelte';
+export { default as EditablePlayerName } from './components/lobby/EditablePlayerName.svelte';
 
 // Waiting Room Components
 export { default as PlayerSlotCard } from './components/waitingRoom/PlayerSlotCard.svelte';
@@ -46,6 +52,7 @@ export { default as GameInfoHeader } from './components/waitingRoom/GameInfoHead
 export * from './utils/slotUtils';
 export * from './utils/browserDetection';
 export * from './utils/gameInfo';
+export * from './utils/gameId';
 
 // Types
 export type { AudioSystem, SoundItem, Dataset, TutorialCard } from './types';

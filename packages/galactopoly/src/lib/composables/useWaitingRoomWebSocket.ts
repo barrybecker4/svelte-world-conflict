@@ -2,6 +2,7 @@
  * Composable for managing WebSocket connection in waiting room
  */
 import { onMount } from 'svelte';
+import { writable } from 'svelte/store';
 import type { PendingGameData, GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
 import { WebSocketClient } from 'multiplayer-framework/client';
 import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
@@ -17,9 +18,10 @@ export function useWaitingRoomWebSocket(
     gameId: string,
     game: { value: PendingGameData | null },
     callbacks: WaitingRoomWebSocketCallbacks
-) {
+): { isConnected: { value: boolean } } {
     let wsClient: WebSocketClient<GalactopolyGameStateData> | null = null;
     let pollInterval: ReturnType<typeof setInterval> | null = null;
+    const isConnected = { value: false };
 
     async function checkGameStatus(apiClient: any) {
         // Only run in browser (not during SSR)
@@ -99,6 +101,7 @@ export function useWaitingRoomWebSocket(
 
             // Listen for connection state changes
             wsClient.onConnectionChange((connected) => {
+                isConnected.value = connected;
                 logger.debug(`[WaitingRoom] WebSocket connection state changed: ${connected ? 'connected' : 'disconnected'}`);
 
                 // When connected, check if game has already started (in case we missed the notification)
@@ -111,10 +114,12 @@ export function useWaitingRoomWebSocket(
             // Wait for connection to be established
             await wsClient.connect(gameId);
             wsClient.startKeepAlive();
+            isConnected.value = true;
 
             logger.debug('[WaitingRoom] WebSocket setup complete');
         } catch (error) {
             logger.warn('[WaitingRoom] WebSocket setup failed:', error);
+            isConnected.value = false;
         }
     }
 
@@ -140,6 +145,9 @@ export function useWaitingRoomWebSocket(
                 clearInterval(pollInterval);
                 pollInterval = null;
             }
+            isConnected.value = false;
         };
     });
+
+    return { isConnected };
 }

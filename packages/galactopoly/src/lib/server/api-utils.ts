@@ -9,9 +9,10 @@ import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifier'
 import type { GameRecord, PlayerEventType, TokenType } from '$lib/game/entities/gameTypes';
 import { VersionConflictError } from '$lib/server/storage/GameStateStoreClient';
 import { GameStatsService } from '$lib/server/storage/GameStatsService';
+import { generateShortGameId } from 'shared-ui';
 
 export function generateGameId(): string {
-    return `galactopoly-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
+    return generateShortGameId('gp');
 }
 
 export function handleApiError(error: unknown, operation: string, context?: Record<string, any>): Response {

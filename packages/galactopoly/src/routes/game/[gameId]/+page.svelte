@@ -29,11 +29,6 @@
             }
 
             currentPlayer = loadGameCreator(gameId);
-            if (!currentPlayer) {
-                console.warn('No player data found, redirecting to lobby');
-                await goto('/');
-                return;
-            }
 
             const apiClient = new GameApiClient(gameId);
             game = await apiClient.getGameState();
@@ -43,8 +38,14 @@
             }
 
             if (game.status === 'PENDING') {
+                // For PENDING games, show waiting room even without player data
+                // The waiting room will handle auto-join if needed
                 gameState = 'waiting';
             } else if (game.status === 'ACTIVE') {
+                // For ACTIVE games, player data is required
+                if (!currentPlayer) {
+                    throw new Error('Player data not found. Please rejoin the game.');
+                }
                 gameState = 'playing';
             } else {
                 throw new Error(`Unexpected game status: ${game.status}`);

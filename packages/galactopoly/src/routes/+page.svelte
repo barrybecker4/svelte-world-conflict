@@ -1,13 +1,13 @@
 <script lang="ts">
-    import { onMount } from 'svelte';
+    import { onMount, onDestroy } from 'svelte';
     import { goto } from '$app/navigation';
-    import { AdBanner, GameInstructionsModal } from 'shared-ui';
+    import { AdBanner, GameInstructionsModal, Lobby } from 'shared-ui';
     import Home from '$lib/components/home/Home.svelte';
     import GameConfiguration from '$lib/components/configuration/GameConfiguration.svelte';
-    import Lobby from '$lib/components/lobby/Lobby.svelte';
-    import { saveGameCreator, loadPlayerName } from '$lib/client/stores/clientStorage';
+    import { saveGameCreator, loadPlayerName, savePlayerName } from '$lib/client/stores/clientStorage';
     import { GameApiClient } from '$lib/client/gameController/GameApiClient';
     import { TUTORIAL_CARDS } from '$lib/game/constants/tutorialContent';
+    import { OpenGamesManager, type OpenGame } from '$lib/components/lobby/OpenGamesManager';
 
     type View = 'home' | 'lobby' | 'configure';
 
@@ -15,13 +15,65 @@
     let previousView = $state<View>('home');
     let showInstructionsModal = $state(false);
     let userName = $state('');
+    let showNameInput = $state(true);
+    let playerName = $state('');
+    let gamesManager: OpenGamesManager;
+    let games: OpenGame[] = $state([]);
+    let loading = $state(true);
+    let error: string | null = $state(null);
+    let wsConnected = $state(false);
+
+    let unsubGames: () => void;
+    let unsubLoading: () => void;
+    let unsubError: () => void;
+    let unsubWsConnected: () => void;
 
     const adUnitId = import.meta.env.VITE_ADSENSE_AD_UNIT_ID || '';
     const showAds = $derived(adUnitId && (currentView === 'lobby' || currentView === 'configure'));
 
+    function initializeGamesManager() {
+        gamesManager = new OpenGamesManager();
+        gamesManager.initialize();
+
+        unsubGames = gamesManager.games.subscribe(value => (games = value));
+        unsubLoading = gamesManager.loading.subscribe(value => (loading = value));
+        unsubError = gamesManager.error.subscribe(value => (error = value));
+        unsubWsConnected = gamesManager.wsConnected.subscribe(value => (wsConnected = value));
+    }
+
     onMount(() => {
         userName = loadPlayerName() || '';
+        const storedName = loadPlayerName();
+        if (storedName && storedName.trim()) {
+            playerName = storedName.trim();
+            showNameInput = false;
+            initializeGamesManager();
+        }
     });
+
+    onDestroy(() => {
+        unsubGames?.();
+        unsubLoading?.();
+        unsubError?.();
+        unsubWsConnected?.();
+        gamesManager?.destroy();
+    });
+
+    function handleNameSubmit(name: string) {
+        playerName = name;
+        savePlayerName(name);
+        showNameInput = false;
+        initializeGamesManager();
+    }
+
+    function handleNameChange(name: string) {
+        playerName = name;
+        savePlayerName(name);
+    }
+
+    function handleRetry() {
+        gamesManager?.loadOpenGames();
+    }
 
     function setView(next: View) {
         previousView = currentView;
@@ -103,7 +155,23 @@
         {/if}
 
         {#if currentView === 'lobby'}
-            <Lobby on:close={handleLobbyClose} />
+            <Lobby
+                gameTitle="Galactopoly"
+                maxPlayers={6}
+                {playerName}
+                {showNameInput}
+                {games}
+                {loading}
+                {error}
+                {wsConnected}
+                gamesManager={gamesManager as any}
+                onNameSubmit={handleNameSubmit}
+                onNameChange={handleNameChange}
+                onRetry={handleRetry}
+                onnewGame={handleLobbyClose}
+                onbackHome={() => setView('home')}
+                onhowToPlay={openHowToPlay}
+            />
         {/if}
 
         {#if currentView === 'configure'}
