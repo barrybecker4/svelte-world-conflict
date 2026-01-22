@@ -174,7 +174,6 @@
                 onNameSubmit={handleNameSubmit}
                 onNameChange={handleNameChange}
                 onRetry={handleRetry}
-                onnewGame={() => (currentView = 'configure')}
                 onbackHome={goHome}
                 onhowToPlay={openHowToPlay}
             />

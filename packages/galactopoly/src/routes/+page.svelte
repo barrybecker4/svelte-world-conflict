@@ -168,7 +168,6 @@
                 onNameSubmit={handleNameSubmit}
                 onNameChange={handleNameChange}
                 onRetry={handleRetry}
-                onnewGame={handleLobbyClose}
                 onbackHome={() => setView('home')}
                 onhowToPlay={openHowToPlay}
             />

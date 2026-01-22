@@ -45,7 +45,6 @@
         onRetry?: () => void;
         useGameCard?: boolean;
         gameCardSlot?: Snippet<[OpenGame]>;
-        onnewGame?: () => void;
         onbackHome?: () => void;
         onhowToPlay?: () => void;
     }
@@ -66,7 +65,6 @@
         onRetry,
         useGameCard = false,
         gameCardSlot,
-        onnewGame,
         onbackHome,
         onhowToPlay
     }: Props = $props();
@@ -75,10 +73,6 @@
 
     function handleNameSubmit(event: CustomEvent<{ name: string }>) {
         onNameSubmit(event.detail.name);
-    }
-
-    function handleNewGame() {
-        onnewGame?.() || dispatch('newGame');
     }
 
     function handleBackHome() {
@@ -111,16 +105,12 @@
     {:else}
         <div class="lobby-container">
             <header>
-                <div class="nav-row">
-                    <button class="nav-btn" type="button" onclick={handleBackHome}>Home</button>
-                    <button class="nav-btn" type="button" onclick={handleHowToPlay}>How to play</button>
-                </div>
                 <h1>{gameTitle} Lobby</h1>
                 <p class="subtitle">
                     <EditablePlayerName
                         {playerName}
                         onNameChange={onNameChange}
-                    />, select a game to join or create a new one
+                    />, select a game to join
                 </p>
             </header>
 
@@ -161,9 +151,10 @@
             </div>
 
             <footer>
-                <button class="new-game-btn" onclick={handleNewGame}>
-                    Configure New Game
-                </button>
+                <div class="footer-buttons">
+                    <button class="footer-btn" type="button" onclick={handleBackHome}>Leave</button>
+                    <button class="footer-btn" type="button" onclick={handleHowToPlay}>How to play</button>
+                </div>
             </footer>
         </div>
     {/if}
@@ -197,36 +188,8 @@
 
     header {
         text-align: center;
-        padding: 3.25rem 1.5rem 1.5rem;
+        padding: 1.5rem;
         border-bottom: 1px solid #374151;
-        position: relative;
-    }
-
-    .nav-row {
-        position: absolute;
-        top: 1rem;
-        left: 1rem;
-        right: 1rem;
-        display: flex;
-        justify-content: space-between;
-        gap: 0.75rem;
-    }
-
-    .nav-btn {
-        padding: 0.5rem 0.75rem;
-        background: rgba(255, 255, 255, 0.06);
-        border: 1px solid rgba(148, 163, 184, 0.35);
-        border-radius: 10px;
-        color: #cbd5e1;
-        font-size: 0.85rem;
-        cursor: pointer;
-        transition: all 0.2s;
-    }
-
-    .nav-btn:hover {
-        background: rgba(255, 255, 255, 0.1);
-        border-color: rgba(96, 165, 250, 0.6);
-        color: #fff;
     }
 
     h1 {
@@ -296,21 +259,29 @@
     footer {
         padding: 1.5rem;
         border-top: 1px solid #374151;
-        text-align: center;
     }
 
-    .new-game-btn {
-        padding: 0.75rem 2rem;
-        background: linear-gradient(135deg, #7c3aed, #a855f7);
-        border: none;
+    .footer-buttons {
+        display: flex;
+        justify-content: center;
+        gap: 0.75rem;
+    }
+
+    .footer-btn {
+        padding: 0.75rem 1.5rem;
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid rgba(148, 163, 184, 0.35);
         border-radius: 8px;
-        color: white;
-        font-weight: 600;
-        font-size: 1rem;
+        color: #cbd5e1;
+        font-size: 0.95rem;
+        font-weight: 500;
         cursor: pointer;
+        transition: all 0.2s;
     }
 
-    .new-game-btn:hover {
-        background: linear-gradient(135deg, #6d28d9, #9333ea);
+    .footer-btn:hover {
+        background: rgba(255, 255, 255, 0.1);
+        border-color: rgba(96, 165, 250, 0.6);
+        color: #fff;
     }
 </style>

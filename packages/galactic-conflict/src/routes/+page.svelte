@@ -163,10 +163,6 @@
         onNameSubmit={handleNameSubmit}
         onNameChange={handleNameChange}
         onJoinGame={handleJoinGame}
-        onnewGame={() => {
-          stopPolling();
-          currentView = 'configure';
-        }}
         onbackHome={() => {
           stopPolling();
           currentView = 'home';
