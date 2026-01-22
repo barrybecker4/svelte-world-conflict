@@ -27,7 +27,7 @@ export interface OpenGamesList {
 /**
  * Create game info object for cache
  */
-function createGameInfo(game: GameRecord): OpenGamesList['games'][0] {
+export function createGameInfo(game: GameRecord): OpenGamesList['games'][0] {
     return {
         gameId: game.gameId,
         status: 'PENDING' as const,
@@ -52,8 +52,13 @@ export async function updateOpenGamesCache(
         return;
     }
     
-    // Check if game has open slots
-    const hasOpenSlots = game.pendingConfiguration.playerSlots.some(slot => slot.type === 'Open');
+    // Check if game has open slots that are actually available
+    // A slot is available if it's marked as 'Open' AND no player has taken it
+    const hasOpenSlots = game.pendingConfiguration.playerSlots.some(slot => {
+        if (slot.type !== 'Open') return false;
+        // Verify no player has taken this slot
+        return !game.players.some(p => p.slotIndex === slot.slotIndex);
+    });
     if (!hasOpenSlots) {
         await removeFromOpenGamesCache(game.gameId, storage);
         return;

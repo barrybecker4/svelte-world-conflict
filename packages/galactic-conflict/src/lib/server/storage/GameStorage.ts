@@ -8,7 +8,7 @@ import { GameStatsService } from './GameStatsService';
 import { GALACTIC_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { logger } from 'multiplayer-framework/shared';
 import { deleteStaleGames } from './deleteStaleGames';
-import { getOpenGamesCache, saveOpenGamesCache, OPEN_GAMES_KEY, type OpenGamesList } from './OpenGamesCache';
+import { getOpenGamesCache, saveOpenGamesCache, OPEN_GAMES_KEY, createGameInfo, type OpenGamesList } from './OpenGamesCache';
 import { getActiveGamesCache, saveActiveGamesCache, removeFromActiveGamesCache } from './ActiveGamesCache';
 import { addPlayerToGame as addPlayerToGameOp, removePlayerFromGame as removePlayerFromGameOp, canGameStart as canGameStartOp } from './GameRecordOperations';
 import type { GameRecord } from './types';
@@ -182,11 +182,23 @@ export class GameStorage {
     }
 
     /**
-     * Check if a game has open slots
+     * Check if a game has open slots that are actually available
+     * A slot is available if it's marked as 'Open' AND no player has taken it
      */
     private hasOpenSlots(game: GameRecord | OpenGamesList['games'][0]): boolean {
         const config = 'pendingConfiguration' in game ? game.pendingConfiguration : game.pendingConfiguration;
-        return config?.playerSlots?.some(slot => slot.type === 'Open') ?? false;
+        if (!config?.playerSlots) return false;
+        
+        const players = 'players' in game ? game.players : (game as OpenGamesList['games'][0]).players || [];
+        
+        // Check if there's at least one slot that is:
+        // 1. Marked as 'Open'
+        // 2. Not already taken by a player
+        return config.playerSlots.some(slot => {
+            if (slot.type !== 'Open') return false;
+            // Verify no player has taken this slot
+            return !players.some(p => p.slotIndex === slot.slotIndex);
+        });
     }
 
     /**
@@ -228,10 +240,26 @@ export class GameStorage {
                     continue;
                 }
 
-                // Check if still has open slots (data now in cached list)
-                if (this.hasOpenSlots(gameInfo)) {
-                    validGames.push(this.createGameRecordFromCache(gameInfo));
-                    gamesStillOpen.push(gameInfo);
+                // Verify game is still PENDING status by loading the actual game record
+                // This ensures we have the most up-to-date status
+                const actualGame = await this.loadGame(gameInfo.gameId);
+                if (!actualGame) {
+                    logger.debug(`Game ${gameInfo.gameId} no longer exists`);
+                    continue;
+                }
+
+                if (actualGame.status !== 'PENDING') {
+                    logger.debug(`Game ${gameInfo.gameId} is no longer PENDING (status: ${actualGame.status})`);
+                    continue;
+                }
+
+                // Check if still has open slots that are actually available
+                if (this.hasOpenSlots(actualGame)) {
+                    validGames.push(actualGame);
+                    // Update cache entry with latest game data
+                    gamesStillOpen.push(createGameInfo(actualGame));
+                } else {
+                    logger.debug(`Game ${gameInfo.gameId} no longer has available open slots`);
                 }
             }
 
@@ -263,7 +291,13 @@ export class GameStorage {
         const staleGameIds: string[] = [];
 
         for (const key of result.keys) {
-            const game = await this.storage.get<GameRecord>(key.name);
+            // Extract gameId from key name (key.name format: "gc_game:gameId")
+            const gameId = key.name.startsWith(GAME_KEY_PREFIX) 
+                ? key.name.substring(GAME_KEY_PREFIX.length)
+                : key.name;
+            
+            // Use loadGame to get the most up-to-date version (checks DO first, then KV)
+            const game = await this.loadGame(gameId);
             if (game && game.status === 'PENDING' && game.pendingConfiguration?.playerSlots) {
                 // Check if game is stale
                 if (this.isGameStale(game.createdAt, staleThreshold)) {
@@ -272,8 +306,11 @@ export class GameStorage {
                     continue;
                 }
 
+                // Verify game has open slots that are actually available
                 if (this.hasOpenSlots(game)) {
                     openGames.push(game);
+                } else {
+                    logger.debug(`Game ${game.gameId} does not have available open slots`);
                 }
             }
         }
