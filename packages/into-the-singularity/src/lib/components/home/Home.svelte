@@ -1,7 +1,7 @@
 <script lang="ts">
     import { onMount } from 'svelte';
     import { goto } from '$app/navigation';
-    import { Button, Panel } from 'shared-ui';
+    import { Home, Button } from 'shared-ui';
     import JoinGameDialog from '$lib/components/lobby/JoinGameDialog.svelte';
     import HistoricalStatsModal from '$lib/components/modals/HistoricalStatsModal.svelte';
     import { saveGameCreator, loadPlayerName } from '$lib/client/stores/clientStorage';
@@ -25,7 +25,6 @@
     let pendingJoinSlotIndex: number | null = $state(null);
     let playerNameForDialog = $state('');
 
-    // Avoid accessing localStorage during SSR.
     onMount(() => {
         playerNameForDialog = loadPlayerName() || '';
     });
@@ -34,7 +33,6 @@
         const trimmed = input.trim();
         if (!trimmed) return '';
 
-        // Allow pasting a full URL or a /game/{id} path.
         const afterGame = trimmed.split('/game/').pop() ?? trimmed;
         const lastSegment = afterGame.split('/').filter(Boolean).pop() ?? afterGame;
         return lastSegment.trim();
@@ -86,7 +84,6 @@
             if (!isRecord(data)) throw new Error('Invalid game response');
             const status = typeof data.status === 'string' ? data.status : '';
 
-            // If already active, just go straight in.
             if (status === 'ACTIVE') {
                 await goto(`/game/${id}`);
                 return;
@@ -140,7 +137,6 @@
         const slotIndex = pendingJoinSlotIndex;
 
         try {
-            // Use company name as the player's display name for quick-join (avoids "Player" duplicates).
             const playerName = playerSetup?.companyName?.trim() ? playerSetup.companyName.trim() : 'Player';
 
             const response = await fetch(`/api/game/${gameId}/join`, {
@@ -195,118 +191,53 @@
     onclose={handleJoinDialogClose}
 />
 
-<div class="home-bg" data-testid="home-screen">
-    <div class="home-content">
-        <Panel variant="glass" size="lg" blur={true} customClass="home-panel">
-            <header class="hero">
-                <h1>Into the Singularity™</h1>
-                <p class="tagline">
-                    Build an AI-era company. Allocate resources. Navigate markets and black swans. Shape the future.
-                </p>
-            </header>
-
-            <div class="cta-row">
-                <Button variant="primary" size="lg" onclick={() => onPlayLobby?.()}>
-                    Play (Lobby)
-                </Button>
-                <Button variant="secondary" size="lg" onclick={() => onConfigureNewGame?.()}>
-                    Configure New Game
-                </Button>
-                <Button variant="ghost" size="lg" onclick={() => onHowToPlay?.()}>
-                    How to play
+<Home
+    gameTitle="Into the Singularity™"
+    tagline="Build an AI-era company. Allocate resources. Navigate markets and black swans. Shape the future."
+    titleGradient={['#a78bfa', '#60a5fa', '#22c55e', '#f59e0b']}
+    backgroundGradient="linear-gradient(135deg, rgba(6, 3, 20, 0.82), rgba(15, 23, 42, 0.55))"
+    {onPlayLobby}
+    {onConfigureNewGame}
+    {onHowToPlay}
+>
+    {#snippet customJoinSection()}
+        <section class="quick-join">
+            <div class="quick-join-header">
+                <div class="quick-join-title">
+                    <h2>Quick Join</h2>
+                </div>
+                <Button variant="ghost" size="sm" onclick={() => (showStats = true)}>
+                    Historical stats
                 </Button>
             </div>
 
-            <section class="quick-join">
-                <div class="quick-join-header">
-                    <div class="quick-join-title">
-                        <h2>Quick Join</h2>
-                    </div>
-                    <Button variant="ghost" size="sm" onclick={() => (showStats = true)}>
-                        Historical stats
-                    </Button>
-                </div>
+            <div class="join-row">
+                <input
+                    class="join-input"
+                    bind:value={joinGameId}
+                    placeholder="Enter game ID (or paste /game/...)"
+                    onkeydown={handleJoinKeydown}
+                    aria-label="Game ID"
+                    inputmode="text"
+                    autocomplete="off"
+                />
+                <Button variant="success" size="md" onclick={handleJoin} disabled={joinLoading}>
+                    {joinLoading ? 'Joining…' : 'Join'}
+                </Button>
+            </div>
 
-                <div class="join-row">
-                    <input
-                        class="join-input"
-                        bind:value={joinGameId}
-                        placeholder="Enter game ID (or paste /game/...)"
-                        onkeydown={handleJoinKeydown}
-                        aria-label="Game ID"
-                        inputmode="text"
-                        autocomplete="off"
-                    />
-                    <Button variant="success" size="md" onclick={handleJoin} disabled={joinLoading}>
-                        {joinLoading ? 'Joining…' : 'Join'}
-                    </Button>
-                </div>
+            {#if joinError}
+                <div class="join-error" role="alert">{joinError}</div>
+            {/if}
+        </section>
+    {/snippet}
 
-                {#if joinError}
-                    <div class="join-error" role="alert">{joinError}</div>
-                {/if}
-            </section>
-        </Panel>
-    </div>
-</div>
-
-<HistoricalStatsModal bind:isOpen={showStats} />
+    {#snippet statsModal()}
+        <HistoricalStatsModal bind:isOpen={showStats} />
+    {/snippet}
+</Home>
 
 <style>
-    .home-bg {
-        min-height: 100vh;
-        width: 100%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        padding: 2.5rem 1rem;
-        background-image:
-            linear-gradient(135deg, rgba(6, 3, 20, 0.82), rgba(15, 23, 42, 0.55)),
-            url('/images/home-bg.png');
-        background-size: cover;
-        background-position: center;
-        background-repeat: no-repeat;
-    }
-
-    .home-content {
-        width: min(980px, 100%);
-    }
-
-    :global(.home-panel) {
-        border-radius: 16px;
-    }
-
-    .hero {
-        text-align: center;
-        margin-bottom: 1.5rem;
-    }
-
-    .hero h1 {
-        margin: 0 0 0.5rem;
-        font-size: clamp(2.25rem, 4.5vw, 3.5rem);
-        font-weight: 800;
-        letter-spacing: 0.02em;
-        background: linear-gradient(135deg, #a78bfa, #60a5fa, #22c55e, #f59e0b);
-        background-size: 200% 200%;
-        background-clip: text;
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-        text-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
-    }
-
-    .tagline {
-        margin: 0;
-        color: #cbd5e1;
-        line-height: 1.4;
-    }
-
-    .cta-row {
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 0.75rem;
-        margin: 1.25rem 0 1.5rem;
-    }
-
     .quick-join {
         border-top: 1px solid rgba(148, 163, 184, 0.2);
         padding-top: 1.25rem;
@@ -332,24 +263,6 @@
         text-transform: uppercase;
         letter-spacing: 0.08em;
         color: #94a3b8;
-    }
-
-    .quick-join-hint {
-        color: #94a3b8;
-        font-size: 0.9rem;
-    }
-
-    .mono {
-        font-family:
-            ui-monospace,
-            SFMono-Regular,
-            Menlo,
-            Monaco,
-            Consolas,
-            'Liberation Mono',
-            'Courier New',
-            monospace;
-        color: #e2e8f0;
     }
 
     .join-row {
@@ -385,10 +298,6 @@
     }
 
     @media (max-width: 820px) {
-        .cta-row {
-            grid-template-columns: 1fr;
-        }
-
         .quick-join-header {
             flex-direction: column;
             align-items: flex-start;
@@ -399,4 +308,3 @@
         }
     }
 </style>
-
