@@ -61,7 +61,7 @@ async function notifyClients<TMessage>(
             logger.error(`WebSocket worker error for game ${gameId}: ${response.status} - ${errorText}`);
         }
     } catch (error) {
-        // Distinguish timeout/connection errors (expected for large payloads) from other errors
+        // Distinguish timeout/connection errors (expected when worker isn't running) from other errors
         if (error instanceof Error) {
             const isConnectionError = 
                 error.name === 'AbortError' || 
@@ -69,8 +69,13 @@ async function notifyClients<TMessage>(
                 (error.cause && typeof error.cause === 'object' && 'code' in error.cause && error.cause.code === 'UND_ERR_SOCKET');
             
             if (isConnectionError) {
-                // Log at warn level for expected connection issues with large payloads
-                logger.warn(`Notification connection issue for game ${gameId} (payload: ${bodySizeKB}KB) - ${error.name}: ${error.message}`);
+                // Log at debug level for expected connection issues (worker not running in local dev)
+                // Only log at warn for large payloads which might indicate a real issue
+                if (bodySizeKB > 100) {
+                    logger.warn(`Notification connection issue for game ${gameId} (payload: ${bodySizeKB}KB) - worker may not be running`);
+                } else {
+                    logger.debug(`Notification skipped for game ${gameId} - worker not available (expected in local dev)`);
+                }
             } else {
                 logger.error(`Failed to notify clients for game ${gameId}:`, error);
             }
@@ -90,7 +95,12 @@ async function gameUpdate(game: GameRecord): Promise<void> {
         return;
     }
 
-    const gameStateData = serializeGameState(game.gameState);
+    // Get human player IDs (exclude AI players from time rate calculation)
+    const humanPlayerIds = new Set(
+        game.players.filter(p => !p.isAI).map(p => p.playerId)
+    );
+
+    const gameStateData = serializeGameState(game.gameState, humanPlayerIds.size > 0 ? humanPlayerIds : undefined);
     const message: GameUpdateMessage<GameStateData> = {
         type: 'gameUpdate',
         gameId: game.gameId,
@@ -109,7 +119,12 @@ async function gameStarted(gameId: string, game: GameRecord): Promise<void> {
         return;
     }
 
-    const gameStateData = serializeGameState(game.gameState);
+    // Get human player IDs (exclude AI players from time rate calculation)
+    const humanPlayerIds = new Set(
+        game.players.filter(p => !p.isAI).map(p => p.playerId)
+    );
+
+    const gameStateData = serializeGameState(game.gameState, humanPlayerIds.size > 0 ? humanPlayerIds : undefined);
     const message = {
         type: 'gameStarted' as const,
         gameId,

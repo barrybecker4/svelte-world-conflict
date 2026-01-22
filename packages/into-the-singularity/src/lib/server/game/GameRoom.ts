@@ -178,7 +178,11 @@ export class GameRoom {
         }
 
         const state = this.gameLoop.getState();
-        const serialized = serializeGameState(state);
+        // Get human player IDs if gameRecord is available
+        const humanPlayerIds = this.gameRecord
+            ? new Set(this.gameRecord.players.filter(p => !p.isAI).map(p => p.playerId))
+            : undefined;
+        const serialized = serializeGameState(state, humanPlayerIds && humanPlayerIds.size > 0 ? humanPlayerIds : undefined);
 
         return new Response(JSON.stringify(serialized), {
             headers: { 'Content-Type': 'application/json' }
@@ -270,7 +274,11 @@ export class GameRoom {
         }
 
         const gameState = this.gameLoop.getState();
-        this.gameRecord.gameState = serializeGameState(gameState);
+        // Get human player IDs (exclude AI players from time rate calculation)
+        const humanPlayerIds = new Set(
+            this.gameRecord.players.filter(p => !p.isAI).map(p => p.playerId)
+        );
+        this.gameRecord.gameState = serializeGameState(gameState, humanPlayerIds.size > 0 ? humanPlayerIds : undefined);
         
         // Use optimistic locking to prevent lost updates
         const expectedLastUpdateAt = this.gameRecord.lastUpdateAt || 0;
@@ -295,7 +303,11 @@ export class GameRoom {
                         this.gameLoop = new GameLoop(deserialized);
                     }
                     // Retry once with new lastUpdateAt
-                    this.gameRecord.gameState = serializeGameState(this.gameLoop.getState());
+                    const retryGameState = this.gameLoop.getState();
+                    const retryHumanPlayerIds = new Set(
+                        this.gameRecord.players.filter(p => !p.isAI).map(p => p.playerId)
+                    );
+                    this.gameRecord.gameState = serializeGameState(retryGameState, retryHumanPlayerIds.size > 0 ? retryHumanPlayerIds : undefined);
                     await this.gameStorage.saveGame(this.gameRecord, this.gameRecord.lastUpdateAt);
                 } else {
                     throw error;

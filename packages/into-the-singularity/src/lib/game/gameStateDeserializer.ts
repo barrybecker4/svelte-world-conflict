@@ -7,6 +7,7 @@ import type { GameState, GameEvent, ActiveEvent, PendingCascade, MacroHistoryEnt
 import { TimeControlImpl } from './TimeControl';
 import { objectToMap, deserializeDate } from './utils/serializationUtils';
 import { CompanyDeserializer } from './utils/CompanyDeserializer';
+import { logger } from 'multiplayer-framework/shared';
 
 /**
  * Serialized game state format (from JSON)
@@ -64,10 +65,22 @@ export function deserializeGameState(data: SerializedGameState | GameState): Gam
         timeControl = new TimeControlImpl(baseRate);
 
         if (serialized.timeControl?.playerVotes) {
-            const playerVotes = objectToMap<string, number>(serialized.timeControl.playerVotes);
+            // Handle both Map and Record formats
+            let playerVotes: Map<string, number>;
+            if (serialized.timeControl.playerVotes instanceof Map) {
+                playerVotes = serialized.timeControl.playerVotes;
+            } else {
+                playerVotes = objectToMap<string, number>(serialized.timeControl.playerVotes);
+            }
+            
+            // Log for debugging
+            logger.info(`[Deserialize] Restoring ${playerVotes.size} player votes: ${JSON.stringify(Array.from(playerVotes.entries()))}`);
+            
             for (const [playerId, rate] of playerVotes) {
                 timeControl.setPlayerVote(playerId, rate);
             }
+            
+            logger.info(`[Deserialize] After restoring, timeControl has ${timeControl.playerVotes.size} votes: ${JSON.stringify(Array.from(timeControl.playerVotes.entries()))}`);
         }
     }
 
