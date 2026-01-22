@@ -1,7 +1,7 @@
 import type { Player, GameStateData } from '$lib/game/state/GameState';
 import type { GameRecord } from '../storage/GameStorage';
-import { getWorkerHttpUrl, isLocalDevelopment, logger } from 'multiplayer-framework/shared';
-import type { NotificationResponse } from 'multiplayer-framework/shared';
+import { getWorkerHttpUrl, isLocalDevelopment, logger, getLobbyGameId } from 'multiplayer-framework/shared';
+import type { NotificationResponse, LobbyUpdateMessage } from 'multiplayer-framework/shared';
 import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
 
 /** Payload for game state updates with battle replay data */
@@ -62,6 +62,51 @@ class WebSocketNotifier {
         await this.send(gameId, 'gameEnded', { gameData: game, winner });
     }
 
+    async lobbyGameCreated(): Promise<void> {
+        const lobbyGameId = getLobbyGameId('world-conflict');
+        const message: LobbyUpdateMessage = {
+            type: 'lobbyUpdate',
+            event: 'gameCreated',
+            timestamp: Date.now()
+        };
+        await this.sendLobbyNotification(lobbyGameId, message);
+    }
+
+    private async sendLobbyNotification(gameId: string, message: LobbyUpdateMessage): Promise<void> {
+        try {
+            const workerUrl = this.getWorkerUrl();
+            logger.debug(`WebSocket notify: ${message.type} for game ${gameId}`);
+
+            const body = JSON.stringify({
+                gameId,
+                message
+            });
+
+            const response = await fetch(`${workerUrl}/notify`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body,
+                signal: AbortSignal.timeout(this.timeout)
+            });
+
+            if (!response.ok) {
+                const errorText = await response.text();
+                logger.error(`WebSocket worker error: ${response.status} - ${errorText}`);
+                return;
+            }
+
+            const result = (await response.json()) as NotificationResponse;
+            if (result.sentCount === 0) {
+                logger.debug(`No clients received ${message.type} for game ${gameId}`);
+            } else {
+                logger.debug(`Sent ${message.type} to ${result.sentCount} clients for game ${gameId}`);
+            }
+        } catch (error) {
+            logger.error(`WebSocket notification failed for ${message.type} game ${gameId}:`, error instanceof Error ? error.message : error);
+            // Don't throw - we don't want to fail the request if notifications fail
+        }
+    }
+
     private async send(gameId: string, type: string, payload: NotificationPayload): Promise<void> {
         try {
             const workerUrl = this.getWorkerUrl();
@@ -118,5 +163,6 @@ export const WebSocketNotifications = {
     playerJoined: (gameId: string, player: Player, game: GameRecord) => notifier.playerJoined(gameId, player, game),
     playerLeft: (gameId: string, playerId: string, game: GameRecord) => notifier.playerLeft(gameId, playerId, game),
     gameStarted: (gameId: string, game: GameRecord) => notifier.gameStarted(gameId, game),
-    gameEnded: (gameId: string, game: GameRecord, winner?: Player) => notifier.gameEnded(gameId, game, winner)
+    gameEnded: (gameId: string, game: GameRecord, winner?: Player) => notifier.gameEnded(gameId, game, winner),
+    lobbyGameCreated: () => notifier.lobbyGameCreated()
 };

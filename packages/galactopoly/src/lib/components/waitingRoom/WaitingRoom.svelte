@@ -56,14 +56,17 @@
         }
     });
 
-    // Use slot info composable
-    const currentGameId = $derived(gameId);
-    const slotInfo = useSlotInfo(currentGameId, gameRef);
-    const allSlots = $derived(slotInfo.getAllSlots());
-    const seatedPlayerCount = $derived(slotInfo.countSeatedPlayers());
-    const isCreator = $derived(slotInfo.checkIfCreator());
+    // Use slot info composable - access gameId reactively inside derived
+    let slotInfo = $state<ReturnType<typeof useSlotInfo> | null>(null);
+    $effect(() => {
+        slotInfo = useSlotInfo(gameId, gameRef);
+    });
+    
+    const allSlots = $derived(slotInfo?.getAllSlots() ?? []);
+    const seatedPlayerCount = $derived(slotInfo?.countSeatedPlayers() ?? 0);
+    const isCreator = $derived(slotInfo?.checkIfCreator() ?? false);
     const canStartGame = $derived(seatedPlayerCount >= 2);
-    const openSlotsCount = $derived(slotInfo.countOpenSlots());
+    const openSlotsCount = $derived(slotInfo?.countOpenSlots() ?? 0);
 
     // Direct check for open slots as fallback
     const hasOpenSlots = $derived(
@@ -77,22 +80,27 @@
         }) ?? false)
     );
 
-    // Setup WebSocket
-    const { isConnected: wsConnected } = useWaitingRoomWebSocket(currentGameId, gameRef, {
-        onGameStarted: (gameId) => {
-            dispatch('gameStarted', { gameId });
-        },
-        onGameUpdate: async (gameData) => {
-            if (typeof window !== 'undefined') {
-                try {
-                    const apiClient = new GameApiClient(currentGameId);
-                    const currentGame = await apiClient.getGameState();
-                    gameRef.value = currentGame;
-                } catch (error) {
-                    logger.warn('[WaitingRoom] Error updating game state:', error);
+    // Setup WebSocket - recreate when gameId changes
+    let wsConnected = $state<{ value: boolean }>({ value: false });
+    $effect(() => {
+        const ws = useWaitingRoomWebSocket(gameId, gameRef, {
+            onGameStarted: (gameIdParam) => {
+                dispatch('gameStarted', { gameId: gameIdParam });
+            },
+            onGameUpdate: async (gameData) => {
+                if (typeof window !== 'undefined') {
+                    try {
+                        // Use the current gameId prop value
+                        const apiClient = new GameApiClient(gameId);
+                        const currentGame = await apiClient.getGameState();
+                        gameRef.value = currentGame;
+                    } catch (error) {
+                        logger.warn('[WaitingRoom] Error updating game state:', error);
+                    }
                 }
             }
-        }
+        });
+        wsConnected = ws.isConnected;
     });
 
     // Sync WebSocket connection status
@@ -114,7 +122,7 @@
                 return;
             }
 
-            const apiClient = new GameApiClient(currentGameId);
+            const apiClient = new GameApiClient(gameId);
             const result = await apiClient.joinGame(name, openSlot.slotIndex);
             if (!result.player) {
                 joinError = 'Failed to join game';
@@ -122,7 +130,7 @@
             }
 
             currentPlayerId = result.player.slotIndex;
-            saveGameCreator(currentGameId, {
+            saveGameCreator(gameId, {
                 playerId: result.player.slotIndex.toString(),
                 playerSlotIndex: result.player.slotIndex,
                 playerName: result.player.name
@@ -134,7 +142,7 @@
 
             // Check if game started (status changed to ACTIVE)
             if (currentGame && currentGame.status === 'ACTIVE') {
-                dispatch('gameStarted', { gameId: currentGameId });
+                dispatch('gameStarted', { gameId });
                 return;
             }
         } catch (err) {
@@ -156,7 +164,7 @@
         if (!canStartGame) return;
 
         try {
-            const apiClient = new GameApiClient(currentGameId);
+            const apiClient = new GameApiClient(gameId);
             await apiClient.startGame();
             // The game will start and we'll receive a WebSocket notification or polling will detect it
             // The dispatch will happen automatically when game status changes

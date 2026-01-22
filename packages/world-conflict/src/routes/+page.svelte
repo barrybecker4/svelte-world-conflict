@@ -1,7 +1,7 @@
 <script lang="ts">
     import { onMount, onDestroy } from 'svelte';
     import { goto } from '$app/navigation';
-    import { AdBanner, GameInstructionsModal, Lobby } from 'shared-ui';
+    import { AdBanner, GameInstructionsModal, Lobby, useLobbyWebSocket } from 'shared-ui';
     import Home from '$lib/components/home/Home.svelte';
     import GameConfiguration from '$lib/components/configuration/GameConfiguration.svelte';
     import { useAudio } from '$lib/client/audio/useAudio';
@@ -13,6 +13,7 @@
     import { VERSION } from '$lib/version';
     import { logger } from 'multiplayer-framework/shared';
     import { OpenGamesManager, type OpenGame } from '$lib/components/lobby/OpenGamesManager';
+    import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
 
     type View = 'home' | 'lobby' | 'configure';
 
@@ -57,6 +58,21 @@
             playerName = storedName.trim();
             showNameInput = false;
             initializeGamesManager();
+        }
+    });
+
+    // Use WebSocket for real-time lobby updates
+    useLobbyWebSocket({
+        config: WEBSOCKET_CONFIG,
+        gameIdentifier: 'world-conflict',
+        onUpdate: () => {
+            gamesManager?.loadOpenGames();
+        },
+        enabled: () => currentView === 'lobby' && !showNameInput,
+        onConnectionChange: (connected) => {
+            if (gamesManager) {
+                gamesManager.wsConnected.set(connected);
+            }
         }
     });
 

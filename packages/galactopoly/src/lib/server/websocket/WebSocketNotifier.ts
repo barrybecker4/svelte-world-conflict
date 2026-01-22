@@ -1,8 +1,8 @@
 /**
  * WebSocket notification helper
  */
-import { logger } from 'multiplayer-framework/shared';
-import type { GameUpdateMessage } from 'multiplayer-framework/shared';
+import { logger, getLobbyGameId } from 'multiplayer-framework/shared';
+import type { GameUpdateMessage, LobbyUpdateMessage } from 'multiplayer-framework/shared';
 import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
 
 export class WebSocketNotifications {
@@ -85,6 +85,19 @@ export class WebSocketNotifications {
         };
 
         await this.sendNotification(gameId, message, 'WebSocket playerJoined notification');
+    }
+
+    /**
+     * Notify lobby clients that a new game was created
+     */
+    static async lobbyGameCreated(): Promise<void> {
+        const lobbyGameId = getLobbyGameId('galactopoly');
+        const message: LobbyUpdateMessage = {
+            type: 'lobbyUpdate',
+            event: 'gameCreated',
+            timestamp: Date.now()
+        };
+        await this.sendNotification(lobbyGameId, message, 'WebSocket lobbyGameCreated notification');
     }
 }
 

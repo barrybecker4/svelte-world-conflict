@@ -4,7 +4,7 @@
  */
 
 import type { GalacticGameStateData, Player } from '$lib/game/entities/gameTypes';
-import { getWorkerHttpUrl, isLocalDevelopment, logger } from 'multiplayer-framework/shared';
+import { getWorkerHttpUrl, isLocalDevelopment, logger, getLobbyGameId } from 'multiplayer-framework/shared';
 import type { LobbyUpdateMessage } from 'multiplayer-framework/shared';
 import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
 
@@ -37,7 +37,7 @@ class WebSocketNotifier {
      * Notify lobby clients that a new game was created
      */
     async lobbyGameCreated(): Promise<void> {
-        const lobbyGameId = 'lobby-galactic-conflict';
+        const lobbyGameId = getLobbyGameId('galactic-conflict');
         const message: LobbyUpdateMessage = {
             type: 'lobbyUpdate',
             event: 'gameCreated',

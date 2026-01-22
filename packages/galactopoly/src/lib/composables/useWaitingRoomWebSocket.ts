@@ -15,10 +15,11 @@ export interface WaitingRoomWebSocketCallbacks {
 }
 
 export function useWaitingRoomWebSocket(
-    gameId: string,
+    gameId: string | (() => string),
     game: { value: PendingGameData | null },
     callbacks: WaitingRoomWebSocketCallbacks
 ): { isConnected: { value: boolean } } {
+    const getGameId = typeof gameId === 'function' ? gameId : () => gameId;
     let wsClient: WebSocketClient<GalactopolyGameStateData> | null = null;
     let pollInterval: ReturnType<typeof setInterval> | null = null;
     const isConnected = { value: false };
@@ -33,7 +34,7 @@ export function useWaitingRoomWebSocket(
             // If game has started, trigger the event
             if (currentGame.status === 'ACTIVE' && game.value?.status === 'PENDING') {
                 logger.debug('[WaitingRoom] Game status changed to ACTIVE via polling');
-                callbacks.onGameStarted(gameId);
+                callbacks.onGameStarted(getGameId());
             }
 
             // Update local game state
@@ -54,17 +55,18 @@ export function useWaitingRoomWebSocket(
         // Only setup WebSocket in browser (not during SSR)
         if (typeof window === 'undefined') return;
 
-        if (!gameId) {
+        const currentGameId = getGameId();
+        if (!currentGameId) {
             logger.debug('[WaitingRoom] Skipping WebSocket setup - missing gameId');
             return;
         }
 
         try {
-            const currentPlayer = loadGameCreator(gameId);
+            const currentPlayer = loadGameCreator(currentGameId);
             const playerId = currentPlayer?.playerId;
 
             // playerId is optional - allow connection without it (e.g., for Quick Join before player has joined)
-            logger.debug(`[WaitingRoom] Setting up WebSocket for game ${gameId}, player ${playerId || 'none'}`);
+            logger.debug(`[WaitingRoom] Setting up WebSocket for game ${currentGameId}, player ${playerId || 'none'}`);
 
             // WebSocketClient auto-subscribes on connect(gameId)
             // Pass playerId so the server can track disconnects (optional)
@@ -79,14 +81,14 @@ export function useWaitingRoomWebSocket(
                 // When connected, check if game has already started (in case we missed the notification)
                 if (connected && game.value?.status === 'ACTIVE') {
                     logger.debug('[WaitingRoom] Game already ACTIVE when WebSocket connected, triggering gameStarted');
-                    callbacks.onGameStarted(gameId);
+                    callbacks.onGameStarted(currentGameId);
                 }
             });
 
             // Listen for game started messages
             wsClient.onGameStarted(() => {
                 logger.debug('[WaitingRoom] Received gameStarted WebSocket message');
-                callbacks.onGameStarted(gameId);
+                callbacks.onGameStarted(currentGameId);
             });
 
             // Listen for player joined messages
@@ -105,7 +107,7 @@ export function useWaitingRoomWebSocket(
                     // Check if game has started
                     if (data?.status === 'ACTIVE' && game.value?.status === 'PENDING') {
                         logger.debug('[WaitingRoom] Game transitioned to ACTIVE via gameUpdate');
-                        callbacks.onGameStarted(gameId);
+                        callbacks.onGameStarted(currentGameId);
                     } else if (game.value?.status === 'PENDING') {
                         // For pending games, refresh to show updated player list
                         await callbacks.onGameUpdate(game.value);
@@ -115,7 +117,7 @@ export function useWaitingRoomWebSocket(
 
             // Wait for connection to be established
             // Don't manually set isConnected here - let onConnectionChange callback handle it
-            await wsClient.connect(gameId);
+            await wsClient.connect(currentGameId);
             wsClient.startKeepAlive();
 
             logger.debug('[WaitingRoom] WebSocket setup complete');
@@ -130,7 +132,8 @@ export function useWaitingRoomWebSocket(
         if (typeof window === 'undefined') return;
 
         const { GameApiClient } = await import('$lib/client/gameController/GameApiClient');
-        const apiClient = new GameApiClient(gameId);
+        const currentGameId = getGameId();
+        const apiClient = new GameApiClient(currentGameId);
 
         await setupWebSocket(apiClient);
         startPolling(apiClient);
