@@ -23,6 +23,7 @@ export class OpenGamesManager {
     private refreshInterval: number | null = null;
     private wsUnsubscribe: (() => void) | null = null;
     private isDestroyed = false;
+    private hasLoadedOnce = false;
 
     /**
      * Sets an error message that automatically clears after timeout
@@ -45,7 +46,10 @@ export class OpenGamesManager {
         }
 
         try {
-            this.loading.set(true);
+            // Only show loading indicator on initial load, not on subsequent polls
+            if (!this.hasLoadedOnce) {
+                this.loading.set(true);
+            }
             this.error.set(null);
 
             logger.debug('Loading open games...');
@@ -58,6 +62,7 @@ export class OpenGamesManager {
 
             logger.debug(`Received ${games.length} games:`, games);
             this.games.set(games.sort((a, b) => b.createdAt - a.createdAt));
+            this.hasLoadedOnce = true;
             return games.length;
         } catch (err) {
             if (this.isDestroyed) {

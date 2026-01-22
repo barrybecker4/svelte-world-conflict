@@ -19,6 +19,7 @@
   let error: string | null = $state(null);
   let playerName = $state('');
   let showNameInput = $state(true);
+  let isInitialLoad = $state(true);
 
   // Ad configuration - use environment variable or default
   const adUnitId = import.meta.env.VITE_ADSENSE_AD_UNIT_ID || '';
@@ -47,7 +48,10 @@
   });
 
   async function loadGames() {
-    loading = true;
+    // Only show loading indicator on initial load, not on subsequent polls
+    if (isInitialLoad) {
+      loading = true;
+    }
     error = null;
     try {
       const result = await GameApiClient.getOpenGames();
@@ -57,6 +61,7 @@
       logger.error('Failed to load games:', err);
     } finally {
       loading = false;
+      isInitialLoad = false;
     }
   }
 
