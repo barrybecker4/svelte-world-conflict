@@ -1,6 +1,7 @@
 <script lang="ts">
     import { createEventDispatcher } from 'svelte';
     import { CopyToClipboardButton } from 'shared-ui';
+    import { formatTimeAgo } from 'shared-ui';
 
     const dispatch = createEventDispatcher();
 
@@ -9,7 +10,12 @@
     $: playerCount = game.players?.length || game.playerSlots?.length || 0;
     $: neutralPlanets = game.settings?.neutralPlanetCount ?? 8;
     $: totalPlanets = playerCount + neutralPlanets;
-    $: openSlots = game.playerSlots?.filter((s: any) => s.type === 'Open') || [];
+    $: openSlots = game.playerSlots?.filter((s: any) => {
+        // Only show slots that are marked as Open AND not already taken by a player
+        if (s.type !== 'Open') return false;
+        return !game.players?.some((p: any) => p.slotIndex === s.slotIndex);
+    }) || [];
+    $: timeAgo = game.createdAt ? formatTimeAgo(game.createdAt) : '';
 
     function handleJoinSlot(slotIndex: number) {
         dispatch('join', { gameId: game.gameId, slotIndex });
@@ -36,6 +42,9 @@
     <div class="settings-preview">
         <span>🪐 {totalPlanets} planets ({neutralPlanets} neutral)</span>
         <span>⏱️ {game.settings?.gameDuration || 15}min</span>
+        {#if timeAgo}
+            <span>🕐 {timeAgo}</span>
+        {/if}
     </div>
     <div class="slots">
         {#each openSlots as slot}
