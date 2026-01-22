@@ -79,25 +79,33 @@ export class WebSocketServer {
     const gameId = url.searchParams.get('gameId') || 'unknown';
     const cfInfo = (request as Request & { cf?: Record<string, unknown> }).cf || {};
     
-    console.log(`🔌 [DO] WebSocket connection established:`, {
-      sessionId,
-      gameId,
-      durableObjectId: this.state.id.toString(),
-      clientDatacenter: cfInfo.colo || 'unknown',
-      clientCountry: cfInfo.country || 'unknown',
-      clientCity: cfInfo.city || 'unknown',
-      clientTimezone: cfInfo.timezone || 'unknown',
-      timestamp: Date.now()
-    });
+    // Reduced logging to prevent memory accumulation - only log essential info
+    console.log(`[DO] Connect: ${sessionId.substring(0, 8)} game=${gameId.substring(0, 12)}`);
+
+    // Create cleanup function to avoid memory leaks from closures
+    const cleanupSession = (reason: string) => {
+      const { gameId, playerId } = this.sessionManager.removeSession(sessionId);
+      
+      // If player was identified, notify the game application about the disconnect
+      if (gameId && playerId) {
+        // Don't await - fire and forget to avoid blocking cleanup
+        this.notifyPlayerDisconnect(gameId, playerId).catch(err => {
+          console.error(`[DO] Error notifying disconnect for ${playerId}:`, err);
+        });
+      }
+    };
 
     // Handle incoming messages
-    server.addEventListener('message', (event) => {
+    const messageHandler = (event: MessageEvent) => {
       try {
         const message = JSON.parse(event.data as string) as BaseMessage;
-        console.log(`Received message from ${sessionId}:`, message.type);
+        // Reduce logging verbosity - only log message type, not full objects
+        if (message.type !== 'ping') {
+          console.log(`[DO] ${sessionId.substring(0, 8)}: ${message.type}`);
+        }
         this.handleMessage(sessionId, message);
       } catch (error) {
-        console.error(`Error parsing message from ${sessionId}:`, error);
+        console.error(`[DO] Parse error ${sessionId.substring(0, 8)}:`, error instanceof Error ? error.message : String(error));
         const errorMsg: ErrorMessage = {
           type: 'error',
           error: 'Invalid message format',
@@ -105,33 +113,18 @@ export class WebSocketServer {
         };
         this.sessionManager.sendToSession(sessionId, errorMsg);
       }
-    });
+    };
+
+    server.addEventListener('message', messageHandler);
 
     server.addEventListener('close', (event) => {
-      console.log(
-        `WebSocket closed for session ${sessionId}: code=${event.code}, reason=${event.reason}`
-      );
-      const { gameId, playerId } = this.sessionManager.removeSession(sessionId);
-      
-      console.log(`🔍 [DO] Disconnect detected - gameId: ${gameId}, playerId: ${playerId || 'NONE'}`);
-      
-      // If player was identified, notify the game application about the disconnect
-      if (gameId && playerId) {
-        console.log(`📞 [DO] Calling notifyPlayerDisconnect for player ${playerId} in game ${gameId}`);
-        this.notifyPlayerDisconnect(gameId, playerId);
-      } else {
-        console.log(`⚠️ [DO] Skipping disconnect notification - missing ${!gameId ? 'gameId' : 'playerId'}`);
-      }
+      console.log(`[DO] Close ${sessionId.substring(0, 8)}: code=${event.code}`);
+      cleanupSession('close');
     });
 
     server.addEventListener('error', (event) => {
-      console.error(`WebSocket error for session ${sessionId}:`, event);
-      const { gameId, playerId } = this.sessionManager.removeSession(sessionId);
-      
-      // If player was identified, notify the game application about the disconnect
-      if (gameId && playerId) {
-        this.notifyPlayerDisconnect(gameId, playerId);
-      }
+      console.error(`[DO] Error ${sessionId.substring(0, 8)}:`, event instanceof Error ? event.message : 'Unknown error');
+      cleanupSession('error');
     });
 
     // Return the client side of the WebSocket pair
@@ -171,32 +164,13 @@ export class WebSocketServer {
       const allSessions = this.sessionManager.getAllSessionCount();
       const gameSessions = this.sessionManager.getGameSessions(gameId);
       
-      console.log(`📬 [DO] Notification received for game ${gameId}:`, {
-        durableObjectId: this.state.id.toString(),
-        messageType: message.type,
-        totalSessions: allSessions,
-        gameSessionsCount: gameSessions.length,
-        gameSessions: gameSessions,
-        timestamp: Date.now()
-      });
+      // Reduced logging - only log counts, not full session arrays
+      console.log(`[DO] Notify ${gameId.substring(0, 12)}: type=${message.type} sessions=${gameSessions.length}/${allSessions}`);
       
       const sentCount = this.sessionManager.broadcastToGame(gameId, message);
 
       if (sentCount === 0) {
-        console.warn(`⚠️ [DO] No sessions received notification for game ${gameId}:`, {
-          durableObjectId: this.state.id.toString(),
-          sessionsFound: gameSessions.length,
-          allSessions: allSessions,
-          messageType: message.type
-        });
-      } else {
-        console.log(`✅ [DO] Notification broadcast successful:`, {
-          durableObjectId: this.state.id.toString(),
-          gameId,
-          sentCount,
-          totalGameSessions: gameSessions.length,
-          messageType: message.type
-        });
+        console.warn(`[DO] No recipients for ${gameId.substring(0, 12)}: ${message.type} (found ${gameSessions.length} sessions)`);
       }
 
       const response: NotificationResponse & { totalSessions: number; gameSessions: number } = {
@@ -230,10 +204,11 @@ export class WebSocketServer {
   }
 
   handleMessage(sessionId: string, message: BaseMessage): void {
-    console.log(`📨 Processing message from ${sessionId}: ${message.type}`, {
-      gameId: 'gameId' in message ? message.gameId : undefined,
-      playerId: 'playerId' in message ? message.playerId : 'NONE'
-    });
+    // Reduced logging - only log non-ping messages
+    if (message.type !== 'ping') {
+      const gameId = 'gameId' in message ? message.gameId : undefined;
+      console.log(`[DO] ${sessionId.substring(0, 8)}: ${message.type}${gameId ? ` game=${gameId.substring(0, 12)}` : ''}`);
+    }
 
     // Update activity for non-ping messages (pings are keep-alive, not real activity)
     // This allows us to distinguish between active users and idle connections
@@ -288,26 +263,15 @@ export class WebSocketServer {
     const allSessions = this.sessionManager.getAllSessionCount();
     const existingGameSessions = this.sessionManager.getGameSessions(gameId);
     
-    console.log(`📝 [DO] Session ${sessionId} subscribing to game ${gameId}:`, {
-      durableObjectId: this.state.id.toString(),
-      totalSessionsBefore: allSessions,
-      existingGameSessions: existingGameSessions.length,
-      existingSessionIds: existingGameSessions,
-      playerId: playerId || 'none (observer)'
-    });
+    // Reduced logging - don't log full session arrays
+    console.log(`[DO] Subscribe ${sessionId.substring(0, 8)} to ${gameId.substring(0, 12)}: ${playerId || 'observer'} (${existingGameSessions.length}/${allSessions} sessions)`);
 
     try {
       this.sessionManager.subscribeToGame(sessionId, gameId, playerId);
       const updatedGameSessions = this.sessionManager.getGameSessions(gameId);
       
-      console.log(`✅ [DO] Session ${sessionId} successfully subscribed to game ${gameId}:`, {
-        durableObjectId: this.state.id.toString(),
-        totalSessions: allSessions,
-        gameSessionsNow: updatedGameSessions.length,
-        allGameSessions: updatedGameSessions,
-        playerId: playerId || 'none',
-        timestamp: Date.now()
-      });
+      // Reduced logging
+      console.log(`[DO] Subscribed ${sessionId.substring(0, 8)}: ${updatedGameSessions.length} sessions for ${gameId.substring(0, 12)}`);
       
       const subscribedMsg: SubscribedMessage = {
         type: 'subscribed',
@@ -345,6 +309,8 @@ export class WebSocketServer {
    */
   private checkIdleConnections(): void {
     this.sessionManager.checkIdleSessions();
+    // Also clean up disconnected sessions that weren't properly removed
+    this.sessionManager.cleanupDisconnectedSessions();
   }
 
   /**
@@ -354,7 +320,8 @@ export class WebSocketServer {
    */
   async notifyPlayerDisconnect(gameId: string, playerId: string): Promise<void> {
     try {
-      console.log(`🔌 [DO] Player ${playerId} disconnected from game ${gameId}, notifying application...`);
+      // Reduced logging
+      console.log(`[DO] Disconnect ${playerId} from ${gameId.substring(0, 12)}`);
       
       // Build the notification URL
       // In production, this should point to the application's API
@@ -376,16 +343,12 @@ export class WebSocketServer {
         body: JSON.stringify(payload)
       });
       
-      if (response.ok) {
-        console.log(`✅ [DO] Successfully notified application of player ${playerId} disconnect`);
-      } else if (response.status === 404) {
-        console.log(`ℹ️ [DO] Player-event endpoint not found (404) - game doesn't implement disconnect handling`);
-      } else {
-        console.warn(`⚠️ [DO] Failed to notify disconnect: ${response.status} ${response.statusText}`);
+      if (!response.ok && response.status !== 404) {
+        console.warn(`[DO] Disconnect notify failed: ${response.status}`);
       }
     } catch (error) {
       // Log but don't throw - disconnect notifications are best-effort
-      console.error(`❌ [DO] Error notifying player disconnect:`, error);
+      console.error(`[DO] Disconnect notify error:`, error instanceof Error ? error.message : String(error));
     }
   }
 }

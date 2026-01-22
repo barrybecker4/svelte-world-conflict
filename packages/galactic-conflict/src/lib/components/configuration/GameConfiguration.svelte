@@ -237,7 +237,6 @@
     <div class="config-container">
         <header>
             <h1>🌌 New Game</h1>
-            <p class="subtitle">Configure your galactic conquest</p>
             <button class="howto-btn" onclick={handleHowToPlay} type="button">
                 How to play
             </button>
@@ -332,7 +331,7 @@
         border: 2px solid #4c1d95;
         border-radius: 16px;
         width: 100%;
-        max-width: 700px;
+        max-width: 720px;
         max-height: 90vh;
         overflow-y: auto;
         color: #e5e7eb;

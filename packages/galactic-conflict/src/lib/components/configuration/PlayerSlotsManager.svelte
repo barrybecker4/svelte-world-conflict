@@ -13,7 +13,7 @@
 
 <section class="players-section">
     <h2>Players ({playerSlots.length})</h2>
-    
+
     <div class="add-player-buttons">
         <button
             class="add-btn add-open"

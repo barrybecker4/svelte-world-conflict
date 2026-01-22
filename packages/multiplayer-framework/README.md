@@ -28,7 +28,7 @@ cd packages/multiplayer-framework/src/worker
 npx wrangler deploy
 ```
 
-Note the deployed worker URL (e.g., `your-worker.workers.dev`)
+Note the deployed worker URL (e.g., `https://multiplayer-games-websocket.barrybecker4.workers.dev`)
 
 ### 2. Define Your Game Types
 

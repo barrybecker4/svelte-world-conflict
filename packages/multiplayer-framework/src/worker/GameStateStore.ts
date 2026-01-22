@@ -58,7 +58,7 @@ export class GameStateStore {
         headers: this.corsHeaders
       });
     } catch (error) {
-      console.error('❌ [DO] Error handling /state:', error);
+      console.error('[DO] /state error:', error instanceof Error ? error.message : String(error));
       return createErrorResponse(error as Error, 500, this.corsHeaders);
     }
   }

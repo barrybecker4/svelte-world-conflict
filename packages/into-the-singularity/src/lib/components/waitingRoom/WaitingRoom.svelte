@@ -25,7 +25,7 @@
         players: any[];
         pendingConfiguration?: PendingGameConfiguration;
     } | null>(null);
-    
+
     // Update game when initialGame prop changes
     $effect(() => {
         game = initialGame;
@@ -51,7 +51,7 @@
             const creatorInfoForWs = loadGameCreator(currentGameId);
             const playerId = creatorInfoForWs?.playerId;
             wsClient = new GameWebSocketClient(playerId);
-            
+
             // Listen for game started
             wsClient.onGameStarted(() => {
                 console.log('[WaitingRoom] Received gameStarted WebSocket notification');
@@ -96,13 +96,13 @@
                 players: any[];
                 pendingConfiguration?: PendingGameConfiguration;
             };
-            
+
             console.log('[WaitingRoom] Refreshed game data:', {
                 status: data.status,
                 players: data.players,
                 playerSlots: data.pendingConfiguration?.playerSlots?.length
             });
-            
+
             if (data.status === 'ACTIVE') {
                 console.log('[WaitingRoom] Game status is ACTIVE, dispatching gameStarted event');
                 dispatch('gameStarted', { gameId: currentGameId });
@@ -125,7 +125,7 @@
             const response = await fetch(`/api/game/${currentGameId}/start`, {
                 method: 'POST'
             });
-            
+
             if (!response.ok) {
                 const errorData = await response.json() as { error?: string };
                 console.error('[WaitingRoom] Start game failed:', errorData);
@@ -134,12 +134,12 @@
 
             const result = await response.json() as { status?: string; success?: boolean; gameId?: string };
             console.log('[WaitingRoom] Start game successful:', result);
-            
+
             // If game was already started, refresh to get the new status
             if (result.status === 'ACTIVE') {
                 await refreshGame();
             }
-            
+
             dispatch('gameStarted', { gameId: currentGameId });
             goto(`/game/${currentGameId}`);
         } catch (err) {
@@ -156,13 +156,13 @@
     }
 
     const playerSlots = $derived(game?.pendingConfiguration?.playerSlots || []);
-    
+
     // Helper to get player name for a slot
     const getPlayerNameForSlot = (slotIndex: number): string | null => {
         const player = game?.players?.find((p: any) => p.slotIndex === slotIndex);
         return player?.name || null;
     };
-    
+
     // Count actually open slots (Open slots that don't have a player yet)
     const openSlots = $derived(
         playerSlots.filter((s: PlayerSlot) => {
@@ -171,7 +171,7 @@
             return !game?.players?.some((p: any) => p.slotIndex === s.slotIndex);
         }).length
     );
-    
+
     // Count filled slots (Set + AI + Open slots that have players)
     const filledSlots = $derived(
         playerSlots.filter((s: PlayerSlot) => {
@@ -183,10 +183,10 @@
             return false;
         }).length
     );
-    
+
     const seatedPlayerCount = $derived(filledSlots);
     const canStartGame = $derived(seatedPlayerCount >= 2);
-    
+
     // Debug logging
     $effect(() => {
         if (game) {
@@ -267,7 +267,7 @@
                                         {/if}
                                     </span>
                                 </div>
-                                
+
                                 {#if slot.slotIndex === currentPlayerId}
                                     <span class="you-badge">YOU</span>
                                 {/if}
@@ -302,7 +302,7 @@
 
         <footer>
             {#if isCreator && openSlots > 0}
-                <button 
+                <button
                     class="start-btn"
                     onclick={handleStartGame}
                     disabled={loading || !canStartGame}
@@ -554,7 +554,7 @@
 
     @media (max-width: 640px) {
         .player-grid {
-            grid-template-columns: repeat(2, 1fr);
+            grid-template-columns: 1fr;
         }
     }
 </style>

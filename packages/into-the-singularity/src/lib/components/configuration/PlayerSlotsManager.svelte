@@ -22,7 +22,7 @@
 
 <section class="players-section">
     <h2>Players ({playerSlots.length})</h2>
-    
+
     <div class="add-player-buttons">
         <button
             class="add-btn add-open"
@@ -71,7 +71,7 @@
                             <span class="open-text">&lt;Open&gt;</span>
                         {/if}
                     </span>
-                    
+
                     {#if slot.type === 'AI'}
                         <select
                             class="difficulty-select"
@@ -85,11 +85,11 @@
                         </select>
                     {/if}
                 </div>
-                
+
                 {#if slot.slotIndex === 0}
                     <span class="you-badge">YOU</span>
                 {/if}
-                
+
                 {#if slot.slotIndex !== 0}
                     <button
                         class="remove-btn"
@@ -297,7 +297,7 @@
 
     @media (max-width: 640px) {
         .player-grid {
-            grid-template-columns: repeat(2, 1fr);
+            grid-template-columns: 1fr;
         }
     }
 </style>

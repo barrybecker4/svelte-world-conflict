@@ -151,7 +151,6 @@
 
                 <div class="copyright-notice">
                     <p>Copyright (C) 2024 Barry G Becker. Licensed under AGPL-3.0-only.</p>
-                    <p><a href="https://github.com/barrybecker4/svelte-world-conflict" target="_blank" rel="noopener noreferrer">Source Code</a></p>
                 </div>
             </div>
         {:else}
@@ -171,7 +170,6 @@
                 </div>
                 <div class="copyright-notice">
                     <p>Copyright (C) 2024 Barry G Becker. Licensed under AGPL-3.0-only.</p>
-                    <p><a href="https://github.com/barrybecker4/svelte-world-conflict" target="_blank" rel="noopener noreferrer">Source Code</a></p>
                 </div>
             </div>
         {/if}
