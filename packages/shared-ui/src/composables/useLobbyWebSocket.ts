@@ -8,6 +8,7 @@ import { onMount, onDestroy } from 'svelte';
 import { WebSocketClient } from 'multiplayer-framework/client';
 import type { WebSocketConfig } from 'multiplayer-framework/shared';
 import type { LobbyUpdateMessage } from 'multiplayer-framework/shared';
+import { getLobbyGameId } from 'multiplayer-framework/shared';
 
 export interface UseLobbyWebSocketOptions {
     /** WebSocket configuration */
@@ -18,21 +19,23 @@ export interface UseLobbyWebSocketOptions {
     onUpdate: () => void | Promise<void>;
     /** Whether to enable the WebSocket connection (default: true). Can be a reactive value. */
     enabled?: boolean | (() => boolean);
-}
-
-/**
- * Get the lobby gameId for a specific game
- */
-function getLobbyGameId(gameIdentifier: string): string {
-    return `lobby-${gameIdentifier}`;
+    /** Optional callback when connection status changes */
+    onConnectionChange?: (connected: boolean) => void;
 }
 
 export function useLobbyWebSocket(options: UseLobbyWebSocketOptions) {
-    const { config, gameIdentifier, onUpdate, enabled = true } = options;
+    const { config, gameIdentifier, onUpdate, enabled = true, onConnectionChange } = options;
     
     let wsClient: WebSocketClient | null = null;
     let isConnected = false;
     let checkInterval: ReturnType<typeof setInterval> | null = null;
+    
+    function updateConnectionStatus(connected: boolean) {
+        if (isConnected !== connected) {
+            isConnected = connected;
+            onConnectionChange?.(connected);
+        }
+    }
 
     function isEnabled(): boolean {
         return typeof enabled === 'function' ? enabled() : enabled;
@@ -65,10 +68,11 @@ export function useLobbyWebSocket(options: UseLobbyWebSocketOptions) {
 
             // Connect and subscribe to lobby channel
             await wsClient.connect(lobbyGameId);
-            isConnected = true;
+            updateConnectionStatus(true);
             console.log('[LobbyWebSocket] Connected to lobby channel:', lobbyGameId);
         } catch (error) {
             console.warn('[LobbyWebSocket] Failed to connect:', error);
+            updateConnectionStatus(false);
             // Don't throw - WebSocket is optional, polling will still work
         }
     }
@@ -77,7 +81,7 @@ export function useLobbyWebSocket(options: UseLobbyWebSocketOptions) {
         if (wsClient) {
             wsClient.disconnect();
             wsClient = null;
-            isConnected = false;
+            updateConnectionStatus(false);
         }
     }
 

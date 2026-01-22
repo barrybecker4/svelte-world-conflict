@@ -5,7 +5,7 @@
 
 import type { GameStateData, GameRecord } from '$lib/game/types';
 import type { GameUpdateMessage, NotificationPayload, LobbyUpdateMessage } from 'multiplayer-framework/shared';
-import { logger, getWorkerHttpUrl, isLocalDevelopment } from 'multiplayer-framework/shared';
+import { logger, getWorkerHttpUrl, isLocalDevelopment, getLobbyGameId } from 'multiplayer-framework/shared';
 import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
 import { serializeGameState } from '$lib/game/gameStateSerializer';
 
@@ -153,7 +153,7 @@ async function playerJoined(gameId: string, game: GameRecord): Promise<void> {
  * Notify lobby clients that a new game was created
  */
 async function lobbyGameCreated(): Promise<void> {
-    const lobbyGameId = 'lobby-into-the-singularity';
+    const lobbyGameId = getLobbyGameId('into-the-singularity');
     const message: LobbyUpdateMessage = {
         type: 'lobbyUpdate',
         event: 'gameCreated',

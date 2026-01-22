@@ -121,6 +121,14 @@ export const POST: RequestHandler = async ({ request, platform }) => {
             await gameStorage.saveGame(gameRecord);
         }
 
+        // Notify lobby clients if game has open slots (PENDING status)
+        if (gameRecord.status === 'PENDING') {
+            const { WebSocketNotifications } = await import('$lib/server/websocket/WebSocketNotifier');
+            WebSocketNotifications.lobbyGameCreated().catch(err => {
+                logger.warn('Failed to notify lobby of new game:', err);
+            });
+        }
+
         // Find creator player
         const creatorPlayer = players.find(p => p.name === playerName.trim() && !p.isAI);
 

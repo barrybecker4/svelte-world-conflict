@@ -1,13 +1,14 @@
 <script lang="ts">
     import { onMount, onDestroy } from 'svelte';
     import { goto } from '$app/navigation';
-    import { AdBanner, GameInstructionsModal, Lobby } from 'shared-ui';
+    import { AdBanner, GameInstructionsModal, Lobby, useLobbyWebSocket } from 'shared-ui';
     import Home from '$lib/components/home/Home.svelte';
     import GameConfiguration from '$lib/components/configuration/GameConfiguration.svelte';
     import { saveGameCreator, loadPlayerName, savePlayerName } from '$lib/client/stores/clientStorage';
     import { GameApiClient } from '$lib/client/gameController/GameApiClient';
     import { TUTORIAL_CARDS } from '$lib/game/constants/tutorialContent';
     import { OpenGamesManager, type OpenGame } from '$lib/components/lobby/OpenGamesManager';
+    import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
 
     type View = 'home' | 'lobby' | 'configure';
 
@@ -17,7 +18,7 @@
     let userName = $state('');
     let showNameInput = $state(true);
     let playerName = $state('');
-    let gamesManager: OpenGamesManager;
+    let gamesManager = $state<OpenGamesManager | undefined>(undefined);
     let games: OpenGame[] = $state([]);
     let loading = $state(true);
     let error: string | null = $state(null);
@@ -32,13 +33,14 @@
     const showAds = $derived(adUnitId && (currentView === 'lobby' || currentView === 'configure'));
 
     function initializeGamesManager() {
-        gamesManager = new OpenGamesManager();
-        gamesManager.initialize();
+        const manager = new OpenGamesManager();
+        manager.initialize();
+        gamesManager = manager;
 
-        unsubGames = gamesManager.games.subscribe(value => (games = value));
-        unsubLoading = gamesManager.loading.subscribe(value => (loading = value));
-        unsubError = gamesManager.error.subscribe(value => (error = value));
-        unsubWsConnected = gamesManager.wsConnected.subscribe(value => (wsConnected = value));
+        unsubGames = manager.games.subscribe(value => (games = value));
+        unsubLoading = manager.loading.subscribe(value => (loading = value));
+        unsubError = manager.error.subscribe(value => (error = value));
+        unsubWsConnected = manager.wsConnected.subscribe(value => (wsConnected = value));
     }
 
     onMount(() => {
@@ -48,6 +50,21 @@
             playerName = storedName.trim();
             showNameInput = false;
             initializeGamesManager();
+        }
+    });
+
+    // Use WebSocket for real-time lobby updates
+    useLobbyWebSocket({
+        config: WEBSOCKET_CONFIG,
+        gameIdentifier: 'galactopoly',
+        onUpdate: () => {
+            gamesManager?.loadOpenGames();
+        },
+        enabled: () => currentView === 'lobby' && !showNameInput,
+        onConnectionChange: (connected) => {
+            if (gamesManager) {
+                gamesManager.wsConnected.set(connected);
+            }
         }
     });
 

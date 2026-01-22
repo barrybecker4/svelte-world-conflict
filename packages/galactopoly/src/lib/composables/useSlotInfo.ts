@@ -10,7 +10,8 @@ export interface SlotInfo {
     name: string;
 }
 
-export function useSlotInfo(gameId: string, game: { value: PendingGameData | null }) {
+export function useSlotInfo(gameId: string | (() => string), game: { value: PendingGameData | null }) {
+    const getGameId = typeof gameId === 'function' ? gameId : () => gameId;
     function getSlotInfo(slotIndex: number): SlotInfo | null {
         if (!game.value?.pendingConfiguration?.playerSlots) {
             // Fallback: show players if no pendingConfiguration
@@ -101,7 +102,7 @@ export function useSlotInfo(gameId: string, game: { value: PendingGameData | nul
     }
 
     function checkIfCreator(): boolean {
-        const currentPlayer = loadGameCreator(gameId);
+        const currentPlayer = loadGameCreator(getGameId());
         if (game.value && currentPlayer && currentPlayer.playerSlotIndex !== undefined) {
             // Check if the current player's slot is a "Set" type slot (creator slot)
             const slot = game.value.pendingConfiguration?.playerSlots?.[currentPlayer.playerSlotIndex];
