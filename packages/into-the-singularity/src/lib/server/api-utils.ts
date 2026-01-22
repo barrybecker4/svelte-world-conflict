@@ -116,7 +116,8 @@ export function requirePlatform(platform: App.Platform | undefined): App.Platfor
 /**
  * Serialize game state for JSON response
  * Uses the existing serializeGameState utility with proper types
+ * @param humanPlayerIds Optional set of human player IDs to use when calculating actualRate
  */
-export function serializeGameStateForResponse(gameState: GameState): any {
-    return serializeGameState(gameState);
+export function serializeGameStateForResponse(gameState: GameState, humanPlayerIds?: Set<string>): any {
+    return serializeGameState(gameState, humanPlayerIds);
 }

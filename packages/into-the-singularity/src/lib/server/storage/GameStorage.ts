@@ -78,7 +78,18 @@ export class GameStorage {
                 return remote;
             }
         } catch (error) {
-            logger.warn(`[GameStorage] Error loading from DO for ${gameId}, falling back to KV:`, error);
+            // WebSocketWorkerGameRecordStore now handles fetch errors internally,
+            // but catch any unexpected errors here
+            const isConnectionError = error instanceof Error && (
+                error.name === 'AbortError' ||
+                error.message.includes('fetch failed') ||
+                error.message.includes('ECONNREFUSED')
+            );
+            
+            if (!isConnectionError) {
+                logger.warn(`[GameStorage] Unexpected error loading from DO for ${gameId}, falling back to KV:`, error);
+            }
+            // Fall through to KV fallback
         }
 
         // DO returned null - try KV (for PENDING games)
@@ -176,11 +187,26 @@ export class GameStorage {
             const isLocalNodeDev = isNode && (import.meta.env.DEV ?? false);
 
             if (isLocalNodeDev) {
-                logger.warn(
-                    `[GameStorage] DO save failed for ${game.gameId} in local dev, falling back to KV. ` +
-                    `Start the websocket worker for strongly-consistent storage.`,
-                    error
+                // Check if this is a connection error (expected when worker isn't running)
+                const isConnectionError = error instanceof Error && (
+                    error.message.includes('Cannot connect to worker') ||
+                    error.message.includes('fetch failed') ||
+                    error.name === 'AbortError'
                 );
+                
+                // Only log at debug level for expected connection errors
+                if (isConnectionError) {
+                    logger.debug(
+                        `[GameStorage] DO not available for ${game.gameId} in local dev, using KV fallback. ` +
+                        `Start the websocket worker (npm run dev:websocket) for strongly-consistent storage.`
+                    );
+                } else {
+                    // Log unexpected errors at warn level
+                    logger.warn(
+                        `[GameStorage] DO save failed for ${game.gameId} in local dev, falling back to KV.`,
+                        error
+                    );
+                }
 
                 const recordToSave: StoredGameRecord = {
                     ...game,

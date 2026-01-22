@@ -32,11 +32,12 @@
                 throw new Error(errorData.error || 'Failed to load game');
             }
             gameData = await response.json();
-            console.log(`[Into the Singularity] Loaded game ${gameId}, status: ${gameData.status}`);
+            console.log(`[Into the Singularity] Loaded game ${gameId}, status: ${gameData.status}, full data:`, gameData);
 
-            if (gameData.status === 'PENDING') {
+            // Handle different game statuses
+            if (gameData.status === 'PENDING' || gameData.status === 'pending') {
                 loading = false;
-            } else if (gameData.status === 'ACTIVE') {
+            } else if (gameData.status === 'ACTIVE' || gameData.status === 'active') {
                 // Load game state if needed
                 if (!$gameState) {
                     // Try to load game state
@@ -48,8 +49,12 @@
                     }
                 }
                 loading = false;
+            } else if (gameData.status === 'COMPLETED' || gameData.status === 'completed') {
+                // Game is completed, but still show it (maybe show a completion screen later)
+                loading = false;
             } else {
-                error = 'Game not found or completed';
+                console.warn(`[Into the Singularity] Unknown game status: ${gameData.status}, showing game anyway`);
+                // If we have gameData, show it anyway (might be a status we don't recognize)
                 loading = false;
             }
         } catch (err) {
@@ -81,14 +86,17 @@
             <div class="text-sm text-gray-400">Redirecting to lobby...</div>
         </div>
     </div>
-{:else if gameData?.status === 'PENDING' && gameId}
+{:else if gameData && (gameData.status === 'PENDING' || gameData.status === 'pending') && gameId}
     <WaitingRoom 
         gameId={gameId} 
         initialGame={gameData}
         on:gameStarted={handleGameStarted}
         on:gameLeft={handleGameLeft}
     />
-{:else if gameData?.status === 'ACTIVE'}
+{:else if gameData && (gameData.status === 'ACTIVE' || gameData.status === 'active')}
+    <GameView />
+{:else if gameData}
+    <!-- Game exists but status is unknown - try to show GameView anyway -->
     <GameView />
 {:else}
     <div class="h-screen flex items-center justify-center bg-gray-900 text-white">

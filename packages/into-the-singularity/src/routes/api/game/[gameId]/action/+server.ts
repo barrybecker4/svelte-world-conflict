@@ -36,8 +36,17 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         const expectedLastUpdateAt = game.lastUpdateAt || 0;
 
         // Ensure gameState is properly deserialized (getGame should do this, but be defensive)
+        // Check if timeControl needs deserialization
         if (!(game.gameState.timeControl?.playerVotes instanceof Map)) {
+            logger.info(`[Action] Deserializing game state - timeControl.playerVotes is not a Map, type: ${typeof game.gameState.timeControl?.playerVotes}`);
+            const votesBeforeDeserialize = game.gameState.timeControl?.playerVotes;
+            logger.info(`[Action] Votes before deserialize: ${JSON.stringify(votesBeforeDeserialize)}`);
             game.gameState = deserializeGameState(game.gameState);
+            const votesAfterDeserialize = Array.from(game.gameState.timeControl.playerVotes.entries());
+            logger.info(`[Action] Votes after deserialize: ${JSON.stringify(votesAfterDeserialize)}`);
+        } else {
+            const existingVotes = Array.from(game.gameState.timeControl.playerVotes.entries());
+            logger.info(`[Action] Game loaded - action=${action}, playerId=${playerId}, existing votes in Map: ${JSON.stringify(existingVotes)}, votesSize=${game.gameState.timeControl.playerVotes.size}, game.players=${game.players.length}`);
         }
 
         // Find player's company by matching founderId to playerId
@@ -81,13 +90,24 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
                 if (!(game.gameState.timeControl?.setPlayerVote)) {
                     game.gameState = deserializeGameState(game.gameState);
                 }
+                
+                // Log before setting vote
+                const votesBefore = Array.from(game.gameState.timeControl.playerVotes.entries());
+                logger.info(`[Action] Before setting vote: playerId=${playerId}, rate=${rate}, existingVotes=${JSON.stringify(votesBefore)}, votesSize=${game.gameState.timeControl.playerVotes.size}`);
+                
                 game.gameState.timeControl.setPlayerVote(playerId, rate);
                 company.timeVote = rate;
+                
+                // Log after setting vote
+                const votesAfter = Array.from(game.gameState.timeControl.playerVotes.entries());
+                logger.info(`[Action] After setting vote: votes=${JSON.stringify(votesAfter)}, votesSize=${game.gameState.timeControl.playerVotes.size}`);
                 
                 // Get human player IDs (exclude AI players from time rate calculation)
                 const humanPlayerIds = new Set(
                     game.players.filter(p => !p.isAI).map(p => p.playerId)
                 );
+                
+                logger.info(`[Action] game.players=${game.players.length}, humanPlayerIds=[${Array.from(humanPlayerIds)}]`);
                 
                 // Log for debugging
                 const actualRate = game.gameState.timeControl.calculateActualRate(humanPlayerIds);

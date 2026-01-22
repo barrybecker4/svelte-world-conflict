@@ -29,10 +29,14 @@ export const POST: RequestHandler = async ({ params, platform }) => {
         // Ensure gameState is deserialized before serializing for response
         // getGame should deserialize it, but be defensive
         let serializedState = undefined;
-        if (updatedState) {
+        if (updatedState && updatedGame) {
             // deserializeGameState is safe to call on already-deserialized data
             const deserialized = deserializeGameState(updatedState as any);
-            serializedState = serializeGameStateForResponse(deserialized);
+            // Get human player IDs (exclude AI players from time rate calculation)
+            const humanPlayerIds = new Set(
+                updatedGame.players.filter(p => !p.isAI).map(p => p.playerId)
+            );
+            serializedState = serializeGameStateForResponse(deserialized, humanPlayerIds.size > 0 ? humanPlayerIds : undefined);
         }
 
         return json({

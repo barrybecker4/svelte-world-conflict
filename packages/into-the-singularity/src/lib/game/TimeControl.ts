@@ -1,6 +1,7 @@
 // Time control system for game speed management
 
 import type { PlayerId, TimeControl } from './types';
+import { logger } from 'multiplayer-framework/shared';
 
 export class TimeControlImpl implements TimeControl {
     baseRate: number;
@@ -13,19 +14,26 @@ export class TimeControlImpl implements TimeControl {
 
     calculateActualRate(humanPlayerIds?: Set<PlayerId>): number {
         let votesToConsider: number[];
-        
+
         if (humanPlayerIds && humanPlayerIds.size > 0) {
             // Only consider votes from human players
-            votesToConsider = Array.from(this.playerVotes.entries())
+            const allEntries = Array.from(this.playerVotes.entries());
+            votesToConsider = allEntries
                 .filter(([playerId]) => humanPlayerIds.has(playerId))
                 .map(([, rate]) => rate);
+
+            //logger.info(`[TimeControl.calculateActualRate] humanPlayerIds=[${Array.from(humanPlayerIds)}], allEntries=${JSON.stringify(allEntries)}, votesToConsider=${JSON.stringify(votesToConsider)}`);
         } else {
             // Fallback: consider all votes (for backward compatibility)
             votesToConsider = Array.from(this.playerVotes.values());
         }
-        
+
         if (votesToConsider.length === 0) return this.baseRate;
-        return votesToConsider.reduce((a, b) => a + b, 0) / votesToConsider.length;
+        const avg = votesToConsider.reduce((a, b) => a + b, 0) / votesToConsider.length;
+
+        //logger.info(`[TimeControl.calculateActualRate] votesToConsider=${JSON.stringify(votesToConsider)}, avg=${avg}`);
+
+        return avg;
     }
 
     setPlayerVote(playerId: PlayerId, rate: number): void {

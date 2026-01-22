@@ -48,29 +48,75 @@
     let myPlayerName = $derived(playerName);
     let showLeaveActions = $derived(hasQuitGame || company?.status !== 'active');
 
-    // Calculate actual time rate from gameStateData
-    // Note: We pass undefined for humanPlayerIds on client-side since we don't have direct access to players array.
-    // This is fine because we've fixed the factory to not set AI votes, so all votes should be from human players.
-    let actualTimeRate = $derived(gameStateData ? gameStateData.timeControl.calculateActualRate() : 1);
+    // Store players for calculating actual time rate
+    let players = $state<PlayerRecord[]>([]);
+
+    // Track a counter that increments when votes change to force reactivity
+    let voteUpdateCounter = $state(0);
+
+    // Calculate actual time rate from gameStateData, filtering by human players only
+    let actualTimeRate = $derived.by(() => {
+        // Access voteUpdateCounter to ensure this recalculates when votes change
+        const _ = voteUpdateCounter;
+
+        if (!gameStateData) return 1;
+
+        // Start with all players who have votes (assume human unless proven otherwise)
+        const humanPlayerIds = new Set<string>();
+        for (const [voterId] of gameStateData.timeControl.playerVotes.entries()) {
+            humanPlayerIds.add(voterId);
+        }
+
+        // Remove known AI players if we have the players array loaded
+        if (players.length > 0) {
+            const aiPlayerIds = new Set(players.filter(p => p.isAI).map(p => p.playerId));
+            for (const aiId of aiPlayerIds) {
+                humanPlayerIds.delete(aiId);
+            }
+        }
+
+        // Read all votes to ensure reactivity
+        const allVotes = Array.from(gameStateData.timeControl.playerVotes.entries());
+        const votesSize = gameStateData.timeControl.playerVotes.size;
+
+        //logger.info(`[ActualTimeRate] playerId=${playerId}, players=${players.length}, humanPlayerIds=[${Array.from(humanPlayerIds)}], allVotes=${JSON.stringify(allVotes)}, votesSize=${votesSize}`);
+
+        const rate = gameStateData.timeControl.calculateActualRate(humanPlayerIds.size > 0 ? humanPlayerIds : undefined);
+        logger.info(`[ActualTimeRate] Calculated rate=${rate}`);
+        return rate;
+    });
 
     // Pre-compute formatted values for top bar (ensures reactivity)
     let formattedCash = $derived(formatCurrencyUtil(company?.cash || 0, macro, mode));
     let formattedNetWorth = $derived(formatCurrencyUtil(company?.netWorth || 0, macro, mode));
 
-    // Fetch player name when we have gameId and playerId
+    // Fetch players when we have gameId (for player name and time rate calculation)
     $effect(() => {
-        if (gameId && playerId && typeof window !== 'undefined') {
+        if (gameId && typeof window !== 'undefined') {
             fetch(`/api/game/${gameId}`)
-                .then(async res => res.ok ? (await res.json()) as { players?: PlayerRecord[] } : null)
+                .then(async res => {
+                    if (!res.ok) {
+                        logger.warn(`Failed to fetch game data: ${res.status} ${res.statusText}`);
+                        return null;
+                    }
+                    return (await res.json()) as { players?: PlayerRecord[] };
+                })
                 .then((data) => {
+                    logger.info(`[GameView] Fetched game data: ${JSON.stringify(data)}`);
                     if (data?.players) {
-                        const player = data.players.find(p => p.playerId === playerId);
-                        if (player) {
-                            playerName = player.name;
+                        players = data.players;
+                        logger.info(`[GameView] Set players array: ${players.length} players, IDs: [${players.map(p => p.playerId)}]`);
+                        if (playerId) {
+                            const player = data.players.find(p => p.playerId === playerId);
+                            if (player) {
+                                playerName = player.name;
+                            }
                         }
+                    } else {
+                        logger.warn('[GameView] No players in fetched data');
                     }
                 })
-                .catch(err => logger.warn('Failed to fetch player name:', err));
+                .catch(err => logger.warn('Failed to fetch players:', err));
         }
     });
 
@@ -118,7 +164,24 @@
                 // Handle game state updates
                 wsClient.onGameUpdate((gameStateData: GameStateData) => {
                     if (gameStateData) {
+                        // Preserve current player's local vote if it hasn't been sent to server yet
+                        // Note: gameStateData has serialized Record, $gameState has deserialized Map
+                        const localVote = playerId && $gameState?.timeControl.playerVotes.get(playerId);
+                        const serverVote = playerId && gameStateData.timeControl.playerVotes[playerId];
+                        const shouldPreserveLocalVote = localVote !== undefined && localVote !== serverVote;
+
                         updateGameState(gameStateData, playerId);
+
+                        // Restore local vote if it was more recent than server's (optimistic update)
+                        if (shouldPreserveLocalVote && playerId && typeof localVote === 'number') {
+                            const updatedState = $gameState;
+                            if (updatedState) {
+                                updatedState.timeControl.playerVotes.set(playerId, localVote);
+                            }
+                        }
+
+                        // Increment counter to force reactivity when votes change from server
+                        voteUpdateCounter++;
                         // Check for bankruptcy after state update
                         if (company) {
                             const currentStatus = company.status;
@@ -159,7 +222,23 @@
                             });
                             const result = await response.json() as { gameState?: GameStateData };
                             if (result?.gameState) {
+                                // Preserve current player's local vote if it hasn't been sent to server yet
+                                // Note: result.gameState has serialized Record, $gameState has deserialized Map
+                                const localVote = playerId && $gameState?.timeControl.playerVotes.get(playerId);
+                                const serverVote = playerId && result.gameState.timeControl.playerVotes[playerId];
+                                const shouldPreserveLocalVote = localVote !== undefined && localVote !== serverVote;
+
                                 updateGameState(result.gameState);
+
+                                // Restore local vote if it was more recent than server's (optimistic update)
+                                if (shouldPreserveLocalVote && playerId && typeof localVote === 'number') {
+                                    const updatedState = $gameState;
+                                    if (updatedState) {
+                                        updatedState.timeControl.playerVotes.set(playerId, localVote);
+                                    }
+                                }
+
+                                voteUpdateCounter++;
                             }
                         } catch (error) {
                             // Silently fail - server may not be processing ticks yet
@@ -173,7 +252,7 @@
                     if (gameStateData && company) {
                         // Force reactivity by reading gameStateData properties
                         const _ = gameStateData.currentDate;
-                        
+
                         // Check for new black swan events
                         const currentEventCount = gameStateData.macro.activeEvents.length;
                         if (currentEventCount > lastEventCount) {
@@ -236,7 +315,12 @@
         if (gameStateData && company && gameId && playerId) {
             // Update player's time vote locally (optimistic update)
             const clampedRate = Math.max(0, Math.min(10, newRate));
+
+            // Use Map.set directly since TimeControl interface exposes playerVotes
             gameStateData.timeControl.playerVotes.set(playerId, clampedRate);
+
+            // Increment counter to force reactivity
+            voteUpdateCounter++;
 
             // Cancel any pending request
             if (pendingTimeRateRequest) {
@@ -280,16 +364,16 @@
 
             if (response.status === 409) {
                 // Version conflict - retry with exponential backoff
-                const errorData = await response.json() as { 
-                    expectedLastUpdateAt?: number; 
+                const errorData = await response.json() as {
+                    expectedLastUpdateAt?: number;
                     actualLastUpdateAt?: number;
                 };
-                
+
                 if (retryCount < 3) {
                     // Wait a bit before retrying (exponential backoff: 50ms, 100ms, 200ms)
                     const delay = 50 * Math.pow(2, retryCount);
                     await new Promise(resolve => setTimeout(resolve, delay));
-                    
+
                     // Reload game state to get latest lastUpdateAt
                     try {
                         const gameResponse = await fetch(`/api/game/${gameId}`);
@@ -298,12 +382,22 @@
                             if (gameData.gameState) {
                                 // Update local state with latest
                                 updateGameState(gameData.gameState, playerId);
+
+                                // Restore the vote we're trying to send (since we're about to retry)
+                                if (playerId) {
+                                    const updatedState = $gameState;
+                                    if (updatedState) {
+                                        const clampedRate = Math.max(0, Math.min(10, rate));
+                                        updatedState.timeControl.playerVotes.set(playerId, clampedRate);
+                                        voteUpdateCounter++;
+                                    }
+                                }
                             }
                         }
                     } catch (e) {
                         // Ignore errors loading game state
                     }
-                    
+
                     // Retry with same rate
                     return await sendTimeRateVote(rate, retryCount + 1);
                 } else {

@@ -95,12 +95,12 @@ export async function processGameTick(gameId: string, storage: GameStorage): Pro
     active.lastTick = now;
 
     // Process time control
-    const { daysThisTick } = processTimeControl(gameState, elapsedSeconds, game.players);
+    const { daysThisTick, humanPlayerIds } = processTimeControl(gameState, elapsedSeconds, game.players);
     active.accumulatedDays += daysThisTick;
 
     // Log occasionally for debugging
     if (Math.random() < 0.01) {
-        const actualRate = gameState.timeControl.calculateActualRate();
+        const actualRate = gameState.timeControl.calculateActualRate(humanPlayerIds);
         const votes = Array.from(gameState.timeControl.playerVotes.entries());
         logger.info(`[GameLoopService] GameId: ${gameId}, ElapsedSecs: ${elapsedSeconds.toFixed(3)}, ActualRate: ${actualRate.toFixed(2)}, DaysThisTick: ${daysThisTick.toFixed(3)}, Accumulated: ${active.accumulatedDays.toFixed(3)}, Votes: ${gameState.timeControl.playerVotes.size}, BaseRate: ${gameState.timeControl.baseRate}, VoteDetails: ${JSON.stringify(votes)}`);
     }
