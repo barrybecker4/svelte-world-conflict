@@ -118,7 +118,8 @@
         saveGameCreator(result.gameId, {
             playerId: player.slotIndex.toString(),
             playerSlotIndex: player.slotIndex,
-            playerName: player.name
+            playerName: player.name,
+            isCreator: true
         });
 
         // Navigate to game - will show WaitingRoom for PENDING games, WorldConflictGame for ACTIVE games

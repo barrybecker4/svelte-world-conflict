@@ -13,8 +13,10 @@ import {
 // Re-export framework types
 export type { PlayerSlotConfig, FirstTimeInstructions };
 
-// World Conflict uses the same GameCreatorInfo structure
-export type GameCreatorInfo = BaseGameCreatorInfo;
+// World Conflict extends the base type with an isCreator flag
+export interface GameCreatorInfo extends BaseGameCreatorInfo {
+    isCreator: boolean;
+}
 
 // World Conflict GameConfiguration has required fields
 export interface GameConfiguration {
@@ -42,7 +44,13 @@ export function saveGameCreator(gameId: string, creatorInfo: GameCreatorInfo): v
 }
 
 export function loadGameCreator(gameId: string): GameCreatorInfo | null {
-    return storage.loadGameCreator(gameId);
+    const baseInfo = storage.loadGameCreator(gameId);
+    if (!baseInfo) return null;
+
+    return {
+        ...baseInfo,
+        isCreator: 'isCreator' in baseInfo ? (baseInfo as any).isCreator : false
+    } as GameCreatorInfo;
 }
 
 export function removeGameCreator(gameId: string): void {

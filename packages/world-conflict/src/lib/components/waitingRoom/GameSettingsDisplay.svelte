@@ -48,14 +48,14 @@
 
 <style>
     .game-settings-section {
-        margin-bottom: 2rem;
-        padding: 1rem;
+        margin-bottom: 1.25rem;
+        padding: 0.75rem;
         background: rgba(30, 41, 59, 0.4);
         border-radius: 8px;
     }
 
     .game-settings-section h3 {
-        margin: 0 0 1rem 0;
+        margin: 0 0 0.75rem 0;
         color: #f1f5f9;
         font-size: 1.1rem;
     }

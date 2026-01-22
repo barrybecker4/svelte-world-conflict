@@ -45,10 +45,10 @@ export function loadGameCreator(gameId: string): GameCreatorInfo | null {
     const baseInfo = storage.loadGameCreator(gameId);
     if (!baseInfo) return null;
     
-    // Ensure isCreator property exists (default to true for backward compatibility)
+    // Ensure isCreator property exists (default to false - only explicitly marked creators are creators)
     return {
         ...baseInfo,
-        isCreator: 'isCreator' in baseInfo ? (baseInfo as GameCreatorInfo).isCreator : true,
+        isCreator: 'isCreator' in baseInfo ? (baseInfo as GameCreatorInfo).isCreator : false,
     };
 }
 

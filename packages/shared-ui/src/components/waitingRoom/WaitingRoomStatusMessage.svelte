@@ -27,7 +27,7 @@
 
     .waiting-text {
         font-size: 1.1rem;
-        margin-bottom: 1rem;
+        margin-bottom: 0.5rem;
         color: var(--text-primary, #f1f5f9);
     }
 
@@ -39,7 +39,7 @@
     .help-text {
         font-size: 0.9rem;
         color: var(--text-tertiary, #94a3b8);
-        margin-bottom: 1.5rem;
+        margin-bottom: 1rem;
     }
 
     .help-text strong {

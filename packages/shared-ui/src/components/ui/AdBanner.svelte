@@ -23,8 +23,8 @@
   let adScriptLoaded = $state(false);
 
   // Check if AdSense is enabled (publisher ID configured)
-  let adsEnabled = $derived(typeof window !== 'undefined' && 
-    (import.meta.env.VITE_ADSENSE_PUBLISHER_ID || 
+  let adsEnabled = $derived(typeof window !== 'undefined' &&
+    (import.meta.env.VITE_ADSENSE_PUBLISHER_ID ||
      import.meta.env.VITE_ADSENSE_ENABLED === 'true'));
 
   // Determine ad size based on format
@@ -72,7 +72,7 @@
       // Load AdSense script
       const script = document.createElement('script');
       const publisherId = import.meta.env.VITE_ADSENSE_PUBLISHER_ID;
-      
+
       if (!publisherId) {
         reject(new Error('AdSense publisher ID not configured'));
         return;
@@ -81,12 +81,12 @@
       script.src = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${publisherId}`;
       script.async = true;
       script.crossOrigin = 'anonymous';
-      
+
       script.onload = () => {
         adScriptLoaded = true;
         resolve();
       };
-      
+
       script.onerror = () => {
         reject(new Error('Failed to load AdSense script'));
       };
@@ -118,7 +118,7 @@
         const ins = document.createElement('ins');
         ins.className = 'adsbygoogle';
         ins.style.display = 'block';
-        
+
         if (adFormat === 'auto' && fullWidthResponsive) {
           ins.setAttribute('data-ad-client', import.meta.env.VITE_ADSENSE_PUBLISHER_ID || '');
           ins.setAttribute('data-ad-slot', adSlot || adUnitId);
@@ -127,7 +127,7 @@
         } else {
           ins.setAttribute('data-ad-client', import.meta.env.VITE_ADSENSE_PUBLISHER_ID || '');
           ins.setAttribute('data-ad-slot', adSlot || adUnitId);
-          
+
           if (adFormat === 'rectangle') {
             ins.style.width = '300px';
             ins.style.height = '250px';
@@ -157,6 +157,32 @@
     }
   }
 
+  function cleanupEmptyAdContainers() {
+    if (typeof window === 'undefined') return;
+
+    // Remove empty AdSense iframe containers (aswift_*_host)
+    const emptyContainers = document.querySelectorAll('div[id^="aswift_"][id$="_host"]');
+    emptyContainers.forEach(container => {
+      const iframe = container.querySelector('iframe');
+      // If container has no iframe or iframe has no content, remove it
+      if (!iframe || iframe.offsetHeight === 0) {
+        container.remove();
+      }
+    });
+  }
+
+  // Clean up empty AdSense containers when ads fail
+  $effect(() => {
+    if (adError && typeof window !== 'undefined') {
+      // Clean up after a short delay to ensure AdSense has finished creating containers
+      const timer = setTimeout(() => {
+        cleanupEmptyAdContainers();
+      }, 500);
+      return () => clearTimeout(timer);
+    }
+    return undefined;
+  });
+
   onMount(() => {
     // Lazy load ad after a short delay
     const timer = setTimeout(() => {
@@ -170,18 +196,16 @@
 
 </script>
 
-{#if adsEnabled && adUnitId}
-  <div 
-    class="ad-banner-container {className}"
+{#if adsEnabled && adUnitId && !adError}
+  <div
+    class="ad-banner-container {className} {adLoaded ? 'ad-loaded' : ''} {!adLoaded && !adError ? 'ad-loading' : ''}"
     bind:this={adContainer}
     style="min-height: {adFormat === 'auto' ? '100px' : adSize.height}; width: {adFormat === 'auto' ? '100%' : adSize.width}; {adSize.style}"
   >
-    {#if !adLoaded && !adError}
+    {#if !adLoaded}
       <div class="ad-loading">
         <div class="ad-loading-spinner"></div>
       </div>
-    {:else if adError}
-      <!-- Ad failed to load (likely blocked) - show nothing -->
     {/if}
   </div>
 {/if}
@@ -193,6 +217,14 @@
     justify-content: center;
     margin: 0 auto;
     position: relative;
+    border-top: 1px solid rgba(71, 85, 105, 0.3);
+    padding-top: 1rem;
+    width: 100%;
+  }
+
+  /* Hide container until ad starts loading or if it's explicitly hidden */
+  .ad-banner-container:not(.ad-loaded):not(.ad-loading) {
+    display: none;
   }
 
   .ad-loading {
@@ -223,5 +255,16 @@
   :global(.adsbygoogle) {
     display: block;
     max-width: 100%;
+  }
+
+  /* Hide empty AdSense iframes that may be created even when ads are blocked */
+  :global(div[id^="aswift_"][id$="_host"]:empty),
+  :global(div[id^="aswift_"][id$="_host"]:not(:has(iframe))) {
+    display: none !important;
+    height: 0 !important;
+    width: 0 !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
   }
 </style>
