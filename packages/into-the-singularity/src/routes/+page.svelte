@@ -276,10 +276,6 @@
             onNameChange={handleNameChange}
             onJoinGame={handleJoinGame}
             onRetry={loadGames}
-            onnewGame={() => {
-                stopPolling();
-                setView('configure');
-            }}
             onbackHome={() => {
                 stopPolling();
                 setView('home');
