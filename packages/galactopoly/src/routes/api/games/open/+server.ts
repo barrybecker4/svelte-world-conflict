@@ -1,5 +1,6 @@
 /**
  * Get open games (games with available slots)
+ * REST convention: plural nouns for resource collections
  */
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';

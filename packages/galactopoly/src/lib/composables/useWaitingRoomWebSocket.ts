@@ -54,20 +54,34 @@ export function useWaitingRoomWebSocket(
         // Only setup WebSocket in browser (not during SSR)
         if (typeof window === 'undefined') return;
 
+        if (!gameId) {
+            logger.debug('[WaitingRoom] Skipping WebSocket setup - missing gameId');
+            return;
+        }
+
         try {
             const currentPlayer = loadGameCreator(gameId);
             const playerId = currentPlayer?.playerId;
 
-            if (!gameId || !playerId) {
-                logger.debug('[WaitingRoom] Skipping WebSocket setup - missing gameId or playerId');
-                return;
-            }
-
-            logger.debug(`[WaitingRoom] Setting up WebSocket for game ${gameId}, player ${playerId}`);
+            // playerId is optional - allow connection without it (e.g., for Quick Join before player has joined)
+            logger.debug(`[WaitingRoom] Setting up WebSocket for game ${gameId}, player ${playerId || 'none'}`);
 
             // WebSocketClient auto-subscribes on connect(gameId)
-            // Pass playerId so the server can track disconnects.
+            // Pass playerId so the server can track disconnects (optional)
             wsClient = new WebSocketClient<GalactopolyGameStateData>(WEBSOCKET_CONFIG, playerId);
+
+            // Listen for connection state changes FIRST, before connecting
+            // This ensures we capture the connection status accurately
+            wsClient.onConnectionChange((connected) => {
+                isConnected.value = connected;
+                logger.debug(`[WaitingRoom] WebSocket connection state changed: ${connected ? 'connected' : 'disconnected'}`);
+
+                // When connected, check if game has already started (in case we missed the notification)
+                if (connected && game.value?.status === 'ACTIVE') {
+                    logger.debug('[WaitingRoom] Game already ACTIVE when WebSocket connected, triggering gameStarted');
+                    callbacks.onGameStarted(gameId);
+                }
+            });
 
             // Listen for game started messages
             wsClient.onGameStarted(() => {
@@ -99,22 +113,10 @@ export function useWaitingRoomWebSocket(
                 }
             });
 
-            // Listen for connection state changes
-            wsClient.onConnectionChange((connected) => {
-                isConnected.value = connected;
-                logger.debug(`[WaitingRoom] WebSocket connection state changed: ${connected ? 'connected' : 'disconnected'}`);
-
-                // When connected, check if game has already started (in case we missed the notification)
-                if (connected && game.value?.status === 'ACTIVE') {
-                    logger.debug('[WaitingRoom] Game already ACTIVE when WebSocket connected, triggering gameStarted');
-                    callbacks.onGameStarted(gameId);
-                }
-            });
-
             // Wait for connection to be established
+            // Don't manually set isConnected here - let onConnectionChange callback handle it
             await wsClient.connect(gameId);
             wsClient.startKeepAlive();
-            isConnected.value = true;
 
             logger.debug('[WaitingRoom] WebSocket setup complete');
         } catch (error) {
