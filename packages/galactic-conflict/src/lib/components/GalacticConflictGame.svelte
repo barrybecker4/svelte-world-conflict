@@ -422,8 +422,8 @@
             {#if sidePanelOpen}
                 <div
                     class="side-panel-backdrop"
-                    on:click={() => sidePanelOpen = false}
-                    on:keydown={(e) => e.key === 'Escape' && (sidePanelOpen = false)}
+                    onclick={() => sidePanelOpen = false}
+                    onkeydown={(e) => e.key === 'Escape' && (sidePanelOpen = false)}
                     role="button"
                     tabindex="0"
                     aria-label="Close side panel"
@@ -443,7 +443,7 @@
             <div class="map-area">
                 <button
                     class="side-panel-toggle"
-                    on:click={() => sidePanelOpen = !sidePanelOpen}
+                    onclick={() => sidePanelOpen = !sidePanelOpen}
                     aria-label="Toggle side panel"
                 >
                     {sidePanelOpen ? '✕' : '☰'}
@@ -532,7 +532,7 @@
     <div class="action-error-toast" role="alert">
         <span class="error-icon">⚠️</span>
         <span class="error-message">{actionError}</span>
-        <button class="error-dismiss" on:click={() => actionError = null}>×</button>
+        <button class="error-dismiss" onclick={() => actionError = null}>×</button>
     </div>
 {/if}
 

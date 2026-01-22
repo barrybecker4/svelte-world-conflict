@@ -5,6 +5,7 @@
 
 import type { GalacticGameStateData, Player } from '$lib/game/entities/gameTypes';
 import { getWorkerHttpUrl, isLocalDevelopment, logger } from 'multiplayer-framework/shared';
+import type { LobbyUpdateMessage } from 'multiplayer-framework/shared';
 import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
 
 class WebSocketNotifier {
@@ -30,6 +31,19 @@ class WebSocketNotifier {
      */
     async gameStarted(gameId: string, gameState: GalacticGameStateData): Promise<void> {
         await this.send(gameId, 'gameStarted', { gameId, gameState });
+    }
+
+    /**
+     * Notify lobby clients that a new game was created
+     */
+    async lobbyGameCreated(): Promise<void> {
+        const lobbyGameId = 'lobby-galactic-conflict';
+        const message: LobbyUpdateMessage = {
+            type: 'lobbyUpdate',
+            event: 'gameCreated',
+            timestamp: Date.now()
+        };
+        await this.send(lobbyGameId, 'lobbyUpdate', message);
     }
 
     /**
@@ -97,5 +111,7 @@ export const WebSocketNotifications = {
     playerJoined: (gameId: string, player: Player) =>
         notifier.playerJoined(gameId, player),
     gameStarted: (gameId: string, gameState: GalacticGameStateData) =>
-        notifier.gameStarted(gameId, gameState)
+        notifier.gameStarted(gameId, gameState),
+    lobbyGameCreated: () =>
+        notifier.lobbyGameCreated()
 };

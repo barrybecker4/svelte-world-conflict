@@ -97,6 +97,15 @@ export interface GameEndedMessage<TGameState = unknown> extends GameStateMessage
 }
 
 /**
+ * Lobby update message - sent to all lobby subscribers when games are created/updated
+ */
+export interface LobbyUpdateMessage extends BaseMessage {
+  type: 'lobbyUpdate';
+  event: 'gameCreated' | 'gameUpdated' | 'gameRemoved';
+  gameId?: string;
+}
+
+/**
  * Union type of all standard message types (framework-level messages)
  */
 export type StandardMessage<TGameState = unknown> =
@@ -110,7 +119,8 @@ export type StandardMessage<TGameState = unknown> =
   | GameUpdateMessage<TGameState>
   | GameStartedMessage<TGameState>
   | PlayerJoinedMessage<TGameState>
-  | GameEndedMessage<TGameState>;
+  | GameEndedMessage<TGameState>
+  | LobbyUpdateMessage;
 
 /**
  * Notification payload for HTTP notifications to the worker

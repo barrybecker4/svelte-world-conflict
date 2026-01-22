@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
-  import { AdBanner, GameInstructionsModal, Lobby, useLobbyPolling } from 'shared-ui';
+  import { AdBanner, GameInstructionsModal, Lobby, useLobbyPolling, useLobbyWebSocket } from 'shared-ui';
   import Home from '$lib/components/home/Home.svelte';
   import GameConfiguration from '$lib/components/configuration/GameConfiguration.svelte';
   import GameCard from '$lib/components/lobby/GameCard.svelte';
@@ -9,6 +9,7 @@
   import { saveGameCreator, loadPlayerName, savePlayerName } from '$lib/client/stores/clientStorage';
   import { GameApiClient } from '$lib/client/gameController/GameApiClient';
   import { logger } from 'multiplayer-framework/shared';
+  import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
 
   type View = 'home' | 'lobby' | 'configure';
 
@@ -34,13 +35,21 @@
     }
   });
 
-  // Use composable for polling with visibility handling
+  // Use composable for polling with visibility handling (fallback)
   const { startPolling, stopPolling } = useLobbyPolling({
-    pollInterval: 5000,
+    pollInterval: 10000, // Reduced frequency since WebSocket provides real-time updates
     onPoll: loadGames
   });
 
-  // Start polling after games are loaded
+  // Use WebSocket for real-time lobby updates
+  useLobbyWebSocket({
+    config: WEBSOCKET_CONFIG,
+    gameIdentifier: 'galactic-conflict',
+    onUpdate: loadGames,
+    enabled: () => currentView === 'lobby' && !showNameInput
+  });
+
+  // Start polling after games are loaded (as fallback)
   $effect(() => {
     if (!showNameInput && !loading) {
       startPolling();
@@ -55,7 +64,14 @@
     error = null;
     try {
       const result = await GameApiClient.getOpenGames();
-      games = result.games || [];
+      const loadedGames = result.games || [];
+      // Sort by duration (time since creation) in increasing order - most recently created first
+      const now = Date.now();
+      games = loadedGames.sort((a, b) => {
+        const durationA = now - (a.createdAt || 0);
+        const durationB = now - (b.createdAt || 0);
+        return durationA - durationB;
+      });
     } catch (err) {
       error = err instanceof Error ? err.message : 'Failed to load games';
       logger.error('Failed to load games:', err);
