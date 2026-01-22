@@ -5,8 +5,12 @@
         color: string;
     }
 
-    export let slotIndex: number;
-    export let slotInfo: PlayerSlotInfo;
+    interface Props {
+        slotIndex: number;
+        slotInfo: PlayerSlotInfo;
+    }
+
+    let { slotIndex, slotInfo }: Props = $props();
 </script>
 
 <div class="player-slot {slotInfo.type}" class:current-player={slotInfo.isCurrentPlayer}>

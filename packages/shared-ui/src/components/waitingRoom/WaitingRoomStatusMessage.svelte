@@ -1,6 +1,10 @@
 <script lang="ts">
-    export let openSlotsCount: number;
-    export let gameId: string;
+    interface Props {
+        openSlotsCount: number;
+        gameId: string;
+    }
+
+    let { openSlotsCount, gameId }: Props = $props();
 </script>
 
 <div class="status-section">

@@ -1,4 +1,5 @@
 import type { StorybookConfig } from '@storybook/svelte-vite';
+import { svelte } from '@sveltejs/vite-plugin-svelte';
 
 const config: StorybookConfig = {
   stories: ['../src/**/*.stories.@(js|jsx|ts|tsx|svelte)'],
@@ -48,16 +49,41 @@ const config: StorybookConfig = {
       },
     };
     
-    // Add custom plugin to handle Storybook virtual modules in Vite 6
-    // This prevents the "Failed to resolve" warning for virtual module paths in HMR
-    // The issue is that Vite 6's import analysis tries to statically analyze the virtual module
-    // path used in HMR code (import.meta.hot.accept('/virtual:/@storybook/builder-vite/storybook-stories.js'))
-    // We need to intercept and handle these virtual modules before import analysis runs
+    // Configure Svelte plugin with runes mode
+    // Find and replace the Svelte plugin that Storybook's framework adds
+    // to ensure runes mode is properly configured
     const existingPlugins = config.plugins || [];
+    
+    const sveltePluginIndex = existingPlugins.findIndex(
+      (p: any) => {
+        // Handle both object and function plugin formats
+        if (p && typeof p === 'object') {
+          return p.name === 'vite-plugin-svelte';
+        }
+        if (typeof p === 'function') {
+          return p.name === 'vite-plugin-svelte';
+        }
+        return false;
+      }
+    );
+    
+    // Replace the Svelte plugin with our configured version that enables runes
+    if (sveltePluginIndex >= 0) {
+      existingPlugins[sveltePluginIndex] = svelte({
+        // Use dynamicCompileOptions to conditionally enable runes mode
+        // This allows @storybook/svelte components (Svelte 4) to work alongside our Svelte 5 components
+        dynamicCompileOptions({ filename }: { filename: string }) {
+          if (filename.includes('node_modules')) {
+            return { runes: false };
+          }
+          return { runes: true };
+        },
+      });
+    }
     
     // Find the index of the first Storybook plugin to insert our fix before it
     const storybookPluginIndex = existingPlugins.findIndex(
-      (p: any) => p?.name?.includes('storybook') || p?.name?.includes('vite:')
+      (p: any) => p?.name?.includes('storybook') || (p?.name?.includes('vite:') && !p?.name?.includes('svelte'))
     );
     
     const virtualModuleFixPlugin = {

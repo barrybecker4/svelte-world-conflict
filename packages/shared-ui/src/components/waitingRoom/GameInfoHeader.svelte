@@ -1,11 +1,21 @@
 <script lang="ts">
     import ConnectionStatus from '../ui/ConnectionStatus.svelte';
 
-    export let gameId: string;
-    export let playerCount: number;
-    export let maxPlayers: number;
-    export let isConnected: boolean = false;
-    export let showConnectionStatus: boolean = true;
+    interface Props {
+        gameId: string;
+        playerCount: number;
+        maxPlayers: number;
+        isConnected?: boolean;
+        showConnectionStatus?: boolean;
+    }
+
+    let {
+        gameId,
+        playerCount,
+        maxPlayers,
+        isConnected = false,
+        showConnectionStatus = true
+    }: Props = $props();
 </script>
 
 <div class="header">
