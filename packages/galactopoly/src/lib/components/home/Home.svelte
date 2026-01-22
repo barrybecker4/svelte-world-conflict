@@ -29,7 +29,7 @@
     <div class="home-content">
         <Panel variant="glass" size="lg" blur={true} customClass="home-panel">
             <header class="hero">
-                <h1>Galactopoly</h1>
+                <h1>Galactopoly™</h1>
                 <p class="tagline">
                     Spacefaring property tycoons. Buy worlds. Build colonies. Outsmart rivals and dominate the galaxy’s
                     economy.

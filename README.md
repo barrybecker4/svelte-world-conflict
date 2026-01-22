@@ -1,5 +1,7 @@
 # Svelte Multiplayer Games Monorepo
 
+Copyright (C) 2024 Barry G Becker
+
 A collection of multiplayer games built with SvelteKit and Cloudflare infrastructure. 
 This monorepo contains several multiplayer games backed by a reusable **Multiplayer Framework**.
 
@@ -246,6 +248,18 @@ See [DEPLOYMENT.md](./DEPLOYMENT.md) for complete deployment instructions includ
 This project is licensed under the GNU Affero General Public License v3.0 - see the [LICENSE](LICENSE) file for details.
 
 **Important:** If you run this software as a network service (hosting it online for users), you must make your source code available under AGPL-3.0.
+
+### Source Code Availability
+
+The source code for this project is available at:
+**https://github.com/barrybecker4/svelte-world-conflict**
+
+In accordance with AGPL-3.0 requirements for network services:
+- The source code repository is available for inspection
+- If the repository is private, source code is available upon request
+- Contact barrybecker4@gmail.com for access or questions about source availability
+
+See the [COPYRIGHT](COPYRIGHT) file for more information about source code access.
 
 For commercial licensing options, contact: barrybecker4@gmail.com (GitHub: [@barrybecker4](https://github.com/barrybecker4))
 

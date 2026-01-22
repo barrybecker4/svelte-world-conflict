@@ -242,7 +242,7 @@
 {#if showInstructionsModal}
     <GameInstructionsModal
         tutorialCards={TUTORIAL_CARDS}
-        gameTitle="Into the Singularity"
+        gameTitle="Into the Singularity™"
         subtitle="An AI-era economic strategy game"
         {userName}
         version="1.0.0"
@@ -265,7 +265,7 @@
             onclose={handleJoinDialogClose}
         />
         <Lobby
-            gameTitle="Into the Singularity"
+            gameTitle="Into the Singularity™"
             {playerName}
             showNameInput={false}
             {games}

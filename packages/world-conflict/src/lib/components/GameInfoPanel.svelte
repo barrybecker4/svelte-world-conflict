@@ -202,7 +202,7 @@
 
 <FeedbackDialog
     isOpen={showFeedbackDialog}
-    gameName="World Conflict"
+    gameName="World Conflict™"
     gameVersion="1.0.1"
     playerName={myPlayer?.name}
     onclose={() => showFeedbackDialog = false}

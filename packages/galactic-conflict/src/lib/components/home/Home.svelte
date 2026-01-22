@@ -29,7 +29,7 @@
   <div class="home-content">
     <Panel variant="glass" size="lg" blur={true} customClass="home-panel">
       <header class="hero">
-        <h1>Galactic Conflict</h1>
+        <h1>Galactic Conflict™</h1>
         <p class="tagline">Real-time space strategy. Conquer planets. Command armadas. Outmaneuver rivals.</p>
       </header>
 

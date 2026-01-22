@@ -29,7 +29,7 @@
     <div class="home-content">
         <Panel variant="glass" size="lg" blur={true} customClass="home-panel">
             <header class="hero">
-                <h1>World Conflict</h1>
+                <h1>World Conflict™</h1>
                 <p class="tagline">Strategy at a global scale. Conquer territories. Outmaneuver opponents. Control the map.</p>
             </header>
 

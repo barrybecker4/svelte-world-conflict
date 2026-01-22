@@ -13,6 +13,6 @@
 <HistoricalStatsModal
     bind:isOpen
     {onclose}
-    gameName="Into the Singularity"
+    gameName="Into the Singularity™"
     chartComponent={StatsChartsGrid}
 />

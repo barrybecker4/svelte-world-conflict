@@ -148,6 +148,11 @@
                         <Button variant="primary" size="lg" title="Got it" onclick={complete}>Got it!</Button>
                     </div>
                 {/if}
+
+                <div class="copyright-notice">
+                    <p>Copyright (C) 2024 Barry G Becker. Licensed under AGPL-3.0-only.</p>
+                    <p><a href="https://github.com/barrybecker4/svelte-world-conflict" target="_blank" rel="noopener noreferrer">Source Code</a></p>
+                </div>
             </div>
         {:else}
             <div class="tutorial-content">
@@ -163,6 +168,10 @@
             <div class="bottom-box">
                 <div class="start-button-wrapper">
                     <Button variant="primary" size="lg" title="Got it" onclick={complete}>Got it!</Button>
+                </div>
+                <div class="copyright-notice">
+                    <p>Copyright (C) 2024 Barry G Becker. Licensed under AGPL-3.0-only.</p>
+                    <p><a href="https://github.com/barrybecker4/svelte-world-conflict" target="_blank" rel="noopener noreferrer">Source Code</a></p>
                 </div>
             </div>
         {/if}
@@ -410,6 +419,28 @@
         font-size: 1rem;
         padding: 0.75rem 2rem;
         text-align: center;
+    }
+
+    .copyright-notice {
+        margin-top: 1.5rem;
+        padding-top: 1rem;
+        border-top: 1px solid rgba(148, 163, 184, 0.2);
+        font-size: 0.75rem;
+        color: #94a3b8;
+        line-height: 1.5;
+    }
+
+    .copyright-notice p {
+        margin: 0.25rem 0;
+    }
+
+    .copyright-notice a {
+        color: #60a5fa;
+        text-decoration: none;
+    }
+
+    .copyright-notice a:hover {
+        text-decoration: underline;
     }
 
     .slide-dots {

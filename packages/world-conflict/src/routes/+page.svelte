@@ -141,7 +141,7 @@
 {#if showInstructionsModal}
     <GameInstructionsModal
         tutorialCards={TUTORIAL_CARDS}
-        gameTitle="World Conflict"
+        gameTitle="World Conflict™"
         {userName}
         version={VERSION}
         creditsLink="https://github.com/barrybecker4/svelte-world-conflict/wiki/World-Conflict-History-and-Credits"
@@ -161,7 +161,7 @@
 
         {#if currentView === 'lobby' && shouldRender}
             <Lobby
-                gameTitle="World Conflict"
+                gameTitle="World Conflict™"
                 maxPlayers={4}
                 {playerName}
                 {showNameInput}

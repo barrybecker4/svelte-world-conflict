@@ -199,7 +199,7 @@
     <div class="home-content">
         <Panel variant="glass" size="lg" blur={true} customClass="home-panel">
             <header class="hero">
-                <h1>Into the Singularity</h1>
+                <h1>Into the Singularity™</h1>
                 <p class="tagline">
                     Build an AI-era company. Allocate resources. Navigate markets and black swans. Shape the future.
                 </p>

@@ -137,7 +137,7 @@
     {#if showInstructionsModal}
       <GameInstructionsModal
         tutorialCards={TUTORIAL_CARDS}
-        gameTitle="Galactic Conflict"
+        gameTitle="Galactic Conflict™"
         subtitle="A Real-Time Space Strategy Game"
         oncomplete={handleInstructionsComplete}
       />
@@ -153,7 +153,7 @@
 
     {#if currentView === 'lobby'}
       <Lobby
-        gameTitle="Galactic Conflict"
+        gameTitle="Galactic Conflict™"
         {playerName}
         {showNameInput}
         {games}

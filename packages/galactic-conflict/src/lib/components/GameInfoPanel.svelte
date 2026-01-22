@@ -179,7 +179,7 @@
 
 <FeedbackDialog
     isOpen={showFeedbackDialog}
-    gameName="Galactic Conflict"
+    gameName="Galactic Conflict™"
     gameVersion="1.0.2"
     playerName={currentPlayer?.name}
     onclose={() => showFeedbackDialog = false}

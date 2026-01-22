@@ -639,7 +639,7 @@
         <!-- Feedback Dialog -->
         <FeedbackDialog
             isOpen={showFeedbackDialog}
-            gameName="Into the Singularity"
+            gameName="Into the Singularity™"
             gameVersion="1.0.0"
             playerName={myPlayerName}
             onclose={() => showFeedbackDialog = false}

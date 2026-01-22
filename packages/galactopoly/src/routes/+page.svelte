@@ -137,7 +137,7 @@
 {#if showInstructionsModal}
     <GameInstructionsModal
         tutorialCards={TUTORIAL_CARDS}
-        gameTitle="Galactopoly"
+        gameTitle="Galactopoly™"
         {userName}
         version="1.0.0"
         oncomplete={handleInstructionsComplete}
@@ -156,7 +156,7 @@
 
         {#if currentView === 'lobby'}
             <Lobby
-                gameTitle="Galactopoly"
+                gameTitle="Galactopoly™"
                 maxPlayers={6}
                 {playerName}
                 {showNameInput}

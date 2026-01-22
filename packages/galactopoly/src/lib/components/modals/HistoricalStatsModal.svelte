@@ -14,6 +14,6 @@
 <HistoricalStatsModal 
   bind:isOpen 
   {onclose}
-  gameName="Galactopoly"
+  gameName="Galactopoly™"
   chartComponent={StatsChartsGrid}
 />
