@@ -206,7 +206,7 @@ export class WebSocketServer {
   handleMessage(sessionId: string, message: BaseMessage): void {
     // Reduced logging - only log non-ping messages
     if (message.type !== 'ping') {
-      const gameId = 'gameId' in message ? message.gameId : undefined;
+      const gameId = 'gameId' in message && typeof message.gameId === 'string' ? message.gameId : undefined;
       console.log(`[DO] ${sessionId.substring(0, 8)}: ${message.type}${gameId ? ` game=${gameId.substring(0, 12)}` : ''}`);
     }
 
