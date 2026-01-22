@@ -301,7 +301,7 @@ import BoardCenter from './BoardCenter.svelte';
         /*background-color: #1e293b;*/
         border-radius: 0;
         padding: 0.8%;
-        --board-gap: 0.3%;
+        --board-gap: 0.4vmin;
         gap: var(--board-gap);
         width: 100%;
         /*height: 100%;*/
@@ -318,11 +318,10 @@ import BoardCenter from './BoardCenter.svelte';
     }
 
     .board-row.top-row {
-        margin-bottom: var(--board-gap);
+        margin-bottom: 0;
     }
 
     .board-row.bottom-row {
-        margin-top: var(--board-gap);
         margin-bottom: 0;
     }
 
@@ -336,6 +335,7 @@ import BoardCenter from './BoardCenter.svelte';
         display: flex;
         gap: var(--board-gap);
         min-height: 0;
+        align-items: flex-start;
     }
 
     .board-column {
