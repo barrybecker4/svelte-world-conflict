@@ -37,6 +37,7 @@ export { useLobbyPolling } from './composables/useLobbyPolling';
 
 // Home Components
 export { default as HomeQuickJoin } from './components/home/HomeQuickJoin.svelte';
+export { default as Home } from './components/home/Home.svelte';
 
 // Lobby Components
 export { default as Lobby } from './components/lobby/Lobby.svelte';

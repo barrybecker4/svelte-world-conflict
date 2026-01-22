@@ -1,0 +1,154 @@
+<script lang="ts">
+    import type { Snippet } from 'svelte';
+    import Button from '../ui/Button.svelte';
+    import Panel from '../ui/Panel.svelte';
+    import HomeQuickJoin from './HomeQuickJoin.svelte';
+
+    interface Props {
+        gameTitle: string;
+        tagline: string;
+        titleGradient: string[];
+        backgroundGradient?: string;
+        onPlayLobby?: () => void;
+        onConfigureNewGame?: () => void;
+        onHowToPlay?: () => void;
+        customJoinSection?: Snippet;
+        onJoin?: (gameId: string) => Promise<void>;
+        statsButton?: Snippet;
+        statsModal?: Snippet;
+    }
+
+    let {
+        gameTitle,
+        tagline,
+        titleGradient,
+        backgroundGradient = 'linear-gradient(135deg, rgba(2, 6, 23, 0.82), rgba(15, 23, 42, 0.55))',
+        onPlayLobby,
+        onConfigureNewGame,
+        onHowToPlay,
+        customJoinSection,
+        onJoin,
+        statsButton,
+        statsModal
+    }: Props = $props();
+
+    let joinError = $state<string | null>(null);
+
+    async function handleJoin(event: CustomEvent<{ gameId: string }>) {
+        joinError = null;
+        const id = event.detail.gameId;
+        if (!id) {
+            joinError = 'Enter a game ID to join.';
+            return;
+        }
+
+        if (onJoin) {
+            try {
+                await onJoin(id);
+            } catch (err) {
+                joinError = err instanceof Error ? err.message : 'Failed to join game';
+            }
+        }
+    }
+
+    const titleGradientStyle = $derived(`linear-gradient(135deg, ${titleGradient.join(', ')})`);
+</script>
+
+<div class="home-bg" data-testid="home-screen" style="--bg-gradient: {backgroundGradient}; --title-gradient: {titleGradientStyle}">
+    <div class="home-content">
+        <Panel variant="glass" size="lg" blur={true} customClass="home-panel">
+            <header class="hero">
+                <h1>{gameTitle}</h1>
+                <p class="tagline">{tagline}</p>
+            </header>
+
+            <div class="cta-row">
+                <Button variant="primary" size="lg" onclick={() => onPlayLobby?.()}>
+                    Play (Lobby)
+                </Button>
+                <Button variant="secondary" size="lg" onclick={() => onConfigureNewGame?.()}>
+                    Configure New Game
+                </Button>
+                <Button variant="ghost" size="lg" onclick={() => onHowToPlay?.()}>
+                    How to play
+                </Button>
+            </div>
+
+            {#if customJoinSection}
+                {@render customJoinSection()}
+            {:else}
+                <HomeQuickJoin error={joinError} on:join={handleJoin}>
+                    {#snippet headerActions()}
+                        {#if statsButton}
+                            {@render statsButton()}
+                        {/if}
+                    {/snippet}
+                </HomeQuickJoin>
+            {/if}
+        </Panel>
+    </div>
+</div>
+
+{#if statsModal}
+    {@render statsModal()}
+{/if}
+
+<style>
+    .home-bg {
+        min-height: 100vh;
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 2.5rem 1rem;
+        background-image: var(--bg-gradient), url('/images/home-bg.png');
+        background-size: cover;
+        background-position: center;
+        background-repeat: no-repeat;
+    }
+
+    .home-content {
+        width: min(980px, 100%);
+    }
+
+    :global(.home-panel) {
+        border-radius: 16px;
+    }
+
+    .hero {
+        text-align: center;
+        margin-bottom: 1.5rem;
+    }
+
+    .hero h1 {
+        margin: 0 0 0.5rem;
+        font-size: clamp(2.25rem, 4.5vw, 3.5rem);
+        font-weight: 800;
+        letter-spacing: 0.02em;
+        background: var(--title-gradient);
+        background-size: 200% 200%;
+        background-clip: text;
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        text-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+    }
+
+    .tagline {
+        margin: 0;
+        color: #cbd5e1;
+        line-height: 1.4;
+    }
+
+    .cta-row {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 0.75rem;
+        margin: 1.25rem 0 1.5rem;
+    }
+
+    @media (max-width: 820px) {
+        .cta-row {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
