@@ -26,6 +26,7 @@
     let showJoinDialog = $state(false);
     let pendingJoinGameId: string | null = $state(null);
     let pendingJoinSlotIndex: number | null = $state(null);
+    let isInitialLoad = $state(true);
 
     onMount(() => {
         userName = loadPlayerName() || '';
@@ -68,7 +69,10 @@
     }
 
     async function loadGames() {
-        loading = true;
+        // Only show loading indicator on initial load, not on subsequent polls
+        if (isInitialLoad) {
+            loading = true;
+        }
         error = null;
         try {
             const response = await fetch('/api/game/list');
@@ -79,6 +83,7 @@
             logger.error('Failed to load games:', err);
         } finally {
             loading = false;
+            isInitialLoad = false;
         }
     }
 
