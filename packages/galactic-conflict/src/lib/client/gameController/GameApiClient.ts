@@ -64,70 +64,117 @@ async function retryWithBackoff<T>(
 
 export class GameApiClient {
     /**
+     * Helper to make API requests with error handling
+     */
+    private static async makeApiRequest<T>(
+        url: string,
+        options?: RequestInit,
+        errorMessage?: string
+    ): Promise<T> {
+        let response: Response | null = null;
+        try {
+            response = await fetch(url, options);
+
+            if (!response.ok) {
+                const error: ApiErrorResponse = await response.json().catch(() => ({}));
+                throw new Error(error.error || errorMessage || 'API request failed');
+            }
+
+            return response.json();
+        } catch (error) {
+            // If we never got a response, it's definitely a network error
+            // (fetch threw before returning a response)
+            if (!response) {
+                throw new Error('Network error: Unable to connect to server. Please check your connection and try again.');
+            }
+            
+            // If we got a response but something else failed, check the error
+            // Handle network errors (fetch failed, connection refused, etc.)
+            const originalMessage = error instanceof Error ? error.message : String(error);
+            const messageTrimmed = originalMessage.trim();
+            const messageLower = messageTrimmed.toLowerCase();
+            const errorName = error instanceof Error ? error.name : '';
+            
+            // Check for common network error patterns
+            const isNetworkError = 
+                error instanceof TypeError ||
+                errorName === 'TypeError' ||
+                errorName === 'NetworkError' ||
+                messageLower === 'fetch failed' ||
+                messageTrimmed === 'fetch failed' ||
+                messageLower.includes('fetch') ||
+                messageLower.includes('network') ||
+                messageLower.includes('failed') ||
+                messageLower.includes('connection') ||
+                messageLower.includes('refused') ||
+                messageLower.includes('econnrefused') ||
+                messageLower.includes('enotfound') ||
+                messageLower.includes('timeout') ||
+                messageLower.includes('aborted') ||
+                messageLower.includes('load failed');
+            
+            if (isNetworkError) {
+                throw new Error('Network error: Unable to connect to server. Please check your connection and try again.');
+            }
+            
+            // Re-throw if it's already an Error with a message
+            if (error instanceof Error) {
+                throw error;
+            }
+            // Otherwise wrap in Error
+            throw new Error(errorMessage || 'API request failed');
+        }
+    }
+
+    /**
      * Create a new game
      */
     static async createGame(request: Partial<CreateGameRequest>): Promise<CreateGameResponse> {
-        const response = await fetch('/api/game/new', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(request),
-        });
-
-        if (!response.ok) {
-            const error: ApiErrorResponse = await response.json();
-            throw new Error(error.error || 'Failed to create game');
-        }
-
-        return response.json();
+        return this.makeApiRequest<CreateGameResponse>(
+            '/api/game/new',
+            {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(request),
+            },
+            'Failed to create game'
+        );
     }
 
     /**
      * Get game state
      */
     static async getGame(gameId: string): Promise<any> {
-        const response = await fetch(`/api/game/${gameId}`);
-
-        if (!response.ok) {
-            const error: ApiErrorResponse = await response.json();
-            throw new Error(error.error || 'Failed to get game');
-        }
-
-        return response.json();
+        return this.makeApiRequest(`/api/game/${gameId}`, undefined, 'Failed to get game');
     }
 
     /**
      * Join a pending game
      */
     static async joinGame(gameId: string, playerName: string, slotIndex: number): Promise<JoinGameResponse> {
-        const response = await fetch(`/api/game/${gameId}/join`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ playerName, slotIndex }),
-        });
-
-        if (!response.ok) {
-            const error: ApiErrorResponse = await response.json();
-            throw new Error(error.error || 'Failed to join game');
-        }
-
-        return response.json();
+        return this.makeApiRequest<JoinGameResponse>(
+            `/api/game/${gameId}/join`,
+            {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ playerName, slotIndex }),
+            },
+            'Failed to join game'
+        );
     }
 
     /**
      * Start a pending game
      */
     static async startGame(gameId: string): Promise<any> {
-        const response = await fetch(`/api/game/${gameId}/start`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-        });
-
-        if (!response.ok) {
-            const error: ApiErrorResponse = await response.json();
-            throw new Error(error.error || 'Failed to start game');
-        }
-
-        return response.json();
+        return this.makeApiRequest(
+            `/api/game/${gameId}/start`,
+            {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+            },
+            'Failed to start game'
+        );
     }
 
     /**
@@ -179,70 +226,54 @@ export class GameApiClient {
         planetId: number,
         shipCount: number
     ): Promise<any> {
-        const response = await fetch(`/api/game/${gameId}/build-ships`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                playerId,
-                planetId,
-                shipCount,
-            }),
-        });
-
-        if (!response.ok) {
-            const error: ApiErrorResponse = await response.json();
-            throw new Error(error.error || 'Failed to build ships');
-        }
-
-        return response.json();
+        return this.makeApiRequest(
+            `/api/game/${gameId}/build-ships`,
+            {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    playerId,
+                    planetId,
+                    shipCount,
+                }),
+            },
+            'Failed to build ships'
+        );
     }
 
     /**
      * Get list of open games
      */
     static async getOpenGames(): Promise<any> {
-        const response = await fetch('/api/games/open');
-
-        if (!response.ok) {
-            const error: ApiErrorResponse = await response.json();
-            throw new Error(error.error || 'Failed to get open games');
-        }
-
-        return response.json();
+        return this.makeApiRequest('/api/games/open', undefined, 'Failed to get open games');
     }
 
     /**
      * Resign from the game
      */
     static async resign(gameId: string, playerId: number): Promise<any> {
-        const response = await fetch(`/api/game/${gameId}/resign`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ playerId }),
-        });
-
-        if (!response.ok) {
-            const error: ApiErrorResponse = await response.json();
-            throw new Error(error.error || 'Failed to resign');
-        }
-
-        return response.json();
+        return this.makeApiRequest(
+            `/api/game/${gameId}/resign`,
+            {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ playerId }),
+            },
+            'Failed to resign'
+        );
     }
 
     /**
      * Trigger event processing on the server.
      */
     static async processEvents(): Promise<any> {
-        const response = await fetch('/api/admin/process-events', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-        });
-
-        if (!response.ok) {
-            const error: ApiErrorResponse = await response.json();
-            throw new Error(error.error || 'Failed to process events');
-        }
-
-        return response.json();
+        return this.makeApiRequest(
+            '/api/admin/process-events',
+            {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+            },
+            'Failed to process events'
+        );
     }
 }

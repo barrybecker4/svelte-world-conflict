@@ -43,11 +43,11 @@ export class SessionManager {
       webSocket, 
       lastActivity: Date.now() 
     });
-    console.log(`Session ${sessionId} added`);
+    // Reduced logging to prevent memory accumulation
+    console.log(`[SM] Add ${sessionId.substring(0, 8)} (total: ${this.sessions.size})`);
   }
 
   removeSession(sessionId: string): SessionRemovalResult {
-    console.log(`Session ${sessionId} disconnected`);
     const session = this.sessions.get(sessionId);
     const result: SessionRemovalResult = {
       gameId: session?.gameId,
@@ -55,6 +55,11 @@ export class SessionManager {
     };
     
     this.sessions.delete(sessionId);
+    
+    // Reduced logging - only log if we actually removed something
+    if (session) {
+      console.log(`[SM] Remove ${sessionId.substring(0, 8)} (remaining: ${this.sessions.size})`);
+    }
     
     return result;
   }
@@ -77,9 +82,8 @@ export class SessionManager {
     session.gameId = gameId;
     if (playerId) {
       session.playerId = playerId;
-      console.log(`Session ${sessionId} subscribed to game ${gameId} as player ${playerId}`);
-    } else {
-      console.log(`Session ${sessionId} subscribed to game ${gameId} (no player ID - observer)`);
+      // Reduced logging
+      console.log(`[SM] ${sessionId.substring(0, 8)} → ${gameId.substring(0, 12)} as ${playerId}`);
     }
   }
 
@@ -89,7 +93,7 @@ export class SessionManager {
       const gameId = session.gameId;
       session.gameId = undefined;
       session.playerId = undefined;
-      console.log(`Session ${sessionId} unsubscribed from game ${gameId}`);
+      // Reduced logging
       return gameId;
     }
     return null;
@@ -197,8 +201,9 @@ export class SessionManager {
       }
     }
 
+    // Reduced logging - only log if significant cleanup happened
     if (cleanedCount > 0) {
-      console.log(`Cleaned up ${cleanedCount} disconnected sessions`);
+      console.log(`[SM] Cleaned ${cleanedCount} disconnected (remaining: ${this.sessions.size})`);
     }
 
     return cleanedCount;
@@ -239,10 +244,10 @@ export class SessionManager {
     for (const sessionId of sessionsToDisconnect) {
       const session = this.sessions.get(sessionId);
       if (session) {
+        // Reduced logging - only log essential info
         const idleTime = Math.round((now - session.lastActivity) / 1000);
         console.log(
-          `⏱️ [DO] Disconnecting idle session ${sessionId} ` +
-          `(idle for ${idleTime}s, gameId: ${session.gameId || 'none'}, playerId: ${session.playerId || 'none'})`
+          `[SM] Idle ${sessionId.substring(0, 8)}: ${idleTime}s (game=${session.gameId?.substring(0, 12) || 'none'})`
         );
         try {
           session.webSocket.close(1000, 'Idle timeout');
@@ -254,8 +259,9 @@ export class SessionManager {
       }
     }
 
+    // Reduced logging - only log if sessions were disconnected
     if (disconnectedCount > 0) {
-      console.log(`✅ [DO] Disconnected ${disconnectedCount} idle session(s)`);
+      console.log(`[SM] Disconnected ${disconnectedCount} idle (remaining: ${this.sessions.size})`);
     }
 
     return disconnectedCount;

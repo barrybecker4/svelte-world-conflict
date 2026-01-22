@@ -78,18 +78,10 @@ async function handleDurableObjectRequest(request: Request, env: WorkerEnv): Pro
     const cfDatacenter = cfInfo.colo || 'unknown';
     const cfCountry = cfInfo.country || 'unknown';
 
-    console.log('[Worker] Routing request to Durable Object:', {
-      pathname: url.pathname,
-      method: request.method,
-      gameId,
-      locationHint: isLocalDev ? 'disabled (local dev)' : locationHint,
-      isLocalDev,
-      hostname: url.hostname,
-      port: url.port,
-      cfDatacenter,
-      cfCountry,
-      requestId: crypto.randomUUID()
-    });
+    // Reduced logging to prevent memory accumulation
+    if (url.pathname === '/websocket') {
+      console.log(`[Worker] ${request.method} ${url.pathname} game=${gameId.substring(0, 12)}`);
+    }
 
     const id = env.WEBSOCKET_SERVER.idFromName(gameId);
 
@@ -99,12 +91,7 @@ async function handleDurableObjectRequest(request: Request, env: WorkerEnv): Pro
       ? env.WEBSOCKET_SERVER.get(id)
       : env.WEBSOCKET_SERVER.get(id, { locationHint });
 
-    console.log('[Worker] Durable Object requested:', {
-      gameId,
-      durableObjectId: id.toString(),
-      usedLocationHint: !isLocalDev,
-      locationHint: isLocalDev ? 'none' : locationHint
-    });
+    // Reduced logging
 
     return await durableObject.fetch(request);
   } catch (error) {
@@ -146,7 +133,7 @@ async function getGameIdFromRequest(request: Request): Promise<string> {
       const clonedRequest = request.clone();
       const body = await clonedRequest.json() as NotificationBody;
       gameId = body.gameId ?? null;
-      console.log('[Worker] Extracted gameId from POST body:', gameId);
+      // Reduced logging
     } catch (error) {
       console.error('[Worker] Error reading gameId from notification body:', error);
       // Don't throw - just use default
