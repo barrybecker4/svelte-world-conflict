@@ -88,8 +88,9 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
 
             // Process events immediately to check if armada has arrived (for short travel times)
             // This ensures battles start immediately rather than waiting for the next polling cycle
+            // Pass Date.now() to use actual current time instead of lastUpdateTime + buffer
             try {
-                await processGameEvents(gameId, gameStorage, platform!);
+                await processGameEvents(gameId, gameStorage, platform!, Date.now());
             } catch (error) {
                 // Log but don't fail the request - event processing will happen on next cycle
                 logger.debug(`[send-armada] Event processing after armada send failed (non-critical):`, error);
