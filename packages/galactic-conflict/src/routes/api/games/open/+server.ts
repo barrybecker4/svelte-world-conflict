@@ -12,36 +12,16 @@ export const GET: RequestHandler = async ({ platform }) => {
         const gameStorage = GameStorage.create(platform!);
         const openGames = await gameStorage.getOpenGames();
 
-        // Final validation pass: verify each game is still joinable
-        // This ensures we don't return games that have transitioned to ACTIVE
-        // or have had all slots filled since the cache was last updated
-        const validGames = [];
-        for (const game of openGames) {
-            // Double-check by loading the actual game record
-            const actualGame = await gameStorage.loadGame(game.gameId);
-            if (!actualGame) continue;
-            
-            // Verify it's still PENDING and has available slots
-            if (actualGame.status !== 'PENDING') continue;
-            
-            // Check if there are actually available slots
-            const hasAvailableSlots = actualGame.pendingConfiguration?.playerSlots?.some(slot => {
-                if (slot.type !== 'Open') return false;
-                return !actualGame.players.some(p => p.slotIndex === slot.slotIndex);
-            });
-            
-            if (!hasAvailableSlots) continue;
-            
-            // Game is valid - include it
-            validGames.push({
-                gameId: actualGame.gameId,
-                status: actualGame.status,
-                createdAt: actualGame.createdAt,
-                players: actualGame.players.map(p => ({ slotIndex: p.slotIndex, name: p.name })),
-                playerSlots: actualGame.pendingConfiguration?.playerSlots || [],
-                settings: actualGame.pendingConfiguration?.settings,
-            });
-        }
+        // Return games from cache - they're already validated by getOpenGames()
+        // The cache is kept up-to-date when games are created/modified, so we can trust it
+        const validGames = openGames.map(game => ({
+            gameId: game.gameId,
+            status: game.status,
+            createdAt: game.createdAt,
+            players: game.players.map(p => ({ slotIndex: p.slotIndex, name: p.name })),
+            playerSlots: game.pendingConfiguration?.playerSlots || [],
+            settings: game.pendingConfiguration?.settings,
+        }));
 
         return json({ games: validGames });
 
