@@ -150,6 +150,22 @@ async function playerJoined(gameId: string, game: GameRecord): Promise<void> {
 }
 
 /**
+ * Notify clients that a player has left
+ */
+async function playerLeft(gameId: string, playerId: string, game: GameRecord): Promise<void> {
+    // For PENDING games, send pending configuration with updated player list
+    const message = {
+        type: 'playerLeft' as const,
+        gameId,
+        playerId,
+        players: game.players,
+        pendingConfiguration: game.pendingConfiguration
+    };
+
+    await notifyClients(gameId, message);
+}
+
+/**
  * Notify lobby clients that a new game was created
  */
 async function lobbyGameCreated(): Promise<void> {
@@ -169,5 +185,6 @@ export const WebSocketNotifications = {
     gameUpdate,
     gameStarted,
     playerJoined,
+    playerLeft,
     lobbyGameCreated
 };

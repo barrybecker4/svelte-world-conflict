@@ -416,5 +416,17 @@ export class GameApiClient {
             'Failed to end auction'
         );
     }
+
+    async leaveGame(playerId: string): Promise<any> {
+        return this.makeRequest(
+            '/leave',
+            {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ playerId })
+            },
+            'Failed to leave game'
+        );
+    }
 }
 

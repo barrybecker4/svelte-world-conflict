@@ -4,7 +4,7 @@
     import type { PendingGameData } from '$lib/game/entities/gameTypes';
     import { GameApiClient } from '$lib/client/gameController/GameApiClient';
     import { getWebSocketClient } from '$lib/client/websocket/GameWebSocketClient';
-    import { loadGameCreator, loadPlayerName, saveGameCreator, savePlayerName } from '$lib/client/stores/clientStorage';
+    import { loadGameCreator, loadPlayerName, saveGameCreator, savePlayerName, clearGameCreator } from '$lib/client/stores/clientStorage';
     import { logger } from 'multiplayer-framework/shared';
     import PlayerSlotsList from './PlayerSlotsList.svelte';
     import GameSettingsDisplay from './GameSettingsDisplay.svelte';
@@ -55,6 +55,11 @@
             wsClient.on('playerJoined', async () => {
                 await refreshGame();
             });
+
+            // Listen for player left
+            wsClient.on('playerLeft', async () => {
+                await refreshGame();
+            });
         } catch (err) {
             logger.error('Failed to connect WebSocket:', err);
         }
@@ -87,7 +92,12 @@
 
         try {
             const slots = game?.pendingConfiguration?.playerSlots ?? [];
-            const openSlot = slots.find(s => s.type === 'Open');
+            // Find an Open slot that is not already occupied by a player
+            const openSlot = slots.find(s => {
+                if (s.type !== 'Open') return false;
+                // Check if this open slot has been filled by a player
+                return !game?.players?.some((p: any) => p.slotIndex === s.slotIndex);
+            });
 
             if (!openSlot) {
                 joinError = 'This game has no open slots.';
@@ -138,9 +148,11 @@
             if (data.status === 'ACTIVE') {
                 dispatch('gameStarted', { gameId: currentGameId });
             } else {
-                // Only update if player slots actually changed to prevent flickering
+                // Only update if player slots or players actually changed to prevent flickering
                 const currentSlots = game?.pendingConfiguration?.playerSlots || [];
                 const newSlots = data?.pendingConfiguration?.playerSlots || [];
+                const currentPlayers = game?.players || [];
+                const newPlayers = data?.players || [];
                 
                 // Compare by checking if slot types/names changed
                 const slotsChanged = currentSlots.length !== newSlots.length ||
@@ -152,7 +164,16 @@
                             slot.slotIndex !== newSlot.slotIndex;
                     });
                 
-                if (game === null || slotsChanged) {
+                // Check if players array changed (player joined or left)
+                // Compare by playerId to handle cases where players leave or join
+                const currentPlayerIds = new Set(currentPlayers.map(p => p.playerId));
+                const newPlayerIds = new Set(newPlayers.map(p => p.playerId));
+                const playersChanged = currentPlayers.length !== newPlayers.length ||
+                    currentPlayerIds.size !== newPlayerIds.size ||
+                    [...currentPlayerIds].some(id => !newPlayerIds.has(id)) ||
+                    [...newPlayerIds].some(id => !currentPlayerIds.has(id));
+                
+                if (game === null || slotsChanged || playersChanged) {
                     game = data;
                 }
             }
@@ -174,13 +195,39 @@
         }
     }
 
-    function handleLeaveGame() {
-        dispatch('gameLeft');
+    async function handleLeaveGame() {
+        if (currentPlayerId === null) {
+            // Not actually in the game, just navigate away
+            dispatch('gameLeft');
+            return;
+        }
+
+        try {
+            await GameApiClient.leaveGame(gameId, currentPlayerId.toString());
+            clearGameCreator(gameId);
+            dispatch('gameLeft');
+        } catch (err) {
+            logger.error('Failed to leave game:', err);
+            // Still navigate away even if API call fails
+            dispatch('gameLeft');
+        }
     }
 
     $: playerSlots = game?.pendingConfiguration?.playerSlots || [];
-    $: openSlots = playerSlots.filter(s => s.type === 'Open').length;
-    $: filledSlots = playerSlots.filter(s => s.type === 'Set' || s.type === 'AI').length;
+    // Count actually open slots (Open slots that don't have a player yet)
+    $: openSlots = playerSlots.filter(s => {
+        if (s.type !== 'Open') return false;
+        // Check if this open slot has been filled by a player
+        return !game?.players?.some((p: any) => p.slotIndex === s.slotIndex);
+    }).length;
+    $: filledSlots = playerSlots.filter(s => {
+        if (s.type === 'Set' || s.type === 'AI') return true;
+        if (s.type === 'Open') {
+            // Open slot is filled if a player exists for it
+            return game?.players?.some((p: any) => p.slotIndex === s.slotIndex);
+        }
+        return false;
+    }).length;
     $: activePlayerCount = playerSlots.filter(s => s.type === 'Set' || s.type === 'AI').length;
     $: neutralPlanets = game?.pendingConfiguration?.settings?.neutralPlanetCount ?? 8;
     $: totalPlanets = activePlayerCount + neutralPlanets;

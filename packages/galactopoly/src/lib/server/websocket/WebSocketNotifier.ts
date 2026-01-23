@@ -87,6 +87,17 @@ export class WebSocketNotifications {
         await this.sendNotification(gameId, message, 'WebSocket playerJoined notification');
     }
 
+    static async notifyPlayerLeft(gameId: string, playerId: string, game: any): Promise<void> {
+        const message = {
+            type: 'playerLeft',
+            gameId,
+            playerId,
+            gameState: game
+        };
+
+        await this.sendNotification(gameId, message, 'WebSocket playerLeft notification');
+    }
+
     /**
      * Notify lobby clients that a new game was created
      */
