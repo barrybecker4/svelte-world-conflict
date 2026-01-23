@@ -198,7 +198,6 @@
         {#if currentView === 'configure'}
             <GameConfiguration
                 on:backHome={goHome}
-                on:howToPlay={openHowToPlay}
                 on:gameCreated={handleGameCreated}
             />
         {/if}

@@ -102,13 +102,15 @@
                     title="Previous"
                     onclick={prevCard}
                 >
-                    ‹
+                    <span class="chevron chevron-left">◀</span>
                 </IconButton>
             </div>
 
             {#if !isLastCard}
                 <div class="nav-button-wrapper next">
-                    <IconButton variant="primary" size="lg" title="Next" onclick={nextCard}>›</IconButton>
+                    <IconButton variant="primary" size="lg" title="Next" onclick={nextCard}>
+                        <span class="chevron chevron-right">▶</span>
+                    </IconButton>
                 </div>
             {/if}
 
@@ -392,10 +394,22 @@
     .nav-button-wrapper :global(.icon-btn) {
         background: linear-gradient(135deg, rgba(59, 130, 246, 0.9), rgba(96, 165, 250, 0.8));
         backdrop-filter: blur(10px);
-        font-size: 2rem;
         box-shadow: 0 4px 16px rgba(59, 130, 246, 0.4);
         border: 1px solid rgba(96, 165, 250, 0.3);
         transition: all 0.3s ease;
+    }
+
+    .nav-button-wrapper :global(.chevron) {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.75rem;
+        line-height: 1;
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        padding: 0;
+        font-weight: 300;
     }
 
     .nav-button-wrapper :global(.icon-btn:hover:not(.icon-btn-disabled)) {

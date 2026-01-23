@@ -311,5 +311,5 @@
 {/if}
 
 {#if currentView === 'configure'}
-    <GameConfiguration onclose={handleConfigurationClose} onhowToPlay={openHowToPlay} ongameCreated={handleGameCreated} />
+    <GameConfiguration onclose={handleConfigurationClose} ongameCreated={handleGameCreated} />
 {/if}

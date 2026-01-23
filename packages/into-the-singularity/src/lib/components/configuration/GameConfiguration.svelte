@@ -17,11 +17,10 @@
 
     interface Props {
         onclose?: () => void;
-        onhowToPlay?: () => void;
         ongameCreated?: (event: { playerSlots: PlayerSlot[]; config: GameConfiguration; playerSetup: PlayerSetup }) => void;
     }
 
-    let { onclose, onhowToPlay, ongameCreated }: Props = $props();
+    let { onclose, ongameCreated }: Props = $props();
 
     // Player info
     let companyName = $state('');
@@ -160,10 +159,6 @@
     function handleClose() {
         onclose?.();
     }
-
-    function handleHowToPlay() {
-        onhowToPlay?.();
-    }
 </script>
 
 <div class="config-overlay">
@@ -202,9 +197,6 @@
         <footer>
             <button class="back-btn" onclick={handleClose}>
                 Back
-            </button>
-            <button class="howto-btn" onclick={handleHowToPlay}>
-                How to play
             </button>
             <button 
                 class="create-btn" 
@@ -305,18 +297,4 @@
         cursor: not-allowed;
     }
 
-    .howto-btn {
-        padding: 0.75rem 1.5rem;
-        background: rgba(255, 255, 255, 0.06);
-        border: 1px solid rgba(167, 139, 250, 0.35);
-        border-radius: 8px;
-        color: #e5e7eb;
-        cursor: pointer;
-        white-space: nowrap;
-    }
-
-    .howto-btn:hover {
-        background: rgba(255, 255, 255, 0.1);
-        border-color: rgba(167, 139, 250, 0.55);
-    }
 </style>
