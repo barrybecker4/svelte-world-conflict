@@ -237,6 +237,9 @@ export class GameStorage {
             }
 
             const now = Date.now();
+            // Grace period for recently cached games to handle KV eventual consistency
+            // Games added to cache within this window are trusted even if KV read fails
+            const KV_CONSISTENCY_GRACE_PERIOD_MS = 15 * 1000; // 15 seconds
             const validGames: GameRecord[] = [];
             const gamesStillOpen: typeof cachedList.games = [];
             const staleGameIds: string[] = [];
@@ -253,7 +256,27 @@ export class GameStorage {
                 // PENDING games are stored in KV, so we avoid DO /state calls here
                 // This reduces unnecessary network traffic for completed/deleted games
                 const actualGame = await this.loadGameFromKVOnly(gameInfo.gameId);
+                
+                // Handle KV eventual consistency: trust cache for recently added games
+                const gameAge = now - gameInfo.createdAt;
+                const isRecentlyCached = gameAge < KV_CONSISTENCY_GRACE_PERIOD_MS;
+                const cacheLastUpdated = cachedList.lastUpdated || 0;
+                const timeSinceCacheUpdate = now - cacheLastUpdated;
+                const wasRecentlyAddedToCache = timeSinceCacheUpdate < KV_CONSISTENCY_GRACE_PERIOD_MS;
+                
                 if (!actualGame) {
+                    // If game is recently cached, trust the cache data despite KV read failure
+                    // This handles eventual consistency delays in Cloudflare KV
+                    if (isRecentlyCached || wasRecentlyAddedToCache) {
+                        logger.debug(`Game ${gameInfo.gameId} not yet in KV (eventual consistency), trusting cache (age: ${gameAge}ms, cache updated: ${timeSinceCacheUpdate}ms ago)`);
+                        // Use cached game info to create a minimal GameRecord
+                        const cachedGameRecord = this.createGameRecordFromCache(gameInfo);
+                        if (this.hasOpenSlots(cachedGameRecord)) {
+                            validGames.push(cachedGameRecord);
+                            gamesStillOpen.push(gameInfo);
+                        }
+                        continue;
+                    }
                     logger.debug(`Game ${gameInfo.gameId} no longer exists in KV`);
                     continue;
                 }
