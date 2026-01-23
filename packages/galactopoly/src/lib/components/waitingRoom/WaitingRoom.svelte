@@ -174,8 +174,24 @@
         }
     }
 
-    function handleLeaveGame() {
-        dispatch('gameLeft');
+    async function handleLeaveGame() {
+        if (currentPlayerId === null) {
+            // Not actually in the game, just navigate away
+            dispatch('gameLeft');
+            return;
+        }
+
+        try {
+            const apiClient = new GameApiClient(gameId);
+            await apiClient.leaveGame(currentPlayerId.toString());
+            const { removeGameCreator } = await import('$lib/client/stores/clientStorage');
+            removeGameCreator(gameId);
+            dispatch('gameLeft');
+        } catch (err) {
+            logger.error('Failed to leave game:', err);
+            // Still navigate away even if API call fails
+            dispatch('gameLeft');
+        }
     }
 </script>
 

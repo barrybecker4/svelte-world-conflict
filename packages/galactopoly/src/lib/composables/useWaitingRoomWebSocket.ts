@@ -115,6 +115,15 @@ export function useWaitingRoomWebSocket(
                 }
             });
 
+            // Listen for player left messages
+            wsClient.on('playerLeft', async (data: any) => {
+                logger.debug('[WaitingRoom] Received playerLeft WebSocket message', data);
+                // Refresh game state to show updated player list
+                if (typeof window !== 'undefined') {
+                    await checkGameStatus(apiClient);
+                }
+            });
+
             // Wait for connection to be established
             // Don't manually set isConnected here - let onConnectionChange callback handle it
             await wsClient.connect(currentGameId);

@@ -27,6 +27,13 @@ class WebSocketNotifier {
     }
 
     /**
+     * Notify clients that a player has left the game
+     */
+    async playerLeft(gameId: string, playerId: string, game: any): Promise<void> {
+        await this.send(gameId, 'playerLeft', { gameId, playerId, gameData: game });
+    }
+
+    /**
      * Notify clients that the game has started
      */
     async gameStarted(gameId: string, gameState: GalacticGameStateData): Promise<void> {
@@ -115,6 +122,8 @@ export const WebSocketNotifications = {
         notifier.gameUpdate(gameId, gameState),
     playerJoined: (gameId: string, player: Player) =>
         notifier.playerJoined(gameId, player),
+    playerLeft: (gameId: string, playerId: string, game: any) =>
+        notifier.playerLeft(gameId, playerId, game),
     gameStarted: (gameId: string, gameState: GalacticGameStateData) =>
         notifier.gameStarted(gameId, gameState),
     lobbyGameCreated: () =>

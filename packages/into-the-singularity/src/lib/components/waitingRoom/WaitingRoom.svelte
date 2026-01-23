@@ -66,6 +66,12 @@
                 await refreshGame();
             });
 
+            // Listen for player left
+            wsClient.on('playerLeft', async (data: any) => {
+                console.log('[WaitingRoom] Received playerLeft WebSocket message:', data);
+                await refreshGame();
+            });
+
             await wsClient.connect(currentGameId);
             isConnected = true;
         } catch (err) {
@@ -150,9 +156,38 @@
         }
     }
 
-    function handleLeaveGame() {
-        dispatch('gameLeft');
-        goto('/');
+    async function handleLeaveGame() {
+        const creatorInfo = loadGameCreator(gameId);
+        const playerId = creatorInfo?.playerId;
+
+        if (!playerId) {
+            // Not actually in the game, just navigate away
+            dispatch('gameLeft');
+            goto('/');
+            return;
+        }
+
+        try {
+            const response = await fetch(`/api/game/${gameId}/leave`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ playerId })
+            });
+
+            if (!response.ok) {
+                const errorData = await response.json() as { error?: string };
+                logger.warn('Failed to leave game:', errorData.error || 'Unknown error');
+            } else {
+                const { removeGameCreator } = await import('$lib/client/stores/clientStorage');
+                removeGameCreator(gameId);
+            }
+        } catch (err) {
+            logger.error('Failed to leave game:', err);
+            // Still navigate away even if API call fails
+        } finally {
+            dispatch('gameLeft');
+            goto('/');
+        }
     }
 
     const playerSlots = $derived(game?.pendingConfiguration?.playerSlots || []);

@@ -249,6 +249,21 @@ export class GameApiClient {
     }
 
     /**
+     * Leave a game (from waiting room)
+     */
+    static async leaveGame(gameId: string, playerId: string): Promise<any> {
+        return this.makeApiRequest(
+            `/api/game/${gameId}/leave`,
+            {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ playerId }),
+            },
+            'Failed to leave game'
+        );
+    }
+
+    /**
      * Resign from the game
      */
     static async resign(gameId: string, playerId: number): Promise<any> {

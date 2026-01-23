@@ -32,6 +32,13 @@ export async function addPlayerToGame(
         return false;
     }
 
+    // Check if slot is already occupied by a player
+    const existingPlayer = game.players.find(p => p.slotIndex === slotIndex);
+    if (existingPlayer) {
+        logger.warn(`Cannot add player to slot ${slotIndex}: slot already occupied by player ${existingPlayer.name}`);
+        return false;
+    }
+
     // Update slot to Set (human player)
     slot.type = 'Set';
     slot.name = player.name;
