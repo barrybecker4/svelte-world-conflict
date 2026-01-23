@@ -76,6 +76,10 @@ export function useLobbyWebSocket(options: UseLobbyWebSocketOptions) {
             await wsClient.connect(lobbyGameId);
             updateConnectionStatus(true);
             console.log('[LobbyWebSocket] Connected to lobby channel:', lobbyGameId);
+            
+            // Load current games immediately when connecting
+            // This ensures new players see existing games that were created before they joined
+            onUpdate();
         } catch (error) {
             const err = error instanceof Error ? error : new Error(String(error));
             console.error('[LobbyWebSocket] Failed to connect:', err);
