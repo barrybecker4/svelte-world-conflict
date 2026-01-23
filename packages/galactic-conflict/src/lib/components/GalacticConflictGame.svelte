@@ -151,12 +151,8 @@
      * Stops automatically when tab is hidden or after inactivity.
      */
     function startEventProcessingKeepAlive() {
-        // Only run in development mode - production relies on on-demand processing
-        if (!import.meta.env.DEV) {
-            logger.debug('Skipping client-side event processing keep-alive in production (events processed on-demand)');
-            return;
-        }
-
+        // Run in both dev and production - ensures events are processed quickly
+        // In production, this provides immediate event processing while scheduled functions provide backup
         const INACTIVITY_TIMEOUT_MS = 10 * 60 * 1000; // 10 minutes
         const KEEP_ALIVE_INTERVAL_MS = 2 * 1000; // 2 seconds - ensures events are processed quickly
         let lastActivityTime = Date.now();
@@ -186,7 +182,7 @@
             devEventProcessingInterval = null;
         }
 
-        logger.debug('Starting lightweight event processing keep-alive (dev mode only)');
+        logger.debug('Starting lightweight event processing keep-alive');
         devEventProcessingInterval = setInterval(async () => {
             // Stop if game is completed
             const currentState = get(gameState);

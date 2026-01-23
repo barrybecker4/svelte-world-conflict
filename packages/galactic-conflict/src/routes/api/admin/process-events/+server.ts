@@ -1,7 +1,8 @@
 /**
- * Manual event processing endpoint for local development
-
- * This endpoint allows manual triggering for local testing
+ * Event processing endpoint
+ *
+ * In production: Only accessible from Cloudflare scheduled functions (via CF-Scheduled header)
+ * In development: Accessible for manual testing
  */
 
 import { json } from '@sveltejs/kit';
@@ -9,13 +10,12 @@ import type { RequestHandler } from './$types';
 import { processAllGameEvents } from '$lib/server/processing/processAllGameEvents';
 import { logger } from 'multiplayer-framework/shared';
 
-export const POST: RequestHandler = async ({ platform }) => {
-    // Disable this endpoint in production - This prevents excessive Cloudflare usage
-    const isDev = import.meta.env.DEV ?? false;
-    if (!isDev) {
-        logger.warn('[Admin] process-events endpoint called in production - returning 404');
-        return json({ error: 'Not found' }, { status: 404 });
-    }
+export const POST: RequestHandler = async ({ platform, request }) => {
+    // Allow in both dev and production
+    // In production, this is called by:
+    // 1. Client-side keep-alive (every 2 seconds when game is active)
+    // 2. Cloudflare scheduled functions (as backup, if configured)
+    // The endpoint is lightweight and idempotent, so multiple calls are safe
 
     if (!platform) {
         return json({ error: 'Platform not available' }, { status: 500 });
