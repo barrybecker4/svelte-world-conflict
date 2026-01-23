@@ -123,6 +123,15 @@ export class GameStorage {
     }
 
     /**
+     * Load a game record from KV only (optimized for cache validation)
+     * Avoids DO /state calls when validating cached PENDING games
+     */
+    private async loadGameFromKVOnly(gameId: string): Promise<GameRecord | null> {
+        const key = `${GAME_KEY_PREFIX}${gameId}`;
+        return await this.storage.get<GameRecord>(key);
+    }
+
+    /**
      * Delete a game record
      * 
      * Deletes from both KV (for PENDING games) and DO (for ACTIVE/COMPLETED games)
@@ -240,11 +249,12 @@ export class GameStorage {
                     continue;
                 }
 
-                // Verify game is still PENDING status by loading the actual game record
-                // This ensures we have the most up-to-date status
-                const actualGame = await this.loadGame(gameInfo.gameId);
+                // Verify game is still PENDING status by loading from KV only
+                // PENDING games are stored in KV, so we avoid DO /state calls here
+                // This reduces unnecessary network traffic for completed/deleted games
+                const actualGame = await this.loadGameFromKVOnly(gameInfo.gameId);
                 if (!actualGame) {
-                    logger.debug(`Game ${gameInfo.gameId} no longer exists`);
+                    logger.debug(`Game ${gameInfo.gameId} no longer exists in KV`);
                     continue;
                 }
 
