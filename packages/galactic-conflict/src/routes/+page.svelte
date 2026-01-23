@@ -201,7 +201,6 @@
     {#if currentView === 'configure'}
       <GameConfiguration
         on:backHome={() => currentView = 'home'}
-        on:howToPlay={() => showInstructionsModal = true}
         on:gameCreated={(event: CustomEvent<{ playerSlots: any[]; settings: any }>) => handleGameCreated(event.detail)}
       />
     {/if}

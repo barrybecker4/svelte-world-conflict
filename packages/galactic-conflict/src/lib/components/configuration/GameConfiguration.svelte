@@ -205,10 +205,6 @@
         dispatch('backHome');
     }
 
-    function handleHowToPlay() {
-        dispatch('howToPlay');
-    }
-
     // Save configuration whenever slider values change (but not during initial load)
     $effect(() => {
         if (!isInitialLoad && neutralPlanetCount !== undefined && gameDuration !== undefined && armadaSpeed !== undefined &&
@@ -247,9 +243,6 @@
     <div class="config-container">
         <header>
             <h1>🌌 New Game</h1>
-            <button class="howto-btn" onclick={handleHowToPlay} type="button">
-                How to play
-            </button>
         </header>
 
         <div class="content">
@@ -349,9 +342,8 @@
 
     header {
         text-align: center;
-        padding: 3.25rem 1.5rem 1.5rem;
+        padding: 1.5rem;
         border-bottom: 1px solid #374151;
-        position: relative;
     }
 
     h1 {
@@ -368,25 +360,6 @@
         letter-spacing: 0.05em;
     }
 
-    .howto-btn {
-        position: absolute;
-        right: 1rem;
-        top: 1rem;
-        padding: 0.5rem 0.75rem;
-        background: rgba(255, 255, 255, 0.06);
-        border: 1px solid rgba(148, 163, 184, 0.35);
-        border-radius: 10px;
-        color: #cbd5e1;
-        font-size: 0.85rem;
-        cursor: pointer;
-        transition: all 0.2s;
-    }
-
-    .howto-btn:hover {
-        background: rgba(255, 255, 255, 0.1);
-        border-color: rgba(96, 165, 250, 0.6);
-        color: #fff;
-    }
 
     .content {
         padding: 1.5rem;
