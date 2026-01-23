@@ -39,9 +39,11 @@ async function loadAndValidateGame(
 /**
  * Process game state and detect changes
  * Uses game state's lastUpdateTime as baseline for consistent time tracking across distributed workers
+ * @param currentTime - Optional current time. If provided, uses this instead of calculating from lastUpdateTime.
+ *                      This is useful when processing events immediately after an action (e.g., sending an armada).
  * @returns state snapshots and whether changes were detected
  */
-function processAndDetectChanges(gameState: GalacticGameState): {
+function processAndDetectChanges(gameState: GalacticGameState, currentTime?: number): {
     stateBefore: GameStateSnapshot;
     stateAfter: GameStateSnapshot;
     hasChanges: boolean;
@@ -51,8 +53,8 @@ function processAndDetectChanges(gameState: GalacticGameState): {
 
     // Process any pending events (this may create battle replays, remove arrived armadas, etc.)
     // Even if game is already COMPLETED, we need to process any remaining events (like final battles)
-    // Don't pass currentTime - let processGameState use game state's lastUpdateTime as baseline
-    processGameState(gameState);
+    // If currentTime is provided, use it; otherwise let processGameState use game state's lastUpdateTime as baseline
+    processGameState(gameState, currentTime);
 
     // Check if anything changed
     const stateAfter = captureGameStateAfter(gameState);
@@ -177,7 +179,7 @@ async function broadcastAndSaveChanges(
             }
             
             const { gameRecord: reloadedRecord, gameState: reloadedState, expectedLastUpdateAt: newExpectedVersion } = reloaded;
-            const { stateBefore: newStateBefore, stateAfter: newStateAfter, hasChanges } = processAndDetectChanges(reloadedState);
+            const { stateBefore: newStateBefore, stateAfter: newStateAfter, hasChanges } = processAndDetectChanges(reloadedState, undefined);
             
             if (!hasChanges) {
                 logger.debug(`[EventProcessor] Reloaded game ${gameId} but no changes detected after retry`);
@@ -196,12 +198,15 @@ async function broadcastAndSaveChanges(
 
 /**
  * Process events for a single game and broadcast updates if changes occurred
+ * @param currentTime - Optional current time. If provided, uses this for event processing.
+ *                      This ensures immediate processing of events (e.g., armada arrivals) after actions.
  * @returns true if events were processed and updates were broadcast
  */
 export async function processGameEvents(
     gameId: string,
     gameStorage: GameStorage,
-    _platform: App.Platform
+    _platform: App.Platform,
+    currentTime?: number
 ): Promise<boolean> {
     try {
         const loaded = await loadAndValidateGame(gameId, gameStorage);
@@ -210,7 +215,7 @@ export async function processGameEvents(
         }
 
         const { gameRecord, gameState, expectedLastUpdateAt } = loaded;
-        const { stateBefore, stateAfter, hasChanges } = processAndDetectChanges(gameState);
+        const { stateBefore, stateAfter, hasChanges } = processAndDetectChanges(gameState, currentTime);
 
         if (hasChanges) {
             await broadcastAndSaveChanges(gameId, gameRecord, gameState, stateBefore, stateAfter, gameStorage, expectedLastUpdateAt);
