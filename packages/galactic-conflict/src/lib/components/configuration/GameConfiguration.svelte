@@ -117,9 +117,19 @@
 
     // Get the next available slot index
     function getNextSlotIndex(): number {
-        const index = nextSlotIndex;
-        nextSlotIndex++;
-        return index;
+        const maxSlotIndex = GALACTIC_CONSTANTS.MAX_PLAYERS - 1;
+        const usedIndices = new Set(playerSlots.map(s => s.slotIndex));
+        
+        // Find the first available slot index
+        for (let i = 0; i <= maxSlotIndex; i++) {
+            if (!usedIndices.has(i)) {
+                nextSlotIndex = i + 1; // Update counter for next time
+                return i;
+            }
+        }
+        
+        // If all slots are taken, return max (shouldn't happen due to length check)
+        return maxSlotIndex;
     }
 
     // Add a new open slot for human players to join

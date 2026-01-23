@@ -191,7 +191,9 @@ export function getPlayerConfig(playerSlotIndex: number | null): PlayerColorConf
   if (playerSlotIndex === null || playerSlotIndex < 0) {
     return NEUTRAL_CONFIG;
   }
-  return PLAYER_CONFIGS[playerSlotIndex % PLAYER_CONFIGS.length];
+  // Clamp to valid range instead of using modulo to prevent color wrapping
+  const clampedIndex = Math.min(playerSlotIndex, PLAYER_CONFIGS.length - 1);
+  return PLAYER_CONFIGS[clampedIndex];
 }
 
 export function getPlayerColor(playerSlotIndex: number | null): string {
