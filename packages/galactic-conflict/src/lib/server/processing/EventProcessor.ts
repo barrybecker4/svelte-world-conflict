@@ -113,7 +113,16 @@ async function saveAndBroadcast(
     gameRecord.gameState = gameState.toJSON();
     gameRecord.status = stateAfter.status as 'PENDING' | 'ACTIVE' | 'COMPLETED';
     await gameStorage.saveGame(gameRecord, expectedLastUpdateAt);
-    await WebSocketNotifications.gameUpdate(gameId, stateForBroadcast);
+    
+    // Broadcast WebSocket update - this is critical for real-time gameplay
+    // If this fails, log but don't throw - game state is saved, client-side keep-alive will pick up changes
+    try {
+        await WebSocketNotifications.gameUpdate(gameId, stateForBroadcast);
+        logger.debug(`[EventProcessor] WebSocket notification sent for game ${gameId.substring(0, 12)}`);
+    } catch (error) {
+        logger.warn(`[EventProcessor] WebSocket notification failed for game ${gameId.substring(0, 12)} (will be picked up by client keep-alive):`, error);
+        // Don't throw - game state is saved, client-side keep-alive will process events
+    }
 }
 
 /**

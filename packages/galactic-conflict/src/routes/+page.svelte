@@ -35,9 +35,9 @@
     }
   });
 
-  // Use composable for polling with visibility handling (fallback)
+  // Use composable for polling with visibility handling (fallback only)
   const { startPolling, stopPolling } = useLobbyPolling({
-    pollInterval: 10000, // Reduced frequency since WebSocket provides real-time updates
+    pollInterval: 20000, // 10 seconds - only as emergency fallback, WebSocket should handle real-time updates
     onPoll: loadGames
   });
 

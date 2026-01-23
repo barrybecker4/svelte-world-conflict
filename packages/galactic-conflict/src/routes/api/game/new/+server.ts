@@ -34,9 +34,10 @@ export const POST: RequestHandler = async ({ request, platform }) => {
         await saveGame(gameRecord, platform!);
 
         // Notify lobby clients if game has open slots (PENDING status)
+        // Use fire-and-forget to avoid blocking the response, but log errors
         if (gameRecord.status === 'PENDING') {
             WebSocketNotifications.lobbyGameCreated().catch(err => {
-                logger.warn('Failed to notify lobby of new game:', err);
+                logger.warn('Failed to notify lobby of new game (will appear on next poll):', err);
             });
         }
 
