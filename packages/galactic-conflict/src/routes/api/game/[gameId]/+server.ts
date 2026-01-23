@@ -66,6 +66,16 @@ async function saveAndBroadcastIfNeeded(
     expectedLastUpdateAt: number
 ): Promise<void> {
     try {
+        // Capture state for broadcast BEFORE clearing arrays (arrays are needed for broadcast)
+        const stateForBroadcast = gameState.toJSON();
+        
+        // Clear arrays after capturing - they've been sent to clients, prevent memory leak
+        gameState.clearBattleReplays();
+        gameState.clearReinforcementEvents();
+        gameState.clearConquestEvents();
+        gameState.clearPlayerEliminationEvents();
+        
+        // Save cleared state to storage (prevents accumulation in storage)
         gameRecord.gameState = gameState.toJSON();
         gameRecord.status = after.status as 'PENDING' | 'ACTIVE' | 'COMPLETED';
         await gameStorage.saveGame(gameRecord, expectedLastUpdateAt);
@@ -78,7 +88,7 @@ async function saveAndBroadcastIfNeeded(
         
         if (shouldBroadcast) {
             logger.debug(`[GET /game] Broadcasting update: ${replaysAdded} new replays, status: ${before.status} -> ${after.status}`);
-            await WebSocketNotifications.gameUpdate(gameId, gameRecord.gameState);
+            await WebSocketNotifications.gameUpdate(gameId, stateForBroadcast);
         }
     } catch (error) {
         // If version conflict, log and continue - acceptable for GET endpoints
@@ -138,6 +148,9 @@ export const GET: RequestHandler = async ({ params, platform }) => {
                 
                 const hasChanges = hasStateChanged(before, after);
                 
+                // Capture state with arrays for client response (before clearing in saveAndBroadcastIfNeeded)
+                const stateForResponse = hasChanges ? gameState.toJSON() : gameRecord.gameState;
+                
                 if (hasChanges) {
                     await saveAndBroadcastIfNeeded(
                         gameId,
@@ -153,7 +166,7 @@ export const GET: RequestHandler = async ({ params, platform }) => {
                 return json({
                     gameId: gameRecord.gameId,
                     status: hasChanges ? after.status : gameRecord.status,
-                    gameState: hasChanges ? gameState.toJSON() : gameRecord.gameState,
+                    gameState: stateForResponse,
                 });
             } catch (processingError) {
                 logger.error(`[GET /game] Error processing game state for ${gameId}:`, processingError);

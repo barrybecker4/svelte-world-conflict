@@ -9,6 +9,7 @@ import { createArmada } from '$lib/game/entities/Armada';
 import { loadActiveGame, saveAndNotify, withRetry } from '$lib/server/api-utils';
 import { logger } from 'multiplayer-framework/shared';
 import type { Planet } from '$lib/game/entities/gameTypes';
+import { processGameEvents } from '$lib/server/processing/EventProcessor';
 
 function validatePath(
     sourcePlanet: Planet | undefined,
@@ -84,6 +85,15 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             await saveAndNotify(gameId, gameRecord, gameState, gameStorage, expectedLastUpdateAt);
 
             logger.debug(`Armada sent: ${shipCount} ships from planet ${sourcePlanetId} to ${destinationPlanetId}`);
+
+            // Process events immediately to check if armada has arrived (for short travel times)
+            // This ensures battles start immediately rather than waiting for the next polling cycle
+            try {
+                await processGameEvents(gameId, gameStorage, platform!);
+            } catch (error) {
+                // Log but don't fail the request - event processing will happen on next cycle
+                logger.debug(`[send-armada] Event processing after armada send failed (non-critical):`, error);
+            }
 
             return {
                 armada,

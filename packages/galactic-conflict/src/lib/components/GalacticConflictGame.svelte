@@ -46,6 +46,7 @@
     let hasResigned = $state(false);
     let gameEndSoundPlayed = $state(false);
     let devEventProcessingInterval: ReturnType<typeof setInterval> | null = null;
+    let keepAliveCleanup: (() => void) | null = null;
     const processedEventIds = new Set<string>();
     let sidePanelOpen = $state(false);
 
@@ -136,44 +137,115 @@
     });
 
     /**
-     * Start periodic event processing on the server.
-     * Automatically stops when the game is completed.
+     * Lightweight keep-alive for event processing.
+     * 
+     * Events are primarily processed on-demand when:
+     * - Game state is loaded via API calls
+     * - Player actions occur (send armada, build ships, etc.)
+     * 
+     * This keep-alive only runs when:
+     * - Tab is visible (not hidden)
+     * - Game is active (not completed)
+     * - Less than 10 minutes since last user activity
+     * 
+     * Stops automatically when tab is hidden or after inactivity.
      */
-    function startEventProcessing() {
-        // Clear any existing interval before starting a new one
+    function startEventProcessingKeepAlive() {
+        // Only run in development mode - production relies on on-demand processing
+        if (!import.meta.env.DEV) {
+            logger.debug('Skipping client-side event processing keep-alive in production (events processed on-demand)');
+            return;
+        }
+
+        const INACTIVITY_TIMEOUT_MS = 10 * 60 * 1000; // 10 minutes
+        const KEEP_ALIVE_INTERVAL_MS = 2 * 1000; // 2 seconds - ensures events are processed quickly
+        let lastActivityTime = Date.now();
+        let isTabVisible = true;
+
+        // Track user activity (mouse, keyboard, touch)
+        const updateActivity = () => {
+            lastActivityTime = Date.now();
+        };
+        const activityEvents = ['mousedown', 'mousemove', 'keypress', 'scroll', 'touchstart', 'click'];
+        activityEvents.forEach(event => {
+            document.addEventListener(event, updateActivity, { passive: true });
+        });
+
+        // Track tab visibility
+        const handleVisibilityChange = () => {
+            isTabVisible = !document.hidden;
+            if (isTabVisible) {
+                lastActivityTime = Date.now(); // Reset on tab focus
+            }
+        };
+        document.addEventListener('visibilitychange', handleVisibilityChange);
+
+        // Clear any existing interval
         if (devEventProcessingInterval) {
-            logger.debug('Clearing existing event processing interval before starting new one');
             clearInterval(devEventProcessingInterval);
             devEventProcessingInterval = null;
         }
 
-        logger.debug('Starting event processing interval');
+        logger.debug('Starting lightweight event processing keep-alive (dev mode only)');
         devEventProcessingInterval = setInterval(async () => {
-            // Stop polling if game is completed
+            // Stop if game is completed
             const currentState = get(gameState);
             if (currentState?.status === 'COMPLETED') {
                 if (devEventProcessingInterval) {
-                    logger.debug('Game completed - stopping event processing interval');
+                    logger.debug('Game completed - stopping event processing keep-alive');
                     clearInterval(devEventProcessingInterval);
                     devEventProcessingInterval = null;
                 }
+                // Clean up listeners
+                activityEvents.forEach(event => {
+                    document.removeEventListener(event, updateActivity);
+                });
+                document.removeEventListener('visibilitychange', handleVisibilityChange);
                 return;
             }
 
+            // Stop if tab is hidden
+            if (!isTabVisible) {
+                logger.debug('Tab hidden - pausing event processing keep-alive');
+                return;
+            }
+
+            // Stop if inactive for too long
+            const timeSinceActivity = Date.now() - lastActivityTime;
+            if (timeSinceActivity > INACTIVITY_TIMEOUT_MS) {
+                logger.debug(`Inactive for ${Math.round(timeSinceActivity / 1000)}s - stopping event processing keep-alive`);
+                if (devEventProcessingInterval) {
+                    clearInterval(devEventProcessingInterval);
+                    devEventProcessingInterval = null;
+                }
+                // Clean up listeners
+                activityEvents.forEach(event => {
+                    document.removeEventListener(event, updateActivity);
+                });
+                document.removeEventListener('visibilitychange', handleVisibilityChange);
+                return;
+            }
+
+            // Trigger event processing (non-blocking, errors are handled server-side)
             try {
                 await GameApiClient.processEvents();
             } catch (error) {
-                // Log error but continue running - this is just triggering server-side processing
-                // Errors are logged server-side, but we want to ensure the interval keeps running
+                // Errors are logged server-side, don't spam client logs
                 logger.debug('Event processing trigger failed (non-critical):', error);
-                // Don't clear the interval - keep trying
             }
-        }, 2000); // Every 2 seconds
+        }, KEEP_ALIVE_INTERVAL_MS);
 
-        // Verify interval was created successfully
-        if (!devEventProcessingInterval) {
-            logger.error('Failed to create event processing interval');
-        }
+        // Clean up on component destroy
+        return () => {
+            if (devEventProcessingInterval) {
+                clearInterval(devEventProcessingInterval);
+                devEventProcessingInterval = null;
+            }
+            activityEvents.forEach(event => {
+                document.removeEventListener(event, updateActivity);
+            });
+            document.removeEventListener('visibilitychange', handleVisibilityChange);
+        };
     }
 
     onMount(async () => {
@@ -207,14 +279,22 @@
             return;
         }
 
-        // Start periodic event processing
-        startEventProcessing();
+        // Start lightweight keep-alive for event processing (dev only, stops after inactivity)
+        const cleanup = startEventProcessingKeepAlive();
+        if (cleanup) {
+            keepAliveCleanup = cleanup;
+        }
     });
 
     onDestroy(() => {
         wsClient.disconnect();
+        if (keepAliveCleanup) {
+            keepAliveCleanup();
+            keepAliveCleanup = null;
+        }
         if (devEventProcessingInterval) {
             clearInterval(devEventProcessingInterval);
+            devEventProcessingInterval = null;
         }
     });
 
