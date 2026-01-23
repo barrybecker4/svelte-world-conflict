@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
-  import { AdBanner, GameInstructionsModal, Lobby, useLobbyPolling, useLobbyWebSocket } from 'shared-ui';
+  import { AdBanner, GameInstructionsModal, Lobby, useLobbyWebSocket } from 'shared-ui';
   import Home from '$lib/components/home/Home.svelte';
   import GameConfiguration from '$lib/components/configuration/GameConfiguration.svelte';
   import GameCard from '$lib/components/lobby/GameCard.svelte';
@@ -35,26 +35,15 @@
     }
   });
 
-  // Use composable for polling with visibility handling (fallback only)
-  const { startPolling, stopPolling } = useLobbyPolling({
-    pollInterval: 20000, // 10 seconds - only as emergency fallback, WebSocket should handle real-time updates
-    onPoll: loadGames
-  });
-
-  // Use WebSocket for real-time lobby updates
+  // Use WebSocket for real-time lobby updates - fail fast if connection fails
   useLobbyWebSocket({
     config: WEBSOCKET_CONFIG,
     gameIdentifier: 'galactic-conflict',
     onUpdate: loadGames,
-    enabled: () => currentView === 'lobby' && !showNameInput
-  });
-
-  // Start polling only when on lobby view (as fallback)
-  $effect(() => {
-    if (currentView === 'lobby' && !showNameInput && !loading) {
-      startPolling();
-    } else {
-      stopPolling();
+    enabled: () => currentView === 'lobby' && !showNameInput,
+    onError: (err) => {
+      error = `WebSocket connection failed: ${err.message}. Please refresh the page.`;
+      logger.error('[Lobby] WebSocket connection failed:', err);
     }
   });
 
@@ -85,7 +74,6 @@
 
   async function handleJoinGame(gameId: string, slotIndex: number) {
     try {
-      stopPolling();
       const result = await GameApiClient.joinGame(gameId, playerName, slotIndex);
       if (result.success && result.player) {
         saveGameCreator(gameId, {
@@ -98,7 +86,7 @@
       }
     } catch (err) {
       error = err instanceof Error ? err.message : 'Failed to join game';
-      startPolling();
+      logger.error('Failed to join game:', err);
     }
   }
 
@@ -187,7 +175,6 @@
         onNameChange={handleNameChange}
         onJoinGame={handleJoinGame}
         onbackHome={() => {
-          stopPolling();
           currentView = 'home';
         }}
         onhowToPlay={() => showInstructionsModal = true}

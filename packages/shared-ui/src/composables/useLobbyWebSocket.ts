@@ -21,10 +21,12 @@ export interface UseLobbyWebSocketOptions {
     enabled?: boolean | (() => boolean);
     /** Optional callback when connection status changes */
     onConnectionChange?: (connected: boolean) => void;
+    /** Optional callback when connection errors occur - if provided, errors will be surfaced instead of silently caught */
+    onError?: (error: Error) => void;
 }
 
 export function useLobbyWebSocket(options: UseLobbyWebSocketOptions) {
-    const { config, gameIdentifier, onUpdate, enabled = true, onConnectionChange } = options;
+    const { config, gameIdentifier, onUpdate, enabled = true, onConnectionChange, onError } = options;
     
     let wsClient: WebSocketClient | null = null;
     let isConnected = false;
@@ -63,7 +65,11 @@ export function useLobbyWebSocket(options: UseLobbyWebSocketOptions) {
 
             // Handle connection errors
             wsClient.onError((error) => {
-                console.warn('[LobbyWebSocket] Error:', error);
+                console.error('[LobbyWebSocket] Error:', error);
+                updateConnectionStatus(false);
+                if (onError) {
+                    onError(error instanceof Error ? error : new Error(String(error)));
+                }
             });
 
             // Connect and subscribe to lobby channel
@@ -71,9 +77,18 @@ export function useLobbyWebSocket(options: UseLobbyWebSocketOptions) {
             updateConnectionStatus(true);
             console.log('[LobbyWebSocket] Connected to lobby channel:', lobbyGameId);
         } catch (error) {
-            console.warn('[LobbyWebSocket] Failed to connect:', error);
+            const err = error instanceof Error ? error : new Error(String(error));
+            console.error('[LobbyWebSocket] Failed to connect:', err);
             updateConnectionStatus(false);
-            // Don't throw - WebSocket is optional, polling will still work
+            
+            // If onError callback is provided, surface the error instead of silently catching it
+            // This allows callers to fail fast and show errors to users
+            if (onError) {
+                onError(err);
+            } else {
+                // Only silently catch if no error handler - for backward compatibility
+                console.warn('[LobbyWebSocket] Connection failed but no error handler provided');
+            }
         }
     }
 
@@ -85,10 +100,10 @@ export function useLobbyWebSocket(options: UseLobbyWebSocketOptions) {
         }
     }
 
-    function checkAndUpdateConnection() {
+    async function checkAndUpdateConnection() {
         const shouldBeEnabled = isEnabled();
         if (shouldBeEnabled && !wsClient) {
-            connect();
+            await connect();
         } else if (!shouldBeEnabled && wsClient) {
             disconnect();
         }

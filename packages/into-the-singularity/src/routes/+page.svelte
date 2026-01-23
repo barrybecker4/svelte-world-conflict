@@ -1,7 +1,7 @@
 <script lang="ts">
     import { onMount } from 'svelte';
     import { goto } from '$app/navigation';
-    import { GameInstructionsModal, Lobby, useLobbyPolling, useLobbyWebSocket } from 'shared-ui';
+    import { GameInstructionsModal, Lobby, useLobbyWebSocket } from 'shared-ui';
     import Home from '$lib/components/home/Home.svelte';
     import GameConfiguration from '$lib/components/configuration/GameConfiguration.svelte';
     import JoinGameDialog from '$lib/components/lobby/JoinGameDialog.svelte';
@@ -39,24 +39,15 @@
         }
     });
 
-    // Use composable for polling with visibility handling (fallback)
-    const { startPolling, stopPolling } = useLobbyPolling({
-        pollInterval: 10000, // Reduced frequency since WebSocket provides real-time updates
-        onPoll: loadGames
-    });
-
-    // Use WebSocket for real-time lobby updates
+    // Use WebSocket for real-time lobby updates - fail fast if connection fails
     useLobbyWebSocket({
         config: WEBSOCKET_CONFIG,
         gameIdentifier: 'into-the-singularity',
         onUpdate: loadGames,
-        enabled: () => currentView === 'lobby' && !showNameInput
-    });
-
-    // Start polling after games are loaded (as fallback)
-    $effect(() => {
-        if (!showNameInput && !loading) {
-            startPolling();
+        enabled: () => currentView === 'lobby' && !showNameInput,
+        onError: (err) => {
+            error = `WebSocket connection failed: ${err.message}. Please refresh the page.`;
+            logger.error('[Lobby] WebSocket connection failed:', err);
         }
     });
 
@@ -107,7 +98,6 @@
         pendingJoinGameId = gameId;
         pendingJoinSlotIndex = slotIndex;
         showJoinDialog = true;
-        stopPolling();
     }
 
     async function handleJoinDialogSubmit(playerSetup: PlayerSetup) {
@@ -158,7 +148,7 @@
             await goto(`/game/${gameId}`);
         } catch (err) {
             error = err instanceof Error ? err.message : 'Failed to join game';
-            startPolling();
+            logger.error('Failed to join game:', err);
             pendingJoinGameId = null;
             pendingJoinSlotIndex = null;
         }
@@ -168,7 +158,6 @@
         showJoinDialog = false;
         pendingJoinGameId = null;
         pendingJoinSlotIndex = null;
-        startPolling();
     }
 
     function handleNameSubmit(name: string) {
@@ -298,7 +287,6 @@
             onJoinGame={handleJoinGame}
             onRetry={loadGames}
             onbackHome={() => {
-                stopPolling();
                 setView('home');
             }}
             onhowToPlay={openHowToPlay}
