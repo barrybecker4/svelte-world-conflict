@@ -238,8 +238,9 @@ export class GameStorage {
 
             const now = Date.now();
             // Grace period for recently cached games to handle KV eventual consistency
-            // Games added to cache within this window are trusted even if KV read fails
-            const KV_CONSISTENCY_GRACE_PERIOD_MS = 15 * 1000; // 15 seconds
+            // Cloudflare KV can take up to 60 seconds for global consistency, but typically 10-30 seconds
+            // We use 30 seconds to account for production edge cases
+            const KV_CONSISTENCY_GRACE_PERIOD_MS = 30 * 1000; // 30 seconds
             const validGames: GameRecord[] = [];
             const gamesStillOpen: typeof cachedList.games = [];
             const staleGameIds: string[] = [];
@@ -252,31 +253,30 @@ export class GameStorage {
                     continue;
                 }
 
-                // Verify game is still PENDING status by loading from KV only
-                // PENDING games are stored in KV, so we avoid DO /state calls here
-                // This reduces unnecessary network traffic for completed/deleted games
-                const actualGame = await this.loadGameFromKVOnly(gameInfo.gameId);
-                
                 // Handle KV eventual consistency: trust cache for recently added games
-                const gameAge = now - gameInfo.createdAt;
-                const isRecentlyCached = gameAge < KV_CONSISTENCY_GRACE_PERIOD_MS;
+                // Skip KV validation entirely for games added to cache within grace period
                 const cacheLastUpdated = cachedList.lastUpdated || 0;
                 const timeSinceCacheUpdate = now - cacheLastUpdated;
                 const wasRecentlyAddedToCache = timeSinceCacheUpdate < KV_CONSISTENCY_GRACE_PERIOD_MS;
                 
-                if (!actualGame) {
-                    // If game is recently cached, trust the cache data despite KV read failure
-                    // This handles eventual consistency delays in Cloudflare KV
-                    if (isRecentlyCached || wasRecentlyAddedToCache) {
-                        logger.debug(`Game ${gameInfo.gameId} not yet in KV (eventual consistency), trusting cache (age: ${gameAge}ms, cache updated: ${timeSinceCacheUpdate}ms ago)`);
-                        // Use cached game info to create a minimal GameRecord
-                        const cachedGameRecord = this.createGameRecordFromCache(gameInfo);
-                        if (this.hasOpenSlots(cachedGameRecord)) {
-                            validGames.push(cachedGameRecord);
-                            gamesStillOpen.push(gameInfo);
-                        }
-                        continue;
+                // For recently cached games, trust the cache without KV validation
+                // This avoids KV eventual consistency issues where the game might not be readable yet
+                if (wasRecentlyAddedToCache) {
+                    logger.debug(`Game ${gameInfo.gameId} recently added to cache (${timeSinceCacheUpdate}ms ago), trusting cache without KV validation`);
+                    const cachedGameRecord = this.createGameRecordFromCache(gameInfo);
+                    if (this.hasOpenSlots(cachedGameRecord)) {
+                        validGames.push(cachedGameRecord);
+                        gamesStillOpen.push(gameInfo);
                     }
+                    continue;
+                }
+                
+                // For older cached games, validate by loading from KV
+                // PENDING games are stored in KV, so we avoid DO /state calls here
+                // This reduces unnecessary network traffic for completed/deleted games
+                const actualGame = await this.loadGameFromKVOnly(gameInfo.gameId);
+                
+                if (!actualGame) {
                     logger.debug(`Game ${gameInfo.gameId} no longer exists in KV`);
                     continue;
                 }

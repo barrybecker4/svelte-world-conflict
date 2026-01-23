@@ -34,11 +34,16 @@ export const POST: RequestHandler = async ({ request, platform }) => {
         await saveGame(gameRecord, platform!);
 
         // Notify lobby clients if game has open slots (PENDING status)
-        // Use fire-and-forget to avoid blocking the response, but log errors
+        // Cache update happens inside saveGame(), so notification is sent after cache is ready
+        // Await to ensure notification completes (or fails fast) before returning response
         if (gameRecord.status === 'PENDING') {
-            WebSocketNotifications.lobbyGameCreated().catch(err => {
-                logger.warn('Failed to notify lobby of new game (will appear on next poll):', err);
-            });
+            try {
+                await WebSocketNotifications.lobbyGameCreated();
+            } catch (err) {
+                // Log error but don't block response - game is created and cached
+                // If WebSocket fails, clients will see the game on next refresh or when KV consistency catches up
+                logger.warn('Failed to notify lobby of new game via WebSocket (game is cached and will appear):', err);
+            }
         }
 
         // Find the creator player
