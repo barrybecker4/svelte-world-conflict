@@ -96,6 +96,14 @@ async function quitFromPendingGame(
         // Notify clients via WebSocket - send playerLeft with full game data so waiting rooms can update
         await WebSocketNotifications.playerLeft(gameId, playerId, updatedGame);
 
+        // Notify lobby clients that the game was updated (player left, slot is now open)
+        try {
+            await WebSocketNotifications.lobbyGameUpdated();
+        } catch (err) {
+            // Log error but don't block response - player leave succeeded
+            logger.warn('Failed to notify lobby of game update via WebSocket:', err);
+        }
+
         return json({
             success: true,
             message: `${player.name} left the game`,

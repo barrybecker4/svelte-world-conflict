@@ -54,6 +54,19 @@ class WebSocketNotifier {
     }
 
     /**
+     * Notify lobby clients that a game was updated (e.g., player joined/left)
+     */
+    async lobbyGameUpdated(): Promise<void> {
+        const lobbyGameId = getLobbyGameId('galactic-conflict');
+        const message: LobbyUpdateMessage = {
+            type: 'lobbyUpdate',
+            event: 'gameUpdated',
+            timestamp: Date.now()
+        };
+        await this.send(lobbyGameId, 'lobbyUpdate', message);
+    }
+
+    /**
      * Send a notification to the WebSocket worker
      */
     private async send(gameId: string, type: string, payload: Record<string, unknown>): Promise<void> {
@@ -127,5 +140,7 @@ export const WebSocketNotifications = {
     gameStarted: (gameId: string, gameState: GalacticGameStateData) =>
         notifier.gameStarted(gameId, gameState),
     lobbyGameCreated: () =>
-        notifier.lobbyGameCreated()
+        notifier.lobbyGameCreated(),
+    lobbyGameUpdated: () =>
+        notifier.lobbyGameUpdated()
 };
