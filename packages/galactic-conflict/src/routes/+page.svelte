@@ -49,10 +49,12 @@
     enabled: () => currentView === 'lobby' && !showNameInput
   });
 
-  // Start polling after games are loaded (as fallback)
+  // Start polling only when on lobby view (as fallback)
   $effect(() => {
-    if (!showNameInput && !loading) {
+    if (currentView === 'lobby' && !showNameInput && !loading) {
       startPolling();
+    } else {
+      stopPolling();
     }
   });
 
