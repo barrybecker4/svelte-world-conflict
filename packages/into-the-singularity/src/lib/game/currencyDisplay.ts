@@ -22,13 +22,7 @@ export class CurrencyDisplay {
             return this.formatUSD(amountInFiat);
         } else {
             const btcAmount = amountInFiat / btcPrice;
-            if (btcAmount >= 1) {
-                return `₿${btcAmount.toFixed(4)}`;
-            } else if (btcAmount >= 0.01) {
-                return `₿${btcAmount.toFixed(6)}`;
-            } else {
-                return `₿${btcAmount.toFixed(8)}`;
-            }
+            return this.formatBTC(btcAmount);
         }
     }
 
@@ -37,7 +31,9 @@ export class CurrencyDisplay {
      */
     formatDual(amountInFiat: number | null | undefined, btcPrice: number): string {
         const usd = this.formatUSD(amountInFiat);
-        const btc = this.format(amountInFiat, btcPrice);
+        const btcAmount = amountInFiat != null && !isNaN(amountInFiat) ? amountInFiat / btcPrice : 0;
+        const btc = this.formatBTC(btcAmount);
+
         if (this.mode === 'fiat') {
             return `${usd} (${btc})`;
         } else {
@@ -46,7 +42,7 @@ export class CurrencyDisplay {
     }
 
     /**
-     * Format USD amount with appropriate units
+     * Format USD amount with appropriate unit
      */
     formatUSD(amount: number | null | undefined): string {
         if (amount == null || isNaN(amount)) {
@@ -60,6 +56,19 @@ export class CurrencyDisplay {
             return `$${(amount / 1_000).toFixed(2)}K`;
         }
         return `$${amount.toFixed(2)}`;
+    }
+
+    /**
+     * Format BTC amount with appropriate unit
+     */
+    formatBTC(btcAmount: number): string {
+        if (btcAmount >= 1) {
+            return `₿${btcAmount.toFixed(4)}`;
+        } else if (btcAmount >= 0.01) {
+            return `₿${btcAmount.toFixed(6)}`;
+        } else {
+            return `₿${btcAmount.toFixed(8)}`;
+        }
     }
 
     /**
