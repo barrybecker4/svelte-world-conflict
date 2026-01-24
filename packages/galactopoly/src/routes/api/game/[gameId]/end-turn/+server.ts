@@ -3,9 +3,10 @@
  */
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
+import { logger } from 'multiplayer-framework/shared';
 import { TurnManager } from '$lib/game/mechanics/TurnManager';
 import { GALACTOPOLY_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { validateAndLoadGame, saveGameState, notifyGameUpdate, handleApiError } from '$lib/server/api-utils';
+import { validateAndLoadGame, saveGameState, notifyGameUpdate, handleApiError, createPlayerEvent } from '$lib/server/api-utils';
 import { processAiTurns } from '$lib/server/ai/aiTurnProcessingUtils';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
@@ -31,13 +32,28 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         // Check for expired timers and auto-bankrupt before ending turn
         const bankruptedSlots = TurnManager.checkAndAutoBankrupt(gameState, GALACTOPOLY_CONSTANTS.NEGATIVE_CREDITS_TIMEOUT_MS);
         
+        // Create bankruptcy events for auto-bankrupted players
+        const bankruptcyEvents = bankruptedSlots.map(slot => {
+            const bankruptedPlayer = gameState.getPlayerBySlot(slot);
+            if (!bankruptedPlayer) {
+                return null;
+            }
+            return createPlayerEvent(
+                slot,
+                bankruptedPlayer.name,
+                bankruptedPlayer.token,
+                'bankrupt',
+                `<strong>${bankruptedPlayer.name}</strong> went bankrupt due to negative credits timeout and was eliminated.`
+            );
+        }).filter((event): event is ReturnType<typeof createPlayerEvent> => event !== null);
+        
         // Check if game should end after auto-bankruptions
         TurnManager.checkAndEndGameIfNeeded(gameState);
         
         // If game ended after auto-bankruptions, return early
         if (gameState.state.status === 'COMPLETED') {
             await saveGameState(game, gameState, gameStorage, platform);
-            await notifyGameUpdate(gameId!, game.gameState);
+            await notifyGameUpdate(gameId!, game.gameState, 'bankrupt', bankruptcyEvents);
             return json({
                 success: true,
                 gameState: game.gameState,
@@ -49,7 +65,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         if (bankruptedSlots.includes(playerSlot)) {
             // Save state and notify
             await saveGameState(game, gameState, gameStorage, platform);
-            await notifyGameUpdate(gameId!, game.gameState);
+            await notifyGameUpdate(gameId!, game.gameState, 'bankrupt', bankruptcyEvents);
             
             return json({ error: 'You were automatically bankrupted due to negative credits timeout' }, { status: 400 });
         }

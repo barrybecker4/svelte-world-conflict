@@ -3,8 +3,9 @@
  */
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
+import { logger } from 'multiplayer-framework/shared';
 import { TurnManager } from '$lib/game/mechanics/TurnManager';
-import { validateAndLoadGame, saveGameState, notifyGameUpdate, handleApiError } from '$lib/server/api-utils';
+import { validateAndLoadGame, saveGameState, notifyGameUpdate, handleApiError, createPlayerEvent } from '$lib/server/api-utils';
 import { processAiTurns } from '$lib/server/ai/aiTurnProcessingUtils';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
@@ -42,11 +43,20 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         // Check if game ended after elimination (only one player remains)
         const gameEndedAfterElimination = gameState.state.status === 'COMPLETED';
 
+        // Create bankruptcy event
+        const bankruptcyEvent = createPlayerEvent(
+            playerSlot,
+            player.name,
+            player.token,
+            'bankrupt',
+            `<strong>${player.name}</strong> went bankrupt and was eliminated.`
+        );
+
         // Save game state
         await saveGameState(game, gameState, gameStorage, platform);
 
-        // Notify via WebSocket
-        await notifyGameUpdate(gameId!, game.gameState);
+        // Notify via WebSocket with bankruptcy event
+        await notifyGameUpdate(gameId!, game.gameState, 'bankrupt', [bankruptcyEvent]);
 
         // If game ended, return early - no need to process AI turns
         if (gameEndedAfterElimination) {
