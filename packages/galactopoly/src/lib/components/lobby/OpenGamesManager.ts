@@ -23,7 +23,6 @@ export interface GameSlotInfo extends BaseSlotInfo {
     canJoin: boolean;
 }
 
-const LOBBY_POLL_INTERVAL_MS = 5000;
 const ERROR_MESSAGE_TIMEOUT_MS = 5000;
 
 export class OpenGamesManager {
@@ -32,7 +31,6 @@ export class OpenGamesManager {
     public error: Writable<string | null> = writable(null);
     public wsConnected: Writable<boolean> = writable(false);
 
-    private refreshInterval: number | null = null;
     private wsUnsubscribe: (() => void) | null = null;
     private isDestroyed = false;
     private hasLoadedOnce = false;
@@ -48,7 +46,6 @@ export class OpenGamesManager {
     async initialize() {
         await this.loadOpenGames();
         await this.setupRealtimeUpdates();
-        this.startAutoRefresh();
     }
 
     async loadOpenGames() {
@@ -58,7 +55,7 @@ export class OpenGamesManager {
         }
 
         try {
-            // Only show loading indicator on initial load, not on subsequent polls
+            // Only show loading indicator on initial load, not on subsequent updates
             if (!this.hasLoadedOnce) {
                 this.loading.set(true);
             }
@@ -99,19 +96,9 @@ export class OpenGamesManager {
 
     private async setupRealtimeUpdates() {
         if (typeof window === 'undefined') return;
-        // TODO: Implement WebSocket connection for real-time lobby updates
-        // For now, rely on polling in startAutoRefresh()
-        this.wsConnected.set(false);
-    }
-
-    private startAutoRefresh() {
-        // Auto-refresh every 5 seconds as backup
-        this.refreshInterval = window.setInterval(() => {
-            if (!this.isDestroyed) {
-                this.loadOpenGames();
-            }
-        }, LOBBY_POLL_INTERVAL_MS);
-        logger.debug(`Started polling interval: ${this.refreshInterval}`);
+        // WebSocket connection is handled by useLobbyWebSocket composable in +page.svelte
+        // This method is kept for potential future use but currently does nothing
+        // The wsConnected state is updated by the composable via gamesManager.wsConnected.set()
     }
 
     async joinGameInSlot(gameId: string, slotIndex: number) {
@@ -151,7 +138,7 @@ export class OpenGamesManager {
 
             logger.debug(`Saved to localStorage - playerSlotIndex: ${player.slotIndex}, playerName: ${player.name}`);
 
-            // Cleanup BEFORE navigation to ensure polling stops immediately
+            // Cleanup BEFORE navigation
             logger.debug('Joining game - cleaning up lobby resources before navigation');
             this.destroy();
 
@@ -184,20 +171,14 @@ export class OpenGamesManager {
         logger.debug('OpenGamesManager: Cleaning up...');
         this.isDestroyed = true;
 
-        if (this.refreshInterval !== null) {
-            logger.debug(`Clearing polling interval: ${this.refreshInterval}`);
-            window.clearInterval(this.refreshInterval);
-            this.refreshInterval = null;
-        }
-
         if (this.wsUnsubscribe) {
             this.wsUnsubscribe();
             this.wsUnsubscribe = null;
         }
 
-        // Note: We do not disconnect the WebSocket here because it's a shared singleton
-        // that may be used by other parts of the app (e.g., active game sessions).
-        // We only clean up our local subscriptions and polling.
+        // Note: We do not disconnect the WebSocket here because it's managed by
+        // the useLobbyWebSocket composable in +page.svelte, which handles cleanup.
+        // We only clean up our local subscriptions.
 
         this.wsConnected.set(false);
         logger.debug('OpenGamesManager: Cleanup complete');

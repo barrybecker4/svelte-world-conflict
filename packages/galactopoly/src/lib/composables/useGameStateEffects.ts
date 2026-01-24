@@ -2,14 +2,10 @@
  * Composable for managing reactive game state effects
  * Note: This composable sets up effects that should be called from $effect in the component
  */
-import { onDestroy } from 'svelte';
 import type { GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
 import type { TradeOffer } from '$lib/game/entities/gameTypes';
 import type { AuctionState } from '$lib/game/entities/gameTypes';
 import { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
-import { AuctionManager } from '$lib/game/mechanics/AuctionManager';
-import { GameApiClient } from '$lib/client/gameController/GameApiClient';
-import { addEvent } from '$lib/client/stores/playerEventStore';
 
 export interface UseGameStateEffectsCallbacks {
     onTradeDetected: (trade: TradeOffer) => void;
@@ -42,7 +38,6 @@ export function useGameStateEffects(
     getGameId: () => string,
     callbacks: UseGameStateEffectsCallbacks
 ): UseGameStateEffectsReturn {
-    let auctionCheckInterval: ReturnType<typeof setInterval> | null = null;
 
     const setupTradeEffect = (
         getGameState: () => GalactopolyGameStateData | null,
@@ -103,10 +98,6 @@ export function useGameStateEffects(
         return () => {
             const gameState = getGameState();
             if (!gameState) {
-                if (auctionCheckInterval) {
-                    clearInterval(auctionCheckInterval);
-                    auctionCheckInterval = null;
-                }
                 return;
             }
 
@@ -114,50 +105,11 @@ export function useGameStateEffects(
             const activeAuction = state.state.activeAuction;
             
             // Notify about auction state change
+            // The server handles auction expiration and sends WebSocket updates
+            // When the auction ends, the WebSocket will notify us and this effect will run again
             callbacks.onAuctionDetected(activeAuction ?? null);
-
-            if (activeAuction) {
-                // Start polling to check if auction should end
-                if (!auctionCheckInterval) {
-                    auctionCheckInterval = setInterval(async () => {
-                        const currentGameState = getGameState();
-                        if (!currentGameState) {
-                            if (auctionCheckInterval) {
-                                clearInterval(auctionCheckInterval);
-                                auctionCheckInterval = null;
-                            }
-                            return;
-                        }
-                        const currentState = GalactopolyGameState.fromJSON(currentGameState);
-                        if (!currentState.state.activeAuction) {
-                            if (auctionCheckInterval) {
-                                clearInterval(auctionCheckInterval);
-                                auctionCheckInterval = null;
-                            }
-                            return;
-                        }
-
-                        // Check if auction should end
-                        if (AuctionManager.checkAuctionExpired(currentState)) {
-                            await onEndAuction();
-                        }
-                    }, 1000); // Check every second
-                }
-            } else {
-                // No active auction, clear interval
-                if (auctionCheckInterval) {
-                    clearInterval(auctionCheckInterval);
-                    auctionCheckInterval = null;
-                }
-            }
         };
     };
-
-    onDestroy(() => {
-        if (auctionCheckInterval) {
-            clearInterval(auctionCheckInterval);
-        }
-    });
 
     return {
         setupTradeEffect,

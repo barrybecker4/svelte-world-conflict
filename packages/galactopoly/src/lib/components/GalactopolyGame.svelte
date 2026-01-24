@@ -251,49 +251,8 @@
         }
     });
 
-    // Poll for expired negative credits timers
-    const NEGATIVE_CREDITS_TIMEOUT_MS = GALACTOPOLY_CONSTANTS.NEGATIVE_CREDITS_TIMEOUT_MS;
-    let timerCheckInterval: ReturnType<typeof setInterval> | null = null;
-
-    async function checkAndAutoBankrupt() {
-        const currentState = gameState;
-        if (!currentState || currentState.status !== 'ACTIVE') return;
-        
-        const currentPlayer = currentState.players.find(p => p.slotIndex === currentState.currentPlayerSlot);
-        if (!currentPlayer || currentPlayer.isAI) return; // Only check for human players
-        
-        const playerSlot = currentPlayer.slotIndex;
-        const credits = currentState.playerCredits?.[playerSlot] ?? 0;
-        const timer = currentState.negativeCreditsTimer?.[playerSlot];
-        
-        if (credits < 0 && timer) {
-            const elapsed = Date.now() - timer;
-            if (elapsed >= NEGATIVE_CREDITS_TIMEOUT_MS) {
-                // Timer expired - auto-bankrupt
-                try {
-                    const apiClient = new GameApiClient(gameId);
-                    await apiClient.bankrupt(playerId);
-                    // Reload game state to reflect bankruptcy
-                    await loadGame();
-                } catch (err) {
-                    console.error('Error auto-bankrupting player:', err);
-                }
-            }
-        }
-    }
-
-    // Set up polling for timer checks (every 5 seconds)
-    onMount(() => {
-        timerCheckInterval = setInterval(() => {
-            checkAndAutoBankrupt();
-        }, 5000);
-    });
-
     onDestroy(() => {
         websocket.disconnect();
-        if (timerCheckInterval) {
-            clearInterval(timerCheckInterval);
-        }
     });
 
 
