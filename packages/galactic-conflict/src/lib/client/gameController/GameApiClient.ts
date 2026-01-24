@@ -76,7 +76,7 @@ export class GameApiClient {
             response = await fetch(url, options);
 
             if (!response.ok) {
-                const error: ApiErrorResponse = await response.json().catch(() => ({}));
+                const error: ApiErrorResponse = await response.json().catch(() => ({})) as ApiErrorResponse;
                 throw new Error(error.error || errorMessage || 'API request failed');
             }
 
@@ -203,7 +203,7 @@ export class GameApiClient {
         const response = await retryWithBackoff(makeRequest);
 
         if (!response.ok) {
-            const error: ApiErrorResponse = await response.json().catch(() => ({}));
+            const error: ApiErrorResponse = await response.json().catch(() => ({})) as ApiErrorResponse;
 
             // Provide user-friendly error messages
             if (response.status === 429) {
