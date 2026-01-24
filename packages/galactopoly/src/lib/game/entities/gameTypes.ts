@@ -249,7 +249,8 @@ export type PlayerEventType =
     | 'trade-negotiate'
     | 'auction-start'
     | 'auction-bid'
-    | 'auction-end';
+    | 'auction-end'
+    | 'bankrupt';
 
 export interface TradeOffer {
     id: string; // Unique trade offer ID
