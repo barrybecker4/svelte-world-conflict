@@ -29,7 +29,8 @@
         fixedLotteryPayout: GALACTOPOLY_CONSTANTS.DEFAULT_FIXED_LOTTERY_PAYOUT,
         lotteryIncludesFees: GALACTOPOLY_CONSTANTS.DEFAULT_LOTTERY_INCLUDES_FEES,
         hyperwarpPassingAmount: GALACTOPOLY_CONSTANTS.DEFAULT_HYPERWARP_PASSING_AMOUNT,
-        randomPropertyDistribution: false
+        randomPropertyDistribution: false,
+        randomTurnOrder: true
     };
 
     $: activePlayerCount = playerSlots.filter(s => s.type === 'Set' || s.type === 'AI' || s.type === 'Open').length;
