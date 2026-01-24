@@ -13,7 +13,7 @@ function getOriginFromPage(page: Page): string {
         // Fall through to default
     }
     // Default to the baseURL from playwright config if possible, or 5174
-    return 'http://localhost:5174';
+    return 'http://localhost:5173';
 }
 
 /**
