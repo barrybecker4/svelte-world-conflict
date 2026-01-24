@@ -4,6 +4,7 @@
     import type { GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
     import type { LandingAction } from '$lib/game/mechanics/LandingHandler';
     import { processNewMovementReplays } from '$lib/client/stores/movementAnimationStore';
+    import { clearEvents } from '$lib/client/stores/playerEventStore';
     import { useAudio } from '$lib/client/audio';
     import { useLandingActions } from '$lib/composables/useLandingActions';
     import { useGameModals } from '$lib/composables/useGameModals';
@@ -260,6 +261,8 @@
         try {
             loading = true;
             error = null;
+            // Clear events from previous game
+            clearEvents();
             const apiClient = new GameApiClient(gameId);
             const response = await apiClient.getGameState();
             
