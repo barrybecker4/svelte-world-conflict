@@ -27,6 +27,9 @@ export function usePropertyActions(
     const { onGameStateUpdate, onError, onPropertySold } = callbacks;
     const getApiClient = () => createApiClient(getGameId());
 
+    // Track pending building actions per property to prevent race conditions
+    const pendingBuildingActions = new Set<number>();
+
     async function handleMortgage(propertyId: number) {
         const playerId = getPlayerId();
         const apiClient = getApiClient();
@@ -50,36 +53,66 @@ export function usePropertyActions(
     }
 
     async function handleBuildColony(propertyId: number) {
-        const playerId = getPlayerId();
-        const apiClient = getApiClient();
-        await handleGameStateApiCall(
-            () => apiClient.buildColony(playerId, propertyId),
-            onError,
-            onGameStateUpdate,
-            'Failed to build colony'
-        );
+        // Prevent multiple simultaneous requests for the same property
+        if (pendingBuildingActions.has(propertyId)) {
+            return;
+        }
+
+        pendingBuildingActions.add(propertyId);
+        try {
+            const playerId = getPlayerId();
+            const apiClient = getApiClient();
+            await handleGameStateApiCall(
+                () => apiClient.buildColony(playerId, propertyId),
+                onError,
+                onGameStateUpdate,
+                'Failed to build colony'
+            );
+        } finally {
+            pendingBuildingActions.delete(propertyId);
+        }
     }
 
     async function handleBuildCity(propertyId: number) {
-        const playerId = getPlayerId();
-        const apiClient = getApiClient();
-        await handleGameStateApiCall(
-            () => apiClient.buildCity(playerId, propertyId),
-            onError,
-            onGameStateUpdate,
-            'Failed to build city'
-        );
+        // Prevent multiple simultaneous requests for the same property
+        if (pendingBuildingActions.has(propertyId)) {
+            return;
+        }
+
+        pendingBuildingActions.add(propertyId);
+        try {
+            const playerId = getPlayerId();
+            const apiClient = getApiClient();
+            await handleGameStateApiCall(
+                () => apiClient.buildCity(playerId, propertyId),
+                onError,
+                onGameStateUpdate,
+                'Failed to build city'
+            );
+        } finally {
+            pendingBuildingActions.delete(propertyId);
+        }
     }
 
     async function handleSellBuilding(propertyId: number) {
-        const playerId = getPlayerId();
-        const apiClient = getApiClient();
-        await handleGameStateApiCall(
-            () => apiClient.sellBuilding(playerId, propertyId),
-            onError,
-            onGameStateUpdate,
-            'Failed to sell building'
-        );
+        // Prevent multiple simultaneous requests for the same property
+        if (pendingBuildingActions.has(propertyId)) {
+            return;
+        }
+
+        pendingBuildingActions.add(propertyId);
+        try {
+            const playerId = getPlayerId();
+            const apiClient = getApiClient();
+            await handleGameStateApiCall(
+                () => apiClient.sellBuilding(playerId, propertyId),
+                onError,
+                onGameStateUpdate,
+                'Failed to sell building'
+            );
+        } finally {
+            pendingBuildingActions.delete(propertyId);
+        }
     }
 
     async function handleSellProperty(propertyId: number) {
