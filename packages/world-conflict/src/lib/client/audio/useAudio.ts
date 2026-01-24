@@ -1,78 +1,22 @@
-import { writable, type Writable } from 'svelte/store';
+import { type Writable } from 'svelte/store';
+import { useAudio as useSharedAudio, type AudioState } from 'shared-ui';
 import { audioSystem } from './AudioSystem';
 import { SOUNDS, type SoundType } from './sounds';
 
-interface AudioState {
-    isEnabled: boolean;
-    volume: number;
-    isInitialized: boolean;
-}
-
-export const audioState: Writable<AudioState> = writable({
-    isEnabled: false,
-    volume: 0.5,
-    isInitialized: false
+// Create shared audio instance once at module level
+const sharedAudioInstance = useSharedAudio({
+    audioSystem,
+    SOUNDS
 });
+
+// Export audioState for backward compatibility
+export const audioState: Writable<AudioState> = sharedAudioInstance.audioState;
 
 /**
  * Composable for managing audio in Svelte components
+ * Extends the shared useAudio with game-specific methods
  */
 export function useAudio() {
-    const initializeAudio = async () => {
-        try {
-            const isEnabled = audioSystem.isAudioEnabled();
-            const volume = audioSystem.getVolume();
-
-            audioState.update(state => ({
-                ...state,
-                isEnabled,
-                volume,
-                isInitialized: true
-            }));
-        } catch (error) {
-            console.warn('Failed to initialize audio state:', error);
-        }
-    };
-
-    const toggleAudio = async (): Promise<boolean> => {
-        try {
-            const newState = await audioSystem.toggle();
-
-            audioState.update(state => ({
-                ...state,
-                isEnabled: newState
-            }));
-
-            // Play confirmation sound
-            if (newState) {
-                setTimeout(() => playSound(SOUNDS.CLICK), 100);
-            }
-
-            return newState;
-        } catch (error) {
-            console.warn('Failed to toggle audio:', error);
-            return false;
-        }
-    };
-
-    const setVolume = (volume: number): void => {
-        const clampedVolume = Math.max(0, Math.min(1, volume));
-        audioSystem.setVolume(clampedVolume);
-
-        audioState.update(state => ({
-            ...state,
-            volume: clampedVolume
-        }));
-    };
-
-    const playSound = async (soundType: SoundType): Promise<void> => {
-        try {
-            await audioSystem.playSound(soundType);
-        } catch (error) {
-            console.warn(`Failed to play sound ${soundType}:`, error);
-        }
-    };
-
     const playAttackSequence = async (): Promise<void> => {
         try {
             await audioSystem.playAttackSequence();
@@ -91,22 +35,22 @@ export function useAudio() {
 
     return {
         // State
-        audioState,
+        audioState: sharedAudioInstance.audioState,
 
         // Actions
-        initializeAudio,
-        toggleAudio,
-        setVolume,
+        initializeAudio: sharedAudioInstance.initializeAudio,
+        toggleAudio: sharedAudioInstance.toggleAudio,
+        setVolume: sharedAudioInstance.setVolume,
 
         // Sound playback
-        playSound,
+        playSound: sharedAudioInstance.playSound,
         playAttackSequence,
         playTimeWarning,
 
         // Sound types for convenience
-        SOUNDS,
+        SOUNDS: sharedAudioInstance.SOUNDS,
 
         // Direct access to audio system
-        audioSystem
+        audioSystem: sharedAudioInstance.audioSystem
     };
 }

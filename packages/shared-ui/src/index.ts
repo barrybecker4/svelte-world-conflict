@@ -35,6 +35,7 @@ export { default as ConfirmationModal } from './components/modals/ConfirmationMo
 export { useDraggableModal } from './composables/useDraggableModal.svelte';
 export { useLobbyPolling } from './composables/useLobbyPolling';
 export { useLobbyWebSocket } from './composables/useLobbyWebSocket';
+export { useAudio, type AudioState } from './composables/useAudio';
 
 // Home Components
 export { default as HomeQuickJoin } from './components/home/HomeQuickJoin.svelte';
