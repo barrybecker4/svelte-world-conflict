@@ -242,5 +242,66 @@ describe('BuildingManager', () => {
             expect(colors).toContain(property2.color);
         });
     });
+
+    describe('sellBuilding', () => {
+        it('should sell a colony and decrease count', () => {
+            const property = getPropertyById(1)!;
+            createMonopolyScenario(state, 0, property.color);
+            // Add 2 colonies
+            state.addBuilding(0, property.id, 'colony');
+            state.addBuilding(0, property.id, 'colony');
+            const initialCredits = state.getPlayerCredits(0);
+            
+            const result = BuildingManager.sellBuilding(state, 0, property.id);
+            
+            expect(result.success).toBe(true);
+            expect(result.amount).toBe(Math.floor(property.houseCost / 2));
+            expect(state.getPlayerCredits(0)).toBe(initialCredits + Math.floor(property.houseCost / 2));
+            const { colonies } = state.getBuildingCount(property.id);
+            expect(colonies).toBe(1);
+        });
+
+        it('should sell a city and restore 4 colonies', () => {
+            const property = getPropertyById(1)!;
+            createMonopolyScenario(state, 0, property.color);
+            // Add 4 colonies then city
+            for (let i = 0; i < 4; i++) {
+                state.addBuilding(0, property.id, 'colony');
+            }
+            state.addBuilding(0, property.id, 'city');
+            const initialCredits = state.getPlayerCredits(0);
+            
+            const result = BuildingManager.sellBuilding(state, 0, property.id);
+            
+            expect(result.success).toBe(true);
+            expect(result.amount).toBe(Math.floor(property.hotelCost / 2));
+            expect(state.getPlayerCredits(0)).toBe(initialCredits + Math.floor(property.hotelCost / 2));
+            const { colonies, cities } = state.getBuildingCount(property.id);
+            expect(colonies).toBe(4);
+            expect(cities).toBe(0);
+        });
+
+        it('should fail when no buildings to sell', () => {
+            const property = getPropertyById(1)!;
+            createMonopolyScenario(state, 0, property.color);
+            
+            const result = BuildingManager.sellBuilding(state, 0, property.id);
+            
+            expect(result.success).toBe(false);
+            expect(result.error).toBe('No buildings to sell');
+        });
+
+        it('should fail when property is mortgaged', () => {
+            const property = getPropertyById(1)!;
+            createMonopolyScenario(state, 0, property.color);
+            state.addBuilding(0, property.id, 'colony');
+            state.mortgageProperty(property.id);
+            
+            const result = BuildingManager.sellBuilding(state, 0, property.id);
+            
+            expect(result.success).toBe(false);
+            expect(result.error).toBe('Cannot sell buildings on mortgaged property');
+        });
+    });
 });
 
