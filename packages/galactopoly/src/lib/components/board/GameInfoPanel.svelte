@@ -129,9 +129,20 @@
 
     // Update timer display every second
     let timerUpdateInterval: ReturnType<typeof setInterval> | null = $state(null);
+    
+    // Track if we've already triggered bankruptcy for this timer expiration
+    let hasTriggeredBankruptcy = $state(false);
+    // Track the timer value to detect when it changes (new timer started)
+    let lastTimerValue = $state<number | null>(null);
 
     $effect(() => {
         if (hasNegativeCredits && timerInfo.negativeCreditsTimer) {
+            // Reset bankruptcy trigger flag if timer changed (new timer started)
+            if (lastTimerValue !== timerInfo.negativeCreditsTimer) {
+                hasTriggeredBankruptcy = false;
+                lastTimerValue = timerInfo.negativeCreditsTimer;
+            }
+            
             // Start interval to update timer display
             timerUpdateInterval = setInterval(() => {
                 // Update currentTime to trigger reactivity
@@ -143,6 +154,9 @@
                 clearInterval(timerUpdateInterval);
                 timerUpdateInterval = null;
             }
+            // Reset flags when timer is cleared
+            hasTriggeredBankruptcy = false;
+            lastTimerValue = null;
         }
 
         return () => {
@@ -150,6 +164,21 @@
                 clearInterval(timerUpdateInterval);
             }
         };
+    });
+
+    // Auto-bankrupt when timer expires
+    $effect(() => {
+        // Only check if it's the current player's turn and they have negative credits
+        if (currentTurnSlotIndex === playerSlotIndex && hasNegativeCredits && timerInfo.negativeCreditsTimer) {
+            const remaining = timeRemaining;
+            
+            // If timer has expired (remaining is 0 or less) and we haven't already triggered bankruptcy
+            if (remaining !== null && remaining <= 0 && !hasTriggeredBankruptcy) {
+                hasTriggeredBankruptcy = true;
+                // Automatically trigger bankruptcy
+                onBankrupt?.();
+            }
+        }
     });
 
     // End Turn button should be disabled if:
@@ -196,6 +225,11 @@
     // Check if current player is eliminated
     const isCurrentPlayerEliminated = $derived(
         (gameState.eliminatedPlayers || []).includes(playerSlotIndex)
+    );
+
+    // Check if game is completed
+    const isGameCompleted = $derived(
+        gameState.status === 'COMPLETED'
     );
 
     const myPlayerName = $derived(gameState.players.find(p => p.slotIndex === playerSlotIndex)?.name);
@@ -274,7 +308,15 @@
             {/if}
 
             <div class="game-info-actions">
-                {#if isPlayerInJail && currentTurnSlotIndex === playerSlotIndex && !gameState.hasRolled && onJailAction}
+                {#if isGameCompleted}
+                    <!-- Show Leave button when game is completed -->
+                    <button
+                        class="game-button game-button-primary"
+                        onclick={handleLeave}
+                    >
+                        Leave
+                    </button>
+                {:else if isPlayerInJail && currentTurnSlotIndex === playerSlotIndex && !gameState.hasRolled && onJailAction}
                     <JailActions
                         {isPlayerInJail}
                         {jailStatus}
@@ -293,15 +335,15 @@
                     {/if}
                 {/if}
 
-                {#if isCurrentPlayerEliminated}
-                    <!-- Show Leave button for eliminated players -->
+                {#if isCurrentPlayerEliminated && !isGameCompleted}
+                    <!-- Show Leave button for eliminated players (only if game not completed) -->
                     <button
                         class="game-button game-button-primary"
                         onclick={handleLeave}
                     >
                         Leave
                     </button>
-                {:else if currentTurnSlotIndex === playerSlotIndex && gameState.hasRolled && onEndTurn}
+                {:else if !isGameCompleted && currentTurnSlotIndex === playerSlotIndex && gameState.hasRolled && onEndTurn}
                     <button
                         class="game-button game-button-primary"
                         class:disabled={isEndTurnDisabled}
@@ -314,7 +356,7 @@
             </div>
 
             <!-- Trade and Bankruptcy buttons - always visible for current player, positioned in lower right -->
-            {#if currentTurnSlotIndex === playerSlotIndex && !isCurrentPlayerEliminated}
+            {#if currentTurnSlotIndex === playerSlotIndex && !isCurrentPlayerEliminated && !isGameCompleted}
                 <div class="game-info-bottom-buttons">
                     {#if onTrade}
                         <button
