@@ -8,7 +8,6 @@ describe('CurrencyDisplay', () => {
 
     beforeEach(() => {
         macro = {
-            currentDate: new Date('2024-01-01'),
             yearsElapsed: 0,
             monetaryStandard: 'fiat',
             interestRate: 0.05,
@@ -21,24 +20,17 @@ describe('CurrencyDisplay', () => {
                 bitcoin: btcPrice,
                 realEstate: 300_000
             },
-            globalAIPopulation: 0,
-            achievedMilestones: [],
-            politicalState: {
-                president: {
-                    name: 'Test President',
-                    party: 'independent',
-                    termStart: new Date('2024-01-01'),
-                    termEnd: new Date('2028-01-01')
-                },
-                policies: {
-                    corporateTaxRate: 0.21,
-                    capitalGainsTaxRate: 0.20,
-                    aiRegulationLevel: 0.5,
-                    monetaryPolicy: 'neutral'
+            globalAIPopulation: {
+                total: 0,
+                byTier: {
+                    assistant: 0,
+                    worker: 0,
+                    manager: 0,
+                    executive: 0
                 }
             },
-            events: []
-        };
+            achievedMilestones: []
+        } as unknown as MacroState;
     });
 
     describe('format', () => {
@@ -51,7 +43,6 @@ describe('CurrencyDisplay', () => {
 
         it('should format BTC in bitcoin mode', () => {
             const display = new CurrencyDisplay('bitcoin');
-            const btcAmount = 1000 / btcPrice; // 0.01 BTC
             expect(display.format(1000, btcPrice)).toBe('₿0.010000');
             expect(display.format(100_000, btcPrice)).toBe('₿1.0000');
             expect(display.format(10, btcPrice)).toBe('₿0.00010000');
