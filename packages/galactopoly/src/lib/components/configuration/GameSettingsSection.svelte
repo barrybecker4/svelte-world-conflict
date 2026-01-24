@@ -73,6 +73,14 @@
         />
         Random Property Distribution
     </label>
+    <label title="If enabled, the first player is randomly selected. If disabled, turns follow slot order (creator goes first).">
+        <input
+            type="checkbox"
+            checked={settings.randomTurnOrder ?? true}
+            onchange={(e) => updateSetting('randomTurnOrder', (e.target as HTMLInputElement).checked)}
+        />
+        Random Turn Order
+    </label>
     <label title="The amount of credits awarded each time a player passes or lands on the Hyperwarp (Go) space. Higher values provide more income per lap around the board.">
         Hyperwarp Passing Amount: {settings.hyperwarpPassingAmount}
         <input

@@ -14,7 +14,7 @@ import { PROPERTIES } from '$lib/game/constants/properties';
 import { shuffleChanceCards } from '$lib/game/constants/chanceCards';
 import { shuffleSocialAdminCards } from '$lib/game/constants/socialAdminCards';
 import { createPlayerWithConfig } from '$lib/game/constants/playerConfigs';
-import { RandomNumberGenerator } from 'multiplayer-framework/shared';
+import { RandomNumberGenerator, logger } from 'multiplayer-framework/shared';
 
 export class GalactopolyGameStateFactory {
     static createInitialState(
@@ -29,9 +29,15 @@ export class GalactopolyGameStateFactory {
 
         // Use existing players if provided, otherwise create from slots
         const players: Player[] = existingPlayers ? [...existingPlayers] : [];
-        if (!existingPlayers) {
-            for (const slot of playerSlots) {
-                if (slot.type === 'Set' || slot.type === 'AI') {
+
+        // Create players from slots (either all slots if no existingPlayers, or merge with existingPlayers)
+        // If existingPlayers is provided, it contains players who joined open slots
+        // We still need to create players from 'Set' and 'AI' slots
+        const existingPlayerSlotIndices = new Set(players.map(p => p.slotIndex));
+        for (const slot of playerSlots) {
+            if (slot.type === 'Set' || slot.type === 'AI') {
+                // Only create if not already in existingPlayers
+                if (!existingPlayerSlotIndices.has(slot.slotIndex)) {
                     const name = slot.customName || slot.defaultName || slot.name || `Player ${slot.slotIndex + 1}`;
                     const isAI = slot.type === 'AI';
                     players.push(createPlayerWithConfig(name, slot.slotIndex, isAI, slot.difficulty));
@@ -63,12 +69,32 @@ export class GalactopolyGameStateFactory {
         const chanceCards = shuffleChanceCards(rngSeed);
         const socialAdminCards = shuffleSocialAdminCards(rngSeed);
 
+        // Determine turn order: random if enabled, otherwise slot order
+        // Default to random if not explicitly set to false
+        let firstPlayerSlot: number;
+        let turnOrder: number[] | undefined;
+        const randomTurnOrderValue = settings.randomTurnOrder ?? true; // Default to true if undefined
+        const useRandomOrder = randomTurnOrderValue !== false; // true if undefined or true
+
+        if (useRandomOrder && players.length > 0) {
+            // Random turn order (default behavior)
+            // Shuffle players array to create a random turn order sequence
+            const playersCopy = [...players];
+            const shuffledPlayers = rng.shuffle(playersCopy);
+            turnOrder = shuffledPlayers.map(p => p.slotIndex);
+            firstPlayerSlot = turnOrder[0];
+        } else {
+            // Slot order (creator goes first)
+            turnOrder = undefined; // No turn order means use slot order
+            firstPlayerSlot = players[0]?.slotIndex ?? 0;
+        }
+
         // Create initial game state data
         const stateData: GalactopolyGameStateData = {
             gameId,
             status: 'ACTIVE',
             players,
-            currentPlayerSlot: players[0]?.slotIndex ?? 0,
+            currentPlayerSlot: firstPlayerSlot,
             turnNumber: 1,
             board: BOARD_LAYOUT,
             properties: PROPERTIES,
@@ -85,6 +111,7 @@ export class GalactopolyGameStateFactory {
             getOutOfJailCards,
             lotteryPool: 0,
             settings,
+            turnOrder,
             hasRolled: false,
             doublesCount: 0,
             canBuild: false,

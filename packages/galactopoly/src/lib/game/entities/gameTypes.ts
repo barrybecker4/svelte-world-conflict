@@ -104,6 +104,7 @@ export interface GameSettings {
     lotteryIncludesFees: boolean;
     hyperwarpPassingAmount: number; // 100-300
     randomPropertyDistribution?: boolean; // If true, randomly distribute all properties evenly among players at game start
+    randomTurnOrder?: boolean; // If true, randomly select the first player. If false, first player follows slot order.
 }
 
 export interface PlayerSlot {
@@ -178,6 +179,10 @@ export interface GalactopolyGameStateData {
     
     // Game settings
     settings: GameSettings;
+    
+    // Turn order: sequence of slot indices defining the turn order for the entire game
+    // If not set, turns follow slot order
+    turnOrder?: number[]; // slotIndex[]
     
     // Turn state
     lastDiceRoll?: { die1: number; die2: number; total: number; isDoubles: boolean };

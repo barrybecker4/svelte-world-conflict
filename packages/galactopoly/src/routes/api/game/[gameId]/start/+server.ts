@@ -5,6 +5,8 @@ import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { GameStorage } from '$lib/server/storage/GameStorage';
 import { GalactopolyGameStateFactory } from '$lib/game/state/GalactopolyGameStateFactory';
+import { processAiTurns } from '$lib/server/ai/aiTurnProcessingUtils';
+import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifier';
 import { logger } from 'multiplayer-framework/shared';
 
 export const POST: RequestHandler = async ({ params, platform }) => {
@@ -67,6 +69,30 @@ export const POST: RequestHandler = async ({ params, platform }) => {
 
         // Persist to strongly-consistent DO store (and keep KV as non-authoritative snapshot)
         await gameStorage.saveGameStrong(game);
+
+        // If the first player is an AI, process their turn automatically
+        const currentPlayer = gameState.getCurrentPlayer();
+        if (currentPlayer?.isAI) {
+            logger.info(`[start] First player is AI (slot ${currentPlayer.slotIndex}), processing their turn`);
+            const { gameState: updatedGameState } = await processAiTurns(gameState, gameId, gameStorage, '[start]');
+            
+            // Update game record with the AI turn results
+            game.gameState = updatedGameState.toJSON();
+            game.lastUpdateAt = Date.now();
+            await gameStorage.saveGameStrong(game);
+            
+            // Notify clients that the game has started with the updated state (AI turn already processed)
+            // The processAiTurns function already sent notifyAiAction, but we also need notifyGameStarted
+            await WebSocketNotifications.notifyGameStarted(gameId, game.gameState);
+            
+            return json({
+                success: true,
+                gameState: game.gameState
+            });
+        }
+
+        // Notify clients that the game has started
+        await WebSocketNotifications.notifyGameStarted(gameId, game.gameState);
 
         return json({
             success: true,

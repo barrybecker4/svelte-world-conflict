@@ -1,5 +1,5 @@
 <script lang="ts">
-    import type { GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
+    import type { GalactopolyGameStateData, Player } from '$lib/game/entities/gameTypes';
     import TokenIcon from '../board/TokenIcon.svelte';
     import { formatCredits } from '$lib/utils/formatUtils';
     import type { ActionReturn } from 'svelte/action';
@@ -11,10 +11,36 @@
     }
 
     let { gameState, currentTurnSlotIndex, setCreditRef }: Props = $props();
+
+    /**
+     * Get players in turn order (fixed sequence, not rotated)
+     * The current player will be highlighted but the order remains constant
+     */
+    const playersInTurnOrder = $derived.by(() => {
+        // Get active players (excluding eliminated)
+        const eliminatedSet = new Set(gameState.eliminatedPlayers || []);
+        const activePlayers = gameState.players.filter(p => !eliminatedSet.has(p.slotIndex));
+        
+        if (activePlayers.length === 0) {
+            return activePlayers;
+        }
+        
+        // If turn order is set, use it; otherwise use slot order
+        if (gameState.turnOrder && gameState.turnOrder.length > 0) {
+            // Use turn order sequence, filtering out eliminated players
+            const activeSlotSet = new Set(activePlayers.map(p => p.slotIndex));
+            const activeTurnOrder = gameState.turnOrder.filter(slotIndex => activeSlotSet.has(slotIndex));
+            const playerMap = new Map(activePlayers.map(p => [p.slotIndex, p]));
+            return activeTurnOrder.map(slotIndex => playerMap.get(slotIndex)!).filter(Boolean);
+        } else {
+            // No turn order set, use slot order
+            return activePlayers;
+        }
+    });
 </script>
 
 <div class="players-list">
-    {#each gameState.players as player}
+    {#each playersInTurnOrder as player}
         {@const isCurrentPlayer = player.slotIndex === currentTurnSlotIndex}
         {@const playerCredits = gameState.playerCredits[player.slotIndex] || 0}
         {@const isEliminated = (gameState.eliminatedPlayers || []).includes(player.slotIndex)}
