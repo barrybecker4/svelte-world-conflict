@@ -11,7 +11,9 @@ function createFakeGameStorage(gameStateJson: any) {
 
     return {
         getGame: vi.fn(async () => game),
-        saveGame: vi.fn(async () => {})
+        getGameStrong: vi.fn(async () => game),
+        saveGame: vi.fn(async () => {}),
+        saveGameStrong: vi.fn(async () => ({ lastUpdateAt: Date.now() }))
     };
 }
 
@@ -386,7 +388,7 @@ describe('AiJailHandler', () => {
                 actions
             );
 
-            expect(gameStorage.saveGame).toHaveBeenCalled();
+            expect(gameStorage.saveGameStrong).toHaveBeenCalled();
         });
 
         it('should persist and notify after successful doubles escape', async () => {
@@ -413,7 +415,7 @@ describe('AiJailHandler', () => {
                 actions
             );
 
-            expect(gameStorage.saveGame).toHaveBeenCalled();
+            expect(gameStorage.saveGameStrong).toHaveBeenCalled();
         });
 
         it('should handle passing hyperwarp when escaping with doubles', async () => {

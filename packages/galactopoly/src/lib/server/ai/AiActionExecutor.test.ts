@@ -16,7 +16,9 @@ function createFakeGameStorage(gameStateJson: any) {
 
     return {
         getGame: vi.fn(async () => game),
-        saveGame: vi.fn(async () => {})
+        getGameStrong: vi.fn(async () => game),
+        saveGame: vi.fn(async () => {}),
+        saveGameStrong: vi.fn(async () => ({ lastUpdateAt: Date.now() }))
     };
 }
 
@@ -55,7 +57,7 @@ describe('AiActionExecutor', () => {
 
             await AiActionExecutor.persistAndNotify(gameState, gameId, gameStorage);
 
-            expect(gameStorage.saveGame).toHaveBeenCalled();
+            expect(gameStorage.saveGameStrong).toHaveBeenCalled();
             expect(globalThis.fetch).toHaveBeenCalled();
         });
 
@@ -66,15 +68,15 @@ describe('AiActionExecutor', () => {
 
             await AiActionExecutor.persistAndNotify(gameState, gameId, gameStorage);
 
-            expect(gameStorage.saveGame).toHaveBeenCalled();
+            expect(gameStorage.saveGameStrong).toHaveBeenCalled();
         });
 
         it('should handle missing game gracefully', async () => {
-            gameStorage.getGame = vi.fn(async () => null);
+            gameStorage.getGameStrong = vi.fn(async () => null);
 
             await AiActionExecutor.persistAndNotify(gameState, gameId, gameStorage);
 
-            expect(gameStorage.saveGame).not.toHaveBeenCalled();
+            expect(gameStorage.saveGameStrong).not.toHaveBeenCalled();
         });
     });
 
