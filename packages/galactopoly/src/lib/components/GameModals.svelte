@@ -74,6 +74,7 @@
         onVictoryModalClose: () => void;
         onAuctionBid: (amount: number) => Promise<void>;
         onAuctionPass: () => Promise<void>;
+        onAuctionEnd: () => Promise<void>;
     }
 
     let {
@@ -109,8 +110,9 @@
         onTradeNegotiate,
         onVictoryModalClose,
         onAuctionBid,
-        onAuctionPass
-    } = $props<Props>();
+        onAuctionPass,
+        onAuctionEnd
+    } = $props();
 </script>
 
 <!-- Modals -->
@@ -119,7 +121,7 @@
     propertyName={pendingLandingAction?.propertyName || ''}
     propertyPrice={pendingLandingAction?.propertyPrice || 0}
     propertyId={pendingLandingAction?.propertyId}
-    {canAffordProperty}
+    canAfford={canAffordProperty}
     onbuy={onBuyProperty}
     ondecline={onDeclineBuy}
 />
@@ -132,7 +134,7 @@
     ownerName={pendingLandingAction?.ownerName}
     propertyId={pendingLandingAction?.propertyId}
     {gameState}
-    {canAffordRent}
+    canAfford={canAffordRent}
     onpay={onPayRent}
 />
 
@@ -188,4 +190,5 @@
     {playerSlotIndex}
     onbid={onAuctionBid}
     onpass={onAuctionPass}
+    onEndAuction={onAuctionEnd}
 />

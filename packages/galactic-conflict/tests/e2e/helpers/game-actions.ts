@@ -1,5 +1,5 @@
 import { expect } from '../fixtures/base-test';
-import type { Page } from '@playwright/test';
+import type { Page, Locator } from '@playwright/test';
 import { TIMEOUTS } from '../fixtures/test-data';
 
 function getOriginFromPage(page: Page): string {
@@ -467,7 +467,7 @@ export async function sendArmada(
         return false;
     }
     
-    let destPlanet = null;
+    let destPlanet: Locator | null = null;
     // Try to find a non-owned planet
     for (let i = 0; i < planetCount; i++) {
         const planet = allPlanetElements.nth(i);
@@ -672,7 +672,7 @@ export async function sendMultipleArmadas(
     // Send armadas in batches to avoid overwhelming the UI
     const batchSize = 3;
     for (let i = 0; i < armadasToSend; i += batchSize) {
-        const batch = [];
+        const batch: Promise<boolean>[] = [];
         for (let j = 0; j < batchSize && (i + j) < armadasToSend; j++) {
             const sourcePlanet = ownedPlanets[j % ownedPlanets.length];
             const targetPlanet = targetPlanets[i + j];
