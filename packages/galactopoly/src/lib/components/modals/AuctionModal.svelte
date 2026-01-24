@@ -8,6 +8,7 @@
     import PropertyIcon from '../property/PropertyIcon.svelte';
     import TokenIcon from '../board/TokenIcon.svelte';
     import { AuctionManager } from '$lib/game/mechanics/AuctionManager';
+    import { audioSystem, SOUNDS } from '$lib/client/audio';
 
     let { 
         isOpen = false, 
@@ -15,7 +16,8 @@
         gameState, 
         playerSlotIndex,
         onbid,
-        onpass
+        onpass,
+        onEndAuction
     }: {
         isOpen?: boolean;
         auction?: AuctionState | null;
@@ -23,6 +25,7 @@
         playerSlotIndex?: number;
         onbid?: (amount: number) => Promise<void>;
         onpass?: () => void;
+        onEndAuction?: () => Promise<void>;
     } = $props();
 
     let bidAmount = $state(1);
@@ -30,6 +33,11 @@
     let error = $state<string | null>(null);
     let timeRemainingSeconds = $state(0);
     let countdownInterval: ReturnType<typeof setInterval> | null = null;
+    let lastSoundSecond = $state<number | null>(null);
+    let hasCalledEndAuction = $state(false);
+    let isPlayingSound = $state(false);
+    let hasPlayedOutOfTimeSound = $state(false);
+    let currentAuctionId = $state<number | null>(null);
 
     // Get player credits
     const playerCredits = $derived(
@@ -66,34 +74,176 @@
 
     // Calculate time remaining and update every second
     function updateTimeRemaining() {
+        // Early return if we've already ended the auction - check this FIRST
+        if (hasCalledEndAuction) {
+            return;
+        }
+        
         if (!auction || !gameState) {
             timeRemainingSeconds = 0;
             return;
         }
-        const state = GalactopolyGameState.fromJSON(gameState);
-        const timeRemaining = AuctionManager.getTimeRemaining(state);
-        timeRemainingSeconds = Math.max(0, Math.ceil(timeRemaining / 1000));
         
-        // Check if auction should end
-        if (timeRemainingSeconds === 0 || AuctionManager.checkAuctionExpired(state)) {
-            // Auction expired - this will be handled by the parent component
-            // via WebSocket updates or polling
+        const state = GalactopolyGameState.fromJSON(gameState);
+        
+        // Check if auction has expired BEFORE doing any other work
+        const isExpired = AuctionManager.checkAuctionExpired(state);
+        const timeRemaining = AuctionManager.getTimeRemaining(state);
+        const newTimeRemainingSeconds = Math.max(0, Math.ceil(timeRemaining / 1000));
+        
+        // If expired or time is 0, handle ending immediately
+        if ((isExpired || newTimeRemainingSeconds === 0) && !hasCalledEndAuction) {
+            // Set flags IMMEDIATELY and SYNCHRONOUSLY to prevent any re-entry
+            hasCalledEndAuction = true;
+            
+            // Stop the interval IMMEDIATELY
+            if (countdownInterval) {
+                clearInterval(countdownInterval);
+                countdownInterval = null;
+            }
+            
+            // Update time display
+            timeRemainingSeconds = 0;
+            
+            // Play out of time sound (only once, with additional guard)
+            // Use setTimeout with a small delay to ensure interval is stopped and state is set
+            if (!hasPlayedOutOfTimeSound) {
+                hasPlayedOutOfTimeSound = true;
+                setTimeout(() => {
+                    // Double-check we still should play (prevent race conditions)
+                    if (hasCalledEndAuction && !isPlayingSound) {
+                        isPlayingSound = true;
+                        audioSystem.playSound(SOUNDS.OUT_OF_TIME)
+                            .then(() => {
+                                isPlayingSound = false;
+                            })
+                            .catch(err => {
+                                console.warn('Failed to play out of time sound:', err);
+                                isPlayingSound = false;
+                            });
+                    }
+                }, 200);
+            }
+            
+            // Automatically end the auction (only once)
+            if (onEndAuction) {
+                // Use setTimeout to ensure flags are set and interval is stopped first
+                setTimeout(() => {
+                    // Double-check flag to prevent multiple calls
+                    if (hasCalledEndAuction) {
+                        onEndAuction().catch(err => {
+                            console.warn('Failed to end auction:', err);
+                        });
+                    }
+                }, 100);
+            }
+            
+            // Return early - don't process anything else
+            return;
         }
+        
+        // Only update if the time actually changed to avoid unnecessary work
+        if (newTimeRemainingSeconds === timeRemainingSeconds && timeRemainingSeconds > 0) {
+            return;
+        }
+        
+        // Play warning sound for each of the final 10 seconds
+        const WARNING_THRESHOLD = 10;
+        if (newTimeRemainingSeconds > 0 && newTimeRemainingSeconds <= WARNING_THRESHOLD) {
+            // Only play sound once per second, and only if we're not already playing a sound
+            if (lastSoundSecond !== newTimeRemainingSeconds && !isPlayingSound) {
+                lastSoundSecond = newTimeRemainingSeconds;
+                isPlayingSound = true;
+                audioSystem.playSound(SOUNDS.ALMOST_OUT_OF_TIME)
+                    .then(() => {
+                        isPlayingSound = false;
+                    })
+                    .catch(err => {
+                        console.warn('Failed to play warning sound:', err);
+                        isPlayingSound = false;
+                    });
+            }
+        } else if (newTimeRemainingSeconds > WARNING_THRESHOLD) {
+            // Reset lastSoundSecond when we're above the threshold
+            // This ensures we play the sound again if we somehow go back into the warning zone
+            lastSoundSecond = null;
+            isPlayingSound = false;
+        }
+        
+        timeRemainingSeconds = newTimeRemainingSeconds;
     }
 
     // Start countdown timer when modal opens
+    // Only react to isOpen and auction, not gameState (which updates frequently)
     $effect(() => {
-        if (isOpen && auction && gameState) {
-            updateTimeRemaining();
-            countdownInterval = setInterval(() => {
+        if (isOpen && auction) {
+            // Check if this is a new auction (different propertyId)
+            const isNewAuction = currentAuctionId !== auction.propertyId;
+            
+            if (isNewAuction) {
+                // This is a new auction - reset ALL state
+                currentAuctionId = auction.propertyId;
+                hasCalledEndAuction = false;
+                lastSoundSecond = null;
+                isPlayingSound = false;
+                hasPlayedOutOfTimeSound = false;
+                timeRemainingSeconds = 0; // Reset to force recalculation
+            }
+            
+            // Clear any existing interval first
+            if (countdownInterval) {
+                clearInterval(countdownInterval);
+                countdownInterval = null;
+            }
+            
+            // Initial update
+            if (gameState) {
                 updateTimeRemaining();
-            }, 1000);
+            }
+            
+            // Set up interval - only if we don't already have one
+            if (!countdownInterval) {
+                countdownInterval = setInterval(() => {
+                    // Double-check flags before proceeding
+                    if (hasCalledEndAuction || currentAuctionId !== auction?.propertyId) {
+                        if (countdownInterval) {
+                            clearInterval(countdownInterval);
+                            countdownInterval = null;
+                        }
+                        return;
+                    }
+                    
+                    // Only update if modal is still open, we have gameState, and haven't ended the auction
+                    if (isOpen && auction && gameState && !hasCalledEndAuction) {
+                        updateTimeRemaining();
+                    } else {
+                        // Clean up if conditions are no longer met
+                        if (countdownInterval) {
+                            clearInterval(countdownInterval);
+                            countdownInterval = null;
+                        }
+                    }
+                }, 1000);
+            }
         } else {
             if (countdownInterval) {
                 clearInterval(countdownInterval);
                 countdownInterval = null;
             }
+            // Reset state when modal closes
+            lastSoundSecond = null;
+            isPlayingSound = false;
+            hasPlayedOutOfTimeSound = false;
+            // Don't reset hasCalledEndAuction or currentAuctionId here - they'll be reset when a new auction starts
         }
+        
+        // Cleanup function
+        return () => {
+            if (countdownInterval) {
+                clearInterval(countdownInterval);
+                countdownInterval = null;
+            }
+        };
     });
 
     onDestroy(() => {

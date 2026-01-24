@@ -399,6 +399,7 @@
         onVictoryModalClose={() => { showVictoryModal = false; }}
         onAuctionBid={auctionActions.handleAuctionBid}
         onAuctionPass={auctionActions.handleAuctionPass}
+        onAuctionEnd={auctionActions.handleEndAuction}
     />
 </div>
 
