@@ -26,32 +26,32 @@
         initialShips = planet?.ships ?? sourcePlanet.ships;
     });
 
-    // Use fresh planet data from the planets array (it gets updated via polling)
+    // Use fresh planet data from the planets array
     $: currentSourcePlanet = planets.find(p => p.id === sourcePlanet.id) ?? sourcePlanet;
     $: maxShips = currentSourcePlanet.ships;
     $: stillOwned = currentSourcePlanet.ownerId === currentPlayerId;
     $: selectedDestination = planets.find(p => p.id === selectedDestinationId);
-    
+
     // Initialize shipCount to maxShips on first render
     $: if (!hasInitialized && maxShips > 0) {
         shipCount = maxShips;
         hasInitialized = true;
     }
-    
+
     // Get player colors for the source and destination planets
     $: sourcePlayer = players.find(p => p.slotIndex === currentSourcePlanet.ownerId);
     $: destinationPlayer = selectedDestination ? players.find(p => p.slotIndex === selectedDestination.ownerId) : null;
-    
+
     // Auto-close if all ships were sent (ships went from >0 to 0 while still owned)
     $: if (initialShips !== null && initialShips > 0 && maxShips === 0 && stillOwned) {
         // Small delay to let the send complete, then auto-close
         setTimeout(() => dispatch('close'), 100);
     }
-    
+
     // For slider min/max - ensure min <= max to avoid invalid range that breaks the browser
     $: sliderMax = Math.max(1, maxShips);
     $: sliderMin = maxShips > 0 ? 1 : 0;
-    
+
     // Clamp shipCount if maxShips changes
     $: if (maxShips <= 0) {
         shipCount = 0;
@@ -60,8 +60,8 @@
     } else if (shipCount < 1) {
         shipCount = 1;
     }
-    
-    $: travelTimeMs = selectedDestination 
+
+    $: travelTimeMs = selectedDestination
         ? calculateTravelTime(currentSourcePlanet, selectedDestination, GALACTIC_CONSTANTS.DEFAULT_ARMADA_SPEED)
         : 0;
     $: travelTimeSeconds = Math.round(travelTimeMs / 1000);
@@ -71,9 +71,9 @@
         if (selectedDestinationId !== null && shipCount > 0 && shipCount <= maxShips) {
             isSending = true;
             audioSystem.playSound(SOUNDS.SHIP_LAUNCH);
-            dispatch('send', { 
-                shipCount, 
-                destinationPlanetId: selectedDestinationId 
+            dispatch('send', {
+                shipCount,
+                destinationPlanetId: selectedDestinationId
             });
         }
     }

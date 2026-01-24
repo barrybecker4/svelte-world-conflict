@@ -138,16 +138,16 @@
 
     /**
      * Lightweight keep-alive for event processing.
-     * 
+     *
      * Events are primarily processed on-demand when:
      * - Game state is loaded via API calls
      * - Player actions occur (send armada, build ships, etc.)
-     * 
+     *
      * This keep-alive only runs when:
      * - Tab is visible (not hidden)
      * - Game is active (not completed)
      * - Less than 10 minutes since last user activity
-     * 
+     *
      * Stops automatically when tab is hidden or after inactivity.
      */
     function startEventProcessingKeepAlive() {
@@ -264,7 +264,7 @@
         }
 
         // Connect to WebSocket for real-time updates
-        // Fail fast if websocket connection fails - no polling fallback
+        // Fail fast if websocket connection fails
         try {
             await wsClient.connect(gameId);
         } catch (error) {
