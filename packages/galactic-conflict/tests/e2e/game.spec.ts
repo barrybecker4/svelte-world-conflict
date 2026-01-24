@@ -8,8 +8,12 @@ import { waitForGameLoad, selectPlanet, sendArmada, buildShips } from './helpers
 import { TEST_PLAYERS, GAME_SETTINGS } from './fixtures/test-data';
 
 test.describe('Galactic Conflict Game', () => {
-    test('should display game instructions on first load', async ({ page }) => {
+    test('should display game instructions when clicking How to Play', async ({ page }) => {
         await page.goto('/');
+        
+        // Click "How to Play" button to open instructions modal
+        const howToPlayButton = page.getByRole('button', { name: /how to play/i });
+        await howToPlayButton.click();
         
         // Wait for instructions modal to appear
         const instructionsModal = page.getByTestId('instructions-modal');
