@@ -9,7 +9,9 @@ function createFakeGameStorage(gameStateJson: any) {
 
     return {
         getGame: vi.fn(async () => game),
-        saveGame: vi.fn(async () => {})
+        getGameStrong: vi.fn(async () => game),
+        saveGame: vi.fn(async () => {}),
+        saveGameStrong: vi.fn(async () => ({ lastUpdateAt: Date.now() }))
     };
 }
 
@@ -53,7 +55,7 @@ describe('AiTurnProcessor (jail)', () => {
         expect(result.gameState.isPlayerInJail(0)).toBe(true);
         expect(result.gameState.state.hasRolled).toBe(true);
         expect(result.gameState.getJailStatus(0)?.turns).toBe(1);
-        expect(storage.saveGame).toHaveBeenCalled();
+        expect(storage.saveGameStrong).toHaveBeenCalled();
     });
 
     it('moves and completes turn when AI rolls doubles to escape jail', async () => {
@@ -94,7 +96,7 @@ describe('AiTurnProcessor (jail)', () => {
         expect(result.gameState.state.hasRolled).toBe(true);
         expect(result.gameState.getPlayerPosition(0)).not.toBe(startPos);
         expect(result.gameState.state.recentMovementReplays.length).toBeGreaterThan(0);
-        expect(storage.saveGame).toHaveBeenCalled();
+        expect(storage.saveGameStrong).toHaveBeenCalled();
     });
 });
 
