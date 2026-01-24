@@ -21,10 +21,9 @@ export function useWaitingRoomWebSocket(
 ): { isConnected: { value: boolean } } {
     const getGameId = typeof gameId === 'function' ? gameId : () => gameId;
     let wsClient: WebSocketClient<GalactopolyGameStateData> | null = null;
-    let pollInterval: ReturnType<typeof setInterval> | null = null;
     const isConnected = { value: false };
 
-    async function checkGameStatus(apiClient: any) {
+    async function refreshGameState(apiClient: any) {
         // Only run in browser (not during SSR)
         if (typeof window === 'undefined') return;
 
@@ -33,22 +32,15 @@ export function useWaitingRoomWebSocket(
 
             // If game has started, trigger the event
             if (currentGame.status === 'ACTIVE' && game.value?.status === 'PENDING') {
-                logger.debug('[WaitingRoom] Game status changed to ACTIVE via polling');
+                logger.debug('[WaitingRoom] Game status changed to ACTIVE');
                 callbacks.onGameStarted(getGameId());
             }
 
             // Update local game state
             game.value = currentGame;
         } catch (error) {
-            logger.warn('[WaitingRoom] Error checking game status:', error);
+            logger.warn('[WaitingRoom] Error refreshing game state:', error);
         }
-    }
-
-    function startPolling(apiClient: any) {
-        // Poll every 2 seconds as a fallback if WebSocket notification is missed
-        pollInterval = setInterval(() => {
-            checkGameStatus(apiClient);
-        }, 2000);
     }
 
     async function setupWebSocket(apiClient: any) {
@@ -96,7 +88,7 @@ export function useWaitingRoomWebSocket(
                 logger.debug('[WaitingRoom] Received playerJoined WebSocket message', data);
                 // Refresh game state to show updated player list
                 if (typeof window !== 'undefined') {
-                    await checkGameStatus(apiClient);
+                    await refreshGameState(apiClient);
                 }
             });
 
@@ -120,7 +112,7 @@ export function useWaitingRoomWebSocket(
                 logger.debug('[WaitingRoom] Received playerLeft WebSocket message', data);
                 // Refresh game state to show updated player list
                 if (typeof window !== 'undefined') {
-                    await checkGameStatus(apiClient);
+                    await refreshGameState(apiClient);
                 }
             });
 
@@ -145,7 +137,6 @@ export function useWaitingRoomWebSocket(
         const apiClient = new GameApiClient(currentGameId);
 
         await setupWebSocket(apiClient);
-        startPolling(apiClient);
 
         return () => {
             // Cleanup WebSocket on unmount
@@ -153,11 +144,6 @@ export function useWaitingRoomWebSocket(
                 logger.debug('[WaitingRoom] Cleaning up WebSocket connection');
                 wsClient.disconnect();
                 wsClient = null;
-            }
-            // Cleanup polling
-            if (pollInterval) {
-                clearInterval(pollInterval);
-                pollInterval = null;
             }
             isConnected.value = false;
         };
