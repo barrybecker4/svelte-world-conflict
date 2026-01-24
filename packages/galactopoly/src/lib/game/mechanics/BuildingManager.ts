@@ -187,11 +187,9 @@ export class BuildingManager {
         if (cities > 0) {
             // Sell city - get half of hotel cost
             sellAmount = Math.floor(property.hotelCost / 2);
-            // Remove city building entry
-            const index = buildings.findIndex(b => b.propertyId === propertyId);
-            if (index !== -1) {
-                buildings.splice(index, 1);
-            }
+            // Convert city back to 4 colonies (since city replaces 4 colonies)
+            building.type = 'colony';
+            building.count = GALACTOPOLY_CONSTANTS.MAX_COLONIES;
         } else if (colonies > 0) {
             // Sell one colony - get half of house cost
             sellAmount = Math.floor(property.houseCost / 2);
