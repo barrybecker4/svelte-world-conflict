@@ -5,6 +5,40 @@
 import type { Property, PropertyColor } from '$lib/game/entities/gameTypes';
 import { generatePlanetName } from '$lib/game/entities/PlanetNameGenerator';
 
+/**
+ * Get completed set value for a property color
+ */
+function getCompletedSetValueForColor(color: PropertyColor): number {
+    const values: Record<PropertyColor, number> = {
+        'brown': 400,        // Prime
+        'light-blue': 1100,  // Major
+        'purple': 1500,      // Minor
+        'orange': 2100,      // Proxima
+        'red': 2000,         // Centauri
+        'yellow': 2400,      // Nova
+        'green': 2100,       // Stella
+        'blue': 2400         // Astra
+    };
+    return values[color] || 0;
+}
+
+/**
+ * Get two-of-three bonus for a property color
+ */
+function getTwoOfThreeBonusForColor(color: PropertyColor): number {
+    const values: Record<PropertyColor, number> = {
+        'brown': 0,         // Prime
+        'light-blue': 200,   // Major
+        'purple': 200,       // Minor
+        'orange': 300,       // Proxima
+        'red': 300,          // Centauri
+        'yellow': 400,       // Nova
+        'green': 400,        // Stella
+        'blue': 0            // Astra
+    };
+    return values[color] || 0;
+}
+
 export const PROPERTIES: Property[] = [
 
     // Light Blue System (3 planets)
@@ -20,7 +54,9 @@ export const PROPERTIES: Property[] = [
         houseCost: 50,
         hotelCost: 50,
         mortgageValue: 60,
-        position: 1
+        position: 1,
+        completedSetValue: getCompletedSetValueForColor('light-blue'),
+        twoOfThreeBonus: getTwoOfThreeBonusForColor('light-blue')
     },
     {
         id: 2,
@@ -34,7 +70,9 @@ export const PROPERTIES: Property[] = [
         houseCost: 50,
         hotelCost: 50,
         mortgageValue: 50,
-        position: 3
+        position: 3,
+        completedSetValue: getCompletedSetValueForColor('light-blue'),
+        twoOfThreeBonus: getTwoOfThreeBonusForColor('light-blue')
     },
     {
         id: 3,
@@ -48,7 +86,9 @@ export const PROPERTIES: Property[] = [
         houseCost: 50,
         hotelCost: 50,
         mortgageValue: 50,
-        position: 4
+        position: 4,
+        completedSetValue: getCompletedSetValueForColor('light-blue'),
+        twoOfThreeBonus: getTwoOfThreeBonusForColor('light-blue')
     },
 
     // Brown System (2 planets)
@@ -64,7 +104,9 @@ export const PROPERTIES: Property[] = [
         houseCost: 50,
         hotelCost: 50,
         mortgageValue: 30,
-        position: 7
+        position: 7,
+        completedSetValue: getCompletedSetValueForColor('brown'),
+        twoOfThreeBonus: getTwoOfThreeBonusForColor('brown')
     },
     {
         id: 5,
@@ -78,7 +120,9 @@ export const PROPERTIES: Property[] = [
         houseCost: 50,
         hotelCost: 50,
         mortgageValue: 30,
-        position: 9
+        position: 9,
+        completedSetValue: getCompletedSetValueForColor('brown'),
+        twoOfThreeBonus: getTwoOfThreeBonusForColor('brown')
     },
     
     // Purple System (3 planets)
@@ -94,7 +138,9 @@ export const PROPERTIES: Property[] = [
         houseCost: 100,
         hotelCost: 100,
         mortgageValue: 70,
-        position: 31
+        position: 31,
+        completedSetValue: getCompletedSetValueForColor('purple'),
+        twoOfThreeBonus: getTwoOfThreeBonusForColor('purple')
     },
     {
         id: 7,
@@ -108,7 +154,9 @@ export const PROPERTIES: Property[] = [
         houseCost: 100,
         hotelCost: 100,
         mortgageValue: 70,
-        position: 33
+        position: 33,
+        completedSetValue: getCompletedSetValueForColor('purple'),
+        twoOfThreeBonus: getTwoOfThreeBonusForColor('purple')
     },
     {
         id: 8,
@@ -122,7 +170,9 @@ export const PROPERTIES: Property[] = [
         houseCost: 100,
         hotelCost: 100,
         mortgageValue: 80,
-        position: 34
+        position: 34,
+        completedSetValue: getCompletedSetValueForColor('purple'),
+        twoOfThreeBonus: getTwoOfThreeBonusForColor('purple')
     },
     
     // Orange System (3 planets)
@@ -138,7 +188,9 @@ export const PROPERTIES: Property[] = [
         houseCost: 100,
         hotelCost: 100,
         mortgageValue: 100,
-        position: 39
+        position: 39,
+        completedSetValue: getCompletedSetValueForColor('orange'),
+        twoOfThreeBonus: getTwoOfThreeBonusForColor('orange')
     },
     {
         id: 10,
@@ -152,7 +204,9 @@ export const PROPERTIES: Property[] = [
         houseCost: 100,
         hotelCost: 100,
         mortgageValue: 90,
-        position: 37
+        position: 37,
+        completedSetValue: getCompletedSetValueForColor('orange'),
+        twoOfThreeBonus: getTwoOfThreeBonusForColor('orange')
     },
     {
         id: 11,
@@ -166,7 +220,9 @@ export const PROPERTIES: Property[] = [
         houseCost: 100,
         hotelCost: 100,
         mortgageValue: 90,
-        position: 36
+        position: 36,
+        completedSetValue: getCompletedSetValueForColor('orange'),
+        twoOfThreeBonus: getTwoOfThreeBonusForColor('orange')
     },
     
     // Red System (3 planets)
@@ -182,7 +238,9 @@ export const PROPERTIES: Property[] = [
         houseCost: 150,
         hotelCost: 150,
         mortgageValue: 110,
-        position: 21
+        position: 21,
+        completedSetValue: getCompletedSetValueForColor('red'),
+        twoOfThreeBonus: getTwoOfThreeBonusForColor('red')
     },
     {
         id: 13,
@@ -196,7 +254,9 @@ export const PROPERTIES: Property[] = [
         houseCost: 150,
         hotelCost: 150,
         mortgageValue: 110,
-        position: 23
+        position: 23,
+        completedSetValue: getCompletedSetValueForColor('red'),
+        twoOfThreeBonus: getTwoOfThreeBonusForColor('red')
     },
     {
         id: 14,
@@ -210,7 +270,9 @@ export const PROPERTIES: Property[] = [
         houseCost: 150,
         hotelCost: 150,
         mortgageValue: 120,
-        position: 24
+        position: 24,
+        completedSetValue: getCompletedSetValueForColor('red'),
+        twoOfThreeBonus: getTwoOfThreeBonusForColor('red')
     },
     
     // Yellow System (3 planets)
@@ -226,7 +288,9 @@ export const PROPERTIES: Property[] = [
         houseCost: 150,
         hotelCost: 150,
         mortgageValue: 130,
-        position: 26
+        position: 26,
+        completedSetValue: getCompletedSetValueForColor('yellow'),
+        twoOfThreeBonus: getTwoOfThreeBonusForColor('yellow')
     },
     {
         id: 16,
@@ -240,7 +304,9 @@ export const PROPERTIES: Property[] = [
         houseCost: 150,
         hotelCost: 150,
         mortgageValue: 130,
-        position: 27
+        position: 27,
+        completedSetValue: getCompletedSetValueForColor('yellow'),
+        twoOfThreeBonus: getTwoOfThreeBonusForColor('yellow')
     },
     {
         id: 17,
@@ -254,7 +320,9 @@ export const PROPERTIES: Property[] = [
         houseCost: 150,
         hotelCost: 150,
         mortgageValue: 140,
-        position: 29
+        position: 29,
+        completedSetValue: getCompletedSetValueForColor('yellow'),
+        twoOfThreeBonus: getTwoOfThreeBonusForColor('yellow')
     },
     
     // Green System (3 planets)
@@ -270,7 +338,9 @@ export const PROPERTIES: Property[] = [
         houseCost: 200,
         hotelCost: 200,
         mortgageValue: 150,
-        position: 11
+        position: 11,
+        completedSetValue: getCompletedSetValueForColor('green'),
+        twoOfThreeBonus: getTwoOfThreeBonusForColor('green')
     },
     {
         id: 19,
@@ -284,7 +354,9 @@ export const PROPERTIES: Property[] = [
         houseCost: 200,
         hotelCost: 200,
         mortgageValue: 150,
-        position: 12
+        position: 12,
+        completedSetValue: getCompletedSetValueForColor('green'),
+        twoOfThreeBonus: getTwoOfThreeBonusForColor('green')
     },
     {
         id: 20,
@@ -298,7 +370,9 @@ export const PROPERTIES: Property[] = [
         houseCost: 200,
         hotelCost: 200,
         mortgageValue: 160,
-        position: 14
+        position: 14,
+        completedSetValue: getCompletedSetValueForColor('green'),
+        twoOfThreeBonus: getTwoOfThreeBonusForColor('green')
     },
     
     // Blue System (2 planets)
@@ -314,7 +388,9 @@ export const PROPERTIES: Property[] = [
         houseCost: 200,
         hotelCost: 200,
         mortgageValue: 175,
-        position: 17
+        position: 17,
+        completedSetValue: getCompletedSetValueForColor('blue'),
+        twoOfThreeBonus: getTwoOfThreeBonusForColor('blue')
     },
     {
         id: 22,
@@ -328,7 +404,9 @@ export const PROPERTIES: Property[] = [
         houseCost: 200,
         hotelCost: 200,
         mortgageValue: 200,
-        position: 19
+        position: 19,
+        completedSetValue: getCompletedSetValueForColor('blue'),
+        twoOfThreeBonus: getTwoOfThreeBonusForColor('blue')
     }
 ];
 

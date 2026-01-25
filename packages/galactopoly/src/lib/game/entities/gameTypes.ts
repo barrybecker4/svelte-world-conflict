@@ -63,6 +63,8 @@ export interface Property extends BoardSpace {
     houseCost: number; // Cost to build colony
     hotelCost: number; // Cost to build city (replaces 4 colonies)
     mortgageValue: number;
+    completedSetValue?: number; // Value of completing this set
+    twoOfThreeBonus?: number; // Bonus for acquiring 2 of a set where 3rd isn't owned
 }
 
 export interface SpacePort extends BoardSpace {
@@ -71,6 +73,8 @@ export interface SpacePort extends BoardSpace {
     price: number;
     rent: number[]; // Rent based on number of spaceports owned
     mortgageValue: number;
+    completedSetValue?: number; // Value of completing this set
+    twoOfThreeBonus?: number; // Bonus for acquiring 2 of a set where 3rd isn't owned
 }
 
 export interface Utility extends BoardSpace {
@@ -78,6 +82,8 @@ export interface Utility extends BoardSpace {
     type: 'utility';
     price: number;
     mortgageValue: number;
+    completedSetValue?: number; // Value of completing this set
+    twoOfThreeBonus?: number; // Bonus for acquiring 2 of a set where 3rd isn't owned
 }
 
 export interface Card {
