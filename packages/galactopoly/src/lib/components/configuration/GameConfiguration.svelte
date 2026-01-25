@@ -8,6 +8,7 @@
     import { SOUNDS, SOUND_ICONS } from '$lib/client/audio';
     import PlayerSlotsSection from './PlayerSlotsSection.svelte';
     import GameSettingsSection from './GameSettingsSection.svelte';
+    import { generateUniqueAiName, updateAllAiNames } from './aiNameUtils';
 
     const dispatch = createEventDispatcher();
 
@@ -45,7 +46,7 @@
 
     function initializeSlots() {
         // Start with creator and one AI
-        playerSlots = [
+        const initialSlots: PlayerSlot[] = [
             {
                 slotIndex: 0,
                 type: 'Set',
@@ -55,23 +56,27 @@
             {
                 slotIndex: 1,
                 type: 'AI',
-                name: 'AI Player',
-                defaultName: 'AI Player',
+                name: '',
+                defaultName: '',
                 difficulty: 'easy'
             }
         ];
+        // Generate unique names for all AI slots
+        playerSlots = updateAllAiNames(initialSlots);
     }
 
     function addAIPlayer() {
         if (playerSlots.length >= GALACTOPOLY_CONSTANTS.MAX_PLAYERS) return;
         const slotIndex = playerSlots.length;
-        playerSlots = [...playerSlots, {
+        const newSlot: PlayerSlot = {
             slotIndex,
             type: 'AI',
-            name: `AI Player ${slotIndex}`,
-            defaultName: `AI Player ${slotIndex}`,
+            name: '',
+            defaultName: '',
             difficulty: 'easy'
-        }];
+        };
+        // Update all AI names to ensure uniqueness (including the new slot)
+        playerSlots = updateAllAiNames([...playerSlots, newSlot]);
     }
 
     function addOpenSlot() {
@@ -85,15 +90,23 @@
 
     function removeSlot(slotIndex: number) {
         if (slotIndex === 0) return; // Can't remove creator
-        playerSlots = playerSlots.filter(s => s.slotIndex !== slotIndex);
+        const updatedSlots = playerSlots.filter(s => s.slotIndex !== slotIndex);
+        // Recalculate slot indices and update AI names
+        const reindexedSlots = updatedSlots.map((slot, index) => ({
+            ...slot,
+            slotIndex: index
+        }));
+        playerSlots = updateAllAiNames(reindexedSlots);
     }
 
     function updateDifficulty(slotIndex: number, difficulty: 'easy' | 'medium' | 'hard') {
-        playerSlots = playerSlots.map(slot =>
+        const updatedSlots = playerSlots.map(slot =>
             slot.slotIndex === slotIndex
-                ? { ...slot, difficulty }
+                ? { ...slot, difficulty, name: '', defaultName: '' }
                 : slot
         );
+        // Update all AI names to ensure uniqueness after difficulty change
+        playerSlots = updateAllAiNames(updatedSlots);
     }
 
     function createGame() {

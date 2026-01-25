@@ -14,6 +14,9 @@ import { logger } from 'multiplayer-framework/shared';
 import { TradeManager } from '$lib/game/mechanics/TradeManager';
 import { AiDecisionMaker, type AiDifficulty } from './AiDecisionMaker';
 import { AiBuildingStrategy } from './AiBuildingStrategy';
+import { AiTradeProposal } from './AiTradeProposal';
+import { getPropertyByAnyType } from '$lib/game/mechanics/propertyUtils';
+import { formatCredits } from '$lib/utils/formatUtils';
 
 export interface AiTurnResult {
     success: boolean;
@@ -361,6 +364,175 @@ export class AiTurnProcessor {
     }
 
     /**
+     * Format trade details into a readable message
+     */
+    private static formatTradeProposalMessage(
+        initiatorName: string,
+        recipientName: string,
+        initiatorProperties: number[],
+        recipientProperties: number[],
+        initiatorMoney: number,
+        recipientMoney: number
+    ): string {
+        const getPropertyName = (propertyId: number): string => {
+            const property = getPropertyByAnyType(propertyId);
+            return property?.name || 'property';
+        };
+
+        const initiatorProps = initiatorProperties.map(getPropertyName).join(', ') || 'nothing';
+        const recipientProps = recipientProperties.map(getPropertyName).join(', ') || 'nothing';
+        
+        const parts: string[] = [];
+        
+        // What AI is giving
+        const givingParts: string[] = [];
+        if (initiatorProps !== 'nothing') {
+            givingParts.push(initiatorProps);
+        }
+        if (initiatorMoney > 0) {
+            givingParts.push(formatCredits(initiatorMoney));
+        }
+        if (givingParts.length > 0) {
+            parts.push(givingParts.join(' and '));
+        } else {
+            parts.push('nothing');
+        }
+        
+        // What AI is receiving
+        const receivingParts: string[] = [];
+        if (recipientProps !== 'nothing') {
+            receivingParts.push(recipientProps);
+        }
+        if (recipientMoney > 0) {
+            receivingParts.push(formatCredits(recipientMoney));
+        }
+        if (receivingParts.length > 0) {
+            parts.push(receivingParts.join(' and '));
+        } else {
+            parts.push('nothing');
+        }
+        
+        return `<strong>${initiatorName}</strong> proposes a trade to <strong>${recipientName}</strong>: ${parts[0]} for ${parts[1]}`;
+    }
+
+    /**
+     * Process trade proposals for AI player
+     */
+    private static async processTradeProposals(
+        gameState: GalactopolyGameState,
+        playerSlot: number,
+        playerName: string,
+        difficulty: AiDifficulty,
+        gameId: string,
+        gameStorage: GameStorage,
+        actions: AiAction[]
+    ): Promise<GalactopolyGameState> {
+        // Easy AI never proposes trades
+        if (difficulty === 'easy') {
+            return gameState;
+        }
+
+        // Find beneficial trades
+        const candidates = AiTradeProposal.findBeneficialTrades(gameState, playerSlot, difficulty);
+        
+        if (candidates.length === 0) {
+            return gameState;
+        }
+
+        // Check if AI should propose a trade based on probability
+        if (!AiTradeProposal.shouldProposeTrade(difficulty, true)) {
+            return gameState;
+        }
+
+        // Select the best trade candidate
+        // For medium: pick a balanced trade
+        // For hard: pick a trade with good value
+        let bestCandidate: typeof candidates[0] | null = null;
+        
+        if (difficulty === 'medium') {
+            // Pick a trade that's most balanced (closest to 0 difference)
+            bestCandidate = candidates.reduce((best, current) => {
+                const bestDiff = Math.abs(best.aiValue - best.recipientValue);
+                const currentDiff = Math.abs(current.aiValue - current.recipientValue);
+                return currentDiff < bestDiff ? current : best;
+            });
+        } else if (difficulty === 'hard') {
+            // Pick a trade with good value for AI (but within 0-40% range)
+            bestCandidate = candidates.reduce((best, current) => {
+                return current.aiValue > best.aiValue ? current : best;
+            });
+        }
+
+        if (!bestCandidate) {
+            return gameState;
+        }
+
+        // Propose the trade
+        const result = AiTradeProposal.proposeTrade(gameState, playerSlot, bestCandidate);
+        
+        if (result.success && result.tradeOffer) {
+            const recipient = gameState.getPlayerBySlot(bestCandidate.recipientSlot);
+            if (recipient) {
+                const tradeMessage = this.formatTradeProposalMessage(
+                    playerName,
+                    recipient.name,
+                    bestCandidate.initiatorProperties,
+                    bestCandidate.recipientProperties,
+                    bestCandidate.initiatorMoney,
+                    bestCandidate.recipientMoney
+                );
+                actions.push({
+                    type: 'trade-offer',
+                    message: tradeMessage
+                });
+
+                // If recipient is an AI, immediately process their response
+                if (recipient.isAI) {
+                    const shouldAccept = AiDecisionMaker.shouldAcceptTrade(
+                        gameState,
+                        bestCandidate.recipientSlot,
+                        result.tradeOffer
+                    );
+
+                    if (shouldAccept) {
+                        const acceptResult = TradeManager.acceptTrade(
+                            gameState,
+                            result.tradeOffer.id,
+                            bestCandidate.recipientSlot
+                        );
+                        if (acceptResult.success) {
+                            actions.push({
+                                type: 'trade-accept',
+                                message: `<strong>${recipient.name}</strong> accepts the trade offer from <strong>${playerName}</strong>`
+                            });
+                        }
+                    } else {
+                        const rejectResult = TradeManager.rejectTrade(
+                            gameState,
+                            result.tradeOffer.id,
+                            bestCandidate.recipientSlot
+                        );
+                        if (rejectResult.success) {
+                            const rejectionReason = AiDecisionMaker.getTradeRejectionReason(
+                                gameState,
+                                bestCandidate.recipientSlot,
+                                result.tradeOffer
+                            );
+                            const reasonForUI = rejectionReason.replace(/^AI \([^)]+\) rejecting trade: /, '');
+                            actions.push({
+                                type: 'trade-reject',
+                                message: `<strong>${recipient.name}</strong> rejects the trade offer. ${reasonForUI}`
+                            });
+                        }
+                    }
+                }
+            }
+        }
+
+        return gameState;
+    }
+
+    /**
      * Process a complete AI turn
      */
     static async processAiTurn(
@@ -417,6 +589,17 @@ export class AiTurnProcessor {
         // Process building decisions after roll loop completes
         const difficulty = (player.difficulty || 'medium') as AiDifficulty;
         AiBuildingStrategy.processAiBuilding(gameState, playerSlot, player.name, difficulty, actions);
+
+        // Process trade proposals after building decisions
+        gameState = await this.processTradeProposals(
+            gameState,
+            playerSlot,
+            player.name,
+            difficulty,
+            gameId,
+            gameStorage,
+            actions
+        );
 
         await AiActionExecutor.persistAndNotify(gameState, gameId, gameStorage);
 
