@@ -12,6 +12,7 @@ import { AiDecisionMaker } from '$lib/server/ai/AiDecisionMaker';
 import type { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
 import type { TradeOffer } from '$lib/game/entities/gameTypes';
 import type { GameStorage } from '$lib/server/storage/GameStorage';
+import { logger } from 'multiplayer-framework/shared';
 
 /**
  * Get property name by ID (handles all property types: regular, spaceport, utility)
@@ -145,6 +146,13 @@ async function handleAiTradeResponse(
 
         return { success: true, aiResponse: 'accepted' };
     } else {
+        const rejectionReason = AiDecisionMaker.getTradeRejectionReason(
+            gameState,
+            recipientSlot,
+            tradeOffer
+        );
+        logger.info(`[AI Trade Rejection] ${rejectionReason}`);
+
         const rejectResult = TradeManager.rejectTrade(
             gameState,
             tradeOffer.id,
@@ -157,7 +165,9 @@ async function handleAiTradeResponse(
 
         await saveGameState(game, gameState, gameStorage);
 
-        const rejectMessage = `<strong>${recipientName}</strong> rejects the trade offer from <strong>${initiatorName}</strong>`;
+        // Format rejection reason for UI display (remove "AI (difficulty) rejecting trade:" prefix)
+        const reasonForUI = rejectionReason.replace(/^AI \([^)]+\) rejecting trade: /, '');
+        const rejectMessage = `<strong>${recipientName}</strong> rejects the trade offer from <strong>${initiatorName}</strong>. ${reasonForUI}`;
         const rejectEvent = createPlayerEvent(
             recipientSlot,
             recipientName,

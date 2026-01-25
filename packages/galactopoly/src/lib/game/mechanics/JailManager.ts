@@ -73,7 +73,6 @@ export class JailManager {
 
     /**
      * Try to roll doubles to get out of jail
-     * Always sets hasRolled = true after the attempt
      * Returns roll information so the caller can move the player if they got out
      */
     static rollDoubles(
@@ -87,16 +86,17 @@ export class JailManager {
 
         const roll = DiceRoller.roll(state);
         state.state.lastDiceRoll = roll;
-        
-        // Always set hasRolled = true after attempting to roll doubles
-        // This prevents multiple clicks in the same turn
-        state.state.hasRolled = true;
 
         if (roll.isDoubles) {
             state.releaseFromJail(playerSlot);
-            state.state.doublesCount = 0; // Reset doubles count
+            // When rolling doubles to get out of jail, turn ends immediately after moving
+            // (unlike normal doubles, you don't get to roll again)
+            state.state.doublesCount = 0; // Reset doubles count - no extra roll
+            // Note: hasRolled will be set by handlePostJailMovement after movement
             return { success: true, isDoubles: true, roll };
         } else {
+            // Failed to roll doubles - turn ends
+            state.state.hasRolled = true;
             // Increment jail turns
             state.incrementJailTurns(playerSlot);
             const jailStatus = state.getJailStatus(playerSlot);

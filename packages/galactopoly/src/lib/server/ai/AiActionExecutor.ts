@@ -301,6 +301,36 @@ export class AiActionExecutor {
     }
 
     /**
+     * Handle build colony action
+     */
+    private static async handleBuildColony(
+        gameState: GalactopolyGameState,
+        playerSlot: number,
+        decision: AiAction,
+        actions: AiAction[]
+    ): Promise<void> {
+        if (!decision.propertyId) return;
+
+        // Building was already executed by AiBuildingStrategy, just add the action
+        actions.push(decision);
+    }
+
+    /**
+     * Handle build city action
+     */
+    private static async handleBuildCity(
+        gameState: GalactopolyGameState,
+        playerSlot: number,
+        decision: AiAction,
+        actions: AiAction[]
+    ): Promise<void> {
+        if (!decision.propertyId) return;
+
+        // Building was already executed by AiBuildingStrategy, just add the action
+        actions.push(decision);
+    }
+
+    /**
      * Execute an AI decision
      */
     static async executeDecision(
@@ -329,6 +359,14 @@ export class AiActionExecutor {
 
             case 'pay-tax':
                 await this.handlePayTax(gameState, playerSlot, decision, actions, playerName);
+                break;
+
+            case 'build-colony':
+                await this.handleBuildColony(gameState, playerSlot, decision, actions);
+                break;
+
+            case 'build-city':
+                await this.handleBuildCity(gameState, playerSlot, decision, actions);
                 break;
 
             default:

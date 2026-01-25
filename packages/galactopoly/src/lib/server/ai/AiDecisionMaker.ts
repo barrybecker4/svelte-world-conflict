@@ -5,11 +5,13 @@
 import type { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
 import { PropertyManager } from '$lib/game/mechanics/PropertyManager';
 import { RentCalculator } from '$lib/game/mechanics/RentCalculator';
+import { getPropertyByAnyType } from '$lib/game/mechanics/propertyUtils';
+import { SPACEPORT_PROPERTIES, UTILITY_PROPERTIES } from '$lib/game/constants/boardLayout';
 
 export type AiDifficulty = 'easy' | 'medium' | 'hard';
 
 export interface AiAction {
-    type: 'buy-property' | 'decline-property' | 'pay-rent' | 'pay-tax' | 'draw-card' | 'trade-accept' | 'trade-reject' | 'none';
+    type: 'buy-property' | 'decline-property' | 'pay-rent' | 'pay-tax' | 'draw-card' | 'trade-accept' | 'trade-reject' | 'build-colony' | 'build-city' | 'none';
     propertyId?: number;
     propertyName?: string;
     rent?: number;
@@ -18,6 +20,7 @@ export interface AiAction {
     cardType?: 'random-events' | 'social-admin';
     taxAmount?: number;
     taxType?: 'wealth-tax' | 'luxury-tax';
+    cost?: number;
     message?: string;
 }
 
@@ -31,6 +34,99 @@ export class AiDecisionMaker {
     ): number {
         const propertyPrice = PropertyManager.getPropertyPrice(state, propertyId);
         return Math.floor(propertyPrice * state.state.settings.planetsCostMultiple);
+    }
+
+    /**
+     * Get the value of a completed set (default: 300 credits per set)
+     * This represents the strategic value of completing a monopoly
+     */
+    private static getCompletedSetValue(): number {
+        // TODO: This could be made configurable via game settings
+        // For now, using a reasonable default value
+        return 300;
+    }
+
+    /**
+     * Check which sets would be completed by a player after a trade
+     * Returns the number of sets that would be newly completed
+     */
+    private static getCompletedSetsFromTrade(
+        state: GalactopolyGameState,
+        playerSlot: number,
+        propertiesGaining: number[],
+        propertiesLosing: number[]
+    ): number {
+        // Create a temporary copy of player properties to simulate the trade
+        const currentProps = new Set(state.getPlayerProperties(playerSlot));
+        
+        // Remove properties being lost
+        for (const propId of propertiesLosing) {
+            currentProps.delete(propId);
+        }
+        
+        // Add properties being gained
+        for (const propId of propertiesGaining) {
+            currentProps.add(propId);
+        }
+        
+        // Check each property being gained to see if it completes a set
+        const completedSets = new Set<string>(); // Use set names to avoid duplicates
+        
+        for (const propId of propertiesGaining) {
+            const property = getPropertyByAnyType(propId);
+            if (!property) continue;
+            
+            // Check if this property would complete a set
+            if (property.type === 'property') {
+                const color = property.color;
+                // Check if player would have all properties of this color
+                const allPropsOfColor = state.state.properties.filter(p => p.color === color);
+                const wouldHaveAll = allPropsOfColor.every(p => currentProps.has(p.id));
+                
+                if (wouldHaveAll) {
+                    // Verify all properties in the set would be unmortgaged
+                    // (We assume properties being traded are unmortgaged based on trade validation)
+                    const allUnmortgaged = allPropsOfColor.every(propId => {
+                        // If it's a property being gained, assume unmortgaged (trade validation ensures this)
+                        if (propertiesGaining.includes(propId)) return true;
+                        // Otherwise check current state
+                        return !state.isPropertyMortgaged(propId);
+                    });
+                    
+                    if (allUnmortgaged) {
+                        completedSets.add(`planet-${color}`);
+                    }
+                }
+            } else if (property.type === 'spaceport') {
+                // Check if player would own all 4 spaceports
+                const wouldHaveAllSpaceports = SPACEPORT_PROPERTIES.every(sp => currentProps.has(sp.id));
+                if (wouldHaveAllSpaceports) {
+                    // Verify all would be unmortgaged
+                    const allUnmortgaged = SPACEPORT_PROPERTIES.every(sp => {
+                        if (propertiesGaining.includes(sp.id)) return true;
+                        return !state.isPropertyMortgaged(sp.id);
+                    });
+                    if (allUnmortgaged) {
+                        completedSets.add('spaceport');
+                    }
+                }
+            } else if (property.type === 'utility') {
+                // Check if player would own both utilities
+                const wouldHaveAllUtilities = UTILITY_PROPERTIES.every(u => currentProps.has(u.id));
+                if (wouldHaveAllUtilities) {
+                    // Verify both would be unmortgaged
+                    const allUnmortgaged = UTILITY_PROPERTIES.every(u => {
+                        if (propertiesGaining.includes(u.id)) return true;
+                        return !state.isPropertyMortgaged(u.id);
+                    });
+                    if (allUnmortgaged) {
+                        completedSets.add('utility');
+                    }
+                }
+            }
+        }
+        
+        return completedSets.size;
     }
 
     /**
@@ -281,6 +377,101 @@ export class AiDecisionMaker {
     }
 
     /**
+     * Get detailed reason why a trade offer was rejected
+     */
+    static getTradeRejectionReason(
+        state: GalactopolyGameState,
+        aiPlayerSlot: number,
+        tradeOffer: import('$lib/game/entities/gameTypes').TradeOffer
+    ): string {
+        const player = state.getPlayerBySlot(aiPlayerSlot);
+        if (!player) return 'Player not found';
+        
+        const difficulty = (player.difficulty || 'medium') as AiDifficulty;
+        
+        // Determine what AI is giving up and receiving
+        const isInitiator = aiPlayerSlot === tradeOffer.initiatorSlot;
+        const givingUpProperties = isInitiator ? tradeOffer.initiatorProperties : tradeOffer.recipientProperties;
+        const receivingProperties = isInitiator ? tradeOffer.recipientProperties : tradeOffer.initiatorProperties;
+        const givingUpMoney = isInitiator ? tradeOffer.initiatorMoney : tradeOffer.recipientMoney;
+        const receivingMoney = isInitiator ? tradeOffer.recipientMoney : tradeOffer.initiatorMoney;
+        
+        // Calculate property values
+        const givingUpPropertyValues = givingUpProperties.map(id => ({
+            id,
+            value: this.getAdjustedPropertyPrice(state, id)
+        }));
+        const receivingPropertyValues = receivingProperties.map(id => ({
+            id,
+            value: this.getAdjustedPropertyPrice(state, id)
+        }));
+        
+        // Calculate completed set bonuses
+        const otherPlayerSlot = isInitiator ? tradeOffer.recipientSlot : tradeOffer.initiatorSlot;
+        const aiCompletedSets = this.getCompletedSetsFromTrade(
+            state,
+            aiPlayerSlot,
+            receivingProperties,
+            givingUpProperties
+        );
+        const otherPlayerCompletedSets = this.getCompletedSetsFromTrade(
+            state,
+            otherPlayerSlot,
+            givingUpProperties,
+            receivingProperties
+        );
+        
+        const completedSetValue = this.getCompletedSetValue();
+        const aiSetBonus = aiCompletedSets * completedSetValue;
+        const otherPlayerSetBonus = otherPlayerCompletedSets * completedSetValue;
+        
+        // AI loses the value of sets the other player completes, gains value from sets AI completes
+        const givingUpValue = givingUpPropertyValues.reduce((sum, p) => sum + p.value, 0) + givingUpMoney + otherPlayerSetBonus;
+        const receivingValue = receivingPropertyValues.reduce((sum, p) => sum + p.value, 0) + receivingMoney + aiSetBonus;
+        const netValue = receivingValue - givingUpValue;
+        
+        // Build detailed reason
+        const givingUpParts: string[] = [];
+        if (givingUpProperties.length > 0) {
+            givingUpParts.push(`${givingUpProperties.length} propert${givingUpProperties.length === 1 ? 'y' : 'ies'} (${givingUpPropertyValues.reduce((sum, p) => sum + p.value, 0)} credits)`);
+        }
+        if (givingUpMoney > 0) {
+            givingUpParts.push(`${givingUpMoney} credits`);
+        }
+        const givingUpText = givingUpParts.length > 0 ? givingUpParts.join(' + ') : 'nothing';
+        
+        const receivingParts: string[] = [];
+        if (receivingProperties.length > 0) {
+            receivingParts.push(`${receivingProperties.length} propert${receivingProperties.length === 1 ? 'y' : 'ies'} (${receivingPropertyValues.reduce((sum, p) => sum + p.value, 0)} credits)`);
+        }
+        if (receivingMoney > 0) {
+            receivingParts.push(`${receivingMoney} credits`);
+        }
+        const receivingText = receivingParts.length > 0 ? receivingParts.join(' + ') : 'nothing';
+        
+        // Add completed set information
+        let setInfo = '';
+        if (aiCompletedSets > 0 || otherPlayerCompletedSets > 0) {
+            setInfo = ` Completed sets: AI would complete ${aiCompletedSets} set${aiCompletedSets !== 1 ? 's' : ''} (+${aiSetBonus} credits), other player would complete ${otherPlayerCompletedSets} set${otherPlayerCompletedSets !== 1 ? 's' : ''} (+${otherPlayerSetBonus} credits).`;
+        }
+        
+        let reason = `AI (${difficulty}) rejecting trade: Giving up ${givingUpText} (total: ${givingUpValue} credits) for ${receivingText} (total: ${receivingValue} credits).${setInfo} `;
+        reason += `Net value: ${netValue >= 0 ? '+' : ''}${netValue} credits. `;
+        
+        if (difficulty === 'easy') {
+            const requiredValue = Math.floor(givingUpValue * 0.5);
+            reason += `Easy AI requires receiving at least ${requiredValue} credits (50% of giving up value), but only receiving ${receivingValue} credits.`;
+        } else if (difficulty === 'medium') {
+            reason += `Medium AI requires net value >= 0, but net value is ${netValue} credits.`;
+        } else if (difficulty === 'hard') {
+            const threshold = Math.floor(givingUpValue * 0.1);
+            reason += `Hard AI requires net value >= ${threshold} credits (10% of giving up value), but net value is ${netValue} credits.`;
+        }
+        
+        return reason;
+    }
+
+    /**
      * Decide whether AI should accept a trade offer
      */
     static shouldAcceptTrade(
@@ -293,15 +484,39 @@ export class AiDecisionMaker {
         
         const difficulty = (player.difficulty || 'medium') as AiDifficulty;
         
-        // Calculate value of what AI is giving up
-        const givingUpValue = aiPlayerSlot === tradeOffer.initiatorSlot
-            ? tradeOffer.initiatorProperties.reduce((sum, id) => sum + this.getAdjustedPropertyPrice(state, id), 0) + tradeOffer.initiatorMoney
-            : tradeOffer.recipientProperties.reduce((sum, id) => sum + this.getAdjustedPropertyPrice(state, id), 0) + tradeOffer.recipientMoney;
+        // Determine what AI is giving up and receiving
+        const isInitiator = aiPlayerSlot === tradeOffer.initiatorSlot;
+        const givingUpProperties = isInitiator ? tradeOffer.initiatorProperties : tradeOffer.recipientProperties;
+        const receivingProperties = isInitiator ? tradeOffer.recipientProperties : tradeOffer.initiatorProperties;
+        const givingUpMoney = isInitiator ? tradeOffer.initiatorMoney : tradeOffer.recipientMoney;
+        const receivingMoney = isInitiator ? tradeOffer.recipientMoney : tradeOffer.initiatorMoney;
         
-        // Calculate value of what AI is receiving
-        const receivingValue = aiPlayerSlot === tradeOffer.initiatorSlot
-            ? tradeOffer.recipientProperties.reduce((sum, id) => sum + this.getAdjustedPropertyPrice(state, id), 0) + tradeOffer.recipientMoney
-            : tradeOffer.initiatorProperties.reduce((sum, id) => sum + this.getAdjustedPropertyPrice(state, id), 0) + tradeOffer.initiatorMoney;
+        // Calculate property values
+        const givingUpPropertyValue = givingUpProperties.reduce((sum, id) => sum + this.getAdjustedPropertyPrice(state, id), 0);
+        const receivingPropertyValue = receivingProperties.reduce((sum, id) => sum + this.getAdjustedPropertyPrice(state, id), 0);
+        
+        // Calculate completed set bonuses
+        const otherPlayerSlot = isInitiator ? tradeOffer.recipientSlot : tradeOffer.initiatorSlot;
+        const aiCompletedSets = this.getCompletedSetsFromTrade(
+            state,
+            aiPlayerSlot,
+            receivingProperties,
+            givingUpProperties
+        );
+        const otherPlayerCompletedSets = this.getCompletedSetsFromTrade(
+            state,
+            otherPlayerSlot,
+            givingUpProperties,
+            receivingProperties
+        );
+        
+        const completedSetValue = this.getCompletedSetValue();
+        const aiSetBonus = aiCompletedSets * completedSetValue;
+        const otherPlayerSetBonus = otherPlayerCompletedSets * completedSetValue;
+        
+        // AI loses the value of sets the other player completes, gains value from sets AI completes
+        const givingUpValue = givingUpPropertyValue + givingUpMoney + otherPlayerSetBonus;
+        const receivingValue = receivingPropertyValue + receivingMoney + aiSetBonus;
         
         // Easy AI accepts if receiving value is at least half of giving up value
         if (difficulty === 'easy') {

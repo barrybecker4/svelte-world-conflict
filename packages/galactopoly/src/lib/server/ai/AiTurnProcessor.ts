@@ -12,7 +12,8 @@ import { GameStorage } from '$lib/server/storage/GameStorage';
 import { wouldPassHyperwarp } from '$lib/game/constants/movementOrder';
 import { logger } from 'multiplayer-framework/shared';
 import { TradeManager } from '$lib/game/mechanics/TradeManager';
-import { AiDecisionMaker } from './AiDecisionMaker';
+import { AiDecisionMaker, type AiDifficulty } from './AiDecisionMaker';
+import { AiBuildingStrategy } from './AiBuildingStrategy';
 
 export interface AiTurnResult {
     success: boolean;
@@ -336,11 +337,20 @@ export class AiTurnProcessor {
                 }
             } else {
                 // Reject the trade
+                const rejectionReason = AiDecisionMaker.getTradeRejectionReason(
+                    gameState,
+                    playerSlot,
+                    trade
+                );
+                logger.info(`[AI Trade Rejection] ${rejectionReason}`);
+
                 const result = TradeManager.rejectTrade(gameState, trade.id, playerSlot);
                 if (result.success) {
+                    // Format rejection reason for UI display (remove "AI (difficulty) rejecting trade:" prefix)
+                    const reasonForUI = rejectionReason.replace(/^AI \([^)]+\) rejecting trade: /, '');
                     actions.push({
                         type: 'trade-reject',
-                        message: `<strong>${playerName}</strong> rejects the trade offer`
+                        message: `<strong>${playerName}</strong> rejects the trade offer. ${reasonForUI}`
                     });
                     // State will be saved and actions sent at the end of the turn
                 }
@@ -403,6 +413,10 @@ export class AiTurnProcessor {
 
         // Process the main roll loop
         await this.processRollLoop(gameState, playerSlot, player.name, gameId, actions);
+
+        // Process building decisions after roll loop completes
+        const difficulty = (player.difficulty || 'medium') as AiDifficulty;
+        AiBuildingStrategy.processAiBuilding(gameState, playerSlot, player.name, difficulty, actions);
 
         await AiActionExecutor.persistAndNotify(gameState, gameId, gameStorage);
 
