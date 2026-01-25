@@ -88,6 +88,14 @@
         playerSlots = playerSlots.filter(s => s.slotIndex !== slotIndex);
     }
 
+    function updateDifficulty(slotIndex: number, difficulty: 'easy' | 'medium' | 'hard') {
+        playerSlots = playerSlots.map(slot =>
+            slot.slotIndex === slotIndex
+                ? { ...slot, difficulty }
+                : slot
+        );
+    }
+
     function createGame() {
         if (!canCreateGame) return;
 
@@ -136,6 +144,7 @@
                     onAddAI={addAIPlayer}
                     onAddOpenSlot={addOpenSlot}
                     onRemoveSlot={removeSlot}
+                    onUpdateDifficulty={updateDifficulty}
                 />
 
                 <GameSettingsSection

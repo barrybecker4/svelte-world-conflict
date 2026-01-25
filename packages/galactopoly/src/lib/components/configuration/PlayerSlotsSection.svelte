@@ -9,9 +9,10 @@
         onAddAI: () => void;
         onAddOpenSlot: () => void;
         onRemoveSlot: (slotIndex: number) => void;
+        onUpdateDifficulty?: (slotIndex: number, difficulty: 'easy' | 'medium' | 'hard') => void;
     }
 
-    let { playerSlots, activePlayerCount, onAddAI, onAddOpenSlot, onRemoveSlot }: Props = $props();
+    let { playerSlots, activePlayerCount, onAddAI, onAddOpenSlot, onRemoveSlot, onUpdateDifficulty }: Props = $props();
 </script>
 
 <div class="settings-section">
@@ -38,6 +39,18 @@
                             <span class="open-text">Open</span>
                         {/if}
                     </span>
+                    {#if slot.type === 'AI' && onUpdateDifficulty}
+                        <select
+                            class="difficulty-select"
+                            value={slot.difficulty || 'easy'}
+                            onchange={(e) => onUpdateDifficulty(slot.slotIndex, e.currentTarget.value as 'easy' | 'medium' | 'hard')}
+                            onclick={(e) => e.stopPropagation()}
+                        >
+                            <option value="easy">Easy</option>
+                            <option value="medium">Medium</option>
+                            <option value="hard">Hard</option>
+                        </select>
+                    {/if}
                 </div>
                 {#if slot.slotIndex !== 0}
                     <button
@@ -148,5 +161,26 @@
     .slot-actions {
         display: flex;
         gap: 0.5rem;
+    }
+
+    .difficulty-select {
+        margin-top: 0.5rem;
+        padding: 0.25rem 0.5rem;
+        background: rgba(0, 0, 0, 0.3);
+        border: 1px solid #4b5563;
+        border-radius: 4px;
+        color: #e5e7eb;
+        font-size: 0.75rem;
+        cursor: pointer;
+        width: 100%;
+    }
+
+    .difficulty-select:hover {
+        border-color: #6b7280;
+    }
+
+    .difficulty-select:focus {
+        outline: none;
+        border-color: #a855f7;
     }
 </style>

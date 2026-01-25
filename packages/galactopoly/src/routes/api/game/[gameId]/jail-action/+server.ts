@@ -102,12 +102,10 @@ function handlePostJailMovement(
         const landingAction = LandingHandler.handleLanding(gameState, playerSlot, newPosition, roll.total);
         landingAction.passedHyperwarp = passedHyperwarp;
 
-        // Set hasRolled based on whether doubles were rolled
-        // If doubles and not 3rd doubles, player can roll again (hasRolled stays false)
-        // Otherwise, turn is done (hasRolled = true)
-        if (!roll.isDoubles || gameState.state.doublesCount >= 3) {
-            gameState.state.hasRolled = true;
-        }
+        // When rolling doubles to get out of jail, turn ends immediately after moving
+        // (unlike normal doubles, you don't get to roll again)
+        // Always set hasRolled = true since this roll came from getting out of jail
+        gameState.state.hasRolled = true;
 
         // Create movement replay
         const movementReplay = createMovementReplay(
