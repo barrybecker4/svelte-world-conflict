@@ -5,6 +5,7 @@ import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { validateAndLoadGame, saveGameState, notifyGameUpdate, createPlayerEvent, handleApiError } from '$lib/server/api-utils';
 import { AuctionManager } from '$lib/game/mechanics/AuctionManager';
+import { AiAuctionStrategy } from '$lib/server/ai/AiAuctionStrategy';
 import { getPropertyById } from '$lib/game/constants/properties';
 import { SPACEPORT_PROPERTIES, UTILITY_PROPERTIES } from '$lib/game/constants/boardLayout';
 
@@ -40,7 +41,8 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         if ('error' in validation) {
             return validation.error;
         }
-        const { gameStorage, game, gameState } = validation;
+        const { gameStorage, game, gameState: initialGameState } = validation;
+        let gameState = initialGameState;
         const playerSlot = parseInt(body.playerId);
 
         // Check if there's an active auction
@@ -73,12 +75,45 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             )
             : undefined;
 
+        // Process AI bids in response to human bid
+        const aiResult = AiAuctionStrategy.processAiAuctionBids(gameState);
+        gameState = aiResult.gameState;
+
+        // Convert AI events to player events
+        const aiEvents = aiResult.events.map(event =>
+            createPlayerEvent(
+                event.playerSlot,
+                event.playerName,
+                event.playerToken,
+                event.type as any,
+                event.message
+            )
+        );
+
+        // Update game.gameState with latest state
+        game.gameState = gameState.toJSON();
+
+        // Check if auction should end (only one player remaining)
+        let shouldEndAuction = AuctionManager.checkOnlyOnePlayerRemaining(gameState);
+        if (shouldEndAuction) {
+            const endResult = AuctionManager.endAuction(gameState);
+            if (endResult.success) {
+                game.gameState = gameState.toJSON();
+                await saveGameState(game, gameState, gameStorage);
+                // Will notify below with end event
+            }
+        } else {
+            // Save game state after AI bids
+            await saveGameState(game, gameState, gameStorage);
+        }
+
         // Broadcast events
+        const allEvents = bidEvent ? [bidEvent, ...aiEvents] : aiEvents;
         await notifyGameUpdate(
             gameId!,
             game.gameState,
             'auction-bid',
-            bidEvent ? [bidEvent] : undefined
+            allEvents.length > 0 ? allEvents : undefined
         );
 
         return json({ 
