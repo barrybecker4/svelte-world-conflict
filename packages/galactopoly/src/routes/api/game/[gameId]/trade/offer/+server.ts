@@ -4,8 +4,7 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { TradeManager } from '$lib/game/mechanics/TradeManager';
-import { getPropertyById } from '$lib/game/constants/properties';
-import { SPACEPORT_PROPERTIES, UTILITY_PROPERTIES } from '$lib/game/constants/boardLayout';
+import { getPropertyName } from '$lib/game/mechanics/propertyUtils';
 import { validateAndLoadGame, saveGameState, notifyGameUpdate, createPlayerEvent, handleApiError } from '$lib/server/api-utils';
 import { formatCredits } from '$lib/utils/formatUtils';
 import { AiDecisionMaker } from '$lib/server/ai/AiDecisionMaker';
@@ -13,28 +12,6 @@ import type { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState'
 import type { TradeOffer } from '$lib/game/entities/gameTypes';
 import type { GameStorage } from '$lib/server/storage/GameStorage';
 import { logger } from 'multiplayer-framework/shared';
-
-/**
- * Get property name by ID (handles all property types: regular, spaceport, utility)
- */
-function getPropertyName(propertyId: number): string {
-    const property = getPropertyById(propertyId);
-    if (property) {
-        return property.name;
-    }
-
-    const spaceport = SPACEPORT_PROPERTIES.find(sp => sp.id === propertyId);
-    if (spaceport) {
-        return spaceport.name;
-    }
-
-    const utility = UTILITY_PROPERTIES.find(u => u.id === propertyId);
-    if (utility) {
-        return utility.name;
-    }
-
-    return 'property';
-}
 
 /**
  * Format trade details into a readable message
@@ -96,6 +73,105 @@ async function broadcastTradeOffer(
 }
 
 /**
+ * Handle AI player accepting a trade offer
+ */
+async function handleAiTradeAccept(
+    gameState: GalactopolyGameState,
+    gameId: string,
+    game: any,
+    gameStorage: GameStorage,
+    tradeOffer: TradeOffer,
+    recipientSlot: number,
+    recipientName: string,
+    recipientToken: string,
+    initiatorName: string
+): Promise<{ success: boolean }> {
+    const acceptResult = TradeManager.acceptTrade(
+        gameState,
+        tradeOffer.id,
+        recipientSlot
+    );
+
+    if (!acceptResult.success) {
+        return { success: false };
+    }
+
+    await saveGameState(game, gameState, gameStorage);
+
+    const acceptMessage = `<strong>${recipientName}</strong> accepts the trade with <strong>${initiatorName}</strong>`;
+    const acceptEvent = createPlayerEvent(
+        recipientSlot,
+        recipientName,
+        recipientToken,
+        'trade-accept',
+        acceptMessage
+    );
+
+    await notifyGameUpdate(
+        gameId,
+        game.gameState,
+        'trade-accept',
+        [acceptEvent]
+    );
+
+    return { success: true };
+}
+
+/**
+ * Handle AI player rejecting a trade offer
+ */
+async function handleAiTradeReject(
+    gameState: GalactopolyGameState,
+    gameId: string,
+    game: any,
+    gameStorage: GameStorage,
+    tradeOffer: TradeOffer,
+    recipientSlot: number,
+    recipientName: string,
+    recipientToken: string,
+    initiatorName: string
+): Promise<{ success: boolean }> {
+    const rejectionReason = AiDecisionMaker.getTradeRejectionReason(
+        gameState,
+        recipientSlot,
+        tradeOffer
+    );
+    logger.info(`[AI Trade Rejection] ${rejectionReason}`);
+
+    const rejectResult = TradeManager.rejectTrade(
+        gameState,
+        tradeOffer.id,
+        recipientSlot
+    );
+
+    if (!rejectResult.success) {
+        return { success: false };
+    }
+
+    await saveGameState(game, gameState, gameStorage);
+
+    // Format rejection reason for UI display (remove "AI (difficulty) rejecting trade:" prefix)
+    const reasonForUI = rejectionReason.replace(/^AI \([^)]+\) rejecting trade: /, '');
+    const rejectMessage = `<strong>${recipientName}</strong> rejects the trade offer from <strong>${initiatorName}</strong>. ${reasonForUI}`;
+    const rejectEvent = createPlayerEvent(
+        recipientSlot,
+        recipientName,
+        recipientToken,
+        'trade-reject',
+        rejectMessage
+    );
+
+    await notifyGameUpdate(
+        gameId,
+        game.gameState,
+        'trade-reject',
+        [rejectEvent]
+    );
+
+    return { success: true };
+}
+
+/**
  * Handle AI player's immediate response to a trade offer
  */
 async function handleAiTradeResponse(
@@ -116,74 +192,31 @@ async function handleAiTradeResponse(
     );
 
     if (shouldAccept) {
-        const acceptResult = TradeManager.acceptTrade(
+        const result = await handleAiTradeAccept(
             gameState,
-            tradeOffer.id,
-            recipientSlot
-        );
-
-        if (!acceptResult.success) {
-            return { success: false };
-        }
-
-        await saveGameState(game, gameState, gameStorage);
-
-        const acceptMessage = `<strong>${recipientName}</strong> accepts the trade with <strong>${initiatorName}</strong>`;
-        const acceptEvent = createPlayerEvent(
+            gameId,
+            game,
+            gameStorage,
+            tradeOffer,
             recipientSlot,
             recipientName,
             recipientToken,
-            'trade-accept',
-            acceptMessage
+            initiatorName
         );
-
-        await notifyGameUpdate(
-            gameId,
-            game.gameState,
-            'trade-accept',
-            [acceptEvent]
-        );
-
-        return { success: true, aiResponse: 'accepted' };
+        return { ...result, aiResponse: 'accepted' as const };
     } else {
-        const rejectionReason = AiDecisionMaker.getTradeRejectionReason(
+        const result = await handleAiTradeReject(
             gameState,
-            recipientSlot,
-            tradeOffer
-        );
-        logger.info(`[AI Trade Rejection] ${rejectionReason}`);
-
-        const rejectResult = TradeManager.rejectTrade(
-            gameState,
-            tradeOffer.id,
-            recipientSlot
-        );
-
-        if (!rejectResult.success) {
-            return { success: false };
-        }
-
-        await saveGameState(game, gameState, gameStorage);
-
-        // Format rejection reason for UI display (remove "AI (difficulty) rejecting trade:" prefix)
-        const reasonForUI = rejectionReason.replace(/^AI \([^)]+\) rejecting trade: /, '');
-        const rejectMessage = `<strong>${recipientName}</strong> rejects the trade offer from <strong>${initiatorName}</strong>. ${reasonForUI}`;
-        const rejectEvent = createPlayerEvent(
+            gameId,
+            game,
+            gameStorage,
+            tradeOffer,
             recipientSlot,
             recipientName,
             recipientToken,
-            'trade-reject',
-            rejectMessage
+            initiatorName
         );
-
-        await notifyGameUpdate(
-            gameId,
-            game.gameState,
-            'trade-reject',
-            [rejectEvent]
-        );
-
-        return { success: true, aiResponse: 'rejected' };
+        return { ...result, aiResponse: 'rejected' as const };
     }
 }
 

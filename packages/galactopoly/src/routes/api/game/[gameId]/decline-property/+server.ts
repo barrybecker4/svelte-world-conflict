@@ -6,30 +6,7 @@ import type { RequestHandler } from './$types';
 import { validateAndLoadGame, saveGameState, notifyGameUpdate, createPlayerEvent, handleApiError } from '$lib/server/api-utils';
 import { AuctionManager } from '$lib/game/mechanics/AuctionManager';
 import { AiAuctionStrategy } from '$lib/server/ai/AiAuctionStrategy';
-import { getPropertyById } from '$lib/game/constants/properties';
-import { SPACEPORT_PROPERTIES, UTILITY_PROPERTIES } from '$lib/game/constants/boardLayout';
-
-/**
- * Get property name by ID (handles all property types)
- */
-function getPropertyName(propertyId: number): string {
-    const property = getPropertyById(propertyId);
-    if (property) {
-        return property.name;
-    }
-
-    const spaceport = SPACEPORT_PROPERTIES.find(sp => sp.id === propertyId);
-    if (spaceport) {
-        return spaceport.name;
-    }
-
-    const utility = UTILITY_PROPERTIES.find(u => u.id === propertyId);
-    if (utility) {
-        return utility.name;
-    }
-
-    return 'property';
-}
+import { getPropertyName } from '$lib/game/mechanics/propertyUtils';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {
@@ -45,18 +22,18 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         let gameState = initialGameState;
 
         const player = gameState.getPlayerBySlot(playerSlot);
+        if (!player) {
+            return json({ error: 'Player not found' }, { status: 400 });
+        }
+        
         const propertyName = getPropertyName(body.propertyId);
-
-        // Create decline event
-        const declineEvent = player
-            ? createPlayerEvent(
-                playerSlot,
-                player.name,
-                player.token,
-                'decline-property',
-                `<strong>${player.name}</strong> declines to buy <strong>${propertyName}</strong>`
-            )
-            : undefined;
+        const declineEvent = createPlayerEvent(
+            playerSlot,
+            player.name,
+            player.token,
+            'decline-property',
+            `<strong>${player.name}</strong> declines to buy <strong>${propertyName}</strong>`
+        );
 
         // Start auction
         const auctionResult = AuctionManager.startAuction(gameState, body.propertyId, playerSlot);
@@ -70,8 +47,8 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         // Create auction start event
         const auctionStartEvent = createPlayerEvent(
             playerSlot,
-            player?.name || 'System',
-            player?.token || 'rocket',
+            player.name,
+            player.token,
             'auction-start',
             `Auction started for <strong>${propertyName}</strong>! Starting bid: 1 credit`
         );
@@ -109,7 +86,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         }
 
         // Broadcast events
-        const allEvents = [declineEvent, auctionStartEvent, ...aiEvents].filter(Boolean) as any[];
+        const allEvents = [declineEvent, auctionStartEvent, ...aiEvents];
         await notifyGameUpdate(
             gameId!,
             game.gameState,

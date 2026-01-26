@@ -24,28 +24,15 @@ export const GET: RequestHandler = async ({ params, platform }) => {
 
         const gameStorage = GameStorage.create(platform);
         // Try DO first (for ACTIVE/COMPLETED games), then KV (for PENDING games)
-        // Retry once if game not found (handles race condition where game was just created)
         let game = await gameStorage.getGameStrong(gameId);
         if (!game) {
             game = await gameStorage.getGame(gameId);
         }
-        
-        // If still not found and this might be a newly created game, retry DO once more
-        if (!game) {
-            logger.warn(`[GET /game/${gameId}] Game not found, retrying DO after delay...`);
-            await new Promise(resolve => setTimeout(resolve, 200)); // Small delay for DO consistency
-            game = await gameStorage.getGameStrong(gameId);
-            if (!game) {
-                game = await gameStorage.getGame(gameId);
-            }
-        }
 
         if (!game) {
-            logger.warn(`[GET /game/${gameId}] Game not found in DO or KV after retry`);
+            logger.warn(`[GET /game/${gameId}] Game not found`);
             return json({ error: 'Game not found' }, { status: 404 });
         }
-
-        logger.info(`[GET /game/${gameId}] Found game: status=${game.status}, hasGameState=${!!game.gameState}`);
 
         // For PENDING games, return pending data
         if (game.status === 'PENDING') {
@@ -75,10 +62,17 @@ export const GET: RequestHandler = async ({ params, platform }) => {
         }
 
         // For COMPLETED games
+        if (!game.gameState) {
+            logger.error(`[GET /game/${gameId}] COMPLETED game has no gameState!`);
+            return json(
+                { error: 'Game state is missing' },
+                { status: 500 }
+            );
+        }
         return json({
             gameId: game.gameId,
             status: game.status,
-            gameState: game.gameState || null
+            gameState: game.gameState
         });
     } catch (error) {
         logger.error('Error getting Galactopoly game:', error);

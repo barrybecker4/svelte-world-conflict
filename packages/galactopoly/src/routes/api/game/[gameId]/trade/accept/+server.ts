@@ -4,32 +4,9 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { TradeManager } from '$lib/game/mechanics/TradeManager';
-import { getPropertyById } from '$lib/game/constants/properties';
-import { SPACEPORT_PROPERTIES, UTILITY_PROPERTIES } from '$lib/game/constants/boardLayout';
+import { getPropertyName } from '$lib/game/mechanics/propertyUtils';
 import { validateAndLoadGame, saveGameState, notifyGameUpdate, createPlayerEvent, handleApiError } from '$lib/server/api-utils';
 import { formatCredits } from '$lib/utils/formatUtils';
-
-/**
- * Get property name by ID (handles all property types: regular, spaceport, utility)
- */
-function getPropertyName(propertyId: number): string {
-    const property = getPropertyById(propertyId);
-    if (property) {
-        return property.name;
-    }
-
-    const spaceport = SPACEPORT_PROPERTIES.find(sp => sp.id === propertyId);
-    if (spaceport) {
-        return spaceport.name;
-    }
-
-    const utility = UTILITY_PROPERTIES.find(u => u.id === propertyId);
-    if (utility) {
-        return utility.name;
-    }
-
-    return 'property';
-}
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {

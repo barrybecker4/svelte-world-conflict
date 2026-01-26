@@ -37,6 +37,96 @@ function validateDiceRoll(gameState: GalactopolyGameState, playerSlot: number): 
 }
 
 /**
+ * Handle triple doubles - player goes to jail
+ */
+function handleTripleDoubles(
+    gameState: GalactopolyGameState,
+    playerSlot: number
+): {
+    newPosition: number;
+    isDiagonal: boolean;
+    landingAction: LandingHandler.LandingAction;
+} {
+    gameState.putPlayerInJail(playerSlot);
+    gameState.state.doublesCount = 0;
+    gameState.state.hasRolled = true;
+    
+    const newPosition = 0;
+    gameState.setPlayerPosition(playerSlot, newPosition);
+    
+    return {
+        newPosition,
+        isDiagonal: true,
+        landingAction: {
+            type: 'go-to-jail',
+            space: gameState.getBoardSpaceAtPosition(0),
+            message: 'Doubles rolled 3 times - Go to Prison'
+        }
+    };
+}
+
+/**
+ * Handle landing on "go to prison" space
+ */
+function handleGoToPrisonSpace(
+    gameState: GalactopolyGameState,
+    playerSlot: number,
+    landedPosition: number
+): {
+    newPosition: number;
+    isDiagonal: boolean;
+    goToPrisonPosition: number;
+    landingAction: LandingHandler.LandingAction;
+} {
+    gameState.putPlayerInJail(playerSlot);
+    gameState.state.hasRolled = true;
+    gameState.state.doublesCount = 0;
+    
+    const prisonPosition = 0;
+    gameState.setPlayerPosition(playerSlot, prisonPosition);
+    
+    return {
+        newPosition: prisonPosition,
+        isDiagonal: true,
+        goToPrisonPosition: landedPosition,
+        landingAction: {
+            type: 'go-to-jail',
+            space: gameState.getBoardSpaceAtPosition(0)
+        }
+    };
+}
+
+/**
+ * Handle normal movement and landing
+ */
+function handleNormalMovement(
+    gameState: GalactopolyGameState,
+    playerSlot: number,
+    roll: DiceRoll,
+    oldPosition: number
+): {
+    newPosition: number;
+    passedHyperwarp: boolean;
+    landingAction: LandingHandler.LandingAction;
+} {
+    const passedHyperwarp = wouldPassHyperwarp(oldPosition, roll.total);
+    const newPosition = gameState.movePlayer(playerSlot, roll.total);
+    const landingAction = LandingHandler.handleLanding(gameState, playerSlot, newPosition, roll.total);
+    landingAction.passedHyperwarp = passedHyperwarp;
+
+    // Set hasRolled based on whether doubles were rolled
+    if (!roll.isDoubles || gameState.state.doublesCount >= 3) {
+        gameState.state.hasRolled = true;
+    }
+
+    return {
+        newPosition,
+        passedHyperwarp,
+        landingAction
+    };
+}
+
+/**
  * Handles player movement after dice roll
  */
 function handlePlayerMovement(
@@ -51,74 +141,38 @@ function handlePlayerMovement(
     landingAction: LandingHandler.LandingAction | null;
     passedHyperwarp: boolean;
 } {
-    let landingAction: LandingHandler.LandingAction | null = null;
-    let passedHyperwarp = false;
-    let newPosition = oldPosition;
-    let isDiagonal = false;
-    let goToPrisonPosition: number | null = null;
-
     // Check for triple doubles (go to jail)
     if (DiceRoller.checkTripleDoubles(gameState, roll.isDoubles)) {
-        gameState.putPlayerInJail(playerSlot);
-        gameState.state.doublesCount = 0;
-        gameState.state.hasRolled = true; // Turn ends after 3 doubles
-        // Player goes to jail (position 0)
-        newPosition = 0;
-        gameState.setPlayerPosition(playerSlot, newPosition);
-        isDiagonal = true; // Diagonal move to prison
-        const player = gameState.getPlayerBySlot(playerSlot);
-        const playerName = player?.name || `Player ${playerSlot + 1}`;
-        landingAction = {
-            type: 'go-to-jail',
-            space: gameState.getBoardSpaceAtPosition(0),
-            message: 'Doubles rolled 3 times - Go to Prison'
+        const result = handleTripleDoubles(gameState, playerSlot);
+        return {
+            ...result,
+            goToPrisonPosition: null,
+            passedHyperwarp: false
         };
-    } else {
-        // Check if player will pass Hyperwarp
-        if (wouldPassHyperwarp(oldPosition, roll.total)) {
-            passedHyperwarp = true;
-        }
-
-        // Move player
-        newPosition = gameState.movePlayer(playerSlot, roll.total);
-
-        // Handle "go to prison" space
-        const space = gameState.getBoardSpaceAtPosition(newPosition);
-        if (space?.type === 'go-to-prison') {
-            // Store the "go to prison" position before we move to prison
-            goToPrisonPosition = newPosition;
-            gameState.putPlayerInJail(playerSlot);
-            const prisonPosition = 0;
-            gameState.setPlayerPosition(playerSlot, prisonPosition);
-            isDiagonal = true; // Diagonal move to prison
-            newPosition = prisonPosition;
-            landingAction = {
-                type: 'go-to-jail',
-                space: gameState.getBoardSpaceAtPosition(0)
-            };
-            // Turn ends immediately when going to jail, regardless of doubles
-            gameState.state.hasRolled = true;
-            gameState.state.doublesCount = 0; // Reset doubles count so turn can end
-        } else {
-            // Handle landing on space
-            landingAction = LandingHandler.handleLanding(gameState, playerSlot, newPosition, roll.total);
-            landingAction.passedHyperwarp = passedHyperwarp;
-
-            // Set hasRolled based on whether doubles were rolled
-            // If doubles and not 3rd doubles, player can roll again (hasRolled stays false)
-            // Otherwise, turn is done (hasRolled = true)
-            if (!roll.isDoubles || gameState.state.doublesCount >= 3) {
-                gameState.state.hasRolled = true;
-            }
-        }
     }
 
+    // Check if player will pass Hyperwarp
+    const passedHyperwarp = wouldPassHyperwarp(oldPosition, roll.total);
+    
+    // Move player
+    const newPosition = gameState.movePlayer(playerSlot, roll.total);
+
+    // Handle "go to prison" space
+    const space = gameState.getBoardSpaceAtPosition(newPosition);
+    if (space?.type === 'go-to-prison') {
+        const result = handleGoToPrisonSpace(gameState, playerSlot, newPosition);
+        return {
+            ...result,
+            passedHyperwarp
+        };
+    }
+
+    // Normal landing
+    const result = handleNormalMovement(gameState, playerSlot, roll, oldPosition);
     return {
-        newPosition,
-        isDiagonal,
-        goToPrisonPosition,
-        landingAction,
-        passedHyperwarp
+        ...result,
+        isDiagonal: false,
+        goToPrisonPosition: null
     };
 }
 

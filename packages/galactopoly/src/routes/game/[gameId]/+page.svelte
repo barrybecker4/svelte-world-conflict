@@ -7,6 +7,7 @@
     import GalactopolyGame from '$lib/components/GalactopolyGame.svelte';
     import { loadGameCreator } from '$lib/client/stores/clientStorage';
     import { GameApiClient } from '$lib/client/gameController/GameApiClient';
+    import { logger } from 'multiplayer-framework/shared';
 
     let gameState = 'loading'; // 'loading', 'waiting', 'playing', 'error'
     let game: any = null;
@@ -37,7 +38,7 @@
                 throw new Error('Failed to load game data');
             }
 
-            console.log(`[+page.svelte] Loaded game: status=${game.status}, hasGameState=${!!game.gameState}`);
+            logger.debug(`[+page.svelte] Loaded game: status=${game.status}, hasGameState=${!!game.gameState}`);
 
             if (game.status === 'PENDING') {
                 // For PENDING games, show waiting room even without player data
@@ -57,7 +58,7 @@
                 throw new Error(`Unexpected game status: ${game.status}`);
             }
         } catch (err) {
-            console.error('Error loading game data:', err);
+            logger.error('Error loading game data:', err);
             error = err instanceof Error ? err.message : String(err);
             gameState = 'error';
         } finally {

@@ -10,6 +10,7 @@
     import { OpenGamesManager, type OpenGame } from '$lib/components/lobby/OpenGamesManager';
     import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
     import { VERSION } from '$lib/version';
+    import { logger } from 'multiplayer-framework/shared';
 
     type View = 'home' | 'lobby' | 'configure';
 
@@ -129,7 +130,7 @@
             await goto(`/game/${result.gameId}`);
         } catch (err) {
             const message = err instanceof Error ? err.message : String(err);
-            console.error('Failed to create game:', err);
+            logger.error('Failed to create game:', err);
             // Minimal user-facing feedback (avoids silent infinite spinner)
             alert(`Failed to create game: ${message}`);
         }
