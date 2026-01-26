@@ -71,7 +71,7 @@ describe('PropertyManager', () => {
             const propertyId = 1;
             const expectedPrice = getPropertyPrice(propertyId);
             
-            const price = PropertyManager.getPropertyPrice(state, propertyId);
+            const price = PropertyManager.getPropertyPrice(propertyId);
             
             expect(price).toBe(expectedPrice);
         });

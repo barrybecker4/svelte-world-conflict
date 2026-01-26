@@ -14,7 +14,7 @@ export function getAdjustedPropertyPrice(
     state: GalactopolyGameState,
     propertyId: number
 ): number {
-    const propertyPrice = PropertyManager.getPropertyPrice(state, propertyId);
+    const propertyPrice = PropertyManager.getPropertyPrice(propertyId);
     return Math.floor(propertyPrice * state.state.settings.planetsCostMultiple);
 }
 
