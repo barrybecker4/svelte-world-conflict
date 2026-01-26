@@ -340,13 +340,6 @@ export class AiTurnProcessor {
                 }
             } else {
                 // Reject the trade
-                const rejectionReason = AiDecisionMaker.getTradeRejectionReason(
-                    gameState,
-                    playerSlot,
-                    trade
-                );
-                logger.info(`[AI Trade Rejection] ${rejectionReason}`);
-
                 const result = TradeManager.rejectTrade(gameState, trade.id, playerSlot);
                 if (result.success) {
                     // Format rejection reason for UI display (remove "AI (difficulty) rejecting trade:" prefix)
@@ -416,6 +409,71 @@ export class AiTurnProcessor {
     }
 
     /**
+     * Select the best trade candidate based on difficulty
+     */
+    private static selectBestTradeCandidate(
+        candidates: Array<{ aiValue: number; recipientValue: number }>,
+        difficulty: AiDifficulty
+    ): typeof candidates[0] | null {
+        if (candidates.length === 0) {
+            return null;
+        }
+
+        if (difficulty === 'medium') {
+            // Pick a trade that's most balanced (closest to 0 difference)
+            return candidates.reduce((best, current) => {
+                const bestDiff = Math.abs(best.aiValue - best.recipientValue);
+                const currentDiff = Math.abs(current.aiValue - current.recipientValue);
+                return currentDiff < bestDiff ? current : best;
+            });
+        } else if (difficulty === 'hard') {
+            // Pick a trade with good value for AI (but within 0-40% range)
+            return candidates.reduce((best, current) => {
+                return current.aiValue > best.aiValue ? current : best;
+            });
+        }
+
+        return null;
+    }
+
+    /**
+     * Handle AI recipient's response to a trade offer
+     */
+    private static handleAiRecipientResponse(
+        gameState: GalactopolyGameState,
+        recipientSlot: number,
+        recipientName: string,
+        tradeOffer: any,
+        actions: AiAction[]
+    ): void {
+        const shouldAccept = AiDecisionMaker.shouldAcceptTrade(gameState, recipientSlot, tradeOffer);
+
+        if (shouldAccept) {
+            const acceptResult = TradeManager.acceptTrade(gameState, tradeOffer.id, recipientSlot);
+            if (acceptResult.success) {
+                actions.push({
+                    type: 'trade-accept',
+                    message: `<strong>${recipientName}</strong> accepts the trade offer`
+                });
+            }
+        } else {
+            const rejectResult = TradeManager.rejectTrade(gameState, tradeOffer.id, recipientSlot);
+            if (rejectResult.success) {
+                const rejectionReason = AiDecisionMaker.getTradeRejectionReason(
+                    gameState,
+                    recipientSlot,
+                    tradeOffer
+                );
+                const reasonForUI = rejectionReason.replace(/^AI \([^)]+\) rejecting trade: /, '');
+                actions.push({
+                    type: 'trade-reject',
+                    message: `<strong>${recipientName}</strong> rejects the trade offer. ${reasonForUI}`
+                });
+            }
+        }
+    }
+
+    /**
      * Process trade proposals for AI player
      */
     private static async processTradeProposals(
@@ -445,24 +503,7 @@ export class AiTurnProcessor {
         }
 
         // Select the best trade candidate
-        // For medium: pick a balanced trade
-        // For hard: pick a trade with good value
-        let bestCandidate: typeof candidates[0] | null = null;
-        
-        if (difficulty === 'medium') {
-            // Pick a trade that's most balanced (closest to 0 difference)
-            bestCandidate = candidates.reduce((best, current) => {
-                const bestDiff = Math.abs(best.aiValue - best.recipientValue);
-                const currentDiff = Math.abs(current.aiValue - current.recipientValue);
-                return currentDiff < bestDiff ? current : best;
-            });
-        } else if (difficulty === 'hard') {
-            // Pick a trade with good value for AI (but within 0-40% range)
-            bestCandidate = candidates.reduce((best, current) => {
-                return current.aiValue > best.aiValue ? current : best;
-            });
-        }
-
+        const bestCandidate = this.selectBestTradeCandidate(candidates, difficulty);
         if (!bestCandidate) {
             return gameState;
         }
@@ -488,43 +529,13 @@ export class AiTurnProcessor {
 
                 // If recipient is an AI, immediately process their response
                 if (recipient.isAI) {
-                    const shouldAccept = AiDecisionMaker.shouldAcceptTrade(
+                    this.handleAiRecipientResponse(
                         gameState,
                         bestCandidate.recipientSlot,
-                        result.tradeOffer
+                        recipient.name,
+                        result.tradeOffer,
+                        actions
                     );
-
-                    if (shouldAccept) {
-                        const acceptResult = TradeManager.acceptTrade(
-                            gameState,
-                            result.tradeOffer.id,
-                            bestCandidate.recipientSlot
-                        );
-                        if (acceptResult.success) {
-                            actions.push({
-                                type: 'trade-accept',
-                                message: `<strong>${recipient.name}</strong> accepts the trade offer from <strong>${playerName}</strong>`
-                            });
-                        }
-                    } else {
-                        const rejectResult = TradeManager.rejectTrade(
-                            gameState,
-                            result.tradeOffer.id,
-                            bestCandidate.recipientSlot
-                        );
-                        if (rejectResult.success) {
-                            const rejectionReason = AiDecisionMaker.getTradeRejectionReason(
-                                gameState,
-                                bestCandidate.recipientSlot,
-                                result.tradeOffer
-                            );
-                            const reasonForUI = rejectionReason.replace(/^AI \([^)]+\) rejecting trade: /, '');
-                            actions.push({
-                                type: 'trade-reject',
-                                message: `<strong>${recipient.name}</strong> rejects the trade offer. ${reasonForUI}`
-                            });
-                        }
-                    }
                 }
             }
         }

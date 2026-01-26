@@ -107,71 +107,79 @@ export class AiActionExecutor {
     }
 
     /**
-     * Liquidate assets (sell all buildings, then properties, then mortgage) to raise credits
-     * Returns the total amount raised
+     * Sell all buildings on a property and record the action
      */
-    static liquidateAssets(
+    private static sellBuildingsOnProperty(
         gameState: GalactopolyGameState,
         playerSlot: number,
-        targetAmount: number,
-        actions: AiAction[],
-        playerName: string
+        propertyId: number,
+        liquidationActions: string[]
     ): number {
-        let totalRaised = 0;
-        const liquidationActions: string[] = [];
-        const playerProperties = gameState.getPlayerProperties(playerSlot);
+        let raised = 0;
+        
+        if (gameState.isPropertyMortgaged(propertyId)) {
+            return raised;
+        }
 
-        // Step 1: Sell all buildings (planetary improvements)
-        for (const propertyId of playerProperties) {
-            // Skip mortgaged properties (can't sell buildings on them)
-            if (gameState.isPropertyMortgaged(propertyId)) {
-                continue;
+        while (true) {
+            const { colonies, cities } = gameState.getBuildingCount(propertyId);
+            if (colonies === 0 && cities === 0) {
+                break;
             }
 
-            // Keep selling buildings until none remain
-            while (true) {
-                const { colonies, cities } = gameState.getBuildingCount(propertyId);
-                if (colonies === 0 && cities === 0) {
-                    break; // No more buildings on this property
-                }
-
-                const result = BuildingManager.sellBuilding(gameState, playerSlot, propertyId);
-                if (result.success && result.amount) {
-                    totalRaised += result.amount;
-                    const property = getPropertyByAnyType(propertyId);
-                    const propertyName = property?.name || 'property';
-                    const buildingType = cities > 0 ? 'city' : 'colony';
-                    liquidationActions.push(`sells a ${buildingType} on <strong>${propertyName}</strong> for ${formatCredits(result.amount)}`);
-                    // Stop if we've raised enough
-                    if (gameState.getPlayerCredits(playerSlot) >= targetAmount) {
-                        if (liquidationActions.length > 0) {
-                            actions.push({
-                                type: 'none',
-                                message: `<strong>${playerName}</strong> ${liquidationActions.join(', ')}`
-                            });
-                        }
-                        return totalRaised;
-                    }
-                } else {
-                    // Can't sell more buildings on this property
-                    break;
-                }
+            const result = BuildingManager.sellBuilding(gameState, playerSlot, propertyId);
+            if (result.success && result.amount) {
+                raised += result.amount;
+                const property = getPropertyByAnyType(propertyId);
+                const propertyName = property?.name || 'property';
+                const buildingType = cities > 0 ? 'city' : 'colony';
+                liquidationActions.push(`sells a ${buildingType} on <strong>${propertyName}</strong> for ${formatCredits(result.amount)}`);
+            } else {
+                break;
             }
         }
 
-        // Step 2: Sell properties (only if all buildings are sold)
-        // Get fresh list of properties (in case any were affected during step 1)
+        return raised;
+    }
+
+    /**
+     * Sell all buildings across all properties
+     */
+    private static sellAllBuildings(
+        gameState: GalactopolyGameState,
+        playerSlot: number,
+        targetAmount: number,
+        liquidationActions: string[]
+    ): { totalRaised: number; targetReached: boolean } {
+        let totalRaised = 0;
+        const playerProperties = gameState.getPlayerProperties(playerSlot);
+
+        for (const propertyId of playerProperties) {
+            totalRaised += this.sellBuildingsOnProperty(gameState, playerSlot, propertyId, liquidationActions);
+            
+            if (gameState.getPlayerCredits(playerSlot) >= targetAmount) {
+                return { totalRaised, targetReached: true };
+            }
+        }
+
+        return { totalRaised, targetReached: false };
+    }
+
+    /**
+     * Sell unimproved properties to the bank
+     */
+    private static sellUnimprovedProperties(
+        gameState: GalactopolyGameState,
+        playerSlot: number,
+        targetAmount: number,
+        liquidationActions: string[]
+    ): { totalRaised: number; targetReached: boolean } {
+        let totalRaised = 0;
         const propertiesToSell = gameState.getPlayerProperties(playerSlot);
         
         for (const propertyId of propertiesToSell) {
-            // Check if property has buildings (shouldn't happen after step 1, but check anyway)
             const { colonies, cities } = gameState.getBuildingCount(propertyId);
-            if (colonies > 0 || cities > 0) {
-                continue; // Skip properties with buildings
-            }
-
-            // Check if mortgaged (can't sell mortgaged properties)
-            if (gameState.isPropertyMortgaged(propertyId)) {
+            if (colonies > 0 || cities > 0 || gameState.isPropertyMortgaged(propertyId)) {
                 continue;
             }
 
@@ -181,28 +189,33 @@ export class AiActionExecutor {
                 const property = getPropertyByAnyType(propertyId);
                 const propertyName = property?.name || 'property';
                 liquidationActions.push(`sells <strong>${propertyName}</strong> for ${formatCredits(result.amount)}`);
-                // Stop if we've raised enough
+                
                 if (gameState.getPlayerCredits(playerSlot) >= targetAmount) {
-                    if (liquidationActions.length > 0) {
-                        actions.push({
-                            type: 'none',
-                            message: `<strong>${playerName}</strong> ${liquidationActions.join(', ')}`
-                        });
-                    }
-                    return totalRaised;
+                    return { totalRaised, targetReached: true };
                 }
             }
         }
 
-        // Step 3: Mortgage properties if still need more credits
+        return { totalRaised, targetReached: false };
+    }
+
+    /**
+     * Mortgage unimproved properties
+     */
+    private static mortgageProperties(
+        gameState: GalactopolyGameState,
+        playerSlot: number,
+        targetAmount: number,
+        liquidationActions: string[]
+    ): number {
+        let totalRaised = 0;
         const propertiesToMortgage = gameState.getPlayerProperties(playerSlot);
+        
         for (const propertyId of propertiesToMortgage) {
-            // Check if already mortgaged
             if (gameState.isPropertyMortgaged(propertyId)) {
                 continue;
             }
 
-            // Check if property has buildings (can't mortgage with buildings)
             const { colonies, cities } = gameState.getBuildingCount(propertyId);
             if (colonies > 0 || cities > 0) {
                 continue;
@@ -214,18 +227,58 @@ export class AiActionExecutor {
                 const property = getPropertyByAnyType(propertyId);
                 const propertyName = property?.name || 'property';
                 liquidationActions.push(`mortgages <strong>${propertyName}</strong> for ${formatCredits(result.amount)}`);
-                // Stop if we've raised enough
+                
                 if (gameState.getPlayerCredits(playerSlot) >= targetAmount) {
-                    if (liquidationActions.length > 0) {
-                        actions.push({
-                            type: 'none',
-                            message: `<strong>${playerName}</strong> ${liquidationActions.join(', ')}`
-                        });
-                    }
                     return totalRaised;
                 }
             }
         }
+
+        return totalRaised;
+    }
+
+    /**
+     * Liquidate assets (sell all buildings, then properties, then mortgage) to raise credits
+     * Returns the total amount raised
+     */
+    static liquidateAssets(
+        gameState: GalactopolyGameState,
+        playerSlot: number,
+        targetAmount: number,
+        actions: AiAction[],
+        playerName: string
+    ): number {
+        const liquidationActions: string[] = [];
+
+        // Step 1: Sell all buildings
+        const buildingsResult = this.sellAllBuildings(gameState, playerSlot, targetAmount, liquidationActions);
+        if (buildingsResult.targetReached) {
+            if (liquidationActions.length > 0) {
+                actions.push({
+                    type: 'none',
+                    message: `<strong>${playerName}</strong> ${liquidationActions.join(', ')}`
+                });
+            }
+            return buildingsResult.totalRaised;
+        }
+
+        // Step 2: Sell unimproved properties
+        const propertiesResult = this.sellUnimprovedProperties(gameState, playerSlot, targetAmount, liquidationActions);
+        const totalRaised = buildingsResult.totalRaised + propertiesResult.totalRaised;
+        
+        if (propertiesResult.targetReached) {
+            if (liquidationActions.length > 0) {
+                actions.push({
+                    type: 'none',
+                    message: `<strong>${playerName}</strong> ${liquidationActions.join(', ')}`
+                });
+            }
+            return totalRaised;
+        }
+
+        // Step 3: Mortgage properties
+        const mortgageRaised = this.mortgageProperties(gameState, playerSlot, targetAmount, liquidationActions);
+        const finalTotal = totalRaised + mortgageRaised;
 
         // Log all liquidation actions if any were taken
         if (liquidationActions.length > 0) {
@@ -235,7 +288,7 @@ export class AiActionExecutor {
             });
         }
 
-        return totalRaised;
+        return finalTotal;
     }
 
     /**
@@ -380,8 +433,8 @@ export class AiActionExecutor {
      * Handle build colony action
      */
     private static async handleBuildColony(
-        gameState: GalactopolyGameState,
-        playerSlot: number,
+        _gameState: GalactopolyGameState,
+        _playerSlot: number,
         decision: AiAction,
         actions: AiAction[]
     ): Promise<void> {
@@ -395,8 +448,8 @@ export class AiActionExecutor {
      * Handle build city action
      */
     private static async handleBuildCity(
-        gameState: GalactopolyGameState,
-        playerSlot: number,
+        _gameState: GalactopolyGameState,
+        _playerSlot: number,
         decision: AiAction,
         actions: AiAction[]
     ): Promise<void> {

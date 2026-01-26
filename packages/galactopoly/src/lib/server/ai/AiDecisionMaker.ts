@@ -4,9 +4,14 @@
  */
 import type { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
 import { PropertyManager } from '$lib/game/mechanics/PropertyManager';
-import { RentCalculator } from '$lib/game/mechanics/RentCalculator';
 import { getPropertyByAnyType } from '$lib/game/mechanics/propertyUtils';
 import { SPACEPORT_PROPERTIES, UTILITY_PROPERTIES } from '$lib/game/constants/boardLayout';
+import {
+    getAdjustedPropertyPrice,
+    getCompletedSetValueForProperty,
+    getSetKeyForProperty,
+    getCompletedSetValue
+} from './aiPropertyUtils';
 
 export type AiDifficulty = 'easy' | 'medium' | 'hard';
 
@@ -25,134 +30,6 @@ export interface AiAction {
 }
 
 export class AiDecisionMaker {
-    /**
-     * Get the adjusted property price (base price * multiplier)
-     */
-    private static getAdjustedPropertyPrice(
-        state: GalactopolyGameState,
-        propertyId: number
-    ): number {
-        const propertyPrice = PropertyManager.getPropertyPrice(state, propertyId);
-        return Math.floor(propertyPrice * state.state.settings.planetsCostMultiple);
-    }
-
-    /**
-     * Get the value of a completed set for a specific property
-     * Returns the completedSetValue for the property's set
-     */
-    private static getCompletedSetValueForProperty(propertyId: number): number {
-        const property = getPropertyByAnyType(propertyId);
-        if (!property) return 0;
-        return property.completedSetValue || 0;
-    }
-
-    /**
-     * Get two-of-three bonus for a property
-     */
-    private static getTwoOfThreeBonusForProperty(propertyId: number): number {
-        const property = getPropertyByAnyType(propertyId);
-        if (!property) return 0;
-        return property.twoOfThreeBonus || 0;
-    }
-
-    /**
-     * Get the total completed set value for properties being gained
-     * This sums up the set values for any sets that would be completed
-     */
-    private static getCompletedSetValue(
-        state: GalactopolyGameState,
-        playerSlot: number,
-        propertiesGaining: number[],
-        propertiesLosing: number[]
-    ): number {
-        const currentProps = new Set(state.getPlayerProperties(playerSlot));
-        
-        // Remove properties being lost
-        for (const propId of propertiesLosing) {
-            currentProps.delete(propId);
-        }
-        
-        // Add properties being gained
-        for (const propId of propertiesGaining) {
-            currentProps.add(propId);
-        }
-        
-        const completedSets = new Set<string>();
-        
-        for (const propId of propertiesGaining) {
-            const property = getPropertyByAnyType(propId);
-            if (!property) continue;
-            
-            if (property.type === 'property') {
-                const color = property.color;
-                const allPropsOfColor = state.state.properties.filter(p => p.color === color);
-                const wouldHaveAll = allPropsOfColor.every(p => currentProps.has(p.id));
-                
-                if (wouldHaveAll) {
-                    const allUnmortgaged = allPropsOfColor.every(propId => {
-                        if (propertiesGaining.includes(propId)) return true;
-                        return !state.isPropertyMortgaged(propId);
-                    });
-                    if (allUnmortgaged) {
-                        completedSets.add(`planet-${color}`);
-                    }
-                }
-            } else if (property.type === 'spaceport') {
-                const wouldHaveAllSpaceports = SPACEPORT_PROPERTIES.every(sp => currentProps.has(sp.id));
-                if (wouldHaveAllSpaceports) {
-                    const allUnmortgaged = SPACEPORT_PROPERTIES.every(sp => {
-                        if (propertiesGaining.includes(sp.id)) return true;
-                        return !state.isPropertyMortgaged(sp.id);
-                    });
-                    if (allUnmortgaged) {
-                        completedSets.add('spaceport');
-                    }
-                }
-            } else if (property.type === 'utility') {
-                const wouldHaveAllUtilities = UTILITY_PROPERTIES.every(u => currentProps.has(u.id));
-                if (wouldHaveAllUtilities) {
-                    const allUnmortgaged = UTILITY_PROPERTIES.every(u => {
-                        if (propertiesGaining.includes(u.id)) return true;
-                        return !state.isPropertyMortgaged(u.id);
-                    });
-                    if (allUnmortgaged) {
-                        completedSets.add('utility');
-                    }
-                }
-            }
-        }
-        
-        // Sum up the set values for completed sets
-        let totalValue = 0;
-        for (const propId of propertiesGaining) {
-            const setKey = this.getSetKeyForProperty(propId);
-            if (setKey && completedSets.has(setKey)) {
-                totalValue += this.getCompletedSetValueForProperty(propId);
-                // Only count each set once
-                completedSets.delete(setKey);
-            }
-        }
-        
-        return totalValue;
-    }
-
-    /**
-     * Get set key for a property (for tracking completed sets)
-     */
-    private static getSetKeyForProperty(propertyId: number): string | null {
-        const property = getPropertyByAnyType(propertyId);
-        if (!property) return null;
-        
-        if (property.type === 'property') {
-            return `planet-${property.color}`;
-        } else if (property.type === 'spaceport') {
-            return 'spaceport';
-        } else if (property.type === 'utility') {
-            return 'utility';
-        }
-        
-        return null;
-    }
 
     /**
      * Check which sets would be completed by a player after a trade
@@ -267,7 +144,7 @@ export class AiDecisionMaker {
         if (!player) return false;
 
         const currentCredits = state.getPlayerCredits(playerSlot);
-        const adjustedPrice = this.getAdjustedPropertyPrice(state, propertyId);
+        const adjustedPrice = getAdjustedPropertyPrice(state, propertyId);
 
         // Check if can afford
         if (currentCredits < adjustedPrice) {
@@ -386,7 +263,7 @@ export class AiDecisionMaker {
 
                     if (shouldBuy) {
                         // Calculate the actual purchase price (with multiplier)
-                        const adjustedPrice = this.getAdjustedPropertyPrice(state, landingAction.propertyId);
+                        const adjustedPrice = getAdjustedPropertyPrice(state, landingAction.propertyId);
                         return {
                             type: 'buy-property',
                             propertyId: landingAction.propertyId,
@@ -455,7 +332,7 @@ export class AiDecisionMaker {
         for (const propId of (aiPlayerSlot === tradeOffer.initiatorSlot 
             ? tradeOffer.initiatorProperties 
             : tradeOffer.recipientProperties)) {
-            const price = this.getAdjustedPropertyPrice(state, propId);
+            const price = getAdjustedPropertyPrice(state, propId);
             givingUpValue += price;
         }
         
@@ -471,7 +348,7 @@ export class AiDecisionMaker {
         for (const propId of (aiPlayerSlot === tradeOffer.initiatorSlot 
             ? tradeOffer.recipientProperties 
             : tradeOffer.initiatorProperties)) {
-            const price = this.getAdjustedPropertyPrice(state, propId);
+            const price = getAdjustedPropertyPrice(state, propId);
             receivingValue += price;
         }
         
@@ -507,17 +384,17 @@ export class AiDecisionMaker {
         // Calculate property values
         const givingUpPropertyValues = givingUpProperties.map(id => ({
             id,
-            value: this.getAdjustedPropertyPrice(state, id)
+            value: getAdjustedPropertyPrice(state, id)
         }));
         const receivingPropertyValues = receivingProperties.map(id => ({
             id,
-            value: this.getAdjustedPropertyPrice(state, id)
+            value: getAdjustedPropertyPrice(state, id)
         }));
         
         // Calculate completed set bonuses
         const otherPlayerSlot = isInitiator ? tradeOffer.recipientSlot : tradeOffer.initiatorSlot;
-        const aiSetBonus = this.getCompletedSetValue(state, aiPlayerSlot, receivingProperties, givingUpProperties);
-        const otherPlayerSetBonus = this.getCompletedSetValue(state, otherPlayerSlot, givingUpProperties, receivingProperties);
+        const aiSetBonus = getCompletedSetValue(state, aiPlayerSlot, receivingProperties, givingUpProperties);
+        const otherPlayerSetBonus = getCompletedSetValue(state, otherPlayerSlot, givingUpProperties, receivingProperties);
         
         // AI loses the value of sets the other player completes, gains value from sets AI completes
         const givingUpValue = givingUpPropertyValues.reduce((sum, p) => sum + p.value, 0) + givingUpMoney + otherPlayerSetBonus;
@@ -586,13 +463,13 @@ export class AiDecisionMaker {
         const receivingMoney = isInitiator ? tradeOffer.recipientMoney : tradeOffer.initiatorMoney;
         
         // Calculate property values
-        const givingUpPropertyValue = givingUpProperties.reduce((sum, id) => sum + this.getAdjustedPropertyPrice(state, id), 0);
-        const receivingPropertyValue = receivingProperties.reduce((sum, id) => sum + this.getAdjustedPropertyPrice(state, id), 0);
+        const givingUpPropertyValue = givingUpProperties.reduce((sum, id) => sum + getAdjustedPropertyPrice(state, id), 0);
+        const receivingPropertyValue = receivingProperties.reduce((sum, id) => sum + getAdjustedPropertyPrice(state, id), 0);
         
         // Calculate completed set bonuses
         const otherPlayerSlot = isInitiator ? tradeOffer.recipientSlot : tradeOffer.initiatorSlot;
-        const aiSetBonus = this.getCompletedSetValue(state, aiPlayerSlot, receivingProperties, givingUpProperties);
-        const otherPlayerSetBonus = this.getCompletedSetValue(state, otherPlayerSlot, givingUpProperties, receivingProperties);
+        const aiSetBonus = getCompletedSetValue(state, aiPlayerSlot, receivingProperties, givingUpProperties);
+        const otherPlayerSetBonus = getCompletedSetValue(state, otherPlayerSlot, givingUpProperties, receivingProperties);
         
         // AI loses the value of sets the other player completes, gains value from sets AI completes
         const givingUpValue = givingUpPropertyValue + givingUpMoney + otherPlayerSetBonus;

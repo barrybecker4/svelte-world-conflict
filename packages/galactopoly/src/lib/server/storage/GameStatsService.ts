@@ -101,7 +101,7 @@ function determineEndReason(game: GameRecord): 'ELIMINATION' | 'TIME_LIMIT' | 'R
     // If endResult is a Player, it's elimination
     if (gameState.endResult && gameState.endResult !== 'DRAWN_GAME') {
         // Check if it was a quick game (less than 5 minutes) - might be resignation
-        const duration = (game.lastUpdateTime - game.createdAt) / (60 * 1000); // minutes
+        const duration = (game.lastUpdateAt - game.createdAt) / (60 * 1000); // minutes
         if (duration < 5) {
             return 'RESIGNATION';
         }
@@ -223,7 +223,7 @@ export class GameStatsService {
             updatePlayerCounts(stats, game);
             
             // Calculate actual game duration in minutes
-            const durationMinutes = (game.lastUpdateTime - game.createdAt) / (60 * 1000);
+            const durationMinutes = (game.lastUpdateAt - game.createdAt) / (60 * 1000);
             updateDurationStats(stats, durationMinutes);
             
             // Determine end reason

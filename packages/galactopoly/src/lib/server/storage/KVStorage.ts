@@ -23,7 +23,6 @@ export class KVStorage implements StorageAdapter {
     }
 
     async put(key: string, value: unknown): Promise<void> {
-        logger.debug(`KV write: ${key}`);
         return this.adapter.put(key, value);
     }
 

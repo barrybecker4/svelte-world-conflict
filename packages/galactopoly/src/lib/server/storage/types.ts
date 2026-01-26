@@ -10,7 +10,7 @@ export interface GameRecord {
     players: Player[];
     gameState?: GalactopolyGameStateData;
     createdAt: number;
-    lastUpdateTime: number;
+    lastUpdateAt: number;
     gameType: 'MULTIPLAYER' | 'AI';
     pendingConfiguration?: any;
 }

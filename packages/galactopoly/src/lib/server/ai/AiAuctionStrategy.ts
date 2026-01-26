@@ -13,37 +13,6 @@ import { logger } from 'multiplayer-framework/shared';
 
 export class AiAuctionStrategy {
     /**
-     * Get all properties in the same set as the given property
-     */
-    private static getPropertySet(propertyId: number): number[] {
-        const property = getPropertyByAnyType(propertyId);
-        if (!property) {
-            return [];
-        }
-
-        // Regular properties: group by color
-        if (property.type === 'property') {
-            const planetProperty = property as Property;
-            const color = planetProperty.color;
-            // We need to get all properties of this color from the game state
-            // For now, we'll need to pass state to this method
-            return []; // Will be handled in calling method
-        }
-
-        // Spaceports: all 4 spaceports
-        if (property.type === 'spaceport') {
-            return SPACEPORT_PROPERTIES.map(sp => sp.id);
-        }
-
-        // Utilities: both utilities
-        if (property.type === 'utility') {
-            return UTILITY_PROPERTIES.map(u => u.id);
-        }
-
-        return [];
-    }
-
-    /**
      * Get all properties in the same set as the given property (with state access)
      */
     private static getPropertySetWithState(
@@ -75,33 +44,6 @@ export class AiAuctionStrategy {
         }
 
         return [];
-    }
-
-    /**
-     * Count how many properties in the set are owned (excluding the auction property)
-     */
-    private static countOwnedPropertiesInSet(
-        state: GalactopolyGameState,
-        propertySet: number[],
-        auctionPropertyId: number
-    ): { aiOwned: number; otherOwned: number } {
-        let aiOwned = 0;
-        let otherOwned = 0;
-
-        for (const propId of propertySet) {
-            // Skip the auction property itself
-            if (propId === auctionPropertyId) {
-                continue;
-            }
-
-            const owner = state.getPropertyOwner(propId);
-            if (owner !== undefined) {
-                // Count as owned by someone (we'll check if it's the AI player in the calling method)
-                otherOwned++;
-            }
-        }
-
-        return { aiOwned, otherOwned };
     }
 
     /**
@@ -372,16 +314,13 @@ export class AiAuctionStrategy {
                         message: `<strong>${player.name}</strong> bids <strong>${bidAmount} credits</strong> on <strong>${propertyName}</strong>`
                     });
 
-                    logger.debug(`[AI Auction] ${player.name} (${difficulty}) bids ${bidAmount} on ${propertyName}`);
                 } else {
                     // If bid failed, AI should pass
                     AuctionManager.passOnAuction(state, player.slotIndex);
-                    logger.debug(`[AI Auction] ${player.name} (${difficulty}) passes on auction (bid failed)`);
                 }
             } else {
                 // AI should pass
                 AuctionManager.passOnAuction(state, player.slotIndex);
-                logger.debug(`[AI Auction] ${player.name} (${difficulty}) passes on auction`);
             }
         }
 
