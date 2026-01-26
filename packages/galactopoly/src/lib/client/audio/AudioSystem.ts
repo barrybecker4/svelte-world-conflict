@@ -4,7 +4,7 @@
  */
 
 import { SOUNDS, SOUND_CONFIGS, type SoundType } from './sounds';
-import { BaseAudioSystem } from 'multiplayer-framework/shared';
+import { BaseAudioSystem, logger } from 'multiplayer-framework/shared';
 
 export class AudioSystem extends BaseAudioSystem {
     constructor() {
@@ -12,20 +12,18 @@ export class AudioSystem extends BaseAudioSystem {
     }
 
     /**
-     * Play a sound by type (accepts SoundType or string for compatibility)
+     * Play a sound by type
      */
-    async playSound(soundType: SoundType | string): Promise<void> {
+    async playSound(soundType: SoundType): Promise<void> {
         if (!this.getIsEnabled()) return;
 
         await this.initializeAudio();
 
-        // Cast to SoundType - AudioSystem will validate
-        const config = SOUND_CONFIGS[soundType as SoundType];
-        if (config) {
-            this.playSoundConfig(config);
-        } else {
-            console.warn(`Unknown sound type: ${soundType}`);
+        const config = SOUND_CONFIGS[soundType];
+        if (!config) {
+            throw new Error(`Unknown sound type: ${soundType}`);
         }
+        this.playSoundConfig(config);
     }
 }
 

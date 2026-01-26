@@ -9,6 +9,25 @@ import type { PlayerEvent, PlayerEventType } from '$lib/client/stores/playerEven
 import { formatCredits } from '$lib/utils/formatUtils';
 
 /**
+ * Helper to create base event structure
+ */
+function createBaseEvent(
+    playerSlotIndex: number,
+    playerName: string,
+    playerToken: TokenType,
+    eventType: PlayerEventType,
+    message: string
+): Omit<PlayerEvent, 'id' | 'timestamp' | 'isNew'> {
+    return {
+        playerSlotIndex,
+        playerName,
+        playerToken,
+        eventType,
+        message
+    };
+}
+
+/**
  * Convert an AI action to a player event
  */
 export function aiActionToPlayerEvent(
@@ -23,13 +42,13 @@ export function aiActionToPlayerEvent(
 
     const message = aiAction.message || formatAiActionMessage(aiAction, player, gameState);
 
-    return {
-        playerSlotIndex: player.slotIndex,
-        playerName: player.name,
-        playerToken: player.token,
-        eventType: aiAction.type as PlayerEventType,
+    return createBaseEvent(
+        player.slotIndex,
+        player.name,
+        player.token,
+        aiAction.type as PlayerEventType,
         message
-    };
+    );
 }
 
 /**
@@ -104,13 +123,13 @@ export function createBuyPropertyEvent(
     propertyName: string,
     price: number
 ): Omit<PlayerEvent, 'id' | 'timestamp' | 'isNew'> {
-    return {
+    return createBaseEvent(
         playerSlotIndex,
         playerName,
         playerToken,
-        eventType: 'buy-property',
-        message: `<strong>${playerName}</strong> buys <strong>${propertyName}</strong> for ${formatCredits(price)}`
-    };
+        'buy-property',
+        `<strong>${playerName}</strong> buys <strong>${propertyName}</strong> for ${formatCredits(price)}`
+    );
 }
 
 /**
@@ -122,13 +141,13 @@ export function createDeclinePropertyEvent(
     playerToken: TokenType,
     propertyName: string
 ): Omit<PlayerEvent, 'id' | 'timestamp' | 'isNew'> {
-    return {
+    return createBaseEvent(
         playerSlotIndex,
         playerName,
         playerToken,
-        eventType: 'decline-property',
-        message: `<strong>${playerName}</strong> declines to buy <strong>${propertyName}</strong>`
-    };
+        'decline-property',
+        `<strong>${playerName}</strong> declines to buy <strong>${propertyName}</strong>`
+    );
 }
 
 /**
@@ -143,13 +162,13 @@ export function createPayRentEvent(
     propertyName?: string
 ): Omit<PlayerEvent, 'id' | 'timestamp' | 'isNew'> {
     const propertyPart = propertyName ? ` for <strong>${propertyName}</strong>` : '';
-    return {
+    return createBaseEvent(
         playerSlotIndex,
         playerName,
         playerToken,
-        eventType: 'pay-rent',
-        message: `<strong>${playerName}</strong> pays <strong>${ownerName}</strong> ${formatCredits(rent)} credits in rent${propertyPart}`
-    };
+        'pay-rent',
+        `<strong>${playerName}</strong> pays <strong>${ownerName}</strong> ${formatCredits(rent)} credits in rent${propertyPart}`
+    );
 }
 
 /**
@@ -163,13 +182,13 @@ export function createPayTaxEvent(
     taxType: 'wealth-tax' | 'luxury-tax'
 ): Omit<PlayerEvent, 'id' | 'timestamp' | 'isNew'> {
     const taxName = taxType === 'wealth-tax' ? 'Wealth Tax' : 'Luxury Tax';
-    return {
+    return createBaseEvent(
         playerSlotIndex,
         playerName,
         playerToken,
-        eventType: 'pay-tax',
-        message: `<strong>${playerName}</strong> pays ${formatCredits(taxAmount)} credits in ${taxName}`
-    };
+        'pay-tax',
+        `<strong>${playerName}</strong> pays ${formatCredits(taxAmount)} credits in ${taxName}`
+    );
 }
 
 /**
@@ -182,13 +201,13 @@ export function createDrawCardEvent(
     cardType: 'random-events' | 'social-admin'
 ): Omit<PlayerEvent, 'id' | 'timestamp' | 'isNew'> {
     const cardTypeName = cardType === 'random-events' ? 'Random Events' : 'Social Admin';
-    return {
+    return createBaseEvent(
         playerSlotIndex,
         playerName,
         playerToken,
-        eventType: 'draw-card',
-        message: `<strong>${playerName}</strong> draws a ${cardTypeName} card`
-    };
+        'draw-card',
+        `<strong>${playerName}</strong> draws a ${cardTypeName} card`
+    );
 }
 
 /**
@@ -215,13 +234,13 @@ export function createJailActionEvent(
         }
     }
     
-    return {
+    return createBaseEvent(
         playerSlotIndex,
         playerName,
         playerToken,
-        eventType: 'jail-action',
+        'jail-action',
         message
-    };
+    );
 }
 
 /**
