@@ -188,17 +188,26 @@
     let selectedRecipient = $state<number | null>(null);
     let isNegotiating = $state(false);
     let lastTradeOfferId = $state<string | null>(null);
+    let wasOpen = $state(false);
 
     // Initialize/reset state when modal opens or trade offer changes
     $effect(() => {
+        // Reset selectedRecipient when modal closes
+        if (!isOpen && wasOpen) {
+            selectedRecipient = null;
+        }
+        const previouslyOpen = wasOpen;
+        wasOpen = isOpen;
+
         if (!isOpen) {
             return;
         }
 
         const currentTradeOfferId = tradeOffer?.id ?? null;
+        const modalJustOpened = !previouslyOpen && isOpen;
         
-        // Only reset if this is a new trade offer or modal just opened
-        if (currentTradeOfferId !== lastTradeOfferId) {
+        // Reset if this is a new trade offer or modal just opened
+        if (currentTradeOfferId !== lastTradeOfferId || modalJustOpened) {
             lastTradeOfferId = currentTradeOfferId;
             isNegotiating = false;
 
