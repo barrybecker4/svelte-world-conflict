@@ -1,0 +1,118 @@
+/**
+ * Game management API methods
+ * Handles game lifecycle: create, join, start, leave, get state
+ */
+
+import type { GameSettings, PlayerSlot, GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
+import type { GameApiClient } from '../GameApiClient';
+
+/**
+ * Create a new game
+ */
+export async function createGame(data: {
+    playerName: string;
+    playerSlots: PlayerSlot[];
+    settings: GameSettings;
+}): Promise<{
+    gameId: string;
+    player: { slotIndex: number; name: string };
+    gameState?: any;
+}> {
+    const { GameApiClient } = await import('../GameApiClient');
+    const result = await GameApiClient.makeApiRequest<{
+        gameId: string;
+        player: { slotIndex: number; name: string };
+        gameState?: any;
+    }>(
+        '/api/game/new',
+        {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+        },
+        'Failed to create game'
+    );
+    return GameApiClient.normalizeResponse(result);
+}
+
+/**
+ * Get list of open games
+ */
+export async function getOpenGames(): Promise<Array<{
+    gameId: string;
+    creator: string;
+    playerCount: number;
+    maxPlayers: number;
+    createdAt: number;
+    gameType: string;
+    pendingConfiguration?: any;
+    players: Array<{ slotIndex: number; name: string }>;
+}>> {
+    const { GameApiClient } = await import('../GameApiClient');
+    return GameApiClient.makeApiRequest(
+        '/api/games/open',
+        undefined,
+        'Failed to get open games'
+    );
+}
+
+/**
+ * Get current game state
+ */
+export async function getGameState(this: GameApiClient): Promise<any> {
+    return this.makeRequest('', { method: 'GET' }, 'Failed to get game state');
+}
+
+/**
+ * Join an existing game
+ */
+export async function joinGame(
+    this: GameApiClient,
+    playerName: string,
+    slotIndex: number
+): Promise<{
+    success: boolean;
+    player: { slotIndex: number; name: string };
+}> {
+    return this.makeRequest(
+        '/join',
+        {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ playerName, slotIndex })
+        },
+        'Failed to join game'
+    );
+}
+
+/**
+ * Start the game
+ */
+export async function startGame(this: GameApiClient): Promise<{
+    success: boolean;
+    gameState?: any;
+}> {
+    return this.makeRequest(
+        '/start',
+        {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' }
+        },
+        'Failed to start game'
+    );
+}
+
+/**
+ * Leave the game
+ */
+export async function leaveGame(this: GameApiClient, playerId: string): Promise<any> {
+    return this.makeRequest(
+        '/leave',
+        {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ playerId })
+        },
+        'Failed to leave game'
+    );
+}

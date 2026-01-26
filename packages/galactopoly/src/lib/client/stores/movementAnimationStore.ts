@@ -6,6 +6,7 @@
 import { writable, get, type Writable } from 'svelte/store';
 import type { MovementReplay } from '$lib/game/entities/gameTypes';
 import { queueMovementReplay as queueReplay, clearQueueState, isReplayProcessed, handleNextQueuedReplay, isActiveAnimation } from './movementAnimation/queueManager';
+import { logger } from 'multiplayer-framework/shared';
 
 /**
  * Animation state for displaying a movement
@@ -60,7 +61,7 @@ export function removeMovementAnimation(replayId: string): void {
     // If this was an active animation, handle the next queued replay
     if (playerSlotIndex !== undefined && isActiveAnimation(playerSlotIndex, replayId)) {
         handleNextQueuedReplay(playerSlotIndex).catch(err => {
-            console.error('[MovementAnimation] Error handling next queued replay:', err);
+            logger.error('[MovementAnimation] Error handling next queued replay:', err);
         });
     }
 }
@@ -83,7 +84,7 @@ export function processNewMovementReplays(replays: MovementReplay[]): void {
                 queueMovementReplay(replay);
             } catch (error) {
                 // Fail fast - log error and rethrow to surface the bug
-                console.error('[MovementAnimation] Failed to queue replay:', error);
+                logger.error('[MovementAnimation] Failed to queue replay:', error);
                 throw error;
             }
         }

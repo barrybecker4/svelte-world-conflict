@@ -8,6 +8,7 @@ import type { MovementReplay } from '$lib/game/entities/gameTypes';
 import { GALACTOPOLY_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { movementAnimations, type MovementAnimationState } from '../movementAnimationStore';
 import { playMovementAnimation } from './animationPlayback';
+import { logger } from 'multiplayer-framework/shared';
 
 /**
  * Track which replays we've already started animating
@@ -38,7 +39,7 @@ function delay(ms: number): Promise<void> {
 export function queueMovementReplay(replay: MovementReplay): void {
     // Skip if we've already processed this replay
     if (processedReplayIds.has(replay.id)) {
-        console.log(`[MovementAnimation] Skipping already processed replay: ${replay.id}`);
+        logger.debug(`[MovementAnimation] Skipping already processed replay: ${replay.id}`);
         return;
     }
 
@@ -58,7 +59,7 @@ export function queueMovementReplay(replay: MovementReplay): void {
 
     processedReplayIds.add(replay.id);
 
-    console.log(`[MovementAnimation] Queueing replay for player ${replay.playerSlotIndex}: ${replay.fromPosition} -> ${replay.toPosition} (${replay.spaces} spaces)`);
+    logger.debug(`[MovementAnimation] Queueing replay for player ${replay.playerSlotIndex}: ${replay.fromPosition} -> ${replay.toPosition} (${replay.spaces} spaces)`);
 
     const state: MovementAnimationState = {
         replay,
@@ -78,7 +79,7 @@ export function queueMovementReplay(replay: MovementReplay): void {
 
     if (hasActiveAnimation) {
         // Queue this replay to start after the current one completes
-        console.log(`[MovementAnimation] Player ${replay.playerSlotIndex} has active animation, queueing replay ${replay.id}`);
+        logger.debug(`[MovementAnimation] Player ${replay.playerSlotIndex} has active animation, queueing replay ${replay.id}`);
         if (!playerReplayQueues.has(replay.playerSlotIndex)) {
             playerReplayQueues.set(replay.playerSlotIndex, []);
         }
@@ -95,7 +96,7 @@ export function queueMovementReplay(replay: MovementReplay): void {
 function startAnimation(replayId: string): void {
     const state = get(movementAnimations).get(replayId);
     if (!state) {
-        console.warn(`[MovementAnimation] No state found for replay ${replayId}`);
+        logger.warn(`[MovementAnimation] No state found for replay ${replayId}`);
         return;
     }
 
@@ -106,7 +107,7 @@ function startAnimation(replayId: string): void {
 
     // Start the animation sequence asynchronously
     playMovementAnimation(replayId).catch(err => {
-        console.error('[MovementAnimation] Error playing animation:', err);
+        logger.error('[MovementAnimation] Error playing animation:', err);
         // Ensure cleanup on error - remove from store and active tracking
         movementAnimations.update(map => {
             map.delete(replayId);
@@ -121,7 +122,7 @@ function startAnimation(replayId: string): void {
         });
         // Handle next queued replay
         handleNextQueuedReplay(replay.playerSlotIndex).catch(err => {
-            console.error('[MovementAnimation] Error handling next queued replay:', err);
+            logger.error('[MovementAnimation] Error handling next queued replay:', err);
         });
     });
 }
@@ -137,7 +138,7 @@ export async function handleNextQueuedReplay(playerSlotIndex: number): Promise<v
     const queue = playerReplayQueues.get(playerSlotIndex);
     if (queue && queue.length > 0) {
         const nextReplayId = queue.shift()!;
-        console.log(`[MovementAnimation] Starting next queued replay ${nextReplayId} for player ${playerSlotIndex}`);
+        logger.debug(`[MovementAnimation] Starting next queued replay ${nextReplayId} for player ${playerSlotIndex}`);
 
         // Clean up empty queues
         if (queue.length === 0) {

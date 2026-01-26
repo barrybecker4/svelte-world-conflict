@@ -8,6 +8,7 @@ import { physicalToLogical, logicalToPhysical } from '$lib/game/constants/moveme
 import { GALACTOPOLY_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { audioSystem, SOUNDS } from '$lib/client/audio';
 import { movementAnimations, updateMovementAnimation } from '../movementAnimationStore';
+import { logger } from 'multiplayer-framework/shared';
 
 /**
  * Helper delay function
@@ -50,7 +51,7 @@ async function playDiceRollPhase(replayId: string, hasDiceRoll: boolean): Promis
 
     // Check if animation was cancelled during dice roll
     if (isAnimationCancelled(replayId)) {
-        console.log(`[MovementAnimation] Animation ${replayId} was cancelled during dice roll`);
+        logger.debug(`[MovementAnimation] Animation ${replayId} was cancelled during dice roll`);
         return false; // Stop animation
     }
 
@@ -76,7 +77,7 @@ async function playMovementPhase(replayId: string, isDiagonal: boolean): Promise
 
     // Check if animation was cancelled during movement
     if (isAnimationCancelled(replayId)) {
-        console.log(`[MovementAnimation] Animation ${replayId} was cancelled during movement`);
+        logger.debug(`[MovementAnimation] Animation ${replayId} was cancelled during movement`);
         return false; // Stop animation
     }
 
@@ -90,13 +91,13 @@ export async function playMovementAnimation(replayId: string): Promise<void> {
     const getState = () => get(movementAnimations).get(replayId);
     const state = getState();
     if (!state) {
-        console.warn(`[MovementAnimation] No state found for replay ${replayId} at start of animation`);
+        logger.warn(`[MovementAnimation] No state found for replay ${replayId} at start of animation`);
         return;
     }
 
     const { replay } = state;
 
-    console.log(`[MovementAnimation] Starting animation for player ${replay.playerSlotIndex}, isDiagonal: ${replay.isDiagonal}, from ${replay.fromPosition} to ${replay.toPosition}`);
+    logger.debug(`[MovementAnimation] Starting animation for player ${replay.playerSlotIndex}, isDiagonal: ${replay.isDiagonal}, from ${replay.fromPosition} to ${replay.toPosition}`);
 
     try {
         // Phase 1: Dice rolling animation
@@ -115,7 +116,7 @@ export async function playMovementAnimation(replayId: string): Promise<void> {
         markAnimationDone(replayId, state.targetPosition);
     } catch (err) {
         // Never leave an animation stuck "active" (it pins turn UI).
-        console.error('[MovementAnimation] Unhandled error during animation playback:', err);
+        logger.error('[MovementAnimation] Unhandled error during animation playback:', err);
         markAnimationDone(replayId, state.targetPosition);
     } finally {
         // Keep animation visible for a bit before cleanup
@@ -139,7 +140,7 @@ function validateSpaces(spaces: number, replay: any): void {
  * Animate a single step in stepwise movement
  */
 async function animateStep(replayId: string, stepNumber: number, totalSteps: number, physicalPosition: number, logicalPosition: number): Promise<boolean> {
-    console.log(`[MovementAnimation] Step ${stepNumber}/${totalSteps}: moving to position ${physicalPosition} (logical: ${logicalPosition})`);
+    logger.debug(`[MovementAnimation] Step ${stepNumber}/${totalSteps}: moving to position ${physicalPosition} (logical: ${logicalPosition})`);
 
     // Update current position in animation state
     updateMovementAnimation(replayId, state => {
@@ -148,7 +149,7 @@ async function animateStep(replayId: string, stepNumber: number, totalSteps: num
 
     // Play piece move sound for each step
     audioSystem.playSound(SOUNDS.PIECE_MOVE).catch(err => {
-        console.warn('Failed to play piece move sound:', err);
+        logger.warn('Failed to play piece move sound:', err);
     });
 
     // Wait for this step to complete
@@ -156,7 +157,7 @@ async function animateStep(replayId: string, stepNumber: number, totalSteps: num
 
     // Check if animation was cancelled
     if (isAnimationCancelled(replayId)) {
-        console.log(`[MovementAnimation] Animation ${replayId} was cancelled`);
+        logger.debug(`[MovementAnimation] Animation ${replayId} was cancelled`);
         return false;
     }
 
@@ -172,7 +173,7 @@ async function animateStepwiseMovement(replayId: string): Promise<void> {
     const getState = () => get(movementAnimations).get(replayId);
     const state = getState();
     if (!state) {
-        console.warn(`[MovementAnimation] No state found for replay ${replayId}`);
+        logger.warn(`[MovementAnimation] No state found for replay ${replayId}`);
         return;
     }
 
@@ -186,7 +187,7 @@ async function animateStepwiseMovement(replayId: string): Promise<void> {
     const absSpaces = Math.abs(spaces);
     const direction = isBackward ? 'backward' : 'forward';
 
-    console.log(`[MovementAnimation] Starting stepwise movement: ${absSpaces} spaces ${direction} from ${replay.fromPosition} to ${replay.toPosition}`);
+    logger.debug(`[MovementAnimation] Starting stepwise movement: ${absSpaces} spaces ${direction} from ${replay.fromPosition} to ${replay.toPosition}`);
 
     // Start from the logical position of the starting physical position
     let currentLogicalPosition = physicalToLogical(replay.fromPosition);
@@ -210,7 +211,7 @@ async function animateStepwiseMovement(replayId: string): Promise<void> {
         }
     }
 
-    console.log(`[MovementAnimation] Stepwise movement complete`);
+    logger.debug(`[MovementAnimation] Stepwise movement complete`);
 }
 
 /**
@@ -235,7 +236,7 @@ async function animateDiagonalMovement(replayId: string): Promise<void> {
     // Keep piece at starting position during most of the animation
     // The CSS animation (pieceMoveDiagonal) provides the visual effect
     // Only update to target position near the end to ensure smooth transition
-    console.log(`[MovementAnimation] *** DIAGONAL ANIMATION *** from ${replay.fromPosition} to ${replay.toPosition}`);
+    logger.debug(`[MovementAnimation] *** DIAGONAL ANIMATION *** from ${replay.fromPosition} to ${replay.toPosition}`);
 
     // Wait for most of the diagonal animation (1.3 seconds)
     // The piece stays at fromPosition during this time, allowing CSS animation to show
