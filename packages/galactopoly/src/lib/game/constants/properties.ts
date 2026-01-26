@@ -10,14 +10,14 @@ import { generatePlanetName } from '$lib/game/entities/PlanetNameGenerator';
  */
 function getCompletedSetValueForColor(color: PropertyColor): number {
     const values: Record<PropertyColor, number> = {
-        'brown': 400,        // Prime
-        'light-blue': 1100,  // Major
-        'purple': 1500,      // Minor
-        'orange': 2100,      // Proxima
-        'red': 2000,         // Centauri
-        'yellow': 2400,      // Nova
-        'green': 2100,       // Stella
-        'blue': 2400         // Astra
+        'brown': 350,        // Prime
+        'light-blue': 1000,  // Major
+        'purple': 1200,      // Minor
+        'orange': 1900,      // Proxima
+        'red': 1700,         // Centauri
+        'yellow': 2100,      // Nova
+        'green': 2000,       // Stella
+        'blue': 1800         // Astra
     };
     return values[color] || 0;
 }
@@ -31,9 +31,9 @@ function getTwoOfThreeBonusForColor(color: PropertyColor): number {
         'light-blue': 200,   // Major
         'purple': 200,       // Minor
         'orange': 300,       // Proxima
-        'red': 300,          // Centauri
+        'red': 250,          // Centauri
         'yellow': 400,       // Nova
-        'green': 400,        // Stella
+        'green': 250,        // Stella
         'blue': 0            // Astra
     };
     return values[color] || 0;
@@ -124,7 +124,7 @@ export const PROPERTIES: Property[] = [
         completedSetValue: getCompletedSetValueForColor('brown'),
         twoOfThreeBonus: getTwoOfThreeBonusForColor('brown')
     },
-    
+
     // Purple System (3 planets)
     {
         id: 6,
@@ -174,7 +174,7 @@ export const PROPERTIES: Property[] = [
         completedSetValue: getCompletedSetValueForColor('purple'),
         twoOfThreeBonus: getTwoOfThreeBonusForColor('purple')
     },
-    
+
     // Orange System (3 planets)
     {
         id: 9,
@@ -224,7 +224,7 @@ export const PROPERTIES: Property[] = [
         completedSetValue: getCompletedSetValueForColor('orange'),
         twoOfThreeBonus: getTwoOfThreeBonusForColor('orange')
     },
-    
+
     // Red System (3 planets)
     {
         id: 12,
@@ -274,7 +274,7 @@ export const PROPERTIES: Property[] = [
         completedSetValue: getCompletedSetValueForColor('red'),
         twoOfThreeBonus: getTwoOfThreeBonusForColor('red')
     },
-    
+
     // Yellow System (3 planets)
     {
         id: 15,
@@ -324,7 +324,7 @@ export const PROPERTIES: Property[] = [
         completedSetValue: getCompletedSetValueForColor('yellow'),
         twoOfThreeBonus: getTwoOfThreeBonusForColor('yellow')
     },
-    
+
     // Green System (3 planets)
     {
         id: 18,
@@ -374,7 +374,7 @@ export const PROPERTIES: Property[] = [
         completedSetValue: getCompletedSetValueForColor('green'),
         twoOfThreeBonus: getTwoOfThreeBonusForColor('green')
     },
-    
+
     // Blue System (2 planets)
     {
         id: 21,
