@@ -78,12 +78,11 @@ export function useGameStateEffects(
             const winner = state.endResult;
             
             // Show victory modal if game is complete, winner is a player (not DRAWN_GAME), 
-            // winner matches current player, and we haven't shown it yet
+            // and we haven't shown it yet (show for any winner, not just current player)
             if (isGameComplete && 
                 winner && 
                 winner !== 'DRAWN_GAME' && 
                 typeof winner === 'object' &&
-                winner.slotIndex === playerSlotIndex &&
                 !hasShownVictoryModal()) {
                 callbacks.onVictoryDetected(winner);
             }

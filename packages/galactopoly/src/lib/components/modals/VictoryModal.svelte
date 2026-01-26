@@ -6,23 +6,27 @@
     interface Props {
         isOpen: boolean;
         winner: Player | null;
+        isCurrentPlayer: boolean;
         onClose: () => void;
     }
 
-    let { isOpen, winner, onClose }: Props = $props();
+    let { isOpen, winner, isCurrentPlayer, onClose }: Props = $props();
 
     const { playSound } = useAudio();
     let showConfetti = $state(false);
 
     $effect(() => {
         if (isOpen && winner) {
-            // Play victory sound
-            playSound(SOUNDS.GAME_WON);
-            
-            // Show confetti after a brief delay
-            setTimeout(() => {
-                showConfetti = true;
-            }, 300);
+            // Play victory sound if current player won, otherwise play loss sound
+            if (isCurrentPlayer) {
+                playSound(SOUNDS.GAME_WON);
+                // Show confetti only for current player's victory
+                setTimeout(() => {
+                    showConfetti = true;
+                }, 300);
+            } else {
+                playSound(SOUNDS.GAME_LOST);
+            }
         } else {
             showConfetti = false;
         }
@@ -47,29 +51,39 @@
             
             <div class="victory-header">
                 <div class="trophy-icon">🏆</div>
-                <h1 class="victory-title">VICTORY!</h1>
-                <div class="victory-subtitle">You are the Last Player Standing</div>
+                <h1 class="victory-title">{isCurrentPlayer ? 'VICTORY!' : 'GAME OVER'}</h1>
+                <div class="victory-subtitle">
+                    {isCurrentPlayer 
+                        ? 'You are the Last Player Standing'
+                        : 'The Game Has Ended'}
+                </div>
             </div>
 
             {#if winner}
                 <div class="winner-info">
                     <div class="winner-name">{winner.name}</div>
                     <div class="winner-message">
-                        All other players have gone bankrupt. You have conquered the galaxy!
+                        {#if isCurrentPlayer}
+                            All other players have gone bankrupt. You have conquered the galaxy!
+                        {:else}
+                            <strong>{winner.name.toLowerCase()}</strong> has conquered the galaxy. All other players have gone bankrupt.
+                        {/if}
                     </div>
                 </div>
             {/if}
 
-            <div class="celebration-text">
-                <div class="celebration-line">🎉 Congratulations! 🎉</div>
-                <div class="celebration-line">You've proven yourself the ultimate galactic tycoon!</div>
-            </div>
+            {#if isCurrentPlayer}
+                <div class="celebration-text">
+                    <div class="celebration-line">🎉 Congratulations! 🎉</div>
+                    <div class="celebration-line">You've proven yourself the ultimate galactic tycoon!</div>
+                </div>
+            {/if}
         </div>
     {/snippet}
 
     {#snippet footer()}
         <Button variant="primary" onclick={handleClose}>
-            Celebrate Victory!
+            {isCurrentPlayer ? 'Celebrate Victory!' : 'Close'}
         </Button>
     {/snippet}
 </Modal>
@@ -205,7 +219,7 @@
 
     .winner-name {
         font-size: 2rem;
-        font-weight: 700;
+        font-weight: 900;
         color: #60a5fa;
         margin-bottom: 0.5rem;
         text-transform: uppercase;
@@ -216,6 +230,11 @@
         font-size: 1.1rem;
         color: #e2e8f0;
         line-height: 1.6;
+    }
+
+    .winner-message strong {
+        font-weight: 700;
+        color: #60a5fa;
     }
 
     .celebration-text {

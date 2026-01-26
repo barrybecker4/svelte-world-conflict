@@ -178,6 +178,7 @@
         <VictoryModal
             isOpen={showVictoryModal}
             winner={winner}
+            isCurrentPlayer={winner.slotIndex === playerSlotIndex}
             onClose={onVictoryModalClose}
         />
     {/if}
