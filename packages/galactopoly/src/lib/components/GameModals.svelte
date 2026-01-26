@@ -10,7 +10,9 @@
     import TradeModal from './modals/TradeModal.svelte';
     import VictoryModal from './modals/VictoryModal.svelte';
     import AuctionModal from './modals/AuctionModal.svelte';
+    import EliminationDialog from './modals/EliminationDialog.svelte';
     import { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
+    import type { Player } from '$lib/game/entities/gameTypes';
 
     interface Props {
         // Modal states
@@ -30,6 +32,8 @@
         };
         showVictoryModal: boolean;
         showAuctionModal: boolean;
+        showEliminationDialog: boolean;
+        eliminatedPlayer: Player | null;
         
         // Game state
         gameState: GalactopolyGameStateData | null;
@@ -75,6 +79,7 @@
         onAuctionBid: (amount: number) => Promise<void>;
         onAuctionPass: () => Promise<void>;
         onAuctionEnd: () => Promise<void>;
+        onEliminationDialogClose: () => void;
     }
 
     let {
@@ -86,6 +91,8 @@
         tradeModalState,
         showVictoryModal,
         showAuctionModal,
+        showEliminationDialog,
+        eliminatedPlayer,
         gameState,
         playerSlotIndex,
         pendingLandingAction,
@@ -111,7 +118,8 @@
         onVictoryModalClose,
         onAuctionBid,
         onAuctionPass,
-        onAuctionEnd
+        onAuctionEnd,
+        onEliminationDialogClose
     } = $props();
 </script>
 
@@ -192,4 +200,10 @@
     onbid={onAuctionBid}
     onpass={onAuctionPass}
     onEndAuction={onAuctionEnd}
+/>
+
+<EliminationDialog
+    isOpen={showEliminationDialog}
+    {eliminatedPlayer}
+    onClose={onEliminationDialogClose}
 />

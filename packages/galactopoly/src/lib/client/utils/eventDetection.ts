@@ -74,6 +74,9 @@ function formatAiActionMessage(
         case 'trade-reject':
             return `<strong>${player.name}</strong> rejects the trade offer`;
         
+        case 'bankrupt':
+            return action.message || `<strong>${player.name}</strong> goes bankrupt and is eliminated`;
+        
         default:
             return `<strong>${player.name}</strong> takes action`;
     }

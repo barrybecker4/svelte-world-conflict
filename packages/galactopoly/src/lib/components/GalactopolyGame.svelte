@@ -68,6 +68,15 @@
     // Auction modal state
     let showAuctionModal = $state(false);
     
+    // Elimination dialog state
+    let showEliminationDialog = $state(false);
+    let eliminatedPlayer = $state<{ slotIndex: number; name: string; token: string } | null>(null);
+    let shownEliminations = $state(new Set<number>());
+    // Track eliminated players whose tokens should still be visible (until dialog dismissed or next turn)
+    let visibleEliminatedPlayers = $state(new Set<number>());
+    // Track previous turn number to detect turn advancement
+    let previousTurnNumber = $state(0);
+    
     // Game actions state
     const gameActionsState = $state({
         hasPendingAction: false,
@@ -223,6 +232,13 @@
                     showAuctionModal = false;
                 }
             },
+            onEliminationDetected: (player: { slotIndex: number; name: string; token: string }) => {
+                eliminatedPlayer = player;
+                showEliminationDialog = true;
+                shownEliminations.add(player.slotIndex);
+                // Keep token visible until dialog is dismissed or next turn
+                visibleEliminatedPlayers.add(player.slotIndex);
+            },
             onGameStateUpdate: (newState) => { gameState = newState; }
         }
     );
@@ -309,8 +325,25 @@
     $effect(() => {
         gameStateEffects.setupAuctionEffect(
             () => gameState,
-            () => auctionActions.handleEndAuction()
+            auctionActions.handleEndAuction
         )();
+    });
+
+    $effect(() => {
+        gameStateEffects.setupEliminationEffect(
+            () => gameState,
+            () => shownEliminations
+        )();
+    });
+
+    // Clear visible eliminated players when turn advances
+    $effect(() => {
+        const currentTurnNumber = gameState?.turnNumber ?? 0;
+        if (currentTurnNumber > previousTurnNumber) {
+            // Turn advanced - clear all visible eliminated players
+            visibleEliminatedPlayers.clear();
+        }
+        previousTurnNumber = currentTurnNumber;
     });
 
     const canAffordProperty = $derived(
@@ -346,6 +379,7 @@
             <div class="board-section">
                 <GameBoard
                     {gameState}
+                    visibleEliminatedPlayers={visibleEliminatedPlayers}
                     {playerSlotIndex}
                     onRollDice={gameActions.handleRollDice}
                     onEndTurn={gameActions.handleEndTurn}
@@ -400,6 +434,17 @@
         onAuctionBid={auctionActions.handleAuctionBid}
         onAuctionPass={auctionActions.handleAuctionPass}
         onAuctionEnd={auctionActions.handleEndAuction}
+        showEliminationDialog={showEliminationDialog}
+        eliminatedPlayer={eliminatedPlayer}
+        onEliminationDialogClose={() => { 
+            // Remove from visible eliminated players when dialog is dismissed
+            const playerToRemove = eliminatedPlayer;
+            showEliminationDialog = false;
+            eliminatedPlayer = null;
+            if (playerToRemove) {
+                visibleEliminatedPlayers.delete(playerToRemove.slotIndex);
+            }
+        }}
     />
 </div>
 

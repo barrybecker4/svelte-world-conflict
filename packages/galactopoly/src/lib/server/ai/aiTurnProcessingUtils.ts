@@ -9,6 +9,7 @@ import { WebSocketNotifications } from '../websocket/WebSocketNotifier';
 import { logger } from 'multiplayer-framework/shared';
 import type { MovementReplay } from '$lib/game/entities/gameTypes';
 import type { GameStorage } from '../storage/GameStorage';
+import { createPlayerEvent } from '../api-utils';
 
 /**
  * Animation duration constants matching the client-side animation timings
@@ -124,10 +125,51 @@ export async function processAiTurns(
             // Collect AI actions for response
             aiActions.push(...aiResult.actions);
 
+            // Check if any player was eliminated during this turn and create player events
+            // Note: We need to check before the player is eliminated, so we check the previous state
+            const playerEvents: ReturnType<typeof createPlayerEvent>[] = [];
+            for (const action of aiResult.actions) {
+                if (action.type === 'bankrupt' && action.message) {
+                    // Player may have been eliminated, so try to get from current state first,
+                    // but if not found, use the player info from before elimination
+                    let player = currentGameState.getPlayerBySlot(currentPlayer.slotIndex);
+                    if (!player) {
+                        // Player was eliminated, try to find in eliminated players
+                        // For now, use the currentPlayer we have from before the turn
+                        player = currentPlayer;
+                    }
+                    if (player) {
+                        const bankruptcyEvent = createPlayerEvent(
+                            currentPlayer.slotIndex,
+                            player.name,
+                            player.token,
+                            'bankrupt',
+                            action.message
+                        );
+                        playerEvents.push(bankruptcyEvent);
+                    }
+                }
+            }
+
             // Broadcast update with AI actions BEFORE advancing turn
             // This ensures the client shows the AI as current player during their turn
             try {
-                await WebSocketNotifications.notifyAiAction(gameId, currentGameState.toJSON(), aiResult.actions);
+                if (playerEvents.length > 0) {
+                    // Send both AI actions and player events for bankruptcies
+                    await WebSocketNotifications.notifyGameUpdate(
+                        gameId,
+                        currentGameState.toJSON(),
+                        'ai-action',
+                        playerEvents
+                    );
+                    // Also send AI actions separately for other actions
+                    const nonBankruptActions = aiResult.actions.filter(a => a.type !== 'bankrupt');
+                    if (nonBankruptActions.length > 0) {
+                        await WebSocketNotifications.notifyAiAction(gameId, currentGameState.toJSON(), nonBankruptActions);
+                    }
+                } else {
+                    await WebSocketNotifications.notifyAiAction(gameId, currentGameState.toJSON(), aiResult.actions);
+                }
             } catch (wsError) {
                 logger.warn('WebSocket notification failed:', wsError);
             }

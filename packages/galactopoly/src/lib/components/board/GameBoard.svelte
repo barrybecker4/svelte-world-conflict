@@ -18,7 +18,8 @@ import BoardCenter from './BoardCenter.svelte';
         hasPendingAction = false,
         isProcessingDice = false,
         isProcessingEndTurn = false,
-        onPropertyClick = null
+        onPropertyClick = null,
+        visibleEliminatedPlayers = new Set<number>()
     }: {
         gameState?: GalactopolyGameStateData | null;
         playerSlotIndex?: number;
@@ -31,6 +32,7 @@ import BoardCenter from './BoardCenter.svelte';
         isProcessingDice?: boolean;
         isProcessingEndTurn?: boolean;
         onPropertyClick?: ((propertyId: number) => void) | null;
+        visibleEliminatedPlayers?: Set<number>;
     } = $props();
 
     const board = $derived(gameState?.board || BOARD_LAYOUT);
@@ -189,6 +191,7 @@ import BoardCenter from './BoardCenter.svelte';
                     {getPlayerColorBySlot}
                     isLastCorner={isCorner(space.position) && index === topRow.length - 1}
                     onPropertyClick={onPropertyClick ?? undefined}
+                    {visibleEliminatedPlayers}
                 />
             {/each}
         </div>
