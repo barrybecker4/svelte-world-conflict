@@ -14,14 +14,14 @@ export class AudioSystem extends BaseAudioSystem {
     /**
      * Play a sound by type
      */
-    async playSound(soundType: SoundType): Promise<void> {
+    async playSound(sound: string): Promise<void> {
         if (!this.getIsEnabled()) return;
 
         await this.initializeAudio();
 
-        const config = SOUND_CONFIGS[soundType];
+        const config = SOUND_CONFIGS[sound as SoundType];
         if (!config) {
-            throw new Error(`Unknown sound type: ${soundType}`);
+            throw new Error(`Unknown sound type: ${sound}`);
         }
         this.playSoundConfig(config);
     }
