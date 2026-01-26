@@ -15,6 +15,7 @@
     import { useAuctionActions } from '$lib/composables/useAuctionActions';
     import { useGameStateEffects } from '$lib/composables/useGameStateEffects';
     import { GALACTOPOLY_CONSTANTS } from '$lib/game/constants/gameConstants';
+    import { logger } from 'multiplayer-framework/shared';
     import GameBoard from './board/GameBoard.svelte';
     import GameModals from './GameModals.svelte';
     import { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
@@ -102,12 +103,12 @@
         if (message === 'Not your turn' || message === 'Version conflict') {
             try {
                 await loadGame();
-            } catch {
-                // ignore; we'll fall through to show the original error
-                return false;
+                error = 'Game state refreshed. Please try again.';
+                return true;
+            } catch (refreshError) {
+                // If refresh fails, throw the original error
+                throw err;
             }
-            error = 'Game state refreshed. Please try again.';
-            return true;
         }
         return false;
     }
@@ -259,12 +260,13 @@
             await loadGame();
             // Don't await websocket setup - it can happen in background
             websocket.setupWebSocket().catch(err => {
-                console.warn('WebSocket setup failed:', err);
+                logger.warn('WebSocket setup failed:', err);
             });
         } catch (err) {
-            console.error('Error in onMount:', err);
+            logger.error('Error in onMount:', err);
             error = err instanceof Error ? err.message : 'Failed to initialize game';
             loading = false;
+            throw err; // Re-throw to fail fast
         }
     });
 
@@ -274,11 +276,11 @@
 
 
     async function loadGame() {
+        loading = true;
+        error = null;
+        // Clear events from previous game
+        clearEvents();
         try {
-            loading = true;
-            error = null;
-            // Clear events from previous game
-            clearEvents();
             const apiClient = new GameApiClient(gameId);
             const response = await apiClient.getGameState();
             
@@ -286,22 +288,25 @@
                 throw new Error('No response from server');
             }
             
+            logger.info(`[GalactopolyGame] loadGame response: status=${response.status}, hasGameState=${!!response.gameState}`);
+            
             if (response.gameState) {
                 // Process any movement replays in the initial state
                 if (response.gameState.recentMovementReplays && response.gameState.recentMovementReplays.length > 0) {
                     processNewMovementReplays(response.gameState.recentMovementReplays);
                 }
                 gameState = response.gameState;
+                loading = false;
             } else if (response.status === 'PENDING') {
-                error = 'Game has not started yet';
+                throw new Error('Game has not started yet');
             } else {
-                error = 'Game state not available';
+                throw new Error(`Game state not available - status: ${response.status}, gameState: ${response.gameState === null ? 'null' : 'undefined'}`);
             }
         } catch (err) {
+            logger.error('[GalactopolyGame] Error in loadGame:', err);
             error = err instanceof Error ? err.message : 'Failed to load game';
-            console.error('Error loading game:', err);
-        } finally {
             loading = false;
+            throw err;
         }
     }
 
@@ -422,9 +427,7 @@
         onPropertySellBuilding={propertyActions.handleSellBuilding}
         onPropertySell={propertyActions.handleSellProperty}
         onTradeClose={() => { 
-            console.log('[GalactopolyGame] TradeModal onclose called, current isOpen:', tradeModalState.isOpen);
             tradeModalState.isOpen = false;
-            console.log('[GalactopolyGame] Set tradeModalState.isOpen to false');
         }}
         onTradeOffer={tradeActions.handleTradeOffer}
         onTradeAccept={tradeActions.handleTradeAccept}

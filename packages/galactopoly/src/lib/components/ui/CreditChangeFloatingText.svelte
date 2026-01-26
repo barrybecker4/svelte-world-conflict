@@ -3,6 +3,7 @@
     import { FloatingTextMessage } from 'shared-ui';
     import { tick } from 'svelte';
     import type { ActionReturn } from 'svelte/action';
+    import { logger } from 'multiplayer-framework/shared';
 
     // Constants
     const HORIZONTAL_OFFSET = 40; // Pixels to the right of credit display for floating text
@@ -61,7 +62,7 @@
             initialCredits[player.slotIndex] = currentPlayerCredits[player.slotIndex] || 0;
         }
         previousCredits = initialCredits;
-        console.log('[CreditChangeFloatingText] Initial credits:', initialCredits);
+        logger.debug('[CreditChangeFloatingText] Initial credits:', initialCredits);
     }
 
     /**
@@ -104,7 +105,7 @@
             const position = getCreditElementPosition(slotIndex);
 
             if (!position || position.x <= 0 || position.y <= 0) {
-                console.warn(
+                logger.warn(
                     `[CreditChangeFloatingText] Could not find element or position for slot ${slotIndex}, ` +
                     `x=${position?.x ?? 0}, y=${position?.y ?? 0}`
                 );

@@ -4,6 +4,7 @@
     import { getPlayerColor } from '$lib/game/constants/playerConfigs';
     import { GALACTOPOLY_CONSTANTS } from '$lib/game/constants/gameConstants';
     import { audioSystem, SOUNDS } from '$lib/client/audio';
+    import { logger } from 'multiplayer-framework/shared';
 
     let { player = null, isVisible = true, onComplete = () => {} }: {
         player?: Player | null;
@@ -24,7 +25,7 @@
 
             // Play turn start sound
             audioSystem.playSound(SOUNDS.TURN_START).catch(err => {
-                console.warn('Failed to play turn start sound:', err);
+                logger.warn('Failed to play turn start sound:', err);
             });
 
             setTimeout(() => {
