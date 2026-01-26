@@ -104,12 +104,13 @@ export function useGameModals(
         const pendingLandingAction = getPendingLandingAction();
         if (!pendingLandingAction?.propertyId) return;
         
+        const propertyId = pendingLandingAction.propertyId;
         const gameId = getGameId();
         const playerId = getPlayerId();
         const apiClient = createApiClient(gameId);
         
         const result = await handleGameStateApiCall(
-            () => apiClient.buyProperty(playerId, pendingLandingAction.propertyId),
+            () => apiClient.buyProperty(playerId, propertyId),
             callbacks.onError,
             callbacks.onGameStateUpdate,
             'Failed to buy property'
@@ -132,12 +133,13 @@ export function useGameModals(
 
         if (!pendingLandingAction?.propertyId) return;
 
+        const propertyId = pendingLandingAction.propertyId;
         const gameId = getGameId();
         const playerId = getPlayerId();
         const apiClient = createApiClient(gameId);
         
         const result = await handleGameStateApiCall(
-            () => apiClient.declineProperty(playerId, pendingLandingAction.propertyId),
+            () => apiClient.declineProperty(playerId, propertyId),
             callbacks.onError,
             callbacks.onGameStateUpdate,
             'Failed to decline property'
