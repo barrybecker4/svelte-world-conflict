@@ -32,7 +32,7 @@ export class RentCalculator {
     ): number {
         const property = getPropertyByAnyType(propertyId);
         if (!property) {
-            return 0;
+            throw new Error(`Invalid propertyId: ${propertyId}`);
         }
 
         // Check if mortgaged
@@ -52,11 +52,6 @@ export class RentCalculator {
         
         // Handle regular properties
         const regularProperty = property as Property;
-
-        // Check if mortgaged
-        if (state.isPropertyMortgaged(propertyId)) {
-            return 0;
-        }
 
         // Get building count
         const { colonies, cities } = state.getBuildingCount(propertyId);
@@ -103,7 +98,9 @@ export class RentCalculator {
         ownerSlot: number
     ): number {
         const spaceport = SPACEPORT_PROPERTIES.find(sp => sp.id === propertyId);
-        if (!spaceport) return 0;
+        if (!spaceport) {
+            throw new Error(`Invalid spaceport propertyId: ${propertyId}`);
+        }
 
         const ownedCount = this.countOwnedPropertiesOfType(state, ownerSlot, SPACEPORT_PROPERTIES);
         return spaceport.rent[ownedCount - 1] || spaceport.rent[0];
@@ -119,7 +116,9 @@ export class RentCalculator {
         diceRoll: number
     ): number {
         const utility = UTILITY_PROPERTIES.find(u => u.id === propertyId);
-        if (!utility) return 0;
+        if (!utility) {
+            throw new Error(`Invalid utility propertyId: ${propertyId}`);
+        }
 
         const ownedCount = this.countOwnedPropertiesOfType(state, ownerSlot, UTILITY_PROPERTIES);
         // Rent is 4x dice roll for 1 utility, 10x for 2 utilities

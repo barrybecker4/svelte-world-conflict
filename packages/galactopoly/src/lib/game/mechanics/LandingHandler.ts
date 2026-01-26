@@ -7,7 +7,7 @@ import type { BoardSpace } from '../entities/gameTypes';
 import { SPACEPORT_PROPERTIES, UTILITY_PROPERTIES } from '../constants/boardLayout';
 import { PropertyManager } from './PropertyManager';
 import { RentCalculator } from './RentCalculator';
-import { getPropertyByAnyType } from './propertyUtils';
+import { getPropertyByAnyType, getPropertyName } from './propertyUtils';
 
 export interface LandingAction {
     type: 'buy-property' | 'pay-rent' | 'draw-card' | 'go-to-jail' | 'hyperwarp' | 'lottery' | 'tax' | 'none';
@@ -62,8 +62,8 @@ export class LandingHandler {
 
         return {
             propertyId,
-            propertyName: property.name,
-            propertyPrice: PropertyManager.getPropertyPrice(state, propertyId)
+            propertyName: getPropertyName(propertyId),
+            propertyPrice: PropertyManager.getPropertyPrice(propertyId)
         };
     }
 
@@ -79,7 +79,7 @@ export class LandingHandler {
         const space = state.getBoardSpaceAtPosition(position);
         
         if (!space) {
-            return { type: 'none' };
+            throw new Error(`Invalid position: ${position}. No board space found at this position.`);
         }
 
         // Check for "Go to Prison" space

@@ -15,6 +15,7 @@ import { moveFromPhysical, wouldPassHyperwarp } from '$lib/game/constants/moveme
 import { RandomNumberGenerator } from 'multiplayer-framework/shared';
 import { initializeDefaultValues, initializeRNG } from './GameStateInitializer';
 import { serializeGameState, deserializeGameState } from './GameStateSerialization';
+import { ensureMortgagedPropertiesSet } from '../mechanics/MortgageManager';
 
 export class GalactopolyGameState {
     public state: GalactopolyGameStateData;
@@ -197,33 +198,18 @@ export class GalactopolyGameState {
     }
 
     isPropertyMortgaged(propertyId: number): boolean {
-        // Defensive check: ensure mortgagedProperties is a Set
-        if (!(this.state.mortgagedProperties instanceof Set)) {
-            this.state.mortgagedProperties = Array.isArray(this.state.mortgagedProperties)
-                ? new Set(this.state.mortgagedProperties)
-                : new Set();
-        }
-        return this.state.mortgagedProperties.has(propertyId);
+        const mortgagedSet = ensureMortgagedPropertiesSet(this.state);
+        return mortgagedSet.has(propertyId);
     }
 
     mortgageProperty(propertyId: number): void {
-        // Defensive check: ensure mortgagedProperties is a Set
-        if (!(this.state.mortgagedProperties instanceof Set)) {
-            this.state.mortgagedProperties = Array.isArray(this.state.mortgagedProperties)
-                ? new Set(this.state.mortgagedProperties)
-                : new Set();
-        }
-        this.state.mortgagedProperties.add(propertyId);
+        const mortgagedSet = ensureMortgagedPropertiesSet(this.state);
+        mortgagedSet.add(propertyId);
     }
 
     unmortgageProperty(propertyId: number): void {
-        // Defensive check: ensure mortgagedProperties is a Set
-        if (!(this.state.mortgagedProperties instanceof Set)) {
-            this.state.mortgagedProperties = Array.isArray(this.state.mortgagedProperties)
-                ? new Set(this.state.mortgagedProperties)
-                : new Set();
-        }
-        this.state.mortgagedProperties.delete(propertyId);
+        const mortgagedSet = ensureMortgagedPropertiesSet(this.state);
+        mortgagedSet.delete(propertyId);
     }
 
     // ==================== BUILDING MANAGEMENT ====================

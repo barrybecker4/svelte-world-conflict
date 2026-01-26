@@ -6,7 +6,7 @@ import { getPropertyById } from '../constants/properties';
 import { SPACEPORT_PROPERTIES, UTILITY_PROPERTIES } from '../constants/boardLayout';
 import type { Property, SpacePort, Utility, GalactopolyGameStateData } from '../entities/gameTypes';
 import { GalactopolyGameState } from '../state/GalactopolyGameState';
-import { RentCalculator } from './RentCalculator';
+import { PropertySetManager } from './PropertySetManager';
 
 export type AnyProperty = Property | SpacePort | Utility;
 
@@ -55,6 +55,15 @@ export function getMortgageValue(propertyId: number): number {
 }
 
 /**
+ * Get the name of a property by ID
+ * Returns 'property' if property not found
+ */
+export function getPropertyName(propertyId: number): string {
+    const property = getPropertyByAnyType(propertyId);
+    return property?.name ?? 'property';
+}
+
+/**
  * Check if a property is part of a completed set (all properties in set owned by same player and unmortgaged)
  * Returns true if the property is in a completed set, false otherwise
  */
@@ -62,11 +71,6 @@ export function isPropertyInCompletedSet(
     gameState: GalactopolyGameStateData,
     propertyId: number
 ): boolean {
-    const property = getPropertyByAnyType(propertyId);
-    if (!property) {
-        return false;
-    }
-
     // Convert to GalactopolyGameState for easier access to methods
     const state = GalactopolyGameState.fromJSON(gameState);
     
@@ -81,62 +85,9 @@ export function isPropertyInCompletedSet(
         return false;
     }
 
-    // Check planets (solar systems)
-    if (property.type === 'property') {
-        const planetProperty = property as Property;
-        const color = planetProperty.color;
-        
-        // Check if player has monopoly
-        const hasMonopoly = RentCalculator.hasColorMonopoly(state, color, owner);
-        if (!hasMonopoly) {
-            return false;
-        }
-
-        // Get all properties of this color
-        const allPropsOfColor = gameState.properties.filter(p => p.color === color);
-        
-        // Verify all properties in the set are unmortgaged
-        const allUnmortgaged = allPropsOfColor.every(prop => !state.isPropertyMortgaged(prop.id));
-        return allUnmortgaged;
-    }
-
-    // Check spaceports
-    if (property.type === 'spaceport') {
-        // Check if player owns all 4 spaceports
-        const allSpaceportsOwned = SPACEPORT_PROPERTIES.every(sp => {
-            const spOwner = state.getPropertyOwner(sp.id);
-            return spOwner === owner;
-        });
-
-        if (!allSpaceportsOwned) {
-            return false;
-        }
-
-        // Verify all spaceports are unmortgaged
-        const spaceportIds = SPACEPORT_PROPERTIES.map(sp => sp.id);
-        const allUnmortgaged = spaceportIds.every(propId => !state.isPropertyMortgaged(propId));
-        return allUnmortgaged;
-    }
-
-    // Check utilities
-    if (property.type === 'utility') {
-        // Check if player owns both utilities
-        const allUtilitiesOwned = UTILITY_PROPERTIES.every(u => {
-            const uOwner = state.getPropertyOwner(u.id);
-            return uOwner === owner;
-        });
-
-        if (!allUtilitiesOwned) {
-            return false;
-        }
-
-        // Verify both utilities are unmortgaged
-        const utilityIds = UTILITY_PROPERTIES.map(u => u.id);
-        const allUnmortgaged = utilityIds.every(propId => !state.isPropertyMortgaged(propId));
-        return allUnmortgaged;
-    }
-
-    return false;
+    // Use PropertySetManager to check set completion
+    const result = PropertySetManager.checkSetCompletion(state, owner, propertyId);
+    return result.completed;
 }
 
 /**
