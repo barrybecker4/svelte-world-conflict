@@ -4,7 +4,8 @@
     import type { GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
     import type { LandingAction } from '$lib/game/mechanics/LandingHandler';
     import { processNewMovementReplays } from '$lib/client/stores/movementAnimationStore';
-    import { clearEvents } from '$lib/client/stores/playerEventStore';
+    import { clearEvents, playerEvents } from '$lib/client/stores/playerEventStore';
+    import { get } from 'svelte/store';
     import { useAudio } from '$lib/client/audio';
     import { useLandingActions } from '$lib/composables/useLandingActions';
     import { useGameModals } from '$lib/composables/useGameModals';
@@ -72,6 +73,7 @@
     // Elimination dialog state
     let showEliminationDialog = $state(false);
     let eliminatedPlayer = $state<{ slotIndex: number; name: string; token: string } | null>(null);
+    let bankruptcyMessage = $state<string | null>(null);
     let shownEliminations = $state(new Set<number>());
     // Track eliminated players whose tokens should still be visible (until dialog dismissed or next turn)
     let visibleEliminatedPlayers = $state(new Set<number>());
@@ -235,10 +237,17 @@
             },
             onEliminationDetected: (player: { slotIndex: number; name: string; token: string }) => {
                 eliminatedPlayer = player;
-                showEliminationDialog = true;
                 shownEliminations.add(player.slotIndex);
-                // Keep token visible until dialog is dismissed or next turn
-                visibleEliminatedPlayers.add(player.slotIndex);
+                
+                // Look up bankruptcy message from player events (may not be there yet due to async processing)
+                const events = get(playerEvents);
+                const bankruptcyEvent = events.find(
+                    e => e.playerSlotIndex === player.slotIndex && 
+                         e.eventType === 'bankrupt'
+                );
+                bankruptcyMessage = bankruptcyEvent?.message || null;
+                
+                showEliminationDialog = true;
             },
             onGameStateUpdate: (newState) => { gameState = newState; }
         }
@@ -250,7 +259,23 @@
         () => playerId,
         websocketState,
         {
-            onGameStateUpdate: (newState: GalactopolyGameStateData) => { gameState = newState; }
+            onGameStateUpdate: (newState: GalactopolyGameStateData) => { 
+                // Set visibleEliminatedPlayers BEFORE updating gameState to prevent tokens from disappearing
+                if (gameState) {
+                    const oldState = GalactopolyGameState.fromJSON(gameState);
+                    const newStateObj = GalactopolyGameState.fromJSON(newState);
+                    const oldEliminated = new Set(oldState.state.eliminatedPlayers || []);
+                    const newEliminated = new Set(newStateObj.state.eliminatedPlayers || []);
+                    
+                    // Find newly eliminated players
+                    for (const slot of newEliminated) {
+                        if (!oldEliminated.has(slot)) {
+                            visibleEliminatedPlayers.add(slot);
+                        }
+                    }
+                }
+                gameState = newState; 
+            }
         }
     );
 
@@ -339,6 +364,24 @@
             () => gameState,
             () => shownEliminations
         )();
+    });
+
+    // Subscribe to playerEvents to update bankruptcy message when it arrives (handles async event processing)
+    $effect(() => {
+        if (!eliminatedPlayer) return;
+        
+        const unsubscribe = playerEvents.subscribe(events => {
+            // Look for bankruptcy event for the eliminated player
+            const bankruptcyEvent = events.find(
+                e => e.playerSlotIndex === eliminatedPlayer?.slotIndex && 
+                     e.eventType === 'bankrupt'
+            );
+            if (bankruptcyEvent && bankruptcyEvent.message && !bankruptcyMessage) {
+                bankruptcyMessage = bankruptcyEvent.message;
+            }
+        });
+        
+        return unsubscribe;
     });
 
     // Clear visible eliminated players when turn advances
@@ -439,11 +482,13 @@
         onAuctionEnd={auctionActions.handleEndAuction}
         showEliminationDialog={showEliminationDialog}
         eliminatedPlayer={eliminatedPlayer}
+        bankruptcyMessage={bankruptcyMessage}
         onEliminationDialogClose={() => { 
             // Remove from visible eliminated players when dialog is dismissed
             const playerToRemove = eliminatedPlayer;
             showEliminationDialog = false;
             eliminatedPlayer = null;
+            bankruptcyMessage = null;
             if (playerToRemove) {
                 visibleEliminatedPlayers.delete(playerToRemove.slotIndex);
             }

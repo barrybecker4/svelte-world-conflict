@@ -34,6 +34,7 @@
         showAuctionModal: boolean;
         showEliminationDialog: boolean;
         eliminatedPlayer: Player | null;
+        bankruptcyMessage?: string | null;
         
         // Game state
         gameState: GalactopolyGameStateData | null;
@@ -93,6 +94,7 @@
         showAuctionModal,
         showEliminationDialog,
         eliminatedPlayer,
+        bankruptcyMessage = null,
         gameState,
         playerSlotIndex,
         pendingLandingAction,
@@ -205,5 +207,6 @@
 <EliminationDialog
     isOpen={showEliminationDialog}
     {eliminatedPlayer}
+    {bankruptcyMessage}
     onClose={onEliminationDialogClose}
 />

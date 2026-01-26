@@ -57,8 +57,10 @@ export class TurnManager {
         }
 
         // If rolled doubles, can roll again (unless 3 doubles = jail)
-        if (state.state.lastDiceRoll?.isDoubles && state.state.doublesCount < 3) {
-            return false; // Can roll again
+        // However, if doublesCount is 0, it means the player got out of jail with doubles
+        // and should be able to end their turn (no extra roll after jail escape)
+        if (state.state.lastDiceRoll?.isDoubles && state.state.doublesCount > 0 && state.state.doublesCount < 3) {
+            return false; // Can roll again (only if doublesCount > 0, meaning not from jail escape)
         }
 
         // Cannot end turn with negative credits
