@@ -17,7 +17,7 @@ function calculateAdjustedPrice(
     gameState: GalactopolyGameState,
     propertyId: number
 ): number {
-    const basePrice = PropertyManager.getPropertyPrice(gameState, propertyId);
+    const basePrice = PropertyManager.getPropertyPrice(propertyId);
     const multiplier = gameState.state.settings?.planetsCostMultiple || 1;
     return Math.floor(basePrice * multiplier);
 }

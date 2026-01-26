@@ -98,19 +98,20 @@ function handleGoToPrisonSpace(
 
 /**
  * Handle normal movement and landing
+ * newPosition is already calculated - this function just handles the landing logic
  */
 function handleNormalMovement(
     gameState: GalactopolyGameState,
     playerSlot: number,
     roll: DiceRoll,
-    oldPosition: number
+    oldPosition: number,
+    newPosition: number
 ): {
     newPosition: number;
     passedHyperwarp: boolean;
     landingAction: LandingHandler.LandingAction;
 } {
     const passedHyperwarp = wouldPassHyperwarp(oldPosition, roll.total);
-    const newPosition = gameState.movePlayer(playerSlot, roll.total);
     const landingAction = LandingHandler.handleLanding(gameState, playerSlot, newPosition, roll.total);
     landingAction.passedHyperwarp = passedHyperwarp;
 
@@ -167,8 +168,8 @@ function handlePlayerMovement(
         };
     }
 
-    // Normal landing
-    const result = handleNormalMovement(gameState, playerSlot, roll, oldPosition);
+    // Normal landing (player already moved, just handle landing)
+    const result = handleNormalMovement(gameState, playerSlot, roll, oldPosition, newPosition);
     return {
         ...result,
         isDiagonal: false,

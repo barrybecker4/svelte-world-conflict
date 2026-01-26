@@ -297,7 +297,7 @@ export class AiBuildingStrategy {
                 }
 
                 // Get property price (with multiplier applied)
-                const price = PropertyManager.getPropertyPrice(gameState, propId);
+                const price = PropertyManager.getPropertyPrice(propId);
                 const adjustedPrice = Math.floor(price * gameState.state.settings.planetsCostMultiple);
 
                 if (adjustedPrice > maxCost) {
