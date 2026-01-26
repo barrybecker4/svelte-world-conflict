@@ -4,14 +4,10 @@
 import type { GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
 import { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
 import { RentCalculator } from '$lib/game/mechanics/RentCalculator';
-import { getPropertyByAnyType, type AnyProperty } from '$lib/game/mechanics/propertyUtils';
+import { type AnyProperty } from '$lib/game/mechanics/propertyUtils';
 import type { Property } from '$lib/game/entities/gameTypes';
-
-export interface PropertyTypeInfo {
-    isSpaceport: boolean;
-    isUtility: boolean;
-    isRegularProperty: boolean;
-}
+import type { PropertyTypeInfo } from './types';
+import { logger } from 'multiplayer-framework/shared';
 
 export interface PropertyCosts {
     mortgageValue: number;
@@ -29,6 +25,100 @@ export interface PropertyPermissions {
     canUnmortgage: boolean;
 }
 
+function getNoActionPermissions(ownership: {
+    buildingCount: { colonies: number; cities: number };
+    isMortgaged: boolean;
+}): PropertyPermissions {
+    const { colonies, cities } = ownership.buildingCount;
+    return {
+        canBuildColony: false,
+        canBuildCity: false,
+        canSellBuilding: colonies > 0 || cities > 0,
+        canSellProperty: colonies === 0 && cities === 0 && !ownership.isMortgaged,
+        canMortgage: false,
+        canUnmortgage: false
+    };
+}
+
+function getSpaceportUtilityPermissions(
+    state: GalactopolyGameState,
+    playerSlotIndex: number,
+    ownership: { isMortgaged: boolean },
+    costs: PropertyCosts
+): PropertyPermissions {
+    const canMortgage = !ownership.isMortgaged;
+    const canUnmortgage = ownership.isMortgaged &&
+        state.getPlayerCredits(playerSlotIndex) >= costs.unmortgageCost;
+    
+    return {
+        canBuildColony: false,
+        canBuildCity: false,
+        canSellBuilding: false,
+        canSellProperty: !ownership.isMortgaged,
+        canMortgage,
+        canUnmortgage
+    };
+}
+
+function canSellOrMortgageProperty(
+    state: GalactopolyGameState,
+    playerSlotIndex: number,
+    property: AnyProperty,
+    ownership: {
+        buildingCount: { colonies: number; cities: number };
+        isMortgaged: boolean;
+    }
+): boolean {
+    const { colonies, cities } = ownership.buildingCount;
+    const hasNoBuildingsOnThisProperty = colonies === 0 && cities === 0;
+    
+    if (!hasNoBuildingsOnThisProperty || ownership.isMortgaged) {
+        return false;
+    }
+    
+    const hasSolarSystemImprovements = hasImprovementsInSolarSystemSet(state, playerSlotIndex, property);
+    return !hasSolarSystemImprovements;
+}
+
+function getRegularPropertyPermissions(
+    state: GalactopolyGameState,
+    playerSlotIndex: number,
+    property: AnyProperty,
+    propertyType: PropertyTypeInfo,
+    ownership: {
+        buildingCount: { colonies: number; cities: number };
+        isMortgaged: boolean;
+    },
+    costs: PropertyCosts
+): PropertyPermissions {
+    const p = property as unknown as { color?: string };
+    const { colonies, cities } = ownership.buildingCount;
+    const playerCredits = state.getPlayerCredits(playerSlotIndex);
+    
+    if (!p.color) {
+        logger.warn('Regular property missing color in permissions check', { propertyId: property.id });
+        return getNoActionPermissions(ownership);
+    }
+    
+    const hasMonopoly = RentCalculator.hasColorMonopoly(state, p.color, playerSlotIndex);
+
+    const canBuildColony = cities === 0 && colonies < 4 && hasMonopoly && playerCredits >= costs.colonyCost;
+    const canBuildCity = cities === 0 && colonies >= 4 && playerCredits >= costs.cityCost;
+    const canSellBuilding = colonies > 0 || cities > 0;
+    const canSellProperty = canSellOrMortgageProperty(state, playerSlotIndex, property, ownership);
+    const canMortgage = canSellOrMortgageProperty(state, playerSlotIndex, property, ownership);
+    const canUnmortgage = ownership.isMortgaged && playerCredits >= costs.unmortgageCost;
+
+    return {
+        canBuildColony,
+        canBuildCity,
+        canSellBuilding,
+        canSellProperty,
+        canMortgage,
+        canUnmortgage
+    };
+}
+
 export function usePropertyPermissions(
     canTakeActions: boolean,
     property: AnyProperty | null,
@@ -41,91 +131,21 @@ export function usePropertyPermissions(
     },
     costs: PropertyCosts
 ): PropertyPermissions {
-    // Handle case where we can't take actions or property doesn't exist
-    if (!canTakeActions || !property) {
-        return {
-            canBuildColony: false,
-            canBuildCity: false,
-            canSellBuilding: ownership.buildingCount.colonies > 0 || ownership.buildingCount.cities > 0,
-            canSellProperty: ownership.buildingCount.colonies === 0 && ownership.buildingCount.cities === 0 && !ownership.isMortgaged,
-            canMortgage: false,
-            canUnmortgage: false
-        };
+    if (!canTakeActions || !property || !gameState) {
+        return getNoActionPermissions(ownership);
     }
 
-    const state = GalactopolyGameState.fromJSON(gameState!);
-    const { colonies, cities } = ownership.buildingCount;
+    const state = GalactopolyGameState.fromJSON(gameState);
 
-    // Handle spaceports and utilities (they don't have buildings, but can be mortgaged)
     if (propertyType.isSpaceport || propertyType.isUtility) {
-        const canMortgage = !ownership.isMortgaged;
-        const canUnmortgage = ownership.isMortgaged &&
-            state.getPlayerCredits(playerSlotIndex) >= costs.unmortgageCost;
-        
-        return {
-            canBuildColony: false,
-            canBuildCity: false,
-            canSellBuilding: false,
-            canSellProperty: !ownership.isMortgaged,
-            canMortgage,
-            canUnmortgage
-        };
+        return getSpaceportUtilityPermissions(state, playerSlotIndex, ownership, costs);
     }
 
-    // Handle regular properties (planets)
     if (!propertyType.isRegularProperty) {
-        return {
-            canBuildColony: false,
-            canBuildCity: false,
-            canSellBuilding: ownership.buildingCount.colonies > 0 || ownership.buildingCount.cities > 0,
-            canSellProperty: ownership.buildingCount.colonies === 0 && ownership.buildingCount.cities === 0 && !ownership.isMortgaged,
-            canMortgage: false,
-            canUnmortgage: false
-        };
+        return getNoActionPermissions(ownership);
     }
 
-    const p = property as unknown as { color: string };
-
-    const canBuildColony = cities === 0 && colonies < 4 &&
-        RentCalculator.hasColorMonopoly(state, p.color, playerSlotIndex) &&
-        state.getPlayerCredits(playerSlotIndex) >= costs.colonyCost;
-    const canBuildCity = cities === 0 && colonies >= 4 &&
-        state.getPlayerCredits(playerSlotIndex) >= costs.cityCost;
-    const canSellBuilding = colonies > 0 || cities > 0;
-    
-    // Check if property can be sold - must have no buildings on this property
-    // AND no buildings on any property in the solar system set (if part of a completed set)
-    const hasNoBuildingsOnThisProperty = colonies === 0 && cities === 0;
-    const canSellPropertyBasedOnBuildings = hasNoBuildingsOnThisProperty && !ownership.isMortgaged;
-    
-    let canSellProperty = canSellPropertyBasedOnBuildings;
-    if (canSellPropertyBasedOnBuildings) {
-        const hasSolarSystemImprovements = hasImprovementsInSolarSystemSet(state, playerSlotIndex, property);
-        canSellProperty = !hasSolarSystemImprovements;
-    }
-    
-    // Check if property can be mortgaged - must have no buildings on this property
-    // AND no buildings on any property in the solar system set (if part of a completed set)
-    const canMortgageBasedOnBuildings = !ownership.isMortgaged && hasNoBuildingsOnThisProperty;
-    
-    // Additional check: if part of a completed solar system set, all properties in set must have no buildings
-    let canMortgage = canMortgageBasedOnBuildings;
-    if (canMortgageBasedOnBuildings) {
-        const hasSolarSystemImprovements = hasImprovementsInSolarSystemSet(state, playerSlotIndex, property);
-        canMortgage = !hasSolarSystemImprovements;
-    }
-    
-    const canUnmortgage = ownership.isMortgaged &&
-        state.getPlayerCredits(playerSlotIndex) >= costs.unmortgageCost;
-
-    return {
-        canBuildColony,
-        canBuildCity,
-        canSellBuilding,
-        canSellProperty,
-        canMortgage,
-        canUnmortgage
-    };
+    return getRegularPropertyPermissions(state, playerSlotIndex, property, propertyType, ownership, costs);
 }
 
 /**

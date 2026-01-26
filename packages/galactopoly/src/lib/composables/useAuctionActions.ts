@@ -4,6 +4,7 @@
 import type { GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
 import { GameApiClient } from '$lib/client/gameController/GameApiClient';
 import { addEvent } from '$lib/client/stores/playerEventStore';
+import { logger } from 'multiplayer-framework/shared';
 
 export interface UseAuctionActionsCallbacks {
     onGameStateUpdate: (gameState: GalactopolyGameStateData) => void;
@@ -62,6 +63,7 @@ export function useAuctionActions(
 
     const handleEndAuction = async (): Promise<void> => {
         try {
+            callbacks.onError('');
             const apiClient = new GameApiClient(getGameId());
             const result = await apiClient.endAuction();
             if (result?.gameState) {
@@ -71,7 +73,9 @@ export function useAuctionActions(
                 addEvent(result.playerEvent);
             }
         } catch (err) {
-            console.warn('Failed to end auction:', err);
+            const errorMessage = err instanceof Error ? err.message : 'Failed to end auction';
+            callbacks.onError(errorMessage);
+            logger.warn('Failed to end auction:', err);
         }
     };
 

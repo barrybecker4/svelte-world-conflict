@@ -9,6 +9,7 @@ import { processNewMovementReplays } from '$lib/client/stores/movementAnimationS
 import { waitForPlayerAnimations } from '$lib/client/utils/gameStateUtils';
 import { useAudio, SOUNDS } from '$lib/client/audio';
 import { addEvent } from '$lib/client/stores/playerEventStore';
+import { logger } from 'multiplayer-framework/shared';
 
 export interface UseGameActionsCallbacks {
     onGameStateUpdate: (gameState: GalactopolyGameStateData) => void;
@@ -67,7 +68,7 @@ export function useGameActions(
         const gameState = getGameState();
         if (!gameState || state.hasPendingAction) {
             if (state.hasPendingAction) {
-                console.warn('Cannot roll dice: pending action not resolved');
+                logger.warn('Cannot roll dice: pending action not resolved');
             }
             return;
         }

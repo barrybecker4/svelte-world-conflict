@@ -43,8 +43,58 @@ export function useWaitingRoomWebSocket(
         }
     }
 
+    function setupConnectionHandler(currentGameId: string): void {
+        wsClient!.onConnectionChange((connected) => {
+            isConnected.value = connected;
+            logger.debug(`[WaitingRoom] WebSocket connection state changed: ${connected ? 'connected' : 'disconnected'}`);
+
+            if (connected && game.value?.status === 'ACTIVE') {
+                logger.debug('[WaitingRoom] Game already ACTIVE when WebSocket connected, triggering gameStarted');
+                callbacks.onGameStarted(currentGameId);
+            }
+        });
+    }
+
+    function setupGameStartedHandler(currentGameId: string): void {
+        wsClient!.onGameStarted(() => {
+            logger.debug('[WaitingRoom] Received gameStarted WebSocket message');
+            callbacks.onGameStarted(currentGameId);
+        });
+    }
+
+    function setupPlayerJoinedHandler(apiClient: any): void {
+        wsClient!.onPlayerJoined(async (data: any) => {
+            logger.debug('[WaitingRoom] Received playerJoined WebSocket message', data);
+            if (typeof window !== 'undefined') {
+                await refreshGameState(apiClient);
+            }
+        });
+    }
+
+    function setupGameUpdateHandler(currentGameId: string): void {
+        wsClient!.onGameUpdate(async (data: any) => {
+            logger.debug('[WaitingRoom] Received gameUpdate WebSocket message', data);
+            if (typeof window !== 'undefined') {
+                if (data?.status === 'ACTIVE' && game.value?.status === 'PENDING') {
+                    logger.debug('[WaitingRoom] Game transitioned to ACTIVE via gameUpdate');
+                    callbacks.onGameStarted(currentGameId);
+                } else if (game.value?.status === 'PENDING') {
+                    await callbacks.onGameUpdate(game.value);
+                }
+            }
+        });
+    }
+
+    function setupPlayerLeftHandler(apiClient: any): void {
+        wsClient!.on('playerLeft', async (data: any) => {
+            logger.debug('[WaitingRoom] Received playerLeft WebSocket message', data);
+            if (typeof window !== 'undefined') {
+                await refreshGameState(apiClient);
+            }
+        });
+    }
+
     async function setupWebSocket(apiClient: any) {
-        // Only setup WebSocket in browser (not during SSR)
         if (typeof window === 'undefined') return;
 
         const currentGameId = getGameId();
@@ -57,67 +107,16 @@ export function useWaitingRoomWebSocket(
             const currentPlayer = loadGameCreator(currentGameId);
             const playerId = currentPlayer?.playerId;
 
-            // playerId is optional - allow connection without it (e.g., for Quick Join before player has joined)
             logger.debug(`[WaitingRoom] Setting up WebSocket for game ${currentGameId}, player ${playerId || 'none'}`);
 
-            // WebSocketClient auto-subscribes on connect(gameId)
-            // Pass playerId so the server can track disconnects (optional)
             wsClient = new WebSocketClient<GalactopolyGameStateData>(WEBSOCKET_CONFIG, playerId);
 
-            // Listen for connection state changes FIRST, before connecting
-            // This ensures we capture the connection status accurately
-            wsClient.onConnectionChange((connected) => {
-                isConnected.value = connected;
-                logger.debug(`[WaitingRoom] WebSocket connection state changed: ${connected ? 'connected' : 'disconnected'}`);
+            setupConnectionHandler(currentGameId);
+            setupGameStartedHandler(currentGameId);
+            setupPlayerJoinedHandler(apiClient);
+            setupGameUpdateHandler(currentGameId);
+            setupPlayerLeftHandler(apiClient);
 
-                // When connected, check if game has already started (in case we missed the notification)
-                if (connected && game.value?.status === 'ACTIVE') {
-                    logger.debug('[WaitingRoom] Game already ACTIVE when WebSocket connected, triggering gameStarted');
-                    callbacks.onGameStarted(currentGameId);
-                }
-            });
-
-            // Listen for game started messages
-            wsClient.onGameStarted(() => {
-                logger.debug('[WaitingRoom] Received gameStarted WebSocket message');
-                callbacks.onGameStarted(currentGameId);
-            });
-
-            // Listen for player joined messages
-            wsClient.onPlayerJoined(async (data: any) => {
-                logger.debug('[WaitingRoom] Received playerJoined WebSocket message', data);
-                // Refresh game state to show updated player list
-                if (typeof window !== 'undefined') {
-                    await refreshGameState(apiClient);
-                }
-            });
-
-            // Listen for game update messages (for pending games, this can indicate player list changes)
-            wsClient.onGameUpdate(async (data: any) => {
-                logger.debug('[WaitingRoom] Received gameUpdate WebSocket message', data);
-                if (typeof window !== 'undefined') {
-                    // Check if game has started
-                    if (data?.status === 'ACTIVE' && game.value?.status === 'PENDING') {
-                        logger.debug('[WaitingRoom] Game transitioned to ACTIVE via gameUpdate');
-                        callbacks.onGameStarted(currentGameId);
-                    } else if (game.value?.status === 'PENDING') {
-                        // For pending games, refresh to show updated player list
-                        await callbacks.onGameUpdate(game.value);
-                    }
-                }
-            });
-
-            // Listen for player left messages
-            wsClient.on('playerLeft', async (data: any) => {
-                logger.debug('[WaitingRoom] Received playerLeft WebSocket message', data);
-                // Refresh game state to show updated player list
-                if (typeof window !== 'undefined') {
-                    await refreshGameState(apiClient);
-                }
-            });
-
-            // Wait for connection to be established
-            // Don't manually set isConnected here - let onConnectionChange callback handle it
             await wsClient.connect(currentGameId);
             wsClient.startKeepAlive();
 

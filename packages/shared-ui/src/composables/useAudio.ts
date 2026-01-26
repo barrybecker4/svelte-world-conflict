@@ -69,7 +69,7 @@ export function useAudio<T extends Record<string, string>>(
 
             // Play confirmation sound
             if (newState) {
-                setTimeout(() => playSound(SOUNDS.CLICK as T[keyof T]), 100);
+                setTimeout(() => playSound(SOUNDS.CLICK), 100);
             }
 
             return newState;
@@ -89,11 +89,11 @@ export function useAudio<T extends Record<string, string>>(
         }));
     };
 
-    const playSound = async (soundType: T[keyof T]): Promise<void> => {
+    const playSound = async (sound: string): Promise<void> => {
         try {
-            await audioSystem.playSound(soundType);
+            await audioSystem.playSound(sound);
         } catch (error) {
-            console.warn(`Failed to play sound ${soundType}:`, error);
+            console.warn(`Failed to play sound ${sound}:`, error);
         }
     };
 

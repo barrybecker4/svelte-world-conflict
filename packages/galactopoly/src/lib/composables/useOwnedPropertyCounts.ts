@@ -4,11 +4,7 @@
 import type { GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
 import { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
 import { SPACEPORT_PROPERTIES, UTILITY_PROPERTIES } from '$lib/game/constants/boardLayout';
-
-export interface PropertyTypeInfo {
-    isSpaceport: boolean;
-    isUtility: boolean;
-}
+import type { PropertyTypeInfo } from './types';
 
 export interface OwnedPropertyCounts {
     ownedSpaceportCount: number;
