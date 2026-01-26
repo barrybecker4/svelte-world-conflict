@@ -8,6 +8,7 @@ import { createApiClient, handleGameStateApiCall } from './utils/apiHelpers';
 import { useAudio, SOUNDS } from '$lib/client/audio';
 import { waitForPlayerAnimations } from '$lib/client/utils/gameStateUtils';
 import { addEvent } from '$lib/client/stores/playerEventStore';
+import { logger } from 'multiplayer-framework/shared';
 
 export interface UseGameModalsState {
     showBuyPropertyModal: boolean;
@@ -150,23 +151,15 @@ export function useGameModals(
     const handlePayRent = async (): Promise<void> => {
         // Try to get propertyId from stored rent data first (to avoid race conditions),
         // then fall back to pending landing action
-        let propertyId: number | undefined;
-        let diceRoll: number | undefined;
-        
-        if (state.payRentData?.propertyId) {
-            propertyId = state.payRentData.propertyId;
-            diceRoll = state.payRentData.diceRoll;
-        } else {
-            const pendingLandingAction = getPendingLandingAction();
-            propertyId = pendingLandingAction?.propertyId;
-            diceRoll = pendingLandingAction?.diceRoll;
-        }
+        const propertyId = state.payRentData?.propertyId ?? getPendingLandingAction()?.propertyId;
+        const diceRoll = state.payRentData?.diceRoll ?? getPendingLandingAction()?.diceRoll;
         
         if (!propertyId) {
-            console.error('Cannot pay rent: missing propertyId', { 
+            logger.error('Cannot pay rent: missing propertyId', { 
                 payRentData: state.payRentData, 
                 pendingAction: getPendingLandingAction() 
             });
+            callbacks.onError('Cannot pay rent: missing property information');
             return;
         }
         
@@ -194,7 +187,7 @@ export function useGameModals(
             callbacks.onClearPendingAction();
         } else if (!result) {
             // Keep modal open on error so user can see the error message
-            console.error('Error paying rent');
+            logger.error('Error paying rent');
         }
     };
 

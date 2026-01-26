@@ -4,6 +4,7 @@
 import type { GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
 import type { TradeOffer } from '$lib/game/entities/gameTypes';
 import { GameApiClient } from '$lib/client/gameController/GameApiClient';
+import { logger } from 'multiplayer-framework/shared';
 
 export interface UseTradeActionsState {
     isOpen: boolean;
@@ -52,13 +53,10 @@ export function useTradeActions(
     const handleTrade = (): void => {
         const gameState = getGameState();
         if (!gameState) return;
-        console.log('[useTradeActions] handleTrade called, opening modal');
-        console.log('[useTradeActions] Before: state.isOpen =', state.isOpen);
         state.isOpen = true;
         state.mode = 'create';
         state.tradeOffer = null;
         state.selectedRecipientSlot = null;
-        console.log('[useTradeActions] After: state.isOpen =', state.isOpen);
     };
 
     const handleTradeOffer = async (offer: TradeOfferData): Promise<void> => {

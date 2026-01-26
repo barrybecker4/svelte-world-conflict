@@ -6,6 +6,7 @@ import type { GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
 import type { TradeOffer } from '$lib/game/entities/gameTypes';
 import type { AuctionState } from '$lib/game/entities/gameTypes';
 import { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
+import { logger } from 'multiplayer-framework/shared';
 
 export interface UseGameStateEffectsCallbacks {
     onTradeDetected: (trade: TradeOffer) => void;
@@ -57,12 +58,9 @@ export function useGameStateEffects(
             const state = GalactopolyGameState.fromJSON(gameState);
             const pendingTrades = state.getPlayerTrades(playerSlotIndex);
             
-            console.log('[useGameStateEffects] Trade check effect running. Pending trades:', pendingTrades.length, 'Modal open:', isTradeModalOpen());
-            
             // Check if there's a trade where we're the recipient
             const incomingTrade = pendingTrades.find(t => t.recipientSlot === playerSlotIndex && t.status === 'pending');
             if (incomingTrade && !isTradeModalOpen()) {
-                console.log('[useGameStateEffects] Opening modal for incoming trade');
                 callbacks.onTradeDetected(incomingTrade);
             }
         };

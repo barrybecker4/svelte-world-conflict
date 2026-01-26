@@ -6,12 +6,8 @@ import { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
 import { RentCalculator } from '$lib/game/mechanics/RentCalculator';
 import { SPACEPORT_PROPERTIES } from '$lib/game/constants/boardLayout';
 import type { AnyProperty } from '$lib/game/mechanics/propertyUtils';
-
-export interface PropertyTypeInfo {
-    isSpaceport: boolean;
-    isUtility: boolean;
-    isRegularProperty: boolean;
-}
+import type { PropertyTypeInfo } from './types';
+import { logger } from 'multiplayer-framework/shared';
 
 export interface PropertyTaxInfo {
     baseTax: number;
@@ -47,7 +43,9 @@ export function usePropertyTaxInfo(
     } else {
         // regular property
         const regularProperty = property as unknown as { color: string; baseRent: number };
-        if (regularProperty.color) {
+        if (!regularProperty.color) {
+            logger.warn('Regular property missing color', { propertyId, propertyType });
+        } else {
             const hasMonopoly = RentCalculator.hasColorMonopoly(state, regularProperty.color, ownershipOwnerSlot);
             baseTax = hasMonopoly ? regularProperty.baseRent * 2 : regularProperty.baseRent;
         }
