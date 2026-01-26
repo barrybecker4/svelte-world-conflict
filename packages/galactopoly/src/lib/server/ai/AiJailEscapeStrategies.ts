@@ -11,6 +11,7 @@ import { AiMovementReplayHandler } from './AiMovementReplayHandler';
 import { GameStorage } from '$lib/server/storage/GameStorage';
 import { wouldPassHyperwarp } from '$lib/game/constants/movementOrder';
 import type { JailTurnResult } from './AiJailHandler';
+import { TurnManager } from '$lib/game/mechanics/TurnManager';
 
 export class AiJailEscapeStrategies {
     /**
@@ -38,21 +39,50 @@ export class AiJailEscapeStrategies {
     }
 
     /**
-     * Try to escape jail by paying a fine (only on last turn)
+     * Try to escape jail by paying a fine (on last turn or after max turns)
+     * If can't afford, tries to liquidate assets to raise the money
+     * @param forcePayment - If true, forces payment even if can't afford (will liquidate or bankrupt)
      */
     static tryEscapeWithFine(
         gameState: GalactopolyGameState,
         playerSlot: number,
         playerName: string,
         jailTurns: number,
-        actions: AiAction[]
+        actions: AiAction[],
+        forcePayment: boolean = false
     ): boolean {
-        const canAffordFine = gameState.canAfford(playerSlot, GALACTOPOLY_CONSTANTS.JAIL_FINE);
+        // Pay on the turn before max (voluntary) or at/after max (forced)
         const isLastTurn = jailTurns >= (GALACTOPOLY_CONSTANTS.MAX_JAIL_TURNS - 1);
+        const isForced = jailTurns >= GALACTOPOLY_CONSTANTS.MAX_JAIL_TURNS;
+        if (!isLastTurn && !isForced && !forcePayment) return false;
 
-        if (!canAffordFine || !isLastTurn) return false;
+        // On the last allowed jail turn or if forced, must pay or liquidate assets
+        let canAffordFine = gameState.canAfford(playerSlot, GALACTOPOLY_CONSTANTS.JAIL_FINE);
+        
+        // If can't afford and we're forced or at max turns, try to liquidate assets
+        if (!canAffordFine && (isForced || forcePayment)) {
+            const totalRaised = AiActionExecutor.liquidateAssets(
+                gameState,
+                playerSlot,
+                GALACTOPOLY_CONSTANTS.JAIL_FINE,
+                actions,
+                playerName
+            );
+            canAffordFine = gameState.canAfford(playerSlot, GALACTOPOLY_CONSTANTS.JAIL_FINE);
+            
+            // If still can't afford after liquidation, player goes bankrupt
+            if (!canAffordFine) {
+                // Player has no assets to sell - they go bankrupt
+                TurnManager.eliminatePlayer(gameState, playerSlot);
+                actions.push({
+                    type: 'none',
+                    message: `<strong>${playerName}</strong> cannot pay the jail fine and has no assets to sell. They go bankrupt.`
+                });
+                return true; // Turn ended (player eliminated)
+            }
+        }
 
-        // On the last allowed jail turn, pay if possible so the AI doesn't deadlock the game.
+        // Pay the fine and get out of jail
         gameState.subtractCredits(playerSlot, GALACTOPOLY_CONSTANTS.JAIL_FINE);
         gameState.releaseFromJail(playerSlot);
         actions.push({
@@ -64,6 +94,7 @@ export class AiJailEscapeStrategies {
 
     /**
      * Handle failed doubles roll attempt
+     * If player has been in jail for 3 turns, force payment or liquidation
      */
     static handleFailedDoublesRoll(
         gameState: GalactopolyGameState,
@@ -71,9 +102,25 @@ export class AiJailEscapeStrategies {
         playerName: string,
         actions: AiAction[]
     ): void {
+        const jailStatusBefore = gameState.getJailStatus(playerSlot);
+        const jailTurnsBefore = jailStatusBefore?.turns ?? 0;
+        
         gameState.incrementJailTurns(playerSlot);
         gameState.state.doublesCount = 0;
         gameState.state.hasRolled = true; // Turn consumed by jail attempt
+
+        const jailStatus = gameState.getJailStatus(playerSlot);
+        
+        // If we've now reached MAX_JAIL_TURNS (after incrementing), must pay or liquidate assets
+        if (jailStatus && jailStatus.turns >= GALACTOPOLY_CONSTANTS.MAX_JAIL_TURNS) {
+            // Try to escape with fine (which will liquidate assets if needed)
+            // Pass the turns count after incrementing and force payment
+            const escaped = this.tryEscapeWithFine(gameState, playerSlot, playerName, jailStatus.turns, actions, true);
+            if (escaped) {
+                // Player got out (either paid or went bankrupt)
+                return;
+            }
+        }
 
         actions.push({
             type: 'none',

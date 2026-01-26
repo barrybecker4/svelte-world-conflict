@@ -7,10 +7,11 @@
     interface Props {
         isOpen: boolean;
         eliminatedPlayer: Player | null;
+        bankruptcyMessage?: string | null;
         onClose: () => void;
     }
 
-    let { isOpen, eliminatedPlayer, onClose }: Props = $props();
+    let { isOpen, eliminatedPlayer, bankruptcyMessage = null, onClose }: Props = $props();
 
     const { playSound } = useAudio();
 
@@ -43,7 +44,11 @@
                         <span>{eliminatedPlayer.name}</span>
                     </div>
                     <div class="eliminated-message">
-                        <strong>{eliminatedPlayer.name}</strong> has been eliminated by bankruptcy.
+                        {#if bankruptcyMessage}
+                            {@html bankruptcyMessage}
+                        {:else}
+                            <strong>{eliminatedPlayer.name}</strong> has been eliminated by bankruptcy.
+                        {/if}
                     </div>
                 </div>
             {/if}

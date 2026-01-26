@@ -70,11 +70,13 @@
         }
 
         // If rolled doubles, can roll again (unless 3 doubles = jail)
+        // However, if doublesCount is 0, it means the player got out of jail with doubles
+        // and should be able to end their turn (no extra roll after jail escape)
         // Compute isDoubles from dice values if not available
         const lastRoll = gameState.lastDiceRoll;
         const isDoubles = lastRoll ? (lastRoll.die1 === lastRoll.die2) : false;
-        if (isDoubles && gameState.doublesCount < 3) {
-            return false; // Can roll again
+        if (isDoubles && gameState.doublesCount > 0 && gameState.doublesCount < 3) {
+            return false; // Can roll again (only if doublesCount > 0, meaning not from jail escape)
         }
 
         // Cannot end turn with negative credits

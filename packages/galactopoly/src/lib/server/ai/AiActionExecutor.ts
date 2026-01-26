@@ -110,7 +110,7 @@ export class AiActionExecutor {
      * Liquidate assets (sell all buildings, then properties, then mortgage) to raise credits
      * Returns the total amount raised
      */
-    private static liquidateAssets(
+    static liquidateAssets(
         gameState: GalactopolyGameState,
         playerSlot: number,
         targetAmount: number,
@@ -306,7 +306,7 @@ export class AiActionExecutor {
                 const owner = gameState.getPlayerBySlot(decision.ownerSlot);
                 const ownerName = owner?.name || `Player ${decision.ownerSlot + 1}`;
                 const propertyName = decision.propertyName || 'property';
-                const bankruptcyMessage = `<strong>${playerName}</strong> cannot afford rent of ${formatCredits(decision.rent)} credits to <strong>${ownerName}</strong> for <strong>${propertyName}</strong> after selling all assets. ${amountPaid > 0 ? `Pays ${formatCredits(amountPaid)} credits. ` : ''}<strong>${playerName}</strong> goes bankrupt and is eliminated.`;
+                const bankruptcyMessage = `<strong>${playerName}</strong> went bankrupt after landing on <strong>${propertyName}</strong>. The rent was ${formatCredits(decision.rent)} credits, but they only had ${formatCredits(availableCredits)} credits. All their properties are returned to the bank.`;
                 
                 actions.push({
                     type: 'bankrupt',
