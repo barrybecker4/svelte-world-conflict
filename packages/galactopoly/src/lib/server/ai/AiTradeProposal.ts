@@ -4,13 +4,18 @@
  */
 import type { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
 import { TradeManager } from '$lib/game/mechanics/TradeManager';
-import { PropertyManager } from '$lib/game/mechanics/PropertyManager';
 import { getPropertyByAnyType } from '$lib/game/mechanics/propertyUtils';
 import { SPACEPORT_PROPERTIES, UTILITY_PROPERTIES } from '$lib/game/constants/boardLayout';
-import { PROPERTIES } from '$lib/game/constants/properties';
-import { RentCalculator } from '$lib/game/mechanics/RentCalculator';
 import type { AiDifficulty } from './AiDecisionMaker';
 import { logger } from 'multiplayer-framework/shared';
+import {
+    getAdjustedPropertyPrice,
+    getCompletedSetValueForProperty,
+    getTwoOfThreeBonusForProperty,
+    getSetKeyForProperty,
+    wouldCompleteSet,
+    getCompletedSetValue
+} from './aiPropertyUtils';
 
 interface TradeCandidate {
     recipientSlot: number;
@@ -25,102 +30,6 @@ interface TradeCandidate {
 }
 
 export class AiTradeProposal {
-    /**
-     * Get completed set value for a property
-     */
-    private static getCompletedSetValueForProperty(propertyId: number): number {
-        const property = getPropertyByAnyType(propertyId);
-        if (!property) return 0;
-        return property.completedSetValue || 0;
-    }
-
-    /**
-     * Get two-of-three bonus for a property
-     */
-    private static getTwoOfThreeBonusForProperty(propertyId: number): number {
-        const property = getPropertyByAnyType(propertyId);
-        if (!property) return 0;
-        return property.twoOfThreeBonus || 0;
-    }
-
-    /**
-     * Get adjusted property price (with multiplier)
-     */
-    private static getAdjustedPropertyPrice(
-        state: GalactopolyGameState,
-        propertyId: number
-    ): number {
-        const propertyPrice = PropertyManager.getPropertyPrice(state, propertyId);
-        return Math.floor(propertyPrice * state.state.settings.planetsCostMultiple);
-    }
-
-    /**
-     * Check if a player would complete a set after gaining/losing properties
-     */
-    private static wouldCompleteSet(
-        state: GalactopolyGameState,
-        playerSlot: number,
-        propertiesGaining: number[],
-        propertiesLosing: number[]
-    ): boolean {
-        const currentProps = new Set(state.getPlayerProperties(playerSlot));
-        
-        // Remove properties being lost
-        for (const propId of propertiesLosing) {
-            currentProps.delete(propId);
-        }
-        
-        // Add properties being gained
-        for (const propId of propertiesGaining) {
-            currentProps.add(propId);
-        }
-        
-        // Check each property being gained to see if it completes a set
-        for (const propId of propertiesGaining) {
-            const property = getPropertyByAnyType(propId);
-            if (!property) continue;
-            
-            if (property.type === 'property') {
-                const color = property.color;
-                const allPropsOfColor = state.state.properties.filter(p => p.color === color);
-                const wouldHaveAll = allPropsOfColor.every(p => currentProps.has(p.id));
-                
-                if (wouldHaveAll) {
-                    const allUnmortgaged = allPropsOfColor.every(prop => {
-                        if (propertiesGaining.includes(prop.id)) return true;
-                        return !state.isPropertyMortgaged(prop.id);
-                    });
-                    if (allUnmortgaged) {
-                        return true;
-                    }
-                }
-            } else if (property.type === 'spaceport') {
-                const wouldHaveAllSpaceports = SPACEPORT_PROPERTIES.every(sp => currentProps.has(sp.id));
-                if (wouldHaveAllSpaceports) {
-                    const allUnmortgaged = SPACEPORT_PROPERTIES.every(sp => {
-                        if (propertiesGaining.includes(sp.id)) return true;
-                        return !state.isPropertyMortgaged(sp.id);
-                    });
-                    if (allUnmortgaged) {
-                        return true;
-                    }
-                }
-            } else if (property.type === 'utility') {
-                const wouldHaveAllUtilities = UTILITY_PROPERTIES.every(u => currentProps.has(u.id));
-                if (wouldHaveAllUtilities) {
-                    const allUnmortgaged = UTILITY_PROPERTIES.every(u => {
-                        if (propertiesGaining.includes(u.id)) return true;
-                        return !state.isPropertyMortgaged(u.id);
-                    });
-                    if (allUnmortgaged) {
-                        return true;
-                    }
-                }
-            }
-        }
-        
-        return false;
-    }
 
     /**
      * Calculate two-of-three bonus for acquiring properties
@@ -169,8 +78,8 @@ export class AiTradeProposal {
                     });
                     
                     // If there are unowned properties in the set, apply bonus
-                    if (unownedProps.length > 0 && !this.wouldCompleteSet(state, playerSlot, propertiesGaining, propertiesLosing)) {
-                        const bonusValue = this.getTwoOfThreeBonusForProperty(propId);
+                    if (unownedProps.length > 0 && !wouldCompleteSet(state, playerSlot, propertiesGaining, propertiesLosing)) {
+                        const bonusValue = getTwoOfThreeBonusForProperty(propId);
                         if (bonusValue > 0) {
                             bonus += bonusValue;
                         }
@@ -190,8 +99,8 @@ export class AiTradeProposal {
                         return owner === undefined;
                     });
                     
-                    if (unownedSpaceports.length > 0 && !this.wouldCompleteSet(state, playerSlot, propertiesGaining, propertiesLosing)) {
-                        const bonusValue = this.getTwoOfThreeBonusForProperty(propId);
+                    if (unownedSpaceports.length > 0 && !wouldCompleteSet(state, playerSlot, propertiesGaining, propertiesLosing)) {
+                        const bonusValue = getTwoOfThreeBonusForProperty(propId);
                         if (bonusValue > 0) {
                             bonus += bonusValue;
                         }
@@ -203,104 +112,6 @@ export class AiTradeProposal {
         return bonus;
     }
 
-    /**
-     * Get set key for a property (for tracking completed sets)
-     */
-    private static getSetKeyForProperty(propertyId: number): string | null {
-        const property = getPropertyByAnyType(propertyId);
-        if (!property) return null;
-        
-        if (property.type === 'property') {
-            return `planet-${property.color}`;
-        } else if (property.type === 'spaceport') {
-            return 'spaceport';
-        } else if (property.type === 'utility') {
-            return 'utility';
-        }
-        
-        return null;
-    }
-
-    /**
-     * Get the total completed set value for properties being gained
-     * This sums up the set values for any sets that would be completed
-     */
-    private static getCompletedSetValue(
-        state: GalactopolyGameState,
-        playerSlot: number,
-        propertiesGaining: number[],
-        propertiesLosing: number[]
-    ): number {
-        const currentProps = new Set(state.getPlayerProperties(playerSlot));
-        
-        // Remove properties being lost
-        for (const propId of propertiesLosing) {
-            currentProps.delete(propId);
-        }
-        
-        // Add properties being gained
-        for (const propId of propertiesGaining) {
-            currentProps.add(propId);
-        }
-        
-        const completedSets = new Set<string>();
-        
-        for (const propId of propertiesGaining) {
-            const property = getPropertyByAnyType(propId);
-            if (!property) continue;
-            
-            if (property.type === 'property') {
-                const color = property.color;
-                const allPropsOfColor = state.state.properties.filter(p => p.color === color);
-                const wouldHaveAll = allPropsOfColor.every(p => currentProps.has(p.id));
-                
-                if (wouldHaveAll) {
-                    const allUnmortgaged = allPropsOfColor.every(prop => {
-                        if (propertiesGaining.includes(prop.id)) return true;
-                        return !state.isPropertyMortgaged(prop.id);
-                    });
-                    if (allUnmortgaged) {
-                        completedSets.add(`planet-${color}`);
-                    }
-                }
-            } else if (property.type === 'spaceport') {
-                const wouldHaveAllSpaceports = SPACEPORT_PROPERTIES.every(sp => currentProps.has(sp.id));
-                if (wouldHaveAllSpaceports) {
-                    const allUnmortgaged = SPACEPORT_PROPERTIES.every(sp => {
-                        if (propertiesGaining.includes(sp.id)) return true;
-                        return !state.isPropertyMortgaged(sp.id);
-                    });
-                    if (allUnmortgaged) {
-                        completedSets.add('spaceport');
-                    }
-                }
-            } else if (property.type === 'utility') {
-                const wouldHaveAllUtilities = UTILITY_PROPERTIES.every(u => currentProps.has(u.id));
-                if (wouldHaveAllUtilities) {
-                    const allUnmortgaged = UTILITY_PROPERTIES.every(u => {
-                        if (propertiesGaining.includes(u.id)) return true;
-                        return !state.isPropertyMortgaged(u.id);
-                    });
-                    if (allUnmortgaged) {
-                        completedSets.add('utility');
-                    }
-                }
-            }
-        }
-        
-        // Sum up the set values for completed sets
-        let totalValue = 0;
-        for (const propId of propertiesGaining) {
-            const setKey = this.getSetKeyForProperty(propId);
-            if (setKey && completedSets.has(setKey)) {
-                totalValue += this.getCompletedSetValueForProperty(propId);
-                // Only count each set once
-                completedSets.delete(setKey);
-            }
-        }
-        
-        return totalValue;
-    }
 
     /**
      * Evaluate trade value for a player
@@ -315,18 +126,18 @@ export class AiTradeProposal {
         includeTwoOfThreeBonus: boolean
     ): number {
         // Base property values
-        let gainingValue = propertiesGaining.reduce((sum, id) => sum + this.getAdjustedPropertyPrice(state, id), 0);
-        let losingValue = propertiesLosing.reduce((sum, id) => sum + this.getAdjustedPropertyPrice(state, id), 0);
+        let gainingValue = propertiesGaining.reduce((sum, id) => sum + getAdjustedPropertyPrice(state, id), 0);
+        let losingValue = propertiesLosing.reduce((sum, id) => sum + getAdjustedPropertyPrice(state, id), 0);
         
         // Add money
         gainingValue += moneyGaining;
         losingValue += moneyLosing;
         
         // Add completed set bonuses
-        if (this.wouldCompleteSet(state, playerSlot, propertiesGaining, propertiesLosing)) {
+        if (wouldCompleteSet(state, playerSlot, propertiesGaining, propertiesLosing)) {
             // Get the set value from the first property being gained (they should all have the same value)
             if (propertiesGaining.length > 0) {
-                const setValue = this.getCompletedSetValueForProperty(propertiesGaining[0]);
+                const setValue = getCompletedSetValueForProperty(propertiesGaining[0]);
                 gainingValue += setValue;
             }
         }
@@ -341,6 +152,97 @@ export class AiTradeProposal {
     }
 
     /**
+     * Get tradable properties (no buildings, not mortgaged)
+     */
+    private static getTradableProperties(
+        state: GalactopolyGameState,
+        playerSlot: number
+    ): number[] {
+        const properties = state.getPlayerProperties(playerSlot);
+        return properties.filter(propId => {
+            if (state.isPropertyMortgaged(propId)) return false;
+            const { colonies, cities } = state.getBuildingCount(propId);
+            return colonies === 0 && cities === 0;
+        });
+    }
+
+    /**
+     * Evaluate a property swap trade
+     */
+    private static evaluatePropertySwap(
+        state: GalactopolyGameState,
+        aiPlayerSlot: number,
+        otherPlayerSlot: number,
+        aiPropId: number,
+        otherPropId: number,
+        difficulty: AiDifficulty
+    ): { aiCompletes: boolean; otherCompletes: boolean; aiValue: number; recipientValue: number } | null {
+        const aiCompletes = wouldCompleteSet(state, aiPlayerSlot, [otherPropId], [aiPropId]);
+        const otherCompletes = wouldCompleteSet(state, otherPlayerSlot, [aiPropId], [otherPropId]);
+        
+        // Medium AI only considers trades where both complete sets
+        if (difficulty === 'medium' && (!aiCompletes || !otherCompletes)) {
+            return null;
+        }
+        
+        const aiValue = this.evaluateTradeValue(
+            state,
+            aiPlayerSlot,
+            [otherPropId],
+            [aiPropId],
+            0,
+            0,
+            difficulty === 'hard'
+        );
+        
+        const recipientValue = this.evaluateTradeValue(
+            state,
+            otherPlayerSlot,
+            [aiPropId],
+            [otherPropId],
+            0,
+            0,
+            false
+        );
+        
+        return { aiCompletes, otherCompletes, aiValue, recipientValue };
+    }
+
+    /**
+     * Check if a trade candidate meets medium AI criteria
+     */
+    private static isMediumTradeCandidate(
+        aiCompletes: boolean,
+        otherCompletes: boolean,
+        aiValue: number,
+        recipientValue: number
+    ): boolean {
+        return aiCompletes && otherCompletes && Math.abs(aiValue - recipientValue) < 200;
+    }
+
+    /**
+     * Check if a trade candidate meets hard AI criteria
+     */
+    private static isHardTradeCandidate(
+        state: GalactopolyGameState,
+        aiPropId: number,
+        otherPlayerSlot: number,
+        otherPropId: number,
+        otherCompletes: boolean,
+        aiValue: number
+    ): boolean {
+        const propertyValue = getAdjustedPropertyPrice(state, aiPropId);
+        const opponentSetBonus = otherCompletes 
+            ? getCompletedSetValue(state, otherPlayerSlot, [aiPropId], [otherPropId])
+            : 0;
+        const givingUpValue = propertyValue + opponentSetBonus;
+        const adjustedAiValue = aiValue - opponentSetBonus;
+        const favorPercentage = givingUpValue > 0 ? (adjustedAiValue / givingUpValue) * 100 : 0;
+        
+        return favorPercentage >= 0 && favorPercentage <= 40;
+    }
+
+    /**
      * Find beneficial trades for the AI player
      */
     static findBeneficialTrades(
@@ -352,115 +254,58 @@ export class AiTradeProposal {
         const aiPlayer = state.getPlayerBySlot(aiPlayerSlot);
         if (!aiPlayer) return candidates;
         
-        const aiProperties = state.getPlayerProperties(aiPlayerSlot);
-        
-        // Filter out properties with buildings or mortgaged
-        const tradableAiProperties = aiProperties.filter(propId => {
-            if (state.isPropertyMortgaged(propId)) return false;
-            const { colonies, cities } = state.getBuildingCount(propId);
-            return colonies === 0 && cities === 0;
-        });
+        const tradableAiProperties = this.getTradableProperties(state, aiPlayerSlot);
         
         // Iterate through all other players
         for (const otherPlayer of state.players) {
             if (otherPlayer.slotIndex === aiPlayerSlot) continue;
             if (state.isPlayerEliminated(otherPlayer.slotIndex)) continue;
             
-            const otherProperties = state.getPlayerProperties(otherPlayer.slotIndex);
-            const tradableOtherProperties = otherProperties.filter(propId => {
-                if (state.isPropertyMortgaged(propId)) return false;
-                const { colonies, cities } = state.getBuildingCount(propId);
-                return colonies === 0 && cities === 0;
-            });
+            const tradableOtherProperties = this.getTradableProperties(state, otherPlayer.slotIndex);
             
             // Find properties that would complete sets for either player
             for (const aiPropId of tradableAiProperties) {
                 for (const otherPropId of tradableOtherProperties) {
-                    // Check if this trade would complete sets
-                    const aiCompletes = this.wouldCompleteSet(
+                    const evaluation = this.evaluatePropertySwap(
                         state,
                         aiPlayerSlot,
-                        [otherPropId],
-                        [aiPropId]
-                    );
-                    const otherCompletes = this.wouldCompleteSet(
-                        state,
                         otherPlayer.slotIndex,
-                        [aiPropId],
-                        [otherPropId]
+                        aiPropId,
+                        otherPropId,
+                        difficulty
                     );
                     
-                    // Medium AI only considers trades where both complete sets
-                    if (difficulty === 'medium' && (!aiCompletes || !otherCompletes)) {
-                        continue;
+                    if (!evaluation) continue;
+                    
+                    const { aiCompletes, otherCompletes, aiValue, recipientValue } = evaluation;
+                    
+                    // Check difficulty-specific criteria
+                    let shouldInclude = false;
+                    if (difficulty === 'medium') {
+                        shouldInclude = this.isMediumTradeCandidate(aiCompletes, otherCompletes, aiValue, recipientValue);
+                    } else if (difficulty === 'hard') {
+                        shouldInclude = this.isHardTradeCandidate(
+                            state,
+                            aiPropId,
+                            otherPlayer.slotIndex,
+                            otherPropId,
+                            otherCompletes,
+                            aiValue
+                        );
                     }
                     
-                    // Evaluate trade value
-                    const aiValue = this.evaluateTradeValue(
-                        state,
-                        aiPlayerSlot,
-                        [otherPropId],
-                        [aiPropId],
-                        0,
-                        0,
-                        difficulty === 'hard' // Include twoOfThreeBonus for hard AI
-                    );
-                    
-                    const recipientValue = this.evaluateTradeValue(
-                        state,
-                        otherPlayer.slotIndex,
-                        [aiPropId],
-                        [otherPropId],
-                        0,
-                        0,
-                        false // Recipient evaluation doesn't need twoOfThreeBonus
-                    );
-                    
-                    // For medium AI, propose balanced trades
-                    if (difficulty === 'medium') {
-                        if (aiCompletes && otherCompletes && Math.abs(aiValue - recipientValue) < 200) {
-                            candidates.push({
-                                recipientSlot: otherPlayer.slotIndex,
-                                initiatorProperties: [aiPropId],
-                                recipientProperties: [otherPropId],
-                                initiatorMoney: 0,
-                                recipientMoney: 0,
-                                aiValue,
-                                recipientValue,
-                                aiCompletesSet: aiCompletes,
-                                recipientCompletesSet: otherCompletes
-                            });
-                        }
-                    } else if (difficulty === 'hard') {
-                        // Hard AI can propose trades 0-40% in favor
-                        // Calculate what the AI is effectively giving up (property value + opponent's set bonus)
-                        const propertyValue = this.getAdjustedPropertyPrice(state, aiPropId);
-                        const opponentSetBonus = otherCompletes 
-                            ? this.getCompletedSetValue(state, otherPlayer.slotIndex, [aiPropId], [otherPropId])
-                            : 0;
-                        const givingUpValue = propertyValue + opponentSetBonus;
-                        
-                        // Adjust aiValue to account for opponent's set bonus as a negative
-                        // aiValue already includes AI's set bonus, but we need to subtract opponent's bonus
-                        const adjustedAiValue = aiValue - opponentSetBonus;
-                        
-                        // Calculate what percentage in favor this would be
-                        const favorPercentage = givingUpValue > 0 ? (adjustedAiValue / givingUpValue) * 100 : 0;
-                        
-                        // Only consider trades that are 0-40% in favor
-                        if (favorPercentage >= 0 && favorPercentage <= 40) {
-                            candidates.push({
-                                recipientSlot: otherPlayer.slotIndex,
-                                initiatorProperties: [aiPropId],
-                                recipientProperties: [otherPropId],
-                                initiatorMoney: 0,
-                                recipientMoney: 0,
-                                aiValue,
-                                recipientValue,
-                                aiCompletesSet: aiCompletes,
-                                recipientCompletesSet: otherCompletes
-                            });
-                        }
+                    if (shouldInclude) {
+                        candidates.push({
+                            recipientSlot: otherPlayer.slotIndex,
+                            initiatorProperties: [aiPropId],
+                            recipientProperties: [otherPropId],
+                            initiatorMoney: 0,
+                            recipientMoney: 0,
+                            aiValue,
+                            recipientValue,
+                            aiCompletesSet: aiCompletes,
+                            recipientCompletesSet: otherCompletes
+                        });
                     }
                 }
             }
