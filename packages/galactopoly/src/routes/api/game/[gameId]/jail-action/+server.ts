@@ -43,6 +43,86 @@ function executeJailAction(
 }
 
 /**
+ * Handle landing on "go to prison" space after getting out of jail
+ */
+function handlePostJailGoToPrison(
+    gameState: GalactopolyGameState,
+    playerSlot: number,
+    oldPosition: number,
+    landedPosition: number,
+    gameId: string,
+    roll: DiceRoll,
+    passedHyperwarp: boolean
+): {
+    landingAction: LandingHandler.LandingAction;
+    movementReplays: ReturnType<typeof createGoToPrisonReplays>[];
+    passedHyperwarp: boolean;
+} {
+    gameState.putPlayerInJail(playerSlot);
+    gameState.state.hasRolled = true;
+    gameState.state.doublesCount = 0;
+    
+    const prisonPosition = 0;
+    gameState.setPlayerPosition(playerSlot, prisonPosition);
+    
+    const movementReplays = createGoToPrisonReplays(
+        gameId,
+        playerSlot,
+        oldPosition,
+        landedPosition,
+        roll
+    );
+    
+    return {
+        landingAction: {
+            type: 'go-to-jail',
+            space: gameState.getBoardSpaceAtPosition(0)
+        },
+        movementReplays,
+        passedHyperwarp
+    };
+}
+
+/**
+ * Handle normal landing after getting out of jail
+ */
+function handlePostJailNormalLanding(
+    gameState: GalactopolyGameState,
+    playerSlot: number,
+    oldPosition: number,
+    newPosition: number,
+    gameId: string,
+    roll: DiceRoll,
+    passedHyperwarp: boolean
+): {
+    landingAction: LandingHandler.LandingAction;
+    movementReplays: ReturnType<typeof createMovementReplay>[];
+    passedHyperwarp: boolean;
+} {
+    const landingAction = LandingHandler.handleLanding(gameState, playerSlot, newPosition, roll.total);
+    landingAction.passedHyperwarp = passedHyperwarp;
+    
+    // When rolling doubles to get out of jail, turn ends immediately after moving
+    gameState.state.hasRolled = true;
+    
+    const movementReplay = createMovementReplay(
+        gameId,
+        playerSlot,
+        oldPosition,
+        newPosition,
+        roll.total,
+        false,
+        roll
+    );
+    
+    return {
+        landingAction,
+        movementReplays: [movementReplay],
+        passedHyperwarp
+    };
+}
+
+/**
  * Handles movement after getting out of jail
  */
 function handlePostJailMovement(
@@ -56,70 +136,31 @@ function handlePostJailMovement(
     passedHyperwarp: boolean;
 } {
     const oldPosition = gameState.getPlayerPosition(playerSlot);
-    let newPosition = oldPosition;
-    let isDiagonal = false;
-    let goToPrisonPosition: number | null = null;
-    let passedHyperwarp = false;
-
-    // Check if player will pass Hyperwarp
-    if (wouldPassHyperwarp(oldPosition, roll.total)) {
-        passedHyperwarp = true;
-    }
-
-    // Move player
-    newPosition = gameState.movePlayer(playerSlot, roll.total);
-
-    // Handle "go to prison" space
+    const passedHyperwarp = wouldPassHyperwarp(oldPosition, roll.total);
+    const newPosition = gameState.movePlayer(playerSlot, roll.total);
+    
     const space = gameState.getBoardSpaceAtPosition(newPosition);
     if (space?.type === 'go-to-prison') {
-        // Store the "go to prison" position before we move to prison
-        goToPrisonPosition = newPosition;
-        gameState.putPlayerInJail(playerSlot);
-        const prisonPosition = 0;
-        gameState.setPlayerPosition(playerSlot, prisonPosition);
-        isDiagonal = true; // Diagonal move to prison
-        newPosition = prisonPosition;
-        const landingAction: LandingHandler.LandingAction = {
-            type: 'go-to-jail',
-            space: gameState.getBoardSpaceAtPosition(0)
-        };
-        // Turn ends immediately when going to jail
-        gameState.state.hasRolled = true;
-        gameState.state.doublesCount = 0;
-
-        // Create movement replays
-        const movementReplays = createGoToPrisonReplays(
-            gameId,
-            playerSlot,
-            oldPosition,
-            goToPrisonPosition,
-            roll
-        );
-
-        return { landingAction, movementReplays, passedHyperwarp };
-    } else {
-        // Handle landing on space
-        const landingAction = LandingHandler.handleLanding(gameState, playerSlot, newPosition, roll.total);
-        landingAction.passedHyperwarp = passedHyperwarp;
-
-        // When rolling doubles to get out of jail, turn ends immediately after moving
-        // (unlike normal doubles, you don't get to roll again)
-        // Always set hasRolled = true since this roll came from getting out of jail
-        gameState.state.hasRolled = true;
-
-        // Create movement replay
-        const movementReplay = createMovementReplay(
-            gameId,
+        return handlePostJailGoToPrison(
+            gameState,
             playerSlot,
             oldPosition,
             newPosition,
-            roll.total,
-            false,
-            roll
+            gameId,
+            roll,
+            passedHyperwarp
         );
-
-        return { landingAction, movementReplays: [movementReplay], passedHyperwarp };
     }
+    
+    return handlePostJailNormalLanding(
+        gameState,
+        playerSlot,
+        oldPosition,
+        newPosition,
+        gameId,
+        roll,
+        passedHyperwarp
+    );
 }
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {

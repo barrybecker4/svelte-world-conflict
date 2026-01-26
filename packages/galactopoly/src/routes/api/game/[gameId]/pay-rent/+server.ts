@@ -4,7 +4,7 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { RentCalculator } from '$lib/game/mechanics/RentCalculator';
-import { SPACEPORT_PROPERTIES, UTILITY_PROPERTIES } from '$lib/game/constants/boardLayout';
+import { getPropertyName, getPropertyByAnyType } from '$lib/game/mechanics/propertyUtils';
 import { formatCredits } from '$lib/utils/formatUtils';
 import { validateAndLoadGame, saveGameState, notifyGameUpdate, createPlayerEvent, handleApiError } from '$lib/server/api-utils';
 
@@ -27,10 +27,8 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         }
 
         // Validate property exists (check regular properties, spaceports, and utilities)
-        const property = gameState.state.properties.find(p => p.id === body.propertyId);
-        const isSpaceport = SPACEPORT_PROPERTIES.some(sp => sp.id === body.propertyId);
-        const isUtility = UTILITY_PROPERTIES.some(u => u.id === body.propertyId);
-        if (!property && !isSpaceport && !isUtility) {
+        const property = getPropertyByAnyType(body.propertyId);
+        if (!property) {
             return json({ error: 'Invalid property ID' }, { status: 400 });
         }
 
@@ -71,29 +69,29 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         // Build + broadcast player event
         const payer = gameState.getPlayerBySlot(playerSlot);
         const ownerPlayer = gameState.getPlayerBySlot(owner);
-        const propertyName =
-            gameState.state.properties.find(p => p.id === body.propertyId)?.name ||
-            SPACEPORT_PROPERTIES.find(p => p.id === body.propertyId)?.name ||
-            UTILITY_PROPERTIES.find(p => p.id === body.propertyId)?.name ||
-            undefined;
-
-        const playerEvent = payer
-            ? createPlayerEvent(
-                playerSlot,
-                payer.name,
-                payer.token,
-                'pay-rent',
-                `<strong>${payer.name}</strong> pays <strong>${ownerPlayer?.name || 'player'}</strong> ` +
-                `${formatCredits(rent)} credits in rent` +
-                (propertyName ? ` for <strong>${propertyName}</strong>` : '')
-            )
-            : undefined;
+        
+        if (!payer) {
+            return json({ error: 'Payer not found' }, { status: 400 });
+        }
+        if (!ownerPlayer) {
+            return json({ error: 'Property owner not found' }, { status: 400 });
+        }
+        
+        const propertyName = getPropertyName(body.propertyId);
+        const playerEvent = createPlayerEvent(
+            playerSlot,
+            payer.name,
+            payer.token,
+            'pay-rent',
+            `<strong>${payer.name}</strong> pays <strong>${ownerPlayer.name}</strong> ` +
+            `${formatCredits(rent)} credits in rent for <strong>${propertyName}</strong>`
+        );
 
         await notifyGameUpdate(
             gameId!,
             game.gameState,
             'pay-rent',
-            playerEvent ? [playerEvent] : undefined
+            [playerEvent]
         );
 
         return json({

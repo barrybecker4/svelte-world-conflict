@@ -5,36 +5,10 @@ import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { PropertyManager } from '$lib/game/mechanics/PropertyManager';
 import { formatCredits } from '$lib/utils/formatUtils';
-import { getPropertyById } from '$lib/game/constants/properties';
-import { SPACEPORT_PROPERTIES, UTILITY_PROPERTIES } from '$lib/game/constants/boardLayout';
+import { getPropertyName } from '$lib/game/mechanics/propertyUtils';
 import { validateAndLoadGame, saveGameState, notifyGameUpdate, createPlayerEvent, handleApiError } from '$lib/server/api-utils';
 import type { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
 import type { Player } from '$lib/game/entities/gameTypes';
-
-/**
- * Get property name by ID (handles all property types: regular, spaceport, utility)
- */
-function getPropertyName(propertyId: number): string {
-    // Try regular properties first
-    const property = getPropertyById(propertyId);
-    if (property) {
-        return property.name;
-    }
-
-    // Check spaceports
-    const spaceport = SPACEPORT_PROPERTIES.find(sp => sp.id === propertyId);
-    if (spaceport) {
-        return spaceport.name;
-    }
-
-    // Check utilities
-    const utility = UTILITY_PROPERTIES.find(u => u.id === propertyId);
-    if (utility) {
-        return utility.name;
-    }
-
-    return 'property';
-}
 
 /**
  * Calculate the adjusted property price with cost multiplier

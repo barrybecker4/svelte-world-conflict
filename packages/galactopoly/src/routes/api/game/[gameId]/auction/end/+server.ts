@@ -5,6 +5,7 @@ import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { validateAndLoadGame, saveGameState, notifyGameUpdate, createPlayerEvent, handleApiError } from '$lib/server/api-utils';
 import { AuctionManager } from '$lib/game/mechanics/AuctionManager';
+import { logger } from 'multiplayer-framework/shared';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {
@@ -37,31 +38,40 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         await saveGameState(game, gameState, gameStorage);
 
         // Get winner details
-        const winner = endResult.winnerSlot !== undefined ? gameState.getPlayerBySlot(endResult.winnerSlot) : null;
-
-        // Create end event
-        const endEvent = winner
-            ? createPlayerEvent(
-                endResult.winnerSlot!,
+        if (endResult.winnerSlot !== undefined) {
+            const winner = gameState.getPlayerBySlot(endResult.winnerSlot);
+            if (!winner) {
+                logger.error(`[auction-end] Winner slot ${endResult.winnerSlot} not found`);
+                return json({ error: 'Winner not found' }, { status: 500 });
+            }
+            
+            const winningBid = endResult.winningBid ?? 0;
+            const endEvent = createPlayerEvent(
+                endResult.winnerSlot,
                 winner.name,
                 winner.token,
                 'auction-end',
-                `<strong>${winner.name}</strong> wins the auction for <strong>${endResult.winningBid || 0} credits</strong>`
-            )
-            : undefined;
-
-        // Broadcast events
-        await notifyGameUpdate(
-            gameId!,
-            game.gameState,
-            'auction-end',
-            endEvent ? [endEvent] : undefined
-        );
+                `<strong>${winner.name}</strong> wins the auction for <strong>${winningBid} credits</strong>`
+            );
+            
+            await notifyGameUpdate(
+                gameId!,
+                game.gameState,
+                'auction-end',
+                [endEvent]
+            );
+        } else {
+            await notifyGameUpdate(
+                gameId!,
+                game.gameState,
+                'auction-end',
+                undefined
+            );
+        }
 
         return json({ 
             success: true, 
             gameState: game.gameState,
-            playerEvent: endEvent,
             winner: endResult.winnerSlot,
             winningBid: endResult.winningBid
         });

@@ -6,30 +6,7 @@ import type { RequestHandler } from './$types';
 import { validateAndLoadGame, saveGameState, notifyGameUpdate, createPlayerEvent, handleApiError } from '$lib/server/api-utils';
 import { AuctionManager } from '$lib/game/mechanics/AuctionManager';
 import { AiAuctionStrategy } from '$lib/server/ai/AiAuctionStrategy';
-import { getPropertyById } from '$lib/game/constants/properties';
-import { SPACEPORT_PROPERTIES, UTILITY_PROPERTIES } from '$lib/game/constants/boardLayout';
-
-/**
- * Get property name by ID (handles all property types)
- */
-function getPropertyName(propertyId: number): string {
-    const property = getPropertyById(propertyId);
-    if (property) {
-        return property.name;
-    }
-
-    const spaceport = SPACEPORT_PROPERTIES.find(sp => sp.id === propertyId);
-    if (spaceport) {
-        return spaceport.name;
-    }
-
-    const utility = UTILITY_PROPERTIES.find(u => u.id === propertyId);
-    if (utility) {
-        return utility.name;
-    }
-
-    return 'property';
-}
+import { getPropertyName } from '$lib/game/mechanics/propertyUtils';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {
@@ -61,19 +38,23 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
 
         // Get player and auction details
         const player = gameState.getPlayerBySlot(playerSlot);
+        if (!player) {
+            return json({ error: 'Player not found' }, { status: 400 });
+        }
+        
         const auction = gameState.state.activeAuction;
+        if (!auction) {
+            return json({ error: 'Auction not found' }, { status: 400 });
+        }
+        
         const propertyName = getPropertyName(auction.propertyId);
-
-        // Create bid event
-        const bidEvent = player
-            ? createPlayerEvent(
-                playerSlot,
-                player.name,
-                player.token,
-                'auction-bid',
-                `<strong>${player.name}</strong> bids <strong>${body.amount} credits</strong> on <strong>${propertyName}</strong>`
-            )
-            : undefined;
+        const bidEvent = createPlayerEvent(
+            playerSlot,
+            player.name,
+            player.token,
+            'auction-bid',
+            `<strong>${player.name}</strong> bids <strong>${body.amount} credits</strong> on <strong>${propertyName}</strong>`
+        );
 
         // Process AI bids in response to human bid
         const aiResult = AiAuctionStrategy.processAiAuctionBids(gameState);
@@ -108,7 +89,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         }
 
         // Broadcast events
-        const allEvents = bidEvent ? [bidEvent, ...aiEvents] : aiEvents;
+        const allEvents = [bidEvent, ...aiEvents];
         await notifyGameUpdate(
             gameId!,
             game.gameState,
@@ -120,7 +101,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             success: true, 
             gameState: game.gameState,
             playerEvent: bidEvent,
-            auction: gameState.state.activeAuction
+            auction: gameState.state.activeAuction!
         });
     } catch (error) {
         return handleApiError(error, 'placing bid');
