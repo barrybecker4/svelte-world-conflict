@@ -9,6 +9,7 @@
     import { TUTORIAL_CARDS } from '$lib/game/constants/tutorialContent';
     import { OpenGamesManager, type OpenGame } from '$lib/components/lobby/OpenGamesManager';
     import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
+    import { VERSION } from '$lib/version';
 
     type View = 'home' | 'lobby' | 'configure';
 
@@ -156,7 +157,7 @@
         tutorialCards={TUTORIAL_CARDS}
         gameTitle="Galactopoly™"
         {userName}
-        version="1.0.0"
+        version={VERSION}
         oncomplete={handleInstructionsComplete}
     />
 {/if}

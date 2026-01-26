@@ -15,6 +15,7 @@
     import { GALACTOPOLY_CONSTANTS } from '$lib/game/constants/gameConstants';
     import { extractSvgContent } from '$lib/utils/svgUtils';
     import { useNegativeCreditsTimer } from '$lib/composables/useNegativeCreditsTimer';
+    import { VERSION } from '$lib/version';
 
     interface Props {
         gameState: GalactopolyGameStateData;
@@ -403,7 +404,7 @@
 <FeedbackDialog
     isOpen={showFeedbackDialog}
     gameName="Galactopoly™"
-    gameVersion="1.0.1"
+    gameVersion={VERSION}
     playerName={myPlayerName}
     onclose={() => showFeedbackDialog = false}
 />
