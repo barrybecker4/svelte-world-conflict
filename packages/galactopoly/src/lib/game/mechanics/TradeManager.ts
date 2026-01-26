@@ -6,6 +6,7 @@ import type { GalactopolyGameState } from '../state/GalactopolyGameState';
 import type { TradeOffer } from '../entities/gameTypes';
 import { PropertyManager } from './PropertyManager';
 import { getPropertyByAnyType } from './propertyUtils';
+import { TradeValidator } from './TradeValidator';
 
 export class TradeManager {
     /**
@@ -20,68 +21,18 @@ export class TradeManager {
         initiatorMoney: number,
         recipientMoney: number
     ): { success: boolean; error?: string; tradeOffer?: TradeOffer } {
-        // Validate players exist and are not eliminated
-        const initiator = state.getPlayerBySlot(initiatorSlot);
-        const recipient = state.getPlayerBySlot(recipientSlot);
-        
-        if (!initiator || !recipient) {
-            return { success: false, error: 'Invalid player' };
-        }
-        
-        if (state.isPlayerEliminated(initiatorSlot) || state.isPlayerEliminated(recipientSlot)) {
-            return { success: false, error: 'Cannot trade with eliminated player' };
-        }
-        
-        if (initiatorSlot === recipientSlot) {
-            return { success: false, error: 'Cannot trade with yourself' };
-        }
-        
-        // Validate initiator owns all properties they're offering
-        const initiatorOwnedProps = state.getPlayerProperties(initiatorSlot);
-        for (const propId of initiatorProperties) {
-            if (!initiatorOwnedProps.includes(propId)) {
-                return { success: false, error: 'You do not own all properties you are offering' };
-            }
-            
-            // Check if property has buildings
-            const { colonies, cities } = state.getBuildingCount(propId);
-            if (colonies > 0 || cities > 0) {
-                return { success: false, error: 'Cannot trade properties with buildings. Sell buildings first.' };
-            }
-            
-            // Check if property is mortgaged
-            if (state.isPropertyMortgaged(propId)) {
-                return { success: false, error: 'Cannot trade mortgaged properties. Unmortgage first.' };
-            }
-        }
-        
-        // Validate recipient owns all properties they're offering
-        const recipientOwnedProps = state.getPlayerProperties(recipientSlot);
-        for (const propId of recipientProperties) {
-            if (!recipientOwnedProps.includes(propId)) {
-                return { success: false, error: 'Recipient does not own all properties they are offering' };
-            }
-            
-            // Check if property has buildings
-            const { colonies, cities } = state.getBuildingCount(propId);
-            if (colonies > 0 || cities > 0) {
-                return { success: false, error: 'Cannot trade properties with buildings. Recipient must sell buildings first.' };
-            }
-            
-            // Check if property is mortgaged
-            if (state.isPropertyMortgaged(propId)) {
-                return { success: false, error: 'Cannot trade mortgaged properties. Recipient must unmortgage first.' };
-            }
-        }
-        
-        // Validate initiator can afford the money they're offering
-        if (initiatorMoney > 0 && !state.canAfford(initiatorSlot, initiatorMoney)) {
-            return { success: false, error: 'Insufficient credits to make this offer' };
-        }
-        
-        // Validate recipient can afford the money they're offering
-        if (recipientMoney > 0 && !state.canAfford(recipientSlot, recipientMoney)) {
-            return { success: false, error: 'Recipient cannot afford the money they are offering' };
+        // Validate trade offer
+        const validationError = TradeValidator.validateTradeOffer(
+            state,
+            initiatorSlot,
+            recipientSlot,
+            initiatorProperties,
+            recipientProperties,
+            initiatorMoney,
+            recipientMoney
+        );
+        if (validationError) {
+            return { success: false, error: validationError };
         }
         
         // Check if there's already a pending trade between these players
@@ -174,45 +125,17 @@ export class TradeManager {
         }
         
         // Re-validate trade (properties might have been sold, mortgaged, etc. since offer was made)
-        const initiatorOwnedProps = state.getPlayerProperties(trade.initiatorSlot);
-        for (const propId of trade.initiatorProperties) {
-            if (!initiatorOwnedProps.includes(propId)) {
-                return { success: false, error: 'Initiator no longer owns all offered properties' };
-            }
-            
-            const { colonies, cities } = state.getBuildingCount(propId);
-            if (colonies > 0 || cities > 0) {
-                return { success: false, error: 'Initiator has buildings on offered properties' };
-            }
-            
-            if (state.isPropertyMortgaged(propId)) {
-                return { success: false, error: 'Initiator has mortgaged properties in trade' };
-            }
-        }
-        
-        const recipientOwnedProps = state.getPlayerProperties(trade.recipientSlot);
-        for (const propId of trade.recipientProperties) {
-            if (!recipientOwnedProps.includes(propId)) {
-                return { success: false, error: 'Recipient no longer owns all offered properties' };
-            }
-            
-            const { colonies, cities } = state.getBuildingCount(propId);
-            if (colonies > 0 || cities > 0) {
-                return { success: false, error: 'Recipient has buildings on offered properties' };
-            }
-            
-            if (state.isPropertyMortgaged(propId)) {
-                return { success: false, error: 'Recipient has mortgaged properties in trade' };
-            }
-        }
-        
-        // Validate both players can afford their money contributions
-        if (trade.initiatorMoney > 0 && !state.canAfford(trade.initiatorSlot, trade.initiatorMoney)) {
-            return { success: false, error: 'Initiator cannot afford the money in this trade' };
-        }
-        
-        if (trade.recipientMoney > 0 && !state.canAfford(trade.recipientSlot, trade.recipientMoney)) {
-            return { success: false, error: 'Recipient cannot afford the money in this trade' };
+        const validationError = TradeValidator.validateTradeForAcceptance(
+            state,
+            trade.initiatorSlot,
+            trade.recipientSlot,
+            trade.initiatorProperties,
+            trade.recipientProperties,
+            trade.initiatorMoney,
+            trade.recipientMoney
+        );
+        if (validationError) {
+            return { success: false, error: validationError };
         }
         
         // Execute the trade

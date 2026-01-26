@@ -7,8 +7,8 @@ import { getPropertyPrice as getPropertyPriceUtil, getMortgageValue as getMortga
 import { validateOwnership } from './validationHelpers';
 import { getPropertyById } from '../constants/properties';
 import { RentCalculator } from './RentCalculator';
-import { SPACEPORT_PROPERTIES, UTILITY_PROPERTIES } from '../constants/boardLayout';
-import type { Property } from '../entities/gameTypes';
+import { PropertyValidation } from './PropertyValidation';
+import { PropertySetManager } from './PropertySetManager';
 
 export class PropertyManager {
     /**
@@ -26,7 +26,7 @@ export class PropertyManager {
         }
 
         // Get property price
-        const price = this.getPropertyPrice(state, propertyId);
+        const price = this.getPropertyPrice(propertyId);
         if (price === 0) {
             return { success: false, error: 'Invalid property' };
         }
@@ -81,7 +81,7 @@ export class PropertyManager {
     /**
      * Get property price (with cost multiple applied)
      */
-    static getPropertyPrice(state: GalactopolyGameState, propertyId: number): number {
+    static getPropertyPrice(propertyId: number): number {
         return getPropertyPriceUtil(propertyId);
     }
 
@@ -111,7 +111,7 @@ export class PropertyManager {
         }
 
         // Check if property is part of a completed solar system set with improvements
-        const solarSystemError = this.checkSolarSystemImprovements(state, playerSlot, propertyId);
+        const solarSystemError = PropertyValidation.checkSolarSystemImprovements(state, playerSlot, propertyId);
         if (solarSystemError) {
             return { success: false, error: solarSystemError };
         }
@@ -171,60 +171,6 @@ export class PropertyManager {
         return getMortgageValueUtil(propertyId);
     }
 
-    /**
-     * Check if a property is part of a completed solar system set and if there are any improvements
-     * on any planets in that solar system. Returns an error message if improvements exist, null otherwise.
-     */
-    private static checkSolarSystemImprovements(
-        state: GalactopolyGameState,
-        playerSlot: number,
-        propertyId: number
-    ): string | null {
-        const property = getPropertyByAnyType(propertyId);
-        if (!property || property.type !== 'property') {
-            return null; // Not a regular property, so not part of a solar system
-        }
-
-        const planetProperty = property as Property;
-        const color = planetProperty.color;
-
-        // Check if player has monopoly (owns all properties of this color)
-        const hasMonopoly = RentCalculator.hasColorMonopoly(state, color, playerSlot);
-        if (!hasMonopoly) {
-            return null; // Not a completed set
-        }
-
-        // Get all properties of this color
-        const allPropsOfColor = state.state.properties.filter(p => p.color === color);
-        
-        // Check if all properties in the set are unmortgaged
-        const allUnmortgaged = allPropsOfColor.every(prop => !state.isPropertyMortgaged(prop.id));
-        if (!allUnmortgaged) {
-            return null; // Set is not complete (some properties are mortgaged)
-        }
-
-        // Check if there are any improvements (colonies or cities) on any property in the solar system
-        for (const prop of allPropsOfColor) {
-            const { colonies, cities } = state.getBuildingCount(prop.id);
-            if (colonies > 0 || cities > 0) {
-                // Generate set name for error message
-                const colorNames: Record<string, string> = {
-                    'brown': 'Brown Solar System',
-                    'light-blue': 'Light Blue Solar System',
-                    'purple': 'Purple Solar System',
-                    'orange': 'Orange Solar System',
-                    'red': 'Red Solar System',
-                    'yellow': 'Yellow Solar System',
-                    'green': 'Green Solar System',
-                    'blue': 'Blue Solar System'
-                };
-                const setName = colorNames[color] || `${color} Solar System`;
-                return `Cannot mortgage or sell property in ${setName} until all improvements on planets in that solar system are sold first`;
-            }
-        }
-
-        return null; // No improvements found, action is allowed
-    }
 
     /**
      * Sell buildings (colonies/cities) for half price
@@ -247,30 +193,63 @@ export class PropertyManager {
             return { success: false, error: 'Invalid property' };
         }
 
-        // Calculate sell value
+        // Check if has buildings
+        if (colonies === 0 && cities === 0) {
+            return { success: false, error: 'No buildings to sell' };
+        }
+
+        // Get buildings array directly from state
+        if (!state.state.buildings[playerSlot]) {
+            return { success: false, error: 'No buildings found' };
+        }
+
+        const buildings = state.state.buildings[playerSlot];
+        const building = buildings.find(b => b.propertyId === propertyId);
+        if (!building) {
+            return { success: false, error: 'Building not found' };
+        }
+
+        // Calculate sell value and remove buildings
         let totalValue = 0;
         let remainingCount = count;
 
         // Sell cities first (worth more)
         if (cities > 0 && remainingCount > 0) {
             const citiesToSell = Math.min(cities, remainingCount);
-            totalValue += citiesToSell * (property.hotelCost / 2);
+            totalValue += citiesToSell * Math.floor(property.hotelCost / 2);
+            
+            // Convert cities back to colonies
+            for (let i = 0; i < citiesToSell; i++) {
+                if (building.type === 'city') {
+                    building.type = 'colony';
+                    building.count = GALACTOPOLY_CONSTANTS.MAX_COLONIES;
+                }
+            }
             remainingCount -= citiesToSell;
         }
 
         // Then sell colonies
-        if (colonies > 0 && remainingCount > 0) {
-            const coloniesToSell = Math.min(colonies, remainingCount);
-            totalValue += coloniesToSell * (property.houseCost / 2);
+        if (remainingCount > 0 && building.type === 'colony') {
+            const coloniesToSell = Math.min(building.count, remainingCount);
+            totalValue += coloniesToSell * Math.floor(property.houseCost / 2);
+            
+            // Decrease colony count
+            building.count -= coloniesToSell;
+            
+            // Remove building entry if no colonies left
+            if (building.count === 0) {
+                const index = buildings.findIndex(b => b.propertyId === propertyId);
+                if (index !== -1) {
+                    buildings.splice(index, 1);
+                }
+            }
         }
 
         if (totalValue === 0) {
             return { success: false, error: 'No buildings to sell' };
         }
 
-        // Remove buildings (simplified - in full implementation, would need to track individual buildings)
-        // For now, we'll just give the credits
-        // TODO: Implement proper building removal
+        // Add credits
         state.addCredits(playerSlot, totalValue);
 
         return { success: true, amount: totalValue };
@@ -298,13 +277,13 @@ export class PropertyManager {
         }
 
         // Check if property is part of a completed solar system set with improvements
-        const solarSystemError = this.checkSolarSystemImprovements(state, playerSlot, propertyId);
+        const solarSystemError = PropertyValidation.checkSolarSystemImprovements(state, playerSlot, propertyId);
         if (solarSystemError) {
             return { success: false, error: solarSystemError };
         }
 
         // Get original purchase price (with cost multiple applied)
-        const basePrice = this.getPropertyPrice(state, propertyId);
+        const basePrice = this.getPropertyPrice(propertyId);
         if (basePrice === 0) {
             return { success: false, error: 'Invalid property' };
         }
@@ -327,111 +306,7 @@ export class PropertyManager {
         playerSlot: number,
         propertyId: number
     ): { completed: boolean; setType?: 'planet' | 'spaceport' | 'utility'; color?: string; propertyIds: number[]; setName?: string } {
-        const property = getPropertyByAnyType(propertyId);
-        if (!property) {
-            return { completed: false, propertyIds: [] };
-        }
-
-        const playerProps = state.getPlayerProperties(playerSlot);
-
-        // Check planets (solar systems)
-        if (property.type === 'property') {
-            const planetProperty = property as Property;
-            const color = planetProperty.color;
-            
-            // Check if player has monopoly (owns all properties of this color)
-            const hasMonopoly = RentCalculator.hasColorMonopoly(state, color, playerSlot);
-            if (!hasMonopoly) {
-                return { completed: false, propertyIds: [] };
-            }
-
-            // Get all properties of this color
-            const allPropsOfColor = state.state.properties.filter(p => p.color === color);
-            const propertyIds = allPropsOfColor.map(p => p.id);
-
-            // Verify all properties in the set are unmortgaged
-            const allUnmortgaged = propertyIds.every(propId => !state.isPropertyMortgaged(propId));
-            if (!allUnmortgaged) {
-                return { completed: false, propertyIds: [] };
-            }
-
-            // Generate set name based on color
-            const colorNames: Record<string, string> = {
-                'brown': 'Brown Solar System',
-                'light-blue': 'Light Blue Solar System',
-                'purple': 'Purple Solar System',
-                'orange': 'Orange Solar System',
-                'red': 'Red Solar System',
-                'yellow': 'Yellow Solar System',
-                'green': 'Green Solar System',
-                'blue': 'Blue Solar System'
-            };
-            const setName = colorNames[color] || `${color} Solar System`;
-
-            return {
-                completed: true,
-                setType: 'planet',
-                color,
-                propertyIds,
-                setName
-            };
-        }
-
-        // Check spaceports
-        if (property.type === 'spaceport') {
-            // Check if player owns all 4 spaceports
-            const allSpaceportsOwned = SPACEPORT_PROPERTIES.every(sp => {
-                const owner = state.getPropertyOwner(sp.id);
-                return owner === playerSlot;
-            });
-
-            if (!allSpaceportsOwned) {
-                return { completed: false, propertyIds: [] };
-            }
-
-            // Verify all spaceports are unmortgaged
-            const spaceportIds = SPACEPORT_PROPERTIES.map(sp => sp.id);
-            const allUnmortgaged = spaceportIds.every(propId => !state.isPropertyMortgaged(propId));
-            if (!allUnmortgaged) {
-                return { completed: false, propertyIds: [] };
-            }
-
-            return {
-                completed: true,
-                setType: 'spaceport',
-                propertyIds: spaceportIds,
-                setName: 'Spaceport Network'
-            };
-        }
-
-        // Check utilities
-        if (property.type === 'utility') {
-            // Check if player owns both utilities
-            const allUtilitiesOwned = UTILITY_PROPERTIES.every(u => {
-                const owner = state.getPropertyOwner(u.id);
-                return owner === playerSlot;
-            });
-
-            if (!allUtilitiesOwned) {
-                return { completed: false, propertyIds: [] };
-            }
-
-            // Verify both utilities are unmortgaged
-            const utilityIds = UTILITY_PROPERTIES.map(u => u.id);
-            const allUnmortgaged = utilityIds.every(propId => !state.isPropertyMortgaged(propId));
-            if (!allUnmortgaged) {
-                return { completed: false, propertyIds: [] };
-            }
-
-            return {
-                completed: true,
-                setType: 'utility',
-                propertyIds: utilityIds,
-                setName: 'Utility Network'
-            };
-        }
-
-        return { completed: false, propertyIds: [] };
+        return PropertySetManager.checkSetCompletion(state, playerSlot, propertyId);
     }
 }
 

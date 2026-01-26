@@ -4,35 +4,12 @@
  */
 import type { GalactopolyGameState } from '../state/GalactopolyGameState';
 import type { AuctionState, AuctionBid } from '../entities/gameTypes';
-import { getPropertyById } from '../constants/properties';
-import { SPACEPORT_PROPERTIES, UTILITY_PROPERTIES } from '../constants/boardLayout';
 import { PropertyManager } from './PropertyManager';
+import { getPropertyName } from './propertyUtils';
 import { getActivePlayers } from './playerUtils';
 
 const AUCTION_DURATION_MS = 30000; // 30 seconds
 const BID_EXTENSION_MS = 10000; // extend time beyond last bid
-
-/**
- * Get property name by ID (handles all property types)
- */
-function getPropertyName(propertyId: number): string {
-    const property = getPropertyById(propertyId);
-    if (property) {
-        return property.name;
-    }
-
-    const spaceport = SPACEPORT_PROPERTIES.find(sp => sp.id === propertyId);
-    if (spaceport) {
-        return spaceport.name;
-    }
-
-    const utility = UTILITY_PROPERTIES.find(u => u.id === propertyId);
-    if (utility) {
-        return utility.name;
-    }
-
-    return 'property';
-}
 
 export class AuctionManager {
     /**
