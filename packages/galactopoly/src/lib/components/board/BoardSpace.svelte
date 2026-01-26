@@ -24,6 +24,7 @@
         getPlayerColorBySlot: (slotIndex: number) => string;
         isLastCorner?: boolean;
         onPropertyClick?: (propertyId: number) => void;
+        visibleEliminatedPlayers?: Set<number> | ReadonlySet<number>;
     }
 
     let {
@@ -41,18 +42,27 @@
         getSpaceportBannerColor,
         getPlayerColorBySlot,
         isLastCorner = false,
-        onPropertyClick
+        onPropertyClick,
+        visibleEliminatedPlayers = new Set<number>()
     }: Props = $props();
+
+    // Ensure visibleEliminatedPlayers is always a Set
+    const visibleEliminatedSet: Set<number> = $derived(
+        visibleEliminatedPlayers instanceof Set
+            ? new Set(visibleEliminatedPlayers)
+            : new Set<number>()
+    );
 
     function getPlayersAtPosition(position: number): Player[] {
         if (!gameState) {
             return players.filter(player => playerPositions[player.slotIndex] === position);
         }
         // Filter out eliminated players - their pieces are removed from the board
+        // EXCEPT for those in visibleEliminatedPlayers (until dialog is dismissed or next turn)
         const eliminatedPlayers = gameState.eliminatedPlayers || [];
         return players.filter(player =>
             playerPositions[player.slotIndex] === position &&
-            !eliminatedPlayers.includes(player.slotIndex)
+            (!eliminatedPlayers.includes(player.slotIndex) || visibleEliminatedSet.has(player.slotIndex))
         );
     }
 
@@ -77,7 +87,7 @@
             return gameState.mortgagedProperties.has(space.id);
         }
         if (Array.isArray(gameState.mortgagedProperties)) {
-            return gameState.mortgagedProperties.includes(space.id);
+            return (gameState.mortgagedProperties as number[]).includes(space.id);
         }
         // If it's neither a Set nor an array, treat as empty
         return false;

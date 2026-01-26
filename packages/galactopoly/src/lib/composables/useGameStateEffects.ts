@@ -11,6 +11,7 @@ export interface UseGameStateEffectsCallbacks {
     onTradeDetected: (trade: TradeOffer) => void;
     onVictoryDetected: (winner: { slotIndex: number; name: string }) => void;
     onAuctionDetected: (auction: AuctionState | null) => void;
+    onEliminationDetected: (eliminatedPlayer: { slotIndex: number; name: string; token: string }) => void;
     onGameStateUpdate: (gameState: GalactopolyGameStateData) => void;
 }
 
@@ -28,6 +29,10 @@ export interface UseGameStateEffectsReturn {
     setupAuctionEffect: (
         getGameState: () => GalactopolyGameStateData | null,
         onEndAuction: () => Promise<void>
+    ) => () => void;
+    setupEliminationEffect: (
+        getGameState: () => GalactopolyGameStateData | null,
+        shownEliminations: () => Set<number>
     ) => () => void;
 }
 
@@ -110,9 +115,39 @@ export function useGameStateEffects(
         };
     };
 
+    const setupEliminationEffect = (
+        getGameState: () => GalactopolyGameStateData | null,
+        shownEliminations: () => Set<number>
+    ): (() => void) => {
+        // This function will be called from $effect in the component
+        return () => {
+            const gameState = getGameState();
+            if (!gameState) return;
+            
+            const state = GalactopolyGameState.fromJSON(gameState);
+            const eliminatedPlayers = state.state.eliminatedPlayers || [];
+            const shown = shownEliminations();
+            
+            // Check for newly eliminated players
+            for (const eliminatedSlot of eliminatedPlayers) {
+                if (!shown.has(eliminatedSlot)) {
+                    const player = state.getPlayerBySlot(eliminatedSlot);
+                    if (player) {
+                        callbacks.onEliminationDetected({
+                            slotIndex: player.slotIndex,
+                            name: player.name,
+                            token: player.token
+                        });
+                    }
+                }
+            }
+        };
+    };
+
     return {
         setupTradeEffect,
         setupVictoryEffect,
-        setupAuctionEffect
+        setupAuctionEffect,
+        setupEliminationEffect
     };
 }

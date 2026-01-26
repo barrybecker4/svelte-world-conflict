@@ -13,6 +13,8 @@ import { GameStorage } from '$lib/server/storage/GameStorage';
 import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifier';
 import { logger } from 'multiplayer-framework/shared';
 import { AiDecisionMaker, type AiAction } from './AiDecisionMaker';
+import { getPropertyByAnyType } from '$lib/game/mechanics/propertyUtils';
+import { formatCredits } from '$lib/utils/formatUtils';
 
 export class AiActionExecutor {
     /**
@@ -105,7 +107,7 @@ export class AiActionExecutor {
     }
 
     /**
-     * Liquidate assets (sell all buildings, then properties) to raise credits
+     * Liquidate assets (sell all buildings, then properties, then mortgage) to raise credits
      * Returns the total amount raised
      */
     private static liquidateAssets(
@@ -116,6 +118,7 @@ export class AiActionExecutor {
         playerName: string
     ): number {
         let totalRaised = 0;
+        const liquidationActions: string[] = [];
         const playerProperties = gameState.getPlayerProperties(playerSlot);
 
         // Step 1: Sell all buildings (planetary improvements)
@@ -135,8 +138,18 @@ export class AiActionExecutor {
                 const result = BuildingManager.sellBuilding(gameState, playerSlot, propertyId);
                 if (result.success && result.amount) {
                     totalRaised += result.amount;
+                    const property = getPropertyByAnyType(propertyId);
+                    const propertyName = property?.name || 'property';
+                    const buildingType = cities > 0 ? 'city' : 'colony';
+                    liquidationActions.push(`sells a ${buildingType} on <strong>${propertyName}</strong> for ${formatCredits(result.amount)}`);
                     // Stop if we've raised enough
                     if (gameState.getPlayerCredits(playerSlot) >= targetAmount) {
+                        if (liquidationActions.length > 0) {
+                            actions.push({
+                                type: 'none',
+                                message: `<strong>${playerName}</strong> ${liquidationActions.join(', ')}`
+                            });
+                        }
                         return totalRaised;
                     }
                 } else {
@@ -165,11 +178,61 @@ export class AiActionExecutor {
             const result = PropertyManager.sellPropertyToBank(gameState, playerSlot, propertyId);
             if (result.success && result.amount) {
                 totalRaised += result.amount;
+                const property = getPropertyByAnyType(propertyId);
+                const propertyName = property?.name || 'property';
+                liquidationActions.push(`sells <strong>${propertyName}</strong> for ${formatCredits(result.amount)}`);
                 // Stop if we've raised enough
                 if (gameState.getPlayerCredits(playerSlot) >= targetAmount) {
+                    if (liquidationActions.length > 0) {
+                        actions.push({
+                            type: 'none',
+                            message: `<strong>${playerName}</strong> ${liquidationActions.join(', ')}`
+                        });
+                    }
                     return totalRaised;
                 }
             }
+        }
+
+        // Step 3: Mortgage properties if still need more credits
+        const propertiesToMortgage = gameState.getPlayerProperties(playerSlot);
+        for (const propertyId of propertiesToMortgage) {
+            // Check if already mortgaged
+            if (gameState.isPropertyMortgaged(propertyId)) {
+                continue;
+            }
+
+            // Check if property has buildings (can't mortgage with buildings)
+            const { colonies, cities } = gameState.getBuildingCount(propertyId);
+            if (colonies > 0 || cities > 0) {
+                continue;
+            }
+
+            const result = PropertyManager.mortgageProperty(gameState, playerSlot, propertyId);
+            if (result.success && result.amount) {
+                totalRaised += result.amount;
+                const property = getPropertyByAnyType(propertyId);
+                const propertyName = property?.name || 'property';
+                liquidationActions.push(`mortgages <strong>${propertyName}</strong> for ${formatCredits(result.amount)}`);
+                // Stop if we've raised enough
+                if (gameState.getPlayerCredits(playerSlot) >= targetAmount) {
+                    if (liquidationActions.length > 0) {
+                        actions.push({
+                            type: 'none',
+                            message: `<strong>${playerName}</strong> ${liquidationActions.join(', ')}`
+                        });
+                    }
+                    return totalRaised;
+                }
+            }
+        }
+
+        // Log all liquidation actions if any were taken
+        if (liquidationActions.length > 0) {
+            actions.push({
+                type: 'none',
+                message: `<strong>${playerName}</strong> ${liquidationActions.join(', ')}`
+            });
         }
 
         return totalRaised;
@@ -192,6 +255,13 @@ export class AiActionExecutor {
         if (gameState.canAfford(playerSlot, decision.rent)) {
             gameState.subtractCredits(playerSlot, decision.rent);
             gameState.addCredits(decision.ownerSlot, decision.rent);
+            // Ensure message is set for logging
+            if (!decision.message) {
+                const owner = gameState.getPlayerBySlot(decision.ownerSlot);
+                const ownerName = owner?.name || `Player ${decision.ownerSlot + 1}`;
+                const propertyName = decision.propertyName || 'property';
+                decision.message = `<strong>${playerName}</strong> pays <strong>${ownerName}</strong> ${formatCredits(decision.rent)} credits in rent for <strong>${propertyName}</strong>`;
+            }
             actions.push(decision);
         } else {
             // Try to liquidate assets to pay the rent
@@ -232,12 +302,18 @@ export class AiActionExecutor {
                 // Player goes bankrupt - eliminate them
                 TurnManager.eliminatePlayer(gameState, playerSlot);
                 
+                // Create bankruptcy action with detailed message
+                const owner = gameState.getPlayerBySlot(decision.ownerSlot);
+                const ownerName = owner?.name || `Player ${decision.ownerSlot + 1}`;
+                const propertyName = decision.propertyName || 'property';
+                const bankruptcyMessage = `<strong>${playerName}</strong> cannot afford rent of ${formatCredits(decision.rent)} credits to <strong>${ownerName}</strong> for <strong>${propertyName}</strong> after selling all assets. ${amountPaid > 0 ? `Pays ${formatCredits(amountPaid)} credits. ` : ''}<strong>${playerName}</strong> goes bankrupt and is eliminated.`;
+                
                 actions.push({
-                    type: 'pay-rent',
+                    type: 'bankrupt',
                     propertyId: decision.propertyId,
                     rent: decision.rent,
                     ownerSlot: decision.ownerSlot,
-                    message: `<strong>${playerName}</strong> cannot afford rent of ${decision.rent} credits after selling all assets. ${amountPaid > 0 ? `Pays ${amountPaid} credits. ` : ''}Goes bankrupt and is eliminated.`
+                    message: bankruptcyMessage
                 });
             }
         }
