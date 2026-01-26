@@ -4,6 +4,7 @@ import { BOARD_LAYOUT } from '$lib/game/constants/boardLayout';
 import { isPlayerAnimating, movementAnimations } from '$lib/client/stores/movementAnimationStore';
 import { get } from 'svelte/store';
 import { isCorner, getSpaceTypeColor, getSpaceportBannerColor, getPropertyColor, getPropertyPrice } from '$lib/utils/boardLayoutUtils';
+import { logger } from 'multiplayer-framework/shared';
 import BoardSpace from './BoardSpace.svelte';
 import BoardCenter from './BoardCenter.svelte';
 
@@ -58,7 +59,7 @@ import BoardCenter from './BoardCenter.svelte';
         // Access animations to make this reactive to store updates
         const currentAnimations = animationsStore;
 
-        players.forEach(player => {
+        for (const player of players) {
             // Check for active animation for this player
             let animatedPos: number | null = null;
             let useAnimatedPosition = false;
@@ -71,12 +72,12 @@ import BoardCenter from './BoardCenter.svelte';
                         // During dice rolling, keep piece at starting position
                         animatedPos = anim.replay.fromPosition;
                         useAnimatedPosition = true;
-                        console.log(`[GameBoard] Player ${player.slotIndex} animating (dice-rolling), using fromPosition: ${animatedPos}`);
+                        logger.debug(`[GameBoard] Player ${player.slotIndex} animating (dice-rolling), using fromPosition: ${animatedPos}`);
                     } else if (anim.phase === 'moving') {
                         // During movement, use the current animated position
                         animatedPos = anim.currentPosition;
                         useAnimatedPosition = true;
-                        console.log(`[GameBoard] Player ${player.slotIndex} animating (moving), using currentPosition: ${animatedPos}`);
+                        logger.debug(`[GameBoard] Player ${player.slotIndex} animating (moving), using currentPosition: ${animatedPos}`);
                     }
                     break;
                 }
@@ -84,17 +85,30 @@ import BoardCenter from './BoardCenter.svelte';
 
             // If we have an active animation, use the animated position
             // Otherwise, use the game state position
-            const gameStatePos = playerPositions[player.slotIndex] ?? 10;
+            const gameStatePos = playerPositions[player.slotIndex];
+            if (gameStatePos === undefined) {
+                logger.warn(`[GameBoard] No position found for player ${player.slotIndex}, using default`);
+                effective[player.slotIndex] = 10; // Default to Hyperwarp
+                continue;
+            }
+
             const finalPos = useAnimatedPosition && animatedPos !== null
                 ? animatedPos
                 : gameStatePos;
 
+            // Validate position is within board bounds (0-39)
+            if (finalPos < 0 || finalPos > 39) {
+                logger.warn(`[GameBoard] Invalid position ${finalPos} for player ${player.slotIndex}, using gameState pos ${gameStatePos}`);
+                effective[player.slotIndex] = gameStatePos;
+                continue;
+            }
+
             if (useAnimatedPosition && animatedPos !== null && finalPos !== gameStatePos) {
-                console.log(`[GameBoard] Player ${player.slotIndex} using animated pos ${finalPos} instead of gameState pos ${gameStatePos}`);
+                logger.debug(`[GameBoard] Player ${player.slotIndex} using animated pos ${finalPos} instead of gameState pos ${gameStatePos}`);
             }
 
             effective[player.slotIndex] = finalPos;
-        });
+        }
 
         return effective;
     })());

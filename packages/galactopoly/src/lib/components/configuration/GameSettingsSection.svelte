@@ -71,7 +71,7 @@
             checked={settings.randomPropertyDistribution}
             onchange={(e) => updateSetting('randomPropertyDistribution', (e.target as HTMLInputElement).checked)}
         />
-        Random Property Distribution
+        Distribute all Properties at the Start
     </label>
     <label title="If enabled, the first player is randomly selected. If disabled, turns follow slot order (creator goes first).">
         <input

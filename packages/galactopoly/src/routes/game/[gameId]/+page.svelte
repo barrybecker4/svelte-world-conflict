@@ -37,6 +37,8 @@
                 throw new Error('Failed to load game data');
             }
 
+            console.log(`[+page.svelte] Loaded game: status=${game.status}, hasGameState=${!!game.gameState}`);
+
             if (game.status === 'PENDING') {
                 // For PENDING games, show waiting room even without player data
                 // The waiting room will handle auto-join if needed
@@ -45,6 +47,10 @@
                 // For ACTIVE games, player data is required
                 if (!currentPlayer) {
                     throw new Error('Player data not found. Please rejoin the game.');
+                }
+                // Verify gameState is available for ACTIVE games
+                if (!game.gameState) {
+                    throw new Error('Game is active but game state is missing. The game may still be initializing. Please refresh the page.');
                 }
                 gameState = 'playing';
             } else {

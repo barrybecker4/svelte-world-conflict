@@ -139,3 +139,57 @@ export function isPropertyInCompletedSet(
     return false;
 }
 
+/**
+ * Get tradable properties for a player (unmortgaged, no buildings)
+ * Returns array of property IDs that can be traded
+ */
+export function getTradableProperties(
+    gameState: GalactopolyGameStateData,
+    playerSlotIndex: number
+): number[] {
+    const state = GalactopolyGameState.fromJSON(gameState);
+    const owned = state.getPlayerProperties(playerSlotIndex);
+    
+    return owned.filter(propId => {
+        // Exclude mortgaged
+        if (state.isPropertyMortgaged(propId)) return false;
+        // Exclude properties with buildings
+        const { colonies, cities } = state.getBuildingCount(propId);
+        if (colonies > 0 || cities > 0) return false;
+        return true;
+    });
+}
+
+/**
+ * Get property type information
+ * Returns object with isSpaceport, isUtility, isRegularProperty, and propertyColor
+ */
+export function getPropertyTypeInfo(propertyId: number | undefined): {
+    isSpaceport: boolean;
+    isUtility: boolean;
+    isRegularProperty: boolean;
+    propertyColor: string;
+} {
+    if (!propertyId) {
+        return {
+            isSpaceport: false,
+            isUtility: false,
+            isRegularProperty: false,
+            propertyColor: 'light-blue'
+        };
+    }
+
+    const property = getPropertyByAnyType(propertyId);
+    const isSpaceport = SPACEPORT_PROPERTIES.some(sp => sp.id === propertyId);
+    const isUtility = UTILITY_PROPERTIES.some(u => u.id === propertyId);
+    const isRegularProperty = !!property && !isSpaceport && !isUtility;
+    const propertyColor = isSpaceport ? 'spaceport' : isUtility ? 'utility' : ((property as any)?.color || 'light-blue');
+
+    return {
+        isSpaceport,
+        isUtility,
+        isRegularProperty,
+        propertyColor
+    };
+}
+
