@@ -32,7 +32,7 @@ export class RentCalculator {
     ): number {
         const property = getPropertyByAnyType(propertyId);
         if (!property) {
-            throw new Error(`Invalid propertyId: ${propertyId}`);
+            return 0;
         }
 
         // Check if mortgaged
@@ -99,7 +99,7 @@ export class RentCalculator {
     ): number {
         const spaceport = SPACEPORT_PROPERTIES.find(sp => sp.id === propertyId);
         if (!spaceport) {
-            throw new Error(`Invalid spaceport propertyId: ${propertyId}`);
+            return 0;
         }
 
         const ownedCount = this.countOwnedPropertiesOfType(state, ownerSlot, SPACEPORT_PROPERTIES);
@@ -117,7 +117,7 @@ export class RentCalculator {
     ): number {
         const utility = UTILITY_PROPERTIES.find(u => u.id === propertyId);
         if (!utility) {
-            throw new Error(`Invalid utility propertyId: ${propertyId}`);
+            return 0;
         }
 
         const ownedCount = this.countOwnedPropertiesOfType(state, ownerSlot, UTILITY_PROPERTIES);

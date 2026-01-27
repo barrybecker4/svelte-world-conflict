@@ -13,6 +13,7 @@ describe('TurnManager', () => {
                 createTestPlayer(2, 'Player 3')
             ]
         });
+        state.state.turnOrder = [0, 1, 2];
     });
 
     describe('advanceTurn', () => {

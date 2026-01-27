@@ -1,0 +1,124 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { useAuctionActions } from '../useAuctionActions';
+import type { GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
+import { GameApiClient } from '$lib/client/gameController/GameApiClient';
+import { addEvent as addEventStore } from '$lib/client/stores/playerEventStore';
+
+const mockGameState = { gameId: 'g1', status: 'active' } as GalactopolyGameStateData;
+const mockPlayerEvent = { type: 'auction-bid', data: {} };
+
+const createMockApiClient = () => ({
+    placeAuctionBid: vi.fn().mockResolvedValue({ gameState: mockGameState, playerEvent: mockPlayerEvent }),
+    passOnAuction: vi.fn().mockResolvedValue({ gameState: mockGameState, playerEvent: mockPlayerEvent }),
+    endAuction: vi.fn().mockResolvedValue({ gameState: mockGameState })
+});
+
+vi.mock('$lib/client/gameController/GameApiClient', () => ({
+    GameApiClient: vi.fn()
+}));
+
+vi.mock('$lib/client/stores/playerEventStore', () => ({
+    addEvent: vi.fn()
+}));
+
+vi.mock('multiplayer-framework/shared', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('multiplayer-framework/shared')>();
+    return { ...actual, logger: { warn: vi.fn() } };
+});
+
+describe('useAuctionActions', () => {
+    const getGameId = () => 'game-1';
+    const getPlayerId = () => 'player-1';
+    let onGameStateUpdate: ReturnType<typeof vi.fn>;
+    let onError: ReturnType<typeof vi.fn>;
+
+    beforeEach(() => {
+        vi.clearAllMocks();
+        onGameStateUpdate = vi.fn();
+        onError = vi.fn();
+        vi.mocked(GameApiClient).mockImplementation(() => createMockApiClient() as any);
+    });
+
+    function getActions() {
+        return useAuctionActions(getGameId, getPlayerId, {
+            onGameStateUpdate,
+            onError
+        });
+    }
+
+    it('handleAuctionBid calls placeAuctionBid and onGameStateUpdate and addEvent on success', async () => {
+        const actions = getActions();
+        await actions.handleAuctionBid(100);
+
+        expect(GameApiClient).toHaveBeenCalledWith('game-1');
+        const client = vi.mocked(GameApiClient).mock.results[0].value;
+        expect(client.placeAuctionBid).toHaveBeenCalledWith('player-1', 100);
+        expect(onGameStateUpdate).toHaveBeenCalledWith(mockGameState);
+        expect(onError).toHaveBeenCalledWith('');
+        expect(addEventStore).toHaveBeenCalledWith(mockPlayerEvent);
+    });
+
+    it('handleAuctionPass calls passOnAuction and onGameStateUpdate and addEvent on success', async () => {
+        const actions = getActions();
+        await actions.handleAuctionPass();
+
+        const client = vi.mocked(GameApiClient).mock.results[0].value;
+        expect(client.passOnAuction).toHaveBeenCalledWith('player-1');
+        expect(onGameStateUpdate).toHaveBeenCalledWith(mockGameState);
+        expect(addEventStore).toHaveBeenCalledWith(mockPlayerEvent);
+    });
+
+    it('handleEndAuction calls endAuction and onGameStateUpdate on success', async () => {
+        const actions = getActions();
+        await actions.handleEndAuction();
+
+        const client = vi.mocked(GameApiClient).mock.results[0].value;
+        expect(client.endAuction).toHaveBeenCalled();
+        expect(onGameStateUpdate).toHaveBeenCalledWith(mockGameState);
+    });
+
+    it('handleAuctionBid calls onError and rethrows on failure', async () => {
+        vi.mocked(GameApiClient).mockImplementation(
+            () =>
+                ({
+                    ...createMockApiClient(),
+                    placeAuctionBid: vi.fn().mockRejectedValue(new Error('Network error'))
+                }) as any
+        );
+        const actions = getActions();
+
+        await expect(actions.handleAuctionBid(50)).rejects.toThrow('Network error');
+        expect(onError).toHaveBeenCalledWith('Network error');
+    });
+
+    it('handleAuctionPass calls onError and rethrows on failure', async () => {
+        vi.mocked(GameApiClient).mockImplementation(
+            () =>
+                ({
+                    ...createMockApiClient(),
+                    passOnAuction: vi.fn().mockRejectedValue(new Error('Server error'))
+                }) as any
+        );
+        const actions = getActions();
+
+        await expect(actions.handleAuctionPass()).rejects.toThrow('Server error');
+        expect(onError).toHaveBeenCalledWith('Server error');
+    });
+
+    it('handleEndAuction calls onError and does not rethrow on failure', async () => {
+        vi.mocked(GameApiClient).mockImplementation(
+            () =>
+                ({
+                    ...createMockApiClient(),
+                    endAuction: vi.fn().mockRejectedValue(new Error('End failed'))
+                }) as any
+        );
+        const actions = getActions();
+
+        await actions.handleEndAuction();
+
+        expect(onError).toHaveBeenCalledWith('End failed');
+        const { logger } = await import('multiplayer-framework/shared');
+        expect(vi.mocked(logger.warn)).toHaveBeenCalled();
+    });
+});

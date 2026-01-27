@@ -353,8 +353,8 @@ describe('AiActionExecutor', () => {
             await AiActionExecutor.executeDecision(gameState, playerSlot, decision, actions, playerName);
 
             expect(actions).toHaveLength(1);
-            expect(actions[0].type).toBe('pay-rent');
-            expect(actions[0].message).toContain('cannot afford rent');
+            expect(actions[0].type).toBe('bankrupt');
+            expect(actions[0].message).toContain('bankrupt');
         });
 
         it('should execute draw-card decision', async () => {

@@ -56,7 +56,9 @@ describe('animationPlayback', () => {
             
             await playMovementAnimation('non-existent-replay');
             
+            // logger.warn calls console.warn('[WARN]', ...args)
             expect(consoleSpy).toHaveBeenCalledWith(
+                '[WARN]',
                 expect.stringContaining('No state found for replay')
             );
             
@@ -259,8 +261,9 @@ describe('animationPlayback', () => {
 
             await animationPromise;
 
-            // Error should be caught and logged
+            // Error should be caught and logged (logger.error calls console.error('[ERROR]', ...args))
             expect(consoleErrorSpy).toHaveBeenCalledWith(
+                '[ERROR]',
                 expect.stringContaining('Unhandled error during animation playback'),
                 expect.any(Error)
             );
@@ -292,12 +295,13 @@ describe('animationPlayback', () => {
 
             await animationPromise;
 
-            // Error should be caught and logged
+            // Error should be caught and logged (logger.error calls console.error('[ERROR]', ...args))
             expect(consoleErrorSpy).toHaveBeenCalledWith(
+                '[ERROR]',
                 expect.stringContaining('Unhandled error during animation playback'),
                 expect.any(Error)
             );
-            expect(consoleErrorSpy.mock.calls[0][1].message).toContain('Invalid spaces value');
+            expect(consoleErrorSpy.mock.calls[0][2].message).toContain('Invalid spaces value');
 
             consoleErrorSpy.mockRestore();
         });
@@ -324,12 +328,13 @@ describe('animationPlayback', () => {
 
             await animationPromise;
 
-            // Error should be caught and logged
+            // Error should be caught and logged (logger.error calls console.error('[ERROR]', ...args))
             expect(consoleErrorSpy).toHaveBeenCalledWith(
+                '[ERROR]',
                 expect.stringContaining('Unhandled error during animation playback'),
                 expect.any(Error)
             );
-            expect(consoleErrorSpy.mock.calls[0][1].message).toContain('Invalid spaces value');
+            expect(consoleErrorSpy.mock.calls[0][2].message).toContain('Invalid spaces value');
 
             consoleErrorSpy.mockRestore();
         });
@@ -404,12 +409,13 @@ describe('animationPlayback', () => {
 
             await animationPromise;
 
-            // Error should be caught and logged
+            // Error should be caught and logged (logger.error calls console.error('[ERROR]', ...args))
             expect(consoleErrorSpy).toHaveBeenCalledWith(
+                '[ERROR]',
                 expect.stringContaining('Unhandled error during animation playback'),
                 expect.any(Error)
             );
-            expect(consoleErrorSpy.mock.calls[0][1].message).toContain('Invalid spaces value');
+            expect(consoleErrorSpy.mock.calls[0][2].message).toContain('Invalid spaces value');
 
             consoleErrorSpy.mockRestore();
         });
