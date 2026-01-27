@@ -79,7 +79,7 @@ export class LandingHandler {
         const space = state.getBoardSpaceAtPosition(position);
         
         if (!space) {
-            throw new Error(`Invalid position: ${position}. No board space found at this position.`);
+            return { type: 'none' };
         }
 
         // Check for "Go to Prison" space

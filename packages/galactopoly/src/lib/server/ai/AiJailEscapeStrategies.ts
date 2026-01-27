@@ -58,7 +58,12 @@ export class AiJailEscapeStrategies {
 
         // On the last allowed jail turn or if forced, must pay or liquidate assets
         let canAffordFine = gameState.canAfford(playerSlot, GALACTOPOLY_CONSTANTS.JAIL_FINE);
-        
+
+        // On last voluntary turn, if can't afford don't pay - let caller try doubles
+        if (isLastTurn && !isForced && !forcePayment && !canAffordFine) {
+            return false;
+        }
+
         // If can't afford and we're forced or at max turns, try to liquidate assets
         if (!canAffordFine && (isForced || forcePayment)) {
             const totalRaised = AiActionExecutor.liquidateAssets(
