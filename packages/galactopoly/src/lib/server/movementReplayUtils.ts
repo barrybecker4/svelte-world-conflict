@@ -102,7 +102,8 @@ export function addReplayToState(
     }
 
     // Keep only last 10 replays
-    if (gameState.state.recentMovementReplays.length > 10) {
-        gameState.state.recentMovementReplays.shift();
+    const list = gameState.state.recentMovementReplays;
+    if (list.length > 10) {
+        list.splice(0, list.length - 10);
     }
 }

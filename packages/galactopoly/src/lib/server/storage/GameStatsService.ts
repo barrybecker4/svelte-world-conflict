@@ -5,6 +5,13 @@ import { KVStorage } from './KVStorage';
 import type { DailyGameStats, StatsError, GameRecord } from './types';
 import { logger } from 'multiplayer-framework/shared';
 import { normalizeStats, prepareStatsForStorage } from './statsHelpers';
+import {
+    determineEndReason,
+    updatePlayerCounts,
+    updateDurationStats,
+    updateEndReason,
+    updateWinnerStats
+} from './statsAggregation';
 
 const STATS_KEY_PREFIX = 'gp_stats:';
 
@@ -52,103 +59,6 @@ function getDateKeyNDaysAgo(daysAgo: number): string {
     const date = new Date();
     date.setDate(date.getDate() - daysAgo);
     return date.toISOString().split('T')[0];
-}
-
-/**
- * Update player counts in stats
- */
-function updatePlayerCounts(stats: DailyGameStats, game: GameRecord): void {
-    const humanPlayers = game.players.filter(p => !p.isAI);
-    const aiPlayers = game.players.filter(p => p.isAI);
-
-    stats.totalHumanPlayers += humanPlayers.length;
-    stats.totalAiPlayers += aiPlayers.length;
-
-    if (humanPlayers.length >= 2) {
-        stats.gamesWithMultipleHumans++;
-    }
-
-    // Add unique player names (using Set for deduplication)
-    const namesSet = new Set(stats.uniquePlayerNames);
-    for (const player of humanPlayers) {
-        namesSet.add(player.name);
-    }
-    stats.uniquePlayerNames = Array.from(namesSet);
-}
-
-/**
- * Update duration statistics in stats (in minutes)
- */
-function updateDurationStats(stats: DailyGameStats, durationMinutes: number): void {
-    stats.totalDurationMinutes += durationMinutes;
-    stats.minDurationMinutes = Math.min(stats.minDurationMinutes === Infinity ? durationMinutes : stats.minDurationMinutes, durationMinutes);
-    stats.maxDurationMinutes = Math.max(stats.maxDurationMinutes, durationMinutes);
-}
-
-/**
- * Determine end reason for Galactopoly game
- * Galactopoly games end primarily through elimination (bankruptcy)
- * There's no time limit mechanism, so we don't track that
- */
-function determineEndReason(game: GameRecord): 'ELIMINATION' | 'TIME_LIMIT' | 'RESIGNATION' | null {
-    if (!game.gameState) {
-        return null;
-    }
-
-    const gameState = game.gameState;
-    
-    // Galactopoly games end when only one player remains (elimination via bankruptcy)
-    // If endResult is a Player, it's elimination
-    if (gameState.endResult && gameState.endResult !== 'DRAWN_GAME') {
-        // Check if it was a quick game (less than 5 minutes) - might be resignation
-        const duration = (game.lastUpdateAt - game.createdAt) / (60 * 1000); // minutes
-        if (duration < 5) {
-            return 'RESIGNATION';
-        }
-        return 'ELIMINATION';
-    }
-
-    // DRAWN_GAME is rare but possible
-    if (gameState.endResult === 'DRAWN_GAME') {
-        return 'TIME_LIMIT'; // Treat as time limit for stats purposes
-    }
-
-    return 'ELIMINATION'; // Default
-}
-
-/**
- * Update end reason counts in stats
- */
-function updateEndReason(stats: DailyGameStats, reason: 'ELIMINATION' | 'TIME_LIMIT' | 'RESIGNATION' | null): void {
-    if (!reason) return;
-    
-    switch (reason) {
-        case 'ELIMINATION':
-            stats.endReasons.elimination++;
-            break;
-        case 'TIME_LIMIT':
-            stats.endReasons.timeLimit++;
-            break;
-        case 'RESIGNATION':
-            stats.endReasons.resignation++;
-            break;
-    }
-}
-
-/**
- * Update winner counts in stats based on game end result
- */
-function updateWinnerStats(stats: DailyGameStats, endResult: unknown): void {
-    if (endResult === 'DRAWN_GAME') {
-        stats.winners.drawn++;
-    } else if (endResult && typeof endResult === 'object' && 'isAI' in endResult) {
-        // endResult is a Player object
-        if ((endResult as { isAI: boolean }).isAI) {
-            stats.winners.ai++;
-        } else {
-            stats.winners.human++;
-        }
-    }
 }
 
 /**
