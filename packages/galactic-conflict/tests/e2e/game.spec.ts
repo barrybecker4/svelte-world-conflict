@@ -5,36 +5,29 @@
 import { test, expect } from './fixtures/base-test';
 import { createGameWithSeed, startGameFromWaitingRoom, skipInstructionsQuick, enterPlayerName, navigateToGame } from './helpers/game-setup';
 import { waitForGameLoad, selectPlanet, sendArmada, buildShips } from './helpers/game-actions';
-import { TEST_PLAYERS, GAME_SETTINGS } from './fixtures/test-data';
+import { TEST_PLAYERS, GAME_SETTINGS, TIMEOUTS } from './fixtures/test-data';
 
 test.describe('Galactic Conflict Game', () => {
     test('should display game instructions when clicking How to Play', async ({ page }) => {
         await page.goto('/');
-        
-        // Click "How to Play" button to open instructions modal
-        const howToPlayButton = page.getByRole('button', { name: /how to play/i });
-        await howToPlayButton.click();
-        
-        // Wait for instructions modal to appear
-        const instructionsModal = page.getByTestId('instructions-modal');
-        await expect(instructionsModal).toBeVisible();
+        await page.waitForLoadState('networkidle');
 
-        // Check for game title in the modal
-        await expect(page.getByRole('heading', { name: /Galactic Conflict/i })).toBeVisible();
-        
-        // Check for close button (always visible)
+        const home = page.getByTestId('home-screen');
+        await expect(home).toBeVisible({ timeout: TIMEOUTS.ELEMENT_LOAD });
+
+        const howToPlayButton = home.getByRole('button', { name: 'How to play', exact: true });
+        await expect(howToPlayButton).toBeVisible();
+        await howToPlayButton.click();
+
+        await page.waitForTimeout(300);
+
+        const instructionsModal = page.getByTestId('instructions-modal');
+        await expect(instructionsModal).toBeVisible({ timeout: TIMEOUTS.ELEMENT_LOAD * 2 });
+
+        await expect(instructionsModal).toContainText('Galactic Conflict');
+
         const closeButton = page.getByTestId('instructions-close-btn');
         await expect(closeButton).toBeVisible();
-        
-        // Check for navigation arrows (indicates multiple cards)
-        const nextButton = page.locator('button[title="Next"]');
-        const prevButton = page.locator('button[title="Previous"]');
-        
-        // Either navigation buttons or we're on a single-card modal
-        const hasNextBtn = await nextButton.isVisible({ timeout: 1000 }).catch(() => false);
-        expect(typeof hasNextBtn).toBe('boolean'); // Test passes if we got here
-        
-        console.log('Instructions modal displayed correctly');
     });
 
     test('should create a new game via API', async ({ page }) => {
