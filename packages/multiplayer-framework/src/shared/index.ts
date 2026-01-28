@@ -10,3 +10,4 @@ export * from './clientStorage';
 export * from './audio';
 export * from './validation';
 export * from './notifications';
+export * from './formatTimeAgo';

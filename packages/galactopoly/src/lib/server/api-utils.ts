@@ -7,7 +7,10 @@ import { GameStorage } from '$lib/server/storage/GameStorage';
 import { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
 import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifier';
 import type { GameRecord, PlayerEventType, TokenType } from '$lib/game/entities/gameTypes';
-import { VersionConflictError } from '$lib/server/storage/GameStateStoreClient';
+import {
+    VersionConflictError,
+    GAME_SERVER_UNREACHABLE_MESSAGE
+} from '$lib/server/storage/GameStateStoreClient';
 import { GameStatsService } from '$lib/server/storage/GameStatsService';
 import { generateShortGameId } from 'shared-ui';
 
@@ -32,6 +35,10 @@ export function handleApiError(error: unknown, operation: string, context?: Reco
             },
             { status: 409 }
         );
+    }
+    if (errorMessage === GAME_SERVER_UNREACHABLE_MESSAGE) {
+        logger.warn(`Game server unreachable during ${operation}`, context);
+        return json({ error: errorMessage }, { status: 503 });
     }
     logger.error(`Error ${operation}:`, error, context);
     return json({ error: errorMessage }, { status: 500 });

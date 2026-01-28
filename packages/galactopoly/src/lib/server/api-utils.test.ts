@@ -1,6 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { createPlayerEvent, handleApiError, validatePlatform } from './api-utils';
-import { VersionConflictError } from '$lib/server/storage/GameStateStoreClient';
+import {
+    VersionConflictError,
+    GAME_SERVER_UNREACHABLE_MESSAGE
+} from '$lib/server/storage/GameStateStoreClient';
 
 describe('api-utils', () => {
     describe('createPlayerEvent', () => {
@@ -31,6 +34,14 @@ describe('api-utils', () => {
             expect(body.error).toBe('Version conflict');
             expect(body.expectedLastUpdateAt).toBe(1000);
             expect(body.actualLastUpdateAt).toBe(2000);
+        });
+
+        it('returns 503 and friendly message for game server unreachable', async () => {
+            const err = new Error(GAME_SERVER_UNREACHABLE_MESSAGE);
+            const res = handleApiError(err, 'load');
+            expect(res.status).toBe(503);
+            const body = await res.json();
+            expect(body.error).toBe(GAME_SERVER_UNREACHABLE_MESSAGE);
         });
 
         it('returns 500 and error message for generic Error', async () => {
