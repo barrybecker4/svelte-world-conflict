@@ -4,6 +4,7 @@
     import { AI_TIERS, getAIMonthlyCost } from '$lib/game/constants';
     import { formatCurrency as formatCurrencyUtil } from '$lib/utils/currencyFormatting';
     import MetricTooltip from '$lib/components/MetricTooltip.svelte';
+    import CurrencyAmount from '$lib/components/CurrencyAmount.svelte';
 
     let company = $derived($currentCompany);
     let macro = $derived($macroState);
@@ -34,7 +35,7 @@
                         Average Salary
                         <MetricTooltip text="The average annual salary paid to human employees. Higher salaries can improve morale and productivity but increase costs." />
                     </div>
-                    <div class="text-lg font-semibold">{formatCurrency(company.humanWorkforce.averageSalary)}</div>
+                    <div class="text-lg font-semibold"><CurrencyAmount value={formatCurrency(company.humanWorkforce.averageSalary)} /></div>
                 </div>
                 <div>
                     <div class="text-sm text-gray-400 flex items-center">
@@ -61,21 +62,21 @@
                         Daily Payroll
                         <MetricTooltip text="Total daily cost of human employee salaries. This is calculated from the number of employees and their average salary." />
                     </div>
-                    <div class="text-lg font-semibold">{formatCurrency(company.dailyCosts.payroll)}</div>
+                    <div class="text-lg font-semibold"><CurrencyAmount value={formatCurrency(company.dailyCosts.payroll)} /></div>
                 </div>
                 <div>
                     <div class="text-sm text-gray-400 flex items-center">
                         Weekly Payroll
                         <MetricTooltip text="Total weekly cost of human employee salaries. Calculated as daily payroll multiplied by 7." />
                     </div>
-                    <div class="text-lg font-semibold">{formatCurrency(company.dailyCosts.payroll * 7)}</div>
+                    <div class="text-lg font-semibold"><CurrencyAmount value={formatCurrency(company.dailyCosts.payroll * 7)} /></div>
                 </div>
                 <div>
                     <div class="text-sm text-gray-400 flex items-center">
                         Annual Payroll
                         <MetricTooltip text="Total annual cost of human employee salaries. Calculated as daily payroll multiplied by 365." />
                     </div>
-                    <div class="text-lg font-semibold">{formatCurrency(company.dailyCosts.payroll * 365)}</div>
+                    <div class="text-lg font-semibold"><CurrencyAmount value={formatCurrency(company.dailyCosts.payroll * 365)} /></div>
                 </div>
                 <div>
                     <div class="text-sm text-gray-400 flex items-center">
@@ -111,13 +112,13 @@
                             <div class="text-right">
                                 <div class="text-lg font-semibold">{tier.count}</div>
                                 {#if isAvailable}
-                                    <div class="text-sm text-gray-400">{formatCurrency(monthlyCost)}/mo</div>
+                                    <div class="text-sm text-gray-400"><CurrencyAmount value={formatCurrency(monthlyCost)} />/mo</div>
                                 {/if}
                             </div>
                         </div>
                         {#if isAvailable && tier.count > 0}
                             <div class="text-sm text-gray-500">
-                                Total: {formatCurrency(monthlyCost * tier.count)}/mo
+                                Total: <CurrencyAmount value={formatCurrency(monthlyCost * tier.count)} />/mo
                             </div>
                         {/if}
                     </div>
@@ -125,7 +126,7 @@
             </div>
             <div class="mt-4 pt-4 border-t border-gray-700">
                 <div class="text-sm text-gray-400">Total Daily AI Costs</div>
-                <div class="text-lg font-semibold">{formatCurrency(company.dailyCosts.aiServices)}</div>
+                <div class="text-lg font-semibold"><CurrencyAmount value={formatCurrency(company.dailyCosts.aiServices)} /></div>
             </div>
         </div>
     </div>
