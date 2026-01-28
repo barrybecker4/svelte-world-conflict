@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { CurrencyDisplay } from '../currencyDisplay';
+import { CurrencyDisplay, formatBitcoinAmount } from '../currencyDisplay';
 import type { MacroState } from '../types';
 
 describe('CurrencyDisplay', () => {
@@ -41,21 +41,32 @@ describe('CurrencyDisplay', () => {
             expect(display.format(100, btcPrice)).toBe('$100.00');
         });
 
-        it('should format BTC in bitcoin mode', () => {
+        it('should format BTC in bitcoin mode (max 5 significant digits)', () => {
             const display = new CurrencyDisplay('bitcoin');
-            expect(display.format(1000, btcPrice)).toBe('₿0.010000');
-            expect(display.format(100_000, btcPrice)).toBe('₿1.0000');
-            expect(display.format(10, btcPrice)).toBe('₿0.00010000');
+            expect(display.format(1000, btcPrice)).toBe('₿0.01');
+            expect(display.format(100_000, btcPrice)).toBe('₿1');
+            expect(display.format(10, btcPrice)).toBe('₿0.0001');
         });
 
-        it('should use appropriate decimal places for BTC', () => {
+        it('should use at most 5 significant digits for BTC', () => {
             const display = new CurrencyDisplay('bitcoin');
-            // >= 1 BTC: 4 decimals
-            expect(display.format(btcPrice, btcPrice)).toBe('₿1.0000');
-            // >= 0.01 BTC: 6 decimals
-            expect(display.format(btcPrice * 0.01, btcPrice)).toBe('₿0.010000');
-            // < 0.01 BTC: 8 decimals
-            expect(display.format(btcPrice * 0.001, btcPrice)).toBe('₿0.00100000');
+            expect(display.format(btcPrice, btcPrice)).toBe('₿1');
+            expect(display.format(btcPrice * 0.01, btcPrice)).toBe('₿0.01');
+            expect(display.format(btcPrice * 0.001, btcPrice)).toBe('₿0.001');
+        });
+
+        it('should show comma delimiters for large BTC amounts', () => {
+            const display = new CurrencyDisplay('bitcoin');
+            expect(display.format(100_000 * 1234, btcPrice)).toBe('₿1,234');
+            expect(display.format(100_000 * 1234567, btcPrice)).toBe('₿1,234,600');
+        });
+
+        it('should never use exponential notation for BTC (max 21M, no very large numbers)', () => {
+            expect(formatBitcoinAmount(0.00001)).not.toMatch(/e/i);
+            expect(formatBitcoinAmount(0.000001)).not.toMatch(/e/i);
+            expect(formatBitcoinAmount(1e-7)).not.toMatch(/e/i);
+            expect(formatBitcoinAmount(21_000_000)).not.toMatch(/e/i);
+            expect(formatBitcoinAmount(0.00001)).toBe('₿0.00001');
         });
     });
 
@@ -122,7 +133,7 @@ describe('CurrencyDisplay', () => {
             expect(display.format(1000, btcPrice)).toBe('$1.00K');
 
             display = new CurrencyDisplay('bitcoin');
-            expect(display.format(1000, btcPrice)).toBe('₿0.010000');
+            expect(display.format(1000, btcPrice)).toBe('₿0.01');
         });
     });
 });

@@ -4,6 +4,51 @@ import type { MacroState } from './types';
 
 export type CurrencyMode = 'fiat' | 'bitcoin';
 
+const MAX_SIGNIFICANT_DIGITS = 5;
+
+function toMaxSignificantDigits(value: number): number {
+    if (value === 0 || !Number.isFinite(value)) return value;
+    const magnitude = Math.pow(
+        10,
+        Math.floor(Math.log10(Math.abs(value))) - MAX_SIGNIFICANT_DIGITS + 1
+    );
+    return Math.round(value / magnitude) * magnitude;
+}
+
+/**
+ * Format a number for display without ever using exponential notation.
+ * Used for Bitcoin amounts (0 to 21M); avoids 1e-5 style output.
+ */
+function formatNumberWithCommas(value: number): string {
+    const str = value.toPrecision(MAX_SIGNIFICANT_DIGITS);
+    if (str.includes('e')) {
+        const num = parseFloat(str);
+        if (Math.abs(num) >= 1e6) {
+            const intStr = Math.round(num).toString();
+            return intStr.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+        }
+        const fixed = num.toFixed(12).replace(/0+$/, '');
+        const [intPart, decPart] = fixed.split('.');
+        const withCommas = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+        return decPart !== undefined && decPart !== '' ? `${withCommas}.${decPart}` : withCommas;
+    }
+    const [intPart, decPart] = str.split('.');
+    const withCommas = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    if (decPart === undefined) return withCommas;
+    const trimmedDec = decPart.replace(/0+$/, '');
+    return trimmedDec ? `${withCommas}.${trimmedDec}` : withCommas;
+}
+
+/**
+ * Format a raw BTC amount for display: at most 5 significant digits,
+ * with thousands/millions comma delimiters when the amount is large.
+ */
+export function formatBitcoinAmount(btc: number | null | undefined): string {
+    if (btc == null || isNaN(btc)) return '₿0';
+    const rounded = toMaxSignificantDigits(btc);
+    return '₿' + formatNumberWithCommas(rounded);
+}
+
 export class CurrencyDisplay {
     mode: CurrencyMode;
 
@@ -42,33 +87,36 @@ export class CurrencyDisplay {
     }
 
     /**
-     * Format USD amount with appropriate unit
+     * Format USD amount with appropriate unit (at most 5 significant digits).
      */
     formatUSD(amount: number | null | undefined): string {
         if (amount == null || isNaN(amount)) {
             return '$0.00';
         }
-        if (amount >= 1_000_000_000) {
-            return `$${(amount / 1_000_000_000).toFixed(2)}B`;
-        } else if (amount >= 1_000_000) {
-            return `$${(amount / 1_000_000).toFixed(2)}M`;
-        } else if (amount >= 1_000) {
-            return `$${(amount / 1_000).toFixed(2)}K`;
+        const rounded = toMaxSignificantDigits(amount);
+        const qB = rounded / 1_000_000_000;
+        const qM = rounded / 1_000_000;
+        const qK = rounded / 1_000;
+        if (rounded >= 1_000_000_000) {
+            const s = qB >= 1000 ? formatNumberWithCommas(qB) : qB.toFixed(2);
+            return `$${s}B`;
+        } else if (rounded >= 1_000_000) {
+            const s = qM >= 1000 ? formatNumberWithCommas(qM) : qM.toFixed(2);
+            return `$${s}M`;
+        } else if (rounded >= 1_000) {
+            const s = qK >= 1000 ? formatNumberWithCommas(qK) : qK.toFixed(2);
+            return `$${s}K`;
         }
-        return `$${amount.toFixed(2)}`;
+        const str = rounded.toPrecision(MAX_SIGNIFICANT_DIGITS);
+        const fixed = str.includes('e') ? rounded.toFixed(2) : parseFloat(str).toFixed(2);
+        return `$${fixed}`;
     }
 
     /**
-     * Format BTC amount with appropriate unit
+     * Format BTC amount: at most 5 significant digits, with comma delimiters when large.
      */
     formatBTC(btcAmount: number): string {
-        if (btcAmount >= 1) {
-            return `₿${btcAmount.toFixed(4)}`;
-        } else if (btcAmount >= 0.01) {
-            return `₿${btcAmount.toFixed(6)}`;
-        } else {
-            return `₿${btcAmount.toFixed(8)}`;
-        }
+        return formatBitcoinAmount(btcAmount);
     }
 
     /**
