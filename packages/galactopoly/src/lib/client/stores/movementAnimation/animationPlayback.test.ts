@@ -1,8 +1,12 @@
 import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
 import { get } from 'svelte/store';
 import { playMovementAnimation } from './animationPlayback';
-import { movementAnimations, updateMovementAnimation, clearAllMovementAnimations } from '../movementAnimationStore';
-import type { MovementReplay, MovementAnimationState } from '$lib/game/entities/gameTypes';
+import {
+    movementAnimations,
+    clearAllMovementAnimations,
+    type MovementAnimationState
+} from '../movementAnimationStore';
+import type { MovementReplay } from '$lib/game/entities/gameTypes';
 import { GALACTOPOLY_CONSTANTS } from '$lib/game/constants/gameConstants';
 
 // Mock the audio system
