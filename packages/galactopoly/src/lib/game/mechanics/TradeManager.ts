@@ -4,8 +4,6 @@
  */
 import type { GalactopolyGameState } from '../state/GalactopolyGameState';
 import type { TradeOffer } from '../entities/gameTypes';
-import { PropertyManager } from './PropertyManager';
-import { getPropertyByAnyType } from './propertyUtils';
 import { TradeValidator } from './TradeValidator';
 
 export class TradeManager {
@@ -271,4 +269,3 @@ export class TradeManager {
         return { success: true };
     }
 }
-

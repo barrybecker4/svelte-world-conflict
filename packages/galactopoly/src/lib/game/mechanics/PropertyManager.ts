@@ -6,7 +6,6 @@ import { GALACTOPOLY_CONSTANTS } from '../constants/gameConstants';
 import { getPropertyPrice as getPropertyPriceUtil, getMortgageValue as getMortgageValueUtil, getPropertyByAnyType } from './propertyUtils';
 import { validateOwnership } from './validationHelpers';
 import { getPropertyById } from '../constants/properties';
-import { RentCalculator } from './RentCalculator';
 import { PropertyValidation } from './PropertyValidation';
 import { PropertySetManager } from './PropertySetManager';
 

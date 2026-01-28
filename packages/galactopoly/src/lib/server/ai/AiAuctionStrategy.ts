@@ -6,10 +6,9 @@ import type { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState'
 import { AuctionManager } from '$lib/game/mechanics/AuctionManager';
 import { getPropertyByAnyType, getPropertyPrice } from '$lib/game/mechanics/propertyUtils';
 import { SPACEPORT_PROPERTIES, UTILITY_PROPERTIES } from '$lib/game/constants/boardLayout';
-import type { Property, SpacePort, Utility } from '$lib/game/entities/gameTypes';
+import type { Property } from '$lib/game/entities/gameTypes';
 import { getActivePlayers } from '$lib/game/mechanics/playerUtils';
 import type { AiDifficulty } from './AiDecisionMaker';
-import { logger } from 'multiplayer-framework/shared';
 
 export class AiAuctionStrategy {
     /**
