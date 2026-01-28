@@ -216,6 +216,7 @@ export interface GalactopolyGameStateData {
     
     // Trading
     pendingTrades?: TradeOffer[]; // Active trade offers
+    rejectedTradeOfferSignatures?: string[]; // Signatures of recently rejected offers so AI does not re-propose (capped)
     
     // Auctions
     activeAuction?: AuctionState; // Current auction data
