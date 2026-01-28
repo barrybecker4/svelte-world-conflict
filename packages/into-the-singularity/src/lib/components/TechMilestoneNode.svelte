@@ -1,5 +1,5 @@
 <script lang="ts">
-    import type { TechMilestone } from '$lib/game/techTree/techTree';
+    import type { TechMilestone, TechEffect } from '$lib/game/techTree/techTree';
     import { getMilestoneIcon } from '$lib/game/techTree/techTreeIcons';
     import {
         Brain,
@@ -24,6 +24,81 @@
         Circle,
     } from 'lucide-svelte';
     import type { ComponentType } from 'svelte';
+
+    const TOOLTIP_GAP = 8;
+    const VIEWPORT_PADDING = 8;
+
+    function formatEffectText(effect: TechEffect): string {
+        if (effect.type === 'tam_multiply') return `${effect.target} TAM ×${effect.factor}`;
+        if (effect.type === 'tam_collapse') return `${effect.target} TAM collapse`;
+        if (effect.type === 'unlock_capability') return `Unlock: ${effect.capability}`;
+        if (effect.type === 'macro_change') return `${effect.macroField}: ${effect.macroValue}`;
+        return '';
+    }
+
+    function buildTooltipContent(milestone: TechMilestone): HTMLDivElement {
+        const root = document.createElement('div');
+        root.className = 'tech-tree-tooltip-portal-inner';
+        const nameEl = document.createElement('div');
+        nameEl.className = 'text-sm font-semibold mb-1';
+        nameEl.textContent = milestone.name;
+        root.appendChild(nameEl);
+        const descEl = document.createElement('div');
+        descEl.className = 'text-xs text-gray-400 mb-2';
+        descEl.textContent = milestone.description;
+        root.appendChild(descEl);
+        const meta = document.createElement('div');
+        meta.className = 'text-xs';
+        const cat = document.createElement('div');
+        cat.className = 'mb-1';
+        cat.innerHTML = '<span class="font-semibold">Category:</span> ';
+        cat.appendChild(document.createTextNode(milestone.category));
+        meta.appendChild(cat);
+        const year = document.createElement('div');
+        year.className = 'mb-1';
+        year.innerHTML = '<span class="font-semibold">Expected Year:</span> ';
+        year.appendChild(document.createTextNode(`${milestone.baseUnlockYear} ± ${milestone.variance}`));
+        meta.appendChild(year);
+        if (milestone.effects.length > 0) {
+            const effectsWrap = document.createElement('div');
+            effectsWrap.className = 'mt-2';
+            effectsWrap.innerHTML = '<span class="font-semibold">Effects:</span>';
+            const ul = document.createElement('ul');
+            ul.className = 'list-disc list-inside mt-1 space-y-0.5';
+            for (const effect of milestone.effects) {
+                const li = document.createElement('li');
+                li.className = 'text-xs';
+                li.textContent = formatEffectText(effect);
+                ul.appendChild(li);
+            }
+            effectsWrap.appendChild(ul);
+            meta.appendChild(effectsWrap);
+        }
+        root.appendChild(meta);
+        return root;
+    }
+
+    function positionTooltip(portalEl: HTMLElement, triggerEl: HTMLElement) {
+        const rect = triggerEl.getBoundingClientRect();
+        const centerX = rect.left + rect.width / 2;
+        const top = rect.top - TOOLTIP_GAP;
+        portalEl.style.left = `${centerX}px`;
+        portalEl.style.top = `${top}px`;
+        portalEl.style.transform = 'translate(-50%, -100%)';
+        requestAnimationFrame(() => {
+            const tr = portalEl.getBoundingClientRect();
+            const vw = typeof window !== 'undefined' ? window.innerWidth : 0;
+            const vh = typeof window !== 'undefined' ? window.innerHeight : 0;
+            let leftPx = centerX;
+            let topPx = top;
+            if (tr.left < VIEWPORT_PADDING) leftPx += VIEWPORT_PADDING - tr.left;
+            if (tr.right > vw - VIEWPORT_PADDING) leftPx -= tr.right - (vw - VIEWPORT_PADDING);
+            if (tr.top < VIEWPORT_PADDING) topPx += VIEWPORT_PADDING - tr.top;
+            if (tr.bottom > vh - VIEWPORT_PADDING) topPx -= tr.bottom - (vh - VIEWPORT_PADDING);
+            portalEl.style.left = `${leftPx}px`;
+            portalEl.style.top = `${topPx}px`;
+        });
+    }
     
     interface Props {
         milestone: TechMilestone;
@@ -33,9 +108,11 @@
         isGlobalUnlocked: boolean;
         x: number;
         y: number;
+        onTooltipOpen?: () => void;
+        onTooltipClose?: () => void;
     }
     
-    let { milestone, unlockStatus, progress, isCompanyUnlocked, isGlobalUnlocked, x, y }: Props = $props();
+    let { milestone, unlockStatus, progress, isCompanyUnlocked, isGlobalUnlocked, x, y, onTooltipOpen, onTooltipClose }: Props = $props();
     
     const iconMap: Record<string, ComponentType> = {
         Brain,
@@ -105,6 +182,46 @@
     
     let showTooltip = $state(false);
     let tooltipTimeout: ReturnType<typeof setTimeout> | null = null;
+    let nodeEl: HTMLDivElement | null = $state(null);
+
+    $effect(() => {
+        if (typeof document === 'undefined') return;
+        if (!showTooltip || !nodeEl) {
+            const existing = document.getElementById('tech-tree-tooltip-portal');
+            if (existing) {
+                existing.remove();
+            }
+            return;
+        }
+        let portalEl = document.getElementById('tech-tree-tooltip-portal');
+        if (!portalEl) {
+            portalEl = document.createElement('div');
+            portalEl.id = 'tech-tree-tooltip-portal';
+            portalEl.className = 'tech-tree-tooltip-portal';
+            portalEl.setAttribute('role', 'tooltip');
+            document.body.appendChild(portalEl);
+        }
+        portalEl.innerHTML = '';
+        portalEl.appendChild(buildTooltipContent(milestone));
+        positionTooltip(portalEl, nodeEl);
+        const handleUpdate = () => {
+            if (nodeEl && document.body.contains(portalEl)) positionTooltip(portalEl, nodeEl);
+        };
+        window.addEventListener('scroll', handleUpdate, true);
+        window.addEventListener('resize', handleUpdate);
+        let rafId: number;
+        const raf = () => {
+            if (nodeEl && document.body.contains(portalEl)) positionTooltip(portalEl, nodeEl);
+            rafId = requestAnimationFrame(raf);
+        };
+        rafId = requestAnimationFrame(raf);
+        return () => {
+            window.removeEventListener('scroll', handleUpdate, true);
+            window.removeEventListener('resize', handleUpdate);
+            cancelAnimationFrame(rafId);
+            if (document.body.contains(portalEl)) portalEl.remove();
+        };
+    });
     
     function handleMouseEnter() {
         if (tooltipTimeout) {
@@ -112,6 +229,7 @@
         }
         tooltipTimeout = setTimeout(() => {
             showTooltip = true;
+            onTooltipOpen?.();
         }, 300);
     }
     
@@ -120,10 +238,12 @@
             clearTimeout(tooltipTimeout);
         }
         showTooltip = false;
+        onTooltipClose?.();
     }
 </script>
 
 <div
+    bind:this={nodeEl}
     class={nodeClasses}
     style="left: {x}px; top: {y}px; width: 180px;"
     onmouseenter={handleMouseEnter}
@@ -139,7 +259,7 @@
             {/if}
         </div>
         <div class="flex-1 min-w-0">
-            <div class="text-sm font-semibold truncate" title={milestone.name}>
+            <div class="text-sm font-semibold truncate">
                 {milestone.name}
             </div>
             <div class="text-xs opacity-75">
@@ -168,43 +288,6 @@
         </div>
     {/if}
     
-    {#if showTooltip}
-        <div
-            class="absolute left-1/2 -translate-x-1/2 w-64 p-3 bg-gray-800 border border-gray-700 rounded-lg shadow-xl z-50 pointer-events-none"
-            style="top: 50%; transform: translateX(-50%) translateY(calc(-100% - 75px));"
-        >
-            <div class="text-sm font-semibold mb-1">{milestone.name}</div>
-            <div class="text-xs text-gray-400 mb-2">{milestone.description}</div>
-            <div class="text-xs">
-                <div class="mb-1">
-                    <span class="font-semibold">Category:</span> {milestone.category}
-                </div>
-                <div class="mb-1">
-                    <span class="font-semibold">Expected Year:</span> {milestone.baseUnlockYear} ± {milestone.variance}
-                </div>
-                {#if milestone.effects.length > 0}
-                    <div class="mt-2">
-                        <span class="font-semibold">Effects:</span>
-                        <ul class="list-disc list-inside mt-1 space-y-0.5">
-                            {#each milestone.effects as effect}
-                                <li class="text-xs">
-                                    {#if effect.type === 'tam_multiply'}
-                                        {effect.target} TAM ×{effect.factor}
-                                    {:else if effect.type === 'tam_collapse'}
-                                        {effect.target} TAM collapse
-                                    {:else if effect.type === 'unlock_capability'}
-                                        Unlock: {effect.capability}
-                                    {:else if effect.type === 'macro_change'}
-                                        {effect.macroField}: {effect.macroValue}
-                                    {/if}
-                                </li>
-                            {/each}
-                        </ul>
-                    </div>
-                {/if}
-            </div>
-        </div>
-    {/if}
 </div>
 
 <style>
@@ -212,6 +295,24 @@
         position: absolute;
         transform: translate(-50%, -50%);
         z-index: 10;
+    }
+
+    :global(.tech-tree-tooltip-portal) {
+        position: fixed;
+        transform: translate(-50%, -100%);
+        width: 16rem;
+        max-width: calc(100vw - 2 * 8px);
+        padding: 0.75rem;
+        background: rgb(31 41 55);
+        border: 1px solid rgb(55 65 81);
+        border-radius: 0.5rem;
+        box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+        z-index: 99999;
+        pointer-events: none;
+    }
+
+    :global(.tech-tree-tooltip-portal-inner) {
+        color: rgb(243 244 246);
     }
 </style>
 

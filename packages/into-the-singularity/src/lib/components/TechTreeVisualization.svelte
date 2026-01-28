@@ -121,6 +121,24 @@
     function zoomOut() {
         zoom = Math.max(0.5, Math.min(2, zoom * 0.9));
     }
+
+    let tooltipOpenCount = $state(0);
+    let tooltipCloseTimeout: ReturnType<typeof setTimeout> | null = null;
+
+    function onNodeTooltipOpen() {
+        if (tooltipCloseTimeout) {
+            clearTimeout(tooltipCloseTimeout);
+            tooltipCloseTimeout = null;
+        }
+        tooltipOpenCount++;
+    }
+
+    function onNodeTooltipClose() {
+        tooltipCloseTimeout = setTimeout(() => {
+            tooltipCloseTimeout = null;
+            tooltipOpenCount = Math.max(0, tooltipOpenCount - 1);
+        }, 350);
+    }
 </script>
 
 <div class="tech-tree-container relative w-full h-full bg-gray-900 rounded-lg overflow-hidden">
@@ -198,10 +216,10 @@
         </div>
     </div>
     
-    <!-- Scrollable Container (scrollbars stay normal size) -->
+    <!-- Scrollable Container (scrollbars stay normal size); z-20 when tooltip open so tooltip appears above controls -->
     <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
     <div
-        class="absolute inset-0 overflow-auto"
+        class="absolute inset-0 overflow-auto {tooltipOpenCount > 0 ? 'z-20' : 'z-0'}"
         onwheel={handleWheel}
         onmousedown={handleMouseDown}
         onmousemove={handleMouseMove}
@@ -268,6 +286,8 @@
                             isGlobalUnlocked={isGlobalUnlocked}
                             x={node.x}
                             y={node.y}
+                            onTooltipOpen={onNodeTooltipOpen}
+                            onTooltipClose={onNodeTooltipClose}
                         />
                     {/each}
                     </div>
