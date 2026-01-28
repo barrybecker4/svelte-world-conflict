@@ -207,7 +207,7 @@ import DiagonalPrisonOverlay from './DiagonalPrisonOverlay.svelte';
     let boardWrapperRef: HTMLDivElement | null = $state(null);
 </script>
 
-<div class="board-container">
+<div class="board-container" data-testid="game-board">
     <div class="board-wrapper" bind:this={boardWrapperRef}>
         <!-- Top row -->
         <div class="board-row top-row">

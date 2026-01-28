@@ -447,7 +447,7 @@
     const pendingDiceResult = $derived(gameActions.getPendingDiceResult());
 </script>
 
-<div class="game-container">
+<div class="game-container" data-testid="game-interface">
     {#if loading}
         <div class="loading">Loading game...</div>
     {:else if error}
