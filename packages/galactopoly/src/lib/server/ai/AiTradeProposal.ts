@@ -12,6 +12,7 @@ import {
     getAdjustedPropertyPrice,
     getTwoOfThreeBonusForProperty,
     wouldCompleteSet,
+    wouldHaveTwoOfThree,
     getCompletedSetValue
 } from './aiPropertyUtils';
 
@@ -276,7 +277,9 @@ export class AiTradeProposal {
                     if (difficulty === 'medium') {
                         shouldInclude = this.isMediumTradeCandidate(aiCompletes, otherCompletes, aiValue, recipientValue);
                     } else if (difficulty === 'hard') {
-                        shouldInclude = this.isHardTradeCandidate(
+                        const aiGainsTwoOfThree = wouldHaveTwoOfThree(state, aiPlayerSlot, [otherPropId], [aiPropId]);
+                        const aiProgressesTowardSet = aiCompletes || aiGainsTwoOfThree;
+                        shouldInclude = aiProgressesTowardSet && this.isHardTradeCandidate(
                             state,
                             aiPropId,
                             otherPlayer.slotIndex,
@@ -302,8 +305,17 @@ export class AiTradeProposal {
                 }
             }
         }
-        
-        return candidates;
+
+        const rejected = state.state.rejectedTradeOfferSignatures ?? [];
+        return candidates.filter(c => {
+            const sig = TradeManager.getTradeOfferSignature(
+                aiPlayerSlot,
+                c.recipientSlot,
+                c.initiatorProperties,
+                c.recipientProperties
+            );
+            return !rejected.includes(sig);
+        });
     }
 
     /**

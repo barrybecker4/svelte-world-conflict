@@ -188,11 +188,40 @@ export class TradeManager {
         if (trade.initiatorSlot !== rejectingPlayerSlot && trade.recipientSlot !== rejectingPlayerSlot) {
             return { success: false, error: 'You are not part of this trade' };
         }
+
+        const signature = TradeManager.getTradeOfferSignature(
+            trade.initiatorSlot,
+            trade.recipientSlot,
+            trade.initiatorProperties,
+            trade.recipientProperties
+        );
+        if (!state.state.rejectedTradeOfferSignatures) {
+            state.state.rejectedTradeOfferSignatures = [];
+        }
+        state.state.rejectedTradeOfferSignatures.push(signature);
+        const maxRejected = 20;
+        if (state.state.rejectedTradeOfferSignatures.length > maxRejected) {
+            state.state.rejectedTradeOfferSignatures = state.state.rejectedTradeOfferSignatures.slice(-maxRejected);
+        }
         
         // Remove trade from pending trades
         state.state.pendingTrades.splice(tradeIndex, 1);
         
         return { success: true };
+    }
+
+    /**
+     * Create a deterministic signature for a trade offer so we can avoid re-proposing rejected offers.
+     */
+    static getTradeOfferSignature(
+        initiatorSlot: number,
+        recipientSlot: number,
+        initiatorProperties: number[],
+        recipientProperties: number[]
+    ): string {
+        const a = [...initiatorProperties].sort((x, y) => x - y).join(',');
+        const b = [...recipientProperties].sort((x, y) => x - y).join(',');
+        return `${initiatorSlot},${recipientSlot},${a},${b}`;
     }
     
     /**
