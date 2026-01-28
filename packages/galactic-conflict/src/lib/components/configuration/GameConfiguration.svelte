@@ -3,8 +3,8 @@
     import type { PlayerSlot, GameSettings, AiDifficulty } from '$lib/game/entities/gameTypes';
     import { GALACTIC_CONSTANTS } from '$lib/game/constants/gameConstants';
     import { getPlayerDefaultName } from '$lib/game/constants/playerConfigs';
-    import { loadPlayerName, saveGameConfiguration, loadGameConfiguration } from '$lib/client/stores/clientStorage';
-    import { AudioButton, SoundTestModal } from 'shared-ui';
+    import { loadPlayerName, savePlayerName, saveGameConfiguration, loadGameConfiguration } from '$lib/client/stores/clientStorage';
+    import { AudioButton, NameInput, SoundTestModal } from 'shared-ui';
     import { audioSystem, SOUNDS, SOUND_ICONS } from '$lib/client/audio';
     import GalaxySettingsPanel from './GalaxySettingsPanel.svelte';
     import PlayerSlotsManager from './PlayerSlotsManager.svelte';
@@ -12,6 +12,7 @@
     const dispatch = createEventDispatcher();
 
     let showSoundTestModal = $state(false);
+    let showNamePrompt = $state(false);
 
     // Convert SNAKE_CASE to Title Case
     function formatSoundName(key: string): string {
@@ -58,7 +59,9 @@
 
     // Initialize slots and load saved configuration on mount
     onMount(() => {
-        const currentName = loadPlayerName() || 'Player';
+        const storedName = loadPlayerName();
+        showNamePrompt = !storedName || storedName.trim() === '';
+        const currentName = storedName?.trim() || '';
 
         // Load saved game configuration
         const savedConfig = loadGameConfiguration();
@@ -114,6 +117,15 @@
         // Mark initial load as complete - now we can save on changes
         isInitialLoad = false;
     });
+
+    function handleNameSubmit(event: CustomEvent<{ name: string }>) {
+        const name = event.detail.name.trim();
+        savePlayerName(name);
+        playerSlots = playerSlots.map(slot =>
+            slot.slotIndex === 0 && slot.type === 'Set' ? { ...slot, name } : slot
+        );
+        showNamePrompt = false;
+    }
 
     // Get the next available slot index
     function getNextSlotIndex(): number {
@@ -241,6 +253,25 @@
 
 <div class="config-overlay">
     <div class="config-container">
+        {#if showNamePrompt}
+            <header>
+                <h1>🌌 New Game</h1>
+            </header>
+            <div class="content name-prompt-content">
+                <p class="name-prompt-message">Enter your name to configure a new game.</p>
+                <NameInput
+                    title="Your Name"
+                    placeholder="Your name"
+                    buttonText="Continue"
+                    on:submit={handleNameSubmit}
+                />
+            </div>
+            <footer>
+                <button class="back-btn" onclick={handleBackHome} type="button">
+                    Home
+                </button>
+            </footer>
+        {:else}
         <header>
             <h1>🌌 New Game</h1>
         </header>
@@ -285,23 +316,24 @@
         </div>
 
         <footer>
-            <button class="back-btn" onclick={handleBackHome} type="button">
-                Home
-            </button>
-            <div class="footer-right">
-                <button class="reset-btn" onclick={resetToDefaults} title="Reset all settings to defaults" type="button">
-                    Reset
+                <button class="back-btn" onclick={handleBackHome} type="button">
+                    Home
                 </button>
-                <button
-                    class="create-btn"
-                    onclick={handleCreateGame}
-                    disabled={playerSlots.length < 2}
-                    type="button"
-                >
-                    Create Game
-                </button>
-            </div>
-        </footer>
+                <div class="footer-right">
+                    <button class="reset-btn" onclick={resetToDefaults} title="Reset all settings to defaults" type="button">
+                        Reset
+                    </button>
+                    <button
+                        class="create-btn"
+                        onclick={handleCreateGame}
+                        disabled={playerSlots.length < 2}
+                        type="button"
+                    >
+                        Create Game
+                    </button>
+                </div>
+            </footer>
+        {/if}
     </div>
 </div>
 
@@ -363,6 +395,19 @@
 
     .content {
         padding: 1.5rem;
+    }
+
+    .name-prompt-content {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 1rem;
+    }
+
+    .name-prompt-message {
+        margin: 0;
+        color: #9ca3af;
+        text-align: center;
     }
 
 

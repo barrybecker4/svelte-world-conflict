@@ -1,11 +1,12 @@
 /**
  * Galactic Conflict client storage
- * Uses the framework's createClientStorage factory with game-specific configuration
+ * Uses a single key for the latest game (gc_creator); player name, config, and instructions use the framework.
  */
-import { 
+import {
     createClientStorage,
     type GameCreatorInfo as BaseGameCreatorInfo
 } from 'multiplayer-framework/shared';
+import { logger } from 'multiplayer-framework/shared';
 import { GALACTIC_CONSTANTS } from '$lib/game/constants/gameConstants';
 import type { PlayerSlot } from '$lib/game/entities/gameTypes';
 
@@ -25,10 +26,10 @@ export interface GalacticGameConfiguration {
     playerSlots?: PlayerSlot[];
 }
 
-// Create storage instance with Galactic Conflict prefix
+const CREATOR_KEY = 'gc_creator';
+
 const storage = createClientStorage({ prefix: 'gc_' });
 
-// Re-export functions from the storage instance
 export function loadPlayerName(): string | null {
     return storage.loadPlayerName();
 }
@@ -38,23 +39,37 @@ export function savePlayerName(name: string): void {
 }
 
 export function saveGameCreator(gameId: string, info: GameCreatorInfo): void {
-    storage.saveGameCreator(gameId, info);
+    try {
+        localStorage.setItem(CREATOR_KEY, JSON.stringify({ gameId, ...info }));
+    } catch (error) {
+        logger.error('Error saving game creator:', error);
+        throw new Error(`Failed to save game creator: ${error instanceof Error ? error.message : String(error)}`);
+    }
 }
 
 export function loadGameCreator(gameId: string): GameCreatorInfo | null {
-    const baseInfo = storage.loadGameCreator(gameId);
-    if (!baseInfo) return null;
-    
-    // Ensure isCreator property exists (default to false - only explicitly marked creators are creators)
-    return {
-        ...baseInfo,
-        isCreator: 'isCreator' in baseInfo ? (baseInfo as GameCreatorInfo).isCreator : false,
-    };
+    try {
+        const raw = localStorage.getItem(CREATOR_KEY);
+        if (!raw) return null;
+        const stored = JSON.parse(raw) as { gameId: string } & GameCreatorInfo;
+        if (stored.gameId !== gameId) return null;
+        const { gameId: _g, ...data } = stored;
+        return {
+            ...data,
+            isCreator: 'isCreator' in data ? data.isCreator : false,
+        };
+    } catch (error) {
+        logger.error('Error loading game creator:', error);
+        return null;
+    }
 }
 
-// Galactic Conflict uses "clearGameCreator" instead of "removeGameCreator"
-export function clearGameCreator(gameId: string): void {
-    storage.removeGameCreator(gameId);
+export function clearGameCreator(_gameId?: string): void {
+    try {
+        localStorage.removeItem(CREATOR_KEY);
+    } catch (error) {
+        logger.error('Error clearing game creator:', error);
+    }
 }
 
 // First-time instructions
