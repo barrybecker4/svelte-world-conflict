@@ -98,19 +98,41 @@
         propertyDialogState.isOpen = true;
     }
 
+    function delay(ms: number): Promise<void> {
+        return new Promise((r) => setTimeout(r, ms));
+    }
+
     // Helper function for refreshIfOutOfDate
     async function refreshIfOutOfDate(err: unknown): Promise<boolean> {
         const message = err instanceof Error ? err.message : '';
-        // If the server says it's not our turn (or we hit a version conflict), refresh once.
+        const unreachable =
+            message === 'Could not reach game server. Please check your connection and try again.';
         if (message === 'Not your turn' || message === 'Version conflict') {
             try {
                 await loadGame();
                 error = 'Game state refreshed. Please try again.';
                 return true;
             } catch (refreshError) {
-                // If refresh fails, throw the original error
                 throw err;
             }
+        }
+        if (unreachable) {
+            const retryDelaysMs = [0, 2000, 5000];
+            for (let i = 0; i < retryDelaysMs.length; i++) {
+                if (i > 0) await delay(retryDelaysMs[i]);
+                try {
+                    await loadGame();
+                    error = null;
+                    return true;
+                } catch (_) {
+                    if (i < retryDelaysMs.length - 1) {
+                        error = 'Connection lost. Retrying...';
+                    } else {
+                        return false;
+                    }
+                }
+            }
+            return false;
         }
         return false;
     }
@@ -275,6 +297,14 @@
                     }
                 }
                 gameState = newState; 
+            },
+            onConnectionRestored: async () => {
+                try {
+                    await loadGame();
+                    error = null;
+                } catch (e) {
+                    logger.warn('[GalactopolyGame] Failed to refresh after reconnect:', e);
+                }
             }
         }
     );

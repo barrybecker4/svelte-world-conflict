@@ -138,6 +138,6 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             aiActions: aiActions.length > 0 ? aiActions : undefined
         });
     } catch (error) {
-        return handleApiError(error, 'ending turn');
+        return handleApiError(error, 'ending turn', { gameId: params.gameId });
     }
 };

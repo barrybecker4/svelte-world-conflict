@@ -37,7 +37,7 @@ export function handleApiError(error: unknown, operation: string, context?: Reco
         );
     }
     if (errorMessage === GAME_SERVER_UNREACHABLE_MESSAGE) {
-        logger.warn(`Game server unreachable during ${operation}`, context);
+        logger.warn(`Game server unreachable during ${operation}`, context ?? {});
         return json({ error: errorMessage }, { status: 503 });
     }
     logger.error(`Error ${operation}:`, error, context);
