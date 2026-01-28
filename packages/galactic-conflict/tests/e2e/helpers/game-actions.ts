@@ -313,26 +313,19 @@ export async function getOwnedPlanets(page: Page, playerId: number): Promise<Pla
  */
 export async function getCurrentPlayerId(page: Page): Promise<number | null> {
     return await page.evaluate(() => {
-        // Try to get from localStorage
         const gameId = window.location.pathname.match(/\/game\/([^\/]+)/)?.[1];
-        if (gameId) {
-            const stored = localStorage.getItem(`gc_game_${gameId}`);
-            if (stored) {
-                try {
-                    const data = JSON.parse(stored);
-                    if (data.playerSlotIndex !== undefined) {
-                        return data.playerSlotIndex;
-                    }
-                    if (data.playerId) {
-                        return parseInt(data.playerId);
-                    }
-                    return null;
-                } catch {
-                    return null;
-                }
-            }
+        if (!gameId) return null;
+        const stored = localStorage.getItem('gc_creator');
+        if (!stored) return null;
+        try {
+            const data = JSON.parse(stored) as { gameId?: string; playerSlotIndex?: number; playerId?: string };
+            if (data.gameId !== gameId) return null;
+            if (data.playerSlotIndex !== undefined) return data.playerSlotIndex;
+            if (data.playerId) return parseInt(data.playerId);
+            return null;
+        } catch {
+            return null;
         }
-        return null;
     });
 }
 

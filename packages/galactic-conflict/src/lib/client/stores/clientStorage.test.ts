@@ -1,33 +1,28 @@
 /**
  * Unit tests for clientStorage
- * Tests localStorage wrapper functions with Galactic Conflict prefix
+ * Game creator uses a single key (gc_creator); player name/config/instructions use the framework.
  */
 
-import { describe, it, expect, beforeEach, vi } from 'vitest';
-import type { GameCreatorInfo as BaseGameCreatorInfo } from 'multiplayer-framework/shared';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 
-// Create mock storage functions using vi.hoisted so they're available in the mock factory
-const { mockLoadPlayerName, mockSavePlayerName, mockSaveGameCreator, mockLoadGameCreator, mockRemoveGameCreator } = vi.hoisted(() => ({
+const { mockLoadPlayerName, mockSavePlayerName } = vi.hoisted(() => ({
     mockLoadPlayerName: vi.fn(),
     mockSavePlayerName: vi.fn(),
-    mockSaveGameCreator: vi.fn(),
-    mockLoadGameCreator: vi.fn(),
-    mockRemoveGameCreator: vi.fn(),
 }));
 
-// Mock createClientStorage from the framework
 vi.mock('multiplayer-framework/shared', () => ({
     createClientStorage: vi.fn((options: { prefix: string }) => {
-        // Verify the prefix is correct
         expect(options.prefix).toBe('gc_');
         return {
             loadPlayerName: mockLoadPlayerName,
             savePlayerName: mockSavePlayerName,
-            saveGameCreator: mockSaveGameCreator,
-            loadGameCreator: mockLoadGameCreator,
-            removeGameCreator: mockRemoveGameCreator,
+            saveGameConfiguration: vi.fn(),
+            loadGameConfiguration: vi.fn(),
+            hasInstructionBeenShown: vi.fn(),
+            markInstructionAsShown: vi.fn(),
         };
     }),
+    logger: { error: vi.fn() },
 }));
 
 // Import after mock is set up
@@ -40,14 +35,32 @@ import {
     type GameCreatorInfo,
 } from './clientStorage';
 
+const CREATOR_KEY = 'gc_creator';
+
+function makeFakeLocalStorage(): Storage {
+    const store: Record<string, string> = {};
+    return {
+        getItem: (key: string) => store[key] ?? null,
+        setItem: (key: string, value: string) => { store[key] = value; },
+        removeItem: (key: string) => { delete store[key]; },
+        key: (i: number) => Object.keys(store)[i] ?? null,
+        get length() { return Object.keys(store).length; },
+        clear: () => { for (const k of Object.keys(store)) delete store[k]; },
+    };
+}
+
 describe('clientStorage', () => {
+    let fakeStorage: Storage;
+
     beforeEach(() => {
-        // Clear all mocks before each test
         mockLoadPlayerName.mockClear();
         mockSavePlayerName.mockClear();
-        mockSaveGameCreator.mockClear();
-        mockLoadGameCreator.mockClear();
-        mockRemoveGameCreator.mockClear();
+        fakeStorage = makeFakeLocalStorage();
+        vi.stubGlobal('localStorage', fakeStorage);
+    });
+
+    afterEach(() => {
+        vi.unstubAllGlobals();
     });
 
     describe('loadPlayerName', () => {
@@ -99,7 +112,7 @@ describe('clientStorage', () => {
     });
 
     describe('saveGameCreator', () => {
-        it('should call storage.saveGameCreator with gameId and info', () => {
+        it('should persist creator info under single key and load returns it for matching gameId', () => {
             const gameId = 'test-game-123';
             const creatorInfo: GameCreatorInfo = {
                 playerId: 'player-1',
@@ -110,8 +123,7 @@ describe('clientStorage', () => {
 
             saveGameCreator(gameId, creatorInfo);
 
-            expect(mockSaveGameCreator).toHaveBeenCalledOnce();
-            expect(mockSaveGameCreator).toHaveBeenCalledWith(gameId, creatorInfo);
+            expect(loadGameCreator(gameId)).toEqual(creatorInfo);
         });
 
         it('should handle GameCreatorInfo with isCreator false', () => {
@@ -125,75 +137,12 @@ describe('clientStorage', () => {
 
             saveGameCreator(gameId, creatorInfo);
 
-            expect(mockSaveGameCreator).toHaveBeenCalledOnce();
-            expect(mockSaveGameCreator).toHaveBeenCalledWith(gameId, creatorInfo);
+            const loaded = loadGameCreator(gameId);
+            expect(loaded).toEqual(creatorInfo);
+            expect(loaded?.isCreator).toBe(false);
         });
 
-        it('should handle different game IDs', () => {
-            const gameId1 = 'game-1';
-            const gameId2 = 'game-2';
-            const creatorInfo: GameCreatorInfo = {
-                playerId: 'player-1',
-                playerSlotIndex: 0,
-                playerName: 'Creator',
-                isCreator: true,
-            };
-
-            saveGameCreator(gameId1, creatorInfo);
-            saveGameCreator(gameId2, creatorInfo);
-
-            expect(mockSaveGameCreator).toHaveBeenCalledTimes(2);
-            expect(mockSaveGameCreator).toHaveBeenNthCalledWith(1, gameId1, creatorInfo);
-            expect(mockSaveGameCreator).toHaveBeenNthCalledWith(2, gameId2, creatorInfo);
-        });
-    });
-
-    describe('loadGameCreator', () => {
-        it('should call storage.loadGameCreator and return the result', () => {
-            const gameId = 'test-game-123';
-            const expectedInfo: GameCreatorInfo = {
-                playerId: 'player-1',
-                playerSlotIndex: 0,
-                playerName: 'Creator',
-                isCreator: true,
-            };
-            mockLoadGameCreator.mockReturnValue(expectedInfo);
-
-            const result = loadGameCreator(gameId);
-
-            expect(mockLoadGameCreator).toHaveBeenCalledOnce();
-            expect(mockLoadGameCreator).toHaveBeenCalledWith(gameId);
-            expect(result).toEqual(expectedInfo);
-        });
-
-        it('should return null when storage returns null', () => {
-            const gameId = 'non-existent-game';
-            mockLoadGameCreator.mockReturnValue(null);
-
-            const result = loadGameCreator(gameId);
-
-            expect(mockLoadGameCreator).toHaveBeenCalledOnce();
-            expect(mockLoadGameCreator).toHaveBeenCalledWith(gameId);
-            expect(result).toBeNull();
-        });
-
-        it('should handle GameCreatorInfo with isCreator false', () => {
-            const gameId = 'test-game-456';
-            const expectedInfo: GameCreatorInfo = {
-                playerId: 'player-2',
-                playerSlotIndex: 1,
-                playerName: 'Not Creator',
-                isCreator: false,
-            };
-            mockLoadGameCreator.mockReturnValue(expectedInfo);
-
-            const result = loadGameCreator(gameId);
-
-            expect(result).toEqual(expectedInfo);
-            expect(result?.isCreator).toBe(false);
-        });
-
-        it('should handle different game IDs', () => {
+        it('should overwrite previous game when saving another (single key)', () => {
             const gameId1 = 'game-1';
             const gameId2 = 'game-2';
             const info1: GameCreatorInfo = {
@@ -209,50 +158,90 @@ describe('clientStorage', () => {
                 isCreator: true,
             };
 
-            mockLoadGameCreator.mockImplementation((id: string) => {
-                if (id === gameId1) return info1;
-                if (id === gameId2) return info2;
-                return null;
+            saveGameCreator(gameId1, info1);
+            saveGameCreator(gameId2, info2);
+
+            expect(loadGameCreator(gameId1)).toBeNull();
+            expect(loadGameCreator(gameId2)).toEqual(info2);
+        });
+    });
+
+    describe('loadGameCreator', () => {
+        it('should return persisted info when gameId matches', () => {
+            const gameId = 'test-game-123';
+            const expectedInfo: GameCreatorInfo = {
+                playerId: 'player-1',
+                playerSlotIndex: 0,
+                playerName: 'Creator',
+                isCreator: true,
+            };
+            saveGameCreator(gameId, expectedInfo);
+
+            const result = loadGameCreator(gameId);
+
+            expect(result).toEqual(expectedInfo);
+        });
+
+        it('should return null when storage is empty', () => {
+            const result = loadGameCreator('non-existent-game');
+            expect(result).toBeNull();
+        });
+
+        it('should return null when gameId does not match stored game', () => {
+            saveGameCreator('stored-game', {
+                playerId: 'p1',
+                playerSlotIndex: 0,
+                playerName: 'Creator',
+                isCreator: true,
             });
 
-            const result1 = loadGameCreator(gameId1);
-            const result2 = loadGameCreator(gameId2);
+            expect(loadGameCreator('other-game')).toBeNull();
+            expect(loadGameCreator('stored-game')).not.toBeNull();
+        });
 
-            expect(mockLoadGameCreator).toHaveBeenCalledTimes(2);
-            expect(result1).toEqual(info1);
-            expect(result2).toEqual(info2);
+        it('should default isCreator to false when missing in stored data', () => {
+            const gameId = 'test-game';
+            saveGameCreator(gameId, {
+                playerId: 'p1',
+                playerSlotIndex: 0,
+                playerName: 'Creator',
+                isCreator: false,
+            });
+            const raw = localStorage.getItem(CREATOR_KEY);
+            const parsed = JSON.parse(raw!);
+            delete parsed.isCreator;
+            localStorage.setItem(CREATOR_KEY, JSON.stringify(parsed));
+
+            const result = loadGameCreator(gameId);
+            expect(result?.isCreator).toBe(false);
         });
     });
 
     describe('clearGameCreator', () => {
-        it('should call storage.removeGameCreator with the gameId', () => {
-            const gameId = 'test-game-123';
+        it('should remove creator key so load returns null', () => {
+            saveGameCreator('test-game', {
+                playerId: 'p1',
+                playerSlotIndex: 0,
+                playerName: 'Creator',
+                isCreator: true,
+            });
 
-            clearGameCreator(gameId);
+            clearGameCreator('test-game');
 
-            expect(mockRemoveGameCreator).toHaveBeenCalledOnce();
-            expect(mockRemoveGameCreator).toHaveBeenCalledWith(gameId);
+            expect(loadGameCreator('test-game')).toBeNull();
         });
 
-        it('should handle different game IDs', () => {
-            const gameId1 = 'game-1';
-            const gameId2 = 'game-2';
+        it('should accept any gameId (single key cleared)', () => {
+            saveGameCreator('game-a', {
+                playerId: 'p1',
+                playerSlotIndex: 0,
+                playerName: 'Creator',
+                isCreator: true,
+            });
 
-            clearGameCreator(gameId1);
-            clearGameCreator(gameId2);
+            clearGameCreator('game-b');
 
-            expect(mockRemoveGameCreator).toHaveBeenCalledTimes(2);
-            expect(mockRemoveGameCreator).toHaveBeenNthCalledWith(1, gameId1);
-            expect(mockRemoveGameCreator).toHaveBeenNthCalledWith(2, gameId2);
-        });
-
-        it('should handle clearing non-existent game', () => {
-            const gameId = 'non-existent-game';
-
-            clearGameCreator(gameId);
-
-            expect(mockRemoveGameCreator).toHaveBeenCalledOnce();
-            expect(mockRemoveGameCreator).toHaveBeenCalledWith(gameId);
+            expect(loadGameCreator('game-a')).toBeNull();
         });
     });
 
@@ -266,12 +255,7 @@ describe('clientStorage', () => {
                 isCreator: true,
             };
 
-            // Save
             saveGameCreator(gameId, creatorInfo);
-            expect(mockSaveGameCreator).toHaveBeenCalledWith(gameId, creatorInfo);
-
-            // Load
-            mockLoadGameCreator.mockReturnValue(creatorInfo);
             const loaded = loadGameCreator(gameId);
             expect(loaded).toEqual(creatorInfo);
             expect(loaded?.isCreator).toBe(true);
@@ -286,25 +270,14 @@ describe('clientStorage', () => {
                 isCreator: false,
             };
 
-            // Save
             saveGameCreator(gameId, creatorInfo);
+            expect(loadGameCreator(gameId)).toEqual(creatorInfo);
 
-            // Load
-            mockLoadGameCreator.mockReturnValue(creatorInfo);
-            const loaded = loadGameCreator(gameId);
-            expect(loaded).toEqual(creatorInfo);
-
-            // Clear
             clearGameCreator(gameId);
-            expect(mockRemoveGameCreator).toHaveBeenCalledWith(gameId);
-
-            // Load after clear
-            mockLoadGameCreator.mockReturnValue(null);
-            const cleared = loadGameCreator(gameId);
-            expect(cleared).toBeNull();
+            expect(loadGameCreator(gameId)).toBeNull();
         });
 
-        it('should handle multiple games with different creators', () => {
+        it('should keep only latest game (single key)', () => {
             const gameId1 = 'game-1';
             const gameId2 = 'game-2';
             const creator1: GameCreatorInfo = {
@@ -323,19 +296,8 @@ describe('clientStorage', () => {
             saveGameCreator(gameId1, creator1);
             saveGameCreator(gameId2, creator2);
 
-            mockLoadGameCreator.mockImplementation((id: string) => {
-                if (id === gameId1) return creator1;
-                if (id === gameId2) return creator2;
-                return null;
-            });
-
-            const loaded1 = loadGameCreator(gameId1);
-            const loaded2 = loadGameCreator(gameId2);
-
-            expect(loaded1).toEqual(creator1);
-            expect(loaded2).toEqual(creator2);
-            expect(loaded1?.isCreator).toBe(true);
-            expect(loaded2?.isCreator).toBe(true);
+            expect(loadGameCreator(gameId1)).toBeNull();
+            expect(loadGameCreator(gameId2)).toEqual(creator2);
         });
     });
 
@@ -349,12 +311,9 @@ describe('clientStorage', () => {
                 isCreator: true,
             };
 
-            // TypeScript should accept this
             saveGameCreator(gameId, creatorInfo);
-            expect(mockSaveGameCreator).toHaveBeenCalledWith(gameId, creatorInfo);
-
-            // Verify isCreator is part of the type
-            expect(creatorInfo.isCreator).toBe(true);
+            const loaded = loadGameCreator(gameId);
+            expect(loaded?.isCreator).toBe(true);
         });
 
         it('should handle isCreator as false', () => {
@@ -367,8 +326,6 @@ describe('clientStorage', () => {
             };
 
             saveGameCreator(gameId, creatorInfo);
-            mockLoadGameCreator.mockReturnValue(creatorInfo);
-
             const loaded = loadGameCreator(gameId);
             expect(loaded?.isCreator).toBe(false);
         });

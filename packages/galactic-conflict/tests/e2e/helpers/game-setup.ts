@@ -2,6 +2,8 @@ import { expect } from '../fixtures/base-test';
 import type { Page } from '@playwright/test';
 import { TIMEOUTS } from '../fixtures/test-data';
 
+const CREATOR_STORAGE_KEY = 'gc_creator';
+
 /**
  * Create a game directly via API
  * This bypasses the UI and allows tests to specify exact game configuration
@@ -65,13 +67,12 @@ export async function createGameWithSeed(
 
     console.log(`Game created: ${response.gameId}, status: ${response.status}`);
 
-    // Save player data to localStorage
-    // NOTE: The key must be 'gc_game_' prefix to match Galactic Conflict's clientStorage.ts
     await page.evaluate(
-        ({ gameId, player }) => {
+        ({ storageKey, gameId, player }) => {
             localStorage.setItem(
-                `gc_game_${gameId}`,
+                storageKey,
                 JSON.stringify({
+                    gameId,
                     playerId: player.slotIndex.toString(),
                     playerSlotIndex: player.slotIndex,
                     playerName: player.name,
@@ -79,7 +80,7 @@ export async function createGameWithSeed(
                 })
             );
         },
-        { gameId: response.gameId, player: response.player }
+        { storageKey: CREATOR_STORAGE_KEY, gameId: response.gameId, player: response.player }
     );
 
     return {
@@ -176,12 +177,12 @@ export async function joinExistingGame(page: Page, gameId: string, playerName: s
         console.log(`${playerName} joined - game auto-started (all slots filled)`);
     }
 
-    // Save player data to localStorage
     await page.evaluate(
-        ({ gameId, player }) => {
+        ({ storageKey, gameId, player }) => {
             localStorage.setItem(
-                `gc_game_${gameId}`,
+                storageKey,
                 JSON.stringify({
+                    gameId,
                     playerId: player.slotIndex.toString(),
                     playerSlotIndex: player.slotIndex,
                     playerName: player.name,
@@ -189,7 +190,7 @@ export async function joinExistingGame(page: Page, gameId: string, playerName: s
                 })
             );
         },
-        { gameId, player: joinResponse.player }
+        { storageKey: CREATOR_STORAGE_KEY, gameId, player: joinResponse.player }
     );
 
     // Navigate to the game page
