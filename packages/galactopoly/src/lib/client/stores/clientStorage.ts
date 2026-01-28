@@ -4,6 +4,7 @@
 import { logger } from 'multiplayer-framework/shared';
 
 const STORAGE_PREFIX = 'galactopoly_';
+const CREATOR_KEY = `${STORAGE_PREFIX}creator`;
 
 export interface GameCreatorData {
     playerId: string;
@@ -14,7 +15,7 @@ export interface GameCreatorData {
 
 export function saveGameCreator(gameId: string, data: GameCreatorData): void {
     try {
-        localStorage.setItem(`${STORAGE_PREFIX}creator:${gameId}`, JSON.stringify(data));
+        localStorage.setItem(CREATOR_KEY, JSON.stringify({ gameId, ...data }));
     } catch (error) {
         logger.error('Error saving game creator:', error);
         throw new Error(`Failed to save game creator data: ${error instanceof Error ? error.message : String(error)}`);
@@ -23,14 +24,23 @@ export function saveGameCreator(gameId: string, data: GameCreatorData): void {
 
 export function loadGameCreator(gameId: string): GameCreatorData | null {
     try {
-        const data = localStorage.getItem(`${STORAGE_PREFIX}creator:${gameId}`);
-        if (!data) {
-            return null;
-        }
-        return JSON.parse(data) as GameCreatorData;
+        const raw = localStorage.getItem(CREATOR_KEY);
+        if (!raw) return null;
+        const stored = JSON.parse(raw) as { gameId: string } & GameCreatorData;
+        if (stored.gameId !== gameId) return null;
+        const { gameId: _g, ...data } = stored;
+        return data as GameCreatorData;
     } catch (error) {
         logger.error('Error loading game creator:', error);
         throw new Error(`Failed to load game creator data: ${error instanceof Error ? error.message : String(error)}`);
+    }
+}
+
+export function removeGameCreator(_gameId?: string): void {
+    try {
+        localStorage.removeItem(CREATOR_KEY);
+    } catch (error) {
+        logger.error('Error removing game creator:', error);
     }
 }
 
