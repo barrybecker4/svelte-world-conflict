@@ -10,9 +10,7 @@ import type { AiDifficulty } from './AiDecisionMaker';
 import { logger } from 'multiplayer-framework/shared';
 import {
     getAdjustedPropertyPrice,
-    getCompletedSetValueForProperty,
     getTwoOfThreeBonusForProperty,
-    getSetKeyForProperty,
     wouldCompleteSet,
     getCompletedSetValue
 } from './aiPropertyUtils';
@@ -133,14 +131,8 @@ export class AiTradeProposal {
         gainingValue += moneyGaining;
         losingValue += moneyLosing;
         
-        // Add completed set bonuses
-        if (wouldCompleteSet(state, playerSlot, propertiesGaining, propertiesLosing)) {
-            // Get the set value from the first property being gained (they should all have the same value)
-            if (propertiesGaining.length > 0) {
-                const setValue = getCompletedSetValueForProperty(propertiesGaining[0]);
-                gainingValue += setValue;
-            }
-        }
+        // Add completed set bonuses (handles multiple completed sets correctly)
+        gainingValue += getCompletedSetValue(state, playerSlot, propertiesGaining, propertiesLosing);
         
         // Add two-of-three bonus if requested
         if (includeTwoOfThreeBonus) {

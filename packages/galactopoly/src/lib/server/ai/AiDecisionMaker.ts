@@ -3,13 +3,8 @@
  * Handles AI decision logic for property purchases based on difficulty
  */
 import type { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
-import { PropertyManager } from '$lib/game/mechanics/PropertyManager';
-import { getPropertyByAnyType } from '$lib/game/mechanics/propertyUtils';
-import { SPACEPORT_PROPERTIES, UTILITY_PROPERTIES } from '$lib/game/constants/boardLayout';
 import {
     getAdjustedPropertyPrice,
-    getCompletedSetValueForProperty,
-    getSetKeyForProperty,
     getCompletedSetValue
 } from './aiPropertyUtils';
 
@@ -30,89 +25,6 @@ export interface AiAction {
 }
 
 export class AiDecisionMaker {
-
-    /**
-     * Check which sets would be completed by a player after a trade
-     * Returns the number of sets that would be newly completed
-     */
-    private static getCompletedSetsFromTrade(
-        state: GalactopolyGameState,
-        playerSlot: number,
-        propertiesGaining: number[],
-        propertiesLosing: number[]
-    ): number {
-        // Create a temporary copy of player properties to simulate the trade
-        const currentProps = new Set(state.getPlayerProperties(playerSlot));
-        
-        // Remove properties being lost
-        for (const propId of propertiesLosing) {
-            currentProps.delete(propId);
-        }
-        
-        // Add properties being gained
-        for (const propId of propertiesGaining) {
-            currentProps.add(propId);
-        }
-        
-        // Check each property being gained to see if it completes a set
-        const completedSets = new Set<string>(); // Use set names to avoid duplicates
-        
-        for (const propId of propertiesGaining) {
-            const property = getPropertyByAnyType(propId);
-            if (!property) continue;
-            
-            // Check if this property would complete a set
-            if (property.type === 'property') {
-                const color = property.color;
-                // Check if player would have all properties of this color
-                const allPropsOfColor = state.state.properties.filter(p => p.color === color);
-                const wouldHaveAll = allPropsOfColor.every(p => currentProps.has(p.id));
-                
-                if (wouldHaveAll) {
-                    // Verify all properties in the set would be unmortgaged
-                    // (We assume properties being traded are unmortgaged based on trade validation)
-                    const allUnmortgaged = allPropsOfColor.every(propId => {
-                        // If it's a property being gained, assume unmortgaged (trade validation ensures this)
-                        if (propertiesGaining.includes(propId)) return true;
-                        // Otherwise check current state
-                        return !state.isPropertyMortgaged(propId);
-                    });
-                    
-                    if (allUnmortgaged) {
-                        completedSets.add(`planet-${color}`);
-                    }
-                }
-            } else if (property.type === 'spaceport') {
-                // Check if player would own all 4 spaceports
-                const wouldHaveAllSpaceports = SPACEPORT_PROPERTIES.every(sp => currentProps.has(sp.id));
-                if (wouldHaveAllSpaceports) {
-                    // Verify all would be unmortgaged
-                    const allUnmortgaged = SPACEPORT_PROPERTIES.every(sp => {
-                        if (propertiesGaining.includes(sp.id)) return true;
-                        return !state.isPropertyMortgaged(sp.id);
-                    });
-                    if (allUnmortgaged) {
-                        completedSets.add('spaceport');
-                    }
-                }
-            } else if (property.type === 'utility') {
-                // Check if player would own both utilities
-                const wouldHaveAllUtilities = UTILITY_PROPERTIES.every(u => currentProps.has(u.id));
-                if (wouldHaveAllUtilities) {
-                    // Verify both would be unmortgaged
-                    const allUnmortgaged = UTILITY_PROPERTIES.every(u => {
-                        if (propertiesGaining.includes(u.id)) return true;
-                        return !state.isPropertyMortgaged(u.id);
-                    });
-                    if (allUnmortgaged) {
-                        completedSets.add('utility');
-                    }
-                }
-            }
-        }
-        
-        return completedSets.size;
-    }
 
     /**
      * Get properties of the same color that the player already owns

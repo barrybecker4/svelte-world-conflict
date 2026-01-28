@@ -356,8 +356,6 @@ export class AiActionExecutor {
                 TurnManager.eliminatePlayer(gameState, playerSlot);
                 
                 // Create bankruptcy action with detailed message
-                const owner = gameState.getPlayerBySlot(decision.ownerSlot);
-                const ownerName = owner?.name || `Player ${decision.ownerSlot + 1}`;
                 const propertyName = decision.propertyName || 'property';
                 const bankruptcyMessage = `<strong>${playerName}</strong> went bankrupt after landing on <strong>${propertyName}</strong>. The rent was ${formatCredits(decision.rent)} credits, but they only had ${formatCredits(availableCredits)} credits. All their properties are returned to the bank.`;
                 

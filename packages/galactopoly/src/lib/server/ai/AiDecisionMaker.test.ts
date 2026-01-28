@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, afterEach, beforeEach } from 'vitest';
-import { AiDecisionMaker, type AiDifficulty } from './AiDecisionMaker';
+import { AiDecisionMaker } from './AiDecisionMaker';
 import { GalactopolyGameStateFactory } from '$lib/game/state/GalactopolyGameStateFactory';
 import { PropertyManager } from '$lib/game/mechanics/PropertyManager';
 import type { GameSettings, PlayerSlot } from '$lib/game/entities/gameTypes';
