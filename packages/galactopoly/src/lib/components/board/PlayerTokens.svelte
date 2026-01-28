@@ -83,15 +83,19 @@
         }
     }
 
-    /* Diagonal from go-to-prison (top-right) toward prison (bottom-left) */
+    /* Diagonal movement is handled by DiagonalPrisonOverlay (Option B) */
     @keyframes pieceMoveDiagonal {
         0% {
             opacity: 1;
             transform: scale(1) translateX(0) translateY(0);
         }
+        50% {
+            opacity: 1;
+            transform: scale(1) translateX(0) translateY(0);
+        }
         100% {
             opacity: 1;
-            transform: scale(1) translateX(-42vw) translateY(42vh);
+            transform: scale(1) translateX(0) translateY(0);
         }
     }
 

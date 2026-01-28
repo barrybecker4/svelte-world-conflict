@@ -7,6 +7,7 @@ import { isCorner, getSpaceTypeColor, getSpaceportBannerColor, getPropertyColor,
 import { logger } from 'multiplayer-framework/shared';
 import BoardSpace from './BoardSpace.svelte';
 import BoardCenter from './BoardCenter.svelte';
+import DiagonalPrisonOverlay from './DiagonalPrisonOverlay.svelte';
 
     let {
         gameState = $bindable(null),
@@ -182,10 +183,32 @@ import BoardCenter from './BoardCenter.svelte';
         const player = players.find(p => p.slotIndex === slotIndex);
         return player?.color || '#6b7280';
     }
+
+    // Active diagonal (go-to-prison) animation: show token in overlay, hide on spaces
+    const diagonalOverlayAnimation = $derived.by(() => {
+        for (const anim of animationsStore.values()) {
+            if (anim.phase === 'moving' && anim.replay.isDiagonal) {
+                const p = players.find(pl => pl.slotIndex === anim.replay.playerSlotIndex);
+                if (p) {
+                    return {
+                        player: p,
+                        fromPosition: anim.replay.fromPosition,
+                        toPosition: anim.replay.toPosition
+                    };
+                }
+            }
+        }
+        return null;
+    });
+    const playersInDiagonalOverlay = $derived(
+        diagonalOverlayAnimation ? new Set([diagonalOverlayAnimation.player.slotIndex]) : new Set<number>()
+    );
+
+    let boardWrapperRef: HTMLDivElement | null = $state(null);
 </script>
 
 <div class="board-container">
-    <div class="board-wrapper">
+    <div class="board-wrapper" bind:this={boardWrapperRef}>
         <!-- Top row -->
         <div class="board-row top-row">
             {#each topRow as space, index (space.position)}
@@ -206,6 +229,7 @@ import BoardCenter from './BoardCenter.svelte';
                     isLastCorner={isCorner(space.position) && index === topRow.length - 1}
                     onPropertyClick={onPropertyClick ?? undefined}
                     {visibleEliminatedPlayers}
+                    {playersInDiagonalOverlay}
                 />
             {/each}
         </div>
@@ -229,6 +253,7 @@ import BoardCenter from './BoardCenter.svelte';
                         getSpaceportBannerColor={getSpaceportBannerColor}
                         {getPlayerColorBySlot}
                         onPropertyClick={onPropertyClick ?? undefined}
+                        {playersInDiagonalOverlay}
                     />
                 {/each}
             </div>
@@ -269,6 +294,7 @@ import BoardCenter from './BoardCenter.svelte';
                         getSpaceportBannerColor={getSpaceportBannerColor}
                         {getPlayerColorBySlot}
                         onPropertyClick={onPropertyClick ?? undefined}
+                        {playersInDiagonalOverlay}
                     />
                 {/each}
             </div>
@@ -293,9 +319,18 @@ import BoardCenter from './BoardCenter.svelte';
                     {getPlayerColorBySlot}
                     isLastCorner={isCorner(space.position) && index === bottomRow.length - 1}
                     onPropertyClick={onPropertyClick ?? undefined}
+                    {playersInDiagonalOverlay}
                 />
             {/each}
         </div>
+        {#if diagonalOverlayAnimation && boardWrapperRef}
+            <DiagonalPrisonOverlay
+                boardRef={boardWrapperRef}
+                player={diagonalOverlayAnimation.player}
+                fromPosition={diagonalOverlayAnimation.fromPosition}
+                toPosition={diagonalOverlayAnimation.toPosition}
+            />
+        {/if}
     </div>
 </div>
 
@@ -313,6 +348,7 @@ import BoardCenter from './BoardCenter.svelte';
     }
 
     .board-wrapper {
+        position: relative;
         display: flex;
         flex-direction: column;
         /*background-color: #1e293b;*/

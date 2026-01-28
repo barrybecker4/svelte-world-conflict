@@ -252,4 +252,3 @@ export function getPlayerBySlot(
 ): Player | undefined {
     return gameState.players.find(p => p.slotIndex === slotIndex);
 }
-

@@ -16,7 +16,7 @@ import {
 export type AiDifficulty = 'easy' | 'medium' | 'hard';
 
 export interface AiAction {
-    type: 'buy-property' | 'decline-property' | 'pay-rent' | 'pay-tax' | 'draw-card' | 'trade-offer' | 'trade-accept' | 'trade-reject' | 'build-colony' | 'build-city' | 'none';
+    type: 'buy-property' | 'decline-property' | 'pay-rent' | 'pay-tax' | 'draw-card' | 'trade-offer' | 'trade-accept' | 'trade-reject' | 'build-colony' | 'build-city' | 'bankrupt' | 'none';
     propertyId?: number;
     propertyName?: string;
     rent?: number;

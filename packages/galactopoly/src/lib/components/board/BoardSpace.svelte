@@ -25,6 +25,7 @@
         isLastCorner?: boolean;
         onPropertyClick?: (propertyId: number) => void;
         visibleEliminatedPlayers?: Set<number> | ReadonlySet<number>;
+        playersInDiagonalOverlay?: ReadonlySet<number>;
     }
 
     let {
@@ -43,7 +44,8 @@
         getPlayerColorBySlot,
         isLastCorner = false,
         onPropertyClick,
-        visibleEliminatedPlayers = new Set<number>()
+        visibleEliminatedPlayers = new Set<number>(),
+        playersInDiagonalOverlay
     }: Props = $props();
 
     // Ensure visibleEliminatedPlayers is always a Set
@@ -147,10 +149,25 @@
         const playersAtPosition = getPlayersAtPosition(space.position);
         return playersAtPosition.some(player => isDiagonalAnimation(player.slotIndex));
     });
+
+    const playersToShow = $derived.by(() => {
+        const atPosition = getPlayersAtPosition(space.position);
+        if (!playersInDiagonalOverlay?.size) return atPosition;
+        return atPosition.filter(p => !playersInDiagonalOverlay.has(p.slotIndex));
+    });
+    const prisonersToShow = $derived.by(() => {
+        if (!playersInDiagonalOverlay?.size) return prisoners;
+        return prisoners.filter(p => !playersInDiagonalOverlay.has(p.slotIndex));
+    });
+    const visitorsToShow = $derived.by(() => {
+        if (!playersInDiagonalOverlay?.size) return visitors;
+        return visitors.filter(p => !playersInDiagonalOverlay.has(p.slotIndex));
+    });
 </script>
 
 <div
     class="board-space"
+    data-space-position={space.position}
     class:corner={isCorner(space.position)}
     class:last-corner={isCorner(space.position) && isLastCorner}
     class:special={space.type !== 'property' && space.type !== 'spaceport'}
@@ -198,8 +215,8 @@
     </div>
     {#if isPrisonSpace}
         <PrisonPlayers
-            {prisoners}
-            {visitors}
+            prisoners={prisonersToShow}
+            visitors={visitorsToShow}
             {isAnimating}
             {isDiagonalAnimation}
             {isCurrentPlayer}
@@ -207,7 +224,7 @@
         />
     {:else}
         <PlayerTokens
-            players={getPlayersAtPosition(space.position)}
+            players={playersToShow}
             {isAnimating}
             {isDiagonalAnimation}
             {isCurrentPlayer}
