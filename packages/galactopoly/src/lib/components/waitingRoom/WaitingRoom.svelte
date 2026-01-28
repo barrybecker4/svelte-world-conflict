@@ -196,7 +196,7 @@
 </script>
 
 <div class="waiting-room-overlay">
-    <div class="waiting-room-container">
+    <div class="waiting-room-container" data-testid="waiting-room">
         <header>
             <h1>🌌 Waiting Room</h1>
         </header>
@@ -266,7 +266,7 @@
 
         <footer>
             {#if isCreator}
-                <Button variant="primary" onclick={handleStartGame} disabled={!canStartGame}>Start Anyway</Button>
+                <Button variant="primary" onclick={handleStartGame} disabled={!canStartGame} data-testid="start-game-btn">Start Anyway</Button>
             {/if}
             <Button variant="ghost" onclick={handleLeaveGame}>Leave Game</Button>
         </footer>
