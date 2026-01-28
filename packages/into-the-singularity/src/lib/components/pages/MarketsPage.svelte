@@ -5,6 +5,7 @@
     import type { Dataset } from 'shared-ui';
     import { getHistoryForPeriod, type TimePeriod } from '$lib/game/macro/macroHistory';
     import { formatCurrency as formatCurrencyUtil } from '$lib/utils/currencyFormatting';
+    import { formatBitcoinAmount } from '$lib/game/currencyDisplay';
     import MetricTooltip from '$lib/components/MetricTooltip.svelte';
     import CurrencyAmount from '$lib/components/CurrencyAmount.svelte';
 
@@ -133,7 +134,7 @@
                         Bitcoin
                         <MetricTooltip text="Amount of Bitcoin owned by your company. The value below shows the total market value of these holdings." />
                     </div>
-                    <div class="text-lg font-semibold">{company.portfolio.bitcoin.toFixed(4)} ₿</div>
+                    <div class="text-lg font-semibold">{formatBitcoinAmount(company.portfolio.bitcoin)}</div>
                     <div class="text-xs text-gray-500"><CurrencyAmount value={formatCurrency(company.portfolio.bitcoin * macro.assetPrices.bitcoin)} /></div>
                 </div>
                 <div>
