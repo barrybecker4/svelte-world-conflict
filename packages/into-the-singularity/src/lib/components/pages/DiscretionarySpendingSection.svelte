@@ -1,6 +1,7 @@
 <script lang="ts">
     import type { WeeklyBudget } from '$lib/game/types';
     import BudgetSlider from './BudgetSlider.svelte';
+    import CurrencyAmount from '$lib/components/CurrencyAmount.svelte';
 
     interface Props {
         budget: WeeklyBudget;
@@ -88,7 +89,7 @@
     <h3 class="text-xl font-semibold mb-4">Discretionary Spending</h3>
     <div class="mb-4">
         <div class="text-sm text-gray-400 mb-2">
-            Available Discretionary Budget: {formatCurrency(discretionaryBudget)}
+            Available Discretionary Budget: <CurrencyAmount value={formatCurrency(discretionaryBudget)} />
         </div>
         <div class="text-sm {totalPercent > 100 ? 'text-red-400' : 'text-gray-400'}">
             Total: {totalPercent.toFixed(1)}% {totalPercent > 100 ? '(exceeds 100%)' : ''}

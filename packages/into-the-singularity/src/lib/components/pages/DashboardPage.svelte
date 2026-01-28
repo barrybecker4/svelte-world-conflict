@@ -4,6 +4,7 @@
     import { calculateLoanCost, calculateCreditAvailability } from '$lib/game/loans';
     import { formatCurrency as formatCurrencyUtil } from '$lib/utils/currencyFormatting';
     import MetricTooltip from '$lib/components/MetricTooltip.svelte';
+    import CurrencyAmount from '$lib/components/CurrencyAmount.svelte';
 
     let company = $derived($currentCompany);
     let macro = $derived($macroState);
@@ -78,7 +79,7 @@
                         <MetricTooltip text="The total income your company generates per day from sales and services. This is your primary source of cash flow." />
                     </div>
                     <div class="text-lg font-semibold text-green-400">
-                        {formatCurrency(company.dailyRevenue)}
+                        <CurrencyAmount value={formatCurrency(company.dailyRevenue)} />
                     </div>
                 </div>
                 <div>
@@ -87,7 +88,7 @@
                         <MetricTooltip text="The total expenses your company incurs per day, including payroll, infrastructure, debt service, R&D, marketing, and other operational costs." />
                     </div>
                     <div class="text-lg font-semibold text-red-400">
-                        {formatCurrency(company.dailyCosts.total)}
+                        <CurrencyAmount value={formatCurrency(company.dailyCosts.total)} />
                     </div>
                 </div>
                 <div>
@@ -96,7 +97,7 @@
                         <MetricTooltip text="Daily Revenue minus Daily Costs. Positive values mean your company is profitable; negative values indicate losses." />
                     </div>
                     <div class="text-lg font-semibold">
-                        {formatCurrency(company.dailyRevenue - company.dailyCosts.total)}
+                        <CurrencyAmount value={formatCurrency(company.dailyRevenue - company.dailyCosts.total)} />
                     </div>
                 </div>
                 <div>
@@ -104,14 +105,14 @@
                         Valuation
                         <MetricTooltip text="The market value of your company, calculated based on annual revenue, growth rate, profitability, tech leadership, market sentiment, and monetary standard. This represents what investors believe your company is worth." />
                     </div>
-                    <div class="text-lg font-semibold">{formatCurrency(company.valuation)}</div>
+                    <div class="text-lg font-semibold"><CurrencyAmount value={formatCurrency(company.valuation)} /></div>
                 </div>
                 <div>
                     <div class="text-sm text-gray-400 flex items-center">
                         Share Price
                         <MetricTooltip text="The current market price per share of your company's stock. Calculated as Valuation divided by 1,000,000 shares outstanding." />
                     </div>
-                    <div class="text-lg font-semibold">{formatCurrency(company.sharePrice)}</div>
+                    <div class="text-lg font-semibold"><CurrencyAmount value={formatCurrency(company.sharePrice)} /></div>
                 </div>
                 <div>
                     <div class="text-sm text-gray-400 flex items-center">
@@ -138,7 +139,7 @@
                         {company.portfolio.stock_index.toFixed(2)} shares
                     </div>
                     <div class="text-xs text-gray-500">
-                        {formatCurrency(company.portfolio.stock_index * macro.assetPrices.stockIndex)}
+                        <CurrencyAmount value={formatCurrency(company.portfolio.stock_index * macro.assetPrices.stockIndex)} />
                     </div>
                 </div>
                 <div>
@@ -150,7 +151,7 @@
                         {company.portfolio.bond_index.toFixed(2)} shares
                     </div>
                     <div class="text-xs text-gray-500">
-                        {formatCurrency(company.portfolio.bond_index * macro.assetPrices.bondIndex)}
+                        <CurrencyAmount value={formatCurrency(company.portfolio.bond_index * macro.assetPrices.bondIndex)} />
                     </div>
                 </div>
                 <div>
@@ -162,7 +163,7 @@
                         {company.portfolio.gold.toFixed(2)} oz
                     </div>
                     <div class="text-xs text-gray-500">
-                        {formatCurrency(company.portfolio.gold * macro.assetPrices.gold)}
+                        <CurrencyAmount value={formatCurrency(company.portfolio.gold * macro.assetPrices.gold)} />
                     </div>
                 </div>
                 <div>
@@ -174,7 +175,7 @@
                         {company.portfolio.bitcoin.toFixed(4)} ₿
                     </div>
                     <div class="text-xs text-gray-500">
-                        {formatCurrency(company.portfolio.bitcoin * macro.assetPrices.bitcoin)}
+                        <CurrencyAmount value={formatCurrency(company.portfolio.bitcoin * macro.assetPrices.bitcoin)} />
                     </div>
                 </div>
                 <div>
@@ -186,7 +187,7 @@
                         {company.portfolio.real_estate.toFixed(2)} units
                     </div>
                     <div class="text-xs text-gray-500">
-                        {formatCurrency(company.portfolio.real_estate * macro.assetPrices.realEstate)}
+                        <CurrencyAmount value={formatCurrency(company.portfolio.real_estate * macro.assetPrices.realEstate)} />
                     </div>
                 </div>
             </div>
@@ -204,9 +205,9 @@
                         Credit Line
                         <MetricTooltip text="The maximum amount of credit available to your company. Typically 50% of your valuation at the start of the year. Under Bitcoin standard, credit requires Bitcoin collateral." />
                     </div>
-                    <div class="text-lg font-semibold">{formatCurrency(company.creditLine)}</div>
+                    <div class="text-lg font-semibold"><CurrencyAmount value={formatCurrency(company.creditLine)} /></div>
                     <div class="text-xs text-gray-500">
-                        Available: {formatCurrency(company.creditLine - company.creditUsed)}
+                        Available: <CurrencyAmount value={formatCurrency(company.creditLine - company.creditUsed)} />
                     </div>
                 </div>
                 <div>
@@ -214,7 +215,7 @@
                         Total Debt
                         <MetricTooltip text="The total amount of money your company owes, including loans and credit used. Debt incurs interest costs that must be paid daily." />
                     </div>
-                    <div class="text-lg font-semibold">{formatCurrency(company.totalDebt)}</div>
+                    <div class="text-lg font-semibold"><CurrencyAmount value={formatCurrency(company.totalDebt)} /></div>
                     <div class="text-xs text-gray-500">
                         Interest Rate: {(macro.interestRate * 100).toFixed(1)}%
                     </div>
@@ -328,7 +329,7 @@
                         <MetricTooltip text="Current market price of the stock index. Stocks represent ownership in companies and their prices fluctuate with market conditions and economic performance." />
                     </div>
                     <div class="text-lg font-semibold">
-                        {formatCurrency(macro.assetPrices.stockIndex)}
+                        <CurrencyAmount value={formatCurrency(macro.assetPrices.stockIndex)} />
                     </div>
                 </div>
                 <div>
@@ -337,7 +338,7 @@
                         <MetricTooltip text="Current market price of the bond index. Bonds are debt securities that pay interest. Prices are inversely related to interest rates." />
                     </div>
                     <div class="text-lg font-semibold">
-                        {formatCurrency(macro.assetPrices.bondIndex)}
+                        <CurrencyAmount value={formatCurrency(macro.assetPrices.bondIndex)} />
                     </div>
                 </div>
                 <div>
@@ -346,7 +347,7 @@
                         <MetricTooltip text="Current market price of one ounce of gold. Gold is a traditional store of value and hedge against inflation." />
                     </div>
                     <div class="text-lg font-semibold">
-                        {formatCurrency(macro.assetPrices.gold)}
+                        <CurrencyAmount value={formatCurrency(macro.assetPrices.gold)} />
                     </div>
                 </div>
                 <div>
@@ -355,7 +356,7 @@
                         <MetricTooltip text="Current market price of Bitcoin. Bitcoin is a decentralized digital currency with a fixed supply, making it a deflationary asset." />
                     </div>
                     <div class="text-lg font-semibold">
-                        {formatCurrency(macro.assetPrices.bitcoin)}
+                        <CurrencyAmount value={formatCurrency(macro.assetPrices.bitcoin)} />
                     </div>
                 </div>
                 <div>
@@ -364,7 +365,7 @@
                         <MetricTooltip text="Current market price per unit of real estate. Real estate values are influenced by economic conditions, interest rates, and population growth." />
                     </div>
                     <div class="text-lg font-semibold">
-                        {formatCurrency(macro.assetPrices.realEstate)}
+                        <CurrencyAmount value={formatCurrency(macro.assetPrices.realEstate)} />
                     </div>
                 </div>
             </div>

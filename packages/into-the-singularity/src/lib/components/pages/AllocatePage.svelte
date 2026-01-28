@@ -8,6 +8,7 @@
     import type { WeeklyBudget } from '$lib/game/types';
     import { logger } from 'multiplayer-framework/shared';
     import { formatCurrency as formatCurrencyUtil } from '$lib/utils/currencyFormatting';
+    import CurrencyAmount from '$lib/components/CurrencyAmount.svelte';
     import DiscretionarySpendingSection from './DiscretionarySpendingSection.svelte';
     import BudgetSlider from './BudgetSlider.svelte';
     import { BASE_ANNUAL_SALARY } from '$lib/game/constants/gameConstants';
@@ -208,7 +209,7 @@
                         <div class="text-gray-400">Human Employees</div>
                         <div class="text-lg font-semibold">{projectedWorkforce.humanCount}</div>
                         <div class="text-xs text-gray-500">Current: {company.humanEmployees}</div>
-                        <div class="text-xs text-gray-500">Payroll: {formatCurrency(projectedWorkforce.humanPayroll)}/week</div>
+                        <div class="text-xs text-gray-500">Payroll: <CurrencyAmount value={formatCurrency(projectedWorkforce.humanPayroll)} />/week</div>
                     </div>
                     <div>
                         <div class="text-gray-400">AI Employees (human-equivalent)</div>
@@ -219,7 +220,7 @@
                             company.aiEmployees.managers * 3.0 +
                             company.aiEmployees.executives * 10.0
                         )}</div>
-                        <div class="text-xs text-gray-500">Payroll: {formatCurrency(projectedWorkforce.aiPayroll)}/week</div>
+                        <div class="text-xs text-gray-500">Payroll: <CurrencyAmount value={formatCurrency(projectedWorkforce.aiPayroll)} />/week</div>
                     </div>
                 </div>
                 {#if (new Date().getFullYear() + macro.yearsElapsed) < 2027}
@@ -246,7 +247,7 @@
                         placeholder="0"
                     />
                     <div class="text-xs text-gray-500 mt-1">
-                        Available Credit: {formatCurrency(company.creditLine - company.creditUsed)}
+                        Available Credit: <CurrencyAmount value={formatCurrency(company.creditLine - company.creditUsed)} />
                     </div>
                 </div>
                 <div>
@@ -261,7 +262,7 @@
                         placeholder="0"
                     />
                     <div class="text-xs text-gray-500 mt-1">
-                        Current Debt: {formatCurrency(company.totalDebt)}
+                        Current Debt: <CurrencyAmount value={formatCurrency(company.totalDebt)} />
                     </div>
                 </div>
             </div>

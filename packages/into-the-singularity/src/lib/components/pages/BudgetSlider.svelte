@@ -1,4 +1,6 @@
 <script lang="ts">
+    import CurrencyAmount from '$lib/components/CurrencyAmount.svelte';
+
     interface Props {
         id: string;
         label: string;
@@ -42,7 +44,7 @@
 <div>
     <div class="flex justify-between mb-2">
         <label for={id} class="text-sm font-medium">{label}: {sliderValue.toFixed(1)}%</label>
-        <span class="text-sm text-gray-400">{amount}</span>
+        <span class="text-sm text-gray-400"><CurrencyAmount value={amount} /></span>
     </div>
     <input
         {id}

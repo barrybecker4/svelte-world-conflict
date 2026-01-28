@@ -21,6 +21,7 @@
     import BankruptcyDialog from './BankruptcyDialog.svelte';
     import DeclareBankruptcyConfirmModal from './DeclareBankruptcyConfirmModal.svelte';
     import { FeedbackButton, FeedbackDialog } from 'shared-ui';
+    import CurrencyAmount from '$lib/components/CurrencyAmount.svelte';
     import type { ActiveEvent } from '$lib/game/types';
     import BankruptcyIcon from './icons/BankruptcyIcon.svg?raw';
 
@@ -492,11 +493,11 @@
                 <div class="flex items-center gap-6">
                     <div>
                         <div class="text-sm text-gray-400">Cash</div>
-                        <div class="text-lg font-semibold">{formattedCash}</div>
+                        <div class="text-lg font-semibold"><CurrencyAmount value={formattedCash} /></div>
                     </div>
                     <div>
                         <div class="text-sm text-gray-400">Net Worth</div>
-                        <div class="text-lg font-semibold">{formattedNetWorth}</div>
+                        <div class="text-lg font-semibold"><CurrencyAmount value={formattedNetWorth} /></div>
                     </div>
                     <div>
                         <button

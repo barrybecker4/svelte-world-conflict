@@ -3,6 +3,7 @@
     import { currencyMode } from '$lib/stores/currencyDisplay';
     import TechTreeVisualization from '../TechTreeVisualization.svelte';
     import { formatCurrency as formatCurrencyUtil } from '$lib/utils/currencyFormatting';
+    import CurrencyAmount from '$lib/components/CurrencyAmount.svelte';
 
     let company = $derived($currentCompany);
     let macro = $derived($macroState);
@@ -23,7 +24,7 @@
                     <div class="grid grid-cols-2 gap-4">
                         <div>
                             <div class="text-sm text-gray-400">Cumulative R&D Spend</div>
-                            <div class="text-lg font-semibold">{formatCurrency(company.techState.cumulativeRDSpend)}</div>
+                            <div class="text-lg font-semibold"><CurrencyAmount value={formatCurrency(company.techState.cumulativeRDSpend)} /></div>
                         </div>
                         <div>
                             <div class="text-sm text-gray-400">R&D Efficiency</div>
