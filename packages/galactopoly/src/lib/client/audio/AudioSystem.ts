@@ -3,8 +3,8 @@
  * Provides board game themed sound effects using Web Audio API synthesis
  */
 
-import { SOUNDS, SOUND_CONFIGS, type SoundType } from './sounds';
-import { BaseAudioSystem, logger } from 'multiplayer-framework/shared';
+import { SOUND_CONFIGS, type SoundType } from './sounds';
+import { BaseAudioSystem } from 'multiplayer-framework/shared';
 
 export class AudioSystem extends BaseAudioSystem {
     constructor() {
@@ -28,4 +28,3 @@ export class AudioSystem extends BaseAudioSystem {
 }
 
 export const audioSystem = new AudioSystem();
-

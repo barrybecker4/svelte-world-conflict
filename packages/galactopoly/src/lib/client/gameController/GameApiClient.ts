@@ -105,4 +105,3 @@ export class GameApiClient {
     passOnAuction = auctionActions.passOnAuction;
     endAuction = auctionActions.endAuction;
 }
-
