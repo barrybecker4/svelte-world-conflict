@@ -20,6 +20,8 @@ export interface UseGameWebSocketState {
 
 export interface UseGameWebSocketCallbacks {
     onGameStateUpdate: (gameState: GalactopolyGameStateData) => void;
+    /** Called when WebSocket transitions from disconnected to connected (e.g. after tab visible or network restore). */
+    onConnectionRestored?: () => void;
 }
 
 export interface UseGameWebSocketReturn {
@@ -139,7 +141,14 @@ function setupWebSocketHandlers(
         logger.warn('[useGameWebSocket] WebSocket error:', err);
     });
 
+    let hasSeenDisconnect = false;
     wsClient.onConnectionChange((connected) => {
+        if (!connected) {
+            hasSeenDisconnect = true;
+        } else if (hasSeenDisconnect) {
+            hasSeenDisconnect = false;
+            callbacks.onConnectionRestored?.();
+        }
         logger.debug(`[useGameWebSocket] WebSocket connection state changed: ${connected ? 'connected' : 'disconnected'}`);
     });
 }
