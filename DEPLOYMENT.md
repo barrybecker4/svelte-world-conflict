@@ -104,6 +104,10 @@ curl https://multiplayer-games-websocket.<your-subdomain>.workers.dev/health
 
 Expected response: `WebSocket worker is healthy`
 
+### Worker memory limit
+
+The WebSocket worker runs in Cloudflare's workerd runtime with a **~128MB V8 heap limit** (same locally with `wrangler dev`). Long-running games that send full game state on every tick can exhaust this limit. Into the Singularity trims broadcast payloads (macro history and event log) so live WebSocket updates stay small; clients load full state from `GET /api/game/[gameId]/state` when needed. Other games should avoid sending unbounded or very large payloads in frequent notifications.
+
 ## 🎮 Step 3: Set Up Cloudflare Pages Projects
 
 Each game needs its own Cloudflare Pages project. You can set them up via the dashboard (recommended) or continue using Wrangler CLI for manual deployments.

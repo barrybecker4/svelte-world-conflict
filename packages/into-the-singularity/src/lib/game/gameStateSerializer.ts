@@ -5,7 +5,9 @@
 
 import type { GameState, GameStateData, PlayerId } from './types';
 import { mapToObject } from './utils/serializationUtils';
+import { getPublicCompaniesInfo } from './playerVisibility';
 import { logger } from 'multiplayer-framework/shared';
+import { BROADCAST_MACRO_HISTORY_ENTRIES, BROADCAST_EVENT_LOG_ENTRIES } from './constants/gameConstants';
 
 /**
  * Serialize game state for transmission
@@ -18,6 +20,7 @@ export function serializeGameState(gameState: GameState, humanPlayerIds?: Set<Pl
     return {
         ...stateWithoutEvents,
         companies: mapToObject(gameState.companies),
+        publicCompanies: mapToObject(getPublicCompaniesInfo(gameState.companies)),
         proposals: mapToObject(gameState.proposals || new Map()),
         currentDate: gameState.currentDate instanceof Date
             ? gameState.currentDate.toISOString()
@@ -38,4 +41,15 @@ export function serializeGameState(gameState: GameState, humanPlayerIds?: Set<Pl
             indicators: entry.indicators
         }))
     };
+}
+
+/**
+ * Serialize game state for WebSocket broadcast with trimmed history.
+ * Keeps worker heap under the ~128MB limit; clients get full state from GET /state on load.
+ */
+export function serializeGameStateForBroadcast(gameState: GameState, humanPlayerIds?: Set<PlayerId>): GameStateData {
+    const full = serializeGameState(gameState, humanPlayerIds);
+    const macroHistory = full.macroHistory.slice(-BROADCAST_MACRO_HISTORY_ENTRIES);
+    const eventLog = full.eventLog.slice(-BROADCAST_EVENT_LOG_ENTRIES);
+    return { ...full, macroHistory, eventLog };
 }
