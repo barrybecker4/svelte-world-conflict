@@ -88,6 +88,14 @@ export const POST: RequestHandler = async ({ request, platform }) => {
         // Create game state only if game is ACTIVE (no open slots)
         const gameState = createGameStateIfActive(gameStatus, config, playerSlots, players, playerSetups, playerSetup, playerId);
 
+        // Sync companyId onto players (single-player path uses createInitialGameState which has no players ref)
+        if (gameState && gameState.companies) {
+            for (const company of gameState.companies.values()) {
+                const player = players.find((p) => p.playerId === company.founderId);
+                if (player) player.companyId = company.id;
+            }
+        }
+
         // Create game record
         const gameRecord = createGameRecord(
             gameId,

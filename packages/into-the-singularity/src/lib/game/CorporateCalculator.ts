@@ -58,18 +58,18 @@ export class CorporateCalculator {
         const yearsSince2024 = Math.max(0, gameYear - 2024);
         let baseMultiplier = 1.0 + (yearsSince2024 * 0.02); // 1.0 in 2024, 1.2 in 2030, 1.5 in 2040
         
-        // Tech milestone bonuses
+        // Tech milestone bonuses (unlocked or licensed)
         let techBonus = 0;
-        if (company.techState.unlockedMilestones.includes('ai_workers_viable')) {
+        if (CorporateCalculator.hasEffectiveMilestone(company, 'ai_workers_viable')) {
             techBonus += 0.1;
         }
-        if (company.techState.unlockedMilestones.includes('multimodal_agents')) {
+        if (CorporateCalculator.hasEffectiveMilestone(company, 'multimodal_agents')) {
             techBonus += 0.15;
         }
-        if (company.techState.unlockedMilestones.includes('proto_agi')) {
+        if (CorporateCalculator.hasEffectiveMilestone(company, 'proto_agi')) {
             techBonus += 0.2;
         }
-        if (company.techState.unlockedMilestones.includes('agi')) {
+        if (CorporateCalculator.hasEffectiveMilestone(company, 'agi')) {
             techBonus += 0.3;
         }
         
@@ -175,8 +175,34 @@ export class CorporateCalculator {
     }
 
     /**
+     * Effective milestone count: unlocked plus licensed (for tech advantage / capabilities).
+     */
+    static getEffectiveMilestoneCount(company: Company): number {
+        const set = new Set(company.techState.unlockedMilestones);
+        if (company.techState.licensedMilestones) {
+            for (const ids of company.techState.licensedMilestones.values()) {
+                for (const id of ids) set.add(id);
+            }
+        }
+        return set.size;
+    }
+
+    /**
+     * Whether company has effective access to milestone (unlocked or licensed).
+     */
+    static hasEffectiveMilestone(company: Company, milestoneId: string): boolean {
+        if (company.techState.unlockedMilestones.includes(milestoneId)) return true;
+        if (company.techState.licensedMilestones) {
+            for (const ids of company.techState.licensedMilestones.values()) {
+                if (ids.includes(milestoneId)) return true;
+            }
+        }
+        return false;
+    }
+
+    /**
      * Calculate tech advantage score (0-1)
-     * Based on unlocked milestones and R&D efficiency
+     * Based on unlocked milestones (and licensed), and R&D efficiency
      */
     static calculateTechAdvantage(company: Company, macro: MacroState): number {
         let advantage = 0;
@@ -189,8 +215,8 @@ export class CorporateCalculator {
         // R&D efficiency contributes
         advantage += (company.techState.rdEfficiency - 1) * 0.2;
 
-        // Unlocked milestones vs global progress
-        const companyMilestones = company.techState.unlockedMilestones.length;
+        // Effective milestones (unlocked + licensed) vs global progress
+        const companyMilestones = CorporateCalculator.getEffectiveMilestoneCount(company);
         const globalMilestones = macro.achievedMilestones.length;
         if (companyMilestones > globalMilestones) {
             advantage += 0.1 * (companyMilestones - globalMilestones);

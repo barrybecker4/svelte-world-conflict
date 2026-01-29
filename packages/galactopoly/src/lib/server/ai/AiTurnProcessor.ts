@@ -14,7 +14,7 @@ import { logger } from 'multiplayer-framework/shared';
 import { TradeManager } from '$lib/game/mechanics/TradeManager';
 import { AiDecisionMaker, type AiDifficulty } from './AiDecisionMaker';
 import { AiBuildingStrategy } from './AiBuildingStrategy';
-import { AiTradeProposal } from './AiTradeProposal';
+import { AiTradeProposal, type TradeCandidate } from './AiTradeProposal';
 import { getPropertyByAnyType } from '$lib/game/mechanics/propertyUtils';
 import { formatCredits } from '$lib/utils/formatUtils';
 import { formatPlayerNameForLog } from '$lib/utils/logMessageUtils';
@@ -361,6 +361,11 @@ export class AiTurnProcessor {
                 // Reject the trade
                 const result = TradeManager.rejectTrade(gameState, trade.id, playerSlot);
                 if (result.success) {
+                    const rejectionReason = AiDecisionMaker.getTradeRejectionReason(
+                        gameState,
+                        playerSlot,
+                        trade
+                    );
                     // Format rejection reason for UI display (remove "AI (difficulty) rejecting trade:" prefix)
                     const reasonForUI = rejectionReason.replace(/^AI \([^)]+\) rejecting trade: /, '');
                     actions.push({
@@ -433,9 +438,9 @@ export class AiTurnProcessor {
      * Select the best trade candidate based on difficulty
      */
     private static selectBestTradeCandidate(
-        candidates: Array<{ aiValue: number; recipientValue: number }>,
+        candidates: TradeCandidate[],
         difficulty: AiDifficulty
-    ): typeof candidates[0] | null {
+    ): TradeCandidate | null {
         if (candidates.length === 0) {
             return null;
         }

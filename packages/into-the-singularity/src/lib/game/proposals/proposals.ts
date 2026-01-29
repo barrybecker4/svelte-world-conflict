@@ -7,6 +7,7 @@ import type { Proposal, ProposalType, ProposalTerms, GameState } from '../types'
 import { addDays } from '../utils/dateUtils';
 import { executeProposal } from './proposalExecution';
 import { PROPOSAL_EXPIRATION_DAYS } from '../constants/gameConstants';
+import { DealValidator } from './DealValidator';
 
 /**
  * Create a new proposal
@@ -58,6 +59,10 @@ export function respondToProposal(
     }
 
     if (response === 'accept') {
+        const validationError = DealValidator.validateProposalForAcceptance(gameState, proposal);
+        if (validationError) {
+            return { success: false, error: validationError };
+        }
         proposal.status = 'accepted';
         executeProposal(proposal, gameState);
         return { success: true };
@@ -65,6 +70,16 @@ export function respondToProposal(
         proposal.status = 'declined';
         return { success: true };
     } else if (response === 'counter' && counterTerms) {
+        const validationError = DealValidator.validateProposal(
+            gameState,
+            proposal.toPlayerId,
+            proposal.fromPlayerId,
+            proposal.type,
+            counterTerms
+        );
+        if (validationError) {
+            return { success: false, error: validationError };
+        }
         proposal.status = 'countered';
         // Create a counter-proposal
         const counterProposal = createProposal(
