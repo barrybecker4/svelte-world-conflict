@@ -7,6 +7,7 @@ import { TradeManager } from '$lib/game/mechanics/TradeManager';
 import { getPropertyName } from '$lib/game/mechanics/propertyUtils';
 import { validateAndLoadGame, saveGameState, notifyGameUpdate, createPlayerEvent, handleApiError } from '$lib/server/api-utils';
 import { formatCredits } from '$lib/utils/formatUtils';
+import { formatPlayerNameForLog } from '$lib/utils/logMessageUtils';
 import { AiDecisionMaker } from '$lib/server/ai/AiDecisionMaker';
 import type { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
 import type { TradeOffer } from '$lib/game/entities/gameTypes';
@@ -18,7 +19,9 @@ import { logger } from 'multiplayer-framework/shared';
  */
 function formatTradeMessage(
     initiatorName: string,
+    initiatorSlot: number,
     recipientName: string,
+    recipientSlot: number,
     initiatorProperties: number[],
     recipientProperties: number[],
     initiatorMoney: number,
@@ -28,8 +31,8 @@ function formatTradeMessage(
     const recipientProps = recipientProperties.map(getPropertyName).join(', ') || 'nothing';
     const initiatorMoneyStr = initiatorMoney > 0 ? formatCredits(initiatorMoney) : 'nothing';
     const recipientMoneyStr = recipientMoney > 0 ? formatCredits(recipientMoney) : 'nothing';
-    
-    return `<strong>${initiatorName}</strong> offers to trade ${initiatorProps}${initiatorMoney > 0 ? ` and ${initiatorMoneyStr}` : ''} for ${recipientName}'s ${recipientProps}${recipientMoney > 0 ? ` and ${recipientMoneyStr}` : ''}`;
+
+    return `${formatPlayerNameForLog(initiatorName, initiatorSlot)} offers to trade ${initiatorProps}${initiatorMoney > 0 ? ` and ${initiatorMoneyStr}` : ''} for ${formatPlayerNameForLog(recipientName, recipientSlot)}'s ${recipientProps}${recipientMoney > 0 ? ` and ${recipientMoneyStr}` : ''}`;
 }
 
 /**
@@ -41,15 +44,18 @@ async function broadcastTradeOffer(
     initiatorSlot: number,
     initiatorName: string,
     initiatorToken: string,
-    initiatorProperties: number[],
+    recipientSlot: number,
     recipientName: string,
+    initiatorProperties: number[],
     recipientProperties: number[],
     initiatorMoney: number,
     recipientMoney: number
 ): Promise<void> {
     const message = formatTradeMessage(
         initiatorName,
+        initiatorSlot,
         recipientName,
+        recipientSlot,
         initiatorProperties,
         recipientProperties,
         initiatorMoney,
@@ -98,7 +104,7 @@ async function handleAiTradeAccept(
 
     await saveGameState(game, gameState, gameStorage);
 
-    const acceptMessage = `<strong>${recipientName}</strong> accepts the trade with <strong>${initiatorName}</strong>`;
+    const acceptMessage = `${formatPlayerNameForLog(recipientName, recipientSlot)} accepts the trade with ${formatPlayerNameForLog(initiatorName, tradeOffer.initiatorSlot)}`;
     const acceptEvent = createPlayerEvent(
         recipientSlot,
         recipientName,
@@ -152,7 +158,7 @@ async function handleAiTradeReject(
 
     // Format rejection reason for UI display (remove "AI (difficulty) rejecting trade:" prefix)
     const reasonForUI = rejectionReason.replace(/^AI \([^)]+\) rejecting trade: /, '');
-    const rejectMessage = `<strong>${recipientName}</strong> rejects the trade offer from <strong>${initiatorName}</strong>. ${reasonForUI}`;
+    const rejectMessage = `${formatPlayerNameForLog(recipientName, recipientSlot)} rejects the trade offer from ${formatPlayerNameForLog(initiatorName, tradeOffer.initiatorSlot)}. ${reasonForUI}`;
     const rejectEvent = createPlayerEvent(
         recipientSlot,
         recipientName,
@@ -274,8 +280,9 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             playerSlot,
             initiator.name,
             initiator.token,
-            body.initiatorProperties || [],
+            body.recipientSlot,
             recipient.name,
+            body.initiatorProperties || [],
             body.recipientProperties || [],
             body.initiatorMoney || 0,
             body.recipientMoney || 0

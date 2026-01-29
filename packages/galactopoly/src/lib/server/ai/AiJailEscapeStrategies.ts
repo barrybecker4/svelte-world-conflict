@@ -12,6 +12,7 @@ import { GameStorage } from '$lib/server/storage/GameStorage';
 import { wouldPassHyperwarp } from '$lib/game/constants/movementOrder';
 import type { JailTurnResult } from './AiJailHandler';
 import { TurnManager } from '$lib/game/mechanics/TurnManager';
+import { formatPlayerNameForLog } from '$lib/utils/logMessageUtils';
 
 export class AiJailEscapeStrategies {
     /**
@@ -31,7 +32,7 @@ export class AiJailEscapeStrategies {
             gameState.releaseFromJail(playerSlot);
             actions.push({
                 type: 'none',
-                message: `${playerName} uses a Get Out of Jail Free card`
+                message: `${formatPlayerNameForLog(playerName, playerSlot)} uses a Get Out of Jail Free card`
             });
             return true;
         }
@@ -81,7 +82,7 @@ export class AiJailEscapeStrategies {
                 TurnManager.eliminatePlayer(gameState, playerSlot);
                 actions.push({
                     type: 'none',
-                    message: `<strong>${playerName}</strong> cannot pay the jail fine and has no assets to sell. They go bankrupt.`
+                    message: `${formatPlayerNameForLog(playerName, playerSlot)} cannot pay the jail fine and has no assets to sell. They go bankrupt.`
                 });
                 return true; // Turn ended (player eliminated)
             }
@@ -92,7 +93,7 @@ export class AiJailEscapeStrategies {
         gameState.releaseFromJail(playerSlot);
         actions.push({
             type: 'none',
-            message: `${playerName} pays ${GALACTOPOLY_CONSTANTS.JAIL_FINE} credits to get out of prison`
+            message: `${formatPlayerNameForLog(playerName, playerSlot)} pays ${GALACTOPOLY_CONSTANTS.JAIL_FINE} credits to get out of prison`
         });
         return true;
     }

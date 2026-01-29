@@ -5,6 +5,7 @@ import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { validateAndLoadGame, saveGameState, notifyGameUpdate, createPlayerEvent, handleApiError } from '$lib/server/api-utils';
 import { AuctionManager } from '$lib/game/mechanics/AuctionManager';
+import { formatPlayerNameForLog } from '$lib/utils/logMessageUtils';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {
@@ -59,7 +60,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
                     player.name,
                     player.token,
                     'auction-pass',
-                    `<strong>${player.name}</strong> passes on the auction`
+                    `${formatPlayerNameForLog(player.name, playerSlot)} passes on the auction`
                 )
                 : undefined;
 
@@ -69,7 +70,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
                     winner.name,
                     winner.token,
                     'auction-end',
-                    `<strong>${winner.name}</strong> wins the auction for <strong>${endResult.winningBid || 0} credits</strong>`
+                    `${formatPlayerNameForLog(winner.name, endResult.winnerSlot!)} wins the auction for <strong>${endResult.winningBid || 0} credits</strong>`
                 )
                 : undefined;
 
@@ -104,7 +105,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
                 player.name,
                 player.token,
                 'auction-pass',
-                `<strong>${player.name}</strong> passes on the auction`
+                `${formatPlayerNameForLog(player.name, playerSlot)} passes on the auction`
             )
             : undefined;
 

@@ -17,6 +17,7 @@ import { AiBuildingStrategy } from './AiBuildingStrategy';
 import { AiTradeProposal } from './AiTradeProposal';
 import { getPropertyByAnyType } from '$lib/game/mechanics/propertyUtils';
 import { formatCredits } from '$lib/utils/formatUtils';
+import { formatPlayerNameForLog } from '$lib/utils/logMessageUtils';
 
 export interface AiTurnResult {
     success: boolean;
@@ -50,7 +51,7 @@ export class AiTurnProcessor {
         gameState.state.hasRolled = true; // Turn ends after 3 doubles
         actions.push({
             type: 'none',
-            message: `${playerName} rolled three doubles and goes to Interstellar Prison`
+            message: `${formatPlayerNameForLog(playerName, playerSlot)} rolled three doubles and goes to Interstellar Prison`
         });
         return {
             newPosition,
@@ -83,7 +84,7 @@ export class AiTurnProcessor {
             passedHyperwarp = true;
             actions.push({
                 type: 'none',
-                message: `${playerName} passes Hyperwarp and collects ${gameState.state.settings.hyperwarpPassingAmount} credits`
+                message: `${formatPlayerNameForLog(playerName, playerSlot)} passes Hyperwarp and collects ${gameState.state.settings.hyperwarpPassingAmount} credits`
             });
         }
 
@@ -120,11 +121,11 @@ export class AiTurnProcessor {
                 turnEnded = true;
                 actions.push({
                     type: 'none',
-                    message: `${playerName} was sent to Interstellar Prison and the turn ends`
+                    message: `${formatPlayerNameForLog(playerName, playerSlot)} was sent to Interstellar Prison and the turn ends`
                 });
             } else {
                 // Check if we should continue rolling
-                turnEnded = !this.shouldContinueTurn(gameState, roll, playerName, actions);
+                turnEnded = !this.shouldContinueTurn(gameState, playerSlot, roll, playerName, actions);
             }
         }
 
@@ -142,6 +143,7 @@ export class AiTurnProcessor {
      */
     private static shouldContinueTurn(
         gameState: GalactopolyGameState,
+        playerSlot: number,
         roll: { isDoubles: boolean },
         playerName: string,
         actions: AiAction[]
@@ -153,7 +155,7 @@ export class AiTurnProcessor {
             // Can roll again - don't set hasRolled, continue loop
             actions.push({
                 type: 'none',
-                message: `${playerName} rolled doubles and gets another roll!`
+                message: `${formatPlayerNameForLog(playerName, playerSlot)} rolled doubles and gets another roll!`
             });
             return true;
         } else {
@@ -257,8 +259,14 @@ export class AiTurnProcessor {
 
             actions.push({
                 type: 'none',
-                message: `${playerName} rolls ${roll.die1} and ${roll.die2} (total: ${roll.total})`
+                message: `${formatPlayerNameForLog(playerName, playerSlot)} rolls ${roll.die1} and ${roll.die2} (total: ${roll.total})`
             });
+            if (roll.isDoubles) {
+                actions.push({
+                    type: 'roll-doubles',
+                    message: `${formatPlayerNameForLog(playerName, playerSlot)} rolls doubles (${roll.die1} and ${roll.die2})`
+                });
+            }
 
             const rollStartPosition = currentPosition;
 
@@ -282,6 +290,12 @@ export class AiTurnProcessor {
 
             currentPosition = rollResult.newPosition;
             turnEnded = rollResult.turnEnded;
+
+            // Pause after first doubles roll so the player can see where the AI landed
+            if (rollCount === 1 && roll.isDoubles && !rollResult.turnEnded) {
+                const DOUBLES_PAUSE_MS = 1500;
+                await new Promise(resolve => setTimeout(resolve, DOUBLES_PAUSE_MS));
+            }
 
             // Create movement replay for this roll
             this.createMovementReplay(
@@ -334,7 +348,7 @@ export class AiTurnProcessor {
                 if (result.success) {
                     actions.push({
                         type: 'trade-accept',
-                        message: `<strong>${playerName}</strong> accepts the trade offer`
+                        message: `${formatPlayerNameForLog(playerName, playerSlot)} accepts the trade offer`
                     });
                     // State will be saved and actions sent at the end of the turn
                 }
@@ -346,7 +360,7 @@ export class AiTurnProcessor {
                     const reasonForUI = rejectionReason.replace(/^AI \([^)]+\) rejecting trade: /, '');
                     actions.push({
                         type: 'trade-reject',
-                        message: `<strong>${playerName}</strong> rejects the trade offer. ${reasonForUI}`
+                        message: `${formatPlayerNameForLog(playerName, playerSlot)} rejects the trade offer. ${reasonForUI}`
                     });
                     // State will be saved and actions sent at the end of the turn
                 }
@@ -361,7 +375,9 @@ export class AiTurnProcessor {
      */
     private static formatTradeProposalMessage(
         initiatorName: string,
+        initiatorSlot: number,
         recipientName: string,
+        recipientSlot: number,
         initiatorProperties: number[],
         recipientProperties: number[],
         initiatorMoney: number,
@@ -405,7 +421,7 @@ export class AiTurnProcessor {
             parts.push('nothing');
         }
         
-        return `<strong>${initiatorName}</strong> proposes a trade to <strong>${recipientName}</strong>: ${parts[0]} for ${parts[1]}`;
+        return `${formatPlayerNameForLog(initiatorName, initiatorSlot)} proposes a trade to ${formatPlayerNameForLog(recipientName, recipientSlot)}: ${parts[0]} for ${parts[1]}`;
     }
 
     /**
@@ -453,7 +469,7 @@ export class AiTurnProcessor {
             if (acceptResult.success) {
                 actions.push({
                     type: 'trade-accept',
-                    message: `<strong>${recipientName}</strong> accepts the trade offer`
+                    message: `${formatPlayerNameForLog(recipientName, recipientSlot)} accepts the trade offer`
                 });
             }
         } else {
@@ -467,7 +483,7 @@ export class AiTurnProcessor {
                 const reasonForUI = rejectionReason.replace(/^AI \([^)]+\) rejecting trade: /, '');
                 actions.push({
                     type: 'trade-reject',
-                    message: `<strong>${recipientName}</strong> rejects the trade offer. ${reasonForUI}`
+                    message: `${formatPlayerNameForLog(recipientName, recipientSlot)} rejects the trade offer. ${reasonForUI}`
                 });
             }
         }
@@ -516,7 +532,9 @@ export class AiTurnProcessor {
             if (recipient) {
                 const tradeMessage = this.formatTradeProposalMessage(
                     playerName,
+                    playerSlot,
                     recipient.name,
+                    bestCandidate.recipientSlot,
                     bestCandidate.initiatorProperties,
                     bestCandidate.recipientProperties,
                     bestCandidate.initiatorMoney,

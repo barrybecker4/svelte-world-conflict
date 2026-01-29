@@ -9,6 +9,7 @@ import { getPropertyName } from '$lib/game/mechanics/propertyUtils';
 import { validateAndLoadGame, saveGameState, notifyGameUpdate, createPlayerEvent, handleApiError } from '$lib/server/api-utils';
 import type { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
 import type { Player } from '$lib/game/entities/gameTypes';
+import { formatPlayerNameForLog, formatPropertyNameForLog } from '$lib/utils/logMessageUtils';
 
 /**
  * Calculate the adjusted property price with cost multiplier
@@ -30,12 +31,13 @@ function createPurchaseEvents(
     playerSlot: number,
     propertyName: string,
     price: number,
-    setCompletion: { completed: boolean; setName?: string }
+    setCompletion: { completed: boolean; setName?: string },
+    propertyId?: number
 ): Array<ReturnType<typeof createPlayerEvent>> {
     const events: Array<ReturnType<typeof createPlayerEvent>> = [];
 
     // Base message for property purchase
-    let message = `<strong>${player.name}</strong> buys <strong>${propertyName}</strong> for ${formatCredits(price)}`;
+    let message = `${formatPlayerNameForLog(player.name, playerSlot)} buys ${formatPropertyNameForLog(propertyName, propertyId)} for ${formatCredits(price)}`;
 
     // If set is completed, enhance the message
     if (setCompletion.completed && setCompletion.setName) {
@@ -101,7 +103,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         const setCompletion = PropertyManager.checkSetCompletion(gameState, playerSlot, body.propertyId);
 
         // Create player events
-        const playerEvents = createPurchaseEvents(player, playerSlot, propertyName, price, setCompletion);
+        const playerEvents = createPurchaseEvents(player, playerSlot, propertyName, price, setCompletion, body.propertyId);
 
         // Broadcast events via WebSocket
         await notifyGameUpdate(

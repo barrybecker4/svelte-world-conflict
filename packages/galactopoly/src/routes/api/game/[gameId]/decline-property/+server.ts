@@ -7,6 +7,7 @@ import { validateAndLoadGame, saveGameState, notifyGameUpdate, createPlayerEvent
 import { AuctionManager } from '$lib/game/mechanics/AuctionManager';
 import { AiAuctionStrategy } from '$lib/server/ai/AiAuctionStrategy';
 import { getPropertyName } from '$lib/game/mechanics/propertyUtils';
+import { formatPlayerNameForLog, formatPropertyNameForLog } from '$lib/utils/logMessageUtils';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {
@@ -32,7 +33,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             player.name,
             player.token,
             'decline-property',
-            `<strong>${player.name}</strong> declines to buy <strong>${propertyName}</strong>`
+            `${formatPlayerNameForLog(player.name, playerSlot)} declines to buy ${formatPropertyNameForLog(propertyName, body.propertyId)}`
         );
 
         // Start auction
@@ -50,7 +51,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             player.name,
             player.token,
             'auction-start',
-            `Auction started for <strong>${propertyName}</strong>! Starting bid: 1 credit`
+            `Auction started for ${formatPropertyNameForLog(propertyName, body.propertyId)}! Starting bid: 1 credit`
         );
 
         // Process AI bids

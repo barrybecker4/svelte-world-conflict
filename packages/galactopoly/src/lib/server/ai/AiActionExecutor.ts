@@ -15,6 +15,7 @@ import { logger } from 'multiplayer-framework/shared';
 import { AiDecisionMaker, type AiAction } from './AiDecisionMaker';
 import { getPropertyByAnyType } from '$lib/game/mechanics/propertyUtils';
 import { formatCredits } from '$lib/utils/formatUtils';
+import { formatPlayerNameForLog, formatPropertyNameForLog } from '$lib/utils/logMessageUtils';
 
 export class AiActionExecutor {
     /**
@@ -57,7 +58,7 @@ export class AiActionExecutor {
         gameState.state.doublesCount = 0; // Reset doubles count so turn can end
         actions.push({
             type: 'none',
-            message: `${playerName} lands on Go to Interstellar Prison and is sent to prison`
+            message: `${formatPlayerNameForLog(playerName, playerSlot)} lands on Go to Interstellar Prison and is sent to prison`
         });
         return { newPosition: prisonPosition, isDiagonal: true };
     }
@@ -101,7 +102,7 @@ export class AiActionExecutor {
                 type: 'decline-property',
                 propertyId: decision.propertyId,
                 propertyName: decision.propertyName,
-                message: `<strong>${playerName}</strong> cannot buy <strong>${decision.propertyName}</strong>: ${result.error}`
+                message: `${formatPlayerNameForLog(playerName, playerSlot)} cannot buy ${formatPropertyNameForLog(decision.propertyName ?? 'property', decision.propertyId)}: ${result.error}`
             });
         }
     }
@@ -172,11 +173,12 @@ export class AiActionExecutor {
         gameState: GalactopolyGameState,
         playerSlot: number,
         targetAmount: number,
-        liquidationActions: string[]
+        liquidationActions: string[],
+        soldToBankNames?: string[]
     ): { totalRaised: number; targetReached: boolean } {
         let totalRaised = 0;
         const propertiesToSell = gameState.getPlayerProperties(playerSlot);
-        
+
         for (const propertyId of propertiesToSell) {
             const { colonies, cities } = gameState.getBuildingCount(propertyId);
             if (colonies > 0 || cities > 0 || gameState.isPropertyMortgaged(propertyId)) {
@@ -189,7 +191,8 @@ export class AiActionExecutor {
                 const property = getPropertyByAnyType(propertyId);
                 const propertyName = property?.name || 'property';
                 liquidationActions.push(`sells <strong>${propertyName}</strong> for ${formatCredits(result.amount)}`);
-                
+                soldToBankNames?.push(propertyName);
+
                 if (gameState.getPlayerCredits(playerSlot) >= targetAmount) {
                     return { totalRaised, targetReached: true };
                 }
@@ -206,11 +209,12 @@ export class AiActionExecutor {
         gameState: GalactopolyGameState,
         playerSlot: number,
         targetAmount: number,
-        liquidationActions: string[]
+        liquidationActions: string[],
+        mortgagedNames?: string[]
     ): number {
         let totalRaised = 0;
         const propertiesToMortgage = gameState.getPlayerProperties(playerSlot);
-        
+
         for (const propertyId of propertiesToMortgage) {
             if (gameState.isPropertyMortgaged(propertyId)) {
                 continue;
@@ -227,7 +231,8 @@ export class AiActionExecutor {
                 const property = getPropertyByAnyType(propertyId);
                 const propertyName = property?.name || 'property';
                 liquidationActions.push(`mortgages <strong>${propertyName}</strong> for ${formatCredits(result.amount)}`);
-                
+                mortgagedNames?.push(propertyName);
+
                 if (gameState.getPlayerCredits(playerSlot) >= targetAmount) {
                     return totalRaised;
                 }
@@ -238,57 +243,76 @@ export class AiActionExecutor {
     }
 
     /**
-     * Liquidate assets (sell all buildings, then properties, then mortgage) to raise credits
-     * Returns the total amount raised
+     * Liquidate assets (sell all buildings, then properties, then mortgage) to raise credits.
+     * When forRentMessage is true, does not push liquidation log actions and returns details for inclusion in rent message.
      */
     static liquidateAssets(
         gameState: GalactopolyGameState,
         playerSlot: number,
         targetAmount: number,
         actions: AiAction[],
-        playerName: string
-    ): number {
+        playerName: string,
+        forRentMessage?: boolean
+    ): number | { totalRaised: number; soldToBankNames: string[]; mortgagedNames: string[] } {
         const liquidationActions: string[] = [];
+        const soldToBankNames: string[] = [];
+        const mortgagedNames: string[] = [];
+        const collectDetails = !!forRentMessage;
 
         // Step 1: Sell all buildings
         const buildingsResult = this.sellAllBuildings(gameState, playerSlot, targetAmount, liquidationActions);
         if (buildingsResult.targetReached) {
-            if (liquidationActions.length > 0) {
+            if (!collectDetails && liquidationActions.length > 0) {
                 actions.push({
                     type: 'none',
-                    message: `<strong>${playerName}</strong> ${liquidationActions.join(', ')}`
+                    message: `${formatPlayerNameForLog(playerName, playerSlot)} ${liquidationActions.join(', ')}`
                 });
             }
-            return buildingsResult.totalRaised;
+            return collectDetails
+                ? { totalRaised: buildingsResult.totalRaised, soldToBankNames, mortgagedNames }
+                : buildingsResult.totalRaised;
         }
 
         // Step 2: Sell unimproved properties
-        const propertiesResult = this.sellUnimprovedProperties(gameState, playerSlot, targetAmount, liquidationActions);
+        const propertiesResult = this.sellUnimprovedProperties(
+            gameState,
+            playerSlot,
+            targetAmount,
+            liquidationActions,
+            collectDetails ? soldToBankNames : undefined
+        );
         const totalRaised = buildingsResult.totalRaised + propertiesResult.totalRaised;
-        
+
         if (propertiesResult.targetReached) {
-            if (liquidationActions.length > 0) {
+            if (!collectDetails && liquidationActions.length > 0) {
                 actions.push({
                     type: 'none',
-                    message: `<strong>${playerName}</strong> ${liquidationActions.join(', ')}`
+                    message: `${formatPlayerNameForLog(playerName, playerSlot)} ${liquidationActions.join(', ')}`
                 });
             }
-            return totalRaised;
+            return collectDetails
+                ? { totalRaised, soldToBankNames, mortgagedNames }
+                : totalRaised;
         }
 
         // Step 3: Mortgage properties
-        const mortgageRaised = this.mortgageProperties(gameState, playerSlot, targetAmount, liquidationActions);
+        const mortgageRaised = this.mortgageProperties(
+            gameState,
+            playerSlot,
+            targetAmount,
+            liquidationActions,
+            collectDetails ? mortgagedNames : undefined
+        );
         const finalTotal = totalRaised + mortgageRaised;
 
-        // Log all liquidation actions if any were taken
-        if (liquidationActions.length > 0) {
+        if (!collectDetails && liquidationActions.length > 0) {
             actions.push({
                 type: 'none',
-                message: `<strong>${playerName}</strong> ${liquidationActions.join(', ')}`
+                message: `${formatPlayerNameForLog(playerName, playerSlot)} ${liquidationActions.join(', ')}`
             });
         }
 
-        return finalTotal;
+        return collectDetails ? { totalRaised: finalTotal, soldToBankNames, mortgagedNames } : finalTotal;
     }
 
     /**
@@ -313,34 +337,52 @@ export class AiActionExecutor {
                 const owner = gameState.getPlayerBySlot(decision.ownerSlot);
                 const ownerName = owner?.name || `Player ${decision.ownerSlot + 1}`;
                 const propertyName = decision.propertyName || 'property';
-                decision.message = `<strong>${playerName}</strong> pays <strong>${ownerName}</strong> ${formatCredits(decision.rent)} credits in rent for <strong>${propertyName}</strong>`;
+                decision.message = `${formatPlayerNameForLog(playerName, playerSlot)} pays ${formatPlayerNameForLog(ownerName, decision.ownerSlot)} ${formatCredits(decision.rent)} credits in rent for ${formatPropertyNameForLog(propertyName, decision.propertyId)}`;
             }
             actions.push(decision);
         } else {
-            // Try to liquidate assets to pay the rent
-            const totalRaised = this.liquidateAssets(
+            const liquidationResult = this.liquidateAssets(
                 gameState,
                 playerSlot,
                 decision.rent,
                 actions,
-                playerName
+                playerName,
+                true
             );
+            const totalRaised = typeof liquidationResult === 'number' ? liquidationResult : liquidationResult.totalRaised;
+            const soldToBankNames = typeof liquidationResult === 'number' ? [] : liquidationResult.soldToBankNames;
+            const mortgagedNames = typeof liquidationResult === 'number' ? [] : liquidationResult.mortgagedNames;
 
             // Try to pay rent again after liquidation
             if (gameState.canAfford(playerSlot, decision.rent)) {
                 gameState.subtractCredits(playerSlot, decision.rent);
                 gameState.addCredits(decision.ownerSlot, decision.rent);
-                
+
+                const owner = gameState.getPlayerBySlot(decision.ownerSlot);
+                const ownerName = owner?.name || `Player ${decision.ownerSlot + 1}`;
+                const propertyName = decision.propertyName || 'property';
+                const parts: string[] = [];
+                if (soldToBankNames.length > 0) {
+                    parts.push(`by selling ${soldToBankNames.join(' and ')} to the bank`);
+                }
+                if (mortgagedNames.length > 0) {
+                    parts.push(`mortgaging ${mortgagedNames.join(' and ')}`);
+                }
+                const liquidationPhrase = parts.length > 0 ? ` (${parts.join(' and ')}) ` : ' ';
+
                 if (totalRaised > 0) {
                     actions.push({
                         type: 'pay-rent',
                         propertyId: decision.propertyId,
                         rent: decision.rent,
                         ownerSlot: decision.ownerSlot,
-                        message: `<strong>${playerName}</strong> sells assets to raise ${totalRaised} credits and pays rent of ${decision.rent} credits`
+                        message: `${formatPlayerNameForLog(playerName, playerSlot)} sells assets to raise ${totalRaised} credits${liquidationPhrase}and pays rent of ${decision.rent} credits to ${formatPlayerNameForLog(ownerName, decision.ownerSlot)} after landing on ${formatPropertyNameForLog(propertyName, decision.propertyId)}`
                     });
                 } else {
-                    actions.push(decision);
+                    actions.push({
+                        ...decision,
+                        message: `${formatPlayerNameForLog(playerName, playerSlot)} pays ${formatPlayerNameForLog(ownerName, decision.ownerSlot)} ${formatCredits(decision.rent)} credits in rent for ${formatPropertyNameForLog(propertyName, decision.propertyId)} after landing on ${formatPropertyNameForLog(propertyName, decision.propertyId)}`
+                    });
                 }
             } else {
                 // Still can't afford - pay what they can and go bankrupt
@@ -357,7 +399,7 @@ export class AiActionExecutor {
                 
                 // Create bankruptcy action with detailed message
                 const propertyName = decision.propertyName || 'property';
-                const bankruptcyMessage = `<strong>${playerName}</strong> went bankrupt after landing on <strong>${propertyName}</strong>. The rent was ${formatCredits(decision.rent)} credits, but they only had ${formatCredits(availableCredits)} credits. All their properties are returned to the bank.`;
+                const bankruptcyMessage = `${formatPlayerNameForLog(playerName, playerSlot)} went bankrupt after landing on ${formatPropertyNameForLog(propertyName, decision.propertyId)}. The rent was ${formatCredits(decision.rent)} credits, but they only had ${formatCredits(availableCredits)} credits. All their properties are returned to the bank.`;
                 
                 actions.push({
                     type: 'bankrupt',
@@ -389,7 +431,7 @@ export class AiActionExecutor {
             actions.push({
                 type: 'draw-card',
                 cardType: decision.cardType,
-                message: `<strong>${playerName}</strong> draws <strong>${card.title}</strong>: ${card.description}`
+                message: `${formatPlayerNameForLog(playerName, playerSlot)} draws <strong>${card.title}</strong>: ${card.description}`
             });
         }
     }
@@ -416,13 +458,13 @@ export class AiActionExecutor {
             actions.push({
                 ...decision,
                 taxAmount: result.amount,
-                message: `<strong>${playerName}</strong> pays ${result.amount} credits in ${taxName}`
+                message: `${formatPlayerNameForLog(playerName, playerSlot)} pays ${result.amount} credits in ${taxName}`
             });
         } else {
             actions.push({
                 ...decision,
                 taxAmount: result.amount,
-                message: `<strong>${playerName}</strong> cannot pay tax: ${result.error}`
+                message: `${formatPlayerNameForLog(playerName, playerSlot)} cannot pay tax: ${result.error}`
             });
         }
     }

@@ -6,6 +6,7 @@ import type { RequestHandler } from './$types';
 import { logger } from 'multiplayer-framework/shared';
 import { TurnManager } from '$lib/game/mechanics/TurnManager';
 import { validateAndLoadGame, saveGameState, notifyGameUpdate, handleApiError, createPlayerEvent } from '$lib/server/api-utils';
+import { formatPlayerNameForLog } from '$lib/utils/logMessageUtils';
 import { processAiTurns } from '$lib/server/ai/aiTurnProcessingUtils';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
@@ -49,7 +50,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             player.name,
             player.token,
             'bankrupt',
-            `<strong>${player.name}</strong> went bankrupt and was eliminated.`
+            `${formatPlayerNameForLog(player.name, playerSlot)} went bankrupt and was eliminated.`
         );
 
         // Save game state

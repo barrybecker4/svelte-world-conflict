@@ -6,6 +6,7 @@ import type { RequestHandler } from './$types';
 import { RentCalculator } from '$lib/game/mechanics/RentCalculator';
 import { getPropertyName, getPropertyByAnyType } from '$lib/game/mechanics/propertyUtils';
 import { formatCredits } from '$lib/utils/formatUtils';
+import { formatPlayerNameForLog, formatPropertyNameForLog } from '$lib/utils/logMessageUtils';
 import { validateAndLoadGame, saveGameState, notifyGameUpdate, createPlayerEvent, handleApiError } from '$lib/server/api-utils';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
@@ -83,8 +84,8 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             payer.name,
             payer.token,
             'pay-rent',
-            `<strong>${payer.name}</strong> pays <strong>${ownerPlayer.name}</strong> ` +
-            `${formatCredits(rent)} credits in rent for <strong>${propertyName}</strong>`
+            `${formatPlayerNameForLog(payer.name, playerSlot)} pays ${formatPlayerNameForLog(ownerPlayer.name, owner)} ` +
+                `${formatCredits(rent)} credits in rent for ${formatPropertyNameForLog(propertyName, body.propertyId)}`
         );
 
         await notifyGameUpdate(

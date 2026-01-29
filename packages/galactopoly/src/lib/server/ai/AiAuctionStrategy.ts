@@ -9,6 +9,7 @@ import { SPACEPORT_PROPERTIES, UTILITY_PROPERTIES } from '$lib/game/constants/bo
 import type { Property } from '$lib/game/entities/gameTypes';
 import { getActivePlayers } from '$lib/game/mechanics/playerUtils';
 import type { AiDifficulty } from './AiDecisionMaker';
+import { formatPlayerNameForLog, formatPropertyNameForLog } from '$lib/utils/logMessageUtils';
 
 export class AiAuctionStrategy {
     /**
@@ -310,7 +311,7 @@ export class AiAuctionStrategy {
                         playerSlot: player.slotIndex,
                         playerName: player.name,
                         playerToken: player.token,
-                        message: `<strong>${player.name}</strong> bids <strong>${bidAmount} credits</strong> on <strong>${propertyName}</strong>`
+                        message: `${formatPlayerNameForLog(player.name, player.slotIndex)} bids <strong>${bidAmount} credits</strong> on ${formatPropertyNameForLog(propertyName, auction.propertyId)}`
                     });
 
                 } else {

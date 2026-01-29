@@ -7,6 +7,7 @@ import { logger } from 'multiplayer-framework/shared';
 import { TurnManager } from '$lib/game/mechanics/TurnManager';
 import { GALACTOPOLY_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { validateAndLoadGame, saveGameState, notifyGameUpdate, handleApiError, createPlayerEvent } from '$lib/server/api-utils';
+import { formatPlayerNameForLog } from '$lib/utils/logMessageUtils';
 import { processAiTurns } from '$lib/server/ai/aiTurnProcessingUtils';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
@@ -43,7 +44,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
                 bankruptedPlayer.name,
                 bankruptedPlayer.token,
                 'bankrupt',
-                `<strong>${bankruptedPlayer.name}</strong> went bankrupt due to negative credits timeout and was eliminated.`
+                `${formatPlayerNameForLog(bankruptedPlayer.name, slot)} went bankrupt due to negative credits timeout and was eliminated.`
             );
         }).filter((event): event is ReturnType<typeof createPlayerEvent> => event !== null);
         

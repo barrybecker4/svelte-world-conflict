@@ -1,16 +1,22 @@
 <script lang="ts">
-    import type { GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
+    import type { GalactopolyGameStateData, TokenType } from '$lib/game/entities/gameTypes';
     import type { PlayerEvent } from '$lib/client/stores/playerEventStore';
     import { playerEvents } from '$lib/client/stores/playerEventStore';
     import { get } from 'svelte/store';
     import { onDestroy, onMount } from 'svelte';
     import TokenIcon from '../board/TokenIcon.svelte';
+    import { parseLogMessageWithTokens } from '$lib/utils/logMessageUtils';
 
     interface Props {
         gameState: GalactopolyGameStateData | null;
     }
 
     let { gameState }: Props = $props();
+
+    function getTokenForSlot(event: PlayerEvent, slot: number): TokenType | undefined {
+        if (slot === event.playerSlotIndex) return event.playerToken;
+        return gameState?.players?.find(p => p.slotIndex === slot)?.token;
+    }
 
     // Initialize with current store value to avoid race conditions
     let events = $state<PlayerEvent[]>([]);
@@ -82,7 +88,23 @@
                             size="clamp(0.5rem, 1vmin, 1.4rem)"
                         />
                     </div>
-                    <div class="event-message">{@html event.message}</div>
+                    <div class="event-message">
+                        {#each parseLogMessageWithTokens(event.message) as segment}
+                            {#if typeof segment === 'string'}
+                                {@html segment}
+                            {:else}
+                                {#if getTokenForSlot(event, segment.slot)}
+                                    <span class="inline-token">
+                                        <TokenIcon
+                                            token={getTokenForSlot(event, segment.slot)!}
+                                            slotIndex={segment.slot}
+                                            size="clamp(0.5rem, 1vmin, 1.2rem)"
+                                        />
+                                    </span>
+                                {/if}
+                            {/if}
+                        {/each}
+                    </div>
                 </div>
             {/each}
         {/if}
@@ -181,6 +203,13 @@
         color: #e2e8f0;
         line-height: 1.4;
         text-align: left;
+    }
+
+    .event-message :global(.inline-token) {
+        display: inline-flex;
+        align-items: center;
+        vertical-align: middle;
+        margin-left: 0.1em;
     }
 
     .event-row.is-new .event-message {

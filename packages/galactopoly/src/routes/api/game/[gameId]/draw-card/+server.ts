@@ -5,6 +5,7 @@ import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { CardManager } from '$lib/game/mechanics/CardManager';
 import { validateAndLoadGame, saveGameState, notifyGameUpdate, createPlayerEvent, handleApiError } from '$lib/server/api-utils';
+import { formatPlayerNameForLog } from '$lib/utils/logMessageUtils';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {
@@ -52,7 +53,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
                 player.name,
                 player.token,
                 'draw-card',
-                `<strong>${player.name}</strong> draws <strong>${card.title}</strong>: ${card.description}`
+                `${formatPlayerNameForLog(player.name, playerSlot)} draws <strong>${card.title}</strong>: ${card.description}`
             )
             : undefined;
 
