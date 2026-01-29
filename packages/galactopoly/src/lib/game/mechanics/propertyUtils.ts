@@ -166,4 +166,3 @@ export function getPropertyColorHex(propertyId: number | undefined): string {
     const { propertyColor } = getPropertyTypeInfo(propertyId);
     return PROPERTY_COLOR_HEX[propertyColor] ?? '#e2e8f0';
 }
-
