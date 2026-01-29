@@ -3,6 +3,7 @@
     import type { Player } from '$lib/game/entities/gameTypes';
     import { useAudio, SOUNDS } from '$lib/client/audio';
     import TokenIcon from '../board/TokenIcon.svelte';
+    import { parseLogMessageWithTokens } from '$lib/utils/logMessageUtils';
 
     interface Props {
         isOpen: boolean;
@@ -45,7 +46,19 @@
                     </div>
                     <div class="eliminated-message">
                         {#if bankruptcyMessage}
-                            {@html bankruptcyMessage}
+                            {#each parseLogMessageWithTokens(bankruptcyMessage) as segment}
+                                {#if typeof segment === 'string'}
+                                    {@html segment}
+                                {:else}
+                                    <span class="inline-token">
+                                        <TokenIcon
+                                            token={eliminatedPlayer.token}
+                                            slotIndex={segment.slot}
+                                            size="1.1em"
+                                        />
+                                    </span>
+                                {/if}
+                            {/each}
                         {:else}
                             <strong>{eliminatedPlayer.name}</strong> has been eliminated by bankruptcy.
                         {/if}
@@ -181,6 +194,12 @@
     .eliminated-message strong {
         font-weight: 700;
         color: #f87171;
+    }
+
+    .eliminated-message .inline-token {
+        display: inline-flex;
+        vertical-align: middle;
+        margin: 0 0.15em;
     }
 
     .elimination-footer-text {

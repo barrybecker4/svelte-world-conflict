@@ -21,7 +21,8 @@ export const ANIMATION_CONSTANTS = {
     DIAGONAL_DURATION_MS: 1500, // Diagonal movement duration (go to prison: 1300ms + 200ms)
     CLEANUP_DELAY_MS: 500, // Cleanup delay after animation completes
     MINIMUM_TURN_DELAY_MS: 1500, // Minimum delay to ensure smooth transitions
-    ANIMATION_BUFFER_MS: 500 // Safety buffer to account for network/rendering delays
+    ANIMATION_BUFFER_MS: 500, // Safety buffer to account for network/rendering delays
+    INTER_AI_BUFFER_MS: 800 // Extra buffer between consecutive AI turns so client receives and starts animation before next AI is sent
 } as const;
 
 /**
@@ -211,8 +212,11 @@ export async function processAiTurns(
             const nextPlayer = currentGameState.getCurrentPlayer();
             if (nextPlayer?.isAI && turnCount < maxAiTurns) {
                 // Wait for animations to complete before processing next AI player
-                // This ensures the previous AI's animations (including doubles rolls) finish first
-                await new Promise(resolve => setTimeout(resolve, animationDelay));
+                // This ensures the previous AI's animations (including doubles rolls) finish first.
+                // Add INTER_AI_BUFFER_MS so the client has time to receive the update and start playback
+                // before we send the next AI's state (avoids both tokens moving at once).
+                const delayMs = animationDelay + ANIMATION_CONSTANTS.INTER_AI_BUFFER_MS;
+                await new Promise(resolve => setTimeout(resolve, delayMs));
             }
         } else {
             logger.error(`AI turn failed: ${aiResult.error}`);

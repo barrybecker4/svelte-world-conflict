@@ -18,6 +18,7 @@ import { AiTradeProposal } from './AiTradeProposal';
 import { getPropertyByAnyType } from '$lib/game/mechanics/propertyUtils';
 import { formatCredits } from '$lib/utils/formatUtils';
 import { formatPlayerNameForLog } from '$lib/utils/logMessageUtils';
+import { calculateExpectedAnimationDuration } from './aiTurnProcessingUtils';
 
 export interface AiTurnResult {
     success: boolean;
@@ -241,6 +242,7 @@ export class AiTurnProcessor {
         playerSlot: number,
         playerName: string,
         gameId: string,
+        gameStorage: GameStorage,
         actions: AiAction[]
     ): Promise<void> {
         const initialPosition = gameState.getPlayerPosition(playerSlot);
@@ -291,13 +293,8 @@ export class AiTurnProcessor {
             currentPosition = rollResult.newPosition;
             turnEnded = rollResult.turnEnded;
 
-            // Pause after first doubles roll so the player can see where the AI landed
-            if (rollCount === 1 && roll.isDoubles && !rollResult.turnEnded) {
-                const DOUBLES_PAUSE_MS = 1500;
-                await new Promise(resolve => setTimeout(resolve, DOUBLES_PAUSE_MS));
-            }
-
             // Create movement replay for this roll
+            const replayCountBefore = gameState.state.recentMovementReplays?.length ?? 0;
             this.createMovementReplay(
                 gameState,
                 gameId,
@@ -308,6 +305,14 @@ export class AiTurnProcessor {
                 rollResult.goToPrisonPosition,
                 roll
             );
+
+            // After first doubles roll: push state to client so they see the landing, then wait for animation before rolling again
+            if (rollCount === 1 && roll.isDoubles && !rollResult.turnEnded) {
+                await AiActionExecutor.persistAndNotify(gameState, gameId, gameStorage);
+                const addedReplays = gameState.state.recentMovementReplays?.slice(replayCountBefore) ?? [];
+                const animationMs = calculateExpectedAnimationDuration(addedReplays);
+                await new Promise(resolve => setTimeout(resolve, animationMs));
+            }
         }
 
         // Safety check: ensure turn is marked as complete
@@ -613,7 +618,7 @@ export class AiTurnProcessor {
         }
 
         // Process the main roll loop
-        await this.processRollLoop(gameState, playerSlot, player.name, gameId, actions);
+        await this.processRollLoop(gameState, playerSlot, player.name, gameId, gameStorage, actions);
 
         // Process building decisions after roll loop completes
         const difficulty = (player.difficulty || 'medium') as AiDifficulty;
