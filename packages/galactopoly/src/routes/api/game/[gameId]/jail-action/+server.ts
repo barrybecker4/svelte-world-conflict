@@ -7,7 +7,6 @@ import { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
 import { JailManager } from '$lib/game/mechanics/JailManager';
 import { LandingHandler } from '$lib/game/mechanics/LandingHandler';
 import { wouldPassHyperwarp } from '$lib/game/constants/movementOrder';
-import { logger } from 'multiplayer-framework/shared';
 import { validateAndLoadGame, saveGameState, notifyGameUpdate, createPlayerEvent, handleApiError } from '$lib/server/api-utils';
 import { formatPlayerNameForLog } from '$lib/utils/logMessageUtils';
 import { createMovementReplay, createGoToPrisonReplays, addReplayToState, type DiceRoll } from '$lib/server/movementReplayUtils';
@@ -179,21 +178,23 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         }
         const { gameStorage, game, gameState, playerSlot } = validation;
 
+        const player = gameState.getPlayerBySlot(playerSlot);
+
         // Execute jail action
         const jailResult = executeJailAction(gameState, playerSlot, body.action);
         if (jailResult.error) {
             return jailResult.error;
         }
 
-        const player = gameState.getPlayerBySlot(playerSlot);
         const stillInJail = gameState.isPlayerInJail(playerSlot);
         const success = body.action === 'roll-doubles' ? !stillInJail : true;
-        
+
         // Handle movement and landing if player got out of jail and has a roll
         let landingAction: LandingHandler.LandingAction | null = null;
         let movementReplays: ReturnType<typeof createMovementReplay>[] = [];
         let passedHyperwarp = false;
         let additionalPlayerEvent: ReturnType<typeof createPlayerEvent> | undefined = undefined;
+        let sentToPrisonAfterJailEvent: ReturnType<typeof createPlayerEvent> | undefined = undefined;
 
         if (!stillInJail && jailResult.result.roll) {
             // Player got out of jail and has a roll - move them immediately
@@ -206,6 +207,16 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             landingAction = movementResult.landingAction;
             movementReplays = movementResult.movementReplays;
             passedHyperwarp = movementResult.passedHyperwarp;
+
+            if (landingAction?.type === 'go-to-jail' && player) {
+                sentToPrisonAfterJailEvent = createPlayerEvent(
+                    playerSlot,
+                    player.name,
+                    player.token,
+                    'jail-action',
+                    `${formatPlayerNameForLog(player.name, playerSlot)} was sent to Interstellar Prison (landed on Go to Interstellar Prison)`
+                );
+            }
 
             addReplayToState(gameState, movementReplays);
 
@@ -222,6 +233,13 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         await saveGameState(game, gameState, gameStorage);
 
         // Create main player event
+        const rollResult = jailResult.result as { isDoubles?: boolean; forcedPayment?: boolean; roll?: { total: number } };
+        const jailRollMessage =
+            rollResult.forcedPayment && rollResult.roll
+                ? `${formatPlayerNameForLog(player.name, playerSlot)} failed to roll doubles on third try. They pay $50 and move ${rollResult.roll.total}`
+                : success
+                    ? `${formatPlayerNameForLog(player.name, playerSlot)} rolls doubles and gets out of jail`
+                    : `${formatPlayerNameForLog(player.name, playerSlot)} attempts to roll doubles`;
         const playerEvent = player
             ? createPlayerEvent(
                 playerSlot,
@@ -232,16 +250,40 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
                     ? `${formatPlayerNameForLog(player.name, playerSlot)} pays 50 credits to get out of jail`
                     : body.action === 'use-card'
                       ? `${formatPlayerNameForLog(player.name, playerSlot)} uses a Get Out of Jail Free card`
-                      : success
-                        ? `${formatPlayerNameForLog(player.name, playerSlot)} rolls doubles and gets out of jail`
-                        : `${formatPlayerNameForLog(player.name, playerSlot)} attempts to roll doubles`
+                      : jailRollMessage
             )
             : undefined;
 
-        // Collect all player events
+        // Collect all player events (order: try, outcome, sent back to prison if any, landing)
+        const tryActionLabel = body.action === 'pay' ? 'paying fine' : body.action === 'use-card' ? 'using card' : 'rolling dice';
         const playerEvents = [];
+        if (player) {
+            playerEvents.push(
+                createPlayerEvent(
+                    playerSlot,
+                    player.name,
+                    player.token,
+                    'jail-action',
+                    `${formatPlayerNameForLog(player.name, playerSlot)} tries to get out of prison (${tryActionLabel})`
+                )
+            );
+        }
         if (playerEvent) {
             playerEvents.push(playerEvent);
+        }
+        if (!stillInJail && player) {
+            playerEvents.push(
+                createPlayerEvent(
+                    playerSlot,
+                    player.name,
+                    player.token,
+                    'jail-action',
+                    `${formatPlayerNameForLog(player.name, playerSlot)} successfully got out of prison (${tryActionLabel})`
+                )
+            );
+        }
+        if (sentToPrisonAfterJailEvent) {
+            playerEvents.push(sentToPrisonAfterJailEvent);
         }
         if (additionalPlayerEvent) {
             playerEvents.push(additionalPlayerEvent);

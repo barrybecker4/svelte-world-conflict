@@ -7,7 +7,6 @@ import { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
 import { DiceRoller } from '$lib/game/mechanics/DiceRoller';
 import { LandingHandler } from '$lib/game/mechanics/LandingHandler';
 import { wouldPassHyperwarp } from '$lib/game/constants/movementOrder';
-import { logger } from 'multiplayer-framework/shared';
 import { validateAndLoadGame, saveGameState, notifyGameUpdate, handleApiError, createPlayerEvent } from '$lib/server/api-utils';
 import { formatPlayerNameForLog } from '$lib/utils/logMessageUtils';
 import { createMovementReplay, createGoToPrisonReplays, addReplayToState, type DiceRoll } from '$lib/server/movementReplayUtils';
@@ -235,23 +234,35 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             playerSlot,
             movementResult.landingAction
         );
+        const player = gameState.getPlayerBySlot(playerSlot);
         const playerEvents: ReturnType<typeof createPlayerEvent>[] = [];
+        if (movementResult.landingAction?.type === 'go-to-jail' && player) {
+            const reason = movementResult.goToPrisonPosition !== null
+                ? ' (landed on Go to Interstellar Prison)'
+                : ' (rolled three doubles)';
+            playerEvents.push(
+                createPlayerEvent(
+                    playerSlot,
+                    player.name,
+                    player.token,
+                    'jail-action',
+                    `${formatPlayerNameForLog(player.name, playerSlot)} was sent to Interstellar Prison${reason}`
+                )
+            );
+        }
         if (processedAction?.playerEvent) {
             playerEvents.push(processedAction.playerEvent);
         }
-        if (roll.isDoubles) {
-            const player = gameState.getPlayerBySlot(playerSlot);
-            if (player) {
-                playerEvents.push(
-                    createPlayerEvent(
-                        playerSlot,
-                        player.name,
-                        player.token,
-                        'roll-doubles',
-                        `${formatPlayerNameForLog(player.name, playerSlot)} rolls doubles (${roll.die1} and ${roll.die2})`
-                    )
-                );
-            }
+        if (roll.isDoubles && player) {
+            playerEvents.push(
+                createPlayerEvent(
+                    playerSlot,
+                    player.name,
+                    player.token,
+                    'roll-doubles',
+                    `${formatPlayerNameForLog(player.name, playerSlot)} rolls doubles (${roll.die1} and ${roll.die2})`
+                )
+            );
         }
 
         // Save game state
