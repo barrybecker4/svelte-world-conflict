@@ -49,3 +49,10 @@ export const FIRST_MOVER_BONUS = 0.2;
 
 /** Maximum event log size (keep only recent events) */
 export const MAX_EVENT_LOG_SIZE = 500;
+
+/**
+ * Broadcast payload limits (WebSocket worker has ~128MB heap).
+ * Trim history in live updates to avoid worker OOM; clients get full state from GET /state.
+ */
+export const BROADCAST_MACRO_HISTORY_ENTRIES = 30;
+export const BROADCAST_EVENT_LOG_ENTRIES = 50;

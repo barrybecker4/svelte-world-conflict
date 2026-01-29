@@ -7,7 +7,7 @@ import type { GameStateData, GameRecord } from '$lib/game/types';
 import type { GameUpdateMessage, NotificationPayload, LobbyUpdateMessage } from 'multiplayer-framework/shared';
 import { logger, getWorkerHttpUrl, isLocalDevelopment, getLobbyGameId } from 'multiplayer-framework/shared';
 import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
-import { serializeGameState } from '$lib/game/gameStateSerializer';
+import { serializeGameState, serializeGameStateForBroadcast } from '$lib/game/gameStateSerializer';
 
 function shouldUseLocalWorker(): boolean {
     // Browser: use hostname-based detection.
@@ -87,7 +87,8 @@ async function notifyClients<TMessage>(
 }
 
 /**
- * Notify clients of a game state update
+ * Notify clients of a game state update.
+ * Uses trimmed history for broadcast to keep worker heap under ~128MB limit.
  */
 async function gameUpdate(game: GameRecord): Promise<void> {
     if (!game.gameState) {
@@ -95,12 +96,11 @@ async function gameUpdate(game: GameRecord): Promise<void> {
         return;
     }
 
-    // Get human player IDs (exclude AI players from time rate calculation)
     const humanPlayerIds = new Set(
         game.players.filter(p => !p.isAI).map(p => p.playerId)
     );
 
-    const gameStateData = serializeGameState(game.gameState, humanPlayerIds.size > 0 ? humanPlayerIds : undefined);
+    const gameStateData = serializeGameStateForBroadcast(game.gameState, humanPlayerIds.size > 0 ? humanPlayerIds : undefined);
     const message: GameUpdateMessage<GameStateData> = {
         type: 'gameUpdate',
         gameId: game.gameId,
@@ -111,7 +111,8 @@ async function gameUpdate(game: GameRecord): Promise<void> {
 }
 
 /**
- * Notify clients that a game has started
+ * Notify clients that a game has started.
+ * Uses trimmed history so worker heap stays under ~128MB limit.
  */
 async function gameStarted(gameId: string, game: GameRecord): Promise<void> {
     if (!game.gameState) {
@@ -119,12 +120,11 @@ async function gameStarted(gameId: string, game: GameRecord): Promise<void> {
         return;
     }
 
-    // Get human player IDs (exclude AI players from time rate calculation)
     const humanPlayerIds = new Set(
         game.players.filter(p => !p.isAI).map(p => p.playerId)
     );
 
-    const gameStateData = serializeGameState(game.gameState, humanPlayerIds.size > 0 ? humanPlayerIds : undefined);
+    const gameStateData = serializeGameStateForBroadcast(game.gameState, humanPlayerIds.size > 0 ? humanPlayerIds : undefined);
     const message = {
         type: 'gameStarted' as const,
         gameId,
