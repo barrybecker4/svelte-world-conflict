@@ -34,6 +34,15 @@ export function executeProposal(proposal: Proposal, gameState: GameState): void 
         case 'trade':
             executeTrade(fromCompany, toCompany, proposal.terms, gameState);
             break;
+        case 'patent_license':
+            executePatentLicense(fromCompany, toCompany, proposal.terms, gameState);
+            break;
+        case 'cross_license':
+            executeCrossLicense(fromCompany, toCompany, proposal.terms, gameState);
+            break;
+        case 'business_unit_sale':
+            executeBusinessUnitSale(fromCompany, toCompany, proposal.terms, gameState);
+            break;
     }
 }
 
@@ -173,6 +182,114 @@ function executeTrade(
         for (const item of terms.requesting) {
             transferItem(item, toCompany, fromCompany);
         }
+    }
+}
+
+/**
+ * Grant licensee access to licensor's milestones (licensor keeps ownership).
+ * Optional one-time licenseFee from licensee to licensor.
+ */
+function executePatentLicense(
+    licensor: Company,
+    licensee: Company,
+    terms: ProposalTerms,
+    gameState: GameState
+): void {
+    const milestoneIds = terms.licensesFromInitiator || [];
+    if (milestoneIds.length === 0) return;
+
+    if (!licensee.techState.licensedMilestones) {
+        licensee.techState.licensedMilestones = new Map();
+    }
+    const existing = licensee.techState.licensedMilestones.get(licensor.id) || [];
+    for (const id of milestoneIds) {
+        if (!existing.includes(id)) existing.push(id);
+    }
+    licensee.techState.licensedMilestones.set(licensor.id, existing);
+
+    const fee = terms.licenseFee || 0;
+    if (fee > 0 && licensee.cash >= fee) {
+        licensee.cash -= fee;
+        licensor.cash += fee;
+    }
+}
+
+/**
+ * Each side grants the other a license to use specified milestones.
+ * Optional licenseFee (net from one side to the other) or crossLicense (no fee).
+ */
+function executeCrossLicense(
+    fromCompany: Company,
+    toCompany: Company,
+    terms: ProposalTerms,
+    gameState: GameState
+): void {
+    const fromLicenses = terms.licensesFromInitiator || [];
+    const toLicenses = terms.licensesFromRecipient || [];
+
+    if (!toCompany.techState.licensedMilestones) {
+        toCompany.techState.licensedMilestones = new Map();
+    }
+    const toExisting = toCompany.techState.licensedMilestones.get(fromCompany.id) || [];
+    for (const id of fromLicenses) {
+        if (!toExisting.includes(id)) toExisting.push(id);
+    }
+    toCompany.techState.licensedMilestones.set(fromCompany.id, toExisting);
+
+    if (!fromCompany.techState.licensedMilestones) {
+        fromCompany.techState.licensedMilestones = new Map();
+    }
+    const fromExisting = fromCompany.techState.licensedMilestones.get(toCompany.id) || [];
+    for (const id of toLicenses) {
+        if (!fromExisting.includes(id)) fromExisting.push(id);
+    }
+    fromCompany.techState.licensedMilestones.set(toCompany.id, fromExisting);
+
+    const fee = terms.licenseFee || 0;
+    if (fee > 0) {
+        if (fee > 0 && toCompany.cash >= fee) {
+            toCompany.cash -= fee;
+            fromCompany.cash += fee;
+        }
+    }
+}
+
+/**
+ * One-time sale: buyer pays seller; seller's revenue (and optionally workforce) reduced by share.
+ */
+function executeBusinessUnitSale(
+    buyer: Company,
+    seller: Company,
+    terms: ProposalTerms,
+    gameState: GameState
+): void {
+    const price = terms.businessUnitPrice || 0;
+    const revenueShare = Math.min(100, Math.max(0, terms.revenueSharePercent || 0));
+    const workforceShare = Math.min(100, Math.max(0, terms.workforceSharePercent || 0));
+
+    if (buyer.cash < price) {
+        logger.error('Buyer does not have enough cash for business unit purchase');
+        return;
+    }
+
+    buyer.cash -= price;
+    seller.cash += price;
+
+    if (revenueShare > 0) {
+        const factor = 1 - revenueShare / 100;
+        seller.trailingAnnualRevenue = Math.max(0, seller.trailingAnnualRevenue * factor);
+        if (seller.dailyRevenue > 0) seller.dailyRevenue *= factor;
+        if (seller.weeklyRevenue > 0) seller.weeklyRevenue *= factor;
+    }
+
+    if (workforceShare > 0) {
+        const factor = 1 - workforceShare / 100;
+        seller.humanEmployees = Math.floor(seller.humanEmployees * factor);
+        seller.aiEmployees.assistants = Math.floor(seller.aiEmployees.assistants * factor);
+        seller.aiEmployees.workers = Math.floor(seller.aiEmployees.workers * factor);
+        seller.aiEmployees.managers = Math.floor(seller.aiEmployees.managers * factor);
+        seller.aiEmployees.executives = Math.floor(seller.aiEmployees.executives * factor);
+        seller.humanWorkforce.count = seller.humanEmployees;
     }
 }
 

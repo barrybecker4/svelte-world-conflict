@@ -83,6 +83,8 @@ export interface CompanyTechState {
     unlockedMilestones: string[];
     firstMoverBonuses: Map<string, number>;
     rdFocus: string | null;                // Current R&D target
+    /** Licensor company id -> milestone ids this company can use under license */
+    licensedMilestones?: Map<string, string[]>;
 }
 
 export interface HumanityMetrics {

@@ -196,6 +196,7 @@ export function createInitialGameStateFromSlots(
             if (setup) {
                 const company = createCompany(setup, config, player.playerId);
                 companies.set(company.id, company);
+                player.companyId = company.id;
                 // Set initial player vote only for human players (AI players don't vote on time rate)
                 if (!player.isAI) {
                     timeControl.setPlayerVote(player.playerId, config.baseTimeRate);

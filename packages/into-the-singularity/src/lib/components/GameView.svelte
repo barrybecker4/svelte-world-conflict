@@ -20,6 +20,7 @@
     import BlackSwanEventDialog from './BlackSwanEventDialog.svelte';
     import BankruptcyDialog from './BankruptcyDialog.svelte';
     import DeclareBankruptcyConfirmModal from './DeclareBankruptcyConfirmModal.svelte';
+    import DealModal from './modals/DealModal.svelte';
     import { FeedbackButton, FeedbackDialog } from 'shared-ui';
     import CurrencyAmount from '$lib/components/CurrencyAmount.svelte';
     import type { ActiveEvent } from '$lib/game/types';
@@ -41,6 +42,7 @@
     let showDeclareBankruptcyModal = $state(false);
     let isDeclaringBankruptcy = $state(false);
     let hasQuitGame = $state(false);
+    let showDealModal = $state(false);
 
     let gameStateData = $derived($gameState);
     let company = $derived($currentCompany);
@@ -566,6 +568,12 @@
                     >
                         Events
                     </button>
+                    <button
+                        onclick={() => showDealModal = true}
+                        class="w-full text-left block px-3 py-2 rounded hover:bg-gray-700"
+                    >
+                        Deals
+                    </button>
 
                     <div class="mt-4 pt-4 border-t border-gray-700 nav-actions-row">
                         {#if showLeaveActions}
@@ -644,6 +652,21 @@
             gameVersion="1.0.0"
             playerName={myPlayerName}
             onclose={() => showFeedbackDialog = false}
+        />
+
+        <!-- Deal Modal -->
+        <DealModal
+            isOpen={showDealModal}
+            gameId={gameId}
+            playerId={playerId}
+            company={company}
+            gameState={$gameState}
+            macro={macro}
+            currencyMode={mode}
+            formatCurrency={(amount) => (macro ? formatCurrencyUtil(amount ?? 0, macro, mode) : String(amount ?? 0))}
+            onclose={() => showDealModal = false}
+            onProposalSent={() => { /* state will refresh via websocket */ }}
+            onResponseSent={() => { /* state will refresh via websocket */ }}
         />
     </div>
 {:else}

@@ -5,6 +5,7 @@ import type { Company, MacroState, DailyCosts } from './types';
 import { INDUSTRIES, LOCATIONS } from './constants';
 import { CorporateCalculator } from './CorporateCalculator';
 import { DAYS_PER_YEAR, BASE_ANNUAL_SALARY, INFRASTRUCTURE_PER_EMPLOYEE, DAYS_PER_WEEK } from './constants/gameConstants';
+import { getMilestone } from './techTree/techTreeMilestones';
 
 /**
  * Calculate daily revenue for a company
@@ -193,4 +194,51 @@ export function calculateValuation(company: Company, macro: MacroState): number 
         * sentimentFactor
         * standardAdjustment
         * budgetEfficiency;
+}
+
+/**
+ * Suggested value for licensing a single tech milestone (Option C heuristic).
+ * Licensor must have the milestone unlocked. Tier multiplies by early/mid/late tech.
+ */
+export function suggestedLicenseValue(
+    milestoneId: string,
+    company: Company,
+    macro: MacroState
+): number {
+    const milestone = getMilestone(milestoneId);
+    if (!milestone) return 0;
+    if (!company.techState.unlockedMilestones.includes(milestoneId)) return 0;
+    if (company.valuation <= 0) return 0;
+
+    const base = company.valuation * 0.05;
+    const year = new Date().getFullYear() + macro.yearsElapsed;
+    let tier = 1;
+    if (milestone.baseUnlockYear <= 2027) tier = 0.5;
+    else if (milestone.baseUnlockYear >= 2036) tier = 1.5;
+    return base * tier;
+}
+
+/**
+ * Suggested value for a business unit (revenue slice).
+ * Uses revenue multiple with growth premium; applies partial-sale discount (0.8x).
+ */
+export function suggestedBusinessUnitValue(
+    revenueSharePercent: number,
+    company: Company,
+    macro: MacroState
+): number {
+    if (revenueSharePercent <= 0 || revenueSharePercent > 100) return 0;
+    const annualRevenue =
+        company.trailingAnnualRevenue > 0
+            ? company.trailingAnnualRevenue
+            : company.dailyRevenue * 365;
+    if (annualRevenue <= 0) return 0;
+
+    const basePSRatio = CorporateCalculator.getIndustryPSRatio(company.industry, macro);
+    const growthRate = CorporateCalculator.calculateRevenueGrowthRate(company);
+    const growthPremium = Math.max(0.5, Math.min(3, 1 + growthRate * 2));
+    const sliceValue =
+        (revenueSharePercent / 100) * annualRevenue * basePSRatio * growthPremium;
+    const partialSaleDiscount = 0.8;
+    return sliceValue * partialSaleDiscount;
 }

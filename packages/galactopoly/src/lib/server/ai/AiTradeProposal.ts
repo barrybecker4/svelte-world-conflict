@@ -16,7 +16,7 @@ import {
     getCompletedSetValue
 } from './aiPropertyUtils';
 
-interface TradeCandidate {
+export interface TradeCandidate {
     recipientSlot: number;
     initiatorProperties: number[];
     recipientProperties: number[];

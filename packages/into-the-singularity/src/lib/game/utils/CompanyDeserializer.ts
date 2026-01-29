@@ -17,6 +17,11 @@ export class CompanyDeserializer {
         if (company.techState?.firstMoverBonuses) {
             company.techState.firstMoverBonuses = objectToMap<string, number>(company.techState.firstMoverBonuses);
         }
+        if (company.techState?.licensedMilestones && !(company.techState.licensedMilestones instanceof Map)) {
+            company.techState.licensedMilestones = objectToMap<string, string[]>(
+                company.techState.licensedMilestones as unknown as Record<string, string[]>
+            );
+        }
         if (company.portfolio?.player_companies) {
             company.portfolio.player_companies = objectToMap<string, number>(company.portfolio.player_companies);
         }

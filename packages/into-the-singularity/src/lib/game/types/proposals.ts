@@ -7,7 +7,10 @@ export type ProposalType =
     | 'stake_purchase'
     | 'alliance'
     | 'joint_venture'
-    | 'trade';
+    | 'trade'
+    | 'patent_license'
+    | 'cross_license'
+    | 'business_unit_sale';
 
 export interface TradeItem {
     type: 'cash' | 'bitcoin' | 'shares' | 'asset';
@@ -38,6 +41,17 @@ export interface ProposalTerms {
     // For trades
     offering?: TradeItem[];
     requesting?: TradeItem[];
+
+    // For patent_license / cross_license
+    licensesFromInitiator?: string[];
+    licensesFromRecipient?: string[];
+    licenseFee?: number;
+    crossLicense?: boolean;
+
+    // For business_unit_sale
+    revenueSharePercent?: number;
+    workforceSharePercent?: number;
+    businessUnitPrice?: number;
 }
 
 export interface Proposal {

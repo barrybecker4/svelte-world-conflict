@@ -104,6 +104,7 @@ export function createCompany(
             unlockedMilestones: [],
             firstMoverBonuses: new Map(),
             rdFocus: null,
+            licensedMilestones: new Map(),
         },
         humanityMetrics: {
             techAcceleration: 0,
