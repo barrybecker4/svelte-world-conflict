@@ -7,6 +7,7 @@ import type { AiAction } from '$lib/server/ai/AiDecisionMaker';
 import type { GalactopolyGameStateData, Player, TokenType } from '$lib/game/entities/gameTypes';
 import type { PlayerEvent, PlayerEventType } from '$lib/client/stores/playerEventStore';
 import { formatCredits } from '$lib/utils/formatUtils';
+import { formatPlayerNameForLog, formatPropertyNameForLog } from '$lib/utils/logMessageUtils';
 
 /**
  * Helper to create base event structure
@@ -60,44 +61,45 @@ function formatAiActionMessage(
     gameState: GalactopolyGameStateData
 ): string {
     switch (action.type) {
-        case 'buy-property':
-            const propertyPrice = action.propertyId 
+        case 'buy-property': {
+            const propertyPrice = action.propertyId
                 ? getPropertyPrice(gameState, action.propertyId)
                 : 0;
             const propertyName = action.propertyName || 'property';
-            return `<strong>${player.name}</strong> buys <strong>${propertyName}</strong> for ${formatCredits(propertyPrice)}`;
-        
-        case 'decline-property':
+            return `${formatPlayerNameForLog(player.name, player.slotIndex)} buys ${formatPropertyNameForLog(propertyName, action.propertyId)} for ${formatCredits(propertyPrice)}`;
+        }
+        case 'decline-property': {
             const declinedPropertyName = action.propertyName || 'property';
-            return `<strong>${player.name}</strong> declines to buy <strong>${declinedPropertyName}</strong>`;
-        
-        case 'pay-rent':
+            return `${formatPlayerNameForLog(player.name, player.slotIndex)} declines to buy ${formatPropertyNameForLog(declinedPropertyName, action.propertyId)}`;
+        }
+        case 'pay-rent': {
             const ownerName = action.ownerName || 'player';
-            const rentPropertyName = action.propertyName ? ` for <strong>${action.propertyName}</strong>` : '';
-            return `<strong>${player.name}</strong> pays <strong>${ownerName}</strong> ${formatCredits(action.rent || 0)} credits in rent${rentPropertyName}`;
-        
-        case 'pay-tax':
+            const ownerSlot = action.ownerSlot ?? -1;
+            const rentPropertyName = action.propertyName
+                ? ` for ${formatPropertyNameForLog(action.propertyName, action.propertyId)}`
+                : '';
+            return `${formatPlayerNameForLog(player.name, player.slotIndex)} pays ${formatPlayerNameForLog(ownerName, ownerSlot)} ${formatCredits(action.rent || 0)} credits in rent${rentPropertyName}`;
+        }
+        case 'pay-tax': {
             const taxName = action.taxType === 'wealth-tax' ? 'Wealth Tax' : 'Luxury Tax';
-            return `<strong>${player.name}</strong> pays ${formatCredits(action.taxAmount || 0)} credits in ${taxName}`;
-        
-        case 'draw-card':
+            return `${formatPlayerNameForLog(player.name, player.slotIndex)} pays ${formatCredits(action.taxAmount || 0)} credits in ${taxName}`;
+        }
+        case 'draw-card': {
             const cardTypeName = action.cardType === 'random-events' ? 'Random Events' : 'Social Admin';
-            return `<strong>${player.name}</strong> draws a ${cardTypeName} card`;
-        
+            return `${formatPlayerNameForLog(player.name, player.slotIndex)} draws a ${cardTypeName} card`;
+        }
         case 'trade-offer':
-            return action.message || `<strong>${player.name}</strong> proposes a trade`;
-        
+            return action.message || `${formatPlayerNameForLog(player.name, player.slotIndex)} proposes a trade`;
         case 'trade-accept':
-            return `<strong>${player.name}</strong> accepts the trade offer`;
-        
+            return `${formatPlayerNameForLog(player.name, player.slotIndex)} accepts the trade offer`;
         case 'trade-reject':
-            return `<strong>${player.name}</strong> rejects the trade offer`;
-        
+            return `${formatPlayerNameForLog(player.name, player.slotIndex)} rejects the trade offer`;
         case 'bankrupt':
-            return action.message || `<strong>${player.name}</strong> goes bankrupt and is eliminated`;
-        
+            return action.message || `${formatPlayerNameForLog(player.name, player.slotIndex)} goes bankrupt and is eliminated`;
+        case 'roll-doubles':
+            return action.message || `${formatPlayerNameForLog(player.name, player.slotIndex)} rolls doubles`;
         default:
-            return `<strong>${player.name}</strong> takes action`;
+            return `${formatPlayerNameForLog(player.name, player.slotIndex)} takes action`;
     }
 }
 
@@ -121,14 +123,15 @@ export function createBuyPropertyEvent(
     playerName: string,
     playerToken: TokenType,
     propertyName: string,
-    price: number
+    price: number,
+    propertyId?: number
 ): Omit<PlayerEvent, 'id' | 'timestamp' | 'isNew'> {
     return createBaseEvent(
         playerSlotIndex,
         playerName,
         playerToken,
         'buy-property',
-        `<strong>${playerName}</strong> buys <strong>${propertyName}</strong> for ${formatCredits(price)}`
+        `${formatPlayerNameForLog(playerName, playerSlotIndex)} buys ${formatPropertyNameForLog(propertyName, propertyId)} for ${formatCredits(price)}`
     );
 }
 
@@ -139,14 +142,15 @@ export function createDeclinePropertyEvent(
     playerSlotIndex: number,
     playerName: string,
     playerToken: TokenType,
-    propertyName: string
+    propertyName: string,
+    propertyId?: number
 ): Omit<PlayerEvent, 'id' | 'timestamp' | 'isNew'> {
     return createBaseEvent(
         playerSlotIndex,
         playerName,
         playerToken,
         'decline-property',
-        `<strong>${playerName}</strong> declines to buy <strong>${propertyName}</strong>`
+        `${formatPlayerNameForLog(playerName, playerSlotIndex)} declines to buy ${formatPropertyNameForLog(propertyName, propertyId)}`
     );
 }
 
@@ -159,15 +163,17 @@ export function createPayRentEvent(
     playerToken: TokenType,
     ownerName: string,
     rent: number,
-    propertyName?: string
+    ownerSlotIndex: number,
+    propertyName?: string,
+    propertyId?: number
 ): Omit<PlayerEvent, 'id' | 'timestamp' | 'isNew'> {
-    const propertyPart = propertyName ? ` for <strong>${propertyName}</strong>` : '';
+    const propertyPart = propertyName ? ` for ${formatPropertyNameForLog(propertyName, propertyId)}` : '';
     return createBaseEvent(
         playerSlotIndex,
         playerName,
         playerToken,
         'pay-rent',
-        `<strong>${playerName}</strong> pays <strong>${ownerName}</strong> ${formatCredits(rent)} credits in rent${propertyPart}`
+        `${formatPlayerNameForLog(playerName, playerSlotIndex)} pays ${formatPlayerNameForLog(ownerName, ownerSlotIndex)} ${formatCredits(rent)} credits in rent${propertyPart}`
     );
 }
 
@@ -187,7 +193,7 @@ export function createPayTaxEvent(
         playerName,
         playerToken,
         'pay-tax',
-        `<strong>${playerName}</strong> pays ${formatCredits(taxAmount)} credits in ${taxName}`
+        `${formatPlayerNameForLog(playerName, playerSlotIndex)} pays ${formatCredits(taxAmount)} credits in ${taxName}`
     );
 }
 
@@ -206,7 +212,7 @@ export function createDrawCardEvent(
         playerName,
         playerToken,
         'draw-card',
-        `<strong>${playerName}</strong> draws a ${cardTypeName} card`
+        `${formatPlayerNameForLog(playerName, playerSlotIndex)} draws a ${cardTypeName} card`
     );
 }
 
@@ -222,15 +228,15 @@ export function createJailActionEvent(
 ): Omit<PlayerEvent, 'id' | 'timestamp' | 'isNew'> {
     let message: string;
     if (action === 'pay') {
-        message = `<strong>${playerName}</strong> pays 50 credits to get out of jail`;
+        message = `${formatPlayerNameForLog(playerName, playerSlotIndex)} pays 50 credits to get out of jail`;
     } else if (action === 'use-card') {
-        message = `<strong>${playerName}</strong> uses a Get Out of Jail Free card`;
+        message = `${formatPlayerNameForLog(playerName, playerSlotIndex)} uses a Get Out of Jail Free card`;
     } else {
         // roll-doubles
         if (success) {
-            message = `<strong>${playerName}</strong> rolls doubles and gets out of jail`;
+            message = `${formatPlayerNameForLog(playerName, playerSlotIndex)} rolls doubles and gets out of jail`;
         } else {
-            message = `<strong>${playerName}</strong> attempts to roll doubles`;
+            message = `${formatPlayerNameForLog(playerName, playerSlotIndex)} attempts to roll doubles`;
         }
     }
     

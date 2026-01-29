@@ -7,6 +7,7 @@ import { validateAndLoadGame, saveGameState, notifyGameUpdate, createPlayerEvent
 import { AuctionManager } from '$lib/game/mechanics/AuctionManager';
 import { AiAuctionStrategy } from '$lib/server/ai/AiAuctionStrategy';
 import { getPropertyName } from '$lib/game/mechanics/propertyUtils';
+import { formatPlayerNameForLog, formatPropertyNameForLog } from '$lib/utils/logMessageUtils';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {
@@ -53,7 +54,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             player.name,
             player.token,
             'auction-bid',
-            `<strong>${player.name}</strong> bids <strong>${body.amount} credits</strong> on <strong>${propertyName}</strong>`
+            `${formatPlayerNameForLog(player.name, playerSlot)} bids <strong>${body.amount} credits</strong> on ${formatPropertyNameForLog(propertyName, auction.propertyId)}`
         );
 
         // Process AI bids in response to human bid

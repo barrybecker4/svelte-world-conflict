@@ -6,6 +6,7 @@ import type { RequestHandler } from './$types';
 import { TradeManager } from '$lib/game/mechanics/TradeManager';
 import { getPropertyName } from '$lib/game/mechanics/propertyUtils';
 import { validateAndLoadGame, saveGameState, notifyGameUpdate, createPlayerEvent, handleApiError } from '$lib/server/api-utils';
+import { formatPlayerNameForLog } from '$lib/utils/logMessageUtils';
 import { formatCredits } from '$lib/utils/formatUtils';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
@@ -53,7 +54,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
                 const acceptingPlayer = playerSlot === trade.initiatorSlot ? initiator : recipient;
                 const otherPlayer = playerSlot === trade.initiatorSlot ? recipient : initiator;
                 
-                const message = `<strong>${acceptingPlayer.name}</strong> accepts the trade with <strong>${otherPlayer.name}</strong>`;
+                const message = `${formatPlayerNameForLog(acceptingPlayer.name, playerSlot)} accepts the trade with ${formatPlayerNameForLog(otherPlayer.name, otherPlayer.slotIndex)}`;
                 
                 const playerEvent = createPlayerEvent(
                     playerSlot,

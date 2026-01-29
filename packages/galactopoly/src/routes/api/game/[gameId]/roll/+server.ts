@@ -8,7 +8,8 @@ import { DiceRoller } from '$lib/game/mechanics/DiceRoller';
 import { LandingHandler } from '$lib/game/mechanics/LandingHandler';
 import { wouldPassHyperwarp } from '$lib/game/constants/movementOrder';
 import { logger } from 'multiplayer-framework/shared';
-import { validateAndLoadGame, saveGameState, notifyGameUpdate, handleApiError } from '$lib/server/api-utils';
+import { validateAndLoadGame, saveGameState, notifyGameUpdate, handleApiError, createPlayerEvent } from '$lib/server/api-utils';
+import { formatPlayerNameForLog } from '$lib/utils/logMessageUtils';
 import { createMovementReplay, createGoToPrisonReplays, addReplayToState, type DiceRoll } from '$lib/server/movementReplayUtils';
 import { processAutomaticLandingActions } from '$lib/server/landingActionUtils';
 
@@ -234,7 +235,24 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             playerSlot,
             movementResult.landingAction
         );
-        const playerEvent = processedAction?.playerEvent;
+        const playerEvents: ReturnType<typeof createPlayerEvent>[] = [];
+        if (processedAction?.playerEvent) {
+            playerEvents.push(processedAction.playerEvent);
+        }
+        if (roll.isDoubles) {
+            const player = gameState.getPlayerBySlot(playerSlot);
+            if (player) {
+                playerEvents.push(
+                    createPlayerEvent(
+                        playerSlot,
+                        player.name,
+                        player.token,
+                        'roll-doubles',
+                        `${formatPlayerNameForLog(player.name, playerSlot)} rolls doubles (${roll.die1} and ${roll.die2})`
+                    )
+                );
+            }
+        }
 
         // Save game state
         await saveGameState(game, gameState, gameStorage);
@@ -244,7 +262,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             gameId!,
             game.gameState,
             movementResult.landingAction?.type,
-            playerEvent ? [playerEvent] : undefined
+            playerEvents.length > 0 ? playerEvents : undefined
         );
 
         return json({

@@ -6,6 +6,7 @@ import type { RequestHandler } from './$types';
 import { TradeManager } from '$lib/game/mechanics/TradeManager';
 import { getPropertyName } from '$lib/game/mechanics/propertyUtils';
 import { validateAndLoadGame, saveGameState, notifyGameUpdate, createPlayerEvent, handleApiError } from '$lib/server/api-utils';
+import { formatPlayerNameForLog } from '$lib/utils/logMessageUtils';
 import { formatCredits } from '$lib/utils/formatUtils';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
@@ -57,7 +58,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
                 const initiatorMoneyStr = result.tradeOffer.initiatorMoney > 0 ? formatCredits(result.tradeOffer.initiatorMoney) : '';
                 const recipientMoneyStr = result.tradeOffer.recipientMoney > 0 ? formatCredits(result.tradeOffer.recipientMoney) : '';
                 
-                const message = `<strong>${initiator.name}</strong> negotiates: ${initiatorProps}${result.tradeOffer.initiatorMoney > 0 ? ` and ${initiatorMoneyStr}` : ''} for ${recipient.name}'s ${recipientProps}${result.tradeOffer.recipientMoney > 0 ? ` and ${recipientMoneyStr}` : ''}`;
+                const message = `${formatPlayerNameForLog(initiator.name, initiator.slotIndex)} negotiates: ${initiatorProps}${result.tradeOffer.initiatorMoney > 0 ? ` and ${initiatorMoneyStr}` : ''} for ${formatPlayerNameForLog(recipient.name, recipient.slotIndex)}'s ${recipientProps}${result.tradeOffer.recipientMoney > 0 ? ` and ${recipientMoneyStr}` : ''}`;
                 
                 const playerEvent = createPlayerEvent(
                     playerSlot,

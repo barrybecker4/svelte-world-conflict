@@ -7,11 +7,12 @@ import {
     getAdjustedPropertyPrice,
     getCompletedSetValue
 } from './aiPropertyUtils';
+import { formatPlayerNameForLog, formatPropertyNameForLog } from '$lib/utils/logMessageUtils';
 
 export type AiDifficulty = 'easy' | 'medium' | 'hard';
 
 export interface AiAction {
-    type: 'buy-property' | 'decline-property' | 'pay-rent' | 'pay-tax' | 'draw-card' | 'trade-offer' | 'trade-accept' | 'trade-reject' | 'build-colony' | 'build-city' | 'bankrupt' | 'none';
+    type: 'buy-property' | 'decline-property' | 'pay-rent' | 'pay-tax' | 'draw-card' | 'trade-offer' | 'trade-accept' | 'trade-reject' | 'build-colony' | 'build-city' | 'bankrupt' | 'roll-doubles' | 'none';
     propertyId?: number;
     propertyName?: string;
     rent?: number;
@@ -180,14 +181,14 @@ export class AiDecisionMaker {
                             type: 'buy-property',
                             propertyId: landingAction.propertyId,
                             propertyName: landingAction.propertyName,
-                            message: `<strong>${player.name}</strong> buys <strong>${landingAction.propertyName}</strong> for ${adjustedPrice} credits`
+                            message: `${formatPlayerNameForLog(player.name, playerSlot)} buys ${formatPropertyNameForLog(landingAction.propertyName, landingAction.propertyId)} for ${adjustedPrice} credits`
                         };
                     } else {
                         return {
                             type: 'decline-property',
                             propertyId: landingAction.propertyId,
                             propertyName: landingAction.propertyName,
-                            message: `<strong>${player.name}</strong> declines to buy <strong>${landingAction.propertyName}</strong>`
+                            message: `${formatPlayerNameForLog(player.name, playerSlot)} declines to buy ${formatPropertyNameForLog(landingAction.propertyName, landingAction.propertyId)}`
                         };
                     }
                 }
@@ -201,14 +202,14 @@ export class AiDecisionMaker {
                     rent: landingAction.rent,
                     ownerSlot: landingAction.ownerSlot,
                     ownerName: landingAction.ownerName,
-                    message: `<strong>${player.name}</strong> pays <strong>${landingAction.ownerName}</strong> ${landingAction.rent} credits in rent for <strong>${landingAction.propertyName}</strong>`
+                    message: `${formatPlayerNameForLog(player.name, playerSlot)} pays ${formatPlayerNameForLog(landingAction.ownerName ?? '', landingAction.ownerSlot ?? -1)} ${landingAction.rent} credits in rent for ${formatPropertyNameForLog(landingAction.propertyName, landingAction.propertyId)}`
                 };
 
             case 'draw-card':
                 return {
                     type: 'draw-card',
                     cardType: landingAction.cardType,
-                    message: `<strong>${player.name}</strong> draws a ${landingAction.cardType === 'random-events' ? 'Random Events' : 'Social Admin'} card`
+                    message: `${formatPlayerNameForLog(player.name, playerSlot)} draws a ${landingAction.cardType === 'random-events' ? 'Random Events' : 'Social Admin'} card`
                 };
 
             case 'tax':

@@ -6,6 +6,7 @@ import type { RequestHandler } from './$types';
 import { validateAndLoadGame, saveGameState, notifyGameUpdate, createPlayerEvent, handleApiError } from '$lib/server/api-utils';
 import { AuctionManager } from '$lib/game/mechanics/AuctionManager';
 import { logger } from 'multiplayer-framework/shared';
+import { formatPlayerNameForLog } from '$lib/utils/logMessageUtils';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {
@@ -51,7 +52,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
                 winner.name,
                 winner.token,
                 'auction-end',
-                `<strong>${winner.name}</strong> wins the auction for <strong>${winningBid} credits</strong>`
+                `${formatPlayerNameForLog(winner.name, endResult.winnerSlot)} wins the auction for <strong>${winningBid} credits</strong>`
             );
             
             await notifyGameUpdate(

@@ -6,6 +6,7 @@ import type { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState'
 import { TaxManager } from '$lib/game/mechanics/TaxManager';
 import { LandingHandler } from '$lib/game/mechanics/LandingHandler';
 import { formatCredits } from '$lib/utils/formatUtils';
+import { formatPlayerNameForLog } from '$lib/utils/logMessageUtils';
 import { createPlayerEvent } from './api-utils';
 
 export interface ProcessedLandingAction {
@@ -50,7 +51,7 @@ export function processTaxLanding(
             player.name,
             player.token,
             'pay-tax',
-            `<strong>${player.name}</strong> pays ${formatCredits(taxResult.amount)} credits in ${taxName}`
+            `${formatPlayerNameForLog(player.name, playerSlot)} pays ${formatCredits(taxResult.amount)} credits in ${taxName}`
         );
 
         return { playerEvent };
@@ -96,7 +97,7 @@ export function processLotteryLanding(
             player.name,
             player.token,
             'lottery',
-            `<strong>${player.name}</strong> collects ${formatCredits(payout)} credits from the Lottery`
+            `${formatPlayerNameForLog(player.name, playerSlot)} collects ${formatCredits(payout)} credits from the Lottery`
         );
 
         return { playerEvent };

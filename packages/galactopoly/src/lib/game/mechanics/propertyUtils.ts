@@ -144,3 +144,26 @@ export function getPropertyTypeInfo(propertyId: number | undefined): {
     };
 }
 
+/** Hex colors for property/solar system/spaceport/utility for use in log messages */
+const PROPERTY_COLOR_HEX: Record<string, string> = {
+    'brown': '#8b4513',
+    'light-blue': '#87ceeb',
+    'purple': '#9370db',
+    'orange': '#ff8c00',
+    'red': '#dc143c',
+    'yellow': '#ffd700',
+    'green': '#228b22',
+    'blue': '#4169e1',
+    'spaceport': '#90ee90',
+    'utility': '#b7abfa'
+};
+
+/**
+ * Get hex color for a property (solar system, spaceport, or utility) for use in log message styling
+ */
+export function getPropertyColorHex(propertyId: number | undefined): string {
+    if (!propertyId) return '#e2e8f0';
+    const { propertyColor } = getPropertyTypeInfo(propertyId);
+    return PROPERTY_COLOR_HEX[propertyColor] ?? '#e2e8f0';
+}
+

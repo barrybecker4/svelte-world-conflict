@@ -9,6 +9,7 @@ import { LandingHandler } from '$lib/game/mechanics/LandingHandler';
 import { wouldPassHyperwarp } from '$lib/game/constants/movementOrder';
 import { logger } from 'multiplayer-framework/shared';
 import { validateAndLoadGame, saveGameState, notifyGameUpdate, createPlayerEvent, handleApiError } from '$lib/server/api-utils';
+import { formatPlayerNameForLog } from '$lib/utils/logMessageUtils';
 import { createMovementReplay, createGoToPrisonReplays, addReplayToState, type DiceRoll } from '$lib/server/movementReplayUtils';
 import { processAutomaticLandingActions } from '$lib/server/landingActionUtils';
 
@@ -228,12 +229,12 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
                 player.token,
                 'jail-action',
                 body.action === 'pay'
-                    ? `<strong>${player.name}</strong> pays 50 credits to get out of jail`
+                    ? `${formatPlayerNameForLog(player.name, playerSlot)} pays 50 credits to get out of jail`
                     : body.action === 'use-card'
-                      ? `<strong>${player.name}</strong> uses a Get Out of Jail Free card`
+                      ? `${formatPlayerNameForLog(player.name, playerSlot)} uses a Get Out of Jail Free card`
                       : success
-                        ? `<strong>${player.name}</strong> rolls doubles and gets out of jail`
-                        : `<strong>${player.name}</strong> attempts to roll doubles`
+                        ? `${formatPlayerNameForLog(player.name, playerSlot)} rolls doubles and gets out of jail`
+                        : `${formatPlayerNameForLog(player.name, playerSlot)} attempts to roll doubles`
             )
             : undefined;
 

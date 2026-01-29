@@ -250,6 +250,7 @@ export type PlayerEventType =
     | 'buy-property' 
     | 'decline-property' 
     | 'pay-rent' 
+    | 'roll-doubles'
     | 'pay-tax' 
     | 'draw-card' 
     | 'jail-action'

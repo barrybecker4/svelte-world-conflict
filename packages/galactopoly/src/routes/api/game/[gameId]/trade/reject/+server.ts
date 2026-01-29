@@ -5,6 +5,7 @@ import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { TradeManager } from '$lib/game/mechanics/TradeManager';
 import { validateAndLoadGame, saveGameState, notifyGameUpdate, createPlayerEvent, handleApiError } from '$lib/server/api-utils';
+import { formatPlayerNameForLog } from '$lib/utils/logMessageUtils';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {
@@ -41,7 +42,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             const otherPlayer = gameState.getPlayerBySlot(otherPlayerSlot);
             
             if (rejectingPlayer && otherPlayer) {
-                const message = `<strong>${rejectingPlayer.name}</strong> rejects the trade offer from <strong>${otherPlayer.name}</strong>`;
+                const message = `${formatPlayerNameForLog(rejectingPlayer.name, playerSlot)} rejects the trade offer from ${formatPlayerNameForLog(otherPlayer.name, otherPlayerSlot)}`;
                 
                 const playerEvent = createPlayerEvent(
                     playerSlot,
