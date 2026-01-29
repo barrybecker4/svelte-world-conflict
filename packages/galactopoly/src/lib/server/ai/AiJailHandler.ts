@@ -6,6 +6,7 @@ import type { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState'
 import type { AiAction } from './AiDecisionMaker';
 import { AiJailEscapeStrategies } from './AiJailEscapeStrategies';
 import { GameStorage } from '$lib/server/storage/GameStorage';
+import { formatPlayerNameForLog } from '$lib/utils/logMessageUtils';
 
 export interface JailTurnResult {
     stillInJail: boolean;
@@ -38,7 +39,11 @@ export class AiJailHandler {
 
         actions.push({
             type: 'none',
-            message: `${playerName} is in Interstellar Prison`
+            message: `${formatPlayerNameForLog(playerName, playerSlot)} is in Interstellar Prison`
+        });
+        actions.push({
+            type: 'none',
+            message: `${formatPlayerNameForLog(playerName, playerSlot)} tries to get out of prison`
         });
 
         const jailTurns = gameState.getJailStatus(playerSlot)?.turns ?? 0;

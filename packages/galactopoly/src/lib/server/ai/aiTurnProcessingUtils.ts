@@ -149,6 +149,18 @@ export async function processAiTurns(
                         );
                         playerEvents.push(bankruptcyEvent);
                     }
+                } else if (action.type === 'none' && action.message && /prison|Prison/.test(action.message)) {
+                    // Prison-related messages (sent to prison, tries to get out, successfully got out) for log panel
+                    const player = currentGameState.getPlayerBySlot(currentPlayer.slotIndex) ?? currentPlayer;
+                    playerEvents.push(
+                        createPlayerEvent(
+                            currentPlayer.slotIndex,
+                            player.name,
+                            player.token,
+                            'jail-action',
+                            action.message
+                        )
+                    );
                 }
             }
 

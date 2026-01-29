@@ -9,7 +9,8 @@ import { calculateSpacesBetween } from '$lib/game/constants/movementOrder';
 import { GALACTOPOLY_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { logger } from 'multiplayer-framework/shared';
 import type { Card } from '$lib/game/entities/gameTypes';
-import { validateAndLoadGame, saveGameState, notifyGameUpdate, handleApiError } from '$lib/server/api-utils';
+import { validateAndLoadGame, saveGameState, notifyGameUpdate, createPlayerEvent, handleApiError } from '$lib/server/api-utils';
+import { formatPlayerNameForLog } from '$lib/utils/logMessageUtils';
 import { createMovementReplay, addReplayToState } from '$lib/server/movementReplayUtils';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
@@ -134,8 +135,30 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         // Save game state
         await saveGameState(game, gameState, gameStorage);
 
+        // Build player events for log panel (e.g. sent to prison by card)
+        const playerEvents: ReturnType<typeof createPlayerEvent>[] = [];
+        if (body.card.action.type === 'jail') {
+            const player = gameState.getPlayerBySlot(playerSlot);
+            if (player) {
+                playerEvents.push(
+                    createPlayerEvent(
+                        playerSlot,
+                        player.name,
+                        player.token,
+                        'jail-action',
+                        `${formatPlayerNameForLog(player.name, playerSlot)} was sent to Interstellar Prison (Go to Interstellar Prison card)`
+                    )
+                );
+            }
+        }
+
         // Notify via WebSocket
-        await notifyGameUpdate(gameId!, game.gameState);
+        await notifyGameUpdate(
+            gameId!,
+            game.gameState,
+            landingAction?.type,
+            playerEvents.length > 0 ? playerEvents : undefined
+        );
 
         return json({
             success: true,
