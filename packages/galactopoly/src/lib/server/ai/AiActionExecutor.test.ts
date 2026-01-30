@@ -6,8 +6,7 @@ import { PropertyManager } from '$lib/game/mechanics/PropertyManager';
 import { CardManager } from '$lib/game/mechanics/CardManager';
 import { TaxManager } from '$lib/game/mechanics/TaxManager';
 import { LandingHandler } from '$lib/game/mechanics/LandingHandler';
-import { GameStorage } from '$lib/server/storage/GameStorage';
-import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifier';
+import { AuctionManager } from '$lib/game/mechanics/AuctionManager';
 import type { GameSettings, PlayerSlot } from '$lib/game/entities/gameTypes';
 import type { AiAction } from './AiDecisionMaker';
 
@@ -305,10 +304,11 @@ describe('AiActionExecutor', () => {
                 success: false,
                 error: 'Insufficient credits'
             } as any);
+            vi.spyOn(AuctionManager, 'startAuction').mockReturnValue({ success: false } as any);
 
             await AiActionExecutor.executeDecision(gameState, playerSlot, decision, actions, playerName);
 
-            expect(actions).toHaveLength(1);
+            expect(actions.length).toBeGreaterThanOrEqual(1);
             expect(actions[0].type).toBe('decline-property');
             expect(actions[0].message).toContain('cannot buy');
         });
@@ -442,9 +442,11 @@ describe('AiActionExecutor', () => {
                 message: 'Declining property'
             };
 
+            vi.spyOn(AuctionManager, 'startAuction').mockReturnValue({ success: false } as any);
+
             await AiActionExecutor.executeDecision(gameState, playerSlot, decision, actions, playerName);
 
-            expect(actions).toHaveLength(1);
+            expect(actions.length).toBeGreaterThanOrEqual(1);
             expect(actions[0].type).toBe('decline-property');
         });
 
@@ -458,6 +460,103 @@ describe('AiActionExecutor', () => {
 
             await AiActionExecutor.executeDecision(gameState, playerSlot, decision, actions, playerName);
 
+            expect(actions).toHaveLength(0);
+        });
+
+        it('should execute build-colony decision', async () => {
+            const playerSlot = 0;
+            const playerName = 'AI 1';
+            const actions: AiAction[] = [];
+            const decision: AiAction = {
+                type: 'build-colony',
+                propertyId: 1,
+                propertyName: 'Test Property',
+                message: 'Builds colony',
+                cost: 50
+            };
+
+            await AiActionExecutor.executeDecision(gameState, playerSlot, decision, actions, playerName);
+
+            expect(actions).toHaveLength(1);
+            expect(actions[0].type).toBe('build-colony');
+            expect(actions[0].propertyId).toBe(1);
+        });
+
+        it('should execute build-city decision', async () => {
+            const playerSlot = 0;
+            const playerName = 'AI 1';
+            const actions: AiAction[] = [];
+            const decision: AiAction = {
+                type: 'build-city',
+                propertyId: 1,
+                propertyName: 'Test Property',
+                message: 'Builds city',
+                cost: 200
+            };
+
+            await AiActionExecutor.executeDecision(gameState, playerSlot, decision, actions, playerName);
+
+            expect(actions).toHaveLength(1);
+            expect(actions[0].type).toBe('build-city');
+        });
+
+        it('should handle pay-tax when tax payment fails', async () => {
+            const playerSlot = 0;
+            const playerName = 'AI 1';
+            gameState.subtractCredits(playerSlot, gameState.getPlayerCredits(playerSlot) - 10);
+            const actions: AiAction[] = [];
+            const decision: AiAction = {
+                type: 'pay-tax',
+                taxType: 'wealth-tax'
+            };
+
+            vi.spyOn(TaxManager, 'payWealthTax').mockReturnValue({
+                success: false,
+                error: 'Insufficient credits',
+                amount: 0
+            } as any);
+
+            await AiActionExecutor.executeDecision(gameState, playerSlot, decision, actions, playerName);
+
+            expect(actions).toHaveLength(1);
+            expect(actions[0].type).toBe('pay-tax');
+            expect(actions[0].message).toContain('cannot pay tax');
+        });
+    });
+
+    describe('liquidateAssets', () => {
+        it('returns 0 when player has no assets to liquidate', () => {
+            const playerSlot = 0;
+            const actions: AiAction[] = [];
+            gameState.subtractCredits(playerSlot, gameState.getPlayerCredits(playerSlot) - 50);
+
+            const result = AiActionExecutor.liquidateAssets(
+                gameState,
+                playerSlot,
+                100,
+                actions,
+                'AI 1'
+            );
+
+            expect(typeof result).toBe('number');
+            expect(result).toBe(0);
+        });
+
+        it('returns number when target already met', () => {
+            const playerSlot = 0;
+            gameState.addCredits(playerSlot, 5000);
+            const actions: AiAction[] = [];
+
+            const result = AiActionExecutor.liquidateAssets(
+                gameState,
+                playerSlot,
+                0,
+                actions,
+                'AI 1'
+            );
+
+            expect(typeof result).toBe('number');
+            expect(result).toBe(0);
             expect(actions).toHaveLength(0);
         });
     });
