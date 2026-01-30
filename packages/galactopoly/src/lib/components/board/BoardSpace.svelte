@@ -59,11 +59,13 @@
         if (!gameState) {
             return players.filter(player => playerPositions[player.slotIndex] === position);
         }
-        // Filter out eliminated players - their pieces are removed from the board
-        // EXCEPT for those in visibleEliminatedPlayers (until dialog is dismissed or next turn)
+        // Filter out eliminated and disconnected players - their pieces are removed from the board
+        // EXCEPT eliminated in visibleEliminatedPlayers (until dialog is dismissed or next turn)
         const eliminatedPlayers = gameState.eliminatedPlayers || [];
+        const disconnectedSlots = gameState.disconnectedPlayerSlots || [];
         return players.filter(player =>
             playerPositions[player.slotIndex] === position &&
+            !disconnectedSlots.includes(player.slotIndex) &&
             (!eliminatedPlayers.includes(player.slotIndex) || visibleEliminatedSet.has(player.slotIndex))
         );
     }

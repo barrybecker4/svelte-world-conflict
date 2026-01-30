@@ -5,8 +5,7 @@ import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { CardManager } from '$lib/game/mechanics/CardManager';
 import { LandingHandler, type LandingAction } from '$lib/game/mechanics/LandingHandler';
-import { calculateSpacesBetween } from '$lib/game/constants/movementOrder';
-import { GALACTOPOLY_CONSTANTS } from '$lib/game/constants/gameConstants';
+import { calculateSpacesBetween, wouldPassHyperwarp } from '$lib/game/constants/movementOrder';
 import { logger } from 'multiplayer-framework/shared';
 import type { Card } from '$lib/game/entities/gameTypes';
 import { validateAndLoadGame, saveGameState, notifyGameUpdate, createPlayerEvent, handleApiError } from '$lib/server/api-utils';
@@ -54,22 +53,15 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
 
         // Check if passed Hyperwarp (for move to target space)
         let passedHyperwarp = false;
-        if (body.card.action.type === 'move') {
+        if (body.card.action.type === 'move' && result.newPosition !== undefined) {
             if (
-                (body.card.action.targetSpace !== undefined || body.card.action.moveToNearest !== undefined) &&
-                result.newPosition !== undefined
+                body.card.action.targetSpace !== undefined ||
+                body.card.action.moveToNearest !== undefined
             ) {
-                const newPos = result.newPosition;
-                // If moving forward and new position is less than current, we passed Hyperwarp (wrapped around)
-                if (newPos < currentPos && currentPos > 10) {
-                    passedHyperwarp = true;
-                }
+                const spaces = calculateSpacesBetween(currentPos, result.newPosition);
+                passedHyperwarp = spaces > 0 && wouldPassHyperwarp(currentPos, spaces);
             } else if (body.card.action.value !== undefined && body.card.action.value > 0) {
-                // For relative moves, check if we would pass Hyperwarp
-                const newPos = (currentPos + body.card.action.value) % GALACTOPOLY_CONSTANTS.BOARD_SIZE;
-                if (currentPos + body.card.action.value >= GALACTOPOLY_CONSTANTS.BOARD_SIZE) {
-                    passedHyperwarp = true;
-                }
+                passedHyperwarp = wouldPassHyperwarp(currentPos, body.card.action.value);
             }
         }
 

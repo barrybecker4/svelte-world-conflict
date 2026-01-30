@@ -16,7 +16,10 @@ export function getOtherActivePlayers(
     playerSlot: number
 ): Player[] {
     return state.players.filter(
-        p => p.slotIndex !== playerSlot && !state.isPlayerEliminated(p.slotIndex)
+        p =>
+            p.slotIndex !== playerSlot &&
+            !state.isPlayerEliminated(p.slotIndex) &&
+            !state.isPlayerDisconnected(p.slotIndex)
     );
 }
 
@@ -26,7 +29,9 @@ export function getOtherActivePlayers(
  * @returns Array of active players in turn order (if turnOrder is set) or slot order (otherwise)
  */
 export function getActivePlayers(state: GalactopolyGameState): Player[] {
-    const activePlayers = state.players.filter(p => !state.isPlayerEliminated(p.slotIndex));
+    const activePlayers = state.players.filter(
+        p => !state.isPlayerEliminated(p.slotIndex) && !state.isPlayerDisconnected(p.slotIndex)
+    );
     
     // If turn order is set, return players in that order (filtering out eliminated players)
     if (state.state.turnOrder && state.state.turnOrder.length > 0) {

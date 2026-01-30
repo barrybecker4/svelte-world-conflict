@@ -28,6 +28,7 @@ export function initializeDefaultValues(state: GalactopolyGameStateData): void {
     if (!state.playersInJail) state.playersInJail = {};
     if (!state.getOutOfJailCards) state.getOutOfJailCards = {};
     if (!state.eliminatedPlayers) state.eliminatedPlayers = [];
+    if (!state.disconnectedPlayerSlots) state.disconnectedPlayerSlots = [];
     if (!state.lotteryPool) state.lotteryPool = 0;
     if (!state.hasRolled) state.hasRolled = false;
     if (!state.doublesCount) state.doublesCount = 0;

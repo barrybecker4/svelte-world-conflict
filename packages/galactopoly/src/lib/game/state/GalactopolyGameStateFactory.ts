@@ -116,6 +116,7 @@ export class GalactopolyGameStateFactory {
             doublesCount: 0,
             canBuild: false,
             eliminatedPlayers: [],
+            disconnectedPlayerSlots: [],
             rngSeed,
             createdAt: Date.now(),
             lastUpdateTime: Date.now(),

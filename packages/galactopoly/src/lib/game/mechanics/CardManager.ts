@@ -5,6 +5,7 @@ import type { GalactopolyGameState } from '../state/GalactopolyGameState';
 import type { Card } from '../entities/gameTypes';
 import { getOtherActivePlayers } from './playerUtils';
 import { getNearestUtilityPosition, getNearestSpaceportPosition } from '../constants/boardLayout';
+import { calculateSpacesBetween, wouldPassHyperwarp } from '../constants/movementOrder';
 
 export class CardManager {
     /**
@@ -70,13 +71,17 @@ export class CardManager {
         }
 
         if (newPos !== undefined) {
-            // Check if passing Hyperwarp
-            if (newPos < currentPos && action.value) {
-                state.addCredits(playerSlot, action.value);
+            const spaces = calculateSpacesBetween(currentPos, newPos);
+            if (spaces < 0) {
+                return { success: false, error: 'Invalid position calculation' };
             }
-
-            state.setPlayerPosition(playerSlot, newPos);
-            return { success: true, newPosition: newPos, credits: action.value };
+            if (spaces === 0) {
+                return { success: true, newPosition: currentPos };
+            }
+            const passedHyperwarp = wouldPassHyperwarp(currentPos, spaces);
+            const newPosition = state.movePlayer(playerSlot, spaces);
+            const credits = passedHyperwarp ? state.state.settings.hyperwarpPassingAmount : undefined;
+            return { success: true, newPosition, credits };
         }
         if (action.value !== undefined) {
             // Move relative (backward if negative)

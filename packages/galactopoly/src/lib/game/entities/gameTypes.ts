@@ -200,7 +200,8 @@ export interface GalactopolyGameStateData {
     // Game end
     endResult?: Player | 'DRAWN_GAME' | null;
     eliminatedPlayers: number[]; // slotIndex[]
-    
+    disconnectedPlayerSlots?: number[]; // slotIndex[] - human players who left (token removed from board)
+
     // RNG state for deterministic gameplay
     rngSeed?: string;
     rngState?: any;
