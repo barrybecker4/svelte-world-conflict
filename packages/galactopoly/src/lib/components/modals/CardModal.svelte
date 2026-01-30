@@ -28,6 +28,12 @@
             const space = getBoardSpaceAtPosition(card.action.targetSpace);
             return space?.name || `position ${card.action.targetSpace}`;
         }
+        if (card?.action.type === 'move' && card.action.moveToNearest === 'utility') {
+            return 'nearest Utility';
+        }
+        if (card?.action.type === 'move' && card.action.moveToNearest === 'spaceport') {
+            return 'nearest Spaceport';
+        }
         return null;
     });
 
@@ -35,7 +41,7 @@
         if (card?.action.type === 'money' && card.action.value && card.action.value < 0) {
             return `${formatCredits(card.action.value)} credits`;
         }
-        if (card?.action.type === 'move' && card.action.targetSpace !== undefined && targetSpaceName) {
+        if (card?.action.type === 'move' && targetSpaceName) {
             return `Move to ${targetSpaceName}`;
         }
         if (card?.action.type === 'jail') {
@@ -65,11 +71,11 @@
                                 <span class="action-negative">{formatCredits(card.action.value)} credits</span>
                             {/if}
                         </div>
-                    {:else if card.action.type === 'move' && card.action.targetSpace !== undefined}
+                    {:else if card.action.type === 'move' && (card.action.targetSpace !== undefined || card.action.moveToNearest)}
                         <div class="card-action-info">
                             {#if targetSpaceName}
                                 Move to {targetSpaceName}
-                            {:else}
+                            {:else if card.action.targetSpace !== undefined}
                                 Move to position {card.action.targetSpace}
                             {/if}
                         </div>

@@ -143,6 +143,53 @@ describe('CardManager', () => {
                 expect(result.success).toBe(false);
                 expect(result.error).toBe('Invalid move action');
             });
+
+            it('should move to nearest utility from Random Events (position 2)', () => {
+                const card: Card = {
+                    id: 1,
+                    type: 'random-events',
+                    title: 'Solar Flare',
+                    description: 'Advance to the nearest Utility.',
+                    action: { type: 'move', moveToNearest: 'utility', value: 200 }
+                };
+                state.setPlayerPosition(0, 2); // Random Events
+                const result = CardManager.executeCardAction(state, 0, card);
+                expect(result.success).toBe(true);
+                expect(result.newPosition).toBe(28); // Waste Disposal (first utility when advancing from 2)
+                expect(state.getPlayerPosition(0)).toBe(28);
+            });
+
+            it('should move to nearest utility and give 200 when passing Hyperwarp', () => {
+                const card: Card = {
+                    id: 1,
+                    type: 'random-events',
+                    title: 'Solar Flare',
+                    description: 'Advance to the nearest Utility.',
+                    action: { type: 'move', moveToNearest: 'utility', value: 200 }
+                };
+                state.setPlayerPosition(0, 33); // After Fusion Power; nearest utility is Waste Disposal (28) via wrap
+                const initialCredits = state.getPlayerCredits(0);
+                const result = CardManager.executeCardAction(state, 0, card);
+                expect(result.success).toBe(true);
+                expect(result.newPosition).toBe(28);
+                expect(result.credits).toBe(200);
+                expect(state.getPlayerCredits(0)).toBe(initialCredits + 200);
+            });
+
+            it('should move to nearest spaceport from Random Events (position 2)', () => {
+                const card: Card = {
+                    id: 1,
+                    type: 'random-events',
+                    title: 'Quantum Leap',
+                    description: 'Advance to the nearest Spaceport.',
+                    action: { type: 'move', moveToNearest: 'spaceport', value: 200 }
+                };
+                state.setPlayerPosition(0, 2);
+                const result = CardManager.executeCardAction(state, 0, card);
+                expect(result.success).toBe(true);
+                expect(result.newPosition).toBe(5); // Alpha Spaceport
+                expect(state.getPlayerPosition(0)).toBe(5);
+            });
         });
 
         describe('money action', () => {

@@ -55,10 +55,12 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         // Check if passed Hyperwarp (for move to target space)
         let passedHyperwarp = false;
         if (body.card.action.type === 'move') {
-            if (body.card.action.targetSpace !== undefined) {
-                const newPos = result.newPosition || body.card.action.targetSpace;
+            if (
+                (body.card.action.targetSpace !== undefined || body.card.action.moveToNearest !== undefined) &&
+                result.newPosition !== undefined
+            ) {
+                const newPos = result.newPosition;
                 // If moving forward and new position is less than current, we passed Hyperwarp (wrapped around)
-                // Also check if we're moving from a high position to a low position (wrapping around)
                 if (newPos < currentPos && currentPos > 10) {
                     passedHyperwarp = true;
                 }
@@ -99,15 +101,22 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             let spaces: number;
             if (isDiagonal) {
                 spaces = 0;
-            } else if (body.card.action.type === 'move' && body.card.action.targetSpace !== undefined) {
-                // For absolute moves (targetSpace), calculate spaces using movement order logic
+            } else if (
+                body.card.action.type === 'move' &&
+                (body.card.action.targetSpace !== undefined || body.card.action.moveToNearest !== undefined)
+            ) {
+                // For absolute moves (targetSpace or moveToNearest), calculate spaces using movement order logic
                 // Note: action.value is for money (like Hyperwarp passing bonus), not for spaces
                 spaces = calculateSpacesBetween(currentPos, newPosition);
                 if (spaces < 0) {
                     logger.error(`[execute-card-action] Invalid position calculation: from=${currentPos}, to=${newPosition}`);
                     return json({ error: 'Invalid position calculation' }, { status: 500 });
                 }
-            } else if (body.card.action.type === 'move' && body.card.action.value !== undefined) {
+            } else if (
+                body.card.action.type === 'move' &&
+                body.card.action.value !== undefined &&
+                body.card.action.moveToNearest === undefined
+            ) {
                 // For relative moves (including negative/backwards), use the original value
                 // to preserve the direction. The animation code handles negative values correctly.
                 spaces = body.card.action.value;

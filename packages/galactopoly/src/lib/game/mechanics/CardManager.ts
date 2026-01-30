@@ -4,6 +4,7 @@
 import type { GalactopolyGameState } from '../state/GalactopolyGameState';
 import type { Card } from '../entities/gameTypes';
 import { getOtherActivePlayers } from './playerUtils';
+import { getNearestUtilityPosition, getNearestSpaceportPosition } from '../constants/boardLayout';
 
 export class CardManager {
     /**
@@ -55,13 +56,20 @@ export class CardManager {
     private static handleMoveAction(
         state: GalactopolyGameState,
         playerSlot: number,
-        action: { targetSpace?: number; value?: number }
+        action: { targetSpace?: number; value?: number; moveToNearest?: 'utility' | 'spaceport' }
     ): { success: boolean; newPosition?: number; credits?: number; error?: string } {
-        if (action.targetSpace !== undefined) {
-            // Move to specific space
-            const currentPos = state.getPlayerPosition(playerSlot);
-            const newPos = action.targetSpace;
+        const currentPos = state.getPlayerPosition(playerSlot);
+        let newPos: number | undefined;
 
+        if (action.moveToNearest === 'utility') {
+            newPos = getNearestUtilityPosition(currentPos);
+        } else if (action.moveToNearest === 'spaceport') {
+            newPos = getNearestSpaceportPosition(currentPos);
+        } else if (action.targetSpace !== undefined) {
+            newPos = action.targetSpace;
+        }
+
+        if (newPos !== undefined) {
             // Check if passing Hyperwarp
             if (newPos < currentPos && action.value) {
                 state.addCredits(playerSlot, action.value);
@@ -69,10 +77,11 @@ export class CardManager {
 
             state.setPlayerPosition(playerSlot, newPos);
             return { success: true, newPosition: newPos, credits: action.value };
-        } else if (action.value !== undefined) {
+        }
+        if (action.value !== undefined) {
             // Move relative (backward if negative)
-            const newPos = state.movePlayer(playerSlot, action.value);
-            return { success: true, newPosition: newPos };
+            const relPos = state.movePlayer(playerSlot, action.value);
+            return { success: true, newPosition: relPos };
         }
         return { success: false, error: 'Invalid move action' };
     }
