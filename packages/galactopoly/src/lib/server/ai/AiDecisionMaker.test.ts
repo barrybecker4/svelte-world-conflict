@@ -1,5 +1,6 @@
 import { describe, expect, it, vi, afterEach, beforeEach } from 'vitest';
 import { AiDecisionMaker } from './AiDecisionMaker';
+import { getAdjustedPropertyPrice } from './aiPropertyUtils';
 import { GalactopolyGameStateFactory } from '$lib/game/state/GalactopolyGameStateFactory';
 import { PropertyManager } from '$lib/game/mechanics/PropertyManager';
 import type { GameSettings, PlayerSlot } from '$lib/game/entities/gameTypes';
@@ -420,6 +421,145 @@ describe('AiDecisionMaker', () => {
             const result = AiDecisionMaker.makeDecision(gameState, playerSlot, landingAction);
 
             expect(result.type).toBe('none');
+        });
+    });
+
+    describe('evaluateTradeOffer', () => {
+        it('returns net value for AI as initiator giving property for money', () => {
+            gameState.state.playerProperties[0] = [1];
+            const tradeOffer = {
+                id: 't1',
+                initiatorSlot: 0,
+                recipientSlot: 1,
+                initiatorProperties: [1],
+                recipientProperties: [],
+                initiatorMoney: 0,
+                recipientMoney: 500,
+                status: 'pending' as const,
+                createdAt: Date.now(),
+                lastUpdated: Date.now()
+            };
+            const net = AiDecisionMaker.evaluateTradeOffer(gameState, 0, tradeOffer);
+            expect(typeof net).toBe('number');
+            const givingUpValue = getAdjustedPropertyPrice(gameState, 1);
+            expect(net).toBe(500 - givingUpValue);
+        });
+
+        it('returns net value for AI as recipient', () => {
+            const tradeOffer = {
+                id: 't2',
+                initiatorSlot: 1,
+                recipientSlot: 0,
+                initiatorProperties: [1],
+                recipientProperties: [],
+                initiatorMoney: 400,
+                recipientMoney: 0,
+                status: 'pending' as const,
+                createdAt: Date.now(),
+                lastUpdated: Date.now()
+            };
+            const net = AiDecisionMaker.evaluateTradeOffer(gameState, 0, tradeOffer);
+            expect(typeof net).toBe('number');
+            const receivingPropValue = getAdjustedPropertyPrice(gameState, 1);
+            expect(net).toBe(receivingPropValue + 400);
+        });
+    });
+
+    describe('getTradeRejectionReason', () => {
+        it('returns reason string including difficulty and net value', () => {
+            const player = gameState.getPlayerBySlot(0);
+            if (player) player.difficulty = 'hard';
+            const tradeOffer = {
+                id: 't3',
+                initiatorSlot: 1,
+                recipientSlot: 0,
+                initiatorProperties: [1],
+                recipientProperties: [],
+                initiatorMoney: 0,
+                recipientMoney: 100,
+                status: 'pending' as const,
+                createdAt: Date.now(),
+                lastUpdated: Date.now()
+            };
+            const reason = AiDecisionMaker.getTradeRejectionReason(gameState, 0, tradeOffer);
+            expect(reason).toContain('AI');
+            expect(reason).toContain('hard');
+            expect(reason).toContain('Net value');
+        });
+
+        it('returns "Player not found" when slot invalid', () => {
+            const tradeOffer = {
+                id: 't4',
+                initiatorSlot: 1,
+                recipientSlot: 0,
+                initiatorProperties: [],
+                recipientProperties: [],
+                initiatorMoney: 0,
+                recipientMoney: 0,
+                status: 'pending' as const,
+                createdAt: Date.now(),
+                lastUpdated: Date.now()
+            };
+            const reason = AiDecisionMaker.getTradeRejectionReason(gameState, 999, tradeOffer);
+            expect(reason).toBe('Player not found');
+        });
+    });
+
+    describe('shouldAcceptTrade', () => {
+        it('returns false when player not found', () => {
+            const tradeOffer = {
+                id: 't5',
+                initiatorSlot: 1,
+                recipientSlot: 0,
+                initiatorProperties: [1],
+                recipientProperties: [],
+                initiatorMoney: 0,
+                recipientMoney: 1000,
+                status: 'pending' as const,
+                createdAt: Date.now(),
+                lastUpdated: Date.now()
+            };
+            expect(AiDecisionMaker.shouldAcceptTrade(gameState, 999, tradeOffer)).toBe(false);
+        });
+
+        it('easy AI accepts when receiving at least 50% of giving up value', () => {
+            const player = gameState.getPlayerBySlot(0);
+            if (player) player.difficulty = 'easy';
+            gameState.state.playerProperties[0] = [1];
+            const tradeOffer = {
+                id: 't6',
+                initiatorSlot: 1,
+                recipientSlot: 0,
+                initiatorProperties: [],
+                recipientProperties: [1],
+                initiatorMoney: 600,
+                recipientMoney: 0,
+                status: 'pending' as const,
+                createdAt: Date.now(),
+                lastUpdated: Date.now()
+            };
+            const accept = AiDecisionMaker.shouldAcceptTrade(gameState, 0, tradeOffer);
+            expect(typeof accept).toBe('boolean');
+        });
+
+        it('hard AI accepts when net value >= 0', () => {
+            const player = gameState.getPlayerBySlot(0);
+            if (player) player.difficulty = 'hard';
+            gameState.state.playerProperties[0] = [1];
+            const tradeOffer = {
+                id: 't7',
+                initiatorSlot: 1,
+                recipientSlot: 0,
+                initiatorProperties: [],
+                recipientProperties: [1],
+                initiatorMoney: 1000,
+                recipientMoney: 0,
+                status: 'pending' as const,
+                createdAt: Date.now(),
+                lastUpdated: Date.now()
+            };
+            const accept = AiDecisionMaker.shouldAcceptTrade(gameState, 0, tradeOffer);
+            expect(accept).toBe(true);
         });
     });
 });

@@ -1,4 +1,4 @@
-import { describe, expect, it, vi, afterEach } from 'vitest';
+import { describe, expect, it, vi, afterEach, beforeEach } from 'vitest';
 import { AiTurnProcessor } from './AiTurnProcessor';
 import { GalactopolyGameStateFactory } from '$lib/game/state/GalactopolyGameStateFactory';
 import { DiceRoller } from '$lib/game/mechanics/DiceRoller';
@@ -19,7 +19,7 @@ afterEach(() => {
     vi.restoreAllMocks();
 });
 
-describe('AiTurnProcessor (jail)', () => {
+describe('AiTurnProcessor', () => {
     it('does not deadlock when AI is in jail and fails to roll doubles', async () => {
         const settings: GameSettings = {
             planetsCostMultiple: 1,
@@ -97,6 +97,83 @@ describe('AiTurnProcessor (jail)', () => {
         expect(result.gameState.getPlayerPosition(0)).not.toBe(startPos);
         expect(result.gameState.state.recentMovementReplays.length).toBeGreaterThan(0);
         expect(storage.saveGameStrong).toHaveBeenCalled();
+    });
+
+    describe('normal turn', () => {
+        it('rolls, moves, and completes turn when not in jail', async () => {
+            const settings: GameSettings = {
+                planetsCostMultiple: 1,
+                fixedLotteryPayout: 500,
+                lotteryIncludesFees: true,
+                hyperwarpPassingAmount: 200
+            };
+            const slots: PlayerSlot[] = [
+                { slotIndex: 0, type: 'AI', defaultName: 'AI 1' },
+                { slotIndex: 1, type: 'Set', defaultName: 'Human' }
+            ];
+            const gameState = GalactopolyGameStateFactory.createInitialState('game-3', slots, settings, 'seed-3');
+            gameState.currentPlayerSlot = 0;
+
+            globalThis.fetch = vi.fn(async () => ({ ok: true, status: 200, statusText: 'OK' } as any));
+
+            vi.spyOn(DiceRoller, 'roll').mockReturnValue({
+                die1: 2,
+                die2: 3,
+                total: 5,
+                isDoubles: false
+            });
+            vi.spyOn(DiceRoller, 'checkTripleDoubles').mockReturnValue(false);
+
+            const storage = createFakeGameStorage(gameState.toJSON());
+            const startPos = gameState.getPlayerPosition(0);
+
+            const result = await AiTurnProcessor.processAiTurn(gameState, 0, 'game-3', storage as any);
+
+            expect(result.success).toBe(true);
+            expect(result.gameState.state.hasRolled).toBe(true);
+            const endPos = result.gameState.getPlayerPosition(0);
+            expect(endPos).toBe(5);
+            expect(endPos).not.toBe(startPos);
+            expect(result.actions.length).toBeGreaterThan(0);
+            expect(storage.saveGameStrong).toHaveBeenCalled();
+        });
+    });
+
+    describe('triple doubles', () => {
+        it('sends player to jail on third consecutive doubles', async () => {
+            const settings: GameSettings = {
+                planetsCostMultiple: 1,
+                fixedLotteryPayout: 500,
+                lotteryIncludesFees: true,
+                hyperwarpPassingAmount: 200
+            };
+            const slots: PlayerSlot[] = [
+                { slotIndex: 0, type: 'AI', defaultName: 'AI 1' },
+                { slotIndex: 1, type: 'Set', defaultName: 'Human' }
+            ];
+            const gameState = GalactopolyGameStateFactory.createInitialState('game-4', slots, settings, 'seed-4');
+            gameState.currentPlayerSlot = 0;
+            gameState.state.doublesCount = 2;
+
+            globalThis.fetch = vi.fn(async () => ({ ok: true, status: 200, statusText: 'OK' } as any));
+
+            vi.spyOn(DiceRoller, 'roll').mockReturnValue({
+                die1: 3,
+                die2: 3,
+                total: 6,
+                isDoubles: true
+            });
+            vi.spyOn(DiceRoller, 'checkTripleDoubles').mockReturnValue(true);
+
+            const storage = createFakeGameStorage(gameState.toJSON());
+
+            const result = await AiTurnProcessor.processAiTurn(gameState, 0, 'game-4', storage as any);
+
+            expect(result.success).toBe(true);
+            expect(result.gameState.isPlayerInJail(0)).toBe(true);
+            expect(result.gameState.getPlayerPosition(0)).toBe(0);
+            expect(result.actions.some(a => a.message?.includes('three doubles') || a.message?.includes('Prison'))).toBe(true);
+        });
     });
 });
 
