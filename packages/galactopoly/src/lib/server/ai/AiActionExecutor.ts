@@ -9,6 +9,8 @@ import { CardManager } from '$lib/game/mechanics/CardManager';
 import { TaxManager } from '$lib/game/mechanics/TaxManager';
 import { LandingHandler } from '$lib/game/mechanics/LandingHandler';
 import { TurnManager } from '$lib/game/mechanics/TurnManager';
+import { AuctionManager } from '$lib/game/mechanics/AuctionManager';
+import { AiAuctionStrategy } from './AiAuctionStrategy';
 import { GameStorage } from '$lib/server/storage/GameStorage';
 import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifier';
 import { logger } from 'multiplayer-framework/shared';
@@ -83,6 +85,51 @@ export class AiActionExecutor {
     }
 
     /**
+     * Start an auction (after AI declines or cannot buy) and process AI bids.
+     * If only one player remains after AI bids, ends the auction.
+     */
+    private static startAuctionAndProcessAiBids(
+        gameState: GalactopolyGameState,
+        propertyId: number,
+        propertyName: string | undefined,
+        originalLanderSlot: number,
+        playerName: string,
+        actions: AiAction[]
+    ): void {
+        const auctionResult = AuctionManager.startAuction(gameState, propertyId, originalLanderSlot);
+        if (!auctionResult.success) {
+            return;
+        }
+
+        actions.push({
+            type: 'auction-start',
+            message: `Auction started for ${formatPropertyNameForLog(propertyName ?? 'property', propertyId)}! Starting bid: 1 credit`
+        });
+
+        const aiResult = AiAuctionStrategy.processAiAuctionBids(gameState);
+        for (const event of aiResult.events) {
+            actions.push({
+                type: event.type as AiAction['type'],
+                message: event.message
+            });
+        }
+
+        const shouldEndAuction = AuctionManager.checkOnlyOnePlayerRemaining(gameState);
+        if (shouldEndAuction) {
+            const endResult = AuctionManager.endAuction(gameState);
+            if (endResult.success && endResult.winnerSlot !== undefined) {
+                const winner = gameState.getPlayerBySlot(endResult.winnerSlot);
+                const winnerName = winner?.name ?? 'Player';
+                const winningBid = endResult.winningBid ?? 0;
+                actions.push({
+                    type: 'auction-end',
+                    message: `${formatPlayerNameForLog(winnerName, endResult.winnerSlot)} wins the auction for <strong>${winningBid} credits</strong>`
+                });
+            }
+        }
+    }
+
+    /**
      * Handle buy property action
      */
     private static async handleBuyProperty(
@@ -104,6 +151,14 @@ export class AiActionExecutor {
                 propertyName: decision.propertyName,
                 message: `${formatPlayerNameForLog(playerName, playerSlot)} cannot buy ${formatPropertyNameForLog(decision.propertyName ?? 'property', decision.propertyId)}: ${result.error}`
             });
+            this.startAuctionAndProcessAiBids(
+                gameState,
+                decision.propertyId,
+                decision.propertyName,
+                playerSlot,
+                playerName,
+                actions
+            );
         }
     }
 
@@ -524,6 +579,16 @@ export class AiActionExecutor {
 
             case 'decline-property':
                 actions.push(decision);
+                if (decision.propertyId !== undefined) {
+                    this.startAuctionAndProcessAiBids(
+                        gameState,
+                        decision.propertyId,
+                        decision.propertyName,
+                        playerSlot,
+                        playerName,
+                        actions
+                    );
+                }
                 break;
 
             case 'pay-tax':
