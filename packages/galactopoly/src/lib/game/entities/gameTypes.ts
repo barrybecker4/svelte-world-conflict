@@ -98,6 +98,7 @@ export interface CardAction {
     type: 'move' | 'money' | 'jail' | 'get-out-of-jail' | 'repairs' | 'lottery';
     value?: number; // For move spaces, money amount, etc.
     targetSpace?: number; // For move actions
+    moveToNearest?: 'utility' | 'spaceport'; // Resolved at execution from current position
     perHouse?: number; // For repairs
     perHotel?: number; // For repairs
     payEachPlayer?: boolean; // If true, pay value to each other player (current player pays N * value)

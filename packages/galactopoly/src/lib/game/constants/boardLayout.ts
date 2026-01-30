@@ -156,3 +156,33 @@ export function getBoardSpaceAtPosition(position: number): BoardSpace | undefine
 export function getSpaceTypeAtPosition(position: number): BoardSpaceType | undefined {
     return getBoardSpaceAtPosition(position)?.type;
 }
+
+const BOARD_SIZE = 40;
+
+/**
+ * From currentPos, advance clockwise and return the nearest position in the given list.
+ * If currently on one of the positions, returns the next one (go around the board).
+ */
+export function getNearestPositionForward(currentPos: number, positions: number[]): number {
+    let minDist = BOARD_SIZE + 1;
+    let nearest = positions[0];
+    for (const p of positions) {
+        let d = (p - currentPos + BOARD_SIZE) % BOARD_SIZE;
+        if (d === 0) d = BOARD_SIZE;
+        if (d < minDist) {
+            minDist = d;
+            nearest = p;
+        }
+    }
+    return nearest;
+}
+
+export function getNearestUtilityPosition(currentPos: number): number {
+    const utilityPositions = UTILITY_PROPERTIES.map(u => u.position);
+    return getNearestPositionForward(currentPos, utilityPositions);
+}
+
+export function getNearestSpaceportPosition(currentPos: number): number {
+    const spaceportPositions = SPACEPORT_PROPERTIES.map(sp => sp.position);
+    return getNearestPositionForward(currentPos, spaceportPositions);
+}
