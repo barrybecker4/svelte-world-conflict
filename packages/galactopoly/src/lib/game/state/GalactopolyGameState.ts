@@ -106,6 +106,10 @@ export class GalactopolyGameState {
         return this.state.eliminatedPlayers.includes(slotIndex);
     }
 
+    isPlayerDisconnected(slotIndex: number): boolean {
+        return (this.state.disconnectedPlayerSlots || []).includes(slotIndex);
+    }
+
     // ==================== POSITION MANAGEMENT ====================
 
     getPlayerPosition(slotIndex: number): number {

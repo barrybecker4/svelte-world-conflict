@@ -76,20 +76,21 @@ describe('CardManager', () => {
                 expect(state.getPlayerPosition(0)).toBe(20);
             });
 
-            it('should give credits when passing Hyperwarp backward', () => {
+            it('should give credits when passing Hyperwarp (move to target past Go)', () => {
                 const card: Card = {
                     id: 1,
                     type: 'random-events',
                     title: 'Test',
                     description: 'Test',
-                    action: { type: 'move', targetSpace: 5, value: 200 }
+                    action: { type: 'move', targetSpace: 5 }
                 };
-                state.setPlayerPosition(0, 10); // At Hyperwarp
+                state.setPlayerPosition(0, 39); // Near end of board; moving to 5 (Alpha Spaceport) wraps past Hyperwarp
                 const initialCredits = state.getPlayerCredits(0);
-                
+
                 const result = CardManager.executeCardAction(state, 0, card);
-                
+
                 expect(result.success).toBe(true);
+                expect(result.newPosition).toBe(5);
                 expect(result.credits).toBe(200);
                 expect(state.getPlayerCredits(0)).toBe(initialCredits + 200);
             });
@@ -167,7 +168,7 @@ describe('CardManager', () => {
                     description: 'Advance to the nearest Utility.',
                     action: { type: 'move', moveToNearest: 'utility', value: 200 }
                 };
-                state.setPlayerPosition(0, 33); // After Fusion Power; nearest utility is Waste Disposal (28) via wrap
+                state.setPlayerPosition(0, 19); // Logical 39; nearest utility is 28 (Fusion Power), path wraps past Hyperwarp
                 const initialCredits = state.getPlayerCredits(0);
                 const result = CardManager.executeCardAction(state, 0, card);
                 expect(result.success).toBe(true);
