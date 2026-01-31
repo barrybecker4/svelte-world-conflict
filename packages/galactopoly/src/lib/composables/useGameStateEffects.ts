@@ -10,9 +10,11 @@ import { logger } from 'multiplayer-framework/shared';
 
 export interface UseGameStateEffectsCallbacks {
     onTradeDetected: (trade: TradeOffer) => void;
-    onVictoryDetected: (winner: { slotIndex: number; name: string }) => void;
+    /** gameState is passed so the receiver can delay showing the modal until movement animation completes (e.g. last opponent bankrupt from landing). */
+    onVictoryDetected: (winner: { slotIndex: number; name: string }, gameState: GalactopolyGameStateData | null) => void;
     onAuctionDetected: (auction: AuctionState | null) => void;
-    onEliminationDetected: (eliminatedPlayer: { slotIndex: number; name: string; token: string }) => void;
+    /** gameState is passed so the receiver can delay showing the dialog until movement animation completes (e.g. bankruptcy from landing). */
+    onEliminationDetected: (eliminatedPlayer: { slotIndex: number; name: string; token: string }, gameState: GalactopolyGameStateData | null) => void;
     onGameStateUpdate: (gameState: GalactopolyGameStateData) => void;
 }
 
@@ -87,7 +89,7 @@ export function useGameStateEffects(
                 winner !== 'DRAWN_GAME' && 
                 typeof winner === 'object' &&
                 !hasShownVictoryModal()) {
-                callbacks.onVictoryDetected(winner);
+                callbacks.onVictoryDetected(winner, gameState);
             }
         };
     };
@@ -131,11 +133,14 @@ export function useGameStateEffects(
                 if (!shown.has(eliminatedSlot)) {
                     const player = state.getPlayerBySlot(eliminatedSlot);
                     if (player) {
-                        callbacks.onEliminationDetected({
-                            slotIndex: player.slotIndex,
-                            name: player.name,
-                            token: player.token
-                        });
+                        callbacks.onEliminationDetected(
+                            {
+                                slotIndex: player.slotIndex,
+                                name: player.name,
+                                token: player.token
+                            },
+                            gameState
+                        );
                     }
                 }
             }
