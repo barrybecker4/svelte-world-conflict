@@ -1,12 +1,13 @@
 <script lang="ts">
     import { onMount, onDestroy } from 'svelte';
-    import { GameApiClient } from '$lib/client/gameController/GameApiClient';
     import type { GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
     import type { LandingAction } from '$lib/game/mechanics/LandingHandler';
-    import { processNewMovementReplays } from '$lib/client/stores/movementAnimationStore';
-    import { clearEvents, playerEvents } from '$lib/client/stores/playerEventStore';
+    import { playerEvents } from '$lib/client/stores/playerEventStore';
     import { get } from 'svelte/store';
     import { useAudio } from '$lib/client/audio';
+    import { mergeVisibleEliminatedPlayers } from '$lib/client/utils/gameStateUtils';
+    import { createVictoryHandler, createEliminationHandler } from '$lib/client/handlers/gameStateEffectHandlers';
+    import { useGameLoad } from '$lib/composables/useGameLoad';
     import { useLandingActions } from '$lib/composables/useLandingActions';
     import { useGameModals } from '$lib/composables/useGameModals';
     import { useGameWebSocket } from '$lib/composables/useGameWebSocket';
@@ -15,11 +16,11 @@
     import { useTradeActions } from '$lib/composables/useTradeActions';
     import { useAuctionActions } from '$lib/composables/useAuctionActions';
     import { useGameStateEffects } from '$lib/composables/useGameStateEffects';
-    import { GALACTOPOLY_CONSTANTS } from '$lib/game/constants/gameConstants';
+    import { useGameDerivedState } from '$lib/composables/useGameDerivedState';
+    import { waitForPlayerAnimations } from '$lib/client/utils/gameStateUtils';
     import { logger } from 'multiplayer-framework/shared';
     import GameBoard from './board/GameBoard.svelte';
     import GameModals from './GameModals.svelte';
-    import { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
     import type { TradeOffer } from '$lib/game/entities/gameTypes';
     import type { AuctionState } from '$lib/game/entities/gameTypes';
 
@@ -89,6 +90,12 @@
     // WebSocket state (kept for backward compatibility with useGameWebSocket interface)
     const websocketState = $state({});
 
+    const { loadGame, refreshIfOutOfDate } = useGameLoad(() => gameId, {
+        setGameState: (s) => { gameState = s; },
+        setLoading: (l) => { loading = l; },
+        setError: (e) => { error = e; }
+    });
+
     // Audio system
     const { initializeAudio, playSound } = useAudio();
 
@@ -96,45 +103,6 @@
     async function handlePropertyClick(propertyId: number) {
         propertyDialogState.propertyId = propertyId;
         propertyDialogState.isOpen = true;
-    }
-
-    function delay(ms: number): Promise<void> {
-        return new Promise((r) => setTimeout(r, ms));
-    }
-
-    // Helper function for refreshIfOutOfDate
-    async function refreshIfOutOfDate(err: unknown): Promise<boolean> {
-        const message = err instanceof Error ? err.message : '';
-        const unreachable =
-            message === 'Could not reach game server. Please check your connection and try again.';
-        if (message === 'Not your turn' || message === 'Version conflict') {
-            try {
-                await loadGame();
-                error = 'Game state refreshed. Please try again.';
-                return true;
-            } catch (refreshError) {
-                throw err;
-            }
-        }
-        if (unreachable) {
-            const retryDelaysMs = [0, 2000, 5000];
-            for (let i = 0; i < retryDelaysMs.length; i++) {
-                if (i > 0) await delay(retryDelaysMs[i]);
-                try {
-                    await loadGame();
-                    error = null;
-                    return true;
-                } catch (_) {
-                    if (i < retryDelaysMs.length - 1) {
-                        error = 'Connection lost. Retrying...';
-                    } else {
-                        return false;
-                    }
-                }
-            }
-            return false;
-        }
-        return false;
     }
 
     // Property actions using composable
@@ -236,6 +204,20 @@
         }
     );
 
+    const onVictoryDetected = createVictoryHandler({
+        setShowVictoryModal: (v) => { showVictoryModal = v; },
+        setHasShownVictoryModal: (v) => { hasShownVictoryModal = v; },
+        waitForPlayerAnimations
+    });
+    const onEliminationDetected = createEliminationHandler({
+        getPlayerEvents: () => get(playerEvents),
+        setEliminatedPlayer: (p) => { eliminatedPlayer = p; },
+        setBankruptcyMessage: (m) => { bankruptcyMessage = m; },
+        setShowEliminationDialog: (v) => { showEliminationDialog = v; },
+        addShownElimination: (slotIndex) => { shownEliminations.add(slotIndex); },
+        waitForPlayerAnimations
+    });
+
     // Initialize game state effects composable
     const gameStateEffects = useGameStateEffects(
         () => gameId,
@@ -246,10 +228,7 @@
                 tradeModalState.tradeOffer = trade;
                 tradeModalState.selectedRecipientSlot = null;
             },
-            onVictoryDetected: () => {
-                showVictoryModal = true;
-                hasShownVictoryModal = true;
-            },
+            onVictoryDetected,
             onAuctionDetected: (auction: AuctionState | null) => {
                 if (auction && !showAuctionModal) {
                     showAuctionModal = true;
@@ -257,20 +236,7 @@
                     showAuctionModal = false;
                 }
             },
-            onEliminationDetected: (player: { slotIndex: number; name: string; token: string }) => {
-                eliminatedPlayer = player;
-                shownEliminations.add(player.slotIndex);
-                
-                // Look up bankruptcy message from player events (may not be there yet due to async processing)
-                const events = get(playerEvents);
-                const bankruptcyEvent = events.find(
-                    e => e.playerSlotIndex === player.slotIndex && 
-                         e.eventType === 'bankrupt'
-                );
-                bankruptcyMessage = bankruptcyEvent?.message || null;
-                
-                showEliminationDialog = true;
-            },
+            onEliminationDetected,
             onGameStateUpdate: (newState) => { gameState = newState; }
         }
     );
@@ -281,22 +247,13 @@
         () => playerId,
         websocketState,
         {
-            onGameStateUpdate: (newState: GalactopolyGameStateData) => { 
-                // Set visibleEliminatedPlayers BEFORE updating gameState to prevent tokens from disappearing
-                if (gameState) {
-                    const oldState = GalactopolyGameState.fromJSON(gameState);
-                    const newStateObj = GalactopolyGameState.fromJSON(newState);
-                    const oldEliminated = new Set(oldState.state.eliminatedPlayers || []);
-                    const newEliminated = new Set(newStateObj.state.eliminatedPlayers || []);
-                    
-                    // Find newly eliminated players
-                    for (const slot of newEliminated) {
-                        if (!oldEliminated.has(slot)) {
-                            visibleEliminatedPlayers.add(slot);
-                        }
-                    }
-                }
-                gameState = newState; 
+            onGameStateUpdate: (newState: GalactopolyGameStateData) => {
+                visibleEliminatedPlayers = mergeVisibleEliminatedPlayers(
+                    visibleEliminatedPlayers,
+                    gameState,
+                    newState
+                );
+                gameState = newState;
             },
             onConnectionRestored: async () => {
                 try {
@@ -329,41 +286,11 @@
         websocket.disconnect();
     });
 
-
-    async function loadGame() {
-        loading = true;
-        error = null;
-        // Clear events from previous game
-        clearEvents();
-        try {
-            const apiClient = new GameApiClient(gameId);
-            const response = await apiClient.getGameState();
-            
-            if (!response) {
-                throw new Error('No response from server');
-            }
-            
-            logger.info(`[GalactopolyGame] loadGame response: status=${response.status}, hasGameState=${!!response.gameState}`);
-            
-            if (response.gameState) {
-                // Process any movement replays in the initial state
-                if (response.gameState.recentMovementReplays && response.gameState.recentMovementReplays.length > 0) {
-                    processNewMovementReplays(response.gameState.recentMovementReplays);
-                }
-                gameState = response.gameState;
-                loading = false;
-            } else if (response.status === 'PENDING') {
-                throw new Error('Game has not started yet');
-            } else {
-                throw new Error(`Game state not available - status: ${response.status}, gameState: ${response.gameState === null ? 'null' : 'undefined'}`);
-            }
-        } catch (err) {
-            logger.error('[GalactopolyGame] Error in loadGame:', err);
-            error = err instanceof Error ? err.message : 'Failed to load game';
-            loading = false;
-            throw err;
-        }
-    }
+    const derivedState = useGameDerivedState({
+        getGameState: () => gameState,
+        getPendingLandingAction: () => landingActionsState.pendingLandingAction,
+        getPlayerSlotIndex: () => playerSlotIndex
+    });
 
     // Set up reactive effects
     $effect(() => {
@@ -414,36 +341,24 @@
         return unsubscribe;
     });
 
-    // Clear visible eliminated players when turn advances
+    // Clear visible eliminated players when turn advances (keep token visible for player whose Bankruptcy dialog is open or pending)
     $effect(() => {
         const currentTurnNumber = gameState?.turnNumber ?? 0;
         if (currentTurnNumber > previousTurnNumber) {
-            // Turn advanced - clear all visible eliminated players
-            visibleEliminatedPlayers.clear();
+            const keepSlot = showEliminationDialog && eliminatedPlayer ? eliminatedPlayer.slotIndex : undefined;
+            for (const slot of [...visibleEliminatedPlayers]) {
+                const keep = slot === keepSlot || shownEliminations.has(slot);
+                if (!keep) {
+                    visibleEliminatedPlayers.delete(slot);
+                }
+            }
         }
         previousTurnNumber = currentTurnNumber;
     });
 
-    const canAffordProperty = $derived(
-        landingActionsState.pendingLandingAction?.propertyPrice !== undefined
-            ? (gameState?.playerCredits[playerSlotIndex] || 0) >= landingActionsState.pendingLandingAction.propertyPrice
-            : true
-    );
-
-    const canAffordRent = $derived(
-        landingActionsState.pendingLandingAction?.rent !== undefined
-            ? (gameState?.playerCredits[playerSlotIndex] || 0) >= landingActionsState.pendingLandingAction.rent
-            : true
-    );
-
-    // Get active auction from game state
-    const activeAuction = $derived.by(() => {
-        if (!gameState) return null;
-        const state = GalactopolyGameState.fromJSON(gameState);
-        return state.state.activeAuction ?? null;
-    });
-
-    // Get pending dice result
+    const canAffordProperty = $derived(derivedState.getCanAffordProperty());
+    const canAffordRent = $derived(derivedState.getCanAffordRent());
+    const activeAuction = $derived(derivedState.getActiveAuction());
     const pendingDiceResult = $derived(gameActions.getPendingDiceResult());
 </script>
 
