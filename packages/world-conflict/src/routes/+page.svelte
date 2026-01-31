@@ -113,9 +113,14 @@
     async function handleGameCreated(event: CustomEvent) {
         const gameConfig = event.detail;
         const humanPlayer = extractHumanPlayer(gameConfig);
+        const creatorName =
+            gameConfig.playerName?.trim() || humanPlayer.name?.trim() || playerName?.trim();
+        if (!creatorName) {
+            throw new Error('Player name is required');
+        }
 
         const result = await GameApiClient.createGame({
-            playerName: humanPlayer.name,
+            playerName: creatorName,
             gameType: 'MULTIPLAYER',
             mapSize: gameConfig.settings.mapSize,
             aiDifficulty: gameConfig.settings.aiDifficulty,

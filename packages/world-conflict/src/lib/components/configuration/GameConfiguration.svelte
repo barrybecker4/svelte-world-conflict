@@ -43,14 +43,17 @@
     let hasCurrentPlayerSet = false;
 
     // Determine if create game button should be disabled
-    $: createGameDisabled = creating || activePlayerCount < 2 || !hasCurrentPlayerSet;
+    $: createGameDisabled =
+        creating || activePlayerCount < 2 || !hasCurrentPlayerSet || !playerName?.trim();
 
     // Warning message for create game button
-    $: warning = !hasCurrentPlayerSet
-        ? 'The game cannot be created until you "set" yourself on one of the player slots'
-        : activePlayerCount < 2
-          ? 'At least 2 players are required to create a game'
-          : '';
+    $: warning = !playerName?.trim()
+        ? 'Enter your player name above before creating the game'
+        : !hasCurrentPlayerSet
+          ? 'The game cannot be created until you "set" yourself on one of the player slots'
+          : activePlayerCount < 2
+            ? 'At least 2 players are required to create a game'
+            : '';
 
     onMount(() => {
         loadStoredPlayerName();
@@ -189,6 +192,7 @@
         }));
 
         return {
+            playerName: playerName?.trim() || '',
             settings: gameSettings,
             playerSlots: updatedPlayerSlots,
             selectedMapRegions: currentPreviewRegions.map((region: any) => (region.toJSON ? region.toJSON() : region)),
