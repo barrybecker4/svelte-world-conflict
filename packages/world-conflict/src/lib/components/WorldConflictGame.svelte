@@ -13,6 +13,7 @@
     import { GameController } from '$lib/client/gameController/GameController';
     import type { Player } from '$lib/game/state/GameState';
     import { BUILD } from '$lib/game/mechanics/moveConstants';
+    import { GAME_CONSTANTS } from '$lib/game/constants/gameConstants';
     import { logger } from 'multiplayer-framework/shared';
     import { audioSystem } from '$lib/client/audio/AudioSystem';
     import { SOUNDS, SOUND_ICONS } from '$lib/client/audio/sounds';
@@ -155,38 +156,46 @@
         <p>{$error}</p>
     </div>
 {:else}
+    <div class="game-root">
     <div class="game-container" data-testid="game-interface">
-        <!-- Game Info Panel, Temple Upgrade Panel, or Game Summary Panel -->
-        {#if showGameSummary && $gameState}
-            <GameSummaryPanel
-                gameState={$gameState}
-                players={$players}
-                winner={gameWinner}
-                onPlayAgain={handlePlayAgain}
-            />
-        {:else if inBuildMode && buildRegion !== null}
-            <TempleUpgradePanel
-                regionIndex={buildRegion}
-                gameState={$gameState}
-                currentPlayer={$currentPlayer}
-                onPurchase={upgradeIndex => controller.purchaseUpgrade(buildRegion, upgradeIndex)}
-                onDone={() => controller.closeTempleUpgradePanel()}
-            />
-        {:else}
-            <GameInfoPanel
-                gameState={$gameState}
-                players={$players}
-                {playerSlotIndex}
-                {moveMode}
-                onEndTurn={() => controller.endTurn()}
-                onUndo={() => controller.undo()}
-                {canUndo}
-                battleInProgress={$battleInProgress}
-                onShowInstructions={() => controller.showInstructions()}
-                onResign={() => controller.resign()}
-                onOpenSoundTest={() => (showSoundTestModal = true)}
-            />
-        {/if}
+        <!-- Left nav: panel + ad at bottom -->
+        <div class="left-nav" style="--left-nav-width: {GAME_CONSTANTS.SIDE_PANEL_WIDTH}px">
+            {#if showGameSummary && $gameState}
+                <GameSummaryPanel
+                    gameState={$gameState}
+                    players={$players}
+                    winner={gameWinner}
+                    onPlayAgain={handlePlayAgain}
+                />
+            {:else if inBuildMode && buildRegion !== null}
+                <TempleUpgradePanel
+                    regionIndex={buildRegion}
+                    gameState={$gameState}
+                    currentPlayer={$currentPlayer}
+                    onPurchase={upgradeIndex => controller.purchaseUpgrade(buildRegion, upgradeIndex)}
+                    onDone={() => controller.closeTempleUpgradePanel()}
+                />
+            {:else}
+                <GameInfoPanel
+                    gameState={$gameState}
+                    players={$players}
+                    {playerSlotIndex}
+                    {moveMode}
+                    onEndTurn={() => controller.endTurn()}
+                    onUndo={() => controller.undo()}
+                    {canUndo}
+                    battleInProgress={$battleInProgress}
+                    onShowInstructions={() => controller.showInstructions()}
+                    onResign={() => controller.resign()}
+                    onOpenSoundTest={() => (showSoundTestModal = true)}
+                />
+            {/if}
+            {#if showAds}
+                <div class="left-nav-ad">
+                    <AdBanner {adUnitId} adFormat="rectangle" className="left-nav-ad-banner" />
+                </div>
+            {/if}
+        </div>
 
         <!-- Game Map -->
         <div class="map-wrapper" bind:this={mapContainer} data-testid="game-map">
@@ -285,22 +294,46 @@
             />
         {/if}
 
-        {#if showAds}
-            <aside class="ad-sidebar">
-                <AdBanner {adUnitId} adFormat="rectangle" className="desktop-ad" />
-            </aside>
-            <div class="ad-banner-mobile">
-                <AdBanner {adUnitId} adFormat="horizontal" className="mobile-ad" />
-            </div>
-        {/if}
+    </div>
     </div>
 {/if}
 
 <style>
+    /* Stack above AdSense-injected iframes (body > div aswift_*_host) that overlay the map */
+    .game-root {
+        position: relative;
+        z-index: 2147483646;
+    }
+
     .game-container {
         display: flex;
         height: 100vh;
         background: var(--bg-page);
+    }
+
+    .left-nav {
+        display: flex;
+        flex-direction: column;
+        width: var(--left-nav-width);
+        flex-shrink: 0;
+        height: 100vh;
+    }
+
+    /* Panels inside left-nav flex to make room for ad at bottom */
+    .left-nav :global(.game-info-panel),
+    .left-nav :global(.game-summary-panel) {
+        height: auto;
+        flex: 1;
+        min-height: 0;
+    }
+
+    .left-nav-ad {
+        flex-shrink: 0;
+        display: flex;
+        justify-content: center;
+        padding: 0.5rem;
+        background: rgba(15, 23, 42, 0.5);
+        border-top: 1px solid var(--border-light, #374151);
     }
 
     .map-wrapper {
@@ -331,36 +364,4 @@
         z-index: 1001;
     }
 
-    .ad-sidebar {
-        position: fixed;
-        right: 1rem;
-        top: 50%;
-        transform: translateY(-50%);
-        z-index: 100;
-        display: none;
-    }
-
-    .ad-banner-mobile {
-        position: fixed;
-        bottom: 0;
-        left: 0;
-        right: 0;
-        z-index: 100;
-        display: none;
-        background: rgba(0, 0, 0, 0.8);
-        padding: 0.5rem;
-        text-align: center;
-    }
-
-    @media (min-width: 1024px) {
-        .ad-sidebar {
-            display: block;
-        }
-    }
-
-    @media (max-width: 1023px) {
-        .ad-banner-mobile {
-            display: block;
-        }
-    }
 </style>

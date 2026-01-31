@@ -1,9 +1,10 @@
 <script lang="ts">
     import type { Region, Player, GameStateData } from '$lib/game/entities/gameTypes';
     import { getPlayerMapColor, getPlayerConfig } from '$lib/game/constants/playerConfigs';
-    import type { TooltipData } from '$lib/client/feedback/TutorialTips';
-    import SvgDefinitions from './SvgDefinitions.svelte';
-    import RegionRenderer from './RegionRenderer.svelte';
+import type { TooltipData } from '$lib/client/feedback/TutorialTips';
+import { screenToSVGCoordinates, findRegionAtPosition } from '$lib/client/utils/svgCoordinates';
+import SvgDefinitions from './SvgDefinitions.svelte';
+import RegionRenderer from './RegionRenderer.svelte';
     import Army from './Army.svelte';
     import SmokeLayer from './SmokeLayer.svelte';
     import Tooltip from '../ui/Tooltip.svelte';
@@ -224,6 +225,22 @@
         onRegionClick(region);
     }
 
+    /**
+     * Handle map clicks via coordinate lookup so region selection works
+     * regardless of viewport aspect ratio and layer stacking (e.g. armies on top).
+     */
+    function handleMapClick(event: MouseEvent): void {
+        if (event.button !== 0 || !svgElement) return;
+        const svgPoint = screenToSVGCoordinates(event as PointerEvent, svgElement);
+        if (!svgPoint) return;
+        const region = findRegionAtPosition(regions, svgPoint.x, svgPoint.y);
+        if (!region) return;
+        if ((event.target as Element)?.closest?.('.temple-group')) return;
+        handleRegionClick(region);
+        event.preventDefault();
+        event.stopPropagation();
+    }
+
     function handleTempleClick(regionIndex: number): void {
         if (!canInteractWithTemple()) return;
         onTempleClick(regionIndex);
@@ -231,7 +248,8 @@
 </script>
 
 <div class="game-map" bind:this={mapContainerElement}>
-    <svg class="map-svg" viewBox="0 0 800 600" bind:this={svgElement}>
+    <!-- svelte-ignore a11y_click_events_have_key_events a11y_no_static_element_interactions - map uses coordinate-based region lookup; regions have their own keyboard handlers -->
+    <svg class="map-svg" viewBox="0 0 800 600" bind:this={svgElement} on:click|capture={handleMapClick}>
         <SvgDefinitions {gameState} {battlesInProgress} />
 
         <!-- Regions layer (bottom) -->
