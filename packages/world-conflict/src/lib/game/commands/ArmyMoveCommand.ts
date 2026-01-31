@@ -90,6 +90,7 @@ export class ArmyMoveCommand extends Command {
     private executeMoveLogic(state: GameState): void {
         const fromList = state.soldiersAtRegion(this.source);
         const toList = state.soldiersAtRegion(this.destination);
+        const initialSourceCount = fromList.length;
 
         const wasEnemyRegion = !state.isOwnedBy(this.destination, this.player) && toList.length > 0;
         const wasNeutralRegion = !state.isOwnedBy(this.destination, this.player) && toList.length === 0;
@@ -129,13 +130,16 @@ export class ArmyMoveCommand extends Command {
             }
 
             // Move remaining attackers to conquered region (after combat with enemy or neutral defenders)
+            // Only move surviving attackers; soldiers who stayed home must remain at source
             if (
                 (wasEnemyRegion || wasNeutralRegion) &&
                 fromList.length > 0 &&
                 this.attackSequence &&
                 this.attackSequence.length > 0
             ) {
-                const attackersToMove = Math.min(this.count, fromList.length);
+                const stayedHomeCount = initialSourceCount - this.count;
+                const survivingAttackersToMove = fromList.length - stayedHomeCount;
+                const attackersToMove = Math.max(0, Math.min(survivingAttackersToMove, fromList.length));
                 this.transferSoldiers(state, fromList, toList, attackersToMove);
             }
 

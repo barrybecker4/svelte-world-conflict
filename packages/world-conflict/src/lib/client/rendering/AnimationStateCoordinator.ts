@@ -129,6 +129,7 @@ export class AnimationStateCoordinator {
         targetSoldiersInFinal: Soldier[]
     ): GameStateData {
         const newAnimationState = cloneGameState(finalGameState);
+        const currentSourceSoldiers = currentAnimationState.soldiersByRegion?.[sourceRegion] || [];
         const survivingAttackers = this.findSurvivingAttackers(
             currentAnimationState,
             targetSoldiersInFinal,
@@ -136,16 +137,20 @@ export class AnimationStateCoordinator {
             targetRegion
         );
 
+        const stayedHome = currentSourceSoldiers.filter(s => s.attackedRegion !== targetRegion);
+
         // Clear target region FIRST to avoid duplicate soldiers
         newAnimationState.soldiersByRegion[targetRegion] = [];
 
-        // Then place survivors at source with movingToRegion set
-        // This ensures each soldier is in exactly ONE region at a time
-        newAnimationState.soldiersByRegion[sourceRegion] = survivingAttackers.map(s => ({
-            ...s,
-            attackedRegion: undefined,
-            movingToRegion: targetRegion
-        }));
+        // Place stayed-home soldiers plus surviving attackers (with movingToRegion) at source
+        newAnimationState.soldiersByRegion[sourceRegion] = [
+            ...stayedHome.map(s => ({ ...s, attackedRegion: undefined, movingToRegion: undefined })),
+            ...survivingAttackers.map(s => ({
+                ...s,
+                attackedRegion: undefined,
+                movingToRegion: targetRegion
+            }))
+        ];
 
         return newAnimationState;
     }
