@@ -42,7 +42,8 @@
     } = gameStore;
 
     const controller = new GameController(gameId, playerId, gameStore);
-    const { modalState, moveState, isConnected, tutorialTips, battleInProgress } = controller.getStores();
+    const { modalState, moveState, isConnected, tutorialTips, battleInProgress, endTurnInProgress } =
+        controller.getStores();
 
     let mapContainer: HTMLElement;
     let floatingTextManager: FloatingTextManager;
@@ -180,6 +181,7 @@
                     onUndo={() => controller.undo()}
                     {canUndo}
                     battleInProgress={$battleInProgress}
+                    endTurnInProgress={$endTurnInProgress}
                     onShowInstructions={() => controller.showInstructions()}
                     onResign={() => controller.resign()}
                     onOpenSoundTest={() => (showSoundTestModal = true)}

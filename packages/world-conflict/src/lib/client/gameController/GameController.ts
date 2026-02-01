@@ -1,4 +1,4 @@
-import { get } from 'svelte/store';
+import { get, writable } from 'svelte/store';
 import { audioSystem } from '$lib/client/audio/AudioSystem';
 import type { Player, GameStateData } from '$lib/game/entities/gameTypes';
 import { useGameWebSocket } from '$lib/client/composables/useGameWebsocket';
@@ -44,6 +44,7 @@ export class GameController {
     private boundBattleStateHandler: ((event: Event) => void) | null = null;
     private pendingEndTurn: boolean = false;
     private battleProgressUnsubscribe: (() => void) | null = null;
+    private endTurnInProgressStore = writable(false);
 
     constructor(
         private gameId: string,
@@ -303,7 +304,9 @@ export class GameController {
      * If a battle is in progress, defer until it completes
      */
     async endTurn(): Promise<void> {
-        // If battle in progress, defer until it completes
+        if (get(this.endTurnInProgressStore)) {
+            return;
+        }
         if (this.battleCoordinator.isBattleInProgress()) {
             this.pendingEndTurn = true;
             this.subscribeToWaitForBattleCompletion();
@@ -344,6 +347,7 @@ export class GameController {
      */
     private async executeEndTurn(): Promise<void> {
         this.turnTimerCoordinator.stopTimer();
+        this.endTurnInProgressStore.set(true);
 
         try {
             const queuedMoves = this.moveQueue.getAll();
@@ -353,6 +357,8 @@ export class GameController {
         } catch (error) {
             logger.error('End turn error:', error);
             alert('Failed to end turn: ' + (error instanceof Error ? error.message : 'Unknown error'));
+        } finally {
+            this.endTurnInProgressStore.set(false);
         }
     }
 
@@ -447,7 +453,8 @@ export class GameController {
             moveState: this.moveUICoordinator.getMoveStateStore(),
             isConnected: this.websocket.getConnectedStore(),
             tutorialTips: this.tutorialCoordinator.getTutorialTipsStore(),
-            battleInProgress: this.battleCoordinator.getBattleInProgressStore()
+            battleInProgress: this.battleCoordinator.getBattleInProgressStore(),
+            endTurnInProgress: this.endTurnInProgressStore
         };
     }
 }
