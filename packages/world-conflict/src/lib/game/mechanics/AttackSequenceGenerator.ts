@@ -257,12 +257,8 @@ export class AttackSequenceGenerator {
         return Math.floor(originalAttackerCount / 2);
     }
 
-    private logCombatStart(defendingSoldiers: number, retreatThreshold: number): void {
-        if (!this.isSimulation) {
-            logger.debug(
-                `🎲 Combat: ${this.incomingSoldiers} attackers vs ${defendingSoldiers} defenders (retreat if >${retreatThreshold} casualties)`
-            );
-        }
+    private logCombatStart(_defendingSoldiers: number, _retreatThreshold: number): void {
+        // Optional: single combat summary could be logged here if needed for debugging
     }
 
     private shouldRetreatFromPreemptive(
@@ -273,11 +269,6 @@ export class AttackSequenceGenerator {
         initialAttackers: number
     ): boolean {
         if (casualties > threshold && attackersRemaining > 0 && defendersRemaining > 0) {
-            if (!this.isSimulation) {
-                logger.debug(
-                    `🏃 Retreat triggered by preemptive damage! Casualties: ${casualties}/${initialAttackers}`
-                );
-            }
             return true;
         }
         return false;
@@ -291,29 +282,17 @@ export class AttackSequenceGenerator {
         initialAttackers: number
     ): boolean {
         if (totalCasualties > threshold && attackersRemaining > 0 && defendersRemaining > 0) {
-            if (!this.isSimulation) {
-                logger.debug(
-                    `🏃 Retreat! Attackers lost ${totalCasualties}/${initialAttackers} (>${threshold}). ${attackersRemaining} survivors retreating.`
-                );
-            }
             return true;
         }
         return false;
     }
 
     private logBattleRound(
-        battleResult: {
-            attackerCasualties: number;
-            defenderCasualties: number;
-        },
-        attackersRemaining: number,
-        defendersRemaining: number
+        _battleResult: { attackerCasualties: number; defenderCasualties: number },
+        _attackersRemaining: number,
+        _defendersRemaining: number
     ): void {
-        if (!this.isSimulation) {
-            logger.debug(
-                `🎲 Battle round: A-${battleResult.attackerCasualties} D-${battleResult.defenderCasualties} | Remaining: A${attackersRemaining} D${defendersRemaining}`
-            );
-        }
+        // Per-round logging removed; see logBattleResult for final summary
     }
 
     private removeCasualtiesFromLists(
@@ -335,7 +314,7 @@ export class AttackSequenceGenerator {
     private logBattleResult(attackersRemaining: number, defendersRemaining: number): void {
         if (!this.isSimulation) {
             const winner = defendersRemaining > 0 ? 'defender' : 'attacker';
-            logger.debug(`Battle result: ${winner} wins! Final: A${attackersRemaining} D${defendersRemaining}`);
+            logger.debug(`Combat result: ${winner} wins. Final: A${attackersRemaining} D${defendersRemaining}`);
         }
     }
 }

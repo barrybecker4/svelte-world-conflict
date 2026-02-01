@@ -20,7 +20,7 @@ export class PlayerEliminationService {
         for (const player of players) {
             const regionCount = regionCounts.get(player.slotIndex) || 0;
             if (regionCount === 0) {
-                logger.debug(`💀 Player ${player.name} (slot ${player.slotIndex}) has been eliminated!`);
+                logger.debug(`Player eliminated: ${player.name} (slot ${player.slotIndex})`);
                 eliminatedPlayers.push(player.slotIndex);
             }
         }
@@ -64,7 +64,6 @@ export class PlayerEliminationService {
         }
         if (!gameState.eliminatedPlayers.includes(playerSlotIndex)) {
             gameState.eliminatedPlayers.push(playerSlotIndex);
-            logger.debug(`💀 Eliminating player ${playerSlotIndex} - adding to eliminatedPlayers array`);
         }
 
         // Remove ownership of all regions owned by this player
@@ -76,10 +75,5 @@ export class PlayerEliminationService {
                 regionsCleared.push(parseInt(regionIndex));
             }
         }
-
-        logger.debug(
-            `💀 Cleared ownership of ${regionsCleared.length} regions for player ${playerSlotIndex}:`,
-            regionsCleared
-        );
     }
 }

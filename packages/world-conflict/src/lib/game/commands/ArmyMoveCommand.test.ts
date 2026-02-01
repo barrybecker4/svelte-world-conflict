@@ -6,6 +6,7 @@
 import { describe, it, expect } from 'vitest';
 import { ArmyMoveCommand } from './ArmyMoveCommand';
 import { CommandProcessor } from './CommandProcessor';
+import type { AttackEvent } from '$lib/game/mechanics/AttackSequenceGenerator';
 import { GameState } from '$lib/game/state/GameState';
 import { Region } from '$lib/game/entities/Region';
 import type { Player } from '$lib/game/entities/gameTypes';
@@ -82,8 +83,9 @@ describe('ArmyMoveCommand', () => {
             expect(result.attackSequence).toBeDefined();
             expect(result.attackSequence!.length).toBeGreaterThan(0);
 
-            const totalAttackerCasualties = result.attackSequence!.reduce(
-                (sum: number, e: { attackerCasualties?: number }) => sum + (e.attackerCasualties || 0),
+            const sequence = result.attackSequence as AttackEvent[];
+            const totalAttackerCasualties = sequence.reduce(
+                (sum: number, e: AttackEvent) => sum + (e.attackerCasualties || 0),
                 0
             );
 
@@ -112,8 +114,9 @@ describe('ArmyMoveCommand', () => {
             expect(result.newState).toBeDefined();
             expect(result.attackSequence).toBeDefined();
 
-            const totalAttackerCasualties = result.attackSequence!.reduce(
-                (sum: number, e: { attackerCasualties?: number }) => sum + (e.attackerCasualties || 0),
+            const sequence = result.attackSequence as AttackEvent[];
+            const totalAttackerCasualties = sequence.reduce(
+                (sum: number, e: AttackEvent) => sum + (e.attackerCasualties || 0),
                 0
             );
 

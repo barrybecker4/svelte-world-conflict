@@ -12,6 +12,8 @@ export abstract class Command {
     protected id: string;
     protected previousState?: GameState;
     public isSimulation: boolean = false; // Set to true when command is used in AI simulations
+    /** Attack sequence for battle replay (ArmyMoveCommand only) */
+    public attackSequence?: unknown[];
 
     constructor(gameState: GameState, player: Player) {
         this.gameState = gameState;

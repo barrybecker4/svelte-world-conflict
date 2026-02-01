@@ -5,7 +5,7 @@ export interface CommandResult {
     success: boolean;
     error?: string;
     newState?: GameState;
-    attackSequence?: any[]; // Attack sequence for battle replay
+    attackSequence?: unknown[];
 }
 
 export class CommandProcessor {
@@ -21,13 +21,11 @@ export class CommandProcessor {
                 };
             }
 
-            // Pass simulation flag to command
-            (command as any).isSimulation = this.isSimulation;
+            command.isSimulation = this.isSimulation;
 
             const newState = command.execute();
 
-            // Include attack sequence for battle replay (if available)
-            const attackSequence = (command as any).attackSequence;
+            const attackSequence = command.attackSequence;
 
             return {
                 success: true,

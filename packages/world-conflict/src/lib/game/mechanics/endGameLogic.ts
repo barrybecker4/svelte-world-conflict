@@ -1,7 +1,6 @@
 import { GAME_CONSTANTS } from '$lib/game/constants/gameConstants';
 import type { GameStateData, Player } from '$lib/game/entities/gameTypes';
 import { ScoreCalculator } from '$lib/game/mechanics/ScoreCalculator';
-import { logger } from 'multiplayer-framework/shared';
 
 export interface GameEndResult {
     isGameEnded: boolean;
@@ -39,13 +38,6 @@ function checkTurnLimit(gameState: GameStateData, players: Player[]): GameEndRes
     const maxTurns = gameState.maxTurns;
     const currentTurn = gameState.turnNumber + 1; // Convert to 1-indexed
 
-    // Debug logging for turn limit checks
-    if (maxTurns && maxTurns !== GAME_CONSTANTS.UNLIMITED_TURNS && maxTurns <= 10) {
-        logger.debug(
-            `checkTurnLimit: turnNumber=${gameState.turnNumber}, maxTurns=${maxTurns}, comparison=${gameState.turnNumber >= maxTurns}`
-        );
-    }
-
     // If no turn limit or unlimited turns, game doesn't end by turn limit
     if (!maxTurns || maxTurns === GAME_CONSTANTS.UNLIMITED_TURNS) {
         return {
@@ -61,9 +53,6 @@ function checkTurnLimit(gameState: GameStateData, players: Player[]): GameEndRes
     // We want to end after maxTurns rounds complete
     if (gameState.turnNumber >= maxTurns) {
         const winner = determineWinnerByScore(gameState, players);
-        logger.debug(
-            `checkTurnLimit: Game ending at turn limit! turnNumber=${gameState.turnNumber}, maxTurns=${maxTurns}, winner=${JSON.stringify(winner)}`
-        );
         return {
             isGameEnded: true,
             winner,

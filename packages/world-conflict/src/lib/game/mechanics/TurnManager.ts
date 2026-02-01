@@ -178,21 +178,9 @@ class TurnManager {
         const newPlayer = players.find(p => p.slotIndex === newPlayerSlotIndex);
         const playerAtArrayIndex = players[newArrayIndex];
 
-        logger.debug('Turn transition:', {
-            previousSlot: this.previousSlotIndex,
-            newSlot: newPlayerSlotIndex,
-            newPlayerName: newPlayer?.name,
-            newArrayIndex,
-            playerAtArrayIndex: playerAtArrayIndex
-                ? {
-                      name: playerAtArrayIndex.name,
-                      slot: playerAtArrayIndex.slotIndex
-                  }
-                : null,
-            gameStateCurrentSlot: gameState.currentPlayerSlot,
-            totalPlayers: players.length,
-            isNewTurn
-        });
+        if (isNewTurn) {
+            logger.debug('Turn transition:', { previousSlot: this.previousSlotIndex, newSlot: newPlayerSlotIndex, newPlayerName: newPlayer?.name });
+        }
     }
 
     private applyTurnStateUpdate(newArrayIndex: number, isNewTurn: boolean): void {
@@ -216,7 +204,6 @@ class TurnManager {
             setTimeout(() => {
                 const state = get(this.turnState);
                 if (state.isTransitioning || !state.bannerComplete) {
-                    logger.debug('🎭 Auto-completing turn transition (fallback)');
                     this.onBannerComplete();
                 }
             }, GAME_CONSTANTS.BANNER_TIME + 200);
@@ -414,7 +401,6 @@ class TurnManager {
             return;
         }
 
-        logger.debug(`🎭 Showing replay banner for ${player.name} (slot ${playerSlotIndex})`);
         this.lastReplayBannerSlot = playerSlotIndex;
 
         return new Promise(resolve => {
@@ -426,7 +412,6 @@ class TurnManager {
 
     private alreadyShowedReplayBanner(playerSlotIndex: number): boolean {
         if (this.lastReplayBannerSlot === playerSlotIndex) {
-            logger.debug(`🎭 Skipping replay banner for slot ${playerSlotIndex} - already shown`);
             return true;
         }
         return false;

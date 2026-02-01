@@ -10,16 +10,18 @@ import {
     CONFIRM_MOVE,
     ENTER_BUILD_MODE
 } from './moveConstants';
+import type { GameStateData } from '$lib/game/entities/gameTypes';
 import { logger } from 'multiplayer-framework/shared';
+import { canSelectSourceRegion, canSelectTargetRegion, getValidTargetRegions } from './moveSystemValidation';
 
 export class MoveSystem {
     private state: MoveState;
-    private gameState: any;
+    private gameState: GameStateData;
     private onMoveComplete?: (from: number, to: number, soldiers: number) => Promise<void>;
     private onStateChange?: (state: MoveState) => void;
 
     constructor(
-        gameState: any,
+        gameState: GameStateData,
         onMoveComplete?: (from: number, to: number, soldiers: number) => Promise<void>,
         onStateChange?: (state: MoveState) => void
     ) {
@@ -43,8 +45,6 @@ export class MoveSystem {
      * Main entry point for handling region clicks
      */
     handleRegionClick(regionIndex: number): void {
-        logger.debug(`🖱️ MoveSystem.handleRegionClick: ${regionIndex}, current mode: ${this.state.mode}`);
-
         switch (this.state.mode) {
             case IDLE:
                 this.selectSourceRegion(regionIndex);
@@ -77,8 +77,6 @@ export class MoveSystem {
      * Process an action (called from UI or internal state transitions)
      */
     processAction(action: MoveAction): void {
-        logger.debug(`🎬 MoveSystem.processAction:`, action);
-
         switch (action.type) {
             case SELECT_SOURCE:
                 if (action.payload?.regionIndex !== undefined) {
@@ -114,8 +112,10 @@ export class MoveSystem {
                 this.enterBuildMode();
                 break;
 
-            default:
-                logger.warn('Unknown action type:', (action as any).type);
+            default: {
+                const _exhaustive: never = action.type;
+                logger.warn('Unknown action type:', _exhaustive);
+            }
         }
     }
 
@@ -123,14 +123,10 @@ export class MoveSystem {
      * Step 1: Select source region
      */
     private selectSourceRegion(regionIndex: number): void {
-        logger.debug(`🎯 MoveSystem.selectSourceRegion: ${regionIndex}`);
-
-        if (!this.validateSourceSelection(regionIndex)) {
+        if (!canSelectSourceRegion(this.gameState, regionIndex)) {
             return;
         }
-
         const soldiers = this.gameState.soldiersByRegion[regionIndex] || [];
-
         this.updateState({
             mode: SELECT_TARGET,
             sourceRegion: regionIndex,
@@ -141,76 +137,24 @@ export class MoveSystem {
             isMoving: false,
             availableMoves: this.state.availableMoves
         });
-
-        logger.debug('✅ Source region selected, transitioning to SELECT_TARGET');
-    }
-
-    private validateSourceSelection(regionIndex: number): boolean {
-        if (!this.isOwnedByCurrentPlayer(regionIndex)) {
-            return false;
-        }
-
-        if (this.wasConqueredThisTurn(regionIndex)) {
-            return false;
-        }
-
-        if (!this.hasSoldiersToMove(regionIndex)) {
-            return false;
-        }
-
-        return true;
-    }
-
-    private isOwnedByCurrentPlayer(regionIndex: number): boolean {
-        const currentPlayerSlot = this.gameState.currentPlayerSlot;
-        const owner = this.gameState.ownersByRegion[regionIndex];
-        if (owner !== currentPlayerSlot) {
-            logger.debug('Cannot select region - not owned by current player');
-            return false;
-        }
-        return true;
-    }
-
-    private wasConqueredThisTurn(regionIndex: number): boolean {
-        if (this.gameState.conqueredRegions?.includes(regionIndex)) {
-            logger.debug('Cannot select region - conquered this turn');
-            return true;
-        }
-        return false;
-    }
-
-    private hasSoldiersToMove(regionIndex: number): boolean {
-        const soldiers = this.gameState.soldiersByRegion[regionIndex] || [];
-        if (soldiers.length === 0) {
-            logger.debug('Cannot select region - no soldiers to move');
-            return false;
-        }
-        return true;
     }
 
     /**
      * Handle temple click - enters BUILD mode
      */
     handleTempleClick(regionIndex: number): void {
-        logger.debug(`🏛️ MoveSystem.handleTempleClick: ${regionIndex}`);
-
         const currentPlayerSlot = this.gameState.currentPlayerSlot;
         const owner = this.gameState.ownersByRegion[regionIndex];
 
-        // Validate ownership
         if (owner !== currentPlayerSlot) {
-            logger.debug('Cannot select temple - not owned by current player');
             return;
         }
 
-        // Check if this region has a temple
         const temple = this.gameState.templesByRegion[regionIndex];
         if (!temple) {
-            logger.debug('No temple at this region');
             return;
         }
 
-        logger.debug('🏛️ Temple click confirmed - entering BUILD mode');
         this.updateState({
             mode: BUILD,
             sourceRegion: null,
@@ -227,22 +171,16 @@ export class MoveSystem {
      * Step 2: Adjust soldier count
      */
     private adjustSoldierCount(count: number): void {
-        logger.debug(`👥 MoveSystem.adjustSoldierCount: ${count}`);
-
-        // Validate
         if (count < 1 || count > this.state.maxSoldiers) {
             logger.warn('Invalid soldier count:', count);
             return;
         }
 
-        // Update soldier count and execute the move
         this.updateState({
             ...this.state,
             selectedSoldierCount: count,
             isMoving: true
         });
-
-        logger.debug('✅ Soldier count adjusted, executing move');
         this.executeMove();
     }
 
@@ -250,74 +188,22 @@ export class MoveSystem {
      * Step 3: Select target region
      */
     private selectTargetRegion(regionIndex: number): void {
-        logger.debug(`🎯 MoveSystem.selectTargetRegion: ${regionIndex}`);
-
-        if (!this.validateTargetSelection(regionIndex)) {
+        const result = canSelectTargetRegion(this.gameState, this.state, regionIndex);
+        if (result.shouldCancel) {
+            this.cancelMove();
+        }
+        if (!result.valid) {
+            if (this.state.sourceRegion === null) {
+                logger.error('No source region selected');
+            }
             return;
         }
-
         this.updateState({
             ...this.state,
             targetRegion: regionIndex,
             mode: ADJUST_SOLDIERS,
             isMoving: false
         });
-
-        logger.debug('✅ Target region selected, transitioning to ADJUST_SOLDIERS');
-    }
-
-    private validateTargetSelection(regionIndex: number): boolean {
-        if (this.state.sourceRegion === null) {
-            logger.error('No source region selected');
-            return false;
-        }
-
-        if (this.isTargetSameAsSource(regionIndex)) {
-            this.cancelMove();
-            return false;
-        }
-
-        if (!this.isTargetAdjacent(regionIndex)) {
-            return false;
-        }
-
-        if (!this.hasEnoughSoldiersToMove()) {
-            this.cancelMove();
-            return false;
-        }
-
-        return true;
-    }
-
-    private isTargetSameAsSource(regionIndex: number): boolean {
-        if (regionIndex === this.state.sourceRegion) {
-            logger.debug('Cannot move to the same region');
-            return true;
-        }
-        return false;
-    }
-
-    private isTargetAdjacent(regionIndex: number): boolean {
-        const sourceRegion = this.gameState.regions.find((r: any) => r.index === this.state.sourceRegion);
-        if (!sourceRegion) {
-            logger.error('Source region not found');
-            return false;
-        }
-
-        if (!sourceRegion.neighbors.includes(regionIndex)) {
-            logger.debug('Target region is not adjacent');
-            return false;
-        }
-        return true;
-    }
-
-    private hasEnoughSoldiersToMove(): boolean {
-        const availableSoldiers = this.gameState.soldiersByRegion[this.state.sourceRegion!]?.length || 0;
-        if (availableSoldiers < 1) {
-            logger.debug('Not enough soldiers to move (need at least 1)');
-            return false;
-        }
-        return true;
     }
 
     /**
@@ -331,17 +217,11 @@ export class MoveSystem {
             return;
         }
 
-        logger.debug(`🚀 Executing move: ${sourceRegion} -> ${targetRegion}, ${selectedSoldierCount} soldiers`);
-
         try {
-            // Call the callback
             if (this.onMoveComplete) {
                 await this.onMoveComplete(sourceRegion, targetRegion, selectedSoldierCount);
             }
 
-            logger.debug('✅ Move executed successfully');
-
-            // Reset state
             this.updateState({
                 mode: IDLE,
                 sourceRegion: null,
@@ -362,8 +242,6 @@ export class MoveSystem {
      * Confirm the current move
      */
     private confirmMove(): void {
-        logger.debug('✅ MoveSystem.confirmMove');
-
         if (
             this.state.mode === ADJUST_SOLDIERS &&
             this.state.sourceRegion !== null &&
@@ -382,8 +260,6 @@ export class MoveSystem {
      * Cancel the current move
      */
     private cancelMove(): void {
-        logger.debug('MoveSystem.cancelMove');
-
         this.updateState({
             mode: IDLE,
             sourceRegion: null,
@@ -400,8 +276,6 @@ export class MoveSystem {
      * Reset the move system
      */
     reset(): void {
-        logger.debug('🔄 MoveSystem.reset');
-
         this.updateState({
             mode: IDLE,
             sourceRegion: null,
@@ -418,8 +292,6 @@ export class MoveSystem {
      * Enter build mode
      */
     private enterBuildMode(): void {
-        logger.debug('🏗️ MoveSystem.enterBuildMode');
-
         this.updateState({
             mode: BUILD,
             sourceRegion: null,
@@ -435,7 +307,7 @@ export class MoveSystem {
     /**
      * Update game state reference
      */
-    updateGameState(newGameState: any): void {
+    updateGameState(newGameState: GameStateData): void {
         this.gameState = newGameState;
     }
 
@@ -452,23 +324,7 @@ export class MoveSystem {
      */
     getValidTargetRegions(): number[] {
         if (this.state.sourceRegion === null) return [];
-
-        const sourceRegion = this.gameState.regions.find((r: any) => r.index === this.state.sourceRegion);
-        if (!sourceRegion) return [];
-
-        // Check if source region is conquered this turn
-        if (this.gameState.conqueredRegions?.includes(this.state.sourceRegion)) {
-            return []; // Can't move from conquered regions
-        }
-
-        // Check if source has enough soldiers to move
-        const availableSoldiers = this.gameState.soldiersByRegion[this.state.sourceRegion]?.length || 0;
-        if (availableSoldiers < 1) {
-            return []; // Can't move from regions with less than 2 soldiers
-        }
-
-        // Return neighboring regions
-        return sourceRegion.neighbors || [];
+        return getValidTargetRegions(this.gameState, this.state.sourceRegion);
     }
 
     /**

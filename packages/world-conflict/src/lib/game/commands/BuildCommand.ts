@@ -32,7 +32,7 @@ export class BuildCommand extends Command {
         }
 
         if (errors.length > 0) {
-            logger.debug('❌ BuildCommand validation failed:', errors);
+            logger.debug('BuildCommand validation failed:', errors);
         }
 
         return {
@@ -127,13 +127,6 @@ export class BuildCommand extends Command {
                     newUpgradeIndex = this.upgradeIndex;
                 }
 
-                logger.debug(`🏛️ BuildCommand: Upgrading temple at region ${this.regionIndex}`, {
-                    oldLevel: temple.level,
-                    oldUpgradeIndex: temple.upgradeIndex,
-                    newLevel,
-                    newUpgradeIndex
-                });
-
                 // Create new temple object for Svelte reactivity
                 const updatedTemple = {
                     regionIndex: this.regionIndex,
@@ -147,12 +140,6 @@ export class BuildCommand extends Command {
                     ...newState.state.templesByRegion,
                     [this.regionIndex]: updatedTemple
                 };
-
-                logger.debug(`🏛️ BuildCommand: Updated temple object`, updatedTemple);
-                logger.debug(
-                    `🏛️ BuildCommand: Verification - temple in newState:`,
-                    newState.state.templesByRegion[this.regionIndex]
-                );
 
                 // Air upgrade gives immediate extra move
                 if (this.upgradeIndex === TEMPLE_UPGRADES_BY_NAME.AIR.index) {

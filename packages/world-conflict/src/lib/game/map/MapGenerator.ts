@@ -48,16 +48,11 @@ export class MapGenerator {
             try {
                 const regions = this.attemptMapGeneration(mapSize, playerCount);
 
-                // Success! Log if we needed multiple attempts
-                if (attempt > 1) {
-                    logger.debug(`✅ Map generation succeeded on attempt ${attempt}/${MAX_GENERATION_ATTEMPTS}`);
-                }
-
                 return regions;
             } catch (error) {
                 lastError = error as Error;
                 if (attempt < MAX_GENERATION_ATTEMPTS) {
-                    logger.debug(`⚠️ Map generation attempt ${attempt}/${MAX_GENERATION_ATTEMPTS} failed, retrying...`);
+                    logger.debug(`Map generation attempt ${attempt}/${MAX_GENERATION_ATTEMPTS} failed, retrying`);
                 }
             }
         }
@@ -138,10 +133,6 @@ export class MapGenerator {
         const neededTemples = playerCount;
 
         if (templeRegions.length < neededTemples) {
-            logger.debug(
-                `⚠️ Only ${templeRegions.length} temple regions found, need ${neededTemples} for ${playerCount} players`
-            );
-
             // Get non-temple regions
             const nonTempleRegions = regions.filter(r => !r.hasTemple);
 
@@ -149,15 +140,9 @@ export class MapGenerator {
             const templeDeficit = neededTemples - templeRegions.length;
             for (let i = 0; i < Math.min(templeDeficit, nonTempleRegions.length); i++) {
                 const region = nonTempleRegions[i];
-                // Modify the hasTemple property directly (it's a readonly property, but we're in the generation phase)
-                (region as any).hasTemple = true;
-                logger.debug(`✅ Converted region ${region.index} to temple region`);
+                // Modify the hasTemple property directly (readonly in type, but we're in the generation phase)
+                (region as { hasTemple: boolean }).hasTemple = true;
             }
-
-            const finalTempleCount = regions.filter(r => r.hasTemple).length;
-            logger.debug(`🏛️ Final temple count: ${finalTempleCount} (need ${neededTemples})`);
-        } else {
-            logger.debug(`✅ Sufficient temples: ${templeRegions.length} temple regions for ${playerCount} players`);
         }
     }
 
