@@ -22,7 +22,11 @@ export const POST: RequestHandler = async ({ params, platform }) => {
         }
 
         if (game.status !== 'ACTIVE') {
-            return json({ error: 'Game is not active' }, { status: 400 });
+            return json({
+                success: true,
+                message: 'Game is not active, no processing needed',
+                currentPlayerSlot: undefined
+            });
         }
 
         const gameState = new GameState(game.worldConflictState);
