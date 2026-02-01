@@ -4,7 +4,7 @@ import type { DetectedMove } from './MoveDetector';
 import { FeedbackPlayer } from './FeedbackPlayer';
 import { BattleReplayCoordinator } from './BattleReplayCoordinator';
 import { animationQueue } from './TaskQueue';
-import { dispatchGameEvent, waitForNextFrame } from './utils';
+import { delay, dispatchGameEvent, waitForNextFrame } from './utils';
 import type { GameStateData, MoveMetadata } from '$lib/game/entities/gameTypes';
 
 /**
@@ -17,6 +17,9 @@ import type { GameStateData, MoveMetadata } from '$lib/game/entities/gameTypes';
  *
  * Uses TaskQueue for guaranteed sequential execution of animations
  */
+/** Unique ID for soldiers added during replay (negative to avoid collision with server IDs) */
+let nextReplaySoldierId = -1;
+
 export class MoveReplayer {
     private moveDetector: MoveDetector;
     private feedbackPlayer: FeedbackPlayer;
@@ -165,21 +168,17 @@ export class MoveReplayer {
             // Update animation state to reflect this move (soldiers + ownership)
             currentAnimationState = this.applyMoveToState(currentAnimationState, move);
 
-            // Dispatch updated state to show region ownership changes immediately
-            const players = currentAnimationState.players as unknown[] | undefined;
-            console.log('[MoveReplayer] Dispatching ownership update:', {
-                targetRegion: move.regionIndex,
-                newOwner: move.newOwner,
-                ownersByRegion: currentAnimationState.ownersByRegion,
-                hasPlayers: !!players,
-                playersCount: players?.length
-            });
+            // Dispatch updated state so the UI shows this move's result before the next one
             dispatchGameEvent('battleStateUpdate', {
                 gameState: currentAnimationState
             });
 
-            // Allow UI to render the ownership change before next move
+            // Allow UI to paint this state before playing the next move (preserves action order)
             await waitForNextFrame();
+            // Brief pause after recruitment so the newly added soldier is visible before next action
+            if (move.type === 'recruitment') {
+                await delay(150);
+            }
         }
     }
 
@@ -279,6 +278,15 @@ export class MoveReplayer {
             return newState;
         }
 
+        if (move.type === 'recruitment') {
+            this.addRecruitedSoldierToState(newState, move.regionIndex);
+            return newState;
+        }
+
+        if (move.type === 'upgrade') {
+            return newState;
+        }
+
         if (move.type !== 'movement' && move.type !== 'conquest') {
             return newState;
         }
@@ -297,6 +305,18 @@ export class MoveReplayer {
         }
 
         return newState;
+    }
+
+    /**
+     * Add one recruited soldier to the animation state (so it appears during playback)
+     */
+    private addRecruitedSoldierToState(state: GameStateData, regionIndex: number): void {
+        if (!state.soldiersByRegion) state.soldiersByRegion = {};
+        if (!state.soldiersByRegion[regionIndex]) state.soldiersByRegion[regionIndex] = [];
+        state.soldiersByRegion[regionIndex] = [
+            ...state.soldiersByRegion[regionIndex],
+            { i: nextReplaySoldierId-- }
+        ];
     }
 
     /**
