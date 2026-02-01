@@ -75,24 +75,25 @@
     loadingText="Loading game..."
     containerClass="fullscreen"
     showRetry={true}
-    on:retry={handleRetry}
+    onretry={handleRetry}
 >
-    <svelte:fragment slot="error-actions">
+    {#snippet errorActions()}
         <Button variant="primary" onclick={handleReturnHome}>Return to Home</Button>
-    </svelte:fragment>
-
-    {#if gameState === 'waiting'}
-        <WaitingRoom
-            gameId={$page.params.gameId as string}
-            initialGame={game}
-            on:gameStarted={handleGameStarted}
-            on:gameLeft={handleGameLeft}
-        />
-    {:else if gameState === 'playing'}
-        <WorldConflictGame
-            gameId={$page.params.gameId as string}
-            playerId={currentPlayer.playerId}
-            playerSlotIndex={currentPlayer.playerSlotIndex}
-        />
-    {/if}
+    {/snippet}
+    {#snippet children()}
+        {#if gameState === 'waiting'}
+            <WaitingRoom
+                gameId={$page.params.gameId as string}
+                initialGame={game}
+                on:gameStarted={handleGameStarted}
+                on:gameLeft={handleGameLeft}
+            />
+        {:else if gameState === 'playing'}
+            <WorldConflictGame
+                gameId={$page.params.gameId as string}
+                playerId={currentPlayer.playerId}
+                playerSlotIndex={currentPlayer.playerSlotIndex}
+            />
+        {/if}
+    {/snippet}
 </LoadingState>

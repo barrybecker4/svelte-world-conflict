@@ -52,15 +52,12 @@ export class OpenGamesManager {
             }
             this.error.set(null);
 
-            logger.debug('Loading open games...');
             const games = await GameApiClient.listOpenGames();
 
-            // Check again after async operation
             if (this.isDestroyed) {
                 return 0;
             }
 
-            logger.debug(`Received ${games.length} games:`, games);
             // Sort by duration (time since creation) in increasing order - most recently created first
             const now = Date.now();
             this.games.set(games.sort((a, b) => {
@@ -99,7 +96,6 @@ export class OpenGamesManager {
                 this.loadOpenGames();
             }
         }, GAME_CONSTANTS.LOBBY_POLL_INTERVAL_MS);
-        logger.debug(`Started polling interval: ${this.refreshInterval}`);
     }
 
     async joinGameInSlot(gameId: string, slotIndex: number) {
@@ -122,15 +118,6 @@ export class OpenGamesManager {
             const result = await apiClient.joinGame(playerName, slotIndex);
             const player = result.player;
 
-            logger.debug(`Join response received:`, {
-                requestedSlot: slotIndex,
-                returnedPlayer: {
-                    name: player.name,
-                    slotIndex: player.slotIndex,
-                    isAI: player.isAI
-                }
-            });
-
             saveGameCreator(gameId, {
                 playerId: player.slotIndex.toString(),
                 playerSlotIndex: player.slotIndex,
@@ -138,10 +125,6 @@ export class OpenGamesManager {
                 isCreator: false
             });
 
-            logger.debug(`Saved to localStorage - playerSlotIndex: ${player.slotIndex}, playerName: ${player.name}`);
-
-            // Cleanup BEFORE navigation to ensure polling stops immediately
-            logger.debug('Joining game - cleaning up lobby resources before navigation');
             this.destroy();
 
             await goto(`/game/${gameId}`);
@@ -166,15 +149,12 @@ export class OpenGamesManager {
 
     destroy() {
         if (this.isDestroyed) {
-            logger.debug('OpenGamesManager: Already destroyed, skipping cleanup');
             return;
         }
 
-        logger.debug('OpenGamesManager: Cleaning up...');
         this.isDestroyed = true;
 
         if (this.refreshInterval !== null) {
-            logger.debug(`Clearing polling interval: ${this.refreshInterval}`);
             window.clearInterval(this.refreshInterval);
             this.refreshInterval = null;
         }
@@ -189,6 +169,5 @@ export class OpenGamesManager {
         // We only clean up our local subscriptions and polling.
 
         this.wsConnected.set(false);
-        logger.debug('OpenGamesManager: Cleanup complete');
     }
 }

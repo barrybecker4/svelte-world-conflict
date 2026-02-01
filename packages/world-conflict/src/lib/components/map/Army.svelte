@@ -68,105 +68,83 @@
     // Filter to visible soldiers for rendering
     $: visibleSoldierPositions = soldierPositions.filter(p => !hiddenSoldierIds.has(p.soldier.i));
 
+    function positionForSoldierMovingToTarget(
+        soldier: Soldier,
+        regionData: Region,
+        allRegions: Region[],
+        soldiersMovingToTarget: Map<number, Soldier[]>
+    ): SoldierPosition | null {
+        const movingTo = soldier.movingToRegion;
+        if (movingTo === undefined || movingTo === regionData.index) return null;
+        const targetRegion = allRegions.find(r => r.index === movingTo);
+        if (!targetRegion) return null;
+        const targetSoldierCount = gameState?.soldiersByRegion?.[movingTo]?.length || 0;
+        const movingToThisTarget = soldiersMovingToTarget.get(movingTo) || [];
+        const indexInMovingGroup = movingToThisTarget.indexOf(soldier);
+        const finalIndex = targetSoldierCount + indexInMovingGroup;
+        const finalTotal = targetSoldierCount + movingToThisTarget.length;
+        const targetPos = calculateSoldierBasePosition(
+            finalIndex,
+            finalTotal,
+            targetRegion,
+            targetRegion.hasTemple
+        );
+        return { soldier, x: targetPos.x, y: targetPos.y, isAttacking: false };
+    }
+
+    function positionForSoldierStaying(
+        soldier: Soldier,
+        index: number,
+        totalSoldiers: number,
+        regionData: Region,
+        allRegions: Region[]
+    ): SoldierPosition {
+        const basePos = calculateSoldierBasePosition(index, totalSoldiers, regionData);
+        if (soldier.attackedRegion !== undefined && soldier.attackedRegion !== regionData.index) {
+            const targetRegion = allRegions.find(r => r.index === soldier.attackedRegion);
+            if (targetRegion) {
+                return {
+                    soldier,
+                    x: (basePos.x + targetRegion.x) / 2,
+                    y: (basePos.y + targetRegion.y) / 2,
+                    isAttacking: true
+                };
+            }
+        }
+        return { soldier, x: basePos.x, y: basePos.y, isAttacking: false };
+    }
+
     function calculateSoldierPositions(
         soldiersList: Soldier[],
         regionData: Region,
         allRegions: Region[]
     ): SoldierPosition[] {
-        if (!soldiersList.length) {
-            return [];
-        }
-
-        const positions: SoldierPosition[] = [];
-        const totalSoldiers = soldiersList.length;
-
-        // Group soldiers by destination for proper indexing
+        if (!soldiersList.length) return [];
         const soldiersMovingToTarget = new Map<number, Soldier[]>();
-        const soldiersStayingHere: Soldier[] = [];
-
         soldiersList.forEach(s => {
             const dest = s.movingToRegion;
             if (dest !== undefined && dest !== regionData.index) {
-                if (!soldiersMovingToTarget.has(dest)) {
-                    soldiersMovingToTarget.set(dest, []);
-                }
+                if (!soldiersMovingToTarget.has(dest)) soldiersMovingToTarget.set(dest, []);
                 soldiersMovingToTarget.get(dest)!.push(s);
-            } else {
-                soldiersStayingHere.push(s);
             }
         });
-
+        const positions: SoldierPosition[] = [];
+        const totalSoldiers = soldiersList.length;
         soldiersList.forEach((soldier, index) => {
-            // Check if soldier is moving to a different region
-            const movingTo = soldier.movingToRegion;
-            if (movingTo !== undefined && movingTo !== regionData.index) {
-                // Soldier is moving - position it at the target region
-                const targetRegion = allRegions.find(r => r.index === movingTo);
-                if (targetRegion) {
-                    // Get soldiers already at target + soldiers moving there
-                    const targetSoldierCount = gameState?.soldiersByRegion?.[movingTo]?.length || 0;
-                    const movingToThisTarget = soldiersMovingToTarget.get(movingTo) || [];
-                    const indexInMovingGroup = movingToThisTarget.indexOf(soldier);
-
-                    // Position after existing soldiers at target
-                    const finalIndex = targetSoldierCount + indexInMovingGroup;
-                    const finalTotal = targetSoldierCount + movingToThisTarget.length;
-                    // Pass target region's temple status to get correct positioning
-                    const targetHasTemple = targetRegion.hasTemple;
-                    const targetPos = calculateSoldierBasePosition(
-                        finalIndex,
-                        finalTotal,
-                        targetRegion,
-                        targetHasTemple
-                    );
-
-                    logger.debug(
-                        `Region ${regionData.index} soldier ${soldier.i} moving to ${movingTo}: positioned at ${finalIndex}/${finalTotal} at (${targetPos.x}, ${targetPos.y})`
-                    );
-
-                    positions.push({
-                        soldier,
-                        x: targetPos.x,
-                        y: targetPos.y,
-                        isAttacking: false
-                    });
-                    return;
-                }
-            }
-
-            // Soldier is staying at this region
-            // Just use the simple approach - position based on current index and count
-            const basePos = calculateSoldierBasePosition(index, totalSoldiers, regionData);
-
-            if (soldiersMovingToTarget.size > 0) {
-                logger.debug(
-                    `Region ${regionData.index} soldier ${soldier.i} staying: positioned at ${index}/${totalSoldiers} at (${basePos.x}, ${basePos.y})`
-                );
-            }
-
-            // If soldier has attackedRegion property, position halfway to target (battle)
-            if (soldier.attackedRegion !== undefined && soldier.attackedRegion !== regionData.index) {
-                const targetRegion = allRegions.find(r => r.index === soldier.attackedRegion);
-                if (targetRegion) {
-                    positions.push({
-                        soldier,
-                        x: (basePos.x + targetRegion.x) / 2,
-                        y: (basePos.y + targetRegion.y) / 2,
-                        isAttacking: true
-                    });
-                    return;
-                }
-            }
-
-            // Normal position at this region
-            positions.push({
+            const movingPos = positionForSoldierMovingToTarget(
                 soldier,
-                x: basePos.x,
-                y: basePos.y,
-                isAttacking: false
-            });
+                regionData,
+                allRegions,
+                soldiersMovingToTarget
+            );
+            if (movingPos) {
+                positions.push(movingPos);
+                return;
+            }
+            positions.push(
+                positionForSoldierStaying(soldier, index, totalSoldiers, regionData, allRegions)
+            );
         });
-
         return positions;
     }
 
@@ -197,86 +175,88 @@
         };
     }
 
-    function spawnSmokeAt(x: number, y: number, isAttacker: boolean = false) {
-        logger.debug(`Region ${region.index}: Spawning smoke at (${x}, ${y}), isAttacker: ${isAttacker}`);
+    function spawnSmokeAt(x: number, y: number, _isAttacker: boolean = false) {
         smokeStore.spawnAt(x, y);
     }
 
-    // Handle battle casualty events (incrementally hide soldiers during battle)
+    function getAttackerCasualtyUpdates(
+        regionIndex: number,
+        sourceRegion: number,
+        targetRegion: number,
+        attackerCasualties: number,
+        positions: SoldierPosition[],
+        hidden: Set<number>
+    ): { idsToHide: number[]; smokeAt: { x: number; y: number; isAttacker: boolean }[] } {
+        if (sourceRegion !== regionIndex || attackerCasualties <= 0)
+            return { idsToHide: [], smokeAt: [] };
+        const attacking = positions.filter(
+            p => !hidden.has(p.soldier.i) && p.soldier.attackedRegion === targetRegion
+        );
+        const idsToHide: number[] = [];
+        const smokeAt: { x: number; y: number; isAttacker: boolean }[] = [];
+        for (let i = 0; i < attackerCasualties && i < attacking.length; i++) {
+            const c = attacking[attacking.length - 1 - i];
+            idsToHide.push(c.soldier.i);
+            smokeAt.push({ x: c.x, y: c.y, isAttacker: true });
+        }
+        return { idsToHide, smokeAt };
+    }
+
+    function getDefenderCasualtyUpdates(
+        regionIndex: number,
+        targetRegion: number,
+        defenderCasualties: number,
+        positions: SoldierPosition[],
+        hidden: Set<number>
+    ): { idsToHide: number[]; smokeAt: { x: number; y: number; isAttacker: boolean }[] } {
+        if (targetRegion !== regionIndex || defenderCasualties <= 0)
+            return { idsToHide: [], smokeAt: [] };
+        const visible = positions.filter(p => !hidden.has(p.soldier.i));
+        const idsToHide: number[] = [];
+        const smokeAt: { x: number; y: number; isAttacker: boolean }[] = [];
+        for (let i = 0; i < defenderCasualties && i < visible.length; i++) {
+            const c = visible[visible.length - 1 - i];
+            idsToHide.push(c.soldier.i);
+            smokeAt.push({ x: c.x, y: c.y, isAttacker: false });
+        }
+        return { idsToHide, smokeAt };
+    }
+
     function handleBattleCasualties(event: CustomEvent) {
         const { sourceRegion, targetRegion, attackerCasualties, defenderCasualties } = event.detail;
+        if (sourceRegion !== region.index && targetRegion !== region.index) return;
 
-        // ONLY log if this region is actually involved in the battle
-        const isInvolvedInBattle = sourceRegion === region.index || targetRegion === region.index;
-        if (isInvolvedInBattle) {
-            logger.debug(
-                `Region ${region.index}: Received battleCasualties event - source=${sourceRegion}, target=${targetRegion}, A=${attackerCasualties}, D=${defenderCasualties}`
-            );
-        }
-
-        // Early return if this region is not involved in the battle at all
-        if (!isInvolvedInBattle) {
-            return;
-        }
-
-        // Mark that we're in a battle (prevents premature clearing of hidden soldiers)
         isBattleInProgress = true;
-
-        // Clear any existing battle end timer
-        if (battleEndTimer !== null) {
-            clearTimeout(battleEndTimer);
-        }
-
-        // Schedule battle end after a delay (matching animation duration + buffer)
-        // This timer resets with each new casualty event, ensuring we wait until ALL casualties are done
+        if (battleEndTimer !== null) clearTimeout(battleEndTimer);
         battleEndTimer = setTimeout(() => {
             isBattleInProgress = false;
             battleEndTimer = null;
-        }, GAME_CONSTANTS.BATTLE_END_WAIT_MS) as unknown as number; // 500ms per round delay, plus buffer
+        }, GAME_CONSTANTS.BATTLE_END_WAIT_MS) as unknown as number;
 
-        // Handle attacker casualties ONLY if this is the EXACT source region
-        if (sourceRegion === region.index && attackerCasualties > 0) {
-            // Only hide soldiers that are actually attacking (marked with attackedRegion)
-            // This prevents hiding soldiers that stayed behind at the source region
-            const attackingSoldiers = soldierPositions.filter(
-                p => !hiddenSoldierIds.has(p.soldier.i) && p.soldier.attackedRegion === targetRegion
-            );
+        let newHidden = new Set(hiddenSoldierIds);
+        const attacker = getAttackerCasualtyUpdates(
+            region.index,
+            sourceRegion,
+            targetRegion,
+            attackerCasualties,
+            soldierPositions,
+            hiddenSoldierIds
+        );
+        attacker.idsToHide.forEach(id => newHidden.add(id));
+        attacker.smokeAt.forEach(({ x, y, isAttacker }) => spawnSmokeAt(x, y, isAttacker));
 
-            for (let i = 0; i < attackerCasualties && i < attackingSoldiers.length; i++) {
-                // Server uses pop() which removes from END, so we remove from END of attacking soldiers
-                const casualty = attackingSoldiers[attackingSoldiers.length - 1 - i];
-                logger.debug(
-                    `Region ${region.index}: Hiding attacker soldier ${casualty.soldier.i} at (${casualty.x}, ${casualty.y})`
-                );
-                // Hide soldier and spawn smoke simultaneously
-                hiddenSoldierIds = new Set([...hiddenSoldierIds, casualty.soldier.i]);
-                spawnSmokeAt(casualty.x, casualty.y, true);
-            }
-        }
+        newHidden = new Set(newHidden);
+        const defender = getDefenderCasualtyUpdates(
+            region.index,
+            targetRegion,
+            defenderCasualties,
+            soldierPositions,
+            newHidden
+        );
+        defender.idsToHide.forEach(id => newHidden.add(id));
+        defender.smokeAt.forEach(({ x, y }) => spawnSmokeAt(x, y));
 
-        // Handle defender casualties ONLY if this is the EXACT target region
-        if (targetRegion === region.index && defenderCasualties > 0) {
-            const visibleSoldiers = soldierPositions.filter(p => !hiddenSoldierIds.has(p.soldier.i));
-            logger.debug(
-                `Region ${region.index} (DEFENDER): Hiding ${defenderCasualties} soldiers from ${visibleSoldiers.length} visible`,
-                {
-                    targetRegion,
-                    regionIndex: region.index,
-                    soldiersInRegion: allSoldiers.length,
-                    visibleSoldiers: visibleSoldiers.length
-                }
-            );
-
-            for (let i = 0; i < defenderCasualties && i < visibleSoldiers.length; i++) {
-                const casualty = visibleSoldiers[visibleSoldiers.length - 1 - i];
-                logger.debug(
-                    `Region ${region.index}: Hiding defender soldier ${casualty.soldier.i} at (${casualty.x}, ${casualty.y})`
-                );
-                // Hide soldier and spawn smoke simultaneously
-                hiddenSoldierIds = new Set([...hiddenSoldierIds, casualty.soldier.i]);
-                spawnSmokeAt(casualty.x, casualty.y);
-            }
-        }
+        hiddenSoldierIds = newHidden;
     }
 
     onMount(() => {

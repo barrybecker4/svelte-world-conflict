@@ -26,6 +26,14 @@ export function cloneGameState(gameState: GameStateData): GameStateData {
 }
 
 /**
+ * Get the number of regions owned by a player slot
+ */
+export function getRegionCount(gameState: GameStateData | null, slotIndex: number): number {
+    if (!gameState?.ownersByRegion) return 0;
+    return Object.values(gameState.ownersByRegion).filter(owner => owner === slotIndex).length;
+}
+
+/**
  * Check if an error message is an expected validation error
  * (as opposed to an unexpected system error)
  */

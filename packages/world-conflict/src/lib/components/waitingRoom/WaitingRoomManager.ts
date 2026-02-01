@@ -60,7 +60,6 @@ export class WaitingRoomManager {
             const gameData = await this.apiClient.getGameState();
 
             if (gameData.status === 'ACTIVE') {
-                logger.debug('Game is now ACTIVE - triggering gameStarted');
                 this.triggerGameStartedOnce();
             }
 
@@ -82,36 +81,24 @@ export class WaitingRoomManager {
     }
 
     // WebSocket callback handlers
-    private handleGameStarted = (data: any) => {
-        logger.debug('[WaitingRoom] Received gameStarted WebSocket message', data);
-        // Don't disconnect here - the game screen will establish its own connection
-        // This waiting room connection will be cleaned up when the component unmounts
-        // The server ignores disconnects within a few seconds of game start to prevent false eliminations
-        logger.debug('[WaitingRoom] Triggering onGameStarted callback');
+    private handleGameStarted = (_data: any) => {
         this.triggerGameStartedOnce();
     };
 
-    private handlePlayerJoined = (data: any) => {
-        logger.debug(`[WaitingRoom] Received playerJoined WebSocket message:`, data);
-        // Reload game state to show updated player list
+    private handlePlayerJoined = () => {
         this.loadGameState({ showLoading: false });
     };
 
     private handleGameUpdate = (data: any) => {
-        logger.debug(`[WaitingRoom] Received gameUpdate WebSocket message:`, data);
-        // Check if game has started (transitioned from PENDING to ACTIVE)
         if (data.status === 'ACTIVE') {
-            logger.debug('[WaitingRoom] Game transitioned to ACTIVE via gameUpdate (keeping WebSocket connected)');
             this.triggerGameStartedOnce();
         } else {
-            // Just update the game state (e.g. player list changes)
             this.loadGameState({ showLoading: false });
         }
     };
 
     private handleSubscribed = (message: any) => {
         const subscribedGameId = message.gameId || message;
-        logger.debug(`[WaitingRoom] Successfully subscribed to game ${subscribedGameId}`);
         if (subscribedGameId !== this.gameId) {
             logger.error(
                 `[WaitingRoom] Subscription game ID mismatch! Expected ${this.gameId}, got ${subscribedGameId}`
@@ -143,33 +130,19 @@ export class WaitingRoomManager {
             // Create WebSocket client instance with playerId for disconnect tracking
             const playerIdStr = this.currentPlayerId !== null ? this.currentPlayerId.toString() : undefined;
             this.wsClient = new GameWebSocketClient(playerIdStr);
-            logger.debug(
-                `Setting up WebSocket connection for game ${this.gameId} (playerId: ${playerIdStr || 'none'})`
-            );
 
-            // Monitor connection state
             this.wsStateUnsubscribe = this.wsClient.onConnectionChange((isConnected: boolean) => {
                 this.wsConnected.set(isConnected);
-                logger.debug(`WebSocket connection state: ${isConnected ? 'connected' : 'disconnected'}`);
             });
 
-            // Register callbacks for WebSocket events
             this.wsClient.onGameStarted(this.handleGameStarted);
             this.wsClient.onPlayerJoined(this.handlePlayerJoined);
             this.wsClient.onGameUpdate(this.handleGameUpdate);
-            this.wsClient.onConnected(() => {
-                logger.debug(
-                    `[WaitingRoom] WebSocket connected for game ${this.gameId}, waiting for subscription confirmation...`
-                );
-            });
             this.wsClient.on('subscribed', this.handleSubscribed);
             this.wsClient.onDisconnected(this.handleDisconnected);
             this.wsClient.onError(this.handleError);
 
-            // Connect to the WebSocket for this game
-            logger.debug(`[WaitingRoom] Attempting to connect WebSocket for game ${this.gameId}...`);
             await this.wsClient.connect(this.gameId);
-            logger.debug(`[WaitingRoom] WebSocket connect() call completed for game ${this.gameId}`);
         } catch (error: any) {
             logger.error('Error setting up real-time updates:', error);
             this.wsConnected.set(false);
@@ -200,10 +173,7 @@ export class WaitingRoomManager {
 
     async startGame(onSuccess: () => void) {
         try {
-            logger.debug('Starting game...');
             await this.apiClient.startGame();
-
-            logger.debug('Game started successfully');
 
             const { audioSystem } = await import('$lib/client/audio/AudioSystem');
             const { SOUNDS } = await import('$lib/client/audio/sounds');
@@ -218,12 +188,10 @@ export class WaitingRoomManager {
 
     async leaveGame(onSuccess: () => void) {
         try {
-            logger.debug('Leaving game...');
             await this.apiClient.leaveGame(this.currentPlayerId?.toString() || '');
 
             const { removeGameCreator } = await import('$lib/client/stores/clientStorage');
             removeGameCreator(this.gameId);
-            logger.debug('Successfully left game');
             onSuccess();
         } catch (err) {
             logger.error('Error leaving game:', err);
@@ -233,11 +201,7 @@ export class WaitingRoomManager {
     }
 
     destroy() {
-        logger.debug('Cleaning up WaitingRoomManager');
-
-        // Disconnect WebSocket client
         if (this.wsClient) {
-            logger.debug('Disconnecting WebSocket client');
             this.wsClient.disconnect();
             this.wsClient = null;
         }

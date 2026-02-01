@@ -14,7 +14,6 @@
     import type { Player } from '$lib/game/state/GameState';
     import { BUILD } from '$lib/game/mechanics/moveConstants';
     import { GAME_CONSTANTS } from '$lib/game/constants/gameConstants';
-    import { logger } from 'multiplayer-framework/shared';
     import { audioSystem } from '$lib/client/audio/AudioSystem';
     import { SOUNDS, SOUND_ICONS } from '$lib/client/audio/sounds';
 
@@ -109,14 +108,11 @@
     $: canUndo = $gameState ? controller.canUndo() : false;
 
     onMount(async () => {
-        logger.debug('WorldConflictGame mounted');
-        // Initialize without waiting for map container - it will be set later
         await controller.initialize(undefined);
     });
 
     // Set map container when it becomes available
     $: if (mapContainer) {
-        logger.debug('Map container available, setting in battle manager');
         controller.setMapContainer(mapContainer);
     }
 
@@ -142,7 +138,6 @@
     }
 
     function handleVictoryBannerComplete() {
-        logger.debug('Victory banner completed, showing summary panel');
         showVictoryBanner = false;
         showGameSummary = true;
     }
@@ -208,20 +203,8 @@
                 showTurnHighlights={($shouldHighlightRegions ?? true) && !$gameState?.endResult}
                 tutorialTips={$tutorialTips}
                 battleInProgress={$battleInProgress}
-                onRegionClick={region => {
-                    logger.debug('GameMap click received in component:', {
-                        region,
-                        isMyTurn: $isMyTurn
-                    });
-                    controller.handleRegionClick(region, $isMyTurn ?? false);
-                }}
-                onTempleClick={regionIndex => {
-                    logger.debug('Temple click received in component:', {
-                        regionIndex,
-                        isMyTurn: $isMyTurn
-                    });
-                    controller.handleTempleClick(regionIndex, $isMyTurn ?? false);
-                }}
+                onRegionClick={region => controller.handleRegionClick(region, $isMyTurn ?? false)}
+                onTempleClick={regionIndex => controller.handleTempleClick(regionIndex, $isMyTurn ?? false)}
                 onDismissTooltip={tooltipId => controller.dismissTooltip(tooltipId)}
             />
             <FloatingTextManager bind:this={floatingTextManager} mapContainer={mapContainer} regions={$regions} />

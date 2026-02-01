@@ -4,9 +4,10 @@
     import TurnTimer from '$lib/components/TurnTimer.svelte';
     import { getPlayerConfig, getPlayerColor, getPlayerEndColor } from '$lib/game/constants/playerConfigs';
     import { audioSystem } from '$lib/client/audio/AudioSystem';
-    import { SOUNDS } from '$lib/client/audio/sounds';
+    import { SOUNDS, type SoundType } from '$lib/client/audio/sounds';
     import { GAME_CONSTANTS } from '$lib/game/constants/gameConstants';
     import { SYMBOLS } from '$lib/game/constants/symbols';
+    import { getRegionCount } from '$lib/game/utils/GameStateUtils';
     import { IDLE, SELECT_SOURCE, ADJUST_SOLDIERS, SELECT_TARGET, BUILD } from '$lib/game/mechanics/moveConstants';
 
     interface Props {
@@ -54,13 +55,12 @@
     // Make faith counts reactive to gameState changes
     const faithByPlayer = $derived(gameState?.faithByPlayer ?? {});
 
-    function getRegionCount(slotIndex: number): number {
-        if (!gameState?.ownersByRegion) return 0;
-        return Object.values(gameState.ownersByRegion).filter(owner => owner === slotIndex).length;
+    function regionCount(slotIndex: number): number {
+        return getRegionCount(gameState, slotIndex);
     }
 
     function isPlayerAlive(slotIndex: number): boolean {
-        return getRegionCount(slotIndex) > 0;
+        return regionCount(slotIndex) > 0;
     }
 
     // Feedback dialog state
@@ -110,7 +110,7 @@
             {#each players.slice().sort((a, b) => a.slotIndex - b.slotIndex) as player, slotOrderIndex}
                 {@const isActive = player.slotIndex === currentPlayerSlot}
                 {@const isAlive = isPlayerAlive(player.slotIndex)}
-                {@const regionCount = getRegionCount(player.slotIndex)}
+                {@const playerRegionCount = regionCount(player.slotIndex)}
                 {@const faithCount = faithByPlayer[player.slotIndex]}
 
                 <div class="player-box" class:active={isActive} data-testid="player-info-{player.name}">
@@ -121,7 +121,7 @@
                         </div>
                         <div class="player-stats">
                             <div class="stat" data-tooltip="Regions controlled">
-                                <span class="value" data-testid="player-territories">{regionCount}</span>
+                                <span class="value" data-testid="player-territories">{playerRegionCount}</span>
                                 <span class="symbol">{@html SYMBOLS.REGION}</span>
                             </div>
                             <div class="stat" data-tooltip="Faith accumulated">
@@ -188,7 +188,16 @@
         <!-- Bottom Actions -->
         <Section title="" borderBottom={false}>
             <div class="icon-actions">
-                <AudioButton {audioSystem} testSound={SOUNDS.CLICK} />
+                <AudioButton
+                    audioSystem={
+                        Object.assign(
+                            {},
+                            audioSystem,
+                            { playSound: (s: string) => audioSystem.playSound(s as SoundType) }
+                        ) as import('shared-ui').AudioSystem
+                    }
+                    testSound={SOUNDS.CLICK}
+                />
                 <IconButton title="Instructions" onclick={onShowInstructions}>❓</IconButton>
                 <IconButton title="Resign" onclick={onResign}>🏳️</IconButton>
                 <FeedbackButton onclick={() => showFeedbackDialog = true} />

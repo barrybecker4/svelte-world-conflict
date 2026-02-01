@@ -37,74 +37,73 @@
         description: string;
     }
 
-    function getAvailableOptions(temple: Temple | null, faith: number, soldiersBought: number): UpgradeOption[] {
-        const options: UpgradeOption[] = [];
-
-        // Always show soldier option
+    function getSoldierOption(faith: number, soldiersBought: number): UpgradeOption {
         const costArray = TEMPLE_UPGRADES_BY_NAME.SOLDIER.cost;
-        // If we've exhausted the array, use formula: initialCost + soldiersBought
-        const soldierCost = costArray[soldiersBought] ?? 8 + soldiersBought;
-        options.push({
+        const cost = costArray[soldiersBought] ?? 8 + soldiersBought;
+        return {
             upgrade: TEMPLE_UPGRADES_BY_NAME.SOLDIER,
-            cost: soldierCost,
-            canAfford: faith >= soldierCost,
+            cost,
+            canAfford: faith >= cost,
             displayName: 'Extra soldier',
             description: TEMPLE_UPGRADES_BY_NAME.SOLDIER.description
-        });
+        };
+    }
 
-        if (temple?.upgradeIndex !== undefined && temple.upgradeIndex !== 0) {
-            // Temple has an upgrade - show option to upgrade to next level
-            const currentUpgrade = temple.getCurrentUpgrade();
-            if (currentUpgrade && temple.canUpgrade()) {
-                const nextLevel = temple.level + 1;
-                const nextLevelCost = currentUpgrade.cost[nextLevel];
-
-                // Level 0 = "Temple of X", Level 1 = "Cathedral of X"
-                const levelPrefix = nextLevel === 0 ? 'Temple' : 'Cathedral';
-                const upgradeName = currentUpgrade.name.charAt(0) + currentUpgrade.name.slice(1).toLowerCase();
-
-                options.push({
-                    upgrade: currentUpgrade,
-                    cost: nextLevelCost,
-                    canAfford: faith >= nextLevelCost,
-                    displayName: `${levelPrefix} of ${upgradeName}`,
-                    description: temple.getUpgradeFormattedDescription(currentUpgrade, nextLevel)
-                });
-            }
-
-            // Show rebuild option
+    function getTempleUpgradeAndRebuildOptions(temple: Temple, faith: number): UpgradeOption[] {
+        const options: UpgradeOption[] = [];
+        const currentUpgrade = temple.getCurrentUpgrade();
+        if (currentUpgrade && temple.canUpgrade()) {
+            const nextLevel = temple.level + 1;
+            const nextLevelCost = currentUpgrade.cost[nextLevel];
+            const levelPrefix = nextLevel === 0 ? 'Temple' : 'Cathedral';
+            const upgradeName = currentUpgrade.name.charAt(0) + currentUpgrade.name.slice(1).toLowerCase();
             options.push({
-                upgrade: TEMPLE_UPGRADES_BY_NAME.REBUILD,
-                cost: 0,
-                canAfford: true,
-                displayName: 'Rebuild temple',
-                description: 'Switch to a different upgrade.'
+                upgrade: currentUpgrade,
+                cost: nextLevelCost,
+                canAfford: faith >= nextLevelCost,
+                displayName: `${levelPrefix} of ${upgradeName}`,
+                description: temple.getUpgradeFormattedDescription(currentUpgrade, nextLevel)
             });
-        } else {
-            // No upgrade or basic temple - show all temple options
-            const templeUpgrades = [
-                TEMPLE_UPGRADES_BY_NAME.WATER,
-                TEMPLE_UPGRADES_BY_NAME.FIRE,
-                TEMPLE_UPGRADES_BY_NAME.AIR,
-                TEMPLE_UPGRADES_BY_NAME.EARTH
-            ];
-
-            for (const upgrade of templeUpgrades) {
-                const cost = upgrade.cost[0];
-                const upgradeName = upgrade.name.charAt(0) + upgrade.name.slice(1).toLowerCase();
-
-                options.push({
-                    upgrade,
-                    cost,
-                    canAfford: faith >= cost,
-                    displayName: `Temple of ${upgradeName}`,
-                    description: upgrade.description
-                        .replace('{level}', 'Temple')
-                        .replace('{value}', upgrade.level[0].toString())
-                });
-            }
         }
+        options.push({
+            upgrade: TEMPLE_UPGRADES_BY_NAME.REBUILD,
+            cost: 0,
+            canAfford: true,
+            displayName: 'Rebuild temple',
+            description: 'Switch to a different upgrade.'
+        });
+        return options;
+    }
 
+    function getBaseTempleOptions(faith: number): UpgradeOption[] {
+        const templeUpgrades = [
+            TEMPLE_UPGRADES_BY_NAME.WATER,
+            TEMPLE_UPGRADES_BY_NAME.FIRE,
+            TEMPLE_UPGRADES_BY_NAME.AIR,
+            TEMPLE_UPGRADES_BY_NAME.EARTH
+        ];
+        return templeUpgrades.map(upgrade => {
+            const cost = upgrade.cost[0];
+            const upgradeName = upgrade.name.charAt(0) + upgrade.name.slice(1).toLowerCase();
+            return {
+                upgrade,
+                cost,
+                canAfford: faith >= cost,
+                displayName: `Temple of ${upgradeName}`,
+                description: upgrade.description
+                    .replace('{level}', 'Temple')
+                    .replace('{value}', upgrade.level[0].toString())
+            };
+        });
+    }
+
+    function getAvailableOptions(temple: Temple | null, faith: number, soldiersBought: number): UpgradeOption[] {
+        const options: UpgradeOption[] = [getSoldierOption(faith, soldiersBought)];
+        if (temple?.upgradeIndex !== undefined && temple.upgradeIndex !== 0) {
+            options.push(...getTempleUpgradeAndRebuildOptions(temple, faith));
+        } else {
+            options.push(...getBaseTempleOptions(faith));
+        }
         return options;
     }
 

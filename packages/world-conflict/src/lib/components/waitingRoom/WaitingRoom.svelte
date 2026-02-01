@@ -3,6 +3,7 @@
     import { onMount, createEventDispatcher } from 'svelte';
     import GameSettingsDisplay from './GameSettingsDisplay.svelte';
     import { WaitingRoomManager } from './WaitingRoomManager';
+    import { useAdContainerCleanup } from './useAdContainerCleanup';
     import { getPlayerConfig } from '$lib/game/constants/playerConfigs';
     import { loadGameCreator, loadPlayerName, savePlayerName, saveGameCreator } from '$lib/client/stores/clientStorage';
     import { GAME_CONSTANTS } from '$lib/game/constants/gameConstants';
@@ -46,20 +47,15 @@
         }
 
         function checkIfCreator() {
-            const gameCreator = loadGameCreator(currentGameId);
-            if (game && gameCreator && gameCreator.isCreator && currentPlayerId !== null) {
-                isCreator = currentPlayerId === gameCreator.playerSlotIndex;
+            const creator = loadGameCreator(currentGameId);
+            if (game && creator?.isCreator && currentPlayerId !== null) {
+                isCreator = currentPlayerId === creator.playerSlotIndex;
             } else {
                 isCreator = false;
             }
         }
 
-        // Initial check if we already have creator info
-        if (gameCreator && gameCreator.isCreator && currentPlayerId !== null) {
-            isCreator = currentPlayerId === gameCreator.playerSlotIndex;
-        } else {
-            isCreator = false;
-        }
+        checkIfCreator();
 
         manager = new WaitingRoomManager(currentGameId, currentPlayerId);
         manager.initialize(initialGame, () => {
@@ -168,38 +164,7 @@
     const adUnitId = $derived(import.meta.env.VITE_ADSENSE_AD_UNIT_ID || '');
     const showAds = $derived(adUnitId && !loading && game);
 
-    // Clean up empty AdSense containers periodically
-    $effect(() => {
-        if (typeof window === 'undefined') return;
-        
-        const cleanup = () => {
-            const adContainer = document.querySelector('.ad-container');
-            if (adContainer) {
-                const emptyHosts = adContainer.querySelectorAll('div[id^="aswift_"][id$="_host"]');
-                emptyHosts.forEach(host => {
-                    const iframe = host.querySelector('iframe');
-                    if (!iframe || iframe.offsetHeight === 0) {
-                        host.remove();
-                    }
-                });
-                
-                // Hide container if it's now empty or only has empty AdSense containers
-                if (adContainer.children.length === 0 || 
-                    (adContainer.children.length === 1 && adContainer.querySelector('div[id^="aswift_"]'))) {
-                    (adContainer as HTMLElement).style.display = 'none';
-                }
-            }
-        };
-
-        // Run cleanup after a delay to catch AdSense containers
-        const timer = setTimeout(cleanup, 2000);
-        const interval = setInterval(cleanup, 3000);
-
-        return () => {
-            clearTimeout(timer);
-            clearInterval(interval);
-        };
-    });
+    $effect(() => useAdContainerCleanup());
 </script>
 
 <div class="waiting-room-overlay">

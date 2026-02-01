@@ -46,8 +46,6 @@
         mapKey++; // Force re-render
 
         try {
-            logger.debug(`Generating ${mapSize} map for ${playerCount} players...`);
-
             // Generate new regions
             previewRegions = mapGenerator.generateMap({
                 size: mapSize,
@@ -91,10 +89,7 @@
         }
 
         try {
-            // Use GameStateInitializer to create properly initialized preview state
             previewGameState = gameStateInitializer.createPreviewStateData(activePlayers, previewRegions);
-
-            logger.debug('Preview state created using GameStateInitializer');
         } catch (err) {
             logger.error('Failed to create preview state:', err);
             previewGameState = null;
@@ -126,7 +121,7 @@
             loadingText="Generating map..."
             containerClass=""
             showRetry={true}
-            on:retry={loadPreviewMap}
+            onretry={loadPreviewMap}
         >
             {#if previewRegions.length > 0}
                 {#key mapKey}
