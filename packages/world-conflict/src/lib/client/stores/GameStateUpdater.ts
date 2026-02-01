@@ -261,6 +261,14 @@ export class GameStateUpdater {
         // Ensure battle states are cleared from server updates
         const cleanState = clearBattleState(updatedState);
 
+        // Ignore stale updates (e.g. "after human" arriving after "after AI") so we don't overwrite
+        // newer state and lose replay ordering (human's turn would appear as end state without animation)
+        if (currentState && cleanState.turnNumber < currentState.turnNumber) {
+            this.isProcessingUpdate = false;
+            this.processNextUpdate();
+            return;
+        }
+
         // Check if turn changed (either player changed OR turn number increased, indicating a full round)
         const playerChanged = currentState && updatedState.currentPlayerSlot !== currentState.currentPlayerSlot;
         const turnNumberIncreased = currentState && updatedState.turnNumber > currentState.turnNumber;
