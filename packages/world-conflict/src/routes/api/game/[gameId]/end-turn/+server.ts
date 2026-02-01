@@ -5,7 +5,6 @@ import { GameState, type Player } from '$lib/game/state/GameState';
 import { EndTurnCommand, CommandProcessor, ArmyMoveCommand, BuildCommand, type Command } from '$lib/game/commands';
 import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifier';
 import { handleApiError } from '$lib/server/api-utils';
-import { processAiTurns } from '$lib/server/ai/AiTurnProcessor';
 import { GAME_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { TEMPLE_UPGRADES_BY_NAME } from '$lib/game/constants/templeUpgradeDefinitions';
 import { flushPendingUpdate } from '$lib/server/storage/PendingGameUpdates';
@@ -189,19 +188,17 @@ function processPendingMoves(
 }
 
 /**
- * Execute the end turn command and process AI turns if needed
+ * Execute the end turn command only (advance to next player).
+ * Caller is responsible for broadcasting human's turn and then processAiTurns when next player is AI.
  */
-async function executeEndTurn(
+function executeEndTurnCommand(
     gameState: GameState,
     player: Player,
-    gameStorage: GameStorage,
-    gameId: string,
-    platform: App.Platform | undefined,
     commandProcessor: CommandProcessor
-): Promise<{
-    finalState?: GameState;
+): {
+    stateAfterHuman?: GameState;
     error?: { message: string; status: number };
-}> {
+} {
     const endTurnCommand = new EndTurnCommand(gameState, player);
     const result = commandProcessor.process(endTurnCommand);
 
@@ -214,20 +211,14 @@ async function executeEndTurn(
         };
     }
 
-    let finalGameState = result.newState!;
-
-    const nextPlayer = finalGameState.getCurrentPlayer();
-    const isNextPlayerAi = nextPlayer?.isAI;
+    const stateAfterHuman = result.newState!;
+    const nextPlayer = stateAfterHuman.getCurrentPlayer();
 
     logger.debug(
-        `Turn ended - Next player is ${nextPlayer?.name} (AI: ${isNextPlayerAi}, movesRemaining: ${finalGameState.movesRemaining})`
+        `Turn ended - Next player is ${nextPlayer?.name} (AI: ${nextPlayer?.isAI}, movesRemaining: ${stateAfterHuman.movesRemaining})`
     );
 
-    if (isNextPlayerAi) {
-        finalGameState = await processAiTurns(finalGameState, gameStorage, gameId, platform);
-    }
-
-    return { finalState: finalGameState };
+    return { stateAfterHuman };
 }
 
 /**
@@ -330,28 +321,37 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
 
         const { gameState: stateAfterMoves, lastAttackSequence, turnMoves } = movesResult.result!;
 
-        // Execute end turn and AI processing
-        const endTurnResult = await executeEndTurn(
-            stateAfterMoves,
-            player,
-            gameStorage,
-            gameId!,
-            platform,
-            commandProcessor
-        );
+        // Execute end turn command only (advance to next player)
+        const endTurnResult = executeEndTurnCommand(stateAfterMoves, player, commandProcessor);
         if (endTurnResult.error) {
             return json({ error: endTurnResult.error.message }, { status: endTurnResult.error.status });
         }
 
-        const finalGameState = endTurnResult.finalState!;
+        let finalGameState = endTurnResult.stateAfterHuman!;
+        const nextPlayer = finalGameState.getCurrentPlayer();
+        const isNextPlayerAi = nextPlayer?.isAI;
+
+        // Broadcast human's turn with turnMoves before AI runs so clients replay human's moves first.
+        // Otherwise clients receive AI updates first and the human's turn appears in end state without animation.
+        if (isNextPlayerAi && turnMoves.length > 0) {
+            const afterHumanGame = buildUpdatedGame(game, finalGameState, lastAttackSequence, turnMoves);
+            await WebSocketNotifications.gameUpdate(afterHumanGame);
+        }
+
+        // Process AI turns (sends its own WebSocket updates per AI move and saves at end)
+        if (isNextPlayerAi) {
+            const { processAiTurns } = await import('$lib/server/ai/AiTurnProcessor');
+            finalGameState = await processAiTurns(finalGameState, gameStorage, gameId!, platform);
+        }
 
         // Log the state before building/saving
         logger.info(
             `end-turn: finalGameState.endResult=${JSON.stringify(finalGameState.endResult)}, turnNumber=${finalGameState.turnNumber}, currentPlayerSlot=${finalGameState.currentPlayerSlot}`
         );
 
-        // Build updated game and broadcast/save
-        const updatedGame = buildUpdatedGame(game, finalGameState, lastAttackSequence, turnMoves);
+        // Final broadcast/save: omit turnMoves when we already sent human's turn so client does not replay human again
+        const finalTurnMoves = isNextPlayerAi ? [] : turnMoves;
+        const updatedGame = buildUpdatedGame(game, finalGameState, lastAttackSequence, finalTurnMoves);
 
         logger.info(
             `end-turn: updatedGame.status=${updatedGame.status}, hasEndResult=${!!updatedGame.worldConflictState.endResult}`
