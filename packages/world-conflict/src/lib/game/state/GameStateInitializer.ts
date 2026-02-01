@@ -56,8 +56,6 @@ export class GameStateInitializer {
         aiDifficulty?: string,
         seed?: string
     ): GameStateData {
-        logger.debug(`Creating preview state with ${regions.length} regions`);
-
         const stateData = this.createGameStateData(
             gameId,
             players,
@@ -91,15 +89,6 @@ export class GameStateInitializer {
         // Generate seed if not provided - use gameId and timestamp for uniqueness
         const rngSeed = seed || `${gameId}-${Date.now()}`;
 
-        logger.debug(
-            `Creating game with sorted players:`,
-            sortedPlayers.map(p => `${p.name}(${p.slotIndex})`)
-        );
-        logger.debug(`Setting initial currentPlayerSlot to ${currentPlayerSlot}`);
-        logger.debug(`Setting moveTimeLimit to ${moveTimeLimit}`);
-        logger.debug(`Setting aiDifficulty to ${aiDifficulty}`);
-        logger.debug(`Setting RNG seed to ${rngSeed}`);
-
         return {
             id: Date.now(),
             gameId,
@@ -125,12 +114,8 @@ export class GameStateInitializer {
      * Initialize starting positions, temples, and soldiers for a new game.
      */
     private initializeStartingPositions(stateData: GameStateData): void {
-        logger.debug('Assigning home base regions...');
-
         try {
             const assignments = assignHomeBaseRegions(stateData.players, stateData.regions);
-            logger.debug(`Assigned ${assignments.length} home bases`);
-
             this.setupPlayerHomes(stateData, assignments);
             this.setupNeutralTemples(stateData, assignments);
         } catch (error) {

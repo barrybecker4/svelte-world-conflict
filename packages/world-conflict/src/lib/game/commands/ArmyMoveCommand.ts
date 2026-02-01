@@ -2,14 +2,13 @@ import { Command, type CommandValidationResult } from './Command';
 import { AttackSequenceGenerator, type AttackEvent } from '$lib/game/mechanics/AttackSequenceGenerator';
 import type { GameState, Player, Region, Soldier } from '$lib/game/state/GameState';
 import { PlayerEliminationService } from '$lib/game/mechanics/PlayerEliminationService';
-import { logger } from 'multiplayer-framework/shared';
 import { GAME_CONSTANTS } from '$lib/game/constants/gameConstants';
 
 export class ArmyMoveCommand extends Command {
     public source: number;
     public destination: number;
     public count: number;
-    public attackSequence?: AttackEvent[];
+    declare public attackSequence?: AttackEvent[];
 
     constructor(gameState: GameState, player: Player, source: number, destination: number, count: number) {
         super(gameState, player);
@@ -74,13 +73,6 @@ export class ArmyMoveCommand extends Command {
                 this.isSimulation
             );
             this.attackSequence = generator.createAttackSequenceIfFight(newState, players);
-
-            if (!this.isSimulation) {
-                logger.debug('⚔️ Generated attack sequence:', {
-                    hasSequence: !!this.attackSequence,
-                    sequenceLength: this.attackSequence?.length || 0
-                });
-            }
         }
 
         this.executeMoveLogic(newState);
@@ -91,7 +83,6 @@ export class ArmyMoveCommand extends Command {
         const fromList = state.soldiersAtRegion(this.source);
         const toList = state.soldiersAtRegion(this.destination);
         const initialSourceCount = fromList.length;
-
         const wasEnemyRegion = !state.isOwnedBy(this.destination, this.player) && toList.length > 0;
         const wasNeutralRegion = !state.isOwnedBy(this.destination, this.player) && toList.length === 0;
         const previousOwner = wasEnemyRegion ? state.owner(this.destination) : undefined;
@@ -99,61 +90,50 @@ export class ArmyMoveCommand extends Command {
         if (this.attackSequence && this.attackSequence.length > 0) {
             this.handleCombatResult(state, fromList, toList, previousOwner);
         } else {
-            // No combat needed - just move soldiers
             this.transferSoldiers(state, fromList, toList, this.count);
         }
 
-        // Check if attackers retreated (attack sequence has isRetreat flag)
-        const didRetreat = this.didAttackersRetreat();
-
-        if (didRetreat) {
-            // Attackers retreated - defenders keep the region, survivors stay at source
-            if (!this.isSimulation) {
-                logger.debug(
-                    `🏃 Attack resulted in retreat! ${fromList.length} survivors remain at source region ${this.source}`
-                );
-            }
-            // No ownership change, no soldier transfer - survivors already at source
+        if (this.didAttackersRetreat()) {
             state.movesRemaining = Math.max(0, state.movesRemaining - 1);
             return;
         }
 
-        // Check if we conquered the region (defenders eliminated or neutral)
         const conqueredRegion = (wasEnemyRegion && toList.length === 0) || wasNeutralRegion;
-
         if (conqueredRegion) {
-            state.setOwner(this.destination, this.player);
-
-            // Check if the previous owner was eliminated
-            if (previousOwner !== undefined && wasEnemyRegion) {
-                this.checkPlayerElimination(state, previousOwner);
-            }
-
-            // Move remaining attackers to conquered region (after combat with enemy or neutral defenders)
-            // Only move surviving attackers; soldiers who stayed home must remain at source
-            if (
-                (wasEnemyRegion || wasNeutralRegion) &&
-                fromList.length > 0 &&
-                this.attackSequence &&
-                this.attackSequence.length > 0
-            ) {
-                const stayedHomeCount = initialSourceCount - this.count;
-                const survivingAttackersToMove = fromList.length - stayedHomeCount;
-                const attackersToMove = Math.max(0, Math.min(survivingAttackersToMove, fromList.length));
-                this.transferSoldiers(state, fromList, toList, attackersToMove);
-            }
-
-            // Remove temple upgrades when region is conquered
-            this.removeTempleUpgrade(state, this.destination);
-
-            // Update conquered regions list
-            if (!state.conqueredRegions) {
-                state.conqueredRegions = [];
-            }
-            state.conqueredRegions.push(this.destination);
+            this.applyConquestEffects(state, fromList, toList, initialSourceCount, wasEnemyRegion, wasNeutralRegion, previousOwner);
         }
 
         state.movesRemaining = Math.max(0, state.movesRemaining - 1);
+    }
+
+    private applyConquestEffects(
+        state: GameState,
+        fromList: Soldier[],
+        toList: Soldier[],
+        initialSourceCount: number,
+        wasEnemyRegion: boolean,
+        wasNeutralRegion: boolean,
+        previousOwner: number | undefined
+    ): void {
+        state.setOwner(this.destination, this.player);
+
+        if (previousOwner !== undefined && wasEnemyRegion) {
+            this.checkPlayerElimination(state, previousOwner);
+        }
+
+        if ((wasEnemyRegion || wasNeutralRegion) && fromList.length > 0 && this.attackSequence && this.attackSequence.length > 0) {
+            const stayedHomeCount = initialSourceCount - this.count;
+            const survivingAttackersToMove = fromList.length - stayedHomeCount;
+            const attackersToMove = Math.max(0, Math.min(survivingAttackersToMove, fromList.length));
+            this.transferSoldiers(state, fromList, toList, attackersToMove);
+        }
+
+        this.removeTempleUpgrade(state, this.destination);
+
+        if (!state.conqueredRegions) {
+            state.conqueredRegions = [];
+        }
+        state.conqueredRegions.push(this.destination);
     }
 
     /**
@@ -174,17 +154,9 @@ export class ArmyMoveCommand extends Command {
         const gameStateData = state.toJSON();
 
         if (PlayerEliminationService.isPlayerEliminated(gameStateData, playerSlotIndex)) {
-            // Player has been eliminated!
-            if (!this.isSimulation) {
-                logger.debug(`💀 Player ${playerSlotIndex} has been ELIMINATED!`);
-            }
-
-            // Initialize eliminatedPlayers array if it doesn't exist
             if (!state.state.eliminatedPlayers) {
                 state.state.eliminatedPlayers = [];
             }
-
-            // Add to eliminated players list if not already there
             if (!state.state.eliminatedPlayers.includes(playerSlotIndex)) {
                 state.state.eliminatedPlayers.push(playerSlotIndex);
             }
@@ -199,11 +171,6 @@ export class ArmyMoveCommand extends Command {
         const temple = state.state.templesByRegion[regionIndex];
 
         if (temple && temple.upgradeIndex !== undefined) {
-            if (!this.isSimulation) {
-                logger.debug(`🏛️ ArmyMoveCommand: Removing temple upgrade at conquered region ${regionIndex}`);
-            }
-
-            // Reset temple to basic (no upgrade)
             const basicTemple = {
                 regionIndex: regionIndex,
                 upgradeIndex: undefined,
@@ -225,14 +192,6 @@ export class ArmyMoveCommand extends Command {
         toList: Soldier[],
         defenderSlotIndex: number | undefined
     ): void {
-        if (!this.isSimulation) {
-            logger.debug('🔍 handleCombatResult - before combat:', {
-                attackers: fromList.length,
-                defenders: toList.length,
-                hasAttackSequence: !!this.attackSequence
-            });
-        }
-
         if (!this.attackSequence) return;
 
         // Track total defender casualties for faith rewards
@@ -268,24 +227,6 @@ export class ArmyMoveCommand extends Command {
                 const currentDefenderFaith = state.getPlayerFaith(defenderSlotIndex);
                 state.setPlayerFaith(defenderSlotIndex, currentDefenderFaith + defenderFaith);
             }
-
-            if (!this.isSimulation) {
-                logger.debug('⛪ Combat faith awarded:', {
-                    defenderCasualties: totalDefenderCasualties,
-                    attackerFaithGained: attackerFaith,
-                    defenderFaithGained: defenderSlotIndex !== undefined ? defenderFaith : 0,
-                    attackerSlot: this.player.slotIndex,
-                    defenderSlot: defenderSlotIndex
-                });
-            }
-        }
-
-        if (!this.isSimulation) {
-            logger.debug('🔍 handleCombatResult - after combat:', {
-                attackers: fromList.length,
-                defenders: toList.length,
-                defendersEliminated: toList.length === 0
-            });
         }
     }
 

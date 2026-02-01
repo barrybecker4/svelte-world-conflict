@@ -13,13 +13,11 @@ export interface HomeBaseAssignment {
  * Ensures home bases are placed as far apart as possible
  */
 export function assignHomeBaseRegions(players: Player[], regions: Region[]): HomeBaseAssignment[] {
-    logger.debug('🏠 Assigning home base regions...');
-
     // Find all temple regions (only these can be home bases)
     const templeRegions = regions.filter(region => region.hasTemple);
 
     if (templeRegions.length < players.length) {
-        logger.warn(`⚠️ Not enough temple regions (${templeRegions.length}) for all players (${players.length})`);
+        logger.warn(`Not enough temple regions (${templeRegions.length}) for all players (${players.length})`);
     }
 
     const assignments: HomeBaseAssignment[] = [];
@@ -27,16 +25,14 @@ export function assignHomeBaseRegions(players: Player[], regions: Region[]): Hom
 
     players.forEach((player, arrayIndex) => {
         if (arrayIndex >= templeRegions.length) {
-            logger.warn(`❌ No temple region available for player ${player.slotIndex} (${player.name})`);
+            logger.warn(`No temple region available for player ${player.slotIndex} (${player.name})`);
             return;
         }
 
         let homeRegion: Region | null = null;
 
         if (assignments.length === 0) {
-            // First player gets any temple region
             homeRegion = templeRegions[0];
-            logger.debug(`🎯 First player ${player.slotIndex} gets temple region ${homeRegion.index}`);
         } else {
             // Subsequent players get temple regions that are furthest from already assigned ones
             let maxDistance = 0;
@@ -67,12 +63,6 @@ export function assignHomeBaseRegions(players: Player[], regions: Region[]): Hom
             }
 
             homeRegion = bestRegion || templeRegions.find(r => !assignedRegionIndices.includes(r.index)) || null;
-
-            if (homeRegion) {
-                logger.debug(
-                    `🎯 Player ${player.slotIndex} assigned region ${homeRegion.index} (distance: ${maxDistance.toFixed(1)})`
-                );
-            }
         }
 
         if (homeRegion) {
@@ -83,10 +73,9 @@ export function assignHomeBaseRegions(players: Player[], regions: Region[]): Hom
             });
             assignedRegionIndices.push(homeRegion.index);
         } else {
-            logger.warn(`❌ Could not assign home region to player ${player.slotIndex} (${player.name})`);
+            logger.warn(`Could not assign home region to player ${player.slotIndex} (${player.name})`);
         }
     });
 
-    logger.debug(`✅ Assigned ${assignments.length} home base regions`);
     return assignments;
 }

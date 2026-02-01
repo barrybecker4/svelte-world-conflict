@@ -51,33 +51,16 @@ export class EndTurnCommand extends Command {
         const completedRound = nextSlotIndex === activeSlots[0];
         if (completedRound) {
             newState.state.turnNumber++;
-            if (!this.isSimulation) {
-                logger.debug(
-                    `EndTurnCommand: Completed round, turnNumber incremented to ${newState.turnNumber}, maxTurns=${newState.state.maxTurns}`
-                );
-            }
         }
 
-        // Check if game should end due to turn limit or elimination
-        // This is checked AFTER incrementing turnNumber so that maxTurns works correctly
         const gameEndResult = checkGameEnd(newState.toJSON(), newState.players);
-        const currentTurn = newState.turnNumber + 1;
-        
-        if (!this.isSimulation && completedRound) {
-            logger.debug(
-                `EndTurnCommand: After round completion - turnNumber=${newState.turnNumber}, maxTurns=${newState.state.maxTurns}, isGameEnded=${gameEndResult.isGameEnded}, reason=${gameEndResult.reason}`
-            );
-        }
 
         if (gameEndResult.isGameEnded) {
             newState.endResult = gameEndResult.winner;
-            // Keep current player slot as-is (the player who just ended their turn)
             if (!this.isSimulation) {
-                logger.debug(
-                    `Game ENDED! reason=${gameEndResult.reason}, winner=${JSON.stringify(gameEndResult.winner)}, endResult set on newState`
-                );
+                logger.debug('Game ended:', { reason: gameEndResult.reason, winner: gameEndResult.winner });
             }
-            newState.movesRemaining = 0; // No more moves
+            newState.movesRemaining = 0;
             newState.conqueredRegions = [];
             newState.state.eliminatedPlayers = [];
             return newState;
@@ -153,15 +136,8 @@ export class EndTurnCommand extends Command {
                 const airBonus = temple.getAirBonus();
                 if (airBonus > 0) {
                     totalAirBonus += airBonus;
-                    logger.debug(
-                        `Player ${player.slotIndex} has Air temple at region ${regionIdx} granting ${airBonus} extra move(s)`
-                    );
                 }
             }
-        }
-
-        if (totalAirBonus > 0) {
-            logger.debug(`Player ${player.slotIndex} total Air bonus: ${totalAirBonus} extra move(s)`);
         }
 
         return totalAirBonus;

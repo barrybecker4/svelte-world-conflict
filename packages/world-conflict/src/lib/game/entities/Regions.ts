@@ -173,7 +173,7 @@ export class Regions {
         return this.regions.map(region => region.toJSON());
     }
 
-    static fromJSON(data: any[]): Regions {
+    static fromJSON(data: RegionData[] | Region[]): Regions {
         return new Regions(data);
     }
 
@@ -215,7 +215,7 @@ export class Regions {
      * Validate region data structure
      * Accepts both Region instances and plain RegionData objects
      */
-    private static validate(regionData: any[]): boolean {
+    private static validate(regionData: RegionData[] | Region[]): boolean {
         if (!Array.isArray(regionData) || regionData.length === 0) {
             return false;
         }

@@ -152,8 +152,15 @@ export class Temple {
     }
 
     // Create from serialized data
-    static deserialize(data: any): Temple {
-        return new Temple(data.regionIndex, data.level, data.upgradeIndex);
+    static deserialize(data: unknown): Temple {
+        if (data && typeof data === 'object' && 'regionIndex' in data) {
+            const r = data as Record<string, unknown>;
+            const regionIndex = typeof r.regionIndex === 'number' ? r.regionIndex : 0;
+            const level = typeof r.level === 'number' ? r.level : 0;
+            const upgradeIndex = typeof r.upgradeIndex === 'number' ? r.upgradeIndex : undefined;
+            return new Temple(regionIndex, level, upgradeIndex);
+        }
+        return new Temple(0, 0);
     }
 
     // Create a copy of this temple
