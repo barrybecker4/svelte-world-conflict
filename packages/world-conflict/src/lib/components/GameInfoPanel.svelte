@@ -22,6 +22,7 @@
         playerSlotIndex: number;
         canUndo?: boolean;
         battleInProgress?: boolean;
+        endTurnInProgress?: boolean;
     }
 
     let {
@@ -35,7 +36,8 @@
         moveMode = IDLE,
         playerSlotIndex,
         canUndo = false,
-        battleInProgress = false
+        battleInProgress = false,
+        endTurnInProgress = false
     }: Props = $props();
 
     // Reactive statements - these will update whenever gameState changes
@@ -177,7 +179,7 @@
                 variant="danger"
                 size="lg"
                 uppercase
-                disabled={!isMyTurn || battleInProgress}
+                disabled={!isMyTurn || battleInProgress || endTurnInProgress}
                 onclick={onEndTurn}
                 data-testid="end-turn-btn"
             >

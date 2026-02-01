@@ -162,17 +162,36 @@ export class MoveReplayer {
 
             this.attachConquestContext(move, stateForThisMove, finalState, regions);
 
+            if (move.type === 'upgrade') {
+                // Show upgraded temple before glow: apply temple from final state so the temple
+                // is colored/upgraded when the upgrade highlight plays
+                const stateWithUpgrade = cloneState(currentAnimationState);
+                const temple = finalState.templesByRegion?.[move.regionIndex];
+                if (temple) {
+                    stateWithUpgrade.templesByRegion = {
+                        ...stateWithUpgrade.templesByRegion,
+                        [move.regionIndex]: { ...temple }
+                    };
+                }
+                dispatchGameEvent('battleStateUpdate', { gameState: stateWithUpgrade });
+                currentAnimationState = stateWithUpgrade;
+                await waitForNextFrame();
+            }
+
             await animationQueue.enqueue(0, async () => {
                 await this.playMoveWithFeedback(move, regions, stateForThisMove);
             });
 
-            // Update animation state to reflect this move (soldiers + ownership)
-            currentAnimationState = applyMoveToStateImpl(currentAnimationState, move, () => nextReplaySoldierId--);
-
-            // Dispatch updated state so the UI shows this move's result before the next one
-            dispatchGameEvent('battleStateUpdate', {
-                gameState: currentAnimationState
-            });
+            if (move.type !== 'upgrade') {
+                // Update animation state to reflect this move (soldiers + ownership)
+                currentAnimationState = applyMoveToStateImpl(currentAnimationState, move, () =>
+                    nextReplaySoldierId--
+                );
+                // Dispatch updated state so the UI shows this move's result before the next one
+                dispatchGameEvent('battleStateUpdate', {
+                    gameState: currentAnimationState
+                });
+            }
 
             // Allow UI to paint this state before playing the next move (preserves action order)
             await waitForNextFrame();
