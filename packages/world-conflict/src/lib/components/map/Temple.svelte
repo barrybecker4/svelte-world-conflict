@@ -125,14 +125,14 @@
     <!-- Show first disc when temple has an upgrade (level 0+) -->
     {#if upgradeType}
         <!-- First upgrade disk -->
-        <ellipse cx={x} cy={y - 7} rx="2.5" ry="1" fill={discColor} stroke={darkColor} stroke-width="0.5" />
+        <ellipse cx={x} cy={y - 7} rx="3.5" ry="1" fill={discColor} stroke={darkColor} stroke-width="0.5" />
         <!-- Highlight on first disk -->
-        <ellipse cx={x - 0.5} cy={y - 7.5} rx="1.5" ry="0.5" fill={lightColor} opacity="0.8" />
+        <ellipse cx={x - 0.5} cy={y - 7.5} rx="2" ry="0.5" fill={lightColor} opacity="0.8" />
 
         <!-- Show second disc when temple is upgraded to level 1 (Cathedral) -->
         {#if upgradeLevel >= 1}
             <!-- Second upgrade disk (smaller, on top) -->
-            <ellipse cx={x} cy={y - 9} rx="2" ry="0.8" fill={discColor} stroke={darkColor} stroke-width="0.5" />
+            <ellipse cx={x} cy={y - 9.5} rx="2.5" ry="0.8" fill={discColor} stroke={darkColor} stroke-width="0.5" />
             <!-- Highlight on second disk -->
             <ellipse cx={x - 0.3} cy={y - 9.3} rx="1.2" ry="0.4" fill={lightColor} opacity="0.8" />
         {/if}
