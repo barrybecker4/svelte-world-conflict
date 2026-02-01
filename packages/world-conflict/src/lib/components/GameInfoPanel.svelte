@@ -118,7 +118,7 @@
                 <div class="player-box" class:active={isActive} data-testid="player-info-{player.name}">
                     <div class="player-color" style="background: {player.color};"></div>
                     <div class="player-info">
-                        <div class="player-name" data-testid={isActive ? 'current-turn-player' : ''}>
+                        <div class="player-name" class:eliminated={!isAlive} data-testid={isActive ? 'current-turn-player' : ''}>
                             {player.name}
                         </div>
                         <div class="player-stats">
@@ -293,6 +293,13 @@
         text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.7);
         flex: 0 0 auto;
         max-width: var(--player-name-max-width);
+    }
+
+    .player-name.eliminated {
+        text-decoration: line-through;
+        text-decoration-thickness: 2px;
+        text-decoration-color: var(--text-secondary, #94a3b8);
+        color: var(--text-secondary, #94a3b8);
     }
 
     .player-stats {
