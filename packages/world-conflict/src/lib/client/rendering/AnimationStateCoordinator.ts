@@ -3,7 +3,6 @@ import { audioSystem } from '$lib/client/audio/AudioSystem';
 import { SOUNDS } from '$lib/client/audio/sounds';
 import { cloneGameState } from '$lib/game/utils/GameStateUtils';
 import { GAME_CONSTANTS } from '$lib/game/constants';
-import { logger } from 'multiplayer-framework/shared';
 
 /**
  * Coordinates animation states for battles and peaceful moves
@@ -19,10 +18,6 @@ export class AnimationStateCoordinator {
         targetRegion: number,
         soldierCount: number
     ): GameStateData {
-        logger.debug(
-            `Creating attacking animation state: ${soldierCount} soldiers from ${sourceRegion} to ${targetRegion}`
-        );
-
         // Create a deep copy of the game state for animation
         const animationState = cloneGameState(gameState);
         const animationSoldiers = animationState.soldiersByRegion?.[sourceRegion] || [];
@@ -46,10 +41,6 @@ export class AnimationStateCoordinator {
         targetRegion: number,
         soldierCount: number
     ): GameStateData {
-        logger.debug(
-            `Creating peaceful move animation state: ${soldierCount} soldiers from ${sourceRegion} to ${targetRegion}`
-        );
-
         // Create animation state: Mark soldiers with movingToRegion but keep them at source
         const animationState = cloneGameState(gameState);
         const sourceSoldiers = animationState.soldiersByRegion?.[sourceRegion] || [];
@@ -87,14 +78,10 @@ export class AnimationStateCoordinator {
         targetRegion: number
     ): Promise<void> {
         if (!this.isConquestSuccessful(finalGameState, sourceRegion, targetRegion)) {
-            logger.debug('Attack failed or no survivors, skipping conquest animation');
             return;
         }
 
         const targetSoldiersInFinal = finalGameState.soldiersByRegion?.[targetRegion] || [];
-        logger.debug(
-            `Conquest successful! Animating ${targetSoldiersInFinal.length} soldiers into region ${targetRegion}`
-        );
 
         const newAnimationState = this.createConquestAnimationState(
             currentAnimationState,

@@ -15,6 +15,7 @@ import { GameEndCoordinator } from './GameEndCoordinator';
 import { GameState } from '$lib/game/state/GameState';
 import { BuildCommand } from '$lib/game/commands/BuildCommand';
 import { CommandProcessor } from '$lib/game/commands/CommandProcessor';
+import { logger } from 'multiplayer-framework/shared';
 
 /**
  * Single controller that manages all game logic
@@ -184,7 +185,7 @@ export class GameController {
         try {
             await this.apiClient.triggerAiProcessing();
         } catch (error) {
-            console.error('Error triggering AI processing:', error);
+            logger.error('Error triggering AI processing:', error);
         }
     }
 
@@ -292,7 +293,7 @@ export class GameController {
 
             this.undoManager.disableUndo();
         } catch (error) {
-            console.error('Purchase upgrade error:', error);
+            logger.error('Purchase upgrade error:', error);
             alert('Error purchasing upgrade: ' + (error instanceof Error ? error.message : 'Unknown error'));
         }
     }
@@ -350,7 +351,7 @@ export class GameController {
             this.moveQueue.clear();
             this.moveUICoordinator.resetMoveState();
         } catch (error) {
-            console.error('End turn error:', error);
+            logger.error('End turn error:', error);
             alert('Failed to end turn: ' + (error instanceof Error ? error.message : 'Unknown error'));
         }
     }
@@ -414,7 +415,7 @@ export class GameController {
             // The WebSocket update will trigger checkGameEnd() which will show
             // the game summary modal if the game has ended
         } catch (error) {
-            console.error('Resign error:', error);
+            logger.error('Resign error:', error);
             alert('Failed to resign from game: ' + (error instanceof Error ? error.message : 'Unknown error'));
         }
     }

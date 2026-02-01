@@ -63,12 +63,6 @@ export class BattleManager {
     async executeBattle(move: BattleMove, regions: Region[]): Promise<BattleResult> {
         const { sourceRegionIndex, targetRegionIndex, soldierCount } = move;
 
-        logger.debug('BattleManager: Starting battle execution', {
-            source: sourceRegionIndex,
-            target: targetRegionIndex,
-            soldiers: soldierCount
-        });
-
         try {
             const result = await this.executeBattleSequence(
                 move,
@@ -175,19 +169,36 @@ export class BattleManager {
         );
     }
 
-    private handleBattleError(error: unknown, targetRegionIndex: number, move: BattleMove): BattleResult {
-        const errorMessage = error instanceof Error ? error.message : 'Unknown battle error';
-        // Don't log validation errors as console errors - they're expected game rules
-        if (!isExpectedValidationError(errorMessage)) {
-            logger.error('BattleManager: Battle failed:', error);
+    private handleMoveError(
+        error: unknown,
+        options: {
+            defaultMessage: string;
+            logLabel: string;
+            clearTimeoutTarget?: number;
+            gameState?: GameStateData;
         }
-        this.timeoutManager.clearBattleTimeout(targetRegionIndex);
-
+    ): BattleResult {
+        const errorMessage = error instanceof Error ? error.message : options.defaultMessage;
+        if (!isExpectedValidationError(errorMessage)) {
+            logger.error(options.logLabel, error);
+        }
+        if (options.clearTimeoutTarget !== undefined) {
+            this.timeoutManager.clearBattleTimeout(options.clearTimeoutTarget);
+        }
         return {
             success: false,
             error: errorMessage,
-            gameState: clearBattleState(move.gameState)
+            ...(options.gameState !== undefined && { gameState: clearBattleState(options.gameState) })
         };
+    }
+
+    private handleBattleError(error: unknown, targetRegionIndex: number, move: BattleMove): BattleResult {
+        return this.handleMoveError(error, {
+            defaultMessage: 'Unknown battle error',
+            logLabel: 'BattleManager: Battle failed:',
+            clearTimeoutTarget: targetRegionIndex,
+            gameState: move.gameState
+        });
     }
 
     /**
@@ -195,12 +206,6 @@ export class BattleManager {
      */
     async executePeacefulMove(move: BattleMove): Promise<BattleResult> {
         const { sourceRegionIndex, targetRegionIndex, soldierCount } = move;
-
-        logger.debug('BattleManager: Executing peaceful move', {
-            source: sourceRegionIndex,
-            target: targetRegionIndex,
-            soldiers: soldierCount
-        });
 
         try {
             const result = await this.executePeacefulMoveSequence(
@@ -262,16 +267,10 @@ export class BattleManager {
     }
 
     private handlePeacefulMoveError(error: unknown): BattleResult {
-        const errorMessage = error instanceof Error ? error.message : 'Unknown move error';
-        // Don't log validation errors as console errors - they're expected game rules
-        if (!isExpectedValidationError(errorMessage)) {
-            logger.error('BattleManager: Peaceful move failed:', error);
-        }
-
-        return {
-            success: false,
-            error: errorMessage
-        };
+        return this.handleMoveError(error, {
+            defaultMessage: 'Unknown move error',
+            logLabel: 'BattleManager: Peaceful move failed:'
+        });
     }
 
     /**

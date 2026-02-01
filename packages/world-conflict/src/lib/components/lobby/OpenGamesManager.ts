@@ -134,7 +134,8 @@ export class OpenGamesManager {
             saveGameCreator(gameId, {
                 playerId: player.slotIndex.toString(),
                 playerSlotIndex: player.slotIndex,
-                playerName: player.name
+                playerName: player.name,
+                isCreator: false
             });
 
             logger.debug(`Saved to localStorage - playerSlotIndex: ${player.slotIndex}, playerName: ${player.name}`);

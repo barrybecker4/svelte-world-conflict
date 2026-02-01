@@ -1,5 +1,6 @@
 import { GameWebSocketClient } from '$lib/client/websocket/GameWebSocketClient';
 import type { GameStateData } from '$lib/game/entities/gameTypes';
+import { logger } from 'multiplayer-framework/shared';
 import { writable, type Writable } from 'svelte/store';
 
 /**
@@ -21,7 +22,7 @@ export function useGameWebSocket(gameId: string, onGameUpdate: (gameData: GameSt
 
         wsClient = new GameWebSocketClient(playerId);
         connectionUnsubscribe = wsClient.onConnectionChange(isConnected => connected.set(isConnected));
-        wsClient.onError(error => console.error('[WS] Error:', error));
+        wsClient.onError(error => logger.error('[WS] Error:', error));
         wsClient.onGameUpdate(onGameUpdate);
 
         try {

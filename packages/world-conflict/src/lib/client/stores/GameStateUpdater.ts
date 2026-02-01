@@ -164,7 +164,6 @@ export class GameStateUpdater {
         GameStateUpdater.isReplayingMoves = false;
 
         turnManager.updateGameState(cleanState);
-        this.lastRawState = cleanState;
         this.applyStateToStores(cleanState);
 
         // Show elimination banners at end of turn playback (not at start)
@@ -186,7 +185,6 @@ export class GameStateUpdater {
      */
     private async handleDirectTurnTransitionToMe(cleanState: GameStateData): Promise<void> {
         await this.showMyTurnBanner(cleanState);
-        this.lastRawState = cleanState;
         this.applyStateToStores(cleanState);
     }
 
@@ -197,7 +195,6 @@ export class GameStateUpdater {
         turnManager.updateGameState(cleanState);
         turnManager.updatePlayerSlotTracking(cleanState.currentPlayerSlot);
         this.updateUiState(cleanState);
-        this.lastRawState = cleanState;
         this.applyStateToStores(cleanState);
         this.triggerAiIfNeeded(cleanState);
     }
@@ -207,8 +204,80 @@ export class GameStateUpdater {
      */
     private handleLocalPlayerMove(cleanState: GameStateData): void {
         turnManager.updateGameState(cleanState);
-        this.lastRawState = cleanState;
         this.applyStateToStores(cleanState);
+    }
+
+    /**
+     * Return true if we should skip processing (retry later)
+     */
+    private shouldSkipUpdate(): boolean {
+        if (this.updateQueue.length === 0) return true;
+        if (!this.lastRawState) return true;
+        if (this.isBattleInProgressCallback?.()) return true;
+        return false;
+    }
+
+    /**
+     * Return true if this update is stale (older turn than current)
+     */
+    private isStaleUpdate(currentState: GameStateData | null, cleanState: GameStateData): boolean {
+        return !!(currentState && cleanState.turnNumber < currentState.turnNumber);
+    }
+
+    /**
+     * Context for deciding how to handle an update (turn transitions, replay, eliminations)
+     */
+    private getUpdateContext(
+        currentState: GameStateData | null,
+        cleanState: GameStateData,
+        updatedState: GameStateData
+    ): {
+        isNewTurn: boolean;
+        previousPlayerSlot: number | undefined;
+        isOtherPlayerMove: boolean;
+        isNowMyTurn: boolean;
+        willReplayTurn: boolean;
+        newlyEliminatedThisTurn: number[];
+    } {
+        const playerChanged = !!(currentState && updatedState.currentPlayerSlot !== currentState.currentPlayerSlot);
+        const turnNumberIncreased = !!(currentState && updatedState.turnNumber > currentState.turnNumber);
+        const isNewTurn = playerChanged || turnNumberIncreased;
+        const previousPlayerSlot = currentState?.currentPlayerSlot;
+        const isOtherPlayerMove = previousPlayerSlot !== undefined && previousPlayerSlot !== this.playerSlotIndex;
+        const isNowMyTurn = cleanState.currentPlayerSlot === this.playerSlotIndex;
+
+        const hasTurnMovesToReplay = !!(cleanState.turnMoves && cleanState.turnMoves.length > 0);
+        const turnMovesFromOtherPlayer =
+            hasTurnMovesToReplay && previousPlayerSlot !== undefined && previousPlayerSlot !== this.playerSlotIndex;
+        const willReplayTurn = (isOtherPlayerMove || turnMovesFromOtherPlayer) && previousPlayerSlot !== undefined;
+
+        const eliminatedInNewState = PlayerEliminationService.checkForEliminations(cleanState);
+        const eliminatedInOldState = new Set(
+            currentState ? PlayerEliminationService.checkForEliminations(currentState) : []
+        );
+        const newlyEliminatedThisTurn = eliminatedInNewState.filter(slot => !eliminatedInOldState.has(slot));
+
+        return {
+            isNewTurn,
+            previousPlayerSlot,
+            isOtherPlayerMove,
+            isNowMyTurn,
+            willReplayTurn,
+            newlyEliminatedThisTurn
+        };
+    }
+
+    /**
+     * Apply game-end state to stores and schedule next update
+     */
+    private applyGameEndState(cleanState: GameStateData): void {
+        this.checkForEliminations(cleanState);
+        this.gameStateStore.set(cleanState);
+        this.regionsStore.set(cleanState.regions || []);
+        this.playersStore.set(cleanState.players || []);
+        this.lastRawState = cleanState;
+        this.isProcessingUpdate = false;
+        this.processNextUpdate();
     }
 
     /**
@@ -216,149 +285,77 @@ export class GameStateUpdater {
      * Updates are queued to ensure banners complete before next update
      */
     handleGameStateUpdate(updatedState: GameStateData) {
-        // Add to queue
         this.updateQueue.push(updatedState);
-
-        // Start processing if not already processing
         if (!this.isProcessingUpdate) {
             this.processNextUpdate();
         }
     }
 
     /**
-     * Process queued updates one at a time
-     *
-     * Banner sequencing for multiplayer:
-     * 1. When receiving another player's moves, show THEIR banner first
-     * 2. Replay their moves
-     * 3. Only when it's OUR turn, show OUR "your turn" banner
+     * Process queued updates one at a time.
+     * Banner sequencing: show other player's banner first, replay moves, then "your turn" when applicable.
      */
     private async processNextUpdate() {
-        if (this.updateQueue.length === 0) {
-            this.isProcessingUpdate = false;
-            return;
-        }
-
-        // Wait for initialization before processing updates
-        if (!this.lastRawState) {
-            setTimeout(() => this.processNextUpdate(), 100);
-            return;
-        }
-
-        // Wait if a battle is in progress
-        if (this.isBattleInProgressCallback && this.isBattleInProgressCallback()) {
-            // Retry after a short delay
-            setTimeout(() => this.processNextUpdate(), 100);
+        if (this.shouldSkipUpdate()) {
+            if (this.updateQueue.length === 0) this.isProcessingUpdate = false;
+            else if (!this.lastRawState || this.isBattleInProgressCallback?.()) {
+                setTimeout(() => this.processNextUpdate(), 100);
+            }
             return;
         }
 
         this.isProcessingUpdate = true;
         const updatedState = this.updateQueue.shift();
-
-        // Guard against undefined state
         if (!updatedState) {
             this.isProcessingUpdate = false;
             this.processNextUpdate();
             return;
         }
 
-        // Use lastRawState for comparison (not the display state which might have overrides)
         const currentState = this.lastRawState;
-
-        // Ensure battle states are cleared from server updates
         const cleanState = clearBattleState(updatedState);
 
-        // Ignore stale updates (e.g. "after human" arriving after "after AI") so we don't overwrite
-        // newer state and lose replay ordering (human's turn would appear as end state without animation)
-        if (currentState && cleanState.turnNumber < currentState.turnNumber) {
+        if (this.isStaleUpdate(currentState, cleanState)) {
             this.isProcessingUpdate = false;
             this.processNextUpdate();
             return;
         }
 
-        // Check if turn changed (either player changed OR turn number increased, indicating a full round)
-        const playerChanged = currentState && updatedState.currentPlayerSlot !== currentState.currentPlayerSlot;
-        const turnNumberIncreased = currentState && updatedState.turnNumber > currentState.turnNumber;
-        const isNewTurn = playerChanged || turnNumberIncreased;
-
-        // Detect if this was another player's move by checking who had the turn BEFORE (in currentState)
-        // If the previous player was someone else, we should animate their move
-        const previousPlayerSlot = currentState?.currentPlayerSlot;
-        const isOtherPlayerMove = previousPlayerSlot !== undefined && previousPlayerSlot !== this.playerSlotIndex;
-
-        // Check if the turn is now transitioning to the local player
-        const isNowMyTurn = cleanState.currentPlayerSlot === this.playerSlotIndex;
-
-        // Update players store early so TurnManager can use updated list
         this.playersStore.set(cleanState.players || []);
 
-        // Check if game has ended BEFORE processing turn transition
         const gameEndResult = checkGameEnd(cleanState, cleanState.players || []);
         if (gameEndResult.isGameEnded) {
             cleanState.endResult = gameEndResult.winner;
-            this.checkForEliminations(cleanState);
-            // Don't show turn banner if game has ended - apply state immediately
-            this.gameStateStore.set(cleanState);
-            this.regionsStore.set(cleanState.regions || []);
-            this.playersStore.set(cleanState.players || []);
-            this.lastRawState = cleanState;
-            this.isProcessingUpdate = false;
-            this.processNextUpdate();
+            this.applyGameEndState(cleanState);
             return;
         }
 
-        // Check if we have turnMoves to replay - this indicates another player's moves
-        // turnMoves are sent when a player ends their turn, so we should replay them
-        // if they're from a different player (previousPlayerSlot !== this.playerSlotIndex)
-        const hasTurnMovesToReplay = cleanState.turnMoves && cleanState.turnMoves.length > 0;
-        const turnMovesFromOtherPlayer = hasTurnMovesToReplay && 
-            previousPlayerSlot !== undefined && 
-            previousPlayerSlot !== this.playerSlotIndex;
+        const ctx = this.getUpdateContext(currentState, cleanState, updatedState);
 
-        const willReplayTurn = (isOtherPlayerMove || turnMovesFromOtherPlayer) && previousPlayerSlot !== undefined;
-
-        // Players newly eliminated in this update (eliminated in cleanState but not in currentState)
-        const eliminatedInNewState = PlayerEliminationService.checkForEliminations(cleanState);
-        const eliminatedInOldState = new Set(
-            currentState ? PlayerEliminationService.checkForEliminations(currentState) : []
-        );
-        const newlyEliminatedThisTurn = eliminatedInNewState.filter(slot => !eliminatedInOldState.has(slot));
-
-        // Show elimination banners now unless we're about to replay a turn - then show them after playback
-        if (!willReplayTurn) {
+        if (!ctx.willReplayTurn) {
             this.checkForEliminations(cleanState);
         }
 
-        // Handle other player's moves - show THEIR banner before replaying moves
-        // Use turnMovesFromOtherPlayer to catch cases where isOtherPlayerMove might be false
-        // but we still have turnMoves from another player
-        if (willReplayTurn) {
+        if (ctx.willReplayTurn && ctx.previousPlayerSlot !== undefined) {
             await this.handleOtherPlayerMove(
                 cleanState,
                 updatedState,
-                currentState,
-                previousPlayerSlot,
-                isNewTurn,
-                isNowMyTurn,
-                newlyEliminatedThisTurn
+                currentState!,
+                ctx.previousPlayerSlot,
+                ctx.isNewTurn,
+                ctx.isNowMyTurn,
+                ctx.newlyEliminatedThisTurn
             );
-        } else if (isNewTurn && isNowMyTurn) {
+        } else if (ctx.isNewTurn && ctx.isNowMyTurn) {
             await this.handleDirectTurnTransitionToMe(cleanState);
-        } else if (isNewTurn) {
+        } else if (ctx.isNewTurn) {
             this.handleTurnTransitionToOtherPlayer(cleanState);
         } else {
             this.handleLocalPlayerMove(cleanState);
         }
 
-        const moveSystem = this.getMoveSystem();
-        if (moveSystem) {
-            moveSystem.updateGameState(cleanState);
-        }
-
-        // Store raw state for NEXT comparison (after we've used currentState for this update)
+        this.getMoveSystem()?.updateGameState(cleanState);
         this.lastRawState = cleanState;
-
-        // Process next update in queue
         this.processNextUpdate();
     }
 

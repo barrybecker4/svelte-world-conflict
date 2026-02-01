@@ -7,7 +7,8 @@ import {
     type GameCreatorInfo as BaseGameCreatorInfo,
     type GameConfiguration as BaseGameConfiguration,
     type PlayerSlotConfig,
-    type FirstTimeInstructions
+    type FirstTimeInstructions,
+    logger
 } from 'multiplayer-framework/shared';
 
 // Re-export framework types
@@ -67,7 +68,7 @@ export function loadGameConfiguration(): GameConfiguration | null {
 
     // Validate the configuration for World Conflict requirements
     if (!isValidConfiguration(config)) {
-        console.warn('Invalid stored configuration, ignoring');
+        logger.warn('Invalid stored configuration, ignoring');
         return null;
     }
 
