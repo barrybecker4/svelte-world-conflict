@@ -7,6 +7,7 @@ import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifier'
 import { handleApiError } from '$lib/server/api-utils';
 import { processAiTurns } from '$lib/server/ai/AiTurnProcessor';
 import { GAME_CONSTANTS } from '$lib/game/constants/gameConstants';
+import { TEMPLE_UPGRADES_BY_NAME } from '$lib/game/constants/templeUpgradeDefinitions';
 import { flushPendingUpdate } from '$lib/server/storage/PendingGameUpdates';
 import { logger } from 'multiplayer-framework/shared';
 import type { MoveMetadata } from '$lib/server/storage/types';
@@ -120,10 +121,11 @@ function createMoveCommand(
                 error: `Invalid move ${moveIndex + 1}: missing parameters`
             };
         }
+        const isRecruit = move.upgradeIndex === TEMPLE_UPGRADES_BY_NAME.SOLDIER.index;
         return {
             command: new BuildCommand(gameState, player, move.regionIndex, move.upgradeIndex),
             metadata: {
-                type: 'upgrade',
+                type: isRecruit ? 'recruit' : 'upgrade',
                 targetRegion: move.regionIndex
             }
         };

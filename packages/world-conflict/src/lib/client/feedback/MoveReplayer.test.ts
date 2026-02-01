@@ -266,7 +266,7 @@ describe('MoveReplayer', () => {
             });
         });
 
-        it('should not modify state for non-movement types', () => {
+        it('should add one soldier to region for recruitment (so soldiers appear during playback)', () => {
             const state = {
                 soldiersByRegion: { 0: [{ i: 1 }] },
                 ownersByRegion: { 0: 0 }
@@ -274,6 +274,24 @@ describe('MoveReplayer', () => {
 
             const move = {
                 type: 'recruitment' as const,
+                regionIndex: 0
+            };
+
+            const result = replayer.applyMoveToState(state, move);
+
+            expect(result.soldiersByRegion![0]).toHaveLength(2);
+            expect(result.soldiersByRegion![0][0]).toEqual({ i: 1 });
+            expect(result.soldiersByRegion![0][1]).toMatchObject({ i: expect.any(Number) });
+        });
+
+        it('should not modify soldiers for upgrade', () => {
+            const state = {
+                soldiersByRegion: { 0: [{ i: 1 }] },
+                ownersByRegion: { 0: 0 }
+            } as unknown as GameStateData;
+
+            const move = {
+                type: 'upgrade' as const,
                 regionIndex: 0
             };
 
