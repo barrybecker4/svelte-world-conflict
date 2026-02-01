@@ -1,6 +1,6 @@
 import { SOUNDS, SOUND_CONFIGS, type SoundType } from './sounds';
 import { GAME_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { BaseAudioSystem } from 'multiplayer-framework/shared';
+import { BaseAudioSystem, logger } from 'multiplayer-framework/shared';
 
 /**
  * Audio system for World Conflict game
@@ -24,7 +24,7 @@ export class AudioSystem extends BaseAudioSystem {
         if (config) {
             this.playSoundConfig(config);
         } else {
-            console.warn(`Unknown sound type: ${soundType}`);
+            logger.warn(`Unknown sound type: ${soundType}`);
         }
     }
 

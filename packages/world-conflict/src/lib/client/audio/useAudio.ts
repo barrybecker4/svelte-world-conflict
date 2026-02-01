@@ -1,5 +1,6 @@
 import { type Writable } from 'svelte/store';
 import { useAudio as useSharedAudio, type AudioState } from 'shared-ui';
+import { logger } from 'multiplayer-framework/shared';
 import { audioSystem } from './AudioSystem';
 import { SOUNDS, type SoundType } from './sounds';
 
@@ -21,7 +22,7 @@ export function useAudio() {
         try {
             await audioSystem.playAttackSequence();
         } catch (error) {
-            console.warn('Failed to play attack sequence:', error);
+            logger.warn('Failed to play attack sequence:', error);
         }
     };
 
@@ -29,7 +30,7 @@ export function useAudio() {
         try {
             await audioSystem.playTimeWarning(duration);
         } catch (error) {
-            console.warn('Failed to play time warning:', error);
+            logger.warn('Failed to play time warning:', error);
         }
     };
 

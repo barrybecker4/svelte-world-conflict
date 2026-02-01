@@ -1,39 +1,6 @@
-/**
- * Represents a detected move from comparing game states
- */
-export interface DetectedMove {
-    type: 'conquest' | 'movement' | 'recruitment' | 'upgrade' | 'failed_attack';
-    regionIndex: number;
-    newOwner?: number;
-    oldOwner?: number;
-    soldierCount?: number;
-    oldCount?: number;
-    newCount?: number;
-    sourceRegion?: number; // For tracking where soldiers came from
-    attackSequence?: any[]; // Battle animation sequence for replay
-    // Context fields for battle animations
-    previousGameState?: any;
-    finalGameState?: any;
-    regions?: any[];
-    // For failed_attack: target region that was defended
-    targetRegion?: number;
-}
+import type { DetectedMove, RegionGain, RegionLoss } from './MoveDetector.types';
 
-/** Region that lost soldiers (potential movement source) */
-interface RegionLoss {
-    regionIndex: number;
-    loss: number;
-    owner: number;
-}
-
-/** Region that gained soldiers (potential movement target) */
-interface RegionGain {
-    regionIndex: number;
-    gain: number;
-    wasConquest: boolean;
-    newOwner: number;
-    oldOwner?: number;
-}
+export type { DetectedMove } from './MoveDetector.types';
 
 /**
  * Detects moves by comparing game states

@@ -39,6 +39,32 @@ export class BattleReplayCoordinator {
     }
 
     /**
+     * Run shared battle sequence: prepare halfway, play sequence, run completion step, then highlight.
+     */
+    private async runBattleSequence(
+        move: DetectedMove,
+        regions: any[],
+        sourceRegion: number,
+        targetRegion: number,
+        attackingSoldierCount: number,
+        completionStep: (animationState: any) => Promise<void>,
+        highlightRegion: number,
+        highlightType: 'conquest' | 'defended'
+    ): Promise<void> {
+        const previousGameState = move.previousGameState;
+        const animationState = await this.prepareAttackAnimation(
+            previousGameState,
+            sourceRegion,
+            targetRegion,
+            attackingSoldierCount
+        );
+        await this.playBattleSequenceWithEffects(move.attackSequence!, regions, sourceRegion, targetRegion);
+        await completionStep(animationState);
+        this.feedbackPlayer.highlightRegion(highlightRegion, highlightType);
+        await delay(GAME_CONSTANTS.FEEDBACK_HIGHLIGHT_MS);
+    }
+
+    /**
      * Play full blow-by-blow battle animation with casualties
      */
     private async playFullBattleAnimation(move: DetectedMove, regions: any[]): Promise<void> {
@@ -47,41 +73,30 @@ export class BattleReplayCoordinator {
         const previousGameState = move.previousGameState;
         const finalGameState = move.finalGameState;
 
-        // Calculate how many soldiers actually attacked
         const finalTargetCount = finalGameState.soldiersByRegion?.[targetRegion]?.length || 0;
         let attackingSoldierCount = 0;
-
         if (move.attackSequence && move.attackSequence.length > 0) {
-            // Sum casualties to calculate initial attacker count
             let totalAttackerCasualties = 0;
             for (const event of move.attackSequence) {
                 totalAttackerCasualties += event.attackerCasualties || 0;
             }
             attackingSoldierCount = finalTargetCount + totalAttackerCasualties;
         } else {
-            // Fallback: use state comparison
             const previousSourceCount = previousGameState.soldiersByRegion?.[sourceRegion]?.length || 0;
             const finalSourceCount = finalGameState.soldiersByRegion?.[sourceRegion]?.length || 0;
             attackingSoldierCount = Math.max(0, previousSourceCount - finalSourceCount);
         }
 
-        // Step 1: Set up halfway positioning for attacking soldiers
-        const animationState = await this.prepareAttackAnimation(
-            previousGameState,
+        await this.runBattleSequence(
+            move,
+            regions,
             sourceRegion,
             targetRegion,
-            attackingSoldierCount
+            attackingSoldierCount,
+            anim => this.completeConquest(anim, finalGameState, sourceRegion, targetRegion),
+            move.regionIndex,
+            'conquest'
         );
-
-        // Step 2: Play battle sequence with casualty effects
-        await this.playBattleSequenceWithEffects(move.attackSequence!, regions, sourceRegion, targetRegion);
-
-        // Step 3: Animate conquest completion
-        await this.completeConquest(animationState, finalGameState, sourceRegion, targetRegion);
-
-        // Step 4: Final feedback
-        this.feedbackPlayer.highlightRegion(move.regionIndex, 'conquest');
-        await delay(GAME_CONSTANTS.FEEDBACK_HIGHLIGHT_MS);
     }
 
     /**
@@ -289,46 +304,32 @@ export class BattleReplayCoordinator {
         const previousGameState = move.previousGameState;
         const finalGameState = move.finalGameState;
 
-        // Calculate how many soldiers actually attacked
         let attackingSoldierCount = 0;
-
         if (move.attackSequence && move.attackSequence.length > 0) {
-            // Sum attacker casualties to estimate initial count
             let totalAttackerCasualties = 0;
             for (const event of move.attackSequence) {
                 totalAttackerCasualties += event.attackerCasualties || 0;
             }
-            // Survivors are those still at source after retreat
             const finalSourceCount = finalGameState?.soldiersByRegion?.[sourceRegion]?.length || 0;
             const previousSourceCount = previousGameState?.soldiersByRegion?.[sourceRegion]?.length || 0;
-            // Attacking soldiers = those that left source (some died, some returned)
             attackingSoldierCount = Math.max(0, previousSourceCount - finalSourceCount + totalAttackerCasualties);
-            // Or simpler: use the casualties as a lower bound
             if (attackingSoldierCount === 0) {
-                attackingSoldierCount = totalAttackerCasualties + 1; // At least the casualties plus survivors
+                attackingSoldierCount = totalAttackerCasualties + 1;
             }
         } else {
-            // Fallback: use soldier count from move
             attackingSoldierCount = move.soldierCount || 1;
         }
 
-        // Step 1: Set up halfway positioning for attacking soldiers
-        const animationState = await this.prepareAttackAnimation(
-            previousGameState,
+        await this.runBattleSequence(
+            move,
+            regions,
             sourceRegion,
             targetRegion,
-            attackingSoldierCount
+            attackingSoldierCount,
+            anim => this.animateSurvivorsRetreat(anim, finalGameState, sourceRegion, targetRegion),
+            targetRegion,
+            'defended'
         );
-
-        // Step 2: Play battle sequence with casualty effects
-        await this.playBattleSequenceWithEffects(move.attackSequence!, regions, sourceRegion, targetRegion);
-
-        // Step 3: Animate survivors retreating back to source
-        await this.animateSurvivorsRetreat(animationState, finalGameState, sourceRegion, targetRegion);
-
-        // Step 4: Final feedback - highlight the defended region
-        this.feedbackPlayer.highlightRegion(targetRegion, 'defended');
-        await delay(GAME_CONSTANTS.FEEDBACK_HIGHLIGHT_MS);
     }
 
     /**

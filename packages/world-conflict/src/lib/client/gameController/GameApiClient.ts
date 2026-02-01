@@ -109,20 +109,7 @@ export class GameApiClient {
     /**
      * Handle API response - throws on error, returns JSON on success
      */
-    private async handleResponse<T>(response: Response, operation: string): Promise<T> {
-        if (!response.ok) {
-            const errorData = (await response.json().catch(() => ({}))) as {
-                error?: string;
-            };
-            throw new Error(errorData.error || `Failed to ${operation}`);
-        }
-        return response.json() as Promise<T>;
-    }
-
-    /**
-     * Static version of handleResponse for static methods
-     */
-    private static async handleResponseStatic<T>(response: Response, operation: string): Promise<T> {
+    private static async handleResponse<T>(response: Response, operation: string): Promise<T> {
         if (!response.ok) {
             const errorData = (await response.json().catch(() => ({}))) as {
                 error?: string;
@@ -157,7 +144,7 @@ export class GameApiClient {
             })
         });
 
-        return this.handleResponseStatic<CreateGameResponse>(response, 'create game');
+        return GameApiClient.handleResponse<CreateGameResponse>(response, 'create game');
     }
 
     /**
@@ -165,7 +152,7 @@ export class GameApiClient {
      */
     static async listOpenGames(): Promise<OpenGame[]> {
         const response = await fetch('/api/games/open');
-        return this.handleResponseStatic<OpenGame[]>(response, 'load open games');
+        return GameApiClient.handleResponse<OpenGame[]>(response, 'load open games');
     }
 
     // ==========================================================================
@@ -177,7 +164,7 @@ export class GameApiClient {
      */
     async getGameState(): Promise<GameStateResponse> {
         const response = await fetch(`/api/game/${this.gameId}`);
-        return this.handleResponse<GameStateResponse>(response, 'load game state');
+        return GameApiClient.handleResponse<GameStateResponse>(response, 'load game state');
     }
 
     /**
@@ -190,7 +177,7 @@ export class GameApiClient {
             body: JSON.stringify({ playerName, preferredSlot })
         });
 
-        return this.handleResponse<JoinGameResponse>(response, 'join game');
+        return GameApiClient.handleResponse<JoinGameResponse>(response, 'join game');
     }
 
     /**
@@ -202,7 +189,7 @@ export class GameApiClient {
             headers: { 'Content-Type': 'application/json' }
         });
 
-        return this.handleResponse<StartGameResponse>(response, 'start game');
+        return GameApiClient.handleResponse<StartGameResponse>(response, 'start game');
     }
 
     /**
@@ -215,7 +202,7 @@ export class GameApiClient {
             body: JSON.stringify({ playerId })
         });
 
-        return this.handleResponse<LeaveGameResponse>(response, 'leave game');
+        return GameApiClient.handleResponse<LeaveGameResponse>(response, 'leave game');
     }
 
     /**
@@ -231,7 +218,7 @@ export class GameApiClient {
             })
         });
 
-        return this.handleResponse<EndTurnResponse>(response, 'end turn');
+        return GameApiClient.handleResponse<EndTurnResponse>(response, 'end turn');
     }
 
     /**
@@ -247,7 +234,7 @@ export class GameApiClient {
             })
         });
 
-        return this.handleResponse<ResignResponse>(response, 'resign from game');
+        return GameApiClient.handleResponse<ResignResponse>(response, 'resign from game');
     }
 
     /**

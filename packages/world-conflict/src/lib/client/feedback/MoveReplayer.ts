@@ -5,6 +5,7 @@ import { FeedbackPlayer } from './FeedbackPlayer';
 import { BattleReplayCoordinator } from './BattleReplayCoordinator';
 import { animationQueue } from './TaskQueue';
 import { delay, dispatchGameEvent, waitForNextFrame } from './utils';
+import { applyMoveToState as applyMoveToStateImpl, cloneState } from './moveStateApplier';
 import type { GameStateData, MoveMetadata } from '$lib/game/entities/gameTypes';
 
 /**
@@ -154,10 +155,10 @@ export class MoveReplayer {
         previousState: GameStateData,
         finalState: GameStateData
     ): Promise<void> {
-        let currentAnimationState = this.cloneState(previousState);
+        let currentAnimationState = cloneState(previousState);
 
         for (const move of moves) {
-            const stateForThisMove = this.cloneState(currentAnimationState);
+            const stateForThisMove = cloneState(currentAnimationState);
 
             this.attachConquestContext(move, stateForThisMove, finalState, regions);
 
@@ -166,7 +167,7 @@ export class MoveReplayer {
             });
 
             // Update animation state to reflect this move (soldiers + ownership)
-            currentAnimationState = this.applyMoveToState(currentAnimationState, move);
+            currentAnimationState = applyMoveToStateImpl(currentAnimationState, move, () => nextReplaySoldierId--);
 
             // Dispatch updated state so the UI shows this move's result before the next one
             dispatchGameEvent('battleStateUpdate', {
@@ -265,85 +266,11 @@ export class MoveReplayer {
     }
 
     /**
-     * Apply a move to the animation state to prepare for the next move's animation
-     * This simulates what the move did so subsequent animations start from correct positions
+     * Apply a move to the animation state to prepare for the next move's animation.
+     * Simulates what the move did so subsequent animations start from correct positions.
      */
     applyMoveToState(state: GameStateData, move: DetectedMove): GameStateData {
-        const newState = this.cloneState(state);
-
-        // For failed_attack, survivors stay at source - no transfer needed
-        if (move.type === 'failed_attack') {
-            // Note: casualties have already been removed by battle logic
-            // Ownership unchanged, soldiers remain at source
-            return newState;
-        }
-
-        if (move.type === 'recruitment') {
-            this.addRecruitedSoldierToState(newState, move.regionIndex);
-            return newState;
-        }
-
-        if (move.type === 'upgrade') {
-            return newState;
-        }
-
-        if (move.type !== 'movement' && move.type !== 'conquest') {
-            return newState;
-        }
-
-        const { sourceRegion, regionIndex: targetRegion, soldierCount = 0 } = move;
-
-        if (sourceRegion !== undefined && newState.soldiersByRegion) {
-            this.transferSoldiers(newState, sourceRegion, targetRegion, soldierCount);
-        }
-
-        if (move.type === 'conquest' && move.newOwner !== undefined) {
-            newState.ownersByRegion = {
-                ...newState.ownersByRegion,
-                [targetRegion]: move.newOwner
-            };
-        }
-
-        return newState;
-    }
-
-    /**
-     * Add one recruited soldier to the animation state (so it appears during playback)
-     */
-    private addRecruitedSoldierToState(state: GameStateData, regionIndex: number): void {
-        if (!state.soldiersByRegion) state.soldiersByRegion = {};
-        if (!state.soldiersByRegion[regionIndex]) state.soldiersByRegion[regionIndex] = [];
-        state.soldiersByRegion[regionIndex] = [
-            ...state.soldiersByRegion[regionIndex],
-            { i: nextReplaySoldierId-- }
-        ];
-    }
-
-    /**
-     * Transfer soldiers between regions in the animation state
-     */
-    private transferSoldiers(state: GameStateData, sourceRegion: number, targetRegion: number, count: number): void {
-        const sourceSoldiers = [...(state.soldiersByRegion![sourceRegion] || [])];
-        const targetSoldiers = [...(state.soldiersByRegion![targetRegion] || [])];
-
-        // Move soldiers from source to target (server uses pop() from end)
-        const soldiersToMove = sourceSoldiers.splice(-count, count);
-
-        // Clear movement flags
-        soldiersToMove.forEach(s => {
-            s.movingToRegion = undefined;
-            s.attackedRegion = undefined;
-        });
-
-        targetSoldiers.push(...soldiersToMove);
-
-        // Update the state directly
-        state.soldiersByRegion[sourceRegion] = sourceSoldiers;
-        state.soldiersByRegion[targetRegion] = targetSoldiers;
-    }
-
-    private cloneState(state: GameStateData): GameStateData {
-        return JSON.parse(JSON.stringify(state));
+        return applyMoveToStateImpl(state, move, () => nextReplaySoldierId--);
     }
 
     /**

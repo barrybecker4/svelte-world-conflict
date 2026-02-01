@@ -1,3 +1,5 @@
+import { logger } from 'multiplayer-framework/shared';
+
 /**
  * Task to be executed in the queue
  */
@@ -65,7 +67,7 @@ export class TaskQueue {
                 setTimeout(() => resolve(), task.duration);
             });
         } catch (error) {
-            console.error('Task execution failed:', error);
+            logger.error('Task execution failed:', error);
         }
 
         // Process next task
