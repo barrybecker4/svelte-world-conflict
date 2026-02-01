@@ -4,6 +4,7 @@
     import { getPlayerConfig } from '$lib/game/constants/playerConfigs';
     import { SYMBOLS } from '$lib/game/constants/symbols';
     import { PlayerStatisticsCalculator } from '$lib/game/mechanics/PlayerStatisticsCalculator';
+    import { getRegionCount } from '$lib/game/utils/GameStateUtils';
     import { GAME_CONSTANTS } from '$lib/game/constants/gameConstants';
 
     export let gameState: GameStateData;
@@ -28,11 +29,6 @@
 
     function getPlayerColorEnd(index: number): string {
         return getPlayerConfig(index).colorEnd;
-    }
-
-    function getRegionCount(slotIndex: number): number {
-        if (!gameState?.ownersByRegion) return 0;
-        return Object.values(gameState.ownersByRegion).filter(owner => owner === slotIndex).length;
     }
 
     function getGameEndReason(): string {
@@ -101,7 +97,7 @@
                 {@const isWinner =
                     winner !== 'DRAWN_GAME' && winner !== null && stat.player.slotIndex === winner.slotIndex}
                 {@const isEliminated = stat.regionCount === 0}
-                {@const regionCount = getRegionCount(stat.player.slotIndex)}
+                {@const playerRegionCount = getRegionCount(gameState, stat.player.slotIndex)}
                 {@const faithCount = faithByPlayer[stat.player.slotIndex]}
 
                 <div class="ranking-box" class:winner={isWinner} class:eliminated={isEliminated}>
@@ -128,7 +124,7 @@
 
                     <div class="ranking-stats">
                         <div class="ranking-stat" data-tooltip="Regions controlled">
-                            <span class="stat-value">{regionCount}</span>
+                            <span class="stat-value">{playerRegionCount}</span>
                             <span class="stat-symbol">{@html SYMBOLS.REGION}</span>
                         </div>
                         <div class="ranking-stat" data-tooltip="Soldiers in army">

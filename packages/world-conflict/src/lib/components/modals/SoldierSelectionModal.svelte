@@ -10,8 +10,14 @@
 
     let { maxSoldiers, currentSelection, onConfirm, onCancel }: Props = $props();
 
-    let selectedCount = $state(currentSelection);
+    let selectedCount = $state(0);
     let isOpen = $state(true);
+
+    $effect(() => {
+        if (isOpen) {
+            selectedCount = currentSelection;
+        }
+    });
 
     // Clamp selection to valid range
     const clampedSelection = $derived(Math.max(1, Math.min(selectedCount, maxSoldiers)));

@@ -1,14 +1,22 @@
 <script lang="ts">
     import type { Region, Player, GameStateData } from '$lib/game/entities/gameTypes';
-    import { getPlayerMapColor, getPlayerConfig } from '$lib/game/constants/playerConfigs';
+    import { getPlayerMapColor } from '$lib/game/constants/playerConfigs';
+    import {
+        getBorderColor as getBorderColorFromUtil,
+        getBorderWidth as getBorderWidthFromUtil,
+        getInnerBorderColor as getInnerBorderColorFromUtil,
+        canHighlightForTurn as canHighlightForTurnFromUtil,
+        isWinnerRegion as isWinnerRegionFromUtil,
+        canInteract as canInteractFromUtil,
+        canInteractWithTemple as canInteractWithTempleFromUtil
+    } from './mapRegionStyle';
 import type { TooltipData } from '$lib/client/feedback/TutorialTips';
 import { screenToSVGCoordinates, findRegionAtPosition } from '$lib/client/utils/svgCoordinates';
 import SvgDefinitions from './SvgDefinitions.svelte';
 import RegionRenderer from './RegionRenderer.svelte';
     import Army from './Army.svelte';
     import SmokeLayer from './SmokeLayer.svelte';
-    import Tooltip from '../ui/Tooltip.svelte';
-    import { logger } from 'multiplayer-framework/shared';
+    import { Tooltip } from 'shared-ui';
 
     export let regions: Region[] = [];
     export let gameState: GameStateData | null = null;
@@ -24,11 +32,6 @@ import RegionRenderer from './RegionRenderer.svelte';
     export let tutorialTips: TooltipData[] = [];
     export let onDismissTooltip: (tooltipId: string) => void = () => {};
     export let battleInProgress: boolean = false;
-
-    // Debug tooltips
-    $: if (tutorialTips.length > 0) {
-        logger.debug('GameMap received tooltips:', tutorialTips);
-    }
 
     const NEUTRAL_COLOR = '#c2b5a3';
 
@@ -54,17 +57,25 @@ import RegionRenderer from './RegionRenderer.svelte';
             return new Set<number>();
         }
 
-        return new Set(regions.filter(region => canHighlightForTurn(region)).map(region => region.index));
+        return new Set(
+            regions
+                .filter(r =>
+                    canHighlightForTurnFromUtil(
+                        r,
+                        gameState,
+                        currentTurnPlayer,
+                        currentPlayer,
+                        showTurnHighlights,
+                        effectivePreviewMode
+                    )
+                )
+                .map(r => r.index)
+        );
     })();
 
     // Auto-detect preview mode
     $: detectedPreviewMode = !currentPlayer && gameState !== null;
     $: effectivePreviewMode = isPreviewMode || detectedPreviewMode || previewMode;
-
-    // Log game end state
-    $: if (gameState?.endResult && gameState.endResult !== 'DRAWN_GAME') {
-        logger.debug('Game ended. Winner:', gameState.endResult.name, 'slot:', gameState.endResult.slotIndex);
-    }
 
     // Update battles in progress
     $: {
@@ -98,126 +109,60 @@ import RegionRenderer from './RegionRenderer.svelte';
     }
 
     function getBorderColor(region: Region): string {
-        if (selectedRegion && selectedRegion.index === region.index) {
-            return '#facc15';
-        }
-        return '#4a5568';
+        return getBorderColorFromUtil(region, selectedRegion);
     }
 
     function getBorderWidth(region: Region): number {
-        if (selectedRegion && selectedRegion.index === region.index) {
-            return 3;
-        }
-        return 1;
+        return getBorderWidthFromUtil(region, selectedRegion);
     }
 
     function getInnerBorderColor(
         region: Region,
-        isSelected: boolean = false,
-        isValidTarget: boolean = false,
-        isWinnerRegion: boolean = false
+        isSelected: boolean,
+        isValidTarget: boolean,
+        isWinnerRegion: boolean
     ): string {
-        if (!gameState?.ownersByRegion) {
-            return '';
-        }
-
-        const ownerIndex = gameState.ownersByRegion[region.index];
-
-        // For winner regions at game end, use bright highlight
-        if (isWinnerRegion && gameState.endResult) {
-            return '#fff'; // Bright white for winner regions
-        }
-
-        // For neutral regions that are valid targets, use the current player's bright color
-        if ((ownerIndex === undefined || ownerIndex === -1) && isValidTarget && currentPlayer) {
-            const config = getPlayerConfig(currentPlayer.slotIndex);
-            return config.highlightEnd; // Strong highlight for valid targets
-        }
-
-        // For neutral regions that aren't valid targets, no highlight
-        if (ownerIndex === undefined || ownerIndex === -1) {
-            return '';
-        }
-
-        const config = getPlayerConfig(ownerIndex);
-
-        // For selected source region, use bright white with slight color tint
-        if (isSelected) {
-            return '#fff'; // Bright white makes selection very obvious
-        }
-
-        // For owned regions that are valid targets, use bright highlight
-        if (isValidTarget) {
-            return '#ffd700'; // Gold color for valid targets
-        }
-
-        // For other movable regions, use bright white to make them clearly visible
-        return '#fff'; // Use white instead of subtle highlight color
+        return getInnerBorderColorFromUtil(
+            region,
+            gameState,
+            currentPlayer,
+            isSelected,
+            isValidTarget,
+            isWinnerRegion
+        );
     }
 
     function canHighlightForTurn(region: Region): boolean {
-        if (!showTurnHighlights || effectivePreviewMode) return false;
-        if (!gameState || gameState.movesRemaining <= 0) return false;
-
-        // Use currentTurnPlayer derived from gameState for consistent highlighting
-        // This avoids timing issues with the currentPlayer prop
-        const playerToHighlight = currentTurnPlayer || currentPlayer;
-        if (!playerToHighlight) return false;
-
-        // Don't allow highlighting if game has ended
-        if (gameState.endResult) return false;
-
-        // Only highlight if it's the current player's turn
-        if (playerToHighlight.slotIndex !== gameState.currentPlayerSlot) return false;
-
-        const isOwnedByCurrentPlayer = gameState.ownersByRegion?.[region.index] === gameState.currentPlayerSlot;
-        const soldierCount = gameState.soldiersByRegion?.[region.index]?.length || 0;
-        const hasMovableSoldiers = soldierCount > 0;
-
-        // Don't highlight regions that were just conquered this turn
-        const wasConqueredThisTurn = gameState.conqueredRegions?.includes(region.index) || false;
-
-        return isOwnedByCurrentPlayer && hasMovableSoldiers && !wasConqueredThisTurn;
+        return canHighlightForTurnFromUtil(
+            region,
+            gameState,
+            currentTurnPlayer,
+            currentPlayer,
+            showTurnHighlights,
+            effectivePreviewMode
+        );
     }
 
     function isWinnerRegion(region: Region): boolean {
-        if (!gameState?.endResult || gameState.endResult === 'DRAWN_GAME') {
-            return false;
-        }
-
-        const winner = gameState.endResult;
-        const ownerIndex = gameState.ownersByRegion?.[region.index];
-        return ownerIndex === winner.slotIndex;
+        return isWinnerRegionFromUtil(region, gameState);
     }
 
-    /**
-     * Base interaction check - validates the player can interact at all.
-     * Checks: preview mode, game end, battle in progress, game state exists, current player's turn.
-     */
-    function canInteractBase(): boolean {
-        if (effectivePreviewMode) return false;
-        if (gameState?.endResult) return false;
-        if (battleInProgress) return false;
-        if (!gameState) return false;
-        if (!currentPlayer || currentPlayer.slotIndex !== gameState.currentPlayerSlot) return false;
-        return true;
-    }
-
-    /**
-     * Check if the player can interact with regions (for army movements).
-     * Requires moves remaining.
-     */
     function canInteract(): boolean {
-        return canInteractBase() && gameState!.movesRemaining > 0;
+        return canInteractFromUtil(
+            effectivePreviewMode,
+            gameState,
+            currentPlayer,
+            battleInProgress
+        );
     }
 
-    /**
-     * Check if the player can interact with temples.
-     * Temple upgrades don't consume moves (they only cost faith),
-     * so we allow temple interactions even when movesRemaining is 0.
-     */
     function canInteractWithTemple(): boolean {
-        return canInteractBase();
+        return canInteractWithTempleFromUtil(
+            effectivePreviewMode,
+            gameState,
+            currentPlayer,
+            battleInProgress
+        );
     }
 
     function handleRegionClick(region: Region): void {

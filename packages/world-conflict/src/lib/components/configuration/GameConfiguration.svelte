@@ -11,19 +11,16 @@
         saveGameConfiguration
     } from '$lib/client/stores/clientStorage';
     import { getPlayerConfig } from '$lib/game/constants/playerConfigs';
-    import { GAME_CONSTANTS } from '$lib/game/constants/gameConstants';
-    import { AI_DIFFICULTY_OPTIONS, AiDifficulty } from '$lib/game/entities/aiPersonalities';
+    import {
+        defaultGameSettings,
+        validateAiDifficulty,
+        validateMaxTurns,
+        validateTimeLimit,
+        validateMapSize
+    } from '$lib/game/utils/gameConfigurationUtils';
     import type { PlayerSlot } from '$lib/game/entities/PlayerSlot';
 
     const dispatch = createEventDispatcher();
-
-    // Default game settings
-    const defaultGameSettings = {
-        aiDifficulty: AiDifficulty.NICE as string,
-        maxTurns: GAME_CONSTANTS.MAX_TURN_OPTIONS[GAME_CONSTANTS.DEFAULT_TURN_COUNT_INDEX] as number,
-        timeLimit: GAME_CONSTANTS.STANDARD_HUMAN_TIME_LIMIT as number,
-        mapSize: 'Large' as string
-    };
 
     let gameSettings: {
         aiDifficulty: string;
@@ -91,24 +88,6 @@
                 });
             }
         }
-    }
-
-    function validateAiDifficulty(value: string): string {
-        return AI_DIFFICULTY_OPTIONS.includes(value as any) ? value : defaultGameSettings.aiDifficulty;
-    }
-
-    function validateMaxTurns(value: number): number {
-        const validOptions: number[] = [...GAME_CONSTANTS.MAX_TURN_OPTIONS, GAME_CONSTANTS.UNLIMITED_TURNS];
-        return validOptions.includes(value) ? value : defaultGameSettings.maxTurns;
-    }
-
-    function validateTimeLimit(value: number): number {
-        return GAME_CONSTANTS.TIME_LIMITS.includes(value as any) ? value : defaultGameSettings.timeLimit;
-    }
-
-    function validateMapSize(value: string): string {
-        const validOptions = ['Small', 'Medium', 'Large'];
-        return validOptions.includes(value) ? value : defaultGameSettings.mapSize;
     }
 
     // Handle updates from PlayerSlots
