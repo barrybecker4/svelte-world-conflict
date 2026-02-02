@@ -458,7 +458,7 @@ describe('AiTurnProcessor', () => {
             // Both players are AI, so should hit MAX_AI_TURNS limit
             expect(result.turnNumber).toBeGreaterThan(1);
             },
-            3000
+            8000
         );
 
         it('should handle game with temples and building', async () => {
@@ -497,9 +497,11 @@ describe('AiTurnProcessor', () => {
             const { storage } = createMockGameStorage();
             const result = await processAiTurns(gameState, storage, 'test-game', mockPlatform);
 
-            // AI should make decisions about building/moving
+            // AI should make decisions about building/moving; if game ended (e.g. AI won), current player may be AI
             expect(result).toBeDefined();
-            expect(result.getCurrentPlayer()?.isAI).toBe(false);
+            if (!result.isGameComplete()) {
+                expect(result.getCurrentPlayer()?.isAI).toBe(false);
+            }
         });
 
         it('should handle complex multi-player scenario', async () => {

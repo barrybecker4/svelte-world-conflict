@@ -321,8 +321,6 @@ export class GameStateUpdater {
             return;
         }
 
-        this.playersStore.set(cleanState.players || []);
-
         const gameEndResult = checkGameEnd(cleanState, cleanState.players || []);
         if (gameEndResult.isGameEnded) {
             cleanState.endResult = gameEndResult.winner;
