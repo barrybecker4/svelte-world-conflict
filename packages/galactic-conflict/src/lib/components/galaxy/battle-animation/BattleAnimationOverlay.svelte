@@ -8,6 +8,8 @@
 
     export let animationState: BattleAnimationState;
     export let planet: Planet;
+    /** Position from layout; parent always provides this when overlay is rendered */
+    export let position: { x: number; y: number; below: boolean };
 
     function handleClose() {
         removeBattleAnimation(animationState.replay.id);
@@ -24,18 +26,8 @@
     $: attackerDice = animationState.currentDiceRolls?.attacker ?? [];
     $: defenderDice = animationState.currentDiceRolls?.defender ?? [];
 
-    // Position offset from planet center - handle edge cases (compact size to reduce overlap)
     const overlayWidth = 200;
     const overlayHeight = 88;
-
-    // Adjust position so overlay stays on-screen
-    $: rawOverlayX = planet.position.x - overlayWidth / 2;
-    $: rawOverlayY = planet.position.y - overlayHeight - 22;
-
-    // Clamp to stay within bounds (galaxy is 1200x800)
-    $: overlayX = Math.max(10, Math.min(rawOverlayX, 1200 - overlayWidth - 10));
-    $: overlayY = rawOverlayY < 10 ? planet.position.y + 40 : rawOverlayY;
-    $: overlayBelow = rawOverlayY < 10;
 
     // Keep animations updating
     let animationFrame: number;
@@ -65,7 +57,7 @@
 </script>
 
 <!-- Battle Animation Overlay -->
-<g class="battle-overlay" transform="translate({overlayX}, {overlayY})">
+<g class="battle-overlay" transform="translate({position.x}, {position.y})">
     <!-- Background panel -->
     <rect
         x="0"
@@ -168,9 +160,9 @@
 <!-- Connecting line from overlay to planet -->
 <line
     x1={planet.position.x}
-    y1={overlayBelow ? overlayY : overlayY + overlayHeight}
+    y1={position.below ? position.y : position.y + overlayHeight}
     x2={planet.position.x}
-    y2={overlayBelow ? planet.position.y + 22 : planet.position.y - 16}
+    y2={position.below ? planet.position.y + 22 : planet.position.y - 16}
     stroke="#ef4444"
     stroke-width="2"
     stroke-dasharray="6 3"
