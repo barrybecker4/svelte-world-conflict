@@ -71,7 +71,7 @@
         width: 100%;
         height: 100%;
         justify-content: flex-start;
-        --colony-size: clamp(0.8em, min(1.7vw, 1.7vh), 4em);
+        --colony-size: clamp(0.7em, min(1.5vw, 1.5vh), 3.8em);
     }
 
     .colony-icon {
