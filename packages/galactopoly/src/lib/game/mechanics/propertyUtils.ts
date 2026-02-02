@@ -73,7 +73,7 @@ export function isPropertyInCompletedSet(
 ): boolean {
     // Convert to GalactopolyGameState for easier access to methods
     const state = GalactopolyGameState.fromJSON(gameState);
-    
+
     // Handle mortgaged properties - they can't be in a completed set
     if (state.isPropertyMortgaged(propertyId)) {
         return false;
@@ -100,7 +100,7 @@ export function getTradableProperties(
 ): number[] {
     const state = GalactopolyGameState.fromJSON(gameState);
     const owned = state.getPlayerProperties(playerSlotIndex);
-    
+
     return owned.filter(propId => {
         // Exclude mortgaged
         if (state.isPropertyMortgaged(propId)) return false;

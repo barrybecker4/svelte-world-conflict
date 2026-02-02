@@ -337,7 +337,15 @@ import DiagonalPrisonOverlay from './DiagonalPrisonOverlay.svelte';
 <style>
     .board-container {
         width: 100%;
-        max-width: min(calc(100vh - 1rem), calc(100vw - 1rem));
+        /* Use smallest viewport dimension so board fits on iPad/Safari when UI chrome is visible; dvh/svh improve fit on iOS */
+        --board-max: min(
+            calc(100vw - 1rem - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)),
+            calc(100vh - 1rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)),
+            calc(100dvh - 1rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)),
+            calc(100svh - 1rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px))
+        );
+        max-width: var(--board-max);
+        max-height: var(--board-max);
         aspect-ratio: 1 / 1;
         margin: 0;
         padding: 0;
