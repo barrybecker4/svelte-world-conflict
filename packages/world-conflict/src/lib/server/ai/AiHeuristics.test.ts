@@ -27,32 +27,32 @@ import type { GameState, Player } from '$lib/game/state/GameState';
 
 describe('AiHeuristics', () => {
     describe('getAiLevelFromDifficulty', () => {
-        it('should map "Nice" to AI_LEVELS.NICE (0)', () => {
+        it('should map "Nice" to AI_LEVELS.NICE', () => {
             expect(getAiLevelFromDifficulty(AiDifficulty.NICE)).toBe(AI_LEVELS.NICE);
-            expect(getAiLevelFromDifficulty(AiDifficulty.NICE)).toBe(0);
+            expect(getAiLevelFromDifficulty(AiDifficulty.NICE).value).toBe(0);
         });
 
-        it('should map "Rude" to AI_LEVELS.RUDE (1)', () => {
+        it('should map "Rude" to AI_LEVELS.RUDE', () => {
             expect(getAiLevelFromDifficulty(AiDifficulty.RUDE)).toBe(AI_LEVELS.RUDE);
-            expect(getAiLevelFromDifficulty(AiDifficulty.RUDE)).toBe(1);
+            expect(getAiLevelFromDifficulty(AiDifficulty.RUDE).value).toBe(1);
         });
 
-        it('should map "Mean" to AI_LEVELS.MEAN (2)', () => {
+        it('should map "Mean" to AI_LEVELS.MEAN', () => {
             expect(getAiLevelFromDifficulty(AiDifficulty.MEAN)).toBe(AI_LEVELS.MEAN);
-            expect(getAiLevelFromDifficulty(AiDifficulty.MEAN)).toBe(2);
+            expect(getAiLevelFromDifficulty(AiDifficulty.MEAN).value).toBe(2);
         });
 
-        it('should map "Evil" to AI_LEVELS.EVIL (3)', () => {
+        it('should map "Evil" to AI_LEVELS.EVIL', () => {
             expect(getAiLevelFromDifficulty(AiDifficulty.EVIL)).toBe(AI_LEVELS.EVIL);
-            expect(getAiLevelFromDifficulty(AiDifficulty.EVIL)).toBe(3);
+            expect(getAiLevelFromDifficulty(AiDifficulty.EVIL).value).toBe(3);
         });
 
-        it('should default to AI_LEVELS.RUDE (1) for undefined', () => {
+        it('should default to AI_LEVELS.RUDE for undefined', () => {
             expect(getAiLevelFromDifficulty(undefined)).toBe(AI_LEVELS.RUDE);
-            expect(getAiLevelFromDifficulty(undefined)).toBe(1);
+            expect(getAiLevelFromDifficulty(undefined).value).toBe(1);
         });
 
-        it('should default to AI_LEVELS.RUDE (1) for invalid values', () => {
+        it('should default to AI_LEVELS.RUDE for invalid values', () => {
             expect(getAiLevelFromDifficulty('Invalid')).toBe(AI_LEVELS.RUDE);
             expect(getAiLevelFromDifficulty('')).toBe(AI_LEVELS.RUDE);
         });

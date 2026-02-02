@@ -10,7 +10,7 @@ import { EndTurnCommand } from '$lib/game/commands/EndTurnCommand';
 import { CommandProcessor } from '$lib/game/commands/CommandProcessor';
 import { heuristicForPlayer } from './AiHeuristics';
 import { shuffleWithRng } from '$lib/game/utils/arrayUtils';
-import type { AiLevel } from '$lib/game/entities/aiPersonalities';
+import { AI_LEVELS, getAiLevelFromPersonality, type AiLevel } from '$lib/game/entities/aiPersonalities';
 
 /**
  * Represents a node in the minimax game tree
@@ -46,97 +46,132 @@ class Node {
 
 /**
  * Perform minimax search to find the best move
- * Uses iterative deepening with time limit
+ * Uses iterative deepening with time limit. Depth and evaluation use per-player difficulty.
+ * Evil AIs collaborate by preferring moves that hurt human players (humanSlots).
  *
  * @param forPlayer - The player to maximize for
  * @param fromState - Current game state
- * @param depth - Search depth (usually moves remaining)
- * @param maxTime - Maximum thinking time in milliseconds
- * @param aiLevel - AI difficulty level
+ * @param depth - Search depth (capped by difficulty: Nice=1, Rude=2, Mean/Evil=full)
+ * @param maxTime - Maximum thinking time in ms (by difficulty)
+ * @param humanSlots - Slot indices of human players; Evil opponents bias toward minimizing their score
  * @returns Promise<Command> - Best move found
  */
+const STEPS_BETWEEN_TIME_CHECKS = 20;
+const MAX_STEPS = 2000;
+
 export async function miniMaxSearch(
     forPlayer: Player,
     fromState: GameState,
     depth: number,
     maxTime: number,
-    aiLevel: AiLevel
+    humanSlots: number[] = []
 ): Promise<Command> {
     const simulation = fromState.copy();
     const initialNode = new Node(null, forPlayer, depth, null, simulation, possibleMoves(fromState));
 
     let currentNode: Node | null = initialNode;
-    const unitOfWork = 100;
     const timeStart = Date.now();
+    let steps = 0;
 
-    return new Promise(resolve => {
-        function doSomeWork() {
-            let stepsRemaining = unitOfWork;
+    while (currentNode && steps < MAX_STEPS) {
+        currentNode = minMaxDoSomeWork(currentNode, forPlayer, humanSlots);
+        steps++;
+        if (steps % STEPS_BETWEEN_TIME_CHECKS === 0 && Date.now() - timeStart > maxTime) break;
+    }
 
-            while (stepsRemaining-- > 0) {
-                // Do some thinking
-                currentNode = minMaxDoSomeWork(currentNode, forPlayer, aiLevel);
-
-                // Cap thinking time
-                const elapsedTime = Date.now() - timeStart;
-
-                if (!currentNode || elapsedTime > maxTime) {
-                    // We're done, return the best move we found
-                    let bestMove = initialNode.bestMove;
-                    if (!bestMove) {
-                        bestMove = new EndTurnCommand(fromState, forPlayer);
-                    }
-                    resolve(bestMove);
-                    return;
-                }
-            }
-
-            // Continue thinking (async to allow other operations)
-            // Use setTimeout instead of setImmediate for Cloudflare Workers compatibility
-            setTimeout(() => doSomeWork(), 0);
-        }
-
-        doSomeWork();
-    });
+    const bestMove = initialNode.bestMove ?? new EndTurnCommand(fromState, forPlayer);
+    return Promise.resolve(bestMove);
 }
 
 /**
  * Perform one iteration of minimax work
+ * Uses per-player level for evaluation; Evil opponents add human-harm term so they collaborate against humans.
  */
-function minMaxDoSomeWork(node: Node | null, forPlayer: Player, aiLevel: AiLevel): Node | null {
+function minMaxDoSomeWork(node: Node | null, forPlayer: Player, humanSlots: number[]): Node | null {
     if (!node) return null;
 
     if (node.depth === 0) {
-        // Terminal node - evaluate and return
-        node.value = heuristicForPlayer(node.activePlayer, node.state, aiLevel);
-        return minMaxReturnFromChild(node.parent, node, forPlayer);
+        const activeLevel = getAiLevelFromPersonality(node.activePlayer.personality);
+        node.value = evaluateTerminal(node.activePlayer, node.state, activeLevel, forPlayer, humanSlots);
+        return minMaxReturnFromChild(node.parent, node, forPlayer, humanSlots);
     }
 
     const move = node.possibleMoves.shift();
     if (!move) {
-        // We're done analyzing this node, return value to parent
-        return minMaxReturnFromChild(node.parent, node, forPlayer);
+        return minMaxReturnFromChild(node.parent, node, forPlayer, humanSlots);
     } else {
-        // Spawn a child node
         const childState = executeMove(node.state, move);
-        return new Node(node, node.activePlayer, node.depth - 1, move, childState, possibleMoves(childState));
+        const nextPlayer = childState.activePlayer();
+        return new Node(
+            node,
+            nextPlayer ?? node.activePlayer,
+            node.depth - 1,
+            move,
+            childState,
+            possibleMoves(childState)
+        );
     }
 }
 
 /**
- * Backpropagate value from child to parent
+ * Evaluate a terminal state from forPlayer's perspective (so root maximization is correct).
+ * Evil opponents get a bonus for hurting humans (collaboration).
  */
-function minMaxReturnFromChild(node: Node | null, child: Node, forPlayer: Player): Node | null {
+function evaluateTerminal(
+    activePlayer: Player,
+    state: GameState,
+    _activeLevel: AiLevel,
+    forPlayer: Player,
+    humanSlots: number[]
+): number {
+    const forPlayerLevel = getAiLevelFromPersonality(forPlayer.personality);
+    let value = heuristicForPlayer(forPlayer, state, forPlayerLevel);
+
+    const isMinNode = activePlayer.slotIndex !== forPlayer.slotIndex;
+    const activeLevel = getAiLevelFromPersonality(activePlayer.personality);
+    const isEvil = activeLevel === AI_LEVELS.EVIL;
+    if (isMinNode && isEvil && humanSlots.length > 0) {
+        const evilCollaborationWeight = 0.4;
+        for (const slot of humanSlots) {
+            const human = state.getPlayerBySlotIndex(slot);
+            if (human && state.regionCount(human) > 0) {
+                value += evilCollaborationWeight * heuristicForPlayer(human, state, AI_LEVELS.RUDE);
+            }
+        }
+    }
+
+    return value;
+}
+
+/**
+ * Backpropagate value from child to parent.
+ * Nice (forPlayer): on ties, prefer EndTurn / safer move.
+ */
+function minMaxReturnFromChild(
+    node: Node | null,
+    child: Node,
+    forPlayer: Player,
+    humanSlots: number[]
+): Node | null {
     if (node) {
-        // What sort of node are we?
         const activePlayer = node.state.activePlayer();
         const maximizingNode = activePlayer && activePlayer.slotIndex === forPlayer.slotIndex;
+        const forPlayerLevel = getAiLevelFromPersonality(forPlayer.personality);
 
-        // Is the value from child better than what we have?
-        const better =
+        let better =
             !node.bestMove ||
             (maximizingNode && child.value !== null && (node.value === null || child.value > node.value)) ||
             (!maximizingNode && child.value !== null && (node.value === null || child.value < node.value));
+
+        if (better && maximizingNode && child.value !== null && node.value !== null && child.value === node.value) {
+            const childIsEndTurn = child.move instanceof EndTurnCommand;
+            const currentIsEndTurn = node.bestMove instanceof EndTurnCommand;
+            if (forPlayerLevel === AI_LEVELS.NICE) {
+                better = childIsEndTurn && !currentIsEndTurn;
+            } else {
+                better = !childIsEndTurn && currentIsEndTurn;
+            }
+        }
 
         if (better) {
             node.bestMove = child.move;
@@ -144,60 +179,54 @@ function minMaxReturnFromChild(node: Node | null, child: Node, forPlayer: Player
         }
     }
 
-    // Work will resume in this node on the next iteration
     return node;
 }
 
 /**
- * Generate all possible moves from a state
+ * Generate all possible moves from a state.
+ * Army moves are listed first (so we explore attacks before EndTurn); then we shuffle only army moves and cap; EndTurn is last.
  */
 function possibleMoves(state: GameState): Command[] {
-    const moves: Command[] = [];
     const player = state.activePlayer();
 
     if (!player) {
-        // No active player - return empty array (can't generate moves without a player)
         return [];
     }
 
-    // Ending turn is always an option
-    moves.push(new EndTurnCommand(state, player));
-
-    // Are we out of move points?
     if (!state.movesRemaining) {
-        return moves;
+        return [new EndTurnCommand(state, player)];
     }
 
-    // Add army moves for all possible movements
+    const conquered = state.conqueredRegions ?? [];
+    const armyMoves: Command[] = [];
     for (const region of state.regions) {
+        if (conquered.includes(region.index)) continue;
         if (state.regionHasActiveArmy(player, region)) {
-            // There is a move from here!
-            // Iterate over all possible neighbors
             const soldiers = state.soldierCount(region.index);
             const neighbors = region.neighbors || [];
 
             for (const neighborIdx of neighbors) {
                 const neighbor = state.regions[neighborIdx];
+                if (!neighbor) continue;
 
-                // Try moving the entire army
                 if (!isDumbMove(state, player, region, neighbor, soldiers)) {
-                    moves.push(new ArmyMoveCommand(state, player, region.index, neighborIdx, soldiers));
+                    armyMoves.push(new ArmyMoveCommand(state, player, region.index, neighborIdx, soldiers));
                 }
-
-                // Try moving half the army (for more nuanced strategies)
                 if (soldiers > 1) {
                     const halfSoldiers = Math.floor(soldiers / 2);
                     if (!isDumbMove(state, player, region, neighbor, halfSoldiers)) {
-                        moves.push(new ArmyMoveCommand(state, player, region.index, neighborIdx, halfSoldiers));
+                        armyMoves.push(new ArmyMoveCommand(state, player, region.index, neighborIdx, halfSoldiers));
                     }
                 }
             }
         }
     }
 
-    // Return shuffled moves to avoid bias from generation order
-    // Use seeded RNG for deterministic behavior
-    return shuffleWithRng(moves, state.rng);
+    const shuffledArmy = shuffleWithRng(armyMoves, state.rng);
+    const maxArmyMoves = 7;
+    const capped = shuffledArmy.length <= maxArmyMoves ? shuffledArmy : shuffledArmy.slice(0, maxArmyMoves);
+    capped.push(new EndTurnCommand(state, player));
+    return capped;
 }
 
 /**

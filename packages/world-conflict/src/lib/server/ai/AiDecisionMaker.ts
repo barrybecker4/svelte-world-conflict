@@ -7,12 +7,28 @@ import type { Command } from '$lib/game/commands/Command';
 import type { AiPersonalityData } from '$lib/game/entities/AiPersonality';
 import { BuildCommand } from '$lib/game/commands/BuildCommand';
 import { EndTurnCommand } from '$lib/game/commands/EndTurnCommand';
+import { ArmyMoveCommand } from '$lib/game/commands/ArmyMoveCommand';
 import { miniMaxSearch } from './MiniMaxSearch';
-import { templeDangerousness, getAiLevelFromDifficulty } from './AiHeuristics';
+import { templeDangerousness } from './AiHeuristics';
 import { TEMPLE_UPGRADES_BY_NAME, type TempleUpgradeDefinition } from '$lib/game/constants/templeUpgradeDefinitions';
-import { AI_PERSONALITIES, type AiLevel } from '$lib/game/entities/aiPersonalities';
+import { AI_LEVELS, AI_PERSONALITIES, type AiLevel } from '$lib/game/entities/aiPersonalities';
 import { maxBy, minBy } from '$lib/game/utils/arrayUtils';
 import { GAME_CONSTANTS } from '$lib/game/constants/gameConstants';
+
+/**
+ * Get AI level for a player from their personality (for per-player difficulty)
+ */
+function getAiLevelFromPlayer(player: Player): AiLevel {
+    const personality = getPlayerPersonality(player);
+    return (personality?.level as AiLevel) ?? AI_LEVELS.RUDE;
+}
+
+/**
+ * Human player slot indices (no personality = human). Used so Evil AIs can collaborate against humans.
+ */
+function getHumanSlotIndices(state: GameState): number[] {
+    return state.players.filter(p => !p.personality && state.regionCount(p) > 0).map(p => p.slotIndex);
+}
 
 /**
  * Main entry point for AI move selection
@@ -24,26 +40,29 @@ export async function pickAiMove(player: Player, state: GameState): Promise<Comm
         return new EndTurnCommand(state, player);
     }
 
-    // Get AI difficulty level from game state
-    const aiLevel = getAiLevelFromDifficulty(state.state.aiDifficulty);
+    const aiLevel = getAiLevelFromPlayer(player);
+    const movesRemaining = state.movesRemaining || 1;
+    const maxDepthByLevel = GAME_CONSTANTS.AI_MAX_DEPTH_BY_LEVEL[aiLevel.value];
+    const depth = maxDepthByLevel >= 10 ? movesRemaining : Math.min(maxDepthByLevel, movesRemaining);
+    const maxThinkTime = GAME_CONSTANTS.AI_THINK_TIME_BY_LEVEL[aiLevel.value];
+    const humanSlots = getHumanSlotIndices(state);
 
-    // Priority 1: Check for soldier building
-    if (shouldBuildSoldier(player, state, aiLevel)) {
-        const move = buildSoldierAtBestTemple(player, state, aiLevel);
-        if (move) return move;
+    // Priority 1: Use move points for army movement (attacks) when we have moves remaining
+    if (movesRemaining > 0) {
+        const move = await miniMaxSearch(player, state, depth, maxThinkTime, humanSlots);
+        if (move instanceof ArmyMoveCommand) {
+            return move;
+        }
+        // Best move was EndTurn; consider spending faith before ending
+        if (shouldBuildSoldier(player, state, aiLevel)) {
+            const buildMove = buildSoldierAtBestTemple(player, state, aiLevel);
+            if (buildMove) return buildMove;
+        }
+        const upgrade = upgradeToBuild(player, state, aiLevel);
+        if (upgrade) return upgrade;
+        return move;
     }
-
-    // Priority 2: Check for temple upgrades
-    const upgrade = upgradeToBuild(player, state, aiLevel);
-    if (upgrade) {
-        return upgrade;
-    }
-
-    // Priority 3: Use minimax to find best army movement
-    const depth = state.movesRemaining || 1;
-    const maxThinkTime = GAME_CONSTANTS.AI_THINK_TIME;
-
-    return await miniMaxSearch(player, state, depth, maxThinkTime, aiLevel);
+    return new EndTurnCommand(state, player);
 }
 
 /**

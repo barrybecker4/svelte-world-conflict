@@ -2,7 +2,7 @@ import { GAME_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { AI_DIFFICULTY_OPTIONS, AiDifficulty } from '$lib/game/entities/aiPersonalities';
 
 export const defaultGameSettings = {
-    aiDifficulty: AiDifficulty.NICE as string,
+    aiDifficulty: AiDifficulty.RUDE as string,
     maxTurns: GAME_CONSTANTS.MAX_TURN_OPTIONS[GAME_CONSTANTS.DEFAULT_TURN_COUNT_INDEX] as number,
     timeLimit: GAME_CONSTANTS.STANDARD_HUMAN_TIME_LIMIT as number,
     mapSize: 'Large' as string

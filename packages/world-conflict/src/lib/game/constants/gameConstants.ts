@@ -22,7 +22,9 @@ export const GAME_CONSTANTS = {
     // Game timing
     MOVE_DELAY: 500,
     PLAYBACK_DELAY: 500,
-    AI_THINK_TIME: 100, // Reduced for Cloudflare Workers CPU time limits
+    AI_THINK_TIME: 25, // Default (Mean); overridden by AI_THINK_TIME_BY_LEVEL
+    AI_THINK_TIME_BY_LEVEL: [3, 10, 25, 40] as readonly [number, number, number, number],
+    AI_MAX_DEPTH_BY_LEVEL: [1, 1, 2, 2] as readonly [number, number, number, number],
     BANNER_TIME: 2000,
 
     // Animation timing (milliseconds)

@@ -3,14 +3,15 @@
  * Defines how AI players behave in the game
  */
 import { TEMPLE_UPGRADES } from '$lib/game/constants/templeUpgradeDefinitions';
-import { type AiLevel } from './aiPersonalities';
+import { getAiLevelByValue, type AiLevel } from './aiPersonalities';
 import type { RandomNumberGenerator } from 'multiplayer-framework/shared';
 
 export interface AiPersonalityData {
     name: string;
     soldierEagerness: number;
     upgradePreference: number[];
-    level: AiLevel;
+    /** AiLevel config, or numeric value when deserializing from JSON */
+    level: AiLevel | number;
 }
 
 export class AiPersonality {
@@ -23,7 +24,7 @@ export class AiPersonality {
         this.name = data.name;
         this.soldierEagerness = Math.max(0, Math.min(1, data.soldierEagerness));
         this.upgradePreference = [...data.upgradePreference];
-        this.level = data.level;
+        this.level = typeof data.level === 'number' ? getAiLevelByValue(data.level) : data.level;
     }
 
     /**
@@ -77,56 +78,21 @@ export class AiPersonality {
      * Calculate aggression factor for combat decisions
      */
     getAggressionFactor(): number {
-        // Higher level = more aggressive
-        switch (this.level) {
-            case 0:
-                return 0.6; // Nice - defensive
-            case 1:
-                return 0.75; // Rude - balanced
-            case 2:
-                return 0.9; // Mean - aggressive
-            case 3:
-                return 1.1; // Evil - very aggressive
-            default:
-                return 0.75;
-        }
+        return this.level.aggressionFactor;
     }
 
     /**
      * Calculate patience factor for strategic decisions
      */
     getPatienceFactor(): number {
-        // Lower level = more patient (builds up before attacking)
-        switch (this.level) {
-            case 0:
-                return 1.2; // Nice - patient
-            case 1:
-                return 1.0; // Rude - normal
-            case 2:
-                return 0.8; // Mean - impatient
-            case 3:
-                return 0.6; // Evil - very impatient
-            default:
-                return 1.0;
-        }
+        return this.level.patienceFactor;
     }
 
     /**
      * Get difficulty description
      */
     getDifficultyDescription(): string {
-        switch (this.level) {
-            case 0:
-                return 'Nice';
-            case 1:
-                return 'Rude';
-            case 2:
-                return 'Mean';
-            case 3:
-                return 'Evil';
-            default:
-                return 'Unknown';
-        }
+        return this.level.difficulty;
     }
 
     /**
@@ -152,14 +118,14 @@ export class AiPersonality {
     }
 
     /**
-     * Serialize to plain object
+     * Serialize to plain object (level stored as numeric value for JSON)
      */
-    toJSON(): AiPersonalityData {
+    toJSON(): Omit<AiPersonalityData, 'level'> & { level: number } {
         return {
             name: this.name,
             soldierEagerness: this.soldierEagerness,
             upgradePreference: [...this.upgradePreference],
-            level: this.level
+            level: this.level.value
         };
     }
 

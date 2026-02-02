@@ -45,6 +45,8 @@ const mockPlatform = {
     caches: {} as any
 };
 
+vi.setConfig({ testTimeout: 2000 });
+
 describe('AiTurnProcessor', () => {
     describe('processAiTurns', () => {
         it('should process single AI turn then stop at human', async () => {
@@ -403,8 +405,10 @@ describe('AiTurnProcessor', () => {
     });
 
     describe('Integration scenarios', () => {
-        it('should handle AI vs AI game', async () => {
-            const aiPlayer1 = createMockPlayer({
+        it(
+            'should handle AI vs AI game',
+            async () => {
+                const aiPlayer1 = createMockPlayer({
                 slotIndex: 0,
                 name: 'AI 1',
                 isAI: true,
@@ -453,7 +457,9 @@ describe('AiTurnProcessor', () => {
             expect(result).toBeDefined();
             // Both players are AI, so should hit MAX_AI_TURNS limit
             expect(result.turnNumber).toBeGreaterThan(1);
-        });
+            },
+            3000
+        );
 
         it('should handle game with temples and building', async () => {
             const humanPlayer = createMockPlayer({
@@ -497,7 +503,6 @@ describe('AiTurnProcessor', () => {
         });
 
         it('should handle complex multi-player scenario', async () => {
-            vi.setConfig({ testTimeout: 10000 }); // Increase timeout for this test
             const players = [
                 createMockPlayer({ slotIndex: 0, name: 'Human', isAI: false }),
                 createMockPlayer({
