@@ -209,9 +209,6 @@
     </div>
 
     {#if showAds}
-        <aside class="ad-sidebar">
-            <AdBanner {adUnitId} adFormat="rectangle" className="desktop-ad" />
-        </aside>
         <div class="ad-banner-mobile">
             <AdBanner {adUnitId} adFormat="horizontal" className="mobile-ad" />
         </div>
@@ -228,15 +225,6 @@
         width: 100%;
     }
 
-    .ad-sidebar {
-        position: fixed;
-        right: 1rem;
-        top: 50%;
-        transform: translateY(-50%);
-        z-index: 100;
-        display: none;
-    }
-
     .ad-banner-mobile {
         position: fixed;
         bottom: 0;
@@ -247,12 +235,6 @@
         background: rgba(0, 0, 0, 0.8);
         padding: 0.5rem;
         text-align: center;
-    }
-
-    @media (min-width: 1024px) {
-        .ad-sidebar {
-            display: block;
-        }
     }
 
     @media (max-width: 1023px) {

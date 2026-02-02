@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { Button, Panel, Section } from 'shared-ui';
+    import { AdBanner, Button, Panel, Section } from 'shared-ui';
     import { createEventDispatcher, onMount } from 'svelte';
     import PlayerSlots from './PlayerSlots.svelte';
     import GameSettingsPanel from './GameSettingsPanel.svelte';
@@ -34,6 +34,9 @@
     let creating = false;
     let error: string | null = null;
     let mapPreviewPanel: any;
+
+    const adUnitId = import.meta.env.VITE_ADSENSE_AD_UNIT_ID || '';
+    const showAds = !!adUnitId;
 
     // Player slot state from PlayerSlotManager
     let activePlayerCount = 0;
@@ -190,39 +193,46 @@
     <div class="configuration-main">
         <!-- Left Panel: Configuration -->
         <Panel variant="dark" blur={true} customClass="config-panel">
-            <div class="config-nav">
-                <Button variant="ghost" size="sm" onclick={handleBackHome}>Home</Button>
+            <div class="config-panel-scroll">
+                <div class="config-nav">
+                    <Button variant="ghost" size="sm" onclick={handleBackHome}>Home</Button>
+                </div>
+                <Section title="Player {playerName} Setup" borderBottom={true} padding="8px"></Section>
+
+                <PlayerSlots
+                    bind:slots={playerSlots}
+                    bind:playerName
+                    on:update={handleSlotsUpdated}
+                    on:nameChange={handleNameChange}
+                />
+
+                <Section title="" borderBottom={true}>
+                    <GameSettingsPanel bind:gameSettings />
+                </Section>
+
+                <Section title="" borderBottom={false}>
+                    {#if error}
+                        <div class="error-message">{error}</div>
+                    {/if}
+
+                    <Button
+                        variant="primary"
+                        size="md"
+                        disabled={createGameDisabled}
+                        loading={creating}
+                        onclick={createGame}
+                        title={warning}
+                        data-testid="create-game-btn"
+                    >
+                        Create Game
+                    </Button>
+                </Section>
             </div>
-            <Section title="Player {playerName} Setup" borderBottom={true} padding="8px"></Section>
-
-            <PlayerSlots
-                bind:slots={playerSlots}
-                bind:playerName
-                on:update={handleSlotsUpdated}
-                on:nameChange={handleNameChange}
-            />
-
-            <Section title="" borderBottom={true}>
-                <GameSettingsPanel bind:gameSettings />
-            </Section>
-
-            <Section title="" borderBottom={false}>
-                {#if error}
-                    <div class="error-message">{error}</div>
-                {/if}
-
-                <Button
-                    variant="primary"
-                    size="md"
-                    disabled={createGameDisabled}
-                    loading={creating}
-                    onclick={createGame}
-                    title={warning}
-                    data-testid="create-game-btn"
-                >
-                    Create Game
-                </Button>
-            </Section>
+            {#if showAds}
+                <div class="config-panel-ad">
+                    <AdBanner {adUnitId} adFormat="rectangle" className="config-panel-ad-banner" />
+                </div>
+            {/if}
         </Panel>
 
         <!-- Right Panel: Map Preview -->
@@ -255,11 +265,25 @@
     }
 
     :global(.config-panel) {
-        overflow-y: auto;
         min-width: 400px;
         max-height: 100%;
         flex-direction: column;
         display: flex;
+    }
+
+    .config-panel-scroll {
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+    }
+
+    .config-panel-ad {
+        flex-shrink: 0;
+        display: flex;
+        justify-content: center;
+        padding: 0.5rem;
+        background: rgba(15, 23, 42, 0.5);
+        border-top: 1px solid var(--border-light, #374151);
     }
 
     .config-nav {
