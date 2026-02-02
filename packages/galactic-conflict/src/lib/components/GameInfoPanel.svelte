@@ -8,7 +8,7 @@
     import { isConnected as isConnectedStore } from '$lib/client/stores/gameStateStore';
     import PlayerStatsDisplay from './info-panel/PlayerStatsDisplay.svelte';
     import Leaderboard from './info-panel/Leaderboard.svelte';
-    import GameResultDisplay from './info-panel/GameResultDisplay.svelte';
+    import GameResultModal from './modals/GameResultModal.svelte';
 
     interface Props {
         gameState: GalacticGameStateData;
@@ -100,6 +100,15 @@
 
     // Feedback dialog state
     let showFeedbackDialog = $state(false);
+
+    // Game result dialog: show when game over, user can close it; New Game stays in nav
+    let resultDialogDismissed = $state(false);
+    $effect(() => {
+        if (!shouldShowGameOver) {
+            resultDialogDismissed = false;
+        }
+    });
+    const showGameResultDialog = $derived(shouldShowGameOver && !resultDialogDismissed);
 </script>
 
 <div class="panel">
@@ -134,13 +143,15 @@
         eliminatedPlayers={visibleEliminatedPlayers}
     />
 
-    <!-- Game result -->
+    <!-- Game result: movable dialog (GameResultModal) + New Game in nav when game over -->
     {#if shouldShowGameOver}
-        <GameResultDisplay
-            {gameState}
-            {currentPlayerId}
-            {onNewGame}
-        />
+        <div class="game-over-actions">
+            {#if onNewGame}
+                <button class="new-game-btn" onclick={onNewGame} data-testid="new-game-btn">
+                    New Game
+                </button>
+            {/if}
+        </div>
     {/if}
 
     <!-- Resign/Leave section -->
@@ -178,6 +189,13 @@
         <FeedbackButton onclick={() => showFeedbackDialog = true} />
     </div>
 </div>
+
+<GameResultModal
+    isOpen={showGameResultDialog}
+    {gameState}
+    {currentPlayerId}
+    onclose={() => (resultDialogDismissed = true)}
+/>
 
 <FeedbackDialog
     isOpen={showFeedbackDialog}
@@ -287,6 +305,30 @@
     }
 
     .leave-btn:hover {
+        background: linear-gradient(135deg, #6d28d9, #9333ea);
+        transform: scale(1.02);
+    }
+
+    .game-over-actions {
+        margin-top: auto;
+        padding-top: 1rem;
+        border-top: 1px solid #374151;
+    }
+
+    .new-game-btn {
+        width: 100%;
+        padding: 0.75rem 1.5rem;
+        background: linear-gradient(135deg, #7c3aed, #a855f7);
+        border: none;
+        border-radius: 8px;
+        color: white;
+        font-weight: 600;
+        font-size: 0.9rem;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+
+    .new-game-btn:hover {
         background: linear-gradient(135deg, #6d28d9, #9333ea);
         transform: scale(1.02);
     }
