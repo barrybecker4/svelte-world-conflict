@@ -1,6 +1,15 @@
 {
     "extends": "./.svelte-kit/tsconfig.json",
     "compilerOptions": {
+        "paths": {
+            "shared-ui": ["../../shared-ui/src"],
+            "shared-ui/*": ["../../shared-ui/src/*"],
+            "$lib": ["./src/lib"],
+            "$lib/*": ["./src/lib/*"],
+            "$app/types": ["./.svelte-kit/types/index.d.ts"],
+            "svelte": ["./src/svelte-module-shim.d.ts"],
+            "svelte/store": ["./src/svelte-module-shim.d.ts"]
+        },
         "allowJs": true,
         "checkJs": true,
         "esModuleInterop": true,
@@ -22,6 +31,21 @@
         "noImplicitAny": false,
         "strictPropertyInitialization": false,
         "noImplicitThis": false
-    }
+    },
+    "include": [
+        "src/svelte-ambient.d.ts",
+        ".svelte-kit/ambient.d.ts",
+        ".svelte-kit/non-ambient.d.ts",
+        ".svelte-kit/types/**/$types.d.ts",
+        "vite.config.js",
+        "vite.config.ts",
+        "src/**/*.js",
+        "src/**/*.ts",
+        "src/**/*.d.ts",
+        "src/**/*.svelte",
+        "tests/**/*.js",
+        "tests/**/*.ts",
+        "tests/**/*.svelte"
+    ]
 }
 
