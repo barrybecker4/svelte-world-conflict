@@ -17,6 +17,7 @@
         onUndo?: () => void;
         onShowInstructions?: () => void;
         onResign?: () => void;
+        onLeave?: () => void;
         onOpenSoundTest?: () => void;
         moveMode?: string;
         playerSlotIndex: number;
@@ -32,6 +33,7 @@
         onUndo = () => {},
         onShowInstructions = () => {},
         onResign = () => {},
+        onLeave = () => {},
         onOpenSoundTest = () => {},
         moveMode = IDLE,
         playerSlotIndex,
@@ -64,6 +66,8 @@
     function isPlayerAlive(slotIndex: number): boolean {
         return regionCount(slotIndex) > 0;
     }
+
+    const iHaveResigned = $derived(!isPlayerAlive(playerSlotIndex));
 
     // Feedback dialog state
     let showFeedbackDialog = $state(false);
@@ -175,16 +179,28 @@
         <Section title="" flex={true} flexDirection="column" gap="8px">
             <Button variant="secondary" uppercase disabled={!canUndo || !isMyTurn} onclick={onUndo}>↩️ Undo</Button>
 
-            <Button
-                variant="danger"
-                size="lg"
-                uppercase
-                disabled={!isMyTurn || battleInProgress || endTurnInProgress}
-                onclick={onEndTurn}
-                data-testid="end-turn-btn"
-            >
-                END TURN
-            </Button>
+            {#if iHaveResigned}
+                <Button
+                    variant="primary"
+                    size="lg"
+                    uppercase
+                    onclick={onLeave}
+                    data-testid="leave-btn"
+                >
+                    Leave
+                </Button>
+            {:else}
+                <Button
+                    variant="danger"
+                    size="lg"
+                    uppercase
+                    disabled={!isMyTurn || battleInProgress || endTurnInProgress}
+                    onclick={onEndTurn}
+                    data-testid="end-turn-btn"
+                >
+                    END TURN
+                </Button>
+            {/if}
         </Section>
 
         <!-- Bottom Actions -->
