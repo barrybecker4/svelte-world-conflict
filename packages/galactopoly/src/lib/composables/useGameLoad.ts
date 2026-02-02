@@ -79,7 +79,7 @@ export function useGameLoad(
         if (message === 'Not your turn' || message === 'Version conflict') {
             try {
                 await loadGame();
-                setError('Game state refreshed. Please try again.');
+                setError(null);
                 return true;
             } catch {
                 throw err;
