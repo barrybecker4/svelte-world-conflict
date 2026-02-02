@@ -15,7 +15,7 @@ export const GET: RequestHandler = async ({ platform }) => {
 
         const expiredGames = waitingGames.filter(game => now - game.createdAt >= GAME_CONSTANTS.STALE_GAME_TIMEOUT_MS);
 
-        cleanupOldGames(expiredGames, gameStorage);
+        deleteExpiredGamesFromStorage(expiredGames, gameStorage);
         const openGames = getOpenGames(validGames, now);
         return json(openGames);
     } catch (error) {
@@ -47,8 +47,7 @@ function getOpenGames(validGames: GameRecord[], now: number) {
     }));
 }
 
-// Clean up expired games from storage (helps keep storage clean)
-async function cleanupOldGames(expiredGames: GameRecord[], gameStorage: GameStorage) {
+async function deleteExpiredGamesFromStorage(expiredGames: GameRecord[], gameStorage: GameStorage) {
     if (expiredGames.length > 0) {
         logger.debug(`Cleaning up ${expiredGames.length} expired games from storage`);
         for (const expiredGame of expiredGames) {

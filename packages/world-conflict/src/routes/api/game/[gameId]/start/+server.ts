@@ -6,8 +6,10 @@ import { Region } from '$lib/game/entities/Region';
 import { handleApiError } from '$lib/server/api-utils';
 import { GAME_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifier';
-import { AI_PERSONALITIES, AI_LEVELS } from '$lib/game/entities/aiPersonalities';
+import { AI_PERSONALITIES } from '$lib/game/entities/aiPersonalities';
 import { getPlayerConfig } from '$lib/game/constants/playerConfigs';
+import { validateAiDifficulty, defaultGameSettings } from '$lib/game/utils/gameConfigurationUtils';
+import { getAiLevelFromDifficulty } from '$lib/server/ai/AiHeuristics';
 import { logger } from 'multiplayer-framework/shared';
 
 /**
@@ -29,9 +31,10 @@ export const POST: RequestHandler = async ({ params, platform }) => {
             return json({ error: 'Game is not in pending state' }, { status: 400 });
         }
 
-        // Get AI difficulty before filling slots
-        const aiDifficulty =
-            game.pendingConfiguration?.settings?.aiDifficulty || game.worldConflictState?.aiDifficulty || 'Normal';
+        // Get AI difficulty before filling slots (Nice, Rude, Mean, Evil); invalid/legacy values fall back to default
+        const rawDifficulty =
+            game.pendingConfiguration?.settings?.aiDifficulty ?? game.worldConflictState?.aiDifficulty ?? '';
+        const aiDifficulty = validateAiDifficulty(rawDifficulty, defaultGameSettings.aiDifficulty);
 
         const updatedPlayers = fillRemainingSlotsWithAI(game, aiDifficulty);
 
@@ -46,7 +49,6 @@ export const POST: RequestHandler = async ({ params, platform }) => {
             game.worldConflictState?.moveTimeLimit ||
             GAME_CONSTANTS.STANDARD_HUMAN_TIME_LIMIT;
 
-        logger.debug(`Starting game with AI difficulty: ${aiDifficulty}`);
 
         // Initialize World Conflict game state with properly constructed regions
         const gameState = GameState.createInitialState(
@@ -89,37 +91,15 @@ export const POST: RequestHandler = async ({ params, platform }) => {
     }
 };
 
-// Helper function to map difficulty string to AI level
-function getAiLevelFromDifficulty(difficulty: string): number {
-    switch (difficulty) {
-        case 'Nice':
-            return AI_LEVELS.NICE;
-        case 'Normal':
-            return AI_LEVELS.RUDE;
-        case 'Hard':
-            return AI_LEVELS.MEAN;
-        default:
-            return AI_LEVELS.RUDE;
-    }
-}
-
-// Helper function to get personalities matching the difficulty level
-function getPersonalitiesForDifficulty(difficulty: string): any[] {
-    const targetLevel = getAiLevelFromDifficulty(difficulty);
-    const matchingPersonalities = AI_PERSONALITIES.filter(p => p.level === targetLevel);
-
-    // If no exact match, return all personalities (shouldn't happen)
-    return matchingPersonalities.length > 0 ? matchingPersonalities : [...AI_PERSONALITIES];
+function getPersonalitiesForLevel(aiDifficulty: string): typeof AI_PERSONALITIES {
+    const targetLevel = getAiLevelFromDifficulty(aiDifficulty);
+    const matching = AI_PERSONALITIES.filter(p => p.level === targetLevel);
+    return matching.length > 0 ? matching : [...AI_PERSONALITIES];
 }
 
 function fillRemainingSlotsWithAI(game: any, aiDifficulty: string): any[] {
     const players = [...game.players];
-    const availablePersonalities = getPersonalitiesForDifficulty(aiDifficulty);
-
-    logger.debug(
-        `Filling AI slots with ${aiDifficulty} difficulty personalities:`,
-        availablePersonalities.map(p => p.name).join(', ')
-    );
+    const availablePersonalities = getPersonalitiesForLevel(aiDifficulty);
 
     if (game.pendingConfiguration?.playerSlots) {
         const playerSlots = game.pendingConfiguration.playerSlots;
@@ -136,8 +116,6 @@ function fillRemainingSlotsWithAI(game: any, aiDifficulty: string): any[] {
                 // Get default name from player config (not stored in slot)
                 const playerConfig = getPlayerConfigForSlot(slotIndex);
                 const aiName = playerConfig.defaultName;
-
-                logger.debug(`Adding AI player to open slot ${slotIndex}: ${aiName} (${personality.name})`);
 
                 players.push({
                     id: `ai_${slotIndex}`,
@@ -171,11 +149,8 @@ function fillRemainingSlotsWithAI(game: any, aiDifficulty: string): any[] {
 
 function reconstructRegions(regionData: any): Region[] {
     if (!regionData?.length) {
-        logger.debug('No region data provided, creating basic regions');
         return [];
     }
-
-    logger.debug(`Reconstructed ${regionData.length} regions as Region instances`);
     return regionData.map((data: any) => new Region(data));
 }
 

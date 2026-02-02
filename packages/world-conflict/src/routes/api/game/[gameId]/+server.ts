@@ -83,7 +83,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             if (game.players.length === 1) {
                 // Last player leaving, delete the game
                 await gameStorage.deleteGame(gameId);
-                console.log(`Deleted pending game ${gameId} - last player left`);
+                logger.info(`Deleted pending game ${gameId} - last player left`);
 
                 return json({
                     success: true,
