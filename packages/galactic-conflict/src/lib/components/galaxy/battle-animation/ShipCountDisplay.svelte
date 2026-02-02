@@ -4,13 +4,13 @@
 </script>
 
 <g>
-    <text x="50" y="35" text-anchor="middle" fill="white" font-size="20" font-weight="bold" class="ship-count">
+    <text x="45" y="24" text-anchor="middle" fill="white" font-size="14" font-weight="bold" class="ship-count">
         {shipCount}
     </text>
     
     <!-- Casualties to the right of ship count -->
     {#if casualties !== undefined && casualties > 0}
-        <text x="64" y="35" text-anchor="start" fill="#ef4444" font-size="14" font-weight="bold" class="casualty-text">
+        <text x="58" y="24" text-anchor="start" fill="#ef4444" font-size="10" font-weight="bold" class="casualty-text">
             -{casualties} 💥
         </text>
     {/if}
