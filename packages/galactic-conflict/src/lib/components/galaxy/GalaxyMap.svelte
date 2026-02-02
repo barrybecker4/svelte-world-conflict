@@ -8,6 +8,7 @@
     import { useDragAndDrop } from '$lib/client/interactions/useDragAndDrop';
     import { useBattleCoordinator } from '$lib/client/hooks/useBattleCoordinator';
     import { getAdjustedTooltipPosition, calculatePlanetTooltipPosition, screenToSVGCoordinates, findPlanetAtPosition } from '$lib/client/utils/svgCoordinates';
+    import { computeBattleOverlayPositions } from '$lib/client/utils/battleOverlayLayout';
     import Planet from './Planet.svelte';
     import Armada from './Armada.svelte';
     import BattleAnimationOverlay from './battle-animation/BattleAnimationOverlay.svelte';
@@ -154,6 +155,15 @@
 
     $: width = GALACTIC_CONSTANTS.GALAXY_WIDTH;
     $: height = GALACTIC_CONSTANTS.GALAXY_HEIGHT;
+
+    const OVERLAY_WIDTH = 200;
+    const OVERLAY_HEIGHT = 88;
+    $: battleOverlayPositions = computeBattleOverlayPositions(
+        $battleAnimations,
+        gameState.planets,
+        OVERLAY_WIDTH,
+        OVERLAY_HEIGHT
+    );
 </script>
 
 <div class="galaxy-container">
@@ -208,10 +218,12 @@
         <!-- Battle Animations -->
         {#each [...$battleAnimations.values()] as animationState (animationState.replay.id)}
             {@const battlePlanet = gameState.planets.find(p => p.id === animationState.replay.planetId)}
-            {#if battlePlanet}
+            {@const position = battleOverlayPositions.get(animationState.replay.id)}
+            {#if battlePlanet && position}
                 <BattleAnimationOverlay
                     {animationState}
                     planet={battlePlanet}
+                    {position}
                 />
             {/if}
         {/each}
