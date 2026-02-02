@@ -215,7 +215,9 @@
         setEliminatedPlayer: (p) => { eliminatedPlayer = p; },
         setBankruptcyMessage: (m) => { bankruptcyMessage = m; },
         setShowEliminationDialog: (v) => { showEliminationDialog = v; },
-        addShownElimination: (slotIndex) => { shownEliminations.add(slotIndex); },
+        addShownElimination: (slotIndex) => {
+            shownEliminations = new Set([...shownEliminations, slotIndex]);
+        },
         waitForPlayerAnimations
     });
 
@@ -363,11 +365,13 @@
         const currentTurnNumber = gameState?.turnNumber ?? 0;
         if (currentTurnNumber > previousTurnNumber) {
             const keepSlot = showEliminationDialog && eliminatedPlayer ? eliminatedPlayer.slotIndex : undefined;
-            for (const slot of [...visibleEliminatedPlayers]) {
-                const keep = slot === keepSlot || shownEliminations.has(slot);
-                if (!keep) {
-                    visibleEliminatedPlayers.delete(slot);
-                }
+            const toKeep = new Set(
+                [...visibleEliminatedPlayers].filter(
+                    (slot) => slot === keepSlot || shownEliminations.has(slot)
+                )
+            );
+            if (toKeep.size !== visibleEliminatedPlayers.size) {
+                visibleEliminatedPlayers = toKeep;
             }
         }
         previousTurnNumber = currentTurnNumber;
@@ -452,7 +456,9 @@
             eliminatedPlayer = null;
             bankruptcyMessage = null;
             if (playerToRemove) {
-                visibleEliminatedPlayers.delete(playerToRemove.slotIndex);
+                visibleEliminatedPlayers = new Set(
+                    [...visibleEliminatedPlayers].filter((slot) => slot !== playerToRemove.slotIndex)
+                );
             }
         }}
     />
