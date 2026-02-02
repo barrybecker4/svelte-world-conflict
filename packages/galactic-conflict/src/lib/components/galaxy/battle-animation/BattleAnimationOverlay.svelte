@@ -24,17 +24,17 @@
     $: attackerDice = animationState.currentDiceRolls?.attacker ?? [];
     $: defenderDice = animationState.currentDiceRolls?.defender ?? [];
 
-    // Position offset from planet center - handle edge cases
-    const overlayWidth = 260;
-    const overlayHeight = 130;
+    // Position offset from planet center - handle edge cases (compact size to reduce overlap)
+    const overlayWidth = 200;
+    const overlayHeight = 88;
 
     // Adjust position so overlay stays on-screen
     $: rawOverlayX = planet.position.x - overlayWidth / 2;
-    $: rawOverlayY = planet.position.y - overlayHeight - 30;
+    $: rawOverlayY = planet.position.y - overlayHeight - 22;
 
     // Clamp to stay within bounds (galaxy is 1200x800)
     $: overlayX = Math.max(10, Math.min(rawOverlayX, 1200 - overlayWidth - 10));
-    $: overlayY = rawOverlayY < 10 ? planet.position.y + 50 : rawOverlayY;
+    $: overlayY = rawOverlayY < 10 ? planet.position.y + 40 : rawOverlayY;
     $: overlayBelow = rawOverlayY < 10;
 
     // Keep animations updating
@@ -72,7 +72,7 @@
         y="0"
         width={overlayWidth}
         height={overlayHeight}
-        rx="10"
+        rx="8"
         fill="rgba(5, 5, 15, 0.5)"
         stroke="#ef4444ee"
         stroke-width="1"
@@ -82,10 +82,10 @@
     <!-- Battle header -->
     <text
         x={overlayWidth / 2}
-        y="22"
+        y="16"
         text-anchor="middle"
         fill="#ef4444"
-        font-size="12"
+        font-size="10"
         font-weight="bold"
         class="battle-title"
     >
@@ -94,14 +94,14 @@
 
     <!-- Close button -->
     <g class="close-button" role="button" tabindex="0" on:click={handleClose} on:keydown={(e) => e.key === 'Enter' && handleClose()}>
-        <circle cx={overlayWidth - 15} cy="15" r="10" fill="rgba(0, 0, 0, 0.5)" stroke="#ef4444" stroke-width="1" />
-        <line x1={overlayWidth - 20} y1="10" x2={overlayWidth - 10} y2="20" stroke="#ef4444" stroke-width="2" />
-        <line x1={overlayWidth - 10} y1="10" x2={overlayWidth - 20} y2="20" stroke="#ef4444" stroke-width="2" />
+        <circle cx={overlayWidth - 12} cy="12" r="8" fill="rgba(0, 0, 0, 0.5)" stroke="#ef4444" stroke-width="1" />
+        <line x1={overlayWidth - 16} y1="8" x2={overlayWidth - 8} y2="16" stroke="#ef4444" stroke-width="1.5" />
+        <line x1={overlayWidth - 8} y1="8" x2={overlayWidth - 16} y2="16" stroke="#ef4444" stroke-width="1.5" />
     </g>
 
-    <!-- Attacker side (left) -->
-    <g transform="translate(15, 38)">
-        <text x="55" y="12" text-anchor="middle" fill={attackerColor} font-size="11" font-weight="bold">
+    <!-- Attacker side (left): name, ship count, then dice/outcome in same band -->
+    <g transform="translate(10, 24)">
+        <text x="45" y="10" text-anchor="middle" fill={attackerColor} font-size="9" font-weight="bold">
             {attackerName}
         </text>
 
@@ -111,19 +111,19 @@
             casualties={attackerCasualties}
         />
 
-        <!-- Dice display -->
-        <g transform="translate(0, 30)">
+        <!-- Dice (same vertical band as outcome toast - only one shown at a time) -->
+        <g transform="translate(0, 20) scale(0.8)">
             <DiceDisplay dice={attackerDice} color={attackerColor} offsetX={5} innerOffset={15} />
         </g>
     </g>
 
     <!-- VS divider -->
-    <line x1={overlayWidth / 2} y1="45" x2={overlayWidth / 2} y2="100" stroke="#374151" stroke-width="2" stroke-dasharray="6 3" />
-    <text x={overlayWidth / 2} y="72" text-anchor="middle" fill="#6b7280" font-size="12" font-weight="bold">VS</text>
+    <line x1={overlayWidth / 2} y1="30" x2={overlayWidth / 2} y2="72" stroke="#374151" stroke-width="1.5" stroke-dasharray="5 2" />
+    <text x={overlayWidth / 2} y="50" text-anchor="middle" fill="#6b7280" font-size="10" font-weight="bold">VS</text>
 
     <!-- Defender side (right) -->
-    <g transform="translate({overlayWidth / 2 + 15}, 38)">
-        <text x="55" y="12" text-anchor="middle" fill={defenderColor} font-size="11" font-weight="bold">
+    <g transform="translate({overlayWidth / 2 + 10}, 24)">
+        <text x="45" y="10" text-anchor="middle" fill={defenderColor} font-size="9" font-weight="bold">
             {defenderName}
         </text>
 
@@ -133,30 +133,30 @@
             casualties={defenderCasualties}
         />
 
-        <!-- Dice display -->
-        <g transform="translate(0, 30)">
+        <!-- Dice (same band as outcome) -->
+        <g transform="translate(0, 20) scale(0.8)">
             <DiceDisplay dice={defenderDice} color={defenderColor} offsetX={20} innerOffset={0} />
         </g>
     </g>
 
-    <!-- Outcome message -->
+    <!-- Outcome message (reuses same band as dice - only one visible at a time) -->
     {#if animationState.outcomeMessage}
         <g class="outcome-message">
             <rect
-                x="15"
-                y={overlayHeight - 32}
-                width={overlayWidth - 30}
-                height="24"
-                rx="6"
+                x="10"
+                y={overlayHeight - 20}
+                width={overlayWidth - 20}
+                height="14"
+                rx="4"
                 fill={outcomeIsAttackerWin ? attackerColor : defenderColor}
                 opacity=0.7
             />
             <text
                 x={overlayWidth / 2}
-                y={overlayHeight - 14}
+                y={overlayHeight - 9}
                 text-anchor="middle"
                 fill="white"
-                font-size="12"
+                font-size="9"
                 font-weight="bold"
             >
                 {animationState.outcomeMessage}
@@ -170,7 +170,7 @@
     x1={planet.position.x}
     y1={overlayBelow ? overlayY : overlayY + overlayHeight}
     x2={planet.position.x}
-    y2={overlayBelow ? planet.position.y + 25 : planet.position.y - 20}
+    y2={overlayBelow ? planet.position.y + 22 : planet.position.y - 16}
     stroke="#ef4444"
     stroke-width="2"
     stroke-dasharray="6 3"
@@ -179,7 +179,7 @@
 
 <!-- Battle indicator on planet -->
 <g transform="translate({planet.position.x}, {planet.position.y})">
-    <circle r="35" fill="none" stroke="#ef4444" stroke-width="3" class="battle-ring" />
+    <circle r="28" fill="none" stroke="#ef4444" stroke-width="2" class="battle-ring" />
 </g>
 
 <style>
@@ -243,11 +243,11 @@
     @keyframes battle-pulse {
         0%, 100% {
             stroke-opacity: 1;
-            r: 35;
+            r: 28;
         }
         50% {
             stroke-opacity: 0.3;
-            r: 40;
+            r: 32;
         }
     }
 </style>
