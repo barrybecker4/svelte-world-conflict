@@ -32,6 +32,11 @@ export default defineConfig({
     test: {
         include: ['src/**/*.{test,spec}.{js,ts}'],
         environment: 'node',
-        globals: true // Enable global test functions like describe, it, expect
+        globals: true,
+        fileParallelism: false,
+        pool: 'forks',
+        poolOptions: {
+            forks: { execArgv: ['--max-old-space-size=16384'] }
+        }
     }
 });

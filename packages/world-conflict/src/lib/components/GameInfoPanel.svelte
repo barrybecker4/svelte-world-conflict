@@ -192,11 +192,12 @@
             <div class="icon-actions">
                 <AudioButton
                     audioSystem={
-                        Object.assign(
-                            {},
-                            audioSystem,
-                            { playSound: (s: string) => audioSystem.playSound(s as SoundType) }
-                        ) as import('shared-ui').AudioSystem
+                        {
+                            getIsEnabled: () => audioSystem.getIsEnabled(),
+                            isAudioEnabled: () => audioSystem.isAudioEnabled(),
+                            toggle: () => audioSystem.toggle(),
+                            playSound: (s: string) => audioSystem.playSound(s as SoundType)
+                        }
                     }
                     testSound={SOUNDS.CLICK}
                 />

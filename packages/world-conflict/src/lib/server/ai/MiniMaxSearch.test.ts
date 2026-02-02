@@ -24,7 +24,7 @@ describe('MiniMaxSearch', () => {
             const gameState = createSimpleTwoPlayerGame();
             const player = gameState.state.players[0];
 
-            const command = await miniMaxSearch(player, gameState, 1, 100, AI_LEVELS.RUDE);
+            const command = await miniMaxSearch(player, gameState, 1, 100, []);
 
             expect(command).toBeDefined();
             expect(command).not.toBeNull();
@@ -42,7 +42,7 @@ describe('MiniMaxSearch', () => {
                 movesRemaining: 3
             });
 
-            const command = await miniMaxSearch(player, gameState, 1, 100, AI_LEVELS.RUDE);
+            const command = await miniMaxSearch(player, gameState, 1, 100, []);
 
             expect(command).toBeInstanceOf(EndTurnCommand);
         });
@@ -52,7 +52,7 @@ describe('MiniMaxSearch', () => {
             gameState.state.movesRemaining = 0;
             const player = gameState.state.players[0];
 
-            const command = await miniMaxSearch(player, gameState, 1, 100, AI_LEVELS.RUDE);
+            const command = await miniMaxSearch(player, gameState, 1, 100, []);
 
             // Should only have EndTurnCommand available
             expect(command).toBeInstanceOf(EndTurnCommand);
@@ -65,7 +65,7 @@ describe('MiniMaxSearch', () => {
             const startTime = Date.now();
             const maxTime = 50; // 50ms limit
 
-            const command = await miniMaxSearch(player, gameState, 3, maxTime, AI_LEVELS.RUDE);
+            const command = await miniMaxSearch(player, gameState, 3, maxTime, []);
 
             const elapsedTime = Date.now() - startTime;
 
@@ -80,7 +80,7 @@ describe('MiniMaxSearch', () => {
 
             // Test all difficulty levels
             for (const level of [AI_LEVELS.NICE, AI_LEVELS.RUDE, AI_LEVELS.MEAN]) {
-                const command = await miniMaxSearch(player, gameState, 1, 100, level);
+                const command = await miniMaxSearch(player, gameState, 1, 100, []);
                 expect(command).toBeDefined();
             }
         });
@@ -96,7 +96,7 @@ describe('MiniMaxSearch', () => {
             );
             const player = gameState.state.players[0];
 
-            const command = await miniMaxSearch(player, gameState, 1, 100, AI_LEVELS.RUDE);
+            const command = await miniMaxSearch(player, gameState, 1, 100, []);
 
             // Should likely generate an ArmyMoveCommand or EndTurnCommand
             expect(command).toBeDefined();
@@ -115,7 +115,7 @@ describe('MiniMaxSearch', () => {
             );
             const player = gameState.state.players[0];
 
-            const command = await miniMaxSearch(player, gameState, 1, 100, AI_LEVELS.RUDE);
+            const command = await miniMaxSearch(player, gameState, 1, 100, []);
 
             // Should prefer to end turn rather than suicide
             expect(command).toBeInstanceOf(EndTurnCommand);
@@ -126,8 +126,8 @@ describe('MiniMaxSearch', () => {
             const player = gameState.state.players[0];
 
             // Depth should affect thinking time and possibly move quality
-            const shallowCommand = await miniMaxSearch(player, gameState, 1, 100, AI_LEVELS.RUDE);
-            const deeperCommand = await miniMaxSearch(player, gameState, 2, 100, AI_LEVELS.RUDE);
+            const shallowCommand = await miniMaxSearch(player, gameState, 1, 100, []);
+            const deeperCommand = await miniMaxSearch(player, gameState, 2, 100, []);
 
             // Both should return valid commands
             expect(shallowCommand).toBeDefined();
@@ -141,7 +141,7 @@ describe('MiniMaxSearch', () => {
             const player = gameState.state.players[0];
 
             // With no time or very little depth, should at least have end turn
-            const command = await miniMaxSearch(player, gameState, 0, 10, AI_LEVELS.RUDE);
+            const command = await miniMaxSearch(player, gameState, 0, 10, []);
 
             expect(command).toBeDefined();
         });
@@ -159,7 +159,7 @@ describe('MiniMaxSearch', () => {
             gameState.state.currentPlayerSlot = 0;
             gameState.state.movesRemaining = 3;
 
-            const command = await miniMaxSearch(player, gameState, 1, 200, AI_LEVELS.RUDE);
+            const command = await miniMaxSearch(player, gameState, 1, 200, []);
 
             // Should likely generate a move command
             expect(command).toBeDefined();
@@ -177,7 +177,7 @@ describe('MiniMaxSearch', () => {
             );
             const player = gameState.state.players[0];
 
-            const command = await miniMaxSearch(player, gameState, 1, 100, AI_LEVELS.RUDE);
+            const command = await miniMaxSearch(player, gameState, 1, 100, []);
 
             expect(command).toBeDefined();
             // If it's an army move, it could be full or partial
@@ -198,7 +198,7 @@ describe('MiniMaxSearch', () => {
             );
             const player = gameState.state.players[0];
 
-            const command = await miniMaxSearch(player, gameState, 1, 100, AI_LEVELS.RUDE);
+            const command = await miniMaxSearch(player, gameState, 1, 100, []);
 
             // Algorithm considers both full and half moves
             expect(command).toBeDefined();
@@ -216,7 +216,7 @@ describe('MiniMaxSearch', () => {
             );
             const player = gameState.state.players[0];
 
-            const command = await miniMaxSearch(player, gameState, 1, 100, AI_LEVELS.RUDE);
+            const command = await miniMaxSearch(player, gameState, 1, 100, []);
 
             // Should end turn instead of suicide
             expect(command).toBeInstanceOf(EndTurnCommand);
@@ -232,7 +232,7 @@ describe('MiniMaxSearch', () => {
                 movesRemaining: 0
             });
 
-            const command = await miniMaxSearch(player, gameState, 1, 100, AI_LEVELS.RUDE);
+            const command = await miniMaxSearch(player, gameState, 1, 100, []);
 
             expect(command).toBeInstanceOf(EndTurnCommand);
         });
@@ -244,7 +244,7 @@ describe('MiniMaxSearch', () => {
             const player = gameState.state.players[0];
 
             // Depth 0 should evaluate immediately
-            const command = await miniMaxSearch(player, gameState, 0, 100, AI_LEVELS.RUDE);
+            const command = await miniMaxSearch(player, gameState, 0, 100, []);
 
             expect(command).toBeDefined();
         });
@@ -254,7 +254,7 @@ describe('MiniMaxSearch', () => {
             const player = gameState.state.players[0];
             gameState.state.currentPlayerSlot = 0; // Player's turn
 
-            const command = await miniMaxSearch(player, gameState, 1, 100, AI_LEVELS.RUDE);
+            const command = await miniMaxSearch(player, gameState, 1, 100, []);
 
             // Should try to maximize player's position
             expect(command).toBeDefined();
@@ -265,7 +265,7 @@ describe('MiniMaxSearch', () => {
             const player = gameState.state.players[0];
             gameState.state.currentPlayerSlot = 1; // Opponent's turn in simulation
 
-            const command = await miniMaxSearch(player, gameState, 1, 100, AI_LEVELS.RUDE);
+            const command = await miniMaxSearch(player, gameState, 1, 100, []);
 
             // Should still return a command for the player
             expect(command).toBeDefined();
@@ -276,7 +276,7 @@ describe('MiniMaxSearch', () => {
             const player = gameState.state.players[0];
 
             // With depth > 1, values should backpropagate through tree
-            const command = await miniMaxSearch(player, gameState, 2, 200, AI_LEVELS.RUDE);
+            const command = await miniMaxSearch(player, gameState, 2, 200, []);
 
             expect(command).toBeDefined();
             // The command should be the best first move from the tree
@@ -301,7 +301,7 @@ describe('MiniMaxSearch', () => {
             const player = gameState.state.players[0];
 
             const startTime = Date.now();
-            const command = await miniMaxSearch(player, gameState, 3, 50, AI_LEVELS.RUDE);
+            const command = await miniMaxSearch(player, gameState, 3, 50, []);
             const elapsed = Date.now() - startTime;
 
             expect(command).toBeDefined();
@@ -317,7 +317,7 @@ describe('MiniMaxSearch', () => {
             // Run multiple times and collect results
             const commands: any[] = [];
             for (let i = 0; i < 5; i++) {
-                const command = await miniMaxSearch(player, gameState, 1, 50, AI_LEVELS.RUDE);
+                const command = await miniMaxSearch(player, gameState, 1, 50, []);
                 commands.push(command);
             }
 
@@ -342,7 +342,7 @@ describe('MiniMaxSearch', () => {
                 movesRemaining: 3
             });
 
-            const command = await miniMaxSearch(player, gameState, 1, 100, AI_LEVELS.RUDE);
+            const command = await miniMaxSearch(player, gameState, 1, 100, []);
 
             expect(command).toBeInstanceOf(EndTurnCommand);
         });
@@ -357,7 +357,7 @@ describe('MiniMaxSearch', () => {
                 movesRemaining: 3
             });
 
-            const command = await miniMaxSearch(player, gameState, 1, 100, AI_LEVELS.RUDE);
+            const command = await miniMaxSearch(player, gameState, 1, 100, []);
 
             // No moves possible, should end turn
             expect(command).toBeInstanceOf(EndTurnCommand);
@@ -367,7 +367,7 @@ describe('MiniMaxSearch', () => {
             const gameState = createSimpleTwoPlayerGame();
             const player = gameState.state.players[0];
 
-            const command = await miniMaxSearch(player, gameState, 1, 1, AI_LEVELS.RUDE);
+            const command = await miniMaxSearch(player, gameState, 1, 1, []);
 
             // Should still return a command even with 1ms limit
             expect(command).toBeDefined();
@@ -377,7 +377,7 @@ describe('MiniMaxSearch', () => {
             const gameState = createSimpleTwoPlayerGame();
             const player = gameState.state.players[0];
 
-            const command = await miniMaxSearch(player, gameState, 0, 100, AI_LEVELS.RUDE);
+            const command = await miniMaxSearch(player, gameState, 0, 100, []);
 
             expect(command).toBeDefined();
         });

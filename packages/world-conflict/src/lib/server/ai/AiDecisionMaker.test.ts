@@ -19,6 +19,8 @@ import {
 } from './AiTestUtils';
 import type { GameState, Player } from '$lib/game/state/GameState';
 
+vi.setConfig({ testTimeout: 2000 });
+
 describe('AiDecisionMaker', () => {
     describe('pickAiMove', () => {
         it('should return EndTurnCommand for eliminated player (0 regions)', async () => {
