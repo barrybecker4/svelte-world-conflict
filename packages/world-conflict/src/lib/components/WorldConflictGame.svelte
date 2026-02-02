@@ -1,5 +1,6 @@
 <script lang="ts">
     import { onMount, onDestroy, tick } from 'svelte';
+    import { goto } from '$app/navigation';
     import { LoadingState, SoundTestModal, AdBanner, GameInstructionsModal } from 'shared-ui';
     import Banner from './ui/Banner.svelte';
     import GameInfoPanel from './GameInfoPanel.svelte';
@@ -184,6 +185,7 @@
                     endTurnInProgress={$endTurnInProgress}
                     onShowInstructions={() => controller.showInstructions()}
                     onResign={() => controller.resign()}
+                    onLeave={() => goto('/')}
                     onOpenSoundTest={() => (showSoundTestModal = true)}
                 />
             {/if}
