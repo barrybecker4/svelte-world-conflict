@@ -152,7 +152,7 @@
                 {/if}
 
                 <div class="copyright-notice">
-                    <p>Copyright (C) 2024 Barry G Becker. Licensed under AGPL-3.0-only.</p>
+                    <p>Copyright (C) 2025 Barry G Becker. Licensed under AGPL-3.0-only.</p>
                 </div>
             </div>
         {:else}
@@ -171,7 +171,7 @@
                     <Button variant="primary" size="lg" title="Got it" onclick={complete}>Got it!</Button>
                 </div>
                 <div class="copyright-notice">
-                    <p>Copyright (C) 2024 Barry G Becker. Licensed under AGPL-3.0-only.</p>
+                    <p>Copyright (C) 2025 Barry G Becker. Licensed under AGPL-3.0-only.</p>
                 </div>
             </div>
         {/if}
