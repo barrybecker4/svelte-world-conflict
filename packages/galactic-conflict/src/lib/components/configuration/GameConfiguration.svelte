@@ -157,18 +157,21 @@
         }];
     }
 
-    // Add a new AI player with space-themed name
+    // Add a new AI player with space-themed name (same difficulty as last AI)
     function addAIPlayer() {
         if (playerSlots.length >= GALACTIC_CONSTANTS.MAX_PLAYERS) {
             return; // Max players reached
         }
+
+        const lastAISlot = [...playerSlots].reverse().find(s => s.type === 'AI');
+        const lastAIDifficulty: AiDifficulty = lastAISlot?.difficulty ?? 'easy';
 
         const slotIndex = getNextSlotIndex();
         playerSlots = [...playerSlots, {
             slotIndex,
             type: 'AI',
             name: getPlayerDefaultName(slotIndex),
-            difficulty: 'easy', // Default difficulty
+            difficulty: lastAIDifficulty,
         }];
     }
 

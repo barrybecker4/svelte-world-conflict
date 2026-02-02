@@ -146,20 +146,22 @@
     <!-- Resign/Leave section -->
     {#if !shouldShowGameOver}
         <div class="action-section">
-            {#if shouldShowEliminatedMessage}
+            {#if hasResigned || isEliminated}
                 <div class="resigned-notice">
-                    {#if hasResigned}
-                        <p>You have resigned. You can continue watching.</p>
-                    {:else if isEliminated}
-                        <p>You have been defeated. You can continue watching.</p>
+                    {#if shouldShowEliminatedMessage}
+                        {#if hasResigned}
+                            <p>You have resigned. You can continue watching.</p>
+                        {:else if isEliminated}
+                            <p>You have been defeated. You can continue watching.</p>
+                        {/if}
                     {/if}
                     {#if onLeave}
                         <button class="leave-btn" onclick={onLeave}>
-                            Leave Game
+                            Leave
                         </button>
                     {/if}
                 </div>
-            {:else if onResign && !isEliminated && !hasResigned && gameState.status !== 'COMPLETED'}
+            {:else if onResign && gameState.status !== 'COMPLETED'}
                 <button class="resign-btn" onclick={onResign}>
                     Resign
                 </button>
