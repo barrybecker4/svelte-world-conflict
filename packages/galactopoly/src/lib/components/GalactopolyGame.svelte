@@ -80,7 +80,8 @@
     let visibleEliminatedPlayers = $state(new Set<number>());
     // Track previous turn number to detect turn advancement
     let previousTurnNumber = $state(0);
-    
+    let visibilityCleanup: (() => void) | null = null;
+
     // Game actions state
     const gameActionsState = $state({
         hasPendingAction: false,
@@ -280,9 +281,25 @@
             loading = false;
             throw err; // Re-throw to fail fast
         }
+
+        // Refresh game state when tab becomes visible so we recover from missed WebSocket updates
+        const handleVisibilityChange = () => {
+            if (typeof document === 'undefined' || document.visibilityState !== 'visible') return;
+            if (!gameState || gameState.status === 'COMPLETED') return;
+            loadGame()
+                .then(() => {
+                    error = null;
+                })
+                .catch((e) => {
+                    logger.warn('[GalactopolyGame] Failed to refresh on tab visible:', e);
+                });
+        };
+        document.addEventListener('visibilitychange', handleVisibilityChange);
+        visibilityCleanup = () => document.removeEventListener('visibilitychange', handleVisibilityChange);
     });
 
     onDestroy(() => {
+        visibilityCleanup?.();
         websocket.disconnect();
     });
 
