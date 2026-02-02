@@ -118,7 +118,7 @@ async function handlePlayerDisconnect(
 
     // Check if game should end
     const activeSlots = game.players
-        .filter(p => !updatedStateData.eliminatedPlayers.includes(p.slotIndex))
+        .filter(p => !(updatedStateData.eliminatedPlayers ?? []).includes(p.slotIndex))
         .map(p => p.slotIndex);
 
     const gameEndResult = checkGameEnd(updatedStateData, game.players);

@@ -4,8 +4,9 @@ import { GameStorage, type GameRecord } from '$lib/server/storage/GameStorage';
 import { createPlayer, handleApiError } from '$lib/server/api-utils';
 import { GameState } from '$lib/game/state/GameState';
 import { GAME_CONSTANTS } from '$lib/game/constants/gameConstants';
+import { validateAiDifficulty, defaultGameSettings } from '$lib/game/utils/gameConfigurationUtils';
 import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifier';
-import { logger, validatePlayerNameNotDuplicate } from 'multiplayer-framework/shared';
+import { logger, validatePlayerNameNotDuplicate, type PlayerLike } from 'multiplayer-framework/shared';
 
 interface JoinRequest {
     playerName?: string;
@@ -47,7 +48,10 @@ function validateJoinRequest(
     }
 
     // Check for duplicate player name using shared validation utility
-    const nameValidation = validatePlayerNameNotDuplicate(playerName, game.players);
+    const nameValidation = validatePlayerNameNotDuplicate(
+        playerName,
+        game.players as unknown as PlayerLike[]
+    );
     if (!nameValidation.valid) {
         return {
             valid: false,
@@ -142,8 +146,9 @@ function initializeGameForStart(gameId: string, game: GameRecord, updatedGame: a
         game.pendingConfiguration?.settings?.timeLimit ||
         game.worldConflictState?.moveTimeLimit ||
         GAME_CONSTANTS.STANDARD_HUMAN_TIME_LIMIT;
-    const aiDifficulty =
-        game.pendingConfiguration?.settings?.aiDifficulty || game.worldConflictState?.aiDifficulty || 'Normal';
+    const rawDifficulty =
+        game.pendingConfiguration?.settings?.aiDifficulty ?? game.worldConflictState?.aiDifficulty ?? '';
+    const aiDifficulty = validateAiDifficulty(rawDifficulty, defaultGameSettings.aiDifficulty);
 
     logger.debug(`Auto-starting game with ${updatedPlayers.length} players, timeLimit: ${moveTimeLimit}`);
 
