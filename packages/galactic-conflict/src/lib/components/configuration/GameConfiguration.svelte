@@ -290,7 +290,6 @@
                 playerCount={playerSlots.length}
             />
 
-            <!-- Player Slots -->
             <PlayerSlotsManager
                 bind:playerSlots
                 {canAddMorePlayers}
@@ -300,7 +299,6 @@
                 onUpdateDifficulty={updateDifficulty}
             />
 
-            <!-- Audio Settings -->
             <section class="audio-section">
                 <h2>Audio</h2>
                 <div class="audio-controls">
@@ -361,50 +359,49 @@
         align-items: center;
         justify-content: center;
         z-index: 1000;
-        padding: 1rem;
+        padding: 0.5rem;
     }
 
     .config-container {
         background: linear-gradient(145deg, #1e1e2e, #2a2a3e);
         border: 2px solid #4c1d95;
-        border-radius: 16px;
+        border-radius: 12px;
         width: 100%;
         max-width: 720px;
-        max-height: 90vh;
-        overflow-y: auto;
+        max-height: 90dvh;
+        overflow: visible;
         color: #e5e7eb;
     }
 
     header {
         text-align: center;
-        padding: 1.5rem;
+        padding: 0.6rem 1rem;
         border-bottom: 1px solid #374151;
     }
 
     h1 {
         margin: 0;
-        font-size: 1.75rem;
+        font-size: 1.35rem;
         color: #a78bfa;
     }
 
     h2 {
-        margin: 0 0 1rem;
-        font-size: 1rem;
+        margin: 0 0 0.5rem;
+        font-size: 0.9rem;
         color: #9ca3af;
         text-transform: uppercase;
         letter-spacing: 0.05em;
     }
 
-
     .content {
-        padding: 1.5rem;
+        padding: 0.75rem 1rem;
     }
 
     .name-prompt-content {
         display: flex;
         flex-direction: column;
         align-items: center;
-        gap: 1rem;
+        gap: 0.75rem;
     }
 
     .name-prompt-message {
@@ -418,12 +415,12 @@
         display: flex;
         justify-content: space-between;
         align-items: center;
-        padding: 1.5rem;
+        padding: 0.5rem 1rem;
         border-top: 1px solid #374151;
     }
 
     .back-btn {
-        padding: 0.75rem 2rem;
+        padding: 0.5rem 1.25rem;
         background: #374151;
         border: none;
         border-radius: 8px;
@@ -442,7 +439,7 @@
     }
 
     .reset-btn {
-        padding: 0.75rem 1.5rem;
+        padding: 0.5rem 1rem;
         background: #4b5563;
         border: 1px solid #6b7280;
         border-radius: 8px;
@@ -458,13 +455,13 @@
     }
 
     .create-btn {
-        padding: 0.75rem 2rem;
+        padding: 0.5rem 1.25rem;
         background: linear-gradient(135deg, #7c3aed, #a855f7);
         border: none;
         border-radius: 8px;
         color: white;
         font-weight: 600;
-        font-size: 1rem;
+        font-size: 0.95rem;
         cursor: pointer;
     }
 
@@ -478,10 +475,9 @@
     }
 
 
-    /* Audio section */
     .audio-section {
-        margin-top: 1rem;
-        padding-top: 1rem;
+        margin-top: 0.5rem;
+        padding-top: 0.5rem;
         border-top: 1px solid #374151;
     }
 
