@@ -140,16 +140,11 @@
         const timeSinceLastClick = now - lastSvgPointerDownTime;
         
         if (lastSvgPointerDownPlanetId === planet.id && timeSinceLastClick < 300 && timeSinceLastClick > 0) {
-            // Double-click detected
-            event.preventDefault();
-            event.stopPropagation();
+            // Double-click detected (zoom disabled via touch-action on galaxy map)
             lastSvgPointerDownTime = 0;
             lastSvgPointerDownPlanetId = null;
             handlePlanetDoubleClick(planet);
         } else {
-            // First click - prevent default so browser does not double-tap zoom on second tap
-            event.preventDefault();
-            event.stopPropagation();
             lastSvgPointerDownTime = now;
             lastSvgPointerDownPlanetId = planet.id;
         }
@@ -286,6 +281,8 @@
         justify-content: center;
         overflow: hidden;
         background: radial-gradient(ellipse at center, #1a1a2e 0%, #0f0f1a 100%);
+        /* Disable zoom/pan so touch drag (send ships) works on iPad; no preventDefault needed */
+        touch-action: none;
     }
 
     .galaxy-map {
