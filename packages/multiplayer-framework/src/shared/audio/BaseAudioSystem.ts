@@ -14,6 +14,7 @@ export class BaseAudioSystem {
     protected isEnabled: boolean = true;
     protected volume: number = 0.5;
     protected isInitialized: boolean = false;
+    private unlockListenerAdded: boolean = false;
 
     constructor() {}
 
@@ -148,21 +149,61 @@ export class BaseAudioSystem {
     }
 
     /**
-     * Initialize Web Audio API
+     * Unlock AudioContext from a user gesture (tap/click). Must be called synchronously
+     * inside the gesture handler for iOS/iPad to allow sound. Creates context if needed.
+     */
+    unlockFromUserGesture(): void {
+        if (typeof window === 'undefined') return;
+        try {
+            if (!this.audioContext) {
+                this.audioContext = new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
+            }
+            if (this.audioContext.state === 'suspended') {
+                this.audioContext.resume();
+            }
+            this.isInitialized = true;
+        } catch (error) {
+            console.warn('Could not unlock audio:', error);
+        }
+    }
+
+    /**
+     * Register a one-time listener so the first tap/click anywhere unlocks audio (iOS/iPad).
+     */
+    private addUnlockListener(): void {
+        if (this.unlockListenerAdded || typeof document === 'undefined') return;
+        this.unlockListenerAdded = true;
+        const unlock = () => this.unlockFromUserGesture();
+        document.addEventListener('touchstart', unlock, { once: true, passive: true });
+        document.addEventListener('click', unlock, { once: true, passive: true });
+    }
+
+    /**
+     * Initialize Web Audio API. On iOS/iPad the context starts suspended; we register
+     * for the first user gesture to unlock instead of awaiting resume() here.
+     * If the context is suspended again (e.g. after tab background), we re-register for the next gesture.
      */
     async initializeAudio(): Promise<void> {
         if (typeof window === 'undefined') return;
-        if (this.isInitialized && this.audioContext) return;
+        if (this.isInitialized && this.audioContext && this.audioContext.state !== 'suspended') return;
+
+        if (this.audioContext?.state === 'suspended') {
+            this.unlockListenerAdded = false;
+        }
 
         try {
             if (!this.audioContext) {
                 this.audioContext = new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
             }
 
+            this.addUnlockListener();
+
             if (this.audioContext.state === 'suspended') {
-                await this.audioContext.resume();
+                this.isInitialized = true;
+                return;
             }
 
+            await this.audioContext.resume();
             this.isInitialized = true;
         } catch (error) {
             console.warn('Could not initialize audio:', error);
@@ -171,20 +212,12 @@ export class BaseAudioSystem {
     }
 
     /**
-     * Enable audio (must be called after user interaction)
+     * Enable audio. On iOS/iPad, actual unlock happens on first user gesture (see addUnlockListener).
      */
     async enable(): Promise<void> {
         this.isEnabled = true;
         if (!this.isInitialized) {
             await this.initializeAudio();
-        }
-
-        if (this.audioContext && this.audioContext.state === 'suspended') {
-            try {
-                await this.audioContext.resume();
-            } catch (error) {
-                console.warn('Could not resume audio context:', error);
-            }
         }
     }
 
@@ -244,5 +277,6 @@ export class BaseAudioSystem {
             this.audioContext = null;
         }
         this.isInitialized = false;
+        this.unlockListenerAdded = false;
     }
 }
