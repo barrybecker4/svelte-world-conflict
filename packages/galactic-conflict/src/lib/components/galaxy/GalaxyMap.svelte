@@ -147,7 +147,9 @@
             lastSvgPointerDownPlanetId = null;
             handlePlanetDoubleClick(planet);
         } else {
-            // First click
+            // First click - prevent default so browser does not double-tap zoom on second tap
+            event.preventDefault();
+            event.stopPropagation();
             lastSvgPointerDownTime = now;
             lastSvgPointerDownPlanetId = planet.id;
         }

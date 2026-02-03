@@ -130,14 +130,14 @@ export function useDragAndDrop(options: DragAndDropOptions): {
         lastClickTime = now;
         lastClickPlanetId = planet.id;
 
+        // Prevent default on every planet pointerdown so the browser never sees a double-tap
+        // (avoids iPad Safari double-tap zoom when e.g. double-tapping to build ships)
+        event.preventDefault();
+        event.stopPropagation();
+
         if (!canDrag(planet.id)) {
             return;
         }
-
-        // Prevent default to stop Safari touch gestures from interfering
-        // This is critical for iPad Safari to allow drag to work
-        event.preventDefault();
-        event.stopPropagation();
 
         // On touch devices, capture pointer on the SVG element itself
         // SVG <g> elements don't reliably support pointer capture on Safari iOS
