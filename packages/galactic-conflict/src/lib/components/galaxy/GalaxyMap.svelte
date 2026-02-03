@@ -268,6 +268,7 @@
         y={adjustedPosition.y}
         text={tooltip.text}
         width={tooltip.width || 14}
+        passthrough={true}
         onDismiss={onDismissTooltip}
     />
 {/each}

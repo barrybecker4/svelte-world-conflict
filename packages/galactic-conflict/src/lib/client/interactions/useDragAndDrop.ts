@@ -81,13 +81,15 @@ export function useDragAndDrop(options: DragAndDropOptions): {
             dragStartTimeout = null;
         }
         
-        // Release pointer capture from SVG element
-        const svg = svgElement();
-        if (svg && activePointerId !== null) {
-            try {
-                svg.releasePointerCapture(activePointerId);
-            } catch (e) {
-                // Ignore errors if pointer was already released
+        // Release pointer capture from SVG (only used on non-touch; touch skips capture)
+        if (!isTouchDevice) {
+            const svg = svgElement();
+            if (svg && activePointerId !== null) {
+                try {
+                    svg.releasePointerCapture(activePointerId);
+                } catch (e) {
+                    // Ignore errors if pointer was already released
+                }
             }
         }
         
@@ -134,14 +136,18 @@ export function useDragAndDrop(options: DragAndDropOptions): {
             return;
         }
 
-        // On touch devices, capture pointer on the SVG element itself
-        // SVG <g> elements don't reliably support pointer capture on Safari iOS
-        const svg = svgElement();
-        if (svg && 'setPointerCapture' in svg) {
-            try {
-                svg.setPointerCapture(event.pointerId);
-            } catch (e) {
-                // Some browsers may throw if pointer capture fails, ignore
+        // Skip pointer capture on touch devices: Safari iOS has bugs where setPointerCapture
+        // (especially when capture is on a different element than the pointerdown target)
+        // causes pointermove/pointerup to be dispatched to the wrong element or dropped.
+        // Document-level listeners still receive all events, so capture is unnecessary.
+        if (!isTouchDevice) {
+            const svg = svgElement();
+            if (svg && 'setPointerCapture' in svg) {
+                try {
+                    svg.setPointerCapture(event.pointerId);
+                } catch (e) {
+                    // Some browsers may throw if pointer capture fails, ignore
+                }
             }
         }
         activePointerId = event.pointerId;
