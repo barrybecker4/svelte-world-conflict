@@ -9,6 +9,7 @@
     import PlayerStatsDisplay from './info-panel/PlayerStatsDisplay.svelte';
     import Leaderboard from './info-panel/Leaderboard.svelte';
     import GameResultModal from './modals/GameResultModal.svelte';
+import DefeatedModal from './modals/DefeatedModal.svelte';
 
     interface Props {
         gameState: GalacticGameStateData;
@@ -109,6 +110,20 @@
         }
     });
     const showGameResultDialog = $derived(shouldShowGameOver && !resultDialogDismissed);
+
+    // Defeated dialog: latch when eliminated (not resigned) and animations done; stay open until user dismisses
+    let defeatedDialogDismissed = $state(false);
+    let defeatedDialogLatched = $state(false);
+    $effect(() => {
+        if (isEliminated && !hasResigned && shouldShowEliminatedMessage) {
+            defeatedDialogLatched = true;
+        }
+        if (!isEliminated) {
+            defeatedDialogLatched = false;
+            defeatedDialogDismissed = false;
+        }
+    });
+    const showDefeatedDialog = $derived(defeatedDialogLatched && !defeatedDialogDismissed);
 </script>
 
 <div class="panel">
@@ -195,6 +210,11 @@
     {gameState}
     {currentPlayerId}
     onclose={() => (resultDialogDismissed = true)}
+/>
+
+<DefeatedModal
+    isOpen={showDefeatedDialog}
+    onclose={() => (defeatedDialogDismissed = true)}
 />
 
 <FeedbackDialog
