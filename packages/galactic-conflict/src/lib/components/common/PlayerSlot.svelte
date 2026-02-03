@@ -74,8 +74,8 @@
         position: relative;
         display: flex;
         align-items: center;
-        gap: 0.75rem;
-        padding: 0.75rem;
+        gap: 0.6rem;
+        padding: 0.5rem 0.6rem;
         background: rgba(255, 255, 255, 0.05);
         border: 1px solid #374151;
         border-radius: 8px;
@@ -96,8 +96,8 @@
     }
 
     .slot-color {
-        width: 32px;
-        height: 32px;
+        width: 28px;
+        height: 28px;
         border-radius: 50%;
         flex-shrink: 0;
     }
@@ -118,7 +118,7 @@
     }
 
     .slot-icon {
-        font-size: 1rem;
+        font-size: 0.95rem;
         flex-shrink: 0;
     }
 
@@ -127,8 +127,8 @@
     }
 
     .difficulty-select {
-        margin-top: 0.5rem;
-        padding: 0.25rem 0.5rem;
+        margin-top: 0.35rem;
+        padding: 0.25rem 0.4rem;
         background: rgba(0, 0, 0, 0.3);
         border: 1px solid #4b5563;
         border-radius: 4px;
@@ -149,20 +149,20 @@
 
     .you-badge {
         position: absolute;
-        top: -8px;
-        right: 8px;
+        top: -6px;
+        right: 6px;
         background: #a855f7;
         color: white;
-        padding: 0.125rem 0.5rem;
+        padding: 0.125rem 0.4rem;
         border-radius: 4px;
-        font-size: 0.7rem;
+        font-size: 0.65rem;
         font-weight: bold;
     }
 
     .remove-btn {
         position: absolute;
-        top: -6px;
-        right: -6px;
+        top: -5px;
+        right: -5px;
         width: 20px;
         height: 20px;
         display: flex;

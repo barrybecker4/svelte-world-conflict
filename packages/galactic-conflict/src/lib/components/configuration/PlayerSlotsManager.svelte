@@ -54,12 +54,12 @@
 
 <style>
     .players-section {
-        margin-bottom: 1rem;
+        margin-bottom: 0.75rem;
     }
 
     h2 {
-        margin: 0 0 1rem;
-        font-size: 1rem;
+        margin: 0 0 0.5rem;
+        font-size: 0.9rem;
         color: #9ca3af;
         text-transform: uppercase;
         letter-spacing: 0.05em;
@@ -67,8 +67,8 @@
 
     .add-player-buttons {
         display: flex;
-        gap: 0.75rem;
-        margin-bottom: 1rem;
+        gap: 0.6rem;
+        margin-bottom: 0.6rem;
     }
 
     .add-btn {
@@ -76,13 +76,13 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        gap: 0.5rem;
-        padding: 0.75rem 1rem;
+        gap: 0.4rem;
+        padding: 0.5rem 0.75rem;
         background: rgba(255, 255, 255, 0.03);
         border: 2px dashed #4b5563;
         border-radius: 8px;
         color: #9ca3af;
-        font-size: 0.9rem;
+        font-size: 0.85rem;
         cursor: pointer;
         transition: all 0.2s;
     }
@@ -115,13 +115,13 @@
 
     .player-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-        gap: 0.75rem;
-        margin-bottom: 1rem;
+        grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+        gap: 0.5rem;
+        margin-bottom: 0.5rem;
     }
 
     .hint {
-        font-size: 0.85rem;
+        font-size: 0.8rem;
         color: #9ca3af;
         text-align: center;
         margin: 0;

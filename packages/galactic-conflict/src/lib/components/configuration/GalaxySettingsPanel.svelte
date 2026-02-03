@@ -112,12 +112,12 @@
 
 <style>
     .settings-section {
-        margin-bottom: 1.5rem;
+        margin-bottom: 0.75rem;
     }
 
     h2 {
-        margin: 0 0 1rem;
-        font-size: 1rem;
+        margin: 0 0 0.5rem;
+        font-size: 0.9rem;
         color: #9ca3af;
         text-transform: uppercase;
         letter-spacing: 0.05em;
@@ -126,8 +126,8 @@
     .setting-row {
         display: flex;
         align-items: center;
-        gap: 1rem;
-        margin-bottom: 0.75rem;
+        gap: 0.75rem;
+        margin-bottom: 0.5rem;
         position: relative;
     }
 
@@ -135,21 +135,21 @@
         display: flex;
         justify-content: space-between;
         align-items: center;
-        width: 160px;
+        width: 140px;
         flex-shrink: 0;
         gap: 0.5rem;
     }
 
     .label-text {
         color: #e5e7eb;
-        font-size: 0.9rem;
+        font-size: 0.85rem;
     }
 
     .label-value {
         color: #a78bfa;
         font-weight: bold;
         font-size: 0.85rem;
-        min-width: 50px;
+        min-width: 45px;
         text-align: right;
     }
 
@@ -163,21 +163,21 @@
         position: absolute;
         left: 0;
         top: 100%;
-        margin-top: 4px;
+        margin-top: 2px;
         background: #1f2937;
         color: #d1d5db;
-        padding: 0.5rem 0.75rem;
+        padding: 0.35rem 0.5rem;
         border-radius: 6px;
-        font-size: 0.75rem;
+        font-size: 0.7rem;
         white-space: normal;
-        max-width: 300px;
+        max-width: 260px;
         z-index: 100;
         opacity: 0;
         visibility: hidden;
         transition: opacity 0.2s, visibility 0.2s;
         border: 1px solid #374151;
         box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-        line-height: 1.4;
+        line-height: 1.3;
         pointer-events: none;
     }
 
