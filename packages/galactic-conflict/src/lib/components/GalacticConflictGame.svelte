@@ -313,20 +313,24 @@
         }
     }
 
-    function handleDragSend(event: CustomEvent<{ sourcePlanet: Planet; destinationPlanet: Planet }>) {
+    async function handleDragSend(event: CustomEvent<{ sourcePlanet: Planet; destinationPlanet: Planet }>) {
         const { sourcePlanet: source, destinationPlanet: dest } = event.detail;
         const currentPlayer = get(currentPlayerId);
+
+        if (currentPlayer === null || hasResigned) return;
+
+        try {
+            const response = await GameApiClient.getGame(gameId);
+            if (response?.gameState) updateGameState(response.gameState);
+        } catch (e) {
+            logger.warn('Failed to refresh game state before opening send modal', e);
+        }
+
         const currentState = get(gameState);
-
-        if (currentPlayer === null || !currentState || hasResigned) return;
-
-        // Disable interactions if game is completed
+        if (!currentState) return;
         if (currentState.status === 'COMPLETED') return;
-
-        // Check if player is eliminated (resigned or defeated)
         if (currentState.eliminatedPlayers?.includes(currentPlayer)) return;
 
-        // Resolve planets from current gameState to ensure fresh references
         const freshSourcePlanet = currentState.planets.find(p => p.id === source.id);
         const freshDestPlanet = currentState.planets.find(p => p.id === dest.id);
 
@@ -338,20 +342,24 @@
         showSendArmadaModal = true;
     }
 
-    function handlePlanetDoubleClick(event: CustomEvent<{ planet: Planet }>) {
+    async function handlePlanetDoubleClick(event: CustomEvent<{ planet: Planet }>) {
         const { planet } = event.detail;
         const currentPlayer = get(currentPlayerId);
+
+        if (currentPlayer === null || hasResigned) return;
+
+        try {
+            const response = await GameApiClient.getGame(gameId);
+            if (response?.gameState) updateGameState(response.gameState);
+        } catch (e) {
+            logger.warn('Failed to refresh game state before opening build modal', e);
+        }
+
         const currentState = get(gameState);
-
-        if (currentPlayer === null || !currentState || hasResigned) return;
-
-        // Disable interactions if game is completed
+        if (!currentState) return;
         if (currentState.status === 'COMPLETED') return;
-
-        // Check if player is eliminated (resigned or defeated)
         if (currentState.eliminatedPlayers?.includes(currentPlayer)) return;
 
-        // Resolve planet from current gameState to ensure fresh reference
         const freshPlanet = currentState.planets.find(p => p.id === planet.id);
         if (!freshPlanet) return;
         if (freshPlanet.ownerId !== currentPlayer) return;

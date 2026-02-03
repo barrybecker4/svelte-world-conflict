@@ -30,7 +30,9 @@ function validatePath(
         throw new Error('You do not own the source planet');
     }
     if (shipCount !== undefined && sourcePlanet.ships < shipCount) {
-        throw new Error('Not enough ships on source planet');
+        throw new Error(
+            `Not enough ships on source planet. Tried to send ${shipCount}, but only ${sourcePlanet.ships} available.`
+        );
     }
     return { sourcePlanet, destinationPlanet };
 }

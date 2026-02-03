@@ -53,7 +53,9 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             // Check player's global resources
             const playerResources = gameState.getPlayerResources(playerId);
             if (playerResources < totalCost) {
-                throw new Error(`Not enough resources. Need ${totalCost}, have ${Math.floor(playerResources)}`);
+                throw new Error(
+                    `Not enough resources to build ${shipCount} ships. Need ${totalCost}, have ${Math.floor(playerResources)}.`
+                );
             }
 
             // Spend resources from player's global pool and add ships to planet
