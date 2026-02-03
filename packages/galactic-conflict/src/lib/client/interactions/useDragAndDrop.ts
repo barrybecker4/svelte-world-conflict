@@ -115,9 +115,7 @@ export function useDragAndDrop(options: DragAndDropOptions): {
         const timeSinceLastClick = now - lastClickTime;
         
         if (lastClickPlanetId === planet.id && timeSinceLastClick < 300 && timeSinceLastClick > 0) {
-            // Double-click/tap detected
-            event.preventDefault();
-            event.stopPropagation();
+            // Double-click/tap detected (zoom disabled via touch-action: none on galaxy map)
             lastClickTime = 0;
             lastClickPlanetId = null;
             cleanupDrag();
@@ -130,10 +128,7 @@ export function useDragAndDrop(options: DragAndDropOptions): {
         lastClickTime = now;
         lastClickPlanetId = planet.id;
 
-        // Prevent default on every planet pointerdown so the browser never sees a double-tap
-        // (avoids iPad Safari double-tap zoom when e.g. double-tapping to build ships)
-        event.preventDefault();
-        event.stopPropagation();
+        // Zoom is disabled via touch-action: none on the galaxy map and planet elements
 
         if (!canDrag(planet.id)) {
             return;
