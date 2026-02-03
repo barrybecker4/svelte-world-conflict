@@ -22,13 +22,12 @@
 
   async function toggleAudio() {
     try {
+      audioSystem.unlockFromUserGesture?.();
+
       isEnabled = await audioSystem.toggle();
 
-      // Play a test sound when enabling
       if (isEnabled && testSound) {
-        setTimeout(async () => {
-          await audioSystem.playSound(testSound);
-        }, 100);
+        await audioSystem.playSound(testSound);
       }
     } catch (error) {
       console.warn('Error toggling audio:', error);
