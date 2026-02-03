@@ -268,7 +268,7 @@ import RegionRenderer from './RegionRenderer.svelte';
         <SmokeLayer />
     </svg>
 
-    <!-- Tutorial Tooltips -->
+    <!-- Tutorial Tooltips (passthrough so touch/drag works on map when tooltip is visible) -->
     {#each tutorialTips as tooltip (tooltip.id)}
         <Tooltip
             id={tooltip.id}
@@ -276,6 +276,7 @@ import RegionRenderer from './RegionRenderer.svelte';
             y={tooltip.y}
             text={tooltip.text}
             width={tooltip.width || 7}
+            passthrough={true}
             onDismiss={onDismissTooltip}
         />
     {/each}

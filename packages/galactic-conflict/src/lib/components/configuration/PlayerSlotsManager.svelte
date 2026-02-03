@@ -16,6 +16,7 @@
 
     <div class="add-player-buttons">
         <button
+            type="button"
             class="add-btn add-open"
             on:click={onAddOpenSlot}
             disabled={!canAddMorePlayers}
@@ -25,6 +26,7 @@
             Add Open Slot
         </button>
         <button
+            type="button"
             class="add-btn add-ai"
             on:click={onAddAIPlayer}
             disabled={!canAddMorePlayers}
@@ -78,6 +80,7 @@
         justify-content: center;
         gap: 0.4rem;
         padding: 0.5rem 0.75rem;
+        min-height: 44px; /* iOS: minimum touch target */
         background: rgba(255, 255, 255, 0.03);
         border: 2px dashed #4b5563;
         border-radius: 8px;
@@ -85,6 +88,8 @@
         font-size: 0.85rem;
         cursor: pointer;
         transition: all 0.2s;
+        /* iOS: make tap register immediately instead of being treated as scroll or delayed */
+        touch-action: manipulation;
     }
 
     .add-btn:hover:not(:disabled) {

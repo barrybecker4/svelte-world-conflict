@@ -1,12 +1,14 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  
+
   interface Props {
     id: string;
     x: number; // percentage (0-100)
     y: number; // percentage (0-100)
     text: string;
     width?: number; // percentage
+    /** When true, tooltip does not capture pointer events so touches pass through to the map (e.g. drag). Dismiss via button only. */
+    passthrough?: boolean;
     onDismiss: (id: string) => void;
   }
 
@@ -16,38 +18,50 @@
     y,
     text,
     width = 7,
+    passthrough = false,
     onDismiss
   }: Props = $props();
-  
+
   let visible = $state(false);
-  
+
   onMount(() => {
     // Fade in after mount
     setTimeout(() => {
       visible = true;
     }, 10);
   });
-  
+
   function handleClick() {
     onDismiss(id);
   }
-  
+
   // Calculate position
   let left = $derived(x - (width + 1) * 0.5);
   let bottom = $derived(100 - y);
 </script>
 
-<div 
+<div
   class="tooltip"
   class:visible
+  class:passthrough
   style="bottom: {bottom}%; left: {left}%; width: {width}%"
-  onclick={handleClick}
-  onkeydown={(e) => e.key === 'Enter' && handleClick()}
-  role="button"
-  tabindex="0"
-  title="Click to dismiss"
+  onclick={!passthrough ? handleClick : undefined}
+  onkeydown={!passthrough ? (e) => e.key === 'Enter' && handleClick() : undefined}
+  role={passthrough ? undefined : 'button'}
+  tabindex={passthrough ? undefined : 0}
+  title={passthrough ? undefined : 'Click to dismiss'}
 >
   {text}
+  {#if passthrough}
+    <button
+      type="button"
+      class="dismiss-btn"
+      onclick={(e) => { e.stopPropagation(); handleClick(); }}
+      onkeydown={(e) => e.key === 'Enter' && handleClick()}
+    >
+      Got it
+    </button>
+  {/if}
 </div>
 
 <style>
@@ -67,6 +81,27 @@
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
     text-align: center;
     cursor: pointer;
+  }
+
+  .tooltip.passthrough {
+    pointer-events: none;
+    cursor: default;
+  }
+
+  .tooltip.passthrough .dismiss-btn {
+    pointer-events: auto;
+    cursor: pointer;
+    margin-top: 0.5rem;
+    padding: 0.25rem 0.75rem;
+    font-size: 0.8125rem;
+    border: 1px solid #60a5fa;
+    border-radius: 6px;
+    background: rgba(96, 165, 250, 0.2);
+    color: #f8fafc;
+  }
+
+  .tooltip.passthrough .dismiss-btn:hover {
+    background: rgba(96, 165, 250, 0.35);
   }
   
   .tooltip.visible {
