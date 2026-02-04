@@ -72,6 +72,7 @@
     justify-content: center;
     gap: 0.5rem;
     font-family: inherit;
+    touch-action: manipulation;
   }
 
   .btn-base:hover:not(.btn-disabled):not(.btn-loading) {

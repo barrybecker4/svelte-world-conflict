@@ -37,6 +37,7 @@
     border-radius: 0.5rem;
     font-weight: 600;
     transition: all 0.2s;
+    touch-action: manipulation;
   }
 
   :global(.game-button-primary) {
