@@ -1,4 +1,5 @@
 /// <reference types="vite/client" />
+/// <reference path="./svelte-runes.d.ts" />
 
 declare module '*.svelte' {
   import type { ComponentType, SvelteComponent } from 'svelte';

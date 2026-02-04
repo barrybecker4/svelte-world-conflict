@@ -9,6 +9,7 @@
     variant?: 'default' | 'primary' | 'danger';
     onclick?: (event: MouseEvent) => void;
     children?: Snippet;
+    'data-testid'?: string;
   }
 
   let {

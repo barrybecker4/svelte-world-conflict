@@ -1,5 +1,5 @@
 // See https://svelte.dev/docs/kit/types#app.d.ts
-
+/// <reference types="svelte" />
 declare global {
   // App version injected at build time from package.json
   const __APP_VERSION__: string;
