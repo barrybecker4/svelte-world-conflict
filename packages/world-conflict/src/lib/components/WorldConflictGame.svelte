@@ -10,6 +10,7 @@
     import FloatingTextManager from './map/FloatingTextManager.svelte';
     import SoldierSelectionModal from './modals/SoldierSelectionModal.svelte';
     import { TUTORIAL_CARDS } from '$lib/game/constants/tutorialContent';
+    import { VERSION } from '$lib/version';
     import { createGameStateStore } from '$lib/client/stores/gameStateStore';
     import { GameController } from '$lib/client/gameController/GameController';
     import type { Player } from '$lib/game/state/GameState';
@@ -262,6 +263,7 @@
             <GameInstructionsModal
                 tutorialCards={TUTORIAL_CARDS}
                 gameTitle="World Conflict"
+                version={VERSION}
                 onclose={() => controller.closeInstructions()}
             />
         {/if}

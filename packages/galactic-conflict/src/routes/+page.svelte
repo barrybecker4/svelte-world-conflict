@@ -6,6 +6,7 @@
   import GameConfiguration from '$lib/components/configuration/GameConfiguration.svelte';
   import GameCard from '$lib/components/lobby/GameCard.svelte';
   import { TUTORIAL_CARDS } from '$lib/game/constants/tutorialContent';
+  import { VERSION } from '$lib/version';
   import { saveGameCreator, loadPlayerName, savePlayerName } from '$lib/client/stores/clientStorage';
   import { GameApiClient } from '$lib/client/gameController/GameApiClient';
   import { logger } from 'multiplayer-framework/shared';
@@ -150,6 +151,8 @@
         tutorialCards={TUTORIAL_CARDS}
         gameTitle="Galactic Conflict™"
         subtitle="A Real-Time Space Strategy Game"
+        userName={playerName}
+        version={VERSION}
         oncomplete={handleInstructionsComplete}
       />
     {/if}

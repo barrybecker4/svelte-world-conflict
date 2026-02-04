@@ -25,6 +25,7 @@
     import { audioSystem, SOUNDS } from '$lib/client/audio';
     import { battleAnimations } from '$lib/client/stores/battleAnimationStore';
     import { TUTORIAL_CARDS } from '$lib/game/constants/tutorialContent';
+    import { VERSION } from '$lib/version';
     import { TutorialTips, type TooltipData } from '$lib/client/feedback/TutorialTips';
 
     interface Props {
@@ -608,6 +609,7 @@
         tutorialCards={TUTORIAL_CARDS}
         gameTitle="Galactic Conflict"
         subtitle="A Real-Time Space Strategy Game"
+        version={VERSION}
         onclose={() => showInstructionsModal = false}
     />
 {/if}
