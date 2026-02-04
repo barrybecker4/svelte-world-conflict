@@ -55,6 +55,7 @@
     align-items: center;
     justify-content: center;
     font-family: inherit;
+    touch-action: manipulation;
   }
 
   .icon-btn:hover:not(.icon-btn-disabled) {

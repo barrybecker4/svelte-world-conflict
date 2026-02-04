@@ -2,6 +2,12 @@
 
 /* Global CSS for Galactic Conflict */
 
+/* Disable double-tap zoom on interactive elements (iOS Safari ignores viewport user-scalable) */
+button,
+a {
+    touch-action: manipulation;
+}
+
 /* Custom scrollbar styling */
 ::-webkit-scrollbar {
     width: 8px;
