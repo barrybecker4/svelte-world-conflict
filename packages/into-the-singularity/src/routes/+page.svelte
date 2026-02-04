@@ -9,6 +9,7 @@
     import GameCard from '$lib/components/lobby/GameCard.svelte';
     import { loadPlayerName, saveGameCreator, savePlayerName } from '$lib/client/stores/clientStorage';
     import { TUTORIAL_CARDS } from '$lib/game/constants/tutorialContent';
+    import { VERSION } from '$lib/version';
     import { logger } from 'multiplayer-framework/shared';
     import type { PlayerSetup } from '$lib/game/types';
     import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
@@ -255,7 +256,7 @@
         gameTitle="Into the Singularity™"
         subtitle="An AI-era economic strategy game"
         {userName}
-        version="1.0.0"
+        version={VERSION}
         oncomplete={handleInstructionsComplete}
     />
 {/if}
