@@ -155,6 +155,14 @@ export class MoveReplayer {
         previousState: GameStateData,
         finalState: GameStateData
     ): Promise<void> {
+        const upgradeCount = moves.filter(m => m.type === 'upgrade').length;
+        const maxUpgrades = 4; // 2 temples × 2 levels each; more indicates duplicate updates or server bug
+        if (upgradeCount > maxUpgrades) {
+            throw new Error(
+                `Replay has ${upgradeCount} upgrade moves (max ${maxUpgrades}). Possible duplicate WebSocket messages or process-ai called multiple times.`
+            );
+        }
+
         let currentAnimationState = cloneState(previousState);
 
         for (const move of moves) {
