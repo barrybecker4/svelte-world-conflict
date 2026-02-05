@@ -31,6 +31,9 @@ export interface GameRecord {
     /** All moves executed in the turn for sequential replay */
     turnMoves?: MoveMetadata[];
 
+    /** When set, process-ai is running for this game; used to reject duplicate concurrent requests */
+    aiProcessingStartedAt?: number;
+
     /** Optional configuration for PENDING games that need to be completed */
     pendingConfiguration?: {
         playerSlots: Array<{

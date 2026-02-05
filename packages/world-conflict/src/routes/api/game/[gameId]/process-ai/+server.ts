@@ -29,11 +29,35 @@ export const POST: RequestHandler = async ({ params, platform }) => {
             });
         }
 
+        const AI_PROCESSING_LOCK_MS = 30000; // max time for one AI run
+        const now = Date.now();
+        if (
+            game.aiProcessingStartedAt != null &&
+            now - game.aiProcessingStartedAt < AI_PROCESSING_LOCK_MS
+        ) {
+            logger.debug(
+                `process-ai rejected: already in progress for game ${gameId} (started ${now - game.aiProcessingStartedAt}ms ago)`
+            );
+            return json(
+                {
+                    success: false,
+                    message: 'AI turn already in progress',
+                    currentPlayerSlot: game.currentPlayerSlot
+                },
+                { status: 409 }
+            );
+        }
+
+        game.aiProcessingStartedAt = now;
+        await gameStorage.saveGame(game);
+
         const gameState = new GameState(game.worldConflictState);
         const currentPlayer = gameState.getCurrentPlayer();
 
         // Only process if current player is AI
         if (!currentPlayer?.isAI) {
+            game.aiProcessingStartedAt = undefined;
+            await gameStorage.saveGame(game);
             return json({
                 success: true,
                 message: 'Current player is not AI, no processing needed',
@@ -43,15 +67,29 @@ export const POST: RequestHandler = async ({ params, platform }) => {
 
         logger.debug(`Processing AI turns for game ${gameId}, starting with ${currentPlayer.name}`);
 
-        // Process AI turns until we reach a human player
-        const processedGameState = await processAiTurns(gameState, gameStorage, gameId, platform);
+        try {
+            // Process AI turns until we reach a human player
+            const processedGameState = await processAiTurns(gameState, gameStorage, gameId, platform);
 
-        return json({
-            success: true,
-            currentPlayerSlot: processedGameState.currentPlayerSlot,
-            message: 'AI turns processed successfully'
-        });
+            return json({
+                success: true,
+                currentPlayerSlot: processedGameState.currentPlayerSlot,
+                message: 'AI turns processed successfully'
+            });
+        } finally {
+            const finalGame = await gameStorage.getGame(gameId);
+            if (finalGame) {
+                finalGame.aiProcessingStartedAt = undefined;
+                await gameStorage.saveGame(finalGame);
+            }
+        }
     } catch (error) {
+        const gameStorageForCleanup = GameStorage.create(platform!);
+        const finalGame = await gameStorageForCleanup.getGame(gameId);
+        if (finalGame) {
+            finalGame.aiProcessingStartedAt = undefined;
+            await gameStorageForCleanup.saveGame(finalGame);
+        }
         return handleApiError(error, `processing AI turns for game ${params.gameId}`);
     }
 };

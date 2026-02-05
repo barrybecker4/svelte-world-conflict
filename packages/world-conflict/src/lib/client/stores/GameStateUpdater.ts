@@ -28,6 +28,7 @@ export class GameStateUpdater {
     private onTurnReadyCallback: ((gameState: GameStateData) => void) | null = null;
     private isBattleInProgressCallback: (() => boolean) | null = null;
     private triggerAiProcessingCallback: (() => Promise<void>) | null = null;
+    private lastTriggeredAiTurnKey: string | null = null; // 'turnNumber-currentPlayerSlot' to avoid duplicate process-ai calls
     private static isReplayingMoves = false; // Global flag to prevent state contamination during AI replay
 
     constructor(
@@ -128,17 +129,22 @@ export class GameStateUpdater {
     }
 
     /**
-     * Trigger AI processing if the current player is AI
+     * Trigger AI processing if the current player is AI.
+     * Only triggers once per (turnNumber, currentPlayerSlot) to avoid duplicate process-ai calls.
      */
     private triggerAiIfNeeded(cleanState: GameStateData): void {
         const currentPlayer = cleanState.players.find(p => p.slotIndex === cleanState.currentPlayerSlot);
         const isAiPlayer = currentPlayer?.isAI;
 
-        if (isAiPlayer && this.triggerAiProcessingCallback) {
-            this.triggerAiProcessingCallback().catch(error => {
-                logger.error('Error triggering AI processing:', error);
-            });
-        }
+        if (!isAiPlayer || !this.triggerAiProcessingCallback) return;
+
+        const key = `${cleanState.turnNumber ?? 0}-${cleanState.currentPlayerSlot}`;
+        if (this.lastTriggeredAiTurnKey === key) return;
+        this.lastTriggeredAiTurnKey = key;
+
+        this.triggerAiProcessingCallback().catch(error => {
+            logger.error('Error triggering AI processing:', error);
+        });
     }
 
     /**

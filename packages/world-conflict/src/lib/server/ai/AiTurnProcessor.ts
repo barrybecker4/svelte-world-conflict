@@ -158,6 +158,9 @@ async function saveFinalGameState(
 
     await gameStorage.saveGame(finalGame);
     logger.debug(`AI turns complete - saved to KV with status=${finalGame.status}`);
+
+    // Notify clients of final state so they always receive current turn (avoids stuck "AI is taking their turn")
+    await WebSocketNotifications.gameUpdate(finalGame);
 }
 
 /** Context for AI turn processing */
