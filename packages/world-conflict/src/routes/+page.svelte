@@ -22,7 +22,7 @@
     let userName = $state('');
     let showNameInput = $state(true);
     let playerName = $state('');
-    let gamesManager: OpenGamesManager;
+    let gamesManager = $state<OpenGamesManager | undefined>(undefined);
     let games: OpenGame[] = $state([]);
     let loading = $state(true);
     let error: string | null = $state(null);
