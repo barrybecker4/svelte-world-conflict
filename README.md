@@ -18,7 +18,7 @@ A minimal WebSocket framework for building real-time multiplayer games.
 - Generic - works with any turn-based or real-time game
 
 **Games:**
-- [World Conflict]((./packages/world-conflict))
+- [World Conflict](./packages/world-conflict)
 - [Galactic Conflict](./packages/galactic-conflict)
 - [Galactictopoly](./packages/galactictopoly)
 - [Into the Singularity](./packages/into-the-singularity)
