@@ -3,7 +3,7 @@
  * Tests tree search for AI move selection
  */
 
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { miniMaxSearch } from './MiniMaxSearch';
 import { AI_LEVELS } from '$lib/game/entities/aiPersonalities';
 import { EndTurnCommand } from '$lib/game/commands/EndTurnCommand';
@@ -14,9 +14,7 @@ import {
     createMockRegion,
     createSimpleTwoPlayerGame,
     createGameStateWithSoldierCounts,
-    isCommandType
 } from './AiTestUtils';
-import type { GameState, Player } from '$lib/game/state/GameState';
 
 describe('MiniMaxSearch', () => {
     describe('miniMaxSearch', () => {

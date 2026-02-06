@@ -23,7 +23,7 @@ import {
     createGameStateWithSoldierCounts,
     createSimpleTwoPlayerGame
 } from './AiTestUtils';
-import type { GameState, Player } from '$lib/game/state/GameState';
+import type { Player } from '$lib/game/state/GameState';
 
 describe('AiHeuristics', () => {
     describe('getAiLevelFromDifficulty', () => {
