@@ -27,15 +27,36 @@ export class BattleReplayCoordinator {
 
     /**
      * Play conquest feedback with multiple sounds and visual highlight
-     * If attack sequence is available, play blow-by-blow battle animation
-     * @returns Promise that resolves when all animations complete
+     * If attack sequence is available, play blow-by-blow battle animation.
+     * Empty neutral (no defenders) always uses simple feedback to avoid a visual glitch
+     * where soldiers would appear to move to target, then back to source, then to target again.
      */
     async playConquest(move: DetectedMove, regions: any[]): Promise<void> {
-        if (move.attackSequence && move.attackSequence.length > 0 && this.battleAnimationSystem) {
+        const wasEmptyNeutral = this.isEmptyNeutralConquest(move);
+        const useFullBattle =
+            !wasEmptyNeutral &&
+            move.attackSequence &&
+            move.attackSequence.length > 0 &&
+            this.battleAnimationSystem;
+
+        if (useFullBattle) {
             await this.playFullBattleAnimation(move, regions);
         } else {
             await this.playSimpleConquestFeedback(move);
         }
+    }
+
+    /**
+     * True if this conquest was of an empty neutral region (no defenders).
+     * We use simple feedback for these to avoid halfway->source->target animation glitch.
+     */
+    private isEmptyNeutralConquest(move: DetectedMove): boolean {
+        if (move.oldCount === 0) return true;
+        const prev = move.previousGameState;
+        const target = move.regionIndex;
+        if (!prev?.soldiersByRegion) return false;
+        const defenderCount = (prev.soldiersByRegion[target] || []).length;
+        return defenderCount === 0;
     }
 
     /**

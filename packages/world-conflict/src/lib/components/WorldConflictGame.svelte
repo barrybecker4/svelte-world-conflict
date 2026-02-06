@@ -1,7 +1,7 @@
 <script lang="ts">
     import { onMount, onDestroy, tick } from 'svelte';
     import { goto } from '$app/navigation';
-    import { LoadingState, SoundTestModal, AdBanner, GameInstructionsModal } from 'shared-ui';
+    import { LoadingState, SoundTestModal, AdBanner, GameInstructionsModal, ConfirmationModal } from 'shared-ui';
     import Banner from './ui/Banner.svelte';
     import GameInfoPanel from './GameInfoPanel.svelte';
     import GameSummaryPanel from './GameSummaryPanel.svelte';
@@ -40,6 +40,7 @@
         completeEliminationBanner,
         shouldShowReplayBanner,
         replayPlayer,
+        replayingPlayerSlot,
         completeReplayBanner
     } = gameStore;
 
@@ -53,6 +54,7 @@
     let showGameSummary = false;
     let gameWinner: Player | 'DRAWN_GAME' | null = null;
     let showSoundTestModal = false;
+    let showResignConfirmModal = false;
 
     // Ad configuration
     $: adUnitId = import.meta.env.VITE_ADSENSE_AD_UNIT_ID || '';
@@ -179,6 +181,8 @@
                     players={$players}
                     {playerSlotIndex}
                     {moveMode}
+                    replayPlayer={$replayPlayer}
+                    replayingPlayerSlot={$replayingPlayerSlot}
                     onEndTurn={() => controller.endTurn()}
                     onUndo={() => controller.undo()}
                     {canUndo}
@@ -187,7 +191,7 @@
                     isConnected={$isConnected}
                     onReconnect={() => controller.reconnect()}
                     onShowInstructions={() => controller.showInstructions()}
-                    onResign={() => controller.resign()}
+                    onResign={() => (showResignConfirmModal = true)}
                     onLeave={() => goto('/')}
                     onOpenSoundTest={() => (showSoundTestModal = true)}
                 />
@@ -269,6 +273,21 @@
                 onclose={() => controller.closeInstructions()}
             />
         {/if}
+
+        <ConfirmationModal
+            isOpen={showResignConfirmModal}
+            title="Resign from Game?"
+            message="Are you sure you want to resign from this game?"
+            subMessage="You'll still be able to watch the rest of the game."
+            confirmText="Resign"
+            cancelText="Cancel"
+            variant="danger"
+            onconfirm={async () => {
+                showResignConfirmModal = false;
+                await controller.resign();
+            }}
+            oncancel={() => (showResignConfirmModal = false)}
+        />
 
         {#if import.meta.env.DEV}
             <div class="debug-info">

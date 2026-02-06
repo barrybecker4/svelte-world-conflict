@@ -13,6 +13,8 @@
     interface Props {
         gameState?: GameStateData | null;
         players?: Player[];
+        replayPlayer?: Player | null;
+        replayingPlayerSlot?: number | null;
         onEndTurn?: () => void;
         onUndo?: () => void;
         onShowInstructions?: () => void;
@@ -31,6 +33,8 @@
     let {
         gameState = null,
         players = [],
+        replayPlayer = null,
+        replayingPlayerSlot = null,
         onEndTurn = () => {},
         onUndo = () => {},
         onShowInstructions = () => {},
@@ -50,6 +54,9 @@
 
     // Reactive statements - these will update whenever gameState changes
     const currentPlayerSlot = $derived(gameState?.currentPlayerSlot ?? 0);
+    const rosterHighlightSlot = $derived(
+        replayPlayer?.slotIndex ?? replayingPlayerSlot ?? currentPlayerSlot
+    );
     const currentPlayer = $derived(players.find(p => p.slotIndex === currentPlayerSlot));
     const isMyTurn = $derived(currentPlayerSlot === playerSlotIndex);
     const currentPlayerDarkColor = $derived(currentPlayer ? getPlayerEndColor(currentPlayer.slotIndex) : '');
@@ -120,7 +127,7 @@
         <!-- Players Section -->
         <Section title="" padding="12px" flex={true} flexDirection="column" gap="8px" customClass="flex-1">
             {#each players.slice().sort((a, b) => a.slotIndex - b.slotIndex) as player, slotOrderIndex}
-                {@const isActive = player.slotIndex === currentPlayerSlot}
+                {@const isActive = player.slotIndex === rosterHighlightSlot}
                 {@const isAlive = isPlayerAlive(player.slotIndex)}
                 {@const playerRegionCount = regionCount(player.slotIndex)}
                 {@const faithCount = faithByPlayer[player.slotIndex]}
@@ -174,7 +181,7 @@
                 </div>
                 <div class="stat-item">
                     <div class="stat-value">
-                        {faithByPlayer[currentPlayerSlot]}
+                        {faithByPlayer[rosterHighlightSlot]}
                         <span class="symbol">{@html SYMBOLS.FAITH}</span>
                     </div>
                     <div class="stat-label">faith</div>

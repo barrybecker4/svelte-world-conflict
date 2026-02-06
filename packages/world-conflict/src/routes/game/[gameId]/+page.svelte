@@ -14,11 +14,17 @@
     let loading = true;
     let prevGameId: string | null = null;
 
-    // Reload when gameId param changes (e.g. new game after leaving). SvelteKit reuses
-    // the same component when only the param changes, so onMount does not run again.
+    // Reload when gameId param changes (e.g. new game after resign + create). SvelteKit reuses
+    // the same component when only the param changes, so we must clear displayed state immediately
+    // so the previous game is never shown for the new URL.
     $: gameIdParam = $page.params.gameId as string;
     $: if (typeof window !== 'undefined' && gameIdParam && gameIdParam !== prevGameId) {
         prevGameId = gameIdParam;
+        game = null;
+        currentPlayer = null;
+        error = null;
+        gameState = 'loading';
+        loading = true;
         loadGameData();
     }
 
@@ -51,6 +57,9 @@
                     throw new Error('Player data not found. Please rejoin the game.');
                 }
                 gameState = 'playing';
+            } else if (game.status === 'COMPLETED') {
+                // Resigned or finished game - don't show as "in progress"
+                throw new Error('This game has ended. Return home to start a new game.');
             } else {
                 throw new Error(`Unexpected game status: ${game.status}`);
             }

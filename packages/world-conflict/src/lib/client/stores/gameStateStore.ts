@@ -237,6 +237,7 @@ export function createGameStateStore(gameId: string, playerSlotIndex: number) {
     // Replay banner stores - for showing banners before replaying other players' moves
     const shouldShowReplayBanner = turnManager.shouldShowReplayBanner;
     const replayPlayer = turnManager.replayPlayer;
+    const replayingPlayerSlot = turnManager.replayingPlayerSlot;
 
     /**
      * Complete replay banner (called when replay banner animation finishes)
@@ -270,6 +271,7 @@ export function createGameStateStore(gameId: string, playerSlotIndex: number) {
         // Replay banner stores
         shouldShowReplayBanner,
         replayPlayer,
+        replayingPlayerSlot,
 
         // Actions
         loadGameState,

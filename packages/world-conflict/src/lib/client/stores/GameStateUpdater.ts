@@ -213,6 +213,7 @@ export class GameStateUpdater {
             GameStateUpdater.isReplayingMoves = true;
             await this.moveReplayer.replayMoves(cleanState, currentState);
             GameStateUpdater.isReplayingMoves = false;
+            turnManager.setReplayingPlayerSlot(null);
         }
 
         turnManager.updateGameState(cleanState);
@@ -476,7 +477,8 @@ export class GameStateUpdater {
                         cleanState,
                         currentState!,
                         aiSlots,
-                        (slot) => turnManager.showReplayBannerForPlayer(slot)
+                        (slot) => turnManager.showReplayBannerForPlayer(slot),
+                        (slot) => turnManager.setReplayingPlayerSlot(null)
                     );
                     GameStateUpdater.isReplayingMoves = false;
                     replayAlreadyHandled = true;

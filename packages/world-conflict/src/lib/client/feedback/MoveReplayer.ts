@@ -63,7 +63,8 @@ export class MoveReplayer {
         newState: GameStateData,
         previousState: GameStateData,
         playerSlotsInOrder: number[],
-        onBeforePlayer: (slot: number) => Promise<void>
+        onBeforePlayer: (slot: number) => Promise<void>,
+        onAfterPlayer?: (slot: number) => void
     ): Promise<void> {
         const regions = (newState.regions || []) as unknown[];
         const moves = this.extractFromStateDiff(newState, previousState, undefined, regions);
@@ -77,6 +78,7 @@ export class MoveReplayer {
             if (movesForSlot.length === 0) continue;
             await onBeforePlayer(slot);
             runningState = await this.playMovesSubset(movesForSlot, regions, runningState, newState);
+            onAfterPlayer?.(slot);
         }
     }
 
