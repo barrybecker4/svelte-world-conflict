@@ -377,9 +377,10 @@ export async function startGameAnywayFromWaitingRoom(page: Page): Promise<void> 
     // Import WAITING_ROOM_TIMEOUTS at runtime
     const { WAITING_ROOM_TIMEOUTS } = await import('../fixtures/test-data');
 
-    // Wait for button to be enabled (may take a moment after player joins propagate)
+    // Wait for button to be visible first (game loaded, creator, open slots) then enabled (loading=false)
+    await expect(startButton).toBeVisible({ timeout: WAITING_ROOM_TIMEOUTS.START_BUTTON });
     await expect(startButton).toBeEnabled({
-        timeout: WAITING_ROOM_TIMEOUTS.START_BUTTON + 2000
+        timeout: WAITING_ROOM_TIMEOUTS.START_BUTTON
     });
 
     // Click to start
@@ -431,13 +432,14 @@ export async function waitForWaitingRoomOrGameInterface(page: Page, timeout: num
 /**
  * Wait for all players' games to load
  * Useful for synchronizing multiple browser contexts
+ * @param timeout - Optional timeout in ms (default TIMEOUTS.GAME_LOAD); use higher value for concurrent tests
  */
-export async function waitForAllGamesToLoad(pages: Page[]): Promise<void> {
+export async function waitForAllGamesToLoad(pages: Page[], timeout: number = TIMEOUTS.GAME_LOAD): Promise<void> {
     await Promise.all(
         pages.map(async (page) => {
             const gameInterface = page.getByTestId('game-interface');
             await expect(gameInterface).toBeVisible({
-                timeout: TIMEOUTS.GAME_LOAD
+                timeout
             });
         })
     );
@@ -528,8 +530,8 @@ export async function createGameWithSeed(
         throw new Error(`API response missing gameState. Keys: ${response._debug_keys?.join(', ')}, hasGameState: ${response._debug_hasGameState}, apiVersion: ${response._apiVersion || 'NOT SET (old API)'}`);
     }
 
-    // Save player data to localStorage
-    // NOTE: The key must be 'wc_game_' prefix to match World Conflict's clientStorage.ts
+    // Save creator/player data to localStorage so WaitingRoom shows "Start Anyway" for the creator
+    // Must include isCreator: true when creating via API so loadGameCreator() returns it
     await page.evaluate(
         ({ gameId, player }) => {
             localStorage.setItem(
@@ -537,7 +539,8 @@ export async function createGameWithSeed(
                 JSON.stringify({
                     playerId: player.slotIndex.toString(),
                     playerSlotIndex: player.slotIndex,
-                    playerName: player.name
+                    playerName: player.name,
+                    isCreator: true
                 })
             );
         },

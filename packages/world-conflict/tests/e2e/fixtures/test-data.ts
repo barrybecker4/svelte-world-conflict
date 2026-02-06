@@ -52,7 +52,7 @@ export const TIMEOUTS = {
 export const WAITING_ROOM_TIMEOUTS = {
     PLAYER_JOIN: 5000, // Wait for player to join
     WEBSOCKET_UPDATE: 2000, // Wait for WebSocket propagation
-    START_BUTTON: 2000 // Wait for start button to enable
+    START_BUTTON: 8000 // Wait for start button to appear and become enabled (game load + loading=false)
 };
 
 export const TEST_SCENARIOS = {

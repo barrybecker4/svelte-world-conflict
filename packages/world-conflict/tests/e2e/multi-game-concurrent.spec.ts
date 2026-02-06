@@ -23,7 +23,7 @@ import {
     executeMultiPlayerTurnCycle,
     executeMultiPlayerTurnCycleFlexible
 } from './helpers/game-actions';
-import { TEST_PLAYERS, GAME_SETTINGS } from './fixtures/test-data';
+import { TEST_PLAYERS, GAME_SETTINGS, TIMEOUTS } from './fixtures/test-data';
 
 /**
  * Multi-Game Concurrent E2E Tests
@@ -153,7 +153,7 @@ test.describe('Multi-Game Concurrent Tests', () => {
 
             console.log('✅ All 3 games created successfully!\n');
 
-            // Wait a moment for server to stabilize
+            // Wait for server to stabilize before joins
             await new Promise(resolve => setTimeout(resolve, 2000));
 
             // Phase 2: Players join games
@@ -200,6 +200,10 @@ test.describe('Multi-Game Concurrent Tests', () => {
             const successfulJoins = joinResults.filter(r => r.status === 'fulfilled').length;
             console.log(`\n✅ ${successfulJoins}/9 players joined successfully\n`);
 
+            // Wait for auto-start: when 4th player joins, server sets game ACTIVE and sends WebSocket
+            // gameStarted to all 4 clients; allow time for all 3 games to propagate
+            await new Promise(resolve => setTimeout(resolve, 5000));
+
             // Phase 3: Verify games started
             console.log('📋 ===== PHASE 3: VERIFY GAME START =====');
             console.log('Waiting for all games to load...\n');
@@ -211,7 +215,8 @@ test.describe('Multi-Game Concurrent Tests', () => {
 
                     console.log(`[${game.name}] ⏳ Waiting for game to load...`);
 
-                    await waitForAllGamesToLoad(game.pages);
+                    // Use longer timeout when multiple games load in parallel (auto-start via WebSocket)
+                    await waitForAllGamesToLoad(game.pages, TIMEOUTS.GAME_LOAD * 2);
 
                     // Verify turn 1
                     const turn = await verifyTurnNumberSync(game.pages);
