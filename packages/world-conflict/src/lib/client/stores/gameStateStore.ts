@@ -115,6 +115,35 @@ export function createGameStateStore(gameId: string, playerSlotIndex: number) {
     }
 
     /**
+     * Apply a local state update immediately (e.g. temple purchase).
+     * Use this for local actions so the UI updates right away and is not blocked by the queue.
+     */
+    function applyLocalUpdate(updatedState: GameStateData) {
+        gameStateUpdater.applyLocalUpdate(updatedState);
+    }
+
+    /**
+     * Resolve when safe to capture state for end-turn (queue empty or end-turn in progress).
+     */
+    function whenQueueDrained(): Promise<void> {
+        return gameStateUpdater.whenQueueDrained();
+    }
+
+    function setEndTurnInProgress(value: boolean): void {
+        gameStateUpdater.setEndTurnInProgress(value);
+    }
+
+    /**
+     * Push end-turn response to front of queue with stateBefore and process (single replay path).
+     */
+    function pushEndTurnResponseAndProcess(
+        newState: GameStateData,
+        stateBeforeEndTurn: GameStateData | null
+    ): void {
+        gameStateUpdater.pushEndTurnResponseAndProcess(newState, stateBeforeEndTurn);
+    }
+
+    /**
      * Complete banner transition (called when banner animation finishes)
      */
     function completeBanner() {
@@ -246,6 +275,10 @@ export function createGameStateStore(gameId: string, playerSlotIndex: number) {
         loadGameState,
         initializeGame,
         handleGameStateUpdate,
+        applyLocalUpdate,
+        whenQueueDrained,
+        setEndTurnInProgress,
+        pushEndTurnResponseAndProcess,
         completeBanner,
         completeReplayBanner,
         completeEliminationBanner,

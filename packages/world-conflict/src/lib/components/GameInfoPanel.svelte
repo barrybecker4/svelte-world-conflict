@@ -24,6 +24,8 @@
         canUndo?: boolean;
         battleInProgress?: boolean;
         endTurnInProgress?: boolean;
+        isConnected?: boolean;
+        onReconnect?: () => void | Promise<void>;
     }
 
     let {
@@ -39,8 +41,12 @@
         playerSlotIndex,
         canUndo = false,
         battleInProgress = false,
-        endTurnInProgress = false
+        endTurnInProgress = false,
+        isConnected = true,
+        onReconnect
     }: Props = $props();
+
+    let reconnecting = $state(false);
 
     // Reactive statements - these will update whenever gameState changes
     const currentPlayerSlot = $derived(gameState?.currentPlayerSlot ?? 0);
@@ -190,16 +196,47 @@
                     Leave
                 </Button>
             {:else}
-                <Button
-                    variant="danger"
-                    size="lg"
-                    uppercase
-                    disabled={!isMyTurn || battleInProgress || endTurnInProgress}
-                    onclick={onEndTurn}
-                    data-testid="end-turn-btn"
-                >
-                    END TURN
-                </Button>
+                {#if isConnected}
+                    <Button
+                        variant="danger"
+                        size="lg"
+                        uppercase
+                        disabled={!isMyTurn || battleInProgress || endTurnInProgress}
+                        onclick={onEndTurn}
+                        data-testid="end-turn-btn"
+                    >
+                        END TURN
+                    </Button>
+                {:else if isMyTurn && onReconnect}
+                    <Button
+                        variant="danger"
+                        size="lg"
+                        uppercase
+                        disabled={reconnecting}
+                        onclick={async () => {
+                            reconnecting = true;
+                            try {
+                                await onReconnect();
+                            } finally {
+                                reconnecting = false;
+                            }
+                        }}
+                        data-testid="end-turn-btn"
+                    >
+                        {reconnecting ? 'Reconnecting…' : 'Reconnect'}
+                    </Button>
+                {:else}
+                    <Button
+                        variant="danger"
+                        size="lg"
+                        uppercase
+                        disabled={true}
+                        title="Reconnecting…"
+                        data-testid="end-turn-btn"
+                    >
+                        END TURN
+                    </Button>
+                {/if}
             {/if}
         </Section>
 

@@ -22,6 +22,8 @@ export class WebSocketClient<
   private connectionChangeCallbacks: Set<(connected: boolean) => void> = new Set();
   private visibilityChangeHandler: (() => void) | null = null;
   private enableVisibilityDisconnect: boolean = true;
+  private intentionalClose: boolean = false;
+  private reconnectTimeout: ReturnType<typeof setTimeout> | null = null;
 
   constructor(config: WebSocketConfig, playerId?: string, enableVisibilityDisconnect: boolean = true) {
     this.config = config;
@@ -62,10 +64,22 @@ export class WebSocketClient<
    * Connect to WebSocket server for a specific game
    */
   async connect(gameId: string): Promise<void> {
+    // Clear any pending reconnect attempt
+    this.clearReconnectTimeout();
+    this.intentionalClose = false;
+
     // Disconnect existing connection if any
-    if (this.ws && this.ws.readyState !== WebSocket.CLOSED && this.ws.readyState !== WebSocket.CLOSING) {
+    if (this.ws) {
       console.log('Disconnecting existing WebSocket before reconnecting');
-      this.ws.close(1000, 'Reconnecting');
+      // Detach handlers to prevent stale callbacks from old WebSocket
+      this.ws.onopen = null;
+      this.ws.onclose = null;
+      this.ws.onerror = null;
+      this.ws.onmessage = null;
+
+      if (this.ws.readyState !== WebSocket.CLOSED && this.ws.readyState !== WebSocket.CLOSING) {
+        this.ws.close(1000, 'Reconnecting');
+      }
       this.ws = null;
       this.setConnected(false);
     }
@@ -84,6 +98,9 @@ export class WebSocketClient<
       // Wait for connection to establish (one-time)
       // Note: operational onclose handler will be set up after successful connection
       await this.waitForConnection();
+
+      // Auto-start keepalive to prevent idle connection drops
+      this.startKeepAlive();
 
       // Set up visibility change handler after successful connection
       this.setupVisibilityHandler();
@@ -131,7 +148,14 @@ export class WebSocketClient<
         `🔌 WebSocket closed: code=${event.code}, reason=${event.reason || 'none'}`
       );
       this.setConnected(false);
+      this.stopKeepAlive();
       this.messageHandler.triggerDisconnected();
+
+      // Auto-reconnect on unexpected close (not from disconnect() or tab-hide)
+      if (!this.intentionalClose && this.gameId) {
+        this.scheduleReconnect();
+      }
+      this.intentionalClose = false;
     };
   }
 
@@ -237,6 +261,7 @@ export class WebSocketClient<
 
   private cleanup(): void {
     this.clearConnectionTimeout();
+    this.clearReconnectTimeout();
     this.stopKeepAlive();
     this.removeVisibilityHandler();
     this.setConnected(false);
@@ -258,6 +283,7 @@ export class WebSocketClient<
 
   disconnect(): void {
     console.log('Disconnecting WebSocket');
+    this.intentionalClose = true;
     this.stopKeepAlive();
     this.setConnected(false);
     this.cleanup();
@@ -298,10 +324,14 @@ export class WebSocketClient<
   }
 
   private keepAliveInterval: number | null = null;
+  private keepAliveInitialTimeout: ReturnType<typeof setTimeout> | null = null;
 
   startKeepAlive(intervalMs: number = 30000): void {
     if (this.keepAliveInterval) {
       clearInterval(this.keepAliveInterval);
+    }
+    if (this.keepAliveInitialTimeout) {
+      clearTimeout(this.keepAliveInitialTimeout);
     }
 
     const keepAlive = () => {
@@ -311,7 +341,7 @@ export class WebSocketClient<
       }
     };
 
-    setTimeout(keepAlive, 1000);
+    this.keepAliveInitialTimeout = setTimeout(keepAlive, 1000);
     this.keepAliveInterval = setInterval(keepAlive, intervalMs) as unknown as number;
   }
 
@@ -320,6 +350,71 @@ export class WebSocketClient<
       clearInterval(this.keepAliveInterval);
       this.keepAliveInterval = null;
     }
+    if (this.keepAliveInitialTimeout) {
+      clearTimeout(this.keepAliveInitialTimeout);
+      this.keepAliveInitialTimeout = null;
+    }
+  }
+
+  /**
+   * Schedule a reconnection attempt after an unexpected disconnect.
+   * Simple single retry after a short delay.
+   */
+  private scheduleReconnect(): void {
+    if (this.reconnectTimeout) return; // already scheduled
+    const gameId = this.gameId;
+    if (!gameId) return;
+
+    console.log('Scheduling reconnect in 2s...');
+    this.reconnectTimeout = setTimeout(() => {
+      this.reconnectTimeout = null;
+      if (!this.isConnected() && this.gameId === gameId) {
+        console.log('Attempting auto-reconnect...');
+        this.connect(gameId).catch((error) => {
+          console.error('Auto-reconnect failed:', error);
+        });
+      }
+    }, 2000);
+  }
+
+  private clearReconnectTimeout(): void {
+    if (this.reconnectTimeout) {
+      clearTimeout(this.reconnectTimeout);
+      this.reconnectTimeout = null;
+    }
+  }
+
+  /**
+   * Try to reconnect (e.g. after tab visible), with retries on failure so transient
+   * failures recover without user action.
+   */
+  private tryReconnectWithRetries(): void {
+    const gameId = this.gameId;
+    if (!gameId || this.isConnected()) return;
+
+    const delays = [0, 2000, 6000]; // immediate, then 2s, then 6s
+    let attempt = 0;
+
+    const tryOnce = (): void => {
+      if (this.gameId !== gameId || this.isConnected()) return;
+
+      console.log(
+        attempt === 0 ? '👁️ Tab visible - reconnecting WebSocket' : `Reconnect retry ${attempt + 1}/${delays.length}`
+      );
+      this.connect(gameId)
+        .then(() => {
+          if (this.isConnected()) console.log('Reconnected after tab visible');
+        })
+        .catch((error) => {
+          console.error('Reconnect attempt failed:', error);
+          attempt++;
+          if (attempt < delays.length) {
+            this.reconnectTimeout = setTimeout(tryOnce, delays[attempt]);
+          }
+        });
+    };
+
+    tryOnce();
   }
 
   // Delegate callback registration to MessageHandler with proper types
@@ -377,18 +472,19 @@ export class WebSocketClient<
 
     this.visibilityChangeHandler = () => {
       if (document.hidden) {
-        // Tab is hidden - disconnect to save resources
+        // Tab is hidden - soft close to save resources (preserve gameId and callbacks for reconnection)
         if (this.isConnected()) {
           console.log('👁️ Tab hidden - disconnecting WebSocket to save resources');
-          this.disconnect();
+          this.intentionalClose = true;
+          this.stopKeepAlive();
+          if (this.ws) {
+            this.ws.close(1000, 'Tab hidden');
+          }
         }
       } else {
-        // Tab is visible again - reconnect if we have a gameId
+        // Tab is visible again - reconnect if we have a gameId, with retries on failure
         if (!this.isConnected() && this.gameId) {
-          console.log('👁️ Tab visible - reconnecting WebSocket');
-          this.connect(this.gameId).catch((error) => {
-            console.error('Failed to reconnect after tab became visible:', error);
-          });
+          this.tryReconnectWithRetries();
         }
       }
     };

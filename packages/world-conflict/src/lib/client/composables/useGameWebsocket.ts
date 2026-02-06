@@ -59,10 +59,24 @@ export function useGameWebSocket(gameId: string, onGameUpdate: (gameData: GameSt
         return wsClient?.isConnected() ?? false;
     }
 
+    /**
+     * Manually reconnect (e.g. after tab switch when auto-reconnect did not run or failed)
+     */
+    async function reconnect(): Promise<void> {
+        if (!gameId || gameId === 'null' || gameId === 'undefined' || gameId === '') {
+            throw new Error(`Invalid gameId: "${gameId}"`);
+        }
+        if (!wsClient) {
+            throw new Error('WebSocket client not initialized');
+        }
+        await wsClient.connect(gameId);
+    }
+
     return {
         initialize,
         cleanup,
         isConnected,
-        getConnectedStore
+        getConnectedStore,
+        reconnect
     };
 }

@@ -55,6 +55,113 @@ export class MoveReplayer {
     }
 
     /**
+     * Replay moves with one banner + that player's moves for each player in order.
+     * Use when multiple AI turns were batched (e.g. after reconnect + end turn).
+     * Only uses state-diff to get moves so we can attribute each move to a player.
+     */
+    async replayMovesGroupedByPlayer(
+        newState: GameStateData,
+        previousState: GameStateData,
+        playerSlotsInOrder: number[],
+        onBeforePlayer: (slot: number) => Promise<void>
+    ): Promise<void> {
+        const regions = (newState.regions || []) as unknown[];
+        const moves = this.extractFromStateDiff(newState, previousState, undefined, regions);
+        if (moves.length === 0 || playerSlotsInOrder.length === 0) return;
+
+        const slotPerMove = this.attributeMovesToPlayers(moves, previousState);
+        let runningState = cloneState(previousState);
+
+        for (const slot of playerSlotsInOrder) {
+            const movesForSlot = moves.filter((_, i) => slotPerMove[i] === slot);
+            if (movesForSlot.length === 0) continue;
+            await onBeforePlayer(slot);
+            runningState = await this.playMovesSubset(movesForSlot, regions, runningState, newState);
+        }
+    }
+
+    /**
+     * Which player slot made each move (same order as moves). Uses state-diff attribution.
+     */
+    private attributeMovesToPlayers(moves: DetectedMove[], previousState: GameStateData): (number | undefined)[] {
+        const result: (number | undefined)[] = [];
+        let state = cloneState(previousState);
+        for (const move of moves) {
+            result.push(this.getActorSlot(move, state));
+            state = applyMoveToStateImpl(state, move, () => 0);
+        }
+        return result;
+    }
+
+    private getActorSlot(move: DetectedMove, state: GameStateData): number | undefined {
+        if (move.type === 'conquest' && move.newOwner !== undefined) return move.newOwner;
+        if ((move.type === 'movement' || move.type === 'failed_attack') && move.sourceRegion !== undefined) {
+            return state.ownersByRegion?.[move.sourceRegion];
+        }
+        if ((move.type === 'recruitment' || move.type === 'upgrade') && move.regionIndex !== undefined) {
+            return state.ownersByRegion?.[move.regionIndex];
+        }
+        return undefined;
+    }
+
+    /**
+     * Play a subset of moves and return the animation state after (for chaining per-player replays).
+     */
+    private async playMovesSubset(
+        moves: DetectedMove[],
+        regions: unknown[],
+        previousState: GameStateData,
+        finalState: GameStateData
+    ): Promise<GameStateData> {
+        const upgradeCount = moves.filter(m => m.type === 'upgrade').length;
+        const maxUpgrades = 4;
+        if (upgradeCount > maxUpgrades) {
+            throw new Error(
+                `Replay has ${upgradeCount} upgrade moves (max ${maxUpgrades}). Possible duplicate WebSocket messages or process-ai called multiple times.`
+            );
+        }
+
+        let currentAnimationState = cloneState(previousState);
+
+        for (const move of moves) {
+            const stateForThisMove = cloneState(currentAnimationState);
+            this.attachConquestContext(move, stateForThisMove, finalState, regions);
+
+            if (move.type === 'upgrade') {
+                const stateWithUpgrade = cloneState(currentAnimationState);
+                const temple = finalState.templesByRegion?.[move.regionIndex];
+                if (temple) {
+                    stateWithUpgrade.templesByRegion = {
+                        ...stateWithUpgrade.templesByRegion,
+                        [move.regionIndex]: { ...temple }
+                    };
+                }
+                dispatchGameEvent('battleStateUpdate', { gameState: stateWithUpgrade });
+                currentAnimationState = stateWithUpgrade;
+                await waitForNextFrame();
+            }
+
+            await animationQueue.enqueue(0, async () => {
+                await this.playMoveWithFeedback(move, regions, stateForThisMove);
+            });
+
+            if (move.type !== 'upgrade') {
+                currentAnimationState = applyMoveToStateImpl(currentAnimationState, move, () =>
+                    nextReplaySoldierId--
+                );
+                dispatchGameEvent('battleStateUpdate', { gameState: currentAnimationState });
+            }
+
+            await waitForNextFrame();
+            if (move.type === 'recruitment') {
+                await delay(150);
+            }
+        }
+
+        return currentAnimationState;
+    }
+
+    /**
      * Extract moves from game state update
      * Prefers server-provided metadata over client-side detection
      */

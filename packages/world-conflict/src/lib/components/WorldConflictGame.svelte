@@ -184,6 +184,8 @@
                     {canUndo}
                     battleInProgress={$battleInProgress}
                     endTurnInProgress={$endTurnInProgress}
+                    isConnected={$isConnected}
+                    onReconnect={() => controller.reconnect()}
                     onShowInstructions={() => controller.showInstructions()}
                     onResign={() => controller.resign()}
                     onLeave={() => goto('/')}
