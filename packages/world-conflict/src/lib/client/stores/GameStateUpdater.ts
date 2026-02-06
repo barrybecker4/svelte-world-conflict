@@ -220,12 +220,13 @@ export class GameStateUpdater {
             if (!replayAfterOurEndTurn) {
                 await turnManager.showReplayBannerForPlayer(previousPlayerSlot);
             }
+            if (this.destroyed) return;
             GameStateUpdater.isReplayingMoves = true;
             await this.moveReplayer.replayMoves(cleanState, currentState);
             GameStateUpdater.isReplayingMoves = false;
             turnManager.setReplayingPlayerSlot(null);
         }
-
+        if (this.destroyed) return;
         turnManager.updateGameState(cleanState);
         this.applyStateToStores(cleanState);
 
@@ -237,6 +238,7 @@ export class GameStateUpdater {
         if (isNewTurn && isNowMyTurn) {
             turnManager.ensureBannerWillShowFor(cleanState.currentPlayerSlot);
             await this.showMyTurnBanner(cleanState);
+            if (this.destroyed) return;
         } else if (isNewTurn) {
             turnManager.updatePlayerSlotTracking(cleanState.currentPlayerSlot);
             this.updateUiState(cleanState);
@@ -250,6 +252,7 @@ export class GameStateUpdater {
     private async handleDirectTurnTransitionToMe(cleanState: GameStateData): Promise<void> {
         turnManager.ensureBannerWillShowFor(cleanState.currentPlayerSlot);
         await this.showMyTurnBanner(cleanState);
+        if (this.destroyed) return;
         this.applyStateToStores(cleanState);
     }
 
@@ -344,6 +347,7 @@ export class GameStateUpdater {
      * Apply game-end state to stores and schedule next update
      */
     private applyGameEndState(cleanState: GameStateData): void {
+        if (this.destroyed) return;
         this.checkForEliminations(cleanState);
         this.gameStateStore.set(cleanState);
         this.regionsStore.set(cleanState.regions || []);
@@ -358,6 +362,7 @@ export class GameStateUpdater {
      * Updates are queued to ensure banners complete before next update
      */
     handleGameStateUpdate(updatedState: GameStateData) {
+        if (this.destroyed) return;
         this.updateQueue.push(updatedState);
         if (!this.isProcessingUpdate && !this.endTurnInProgress) {
             this.processNextUpdate();
