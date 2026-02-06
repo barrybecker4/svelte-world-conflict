@@ -213,6 +213,7 @@ export class GameController {
         this.turnTimerCoordinator.stopTimer();
         this.battleCoordinator.destroy();
         this.websocket.cleanup();
+        this.gameStore.destroy();
         this.gameStore.resetTurnManager();
 
         // Clean up battle progress subscription

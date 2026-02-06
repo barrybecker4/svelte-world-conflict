@@ -182,6 +182,14 @@ export function createGameStateStore(gameId: string, playerSlotIndex: number) {
         turnManager.reset();
     }
 
+    /**
+     * Stop the game state updater from processing any more updates. Call when leaving the game
+     * so the old updater does not overwrite the global turnManager after a new game has loaded.
+     */
+    function destroy() {
+        gameStateUpdater.destroy();
+    }
+
     const currentPlayerSlot = derived(
         gameState,
         ($gameState: GameStateData | null) => $gameState?.currentPlayerSlot ?? 0
@@ -286,6 +294,7 @@ export function createGameStateStore(gameId: string, playerSlotIndex: number) {
         completeEliminationBanner,
         showEliminationBanner,
         resetTurnManager,
+        destroy,
 
         // Move system getter
         getMoveSystem: () => moveSystem,
