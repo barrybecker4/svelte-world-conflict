@@ -202,6 +202,6 @@ For commercial licensing options, contact: barrybecker4@yahoo.com (GitHub: [@bar
 
 ## 🙏 Credits
 
-- Original World Conflict game by Jakub Wasilewski
-- Google Apps Script version by Barry Becker
+- [Original Compact Conflict game](https://wasyl.eu/games/compact-conflict/play.html) by Jakub Wasilewski
+- [Google Apps Script version](https://github.com/barrybecker4/world-conflict) by Barry Becker
 - SvelteKit port and modernization by Barry Becker
