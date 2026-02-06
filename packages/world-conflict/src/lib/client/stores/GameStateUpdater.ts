@@ -25,6 +25,7 @@ export class GameStateUpdater {
     private updateQueue: QueueItem[] = [];
     private isProcessingUpdate = false;
     private lastRawState: GameStateData | null = null;
+    private destroyed = false;
     private onTurnReadyCallback: ((gameState: GameStateData) => void) | null = null;
     private isBattleInProgressCallback: (() => boolean) | null = null;
     private triggerAiProcessingCallback: (() => Promise<void>) | null = null;
@@ -44,6 +45,15 @@ export class GameStateUpdater {
         private moveReplayer: MoveReplayer,
         private showEliminationBanner: (playerSlotIndex: number) => void
     ) {}
+
+    /**
+     * Stop processing updates and clear the queue. Call when leaving the game so the old
+     * updater does not overwrite the global turnManager after the new game has loaded.
+     */
+    destroy(): void {
+        this.destroyed = true;
+        this.updateQueue = [];
+    }
 
     /**
      * Initialize with the initial game state (call after loading from server)
@@ -416,6 +426,11 @@ export class GameStateUpdater {
      * Banner sequencing: show other player's banner first, replay moves, then "your turn" when applicable.
      */
     private async processNextUpdate() {
+        if (this.destroyed) {
+            this.isProcessingUpdate = false;
+            this.resolveQueueDrained();
+            return;
+        }
         if (this.shouldSkipUpdate()) {
             if (this.updateQueue.length === 0) {
                 this.isProcessingUpdate = false;
@@ -484,6 +499,11 @@ export class GameStateUpdater {
                     replayAlreadyHandled = true;
                 }
             }
+            if (this.destroyed) {
+                this.isProcessingUpdate = false;
+                this.resolveQueueDrained();
+                return;
+            }
             await this.handleOtherPlayerMove(
                 cleanState,
                 cleanState,
@@ -502,7 +522,11 @@ export class GameStateUpdater {
         } else {
             this.handleLocalPlayerMove(cleanState);
         }
-
+        if (this.destroyed) {
+            this.isProcessingUpdate = false;
+            this.resolveQueueDrained();
+            return;
+        }
         this.getMoveSystem()?.updateGameState(cleanState);
         this.lastRawState = cleanState;
         this.processNextUpdate();
