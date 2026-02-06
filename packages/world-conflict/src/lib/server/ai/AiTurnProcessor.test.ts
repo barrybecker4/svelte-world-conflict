@@ -3,7 +3,7 @@
  * Integration tests for AI turn processing and game flow
  */
 
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { processAiTurns } from './AiTurnProcessor';
 import { GameState } from '$lib/game/state/GameState';
 import { GAME_CONSTANTS } from '$lib/game/constants/gameConstants';
@@ -14,7 +14,6 @@ import {
     createMockRegion,
     createMockTemple,
     createMockGameStorage,
-    createSimpleTwoPlayerGame
 } from './AiTestUtils';
 
 // Mock WebSocketNotifications

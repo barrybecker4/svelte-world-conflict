@@ -41,7 +41,7 @@ export async function pickAiMove(player: Player, state: GameState): Promise<Comm
     }
 
     const aiLevel = getAiLevelFromPlayer(player);
-    const movesRemaining = state.movesRemaining || 1;
+    const movesRemaining = state.movesRemaining ?? 1;
     const maxDepthByLevel = GAME_CONSTANTS.AI_MAX_DEPTH_BY_LEVEL[aiLevel.value];
     const depth = maxDepthByLevel >= 10 ? movesRemaining : Math.min(maxDepthByLevel, movesRemaining);
     const maxThinkTime = GAME_CONSTANTS.AI_THINK_TIME_BY_LEVEL[aiLevel.value];
@@ -167,7 +167,9 @@ function upgradeToBuild(player: Player, state: GameState, aiLevel: AiLevel): Com
 }
 
 /**
- * Find the next upgrade the AI desires based on personality preferences
+ * Find the next upgrade the AI desires based on personality preferences.
+ * Prefers putting different upgrades on different temples (diversity) over
+ * having multiple temples with the same upgrade.
  */
 function findDesiredUpgrade(
     preferredUpgrades: readonly number[],
@@ -175,24 +177,35 @@ function findDesiredUpgrade(
     state: GameState
 ): TempleUpgradeDefinition | null {
     const playerTemples = state.templesForPlayer(player);
+    const emptyTemples = playerTemples.filter(t => t.upgradeIndex === undefined);
+    const hasEmptyTemple = emptyTemples.length > 0;
 
-    // Find the first preferred upgrade for which we do not have the desired max level
+    const hasUpgradeType = (upgradeIndex: number) =>
+        playerTemples.some(t => t.upgradeIndex === upgradeIndex);
+    const canLevelUpgrade = (upgradeIndex: number, upgradeDef: TempleUpgradeDefinition) => {
+        const templeWithUpgrade = playerTemples.find(t => t.upgradeIndex === upgradeIndex);
+        if (!templeWithUpgrade) return false;
+        const currentLevel = templeWithUpgrade.level || 0;
+        const maxLevel = upgradeDef.cost.length - 1;
+        return currentLevel < maxLevel;
+    };
+
+    // First pass: prefer building a new upgrade type we don't have (on an empty temple)
+    if (hasEmptyTemple) {
+        for (const upgradeIndex of preferredUpgrades) {
+            const upgradeDef = Object.values(TEMPLE_UPGRADES_BY_NAME).find(u => u.index === upgradeIndex);
+            if (!upgradeDef) continue;
+            if (!hasUpgradeType(upgradeIndex)) {
+                return upgradeDef;
+            }
+        }
+    }
+
+    // Second pass: level an existing upgrade that is not at max
     for (const upgradeIndex of preferredUpgrades) {
         const upgradeDef = Object.values(TEMPLE_UPGRADES_BY_NAME).find(u => u.index === upgradeIndex);
         if (!upgradeDef) continue;
-
-        const templeWithUpgrade = playerTemples.find(temple => temple.upgradeIndex === upgradeIndex);
-
-        if (templeWithUpgrade) {
-            // We have this upgrade - check if we can level it up
-            const currentLevel = templeWithUpgrade.level || 0;
-            const maxLevel = upgradeDef.cost.length - 1;
-
-            if (currentLevel < maxLevel) {
-                return upgradeDef; // We want to upgrade this further
-            }
-        } else {
-            // We don't have this upgrade yet
+        if (canLevelUpgrade(upgradeIndex, upgradeDef)) {
             return upgradeDef;
         }
     }
