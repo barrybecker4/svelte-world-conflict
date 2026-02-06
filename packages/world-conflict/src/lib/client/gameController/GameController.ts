@@ -343,7 +343,9 @@ export class GameController {
     }
 
     /**
-     * Execute the actual end turn logic
+     * Execute the actual end turn logic.
+     * We rely on WebSocket for the resulting game state. If no update arrives
+     * within the timeout, we fail fast with a clear error.
      */
     private async executeEndTurn(): Promise<void> {
         this.turnTimerCoordinator.stopTimer();
@@ -351,15 +353,56 @@ export class GameController {
 
         try {
             const queuedMoves = this.moveQueue.getAll();
+            const stateBeforeEndTurn = get(this.gameStore.gameState) as GameStateData | null;
+            const turnNumberBefore = stateBeforeEndTurn?.turnNumber ?? -1;
+
             await this.apiClient.endTurn(this.playerId, queuedMoves);
             this.moveQueue.clear();
             this.moveUICoordinator.resetMoveState();
+
+            await this.waitForPostEndTurnUpdate(turnNumberBefore);
         } catch (error) {
             logger.error('End turn error:', error);
             alert('Failed to end turn: ' + (error instanceof Error ? error.message : 'Unknown error'));
         } finally {
             this.endTurnInProgressStore.set(false);
         }
+    }
+
+    /**
+     * Wait for a WebSocket game state update after end turn. Fail fast with a
+     * clear error if none arrives (so WebSocket issues are visible, not hidden).
+     */
+    private waitForPostEndTurnUpdate(turnNumberBefore: number): Promise<void> {
+        const TIMEOUT_MS = 15000;
+
+        const alreadyUpdated = (state: GameStateData | null): boolean =>
+            !!state &&
+            (state.turnNumber > turnNumberBefore || state.currentPlayerSlot !== this.playerSlotIndex);
+
+        const current = get(this.gameStore.gameState) as GameStateData | null;
+        if (alreadyUpdated(current)) return Promise.resolve();
+
+        return new Promise((resolve, reject) => {
+            const timeoutId = setTimeout(() => {
+                unsubscribe();
+                const connected = this.websocket.isConnected();
+                reject(
+                    new Error(
+                        connected
+                            ? 'Game state did not update after end turn. WebSocket may not be receiving server updates.'
+                            : 'WebSocket disconnected. Reconnect or refresh the page to continue.'
+                    )
+                );
+            }, TIMEOUT_MS);
+
+            const unsubscribe = this.gameStore.gameState.subscribe((state: GameStateData | null) => {
+                if (!alreadyUpdated(state)) return;
+                clearTimeout(timeoutId);
+                unsubscribe();
+                resolve();
+            });
+        });
     }
 
     /**
