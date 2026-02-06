@@ -468,13 +468,9 @@ export class GameController {
     }
 
     /**
-     * Resign from the game
+     * Resign from the game. Call after user has confirmed in the UI (e.g. confirmation modal).
      */
     async resign(): Promise<void> {
-        if (!confirm('Are you sure you want to resign from this game?')) {
-            return;
-        }
-
         // Stop the timer immediately - resigned player becomes a spectator
         this.turnTimerCoordinator.stopTimer();
 

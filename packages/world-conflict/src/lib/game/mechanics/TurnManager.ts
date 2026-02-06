@@ -30,6 +30,7 @@ class TurnManager {
 
     // Replay banner state - used to show banners before replaying other players' moves
     private replayBannerPlayer = writable<Player | null>(null);
+    private replayingPlayerSlotStore = writable<number | null>(null);
     private lastReplayBannerSlot: number | null = null;
     private onReplayBannerCompleteCallback: (() => void) | null = null;
 
@@ -60,6 +61,11 @@ class TurnManager {
 
     public readonly replayPlayer = {
         subscribe: this.replayBannerPlayer.subscribe
+    };
+
+    /** Slot index of the player whose moves are currently being replayed (for roster highlight) */
+    public readonly replayingPlayerSlot = {
+        subscribe: this.replayingPlayerSlotStore.subscribe
     };
 
     /**
@@ -445,6 +451,10 @@ class TurnManager {
      * Called when the replay banner animation completes
      */
     public onReplayBannerComplete(): void {
+        const player = get(this.replayBannerPlayer);
+        if (player !== null) {
+            this.replayingPlayerSlotStore.set(player.slotIndex);
+        }
         this.replayBannerPlayer.set(null);
 
         if (this.onReplayBannerCompleteCallback) {
@@ -454,12 +464,20 @@ class TurnManager {
     }
 
     /**
+     * Clear the slot used for roster highlight during replay. Call when a player's replay finishes.
+     */
+    public setReplayingPlayerSlot(slot: number | null): void {
+        this.replayingPlayerSlotStore.set(slot);
+    }
+
+    /**
      * Clear replay banner tracking - call when local player's turn starts
      * so the next round of replay banners will show correctly
      */
     public clearReplayBannerTracking(): void {
         this.lastReplayBannerSlot = null;
         this.replayBannerPlayer.set(null);
+        this.replayingPlayerSlotStore.set(null);
         this.onReplayBannerCompleteCallback = null;
     }
 }
