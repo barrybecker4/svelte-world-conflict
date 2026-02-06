@@ -611,6 +611,26 @@ describe('WebSocketClient', () => {
     });
 
     describe('keep-alive', () => {
+        it('should auto-start keepalive on connect', async () => {
+            const client = new WebSocketClient(mockConfig);
+
+            const connectPromise = client.connect('test-game');
+            vi.advanceTimersByTime(20);
+            await connectPromise;
+
+            const ws = (client as any).ws as MockWebSocket;
+            const countAfterConnect = ws.sentMessages.length;
+
+            // Advance past the initial 1s keepalive delay
+            vi.advanceTimersByTime(1001);
+
+            const pingMessages = ws.sentMessages
+                .slice(countAfterConnect)
+                .map((msg: string) => JSON.parse(msg))
+                .filter((msg: any) => msg.type === 'ping');
+            expect(pingMessages.length).toBeGreaterThan(0);
+        });
+
         it('should send ping messages at interval', async () => {
             const client = new WebSocketClient(mockConfig);
 
@@ -677,6 +697,64 @@ describe('WebSocketClient', () => {
 
             const ws = (client as any).ws;
             expect(ws).toBeNull();
+        });
+    });
+
+    describe('auto-reconnect', () => {
+        it('should auto-reconnect on unexpected close', async () => {
+            const client = new WebSocketClient(mockConfig);
+
+            const connectPromise = client.connect('test-game');
+            vi.advanceTimersByTime(20);
+            await connectPromise;
+
+            expect(client.isConnected()).toBe(true);
+
+            // Simulate unexpected close (e.g., network drop)
+            const ws = (client as any).ws as MockWebSocket;
+            ws.simulateClose(1006, 'Abnormal closure');
+
+            expect(client.isConnected()).toBe(false);
+
+            // Advance past the 2s reconnect delay + MockWebSocket open delay
+            vi.advanceTimersByTime(2020);
+
+            expect(client.isConnected()).toBe(true);
+        });
+
+        it('should not auto-reconnect after intentional disconnect', async () => {
+            const client = new WebSocketClient(mockConfig);
+
+            const connectPromise = client.connect('test-game');
+            vi.advanceTimersByTime(20);
+            await connectPromise;
+
+            client.disconnect();
+
+            // Advance well past the reconnect delay
+            vi.advanceTimersByTime(5000);
+
+            expect(client.isConnected()).toBe(false);
+        });
+
+        it('should cancel pending reconnect when disconnect is called', async () => {
+            const client = new WebSocketClient(mockConfig);
+
+            const connectPromise = client.connect('test-game');
+            vi.advanceTimersByTime(20);
+            await connectPromise;
+
+            // Simulate unexpected close (schedules reconnect)
+            const ws = (client as any).ws as MockWebSocket;
+            ws.simulateClose(1006);
+
+            // Call disconnect before reconnect fires
+            client.disconnect();
+
+            // Advance past reconnect delay
+            vi.advanceTimersByTime(5000);
+
+            expect(client.isConnected()).toBe(false);
         });
     });
 
@@ -789,23 +867,38 @@ describe('WebSocketClient', () => {
             vi.advanceTimersByTime(20);
             await connectPromise1;
 
-            // Simulate tab becoming hidden
+            // Simulate tab becoming hidden (soft close preserves gameId and callbacks)
             mockDocument.hidden = true;
             visibilityChangeListeners.forEach(handler => handler());
             vi.advanceTimersByTime(10);
 
             expect(client.isConnected()).toBe(false);
 
-            // Simulate tab becoming visible
+            // Simulate tab becoming visible - visibility handler auto-reconnects
             mockDocument.hidden = false;
             visibilityChangeListeners.forEach(handler => handler());
 
-            // Should reconnect
-            const connectPromise2 = client.connect('test-game');
+            // Allow the auto-reconnect to complete (MockWebSocket opens after 10ms)
             vi.advanceTimersByTime(20);
-            await connectPromise2;
 
             expect(client.isConnected()).toBe(true);
+        });
+
+        it('should preserve gameId during visibility soft close', async () => {
+            const client = new WebSocketClient(mockConfig);
+            
+            const connectPromise = client.connect('test-game');
+            vi.advanceTimersByTime(20);
+            await connectPromise;
+
+            // Simulate tab becoming hidden (soft close)
+            mockDocument.hidden = true;
+            visibilityChangeListeners.forEach(handler => handler());
+            vi.advanceTimersByTime(10);
+
+            // gameId should be preserved for reconnection
+            expect((client as any).gameId).toBe('test-game');
+            expect(client.isConnected()).toBe(false);
         });
 
         it('should not reconnect if gameId is not set when tab becomes visible', async () => {
@@ -815,11 +908,10 @@ describe('WebSocketClient', () => {
             vi.advanceTimersByTime(20);
             await connectPromise;
 
-            // Disconnect and clear gameId
+            // Explicit disconnect clears gameId and removes visibility handler
             client.disconnect();
-            (client as any).gameId = null;
 
-            // Simulate tab becoming visible
+            // Simulate tab becoming visible (handler was removed by disconnect)
             mockDocument.hidden = false;
             visibilityChangeListeners.forEach(handler => handler());
             vi.advanceTimersByTime(10);

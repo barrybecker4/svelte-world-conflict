@@ -1,6 +1,5 @@
 <script lang="ts">
     import { LoadingState, Button } from 'shared-ui';
-    import { onMount } from 'svelte';
     import { page } from '$app/stores';
     import { goto } from '$app/navigation';
     import WaitingRoom from '$lib/components/waitingRoom/WaitingRoom.svelte';
@@ -13,22 +12,34 @@
     let currentPlayer: any = null;
     let error: string | null = null;
     let loading = true;
+    let prevGameId: string | null = null;
 
-    onMount(async () => {
-        await loadGameData();
-    });
+    // Reload when gameId param changes (e.g. new game after leaving). SvelteKit reuses
+    // the same component when only the param changes, so onMount does not run again.
+    $: gameIdParam = $page.params.gameId as string;
+    $: if (typeof window !== 'undefined' && gameIdParam && gameIdParam !== prevGameId) {
+        prevGameId = gameIdParam;
+        loadGameData();
+    }
 
     async function loadGameData() {
+        const gameId = $page.params.gameId as string;
+        loading = true;
+        error = null;
+        gameState = 'loading';
         try {
-            loading = true;
-            error = null;
-
-            const gameId = $page.params.gameId as string;
             currentPlayer = loadGameCreator(gameId);
 
             // Load game state
             const apiClient = new GameApiClient(gameId);
-            game = await apiClient.getGameState();
+            const data = await apiClient.getGameState();
+
+            // Only apply if we're still on the same game (avoid stale load overwriting new game)
+            if ($page.params.gameId !== gameId) {
+                return;
+            }
+
+            game = data;
 
             if (game.status === 'PENDING') {
                 // For PENDING games, show waiting room even without player data
@@ -44,10 +55,13 @@
                 throw new Error(`Unexpected game status: ${game.status}`);
             }
         } catch (err) {
+            if ($page.params.gameId !== gameId) return;
             error = err instanceof Error ? err.message : String(err);
             gameState = 'error';
         } finally {
-            loading = false;
+            if ($page.params.gameId === gameId) {
+                loading = false;
+            }
         }
     }
 
@@ -82,18 +96,22 @@
     {/snippet}
     {#snippet children()}
         {#if gameState === 'waiting'}
-            <WaitingRoom
-                gameId={$page.params.gameId as string}
-                initialGame={game}
-                on:gameStarted={handleGameStarted}
-                on:gameLeft={handleGameLeft}
-            />
+            {#key gameIdParam}
+                <WaitingRoom
+                    gameId={gameIdParam}
+                    initialGame={game}
+                    on:gameStarted={handleGameStarted}
+                    on:gameLeft={handleGameLeft}
+                />
+            {/key}
         {:else if gameState === 'playing'}
-            <WorldConflictGame
-                gameId={$page.params.gameId as string}
-                playerId={currentPlayer.playerId}
-                playerSlotIndex={currentPlayer.playerSlotIndex}
-            />
+            {#key gameIdParam}
+                <WorldConflictGame
+                    gameId={gameIdParam}
+                    playerId={currentPlayer.playerId}
+                    playerSlotIndex={currentPlayer.playerSlotIndex}
+                />
+            {/key}
         {/if}
     {/snippet}
 </LoadingState>

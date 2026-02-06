@@ -258,6 +258,17 @@ class TurnManager {
     }
 
     /**
+     * Ensure the next transitionToPlayer(slotIndex) will show the banner.
+     * Call before transitionToPlayer when we know the turn changed but the manager
+     * may still think the previous slot was this one (e.g. after reconnect or replay-after-end-turn).
+     */
+    public ensureBannerWillShowFor(slotIndex: number): void {
+        if (this.previousSlotIndex === slotIndex) {
+            this.previousSlotIndex = -1;
+        }
+    }
+
+    /**
      * Force enable region highlighting by ensuring transition is complete.
      * Call this after banner animations to make sure regions are highlighted.
      */

@@ -108,7 +108,12 @@
     }
 
     async function handlePurchase(upgradeIndex: number) {
-        await onPurchase(upgradeIndex);
+        try {
+            await onPurchase(upgradeIndex);
+        } catch (err) {
+            const message = err instanceof Error ? err.message : String(err);
+            alert(message || 'Purchase failed');
+        }
     }
 
     function handleDone() {
@@ -157,6 +162,7 @@
         <Section title="" flex={true} flexDirection="column" gap="6px" customClass="flex-1 upgrade-options-section">
             {#each availableOptions as option}
                 <button
+                    type="button"
                     class="upgrade-option"
                     class:disabled={!option.canAfford}
                     disabled={!option.canAfford}

@@ -264,7 +264,10 @@ export class GameController {
      */
     async purchaseUpgrade(regionIndex: number, upgradeIndex: number): Promise<void> {
         const gameState = get(this.gameStore.gameState) as GameStateData | null;
-        if (!gameState) return;
+        if (!gameState) {
+            alert('Game state not ready. Please try again.');
+            return;
+        }
 
         try {
             this.undoManager.saveState(gameState, this.playerSlotIndex);
@@ -284,7 +287,7 @@ export class GameController {
             }
 
             const newGameStateData = result.newState!.toJSON();
-            this.gameStore.handleGameStateUpdate(newGameStateData);
+            this.gameStore.applyLocalUpdate(newGameStateData);
 
             this.moveQueue.push({
                 type: 'BUILD',
@@ -348,23 +351,40 @@ export class GameController {
      * within the timeout, we fail fast with a clear error.
      */
     private async executeEndTurn(): Promise<void> {
+        if (!this.websocket.isConnected()) {
+            alert(
+                'WebSocket reconnecting. Please wait a moment for the connection to restore, then try again.'
+            );
+            return;
+        }
+
         this.turnTimerCoordinator.stopTimer();
         this.endTurnInProgressStore.set(true);
 
         try {
             const queuedMoves = this.moveQueue.getAll();
-            const stateBeforeEndTurn = get(this.gameStore.gameState) as GameStateData | null;
-            const turnNumberBefore = stateBeforeEndTurn?.turnNumber ?? -1;
+            const turnNumberBefore = (get(this.gameStore.gameState) as GameStateData | null)?.turnNumber ?? -1;
 
-            await this.apiClient.endTurn(this.playerId, queuedMoves);
+            this.gameStore.setEndTurnInProgress(true);
+            await this.gameStore.whenQueueDrained();
+            const stateBeforeAis = get(this.gameStore.gameState) as GameStateData | null;
+
+            const response = await this.apiClient.endTurn(this.playerId, queuedMoves);
             this.moveQueue.clear();
             this.moveUICoordinator.resetMoveState();
+
+            if (response?.gameState) {
+                this.gameStore.pushEndTurnResponseAndProcess(response.gameState, stateBeforeAis);
+            } else {
+                this.gameStore.setEndTurnInProgress(false);
+            }
 
             await this.waitForPostEndTurnUpdate(turnNumberBefore);
         } catch (error) {
             logger.error('End turn error:', error);
             alert('Failed to end turn: ' + (error instanceof Error ? error.message : 'Unknown error'));
         } finally {
+            this.gameStore.setEndTurnInProgress(false);
             this.endTurnInProgressStore.set(false);
         }
     }
@@ -490,6 +510,13 @@ export class GameController {
     /**
      * Get stores for component binding
      */
+    /**
+     * Manually reconnect WebSocket (e.g. after tab switch when auto-reconnect did not run)
+     */
+    async reconnect(): Promise<void> {
+        await this.websocket.reconnect();
+    }
+
     getStores() {
         return {
             modalState: this.modalManager.getModalState(),

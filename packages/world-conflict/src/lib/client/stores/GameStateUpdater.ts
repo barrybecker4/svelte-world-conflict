@@ -7,29 +7,32 @@ import { audioSystem } from '$lib/client/audio/AudioSystem';
 import { SOUNDS } from '$lib/client/audio/sounds';
 import type { GameStateData, Player, Region } from '$lib/game/entities/gameTypes';
 import { PlayerEliminationService } from '$lib/game/mechanics/PlayerEliminationService';
-import { clearBattleState } from '$lib/game/utils/GameStateUtils';
+import { clearBattleState, cloneGameState } from '$lib/game/utils/GameStateUtils';
 import { checkGameEnd } from '$lib/game/mechanics/endGameLogic';
 import { logger } from 'multiplayer-framework/shared';
 
+/** Queue item: plain state (WebSocket) or state + stateBefore (end-turn response for correct replay). */
+type QueueItem = GameStateData | { state: GameStateData; stateBefore: GameStateData };
+
 /**
- * Manages WebSocket game state updates with proper queuing and orchestration.
+ * Manages game state updates with a single queue and a single replay path.
  *
- * Handles the complex flow of:
- * - Queuing multiple rapid updates
- * - Turn transition detection and banner coordination
- * - Elimination detection and banner display
- * - Move replay for other players' actions (timing handled by MoveReplayer)
- * - Audio feedback
+ * - WebSocket updates are pushed and processed in order (banner + replay per update).
+ * - End-turn: we freeze the queue, capture "state before", then push the response with that
+ *   stateBefore so the same processNextUpdate path does one replay from our turn to final state.
  */
 export class GameStateUpdater {
-    private updateQueue: GameStateData[] = [];
+    private updateQueue: QueueItem[] = [];
     private isProcessingUpdate = false;
-    private lastRawState: GameStateData | null = null; // Track raw state without overrides
+    private lastRawState: GameStateData | null = null;
     private onTurnReadyCallback: ((gameState: GameStateData) => void) | null = null;
     private isBattleInProgressCallback: (() => boolean) | null = null;
     private triggerAiProcessingCallback: (() => Promise<void>) | null = null;
-    private lastTriggeredAiTurnKey: string | null = null; // 'turnNumber-currentPlayerSlot' to avoid duplicate process-ai calls
-    private static isReplayingMoves = false; // Global flag to prevent state contamination during AI replay
+    private lastTriggeredAiTurnKey: string | null = null;
+    private static isReplayingMoves = false;
+    private queueDrainedResolvers: Array<() => void> = [];
+    /** When true, do not process the queue (end-turn in progress); capture state and push response with stateBefore. */
+    private endTurnInProgress = false;
 
     constructor(
         private gameStateStore: Writable<GameStateData | null>,
@@ -148,8 +151,49 @@ export class GameStateUpdater {
     }
 
     /**
+     * Find all AI players who had turns between the old state and the new state.
+     * Walks the turn order from the player after oldState's current player up to
+     * (but not including) newState's current player. Returns their slot indices in order.
+     */
+    private findIntermediateAiSlots(
+        oldState: GameStateData,
+        newState: GameStateData
+    ): number[] {
+        const players = newState.players || [];
+        const eliminatedSlots = new Set(PlayerEliminationService.checkForEliminations(newState));
+        const activePlayers = players
+            .filter(p => !eliminatedSlots.has(p.slotIndex))
+            .sort((a, b) => a.slotIndex - b.slotIndex);
+
+        if (activePlayers.length <= 1) return [];
+
+        const oldIdx = activePlayers.findIndex(p => p.slotIndex === oldState.currentPlayerSlot);
+        const newIdx = activePlayers.findIndex(p => p.slotIndex === newState.currentPlayerSlot);
+        if (oldIdx === -1 || newIdx === -1) return [];
+
+        const result: number[] = [];
+        const seen = new Set<number>();
+        let i = (oldIdx + 1) % activePlayers.length;
+        while (i !== newIdx) {
+            const slot = activePlayers[i].slotIndex;
+            if (slot !== this.playerSlotIndex) {
+                if (seen.has(slot)) {
+                    throw new Error(
+                        `findIntermediateAiSlots: duplicate slot ${slot} in turn order (old=${oldState.currentPlayerSlot} new=${newState.currentPlayerSlot})`
+                    );
+                }
+                seen.add(slot);
+                result.push(slot);
+            }
+            i = (i + 1) % activePlayers.length;
+        }
+        return result;
+    }
+
+    /**
      * Handle other player's move with replay and optional turn transition
      * Elimination banners for players eliminated during this turn are shown after playback.
+     * When replayAlreadyHandled is true, banner and replay were done by the caller (e.g. grouped per-player).
      */
     private async handleOtherPlayerMove(
         cleanState: GameStateData,
@@ -158,16 +202,18 @@ export class GameStateUpdater {
         previousPlayerSlot: number,
         isNewTurn: boolean,
         isNowMyTurn: boolean,
-        newlyEliminatedThisTurn: number[]
+        newlyEliminatedThisTurn: number[],
+        replayAfterOurEndTurn: boolean,
+        replayAlreadyHandled = false
     ): Promise<void> {
-        // Show replay banner for the player who made the move
-        await turnManager.showReplayBannerForPlayer(previousPlayerSlot);
-
-        // Set flag to prevent animation states from contaminating game state
-        GameStateUpdater.isReplayingMoves = true;
-        // Use cleanState which preserves turnMoves and other replay data
-        await this.moveReplayer.replayMoves(cleanState, currentState);
-        GameStateUpdater.isReplayingMoves = false;
+        if (!replayAlreadyHandled) {
+            if (!replayAfterOurEndTurn) {
+                await turnManager.showReplayBannerForPlayer(previousPlayerSlot);
+            }
+            GameStateUpdater.isReplayingMoves = true;
+            await this.moveReplayer.replayMoves(cleanState, currentState);
+            GameStateUpdater.isReplayingMoves = false;
+        }
 
         turnManager.updateGameState(cleanState);
         this.applyStateToStores(cleanState);
@@ -178,6 +224,7 @@ export class GameStateUpdater {
         }
 
         if (isNewTurn && isNowMyTurn) {
+            turnManager.ensureBannerWillShowFor(cleanState.currentPlayerSlot);
             await this.showMyTurnBanner(cleanState);
         } else if (isNewTurn) {
             turnManager.updatePlayerSlotTracking(cleanState.currentPlayerSlot);
@@ -190,6 +237,7 @@ export class GameStateUpdater {
      * Handle direct turn transition to local player (no other player moves to replay)
      */
     private async handleDirectTurnTransitionToMe(cleanState: GameStateData): Promise<void> {
+        turnManager.ensureBannerWillShowFor(cleanState.currentPlayerSlot);
         await this.showMyTurnBanner(cleanState);
         this.applyStateToStores(cleanState);
     }
@@ -243,11 +291,13 @@ export class GameStateUpdater {
         isOtherPlayerMove: boolean;
         isNowMyTurn: boolean;
         willReplayTurn: boolean;
+        replayAfterOurEndTurn: boolean;
         newlyEliminatedThisTurn: number[];
     } {
         const playerChanged = !!(currentState && updatedState.currentPlayerSlot !== currentState.currentPlayerSlot);
         const turnNumberIncreased = !!(currentState && updatedState.turnNumber > currentState.turnNumber);
-        const isNewTurn = playerChanged || turnNumberIncreased;
+        // Treat reconnect (no current state) as new turn so we show turn banner
+        const isNewTurn = (playerChanged || turnNumberIncreased) || !currentState;
         const previousPlayerSlot = currentState?.currentPlayerSlot;
         const isOtherPlayerMove = previousPlayerSlot !== undefined && previousPlayerSlot !== this.playerSlotIndex;
         const isNowMyTurn = cleanState.currentPlayerSlot === this.playerSlotIndex;
@@ -255,7 +305,12 @@ export class GameStateUpdater {
         const hasTurnMovesToReplay = !!(cleanState.turnMoves && cleanState.turnMoves.length > 0);
         const turnMovesFromOtherPlayer =
             hasTurnMovesToReplay && previousPlayerSlot !== undefined && previousPlayerSlot !== this.playerSlotIndex;
-        const willReplayTurn = (isOtherPlayerMove || turnMovesFromOtherPlayer) && previousPlayerSlot !== undefined;
+        // Replay when we ended our turn and turn advanced (including "our turn again" after one AI - reconnect case)
+        const replayAfterOurEndTurn =
+            previousPlayerSlot === this.playerSlotIndex && isNewTurn;
+        const willReplayTurn =
+            (isOtherPlayerMove || turnMovesFromOtherPlayer || replayAfterOurEndTurn) &&
+            previousPlayerSlot !== undefined;
 
         const eliminatedInNewState = PlayerEliminationService.checkForEliminations(cleanState);
         const eliminatedInOldState = new Set(
@@ -269,6 +324,7 @@ export class GameStateUpdater {
             isOtherPlayerMove,
             isNowMyTurn,
             willReplayTurn,
+            replayAfterOurEndTurn,
             newlyEliminatedThisTurn
         };
     }
@@ -292,9 +348,66 @@ export class GameStateUpdater {
      */
     handleGameStateUpdate(updatedState: GameStateData) {
         this.updateQueue.push(updatedState);
+        if (!this.isProcessingUpdate && !this.endTurnInProgress) {
+            this.processNextUpdate();
+        }
+    }
+
+    /**
+     * Resolve when safe to capture state for end-turn.
+     * Resolves immediately if endTurnInProgress (queue frozen) or queue already empty.
+     */
+    whenQueueDrained(): Promise<void> {
+        if (this.endTurnInProgress || (this.updateQueue.length === 0 && !this.isProcessingUpdate)) {
+            return Promise.resolve();
+        }
+        return new Promise(resolve => {
+            this.queueDrainedResolvers.push(resolve);
+        });
+    }
+
+    private resolveQueueDrained(): void {
+        if (this.updateQueue.length === 0 && !this.isProcessingUpdate) {
+            const resolvers = this.queueDrainedResolvers.splice(0);
+            resolvers.forEach(r => r());
+        }
+    }
+
+    setEndTurnInProgress(value: boolean): void {
+        this.endTurnInProgress = value;
+    }
+
+    /**
+     * Push end-turn response to front of queue with stateBefore so processNextUpdate does one replay.
+     */
+    pushEndTurnResponseAndProcess(newState: GameStateData, stateBeforeEndTurn: GameStateData | null): void {
+        this.endTurnInProgress = false;
+        const cleanState = clearBattleState(newState);
+        const gameEndResult = checkGameEnd(cleanState, cleanState.players || []);
+        if (gameEndResult.isGameEnded) {
+            cleanState.endResult = gameEndResult.winner;
+            this.applyGameEndState(cleanState);
+            return;
+        }
+        const stateBefore = stateBeforeEndTurn
+            ? clearBattleState(cloneGameState(stateBeforeEndTurn))
+            : this.lastRawState;
+        this.updateQueue.unshift({ state: cleanState, stateBefore: stateBefore! });
         if (!this.isProcessingUpdate) {
             this.processNextUpdate();
         }
+    }
+
+    /**
+     * Apply a local state update immediately (e.g. temple purchase).
+     * Bypasses the queue so the UI updates right away and is not blocked by replay.
+     */
+    applyLocalUpdate(updatedState: GameStateData): void {
+        const cleanState = clearBattleState(updatedState);
+        this.applyStateToStores(cleanState);
+        turnManager.updateGameState(cleanState);
+        this.getMoveSystem()?.updateGameState(cleanState);
+        this.lastRawState = cleanState;
     }
 
     /**
@@ -303,25 +416,31 @@ export class GameStateUpdater {
      */
     private async processNextUpdate() {
         if (this.shouldSkipUpdate()) {
-            if (this.updateQueue.length === 0) this.isProcessingUpdate = false;
-            else if (!this.lastRawState || this.isBattleInProgressCallback?.()) {
+            if (this.updateQueue.length === 0) {
+                this.isProcessingUpdate = false;
+                this.resolveQueueDrained();
+            } else if (!this.lastRawState || this.isBattleInProgressCallback?.()) {
                 setTimeout(() => this.processNextUpdate(), 100);
             }
             return;
         }
 
         this.isProcessingUpdate = true;
-        const updatedState = this.updateQueue.shift();
-        if (!updatedState) {
+        const item = this.updateQueue.shift();
+        if (!item) {
             this.isProcessingUpdate = false;
+            this.resolveQueueDrained();
             this.processNextUpdate();
             return;
         }
 
-        const currentState = this.lastRawState;
-        const cleanState = clearBattleState(updatedState);
+        const isEndTurnItem = 'state' in item && 'stateBefore' in item;
+        const cleanState = clearBattleState(isEndTurnItem ? item.state : item);
+        const currentState = isEndTurnItem
+            ? clearBattleState(cloneGameState(item.stateBefore))
+            : this.lastRawState;
 
-        if (this.isStaleUpdate(currentState, cleanState)) {
+        if (currentState && this.isStaleUpdate(currentState, cleanState)) {
             this.isProcessingUpdate = false;
             this.processNextUpdate();
             return;
@@ -334,21 +453,45 @@ export class GameStateUpdater {
             return;
         }
 
-        const ctx = this.getUpdateContext(currentState, cleanState, updatedState);
+        const ctx = this.getUpdateContext(currentState, cleanState, cleanState);
+
+        // Clear stale replay-banner dedup on new turn so reconnect replays show banners
+        // (the tracking may hold a slot from before the disconnect)
+        if (ctx.isNewTurn) {
+            turnManager.clearReplayBannerTracking();
+        }
 
         if (!ctx.willReplayTurn) {
             this.checkForEliminations(cleanState);
         }
 
         if (ctx.willReplayTurn && ctx.previousPlayerSlot !== undefined) {
+            let replayAlreadyHandled = false;
+            if (ctx.replayAfterOurEndTurn) {
+                const aiSlots = this.findIntermediateAiSlots(currentState!, cleanState);
+                if (aiSlots.length > 0) {
+                    turnManager.clearReplayBannerTracking();
+                    GameStateUpdater.isReplayingMoves = true;
+                    await this.moveReplayer.replayMovesGroupedByPlayer(
+                        cleanState,
+                        currentState!,
+                        aiSlots,
+                        (slot) => turnManager.showReplayBannerForPlayer(slot)
+                    );
+                    GameStateUpdater.isReplayingMoves = false;
+                    replayAlreadyHandled = true;
+                }
+            }
             await this.handleOtherPlayerMove(
                 cleanState,
-                updatedState,
+                cleanState,
                 currentState!,
                 ctx.previousPlayerSlot,
                 ctx.isNewTurn,
                 ctx.isNowMyTurn,
-                ctx.newlyEliminatedThisTurn
+                ctx.newlyEliminatedThisTurn,
+                ctx.replayAfterOurEndTurn,
+                replayAlreadyHandled
             );
         } else if (ctx.isNewTurn && ctx.isNowMyTurn) {
             await this.handleDirectTurnTransitionToMe(cleanState);
