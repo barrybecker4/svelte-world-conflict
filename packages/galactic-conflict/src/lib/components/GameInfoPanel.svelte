@@ -127,12 +127,6 @@ import DefeatedModal from './modals/DefeatedModal.svelte';
 </script>
 
 <div class="panel">
-    <!-- Connection status -->
-    <div class="connection-status" class:connected={isConnected} data-testid="connection-status">
-        <span class="status-dot"></span>
-        {isConnected ? 'Connected' : 'Disconnected'}
-    </div>
-
     <!-- Game timer -->
     <div class="timer-section">
         <span class="timer-label">TIME REMAINING</span>
@@ -169,39 +163,42 @@ import DefeatedModal from './modals/DefeatedModal.svelte';
         </div>
     {/if}
 
-    <!-- Resign/Leave section -->
-    {#if !shouldShowGameOver}
+    <!-- Resigned/eliminated: notice and Leave button -->
+    {#if !shouldShowGameOver && (hasResigned || isEliminated)}
         <div class="action-section">
-            {#if hasResigned || isEliminated}
-                <div class="resigned-notice">
-                    {#if shouldShowEliminatedMessage}
-                        {#if hasResigned}
-                            <p>You have resigned. You can continue watching.</p>
-                        {:else if isEliminated}
-                            <p>You have been defeated. You can continue watching.</p>
-                        {/if}
+            <div class="resigned-notice">
+                {#if shouldShowEliminatedMessage}
+                    {#if hasResigned}
+                        <p>You have resigned. You can continue watching.</p>
+                    {:else if isEliminated}
+                        <p>You have been defeated. You can continue watching.</p>
                     {/if}
-                    {#if onLeave}
-                        <button class="leave-btn" onclick={onLeave}>
-                            Leave
-                        </button>
-                    {/if}
-                </div>
-            {:else if onResign && gameState.status !== 'COMPLETED'}
-                <button class="resign-btn" onclick={onResign}>
-                    Resign
-                </button>
-            {/if}
+                {/if}
+                {#if onLeave}
+                    <button class="leave-btn" onclick={onLeave}>
+                        Leave
+                    </button>
+                {/if}
+            </div>
         </div>
     {/if}
 
-    <!-- Icon buttons row -->
+    <!-- Icon buttons row (Resign icon consistent with world-conflict) -->
     <div class="icon-buttons">
         <AudioButton {audioSystem} testSound={SOUNDS.CLICK} />
         {#if onShowInstructions}
             <IconButton title="Instructions" onclick={onShowInstructions}>❓</IconButton>
         {/if}
+        {#if onResign && gameState.status !== 'COMPLETED' && !hasResigned && !isEliminated}
+            <IconButton title="Resign" onclick={onResign} data-testid="resign-btn">🏳️</IconButton>
+        {/if}
         <FeedbackButton onclick={() => showFeedbackDialog = true} />
+    </div>
+
+    <!-- Connection status at bottom (low priority) -->
+    <div class="connection-status connection-status-bottom" class:connected={isConnected} data-testid="connection-status">
+        <span class="status-dot"></span>
+        {isConnected ? 'Connected' : 'Disconnected'}
     </div>
 </div>
 
@@ -255,6 +252,14 @@ import DefeatedModal from './modals/DefeatedModal.svelte';
         color: #22c55e;
     }
 
+    .connection-status-bottom {
+        margin-bottom: 0;
+        margin-top: 0.75rem;
+        padding-top: 0.5rem;
+        border-top: 1px solid #374151;
+        font-size: 0.75rem;
+    }
+
     .status-dot {
         width: 8px;
         height: 8px;
@@ -266,7 +271,7 @@ import DefeatedModal from './modals/DefeatedModal.svelte';
         display: flex;
         align-items: center;
         gap: 0.5rem;
-        margin-bottom: 1.5rem;
+        margin-bottom: 0.75rem;
     }
 
     .timer-label {
@@ -284,10 +289,9 @@ import DefeatedModal from './modals/DefeatedModal.svelte';
     }
 
 
-    /* Action section */
+    /* Action section - no margin-top: auto so roster and Resign stay close on small screens */
     .action-section {
-        margin-top: auto;
-        padding-top: 1rem;
+        padding-top: 0.75rem;
         border-top: 1px solid #374151;
     }
 
@@ -299,25 +303,6 @@ import DefeatedModal from './modals/DefeatedModal.svelte';
         color: #9ca3af;
         font-size: 0.85rem;
         margin: 0 0 0.75rem 0;
-    }
-
-    .resign-btn {
-        width: 100%;
-        padding: 0.75rem 1.5rem;
-        background: transparent;
-        border: 1px solid #dc2626;
-        border-radius: 8px;
-        color: #f87171;
-        font-weight: 600;
-        font-size: 0.9rem;
-        cursor: pointer;
-        transition: all 0.2s;
-    }
-
-    .resign-btn:hover {
-        background: rgba(220, 38, 38, 0.15);
-        border-color: #ef4444;
-        color: #fca5a5;
     }
 
     .leave-btn {
@@ -339,8 +324,7 @@ import DefeatedModal from './modals/DefeatedModal.svelte';
     }
 
     .game-over-actions {
-        margin-top: auto;
-        padding-top: 1rem;
+        padding-top: 0.75rem;
         border-top: 1px solid #374151;
     }
 
@@ -362,12 +346,12 @@ import DefeatedModal from './modals/DefeatedModal.svelte';
         transform: scale(1.02);
     }
 
-    /* Icon buttons */
+    /* Icon buttons - reduced gap above so Resign and icons stay close to roster on small screens */
     .icon-buttons {
         display: flex;
         gap: 0.5rem;
-        padding-top: 1rem;
+        padding-top: 0.75rem;
         border-top: 1px solid #374151;
-        margin-top: 1rem;
+        margin-top: 0.75rem;
     }
 </style>
