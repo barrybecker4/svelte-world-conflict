@@ -60,7 +60,7 @@ export const GAME_CONSTANTS = {
 
     // AI Processing
     AI_ACTION_DELAY_MS: 100, // Delay between AI actions for UX
-    MAX_AI_TURNS: 50, // Safety limit to prevent infinite loops
+    MAX_AI_TURNS: 200, // Safety limit per batch (allows ~15-round 3-player games without hitting cap)
 
     // Army Display
     MAX_INDIVIDUAL_ARMIES: 16, // Threshold for showing individual army markers
