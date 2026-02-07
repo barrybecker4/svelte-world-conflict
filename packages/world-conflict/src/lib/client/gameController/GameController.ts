@@ -376,11 +376,12 @@ export class GameController {
 
             if (response?.gameState) {
                 this.gameStore.pushEndTurnResponseAndProcess(response.gameState, stateBeforeAis);
+                // State is in the queue and will be applied when replay finishes; no need to wait
+                // for WebSocket, so we avoid timeouts during long AI battle replays.
             } else {
                 this.gameStore.setEndTurnInProgress(false);
+                await this.waitForPostEndTurnUpdate(turnNumberBefore);
             }
-
-            await this.waitForPostEndTurnUpdate(turnNumberBefore);
         } catch (error) {
             logger.error('End turn error:', error);
             alert('Failed to end turn: ' + (error instanceof Error ? error.message : 'Unknown error'));

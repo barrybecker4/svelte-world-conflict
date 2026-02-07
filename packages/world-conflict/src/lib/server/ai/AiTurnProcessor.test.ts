@@ -78,13 +78,13 @@ describe('AiTurnProcessor', () => {
             });
 
             const { storage } = createMockGameStorage();
-            const result = await processAiTurns(gameState, storage, 'test-game', mockPlatform);
+            const { finalState } = await processAiTurns(gameState, storage, 'test-game', mockPlatform);
 
             // Should process AI turn and stop at human (or end game if no moves)
-            expect(result).toBeDefined();
+            expect(finalState).toBeDefined();
             // If game is still active, should advance to human. Otherwise any result is OK
-            if (!result.isGameComplete()) {
-                expect([false, undefined]).toContain(result.getCurrentPlayer()?.isAI);
+            if (!finalState.isGameComplete()) {
+                expect([false, undefined]).toContain(finalState.getCurrentPlayer()?.isAI);
             }
         });
 
@@ -127,13 +127,13 @@ describe('AiTurnProcessor', () => {
             });
 
             const { storage } = createMockGameStorage();
-            const result = await processAiTurns(gameState, storage, 'test-game', mockPlatform);
+            const { finalState } = await processAiTurns(gameState, storage, 'test-game', mockPlatform);
 
             // Should process both AI turns and stop at human (or game ends)
-            expect(result).toBeDefined();
-            if (!result.isGameComplete()) {
-                expect(result.getCurrentPlayer()?.slotIndex).toBe(0);
-                expect(result.getCurrentPlayer()?.isAI).toBe(false);
+            expect(finalState).toBeDefined();
+            if (!finalState.isGameComplete()) {
+                expect(finalState.getCurrentPlayer()?.slotIndex).toBe(0);
+                expect(finalState.getCurrentPlayer()?.isAI).toBe(false);
             }
         });
 
@@ -164,10 +164,10 @@ describe('AiTurnProcessor', () => {
             });
 
             const { storage } = createMockGameStorage();
-            const result = await processAiTurns(gameState, storage, 'test-game', mockPlatform);
+            const { finalState } = await processAiTurns(gameState, storage, 'test-game', mockPlatform);
 
             // Should stop (game complete or max turns reached)
-            expect(result).toBeDefined();
+            expect(finalState).toBeDefined();
         });
 
         it('should respect MAX_AI_TURNS safety limit', async () => {
@@ -193,10 +193,10 @@ describe('AiTurnProcessor', () => {
             const { storage } = createMockGameStorage();
 
             // Should stop after MAX_AI_TURNS to prevent infinite loop (single AI = no valid moves = repeated end-turn)
-            const result = await processAiTurns(gameState, storage, 'test-game', mockPlatform);
+            const { finalState } = await processAiTurns(gameState, storage, 'test-game', mockPlatform);
 
-            expect(result).toBeDefined();
-            expect(result.turnNumber).toBeLessThanOrEqual(GAME_CONSTANTS.MAX_AI_TURNS + 1);
+            expect(finalState).toBeDefined();
+            expect(finalState.turnNumber).toBeLessThanOrEqual(GAME_CONSTANTS.MAX_AI_TURNS + 1);
         }, 25000);
 
         it('should handle AI move failures gracefully', async () => {
@@ -226,13 +226,13 @@ describe('AiTurnProcessor', () => {
             });
 
             const { storage } = createMockGameStorage();
-            const result = await processAiTurns(gameState, storage, 'test-game', mockPlatform);
+            const { finalState } = await processAiTurns(gameState, storage, 'test-game', mockPlatform);
 
             // Should handle gracefully and end turn (turn advanced or stayed same)
-            expect(result).toBeDefined();
-            expect(result.getCurrentPlayer()).toBeDefined();
+            expect(finalState).toBeDefined();
+            expect(finalState.getCurrentPlayer()).toBeDefined();
             // AI should have taken its turn
-            expect(result.turnNumber).toBeGreaterThanOrEqual(gameState.turnNumber);
+            expect(finalState.turnNumber).toBeGreaterThanOrEqual(gameState.turnNumber);
         });
 
         it('should update game state correctly', async () => {
@@ -268,14 +268,14 @@ describe('AiTurnProcessor', () => {
             const { storage } = createMockGameStorage();
             const initialTurnNumber = gameState.turnNumber;
 
-            const result = await processAiTurns(gameState, storage, 'test-game', mockPlatform);
+            const { finalState } = await processAiTurns(gameState, storage, 'test-game', mockPlatform);
 
             // Game state should be updated
-            expect(result).toBeDefined();
-            expect(result).not.toBe(gameState); // Should be new state
+            expect(finalState).toBeDefined();
+            expect(finalState).not.toBe(gameState); // Should be new state
 
             // Turn should have progressed
-            expect(result.turnNumber).toBeGreaterThanOrEqual(initialTurnNumber);
+            expect(finalState.turnNumber).toBeGreaterThanOrEqual(initialTurnNumber);
         });
 
         it('should call gameStorage.saveGame once at end', async () => {
@@ -333,11 +333,11 @@ describe('AiTurnProcessor', () => {
             });
 
             const { storage } = createMockGameStorage();
-            const result = await processAiTurns(gameState, storage, 'test-game', mockPlatform);
+            const { finalState } = await processAiTurns(gameState, storage, 'test-game', mockPlatform);
 
-            expect(result).toBeInstanceOf(GameState);
-            expect(result.state).toBeDefined();
-            expect(result.state.players).toBeDefined();
+            expect(finalState).toBeInstanceOf(GameState);
+            expect(finalState.state).toBeDefined();
+            expect(finalState.state.players).toBeDefined();
         });
 
         it('should handle errors without crashing', async () => {
@@ -395,11 +395,11 @@ describe('AiTurnProcessor', () => {
             });
 
             const { storage } = createMockGameStorage();
-            const result = await processAiTurns(gameState, storage, 'test-game', mockPlatform);
+            const { finalState } = await processAiTurns(gameState, storage, 'test-game', mockPlatform);
 
             // Should end turn (may advance to human or stay at AI depending on game rules)
-            expect(result).toBeDefined();
-            expect(result.turnNumber).toBeGreaterThanOrEqual(gameState.turnNumber);
+            expect(finalState).toBeDefined();
+            expect(finalState.turnNumber).toBeGreaterThanOrEqual(gameState.turnNumber);
         });
     });
 
@@ -451,11 +451,11 @@ describe('AiTurnProcessor', () => {
             const { storage } = createMockGameStorage();
 
             // Should process until safety limit or game end
-            const result = await processAiTurns(gameState, storage, 'test-game', mockPlatform);
+            const { finalState } = await processAiTurns(gameState, storage, 'test-game', mockPlatform);
 
-            expect(result).toBeDefined();
+            expect(finalState).toBeDefined();
             // Both players are AI, so should hit MAX_AI_TURNS limit
-            expect(result.turnNumber).toBeGreaterThan(1);
+            expect(finalState.turnNumber).toBeGreaterThan(1);
             },
             8000
         );
@@ -494,12 +494,12 @@ describe('AiTurnProcessor', () => {
             });
 
             const { storage } = createMockGameStorage();
-            const result = await processAiTurns(gameState, storage, 'test-game', mockPlatform);
+            const { finalState } = await processAiTurns(gameState, storage, 'test-game', mockPlatform);
 
             // AI should make decisions about building/moving; if game ended (e.g. AI won), current player may be AI
-            expect(result).toBeDefined();
-            if (!result.isGameComplete()) {
-                expect(result.getCurrentPlayer()?.isAI).toBe(false);
+            expect(finalState).toBeDefined();
+            if (!finalState.isGameComplete()) {
+                expect(finalState.getCurrentPlayer()?.isAI).toBe(false);
             }
         });
 
@@ -542,11 +542,11 @@ describe('AiTurnProcessor', () => {
             });
 
             const { storage } = createMockGameStorage();
-            const result = await processAiTurns(gameState, storage, 'test-game', mockPlatform);
+            const { finalState } = await processAiTurns(gameState, storage, 'test-game', mockPlatform);
 
             // Should process all AI turns and stop at human
-            expect(result).toBeDefined();
-            expect(result.getCurrentPlayer()?.slotIndex).toBe(0);
+            expect(finalState).toBeDefined();
+            expect(finalState.getCurrentPlayer()?.slotIndex).toBe(0);
         });
 
         it('should handle eliminated player gracefully', async () => {
@@ -583,10 +583,10 @@ describe('AiTurnProcessor', () => {
             });
 
             const { storage } = createMockGameStorage();
-            const result = await processAiTurns(gameState, storage, 'test-game', mockPlatform);
+            const { finalState } = await processAiTurns(gameState, storage, 'test-game', mockPlatform);
 
             // Should skip eliminated AI and process active AI
-            expect(result).toBeDefined();
+            expect(finalState).toBeDefined();
         });
     });
 

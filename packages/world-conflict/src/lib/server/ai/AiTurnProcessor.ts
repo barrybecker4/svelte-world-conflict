@@ -172,6 +172,13 @@ async function saveFinalGameState(
     await WebSocketNotifications.gameUpdate(finalGame);
 }
 
+/** Result returned from processAiTurns with replay data for the client */
+export interface AiTurnsResult {
+    finalState: GameState;
+    /** All non-end-turn moves made by AI players, with attack sequences attached */
+    allMoves: MoveMetadata[];
+}
+
 /** Context for AI turn processing */
 interface AiProcessingContext {
     gameStorage: GameStorage;
@@ -179,6 +186,8 @@ interface AiProcessingContext {
     currentState: GameState;
     lastAttackSequence: unknown[] | undefined;
     lastMoveMetadata: MoveMetadata | undefined;
+    /** Accumulated moves from all AI players for client replay */
+    allMoves: MoveMetadata[];
 }
 
 /**
@@ -208,11 +217,22 @@ async function handleSuccessfulMove(
     continueProcessing: boolean;
     updatedContext: AiProcessingContext;
 }> {
+    // Accumulate move metadata (with attack sequence) for client replay
+    const allMoves = [...ctx.allMoves];
+    if (moveResult.moveMetadata && moveResult.moveMetadata.type !== 'end_turn') {
+        const moveWithSequence = { ...moveResult.moveMetadata };
+        if (moveResult.attackSequence) {
+            moveWithSequence.attackSequence = moveResult.attackSequence;
+        }
+        allMoves.push(moveWithSequence);
+    }
+
     const updatedContext = {
         ...ctx,
         currentState: moveResult.newState,
         lastAttackSequence: moveResult.attackSequence,
-        lastMoveMetadata: moveResult.moveMetadata
+        lastMoveMetadata: moveResult.moveMetadata,
+        allMoves
     };
 
     await notifyGameUpdate(
@@ -284,13 +304,14 @@ export async function processAiTurns(
     gameStorage: GameStorage,
     gameId: string,
     _platform?: App.Platform
-): Promise<GameState> {
+): Promise<AiTurnsResult> {
     let ctx: AiProcessingContext = {
         gameStorage,
         gameId,
         currentState: gameState,
         lastAttackSequence: undefined,
-        lastMoveMetadata: undefined
+        lastMoveMetadata: undefined,
+        allMoves: []
     };
 
     let currentPlayer = ctx.currentState.getCurrentPlayer();
@@ -336,5 +357,8 @@ export async function processAiTurns(
         ctx.lastAttackSequence
     );
 
-    return ctx.currentState;
+    return {
+        finalState: ctx.currentState,
+        allMoves: ctx.allMoves
+    };
 }
