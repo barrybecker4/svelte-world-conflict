@@ -8,19 +8,19 @@
 <div class="my-stats">
     <h3>Your Empire</h3>
     <div class="stat-grid">
-        <div class="stat">
+        <div class="stat-row">
             <span class="stat-label">Planets</span>
             <span class="stat-value">{myPlanets}</span>
         </div>
-        <div class="stat">
+        <div class="stat-row">
             <span class="stat-label">Ships</span>
             <span class="stat-value">{totalShips}</span>
         </div>
-        <div class="stat">
+        <div class="stat-row">
             <span class="stat-label">Resources</span>
             <span class="stat-value">{Math.floor(totalResources)}</span>
         </div>
-        <div class="stat">
+        <div class="stat-row">
             <span class="stat-label">Armadas</span>
             <span class="stat-value">{armadaCount}</span>
         </div>
@@ -47,22 +47,23 @@
     .stat-grid {
         display: grid;
         grid-template-columns: 1fr 1fr;
-        gap: 0.75rem;
+        gap: 0.25rem 1rem;
     }
 
-    .stat {
-        text-align: center;
+    .stat-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
     }
 
     .stat-label {
-        display: block;
         font-size: 0.75rem;
         color: #9ca3af;
     }
 
     .stat-value {
-        display: block;
-        font-size: 1.25rem;
+        font-size: 0.85rem;
         font-weight: bold;
         color: #e5e7eb;
     }
