@@ -56,12 +56,12 @@
 
 <style>
     .players-section {
-        margin-bottom: 0.75rem;
+        margin-bottom: 0.75em;
     }
 
     h2 {
-        margin: 0 0 0.5rem;
-        font-size: 0.9rem;
+        margin: 0 0 0.5em;
+        font-size: 0.9em;
         color: #9ca3af;
         text-transform: uppercase;
         letter-spacing: 0.05em;
@@ -69,8 +69,8 @@
 
     .add-player-buttons {
         display: flex;
-        gap: 0.6rem;
-        margin-bottom: 0.6rem;
+        gap: 0.6em;
+        margin-bottom: 0.6em;
     }
 
     .add-btn {
@@ -78,17 +78,16 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        gap: 0.4rem;
-        padding: 0.5rem 0.75rem;
-        min-height: 44px; /* iOS: minimum touch target */
+        gap: 0.4em;
+        padding: 0.5em 0.75em;
+        min-height: 2.75em;
         background: rgba(255, 255, 255, 0.03);
         border: 2px dashed #4b5563;
-        border-radius: 8px;
+        border-radius: 0.5em;
         color: #9ca3af;
-        font-size: 0.85rem;
+        font-size: 0.85em;
         cursor: pointer;
         transition: all 0.2s;
-        /* iOS: make tap register immediately instead of being treated as scroll or delayed */
         touch-action: manipulation;
     }
 
@@ -113,20 +112,20 @@
     }
 
     .add-icon {
-        font-size: 1.25rem;
+        font-size: 1.25em;
         font-weight: bold;
         line-height: 1;
     }
 
     .player-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-        gap: 0.5rem;
-        margin-bottom: 0.5rem;
+        grid-template-columns: repeat(auto-fill, minmax(8.75em, 1fr));
+        gap: 0.5em;
+        margin-bottom: 0.5em;
     }
 
     .hint {
-        font-size: 0.8rem;
+        font-size: 0.8em;
         color: #9ca3af;
         text-align: center;
         margin: 0;

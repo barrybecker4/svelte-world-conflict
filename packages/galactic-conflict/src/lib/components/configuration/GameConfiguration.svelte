@@ -365,43 +365,50 @@
     .config-container {
         background: linear-gradient(145deg, #1e1e2e, #2a2a3e);
         border: 2px solid #4c1d95;
-        border-radius: 12px;
+        border-radius: 0.75em;
         width: 100%;
         max-width: 720px;
         max-height: 90dvh;
-        overflow: visible;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
         color: #e5e7eb;
+        font-size: clamp(0.6875rem, 2.2dvh, 1rem);
     }
 
     header {
+        flex-shrink: 0;
         text-align: center;
-        padding: 0.6rem 1rem;
+        padding: 0.6em 1em;
         border-bottom: 1px solid #374151;
     }
 
     h1 {
         margin: 0;
-        font-size: 1.35rem;
+        font-size: 1.35em;
         color: #a78bfa;
     }
 
     h2 {
-        margin: 0 0 0.5rem;
-        font-size: 0.9rem;
+        margin: 0 0 0.5em;
+        font-size: 0.9em;
         color: #9ca3af;
         text-transform: uppercase;
         letter-spacing: 0.05em;
     }
 
     .content {
-        padding: 0.75rem 1rem;
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+        padding: 0.75em 1em;
     }
 
     .name-prompt-content {
         display: flex;
         flex-direction: column;
         align-items: center;
-        gap: 0.75rem;
+        gap: 0.75em;
     }
 
     .name-prompt-message {
@@ -410,21 +417,22 @@
         text-align: center;
     }
 
-
     footer {
+        flex-shrink: 0;
         display: flex;
         justify-content: space-between;
         align-items: center;
-        padding: 0.5rem 1rem;
+        padding: 0.5em 1em;
         border-top: 1px solid #374151;
     }
 
     .back-btn {
-        padding: 0.5rem 1.25rem;
+        padding: 0.5em 1.25em;
         background: #374151;
         border: none;
-        border-radius: 8px;
+        border-radius: 0.5em;
         color: #e5e7eb;
+        font-size: 1em;
         cursor: pointer;
     }
 
@@ -434,17 +442,17 @@
 
     .footer-right {
         display: flex;
-        gap: 0.75rem;
+        gap: 0.75em;
         align-items: center;
     }
 
     .reset-btn {
-        padding: 0.5rem 1rem;
+        padding: 0.5em 1em;
         background: #4b5563;
         border: 1px solid #6b7280;
-        border-radius: 8px;
+        border-radius: 0.5em;
         color: #e5e7eb;
-        font-size: 0.9rem;
+        font-size: 0.9em;
         cursor: pointer;
         transition: all 0.2s;
     }
@@ -455,13 +463,13 @@
     }
 
     .create-btn {
-        padding: 0.5rem 1.25rem;
+        padding: 0.5em 1.25em;
         background: linear-gradient(135deg, #7c3aed, #a855f7);
         border: none;
-        border-radius: 8px;
+        border-radius: 0.5em;
         color: white;
         font-weight: 600;
-        font-size: 0.95rem;
+        font-size: 0.95em;
         cursor: pointer;
     }
 
@@ -474,26 +482,25 @@
         cursor: not-allowed;
     }
 
-
     .audio-section {
-        margin-top: 0.5rem;
-        padding-top: 0.5rem;
+        margin-top: 0.5em;
+        padding-top: 0.5em;
         border-top: 1px solid #374151;
     }
 
     .audio-controls {
         display: flex;
         align-items: center;
-        gap: 0.75rem;
+        gap: 0.75em;
     }
 
     .test-sounds-btn {
-        padding: 0.5rem 1rem;
+        padding: 0.5em 1em;
         background: rgba(168, 85, 247, 0.15);
         border: 1px solid #7c3aed;
-        border-radius: 8px;
+        border-radius: 0.5em;
         color: #c4b5fd;
-        font-size: 0.9rem;
+        font-size: 0.9em;
         cursor: pointer;
         transition: all 0.2s;
     }
