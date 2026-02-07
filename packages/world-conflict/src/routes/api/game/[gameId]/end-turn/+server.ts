@@ -61,7 +61,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             return json({ error: endTurnResult.error.message }, { status: endTurnResult.error.status });
         }
 
-        const { finalGameState } = await runPostHumanTurn(
+        const { finalGameState, replayData } = await runPostHumanTurn(
             game,
             endTurnResult.stateAfterHuman!,
             lastAttackSequence,
@@ -71,9 +71,14 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             platform!
         );
 
+        const gameStatePayload = finalGameState.toJSON();
+        if (replayData) {
+            gameStatePayload.turnMoves = replayData.turnMoves;
+        }
+
         return json({
             success: true,
-            gameState: finalGameState.toJSON(),
+            gameState: gameStatePayload,
             message: 'Turn ended successfully',
             turnTransition: true
         });

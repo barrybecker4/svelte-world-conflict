@@ -69,11 +69,11 @@ export const POST: RequestHandler = async ({ params, platform }) => {
 
         try {
             // Process AI turns until we reach a human player
-            const processedGameState = await processAiTurns(gameState, gameStorage, gameId, platform);
+            const { finalState } = await processAiTurns(gameState, gameStorage, gameId, platform);
 
             return json({
                 success: true,
-                currentPlayerSlot: processedGameState.currentPlayerSlot,
+                currentPlayerSlot: finalState.currentPlayerSlot,
                 message: 'AI turns processed successfully'
             });
         } finally {

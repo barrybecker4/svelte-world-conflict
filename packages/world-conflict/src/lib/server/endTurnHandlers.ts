@@ -193,7 +193,12 @@ export async function runPostHumanTurn(
     gameStorage: GameStorage,
     gameId: string,
     platform: App.Platform
-): Promise<{ finalGameState: GameState; updatedGame: GameRecord }> {
+): Promise<{
+    finalGameState: GameState;
+    updatedGame: GameRecord;
+    /** All AI moves (with attack sequences) for client battle replay */
+    replayData?: { turnMoves: MoveMetadata[] };
+}> {
     const nextPlayer = finalGameState.getCurrentPlayer();
     const isNextPlayerAi = nextPlayer?.isAI;
 
@@ -203,13 +208,18 @@ export async function runPostHumanTurn(
     }
 
     let stateAfterAi = finalGameState;
+    let replayData: { turnMoves: MoveMetadata[] } | undefined;
     if (isNextPlayerAi) {
         const { processAiTurns } = await import('$lib/server/ai/AiTurnProcessor');
-        stateAfterAi = await processAiTurns(finalGameState, gameStorage, gameId, platform);
+        const result = await processAiTurns(finalGameState, gameStorage, gameId, platform);
+        stateAfterAi = result.finalState;
+        if (result.allMoves.length > 0) {
+            replayData = { turnMoves: result.allMoves };
+        }
     }
 
     const finalTurnMoves = isNextPlayerAi ? [] : turnMoves;
     const updatedGame = buildUpdatedGame(game, stateAfterAi, lastAttackSequence, finalTurnMoves);
     await broadcastAndSave(updatedGame, gameStorage);
-    return { finalGameState: stateAfterAi, updatedGame };
+    return { finalGameState: stateAfterAi, updatedGame, replayData };
 }

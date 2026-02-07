@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { onMount } from 'svelte';
     import { LoadingState, Button } from 'shared-ui';
     import { page } from '$app/stores';
     import { goto } from '$app/navigation';
@@ -13,12 +14,13 @@
     let error: string | null = null;
     let loading = true;
     let prevGameId: string | null = null;
+    let mounted = false;
 
-    // Reload when gameId param changes (e.g. new game after resign + create). SvelteKit reuses
-    // the same component when only the param changes, so we must clear displayed state immediately
-    // so the previous game is never shown for the new URL.
     $: gameIdParam = $page.params.gameId as string;
-    $: if (typeof window !== 'undefined' && gameIdParam && gameIdParam !== prevGameId) {
+
+    // Reload when gameId param changes after mount (e.g. new game after resign + create).
+    // Initial load is in onMount to avoid fetch during SSR.
+    $: if (mounted && gameIdParam && gameIdParam !== prevGameId) {
         prevGameId = gameIdParam;
         game = null;
         currentPlayer = null;
@@ -27,6 +29,14 @@
         loading = true;
         loadGameData();
     }
+
+    onMount(() => {
+        if (gameIdParam) {
+            prevGameId = gameIdParam;
+            mounted = true;
+            loadGameData();
+        }
+    });
 
     async function loadGameData() {
         const gameId = $page.params.gameId as string;
