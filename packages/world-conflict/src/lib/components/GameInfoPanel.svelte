@@ -208,7 +208,7 @@
                         variant="danger"
                         size="lg"
                         uppercase
-                        disabled={!isMyTurn || battleInProgress || endTurnInProgress}
+                        disabled={!isMyTurn || battleInProgress || endTurnInProgress || replayPlayer != null || replayingPlayerSlot != null}
                         onclick={onEndTurn}
                         data-testid="end-turn-btn"
                     >
