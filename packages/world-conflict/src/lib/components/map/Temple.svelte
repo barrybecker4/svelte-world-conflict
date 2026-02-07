@@ -96,50 +96,55 @@
     on:touchstart={handleTouchStart}
     on:keydown={handleKeyDown}
 >
-    <!-- Temple shadow (for 3D effect) -->
-    <ellipse cx={x + 1} cy={y + 8} rx="7" ry="3" fill="rgba(0,0,0,0.2)" />
+    <g transform="translate(0,-5) translate({x},{y}) scale(1.35) translate({-x},{-y})">
+        <!-- Temple shadow (for 3D effect) -->
+        <ellipse cx={x + 1} cy={y + 8} rx="7" ry="3" fill="rgba(0,0,0,0.2)" />
 
-    <!-- Main temple base (larger foundation) -->
-    <ellipse cx={x} cy={y + 6} rx="6" ry="2.5" fill={darkColor} stroke={darkColor} stroke-width="0.5" />
+        <!-- Main temple base (larger foundation) -->
+        <ellipse cx={x} cy={y + 6} rx="6" ry="2.5" fill={darkColor} stroke={darkColor} stroke-width="0.5" />
 
-    <!-- Temple main body -->
-    <polygon
-        points="{x - 5},{y + 6} {x - 3},{y - 4} {x + 3},{y - 4} {x + 5},{y + 6}"
-        fill={baseColor}
-        stroke={darkColor}
-        stroke-width="1"
-    />
+        <!-- Temple main body -->
+        <polygon
+            points="{x - 5},{y + 6} {x - 3},{y - 4} {x + 3},{y - 4} {x + 5},{y + 6}"
+            fill={baseColor}
+            stroke={darkColor}
+            stroke-width="1"
+        />
 
-    <!-- Temple top highlight (3D lighting effect) -->
-    <polygon
-        points="{x - 3},{y - 4} {x - 1},{y - 6} {x + 1},{y - 6} {x + 3},{y - 4}"
-        fill={lightColor}
-        stroke={darkColor}
-        stroke-width="0.5"
-    />
+        <!-- Temple top highlight (3D lighting effect) -->
+        <polygon
+            points="{x - 3},{y - 4} {x - 1},{y - 6} {x + 1},{y - 6} {x + 3},{y - 4}"
+            fill={lightColor}
+            stroke={darkColor}
+            stroke-width="0.5"
+        />
 
-    <!-- Side highlight for 3D effect -->
-    <polygon points="{x - 5},{y + 6} {x - 3},{y - 4} {x - 1},{y - 2} {x - 3},{y + 6}" fill={lightColor} opacity="0.6" />
+        <!-- Side highlight for 3D effect -->
+        <polygon points="{x - 5},{y + 6} {x - 3},{y - 4} {x - 1},{y - 2} {x - 3},{y + 6}" fill={lightColor} opacity="0.6" />
 
-    <!-- Upgrade level indicators (stacked disks) -->
-    <!-- Show first disc when temple has an upgrade (level 0+) -->
-    {#if upgradeType}
-        <!-- First upgrade disk -->
-        <ellipse cx={x} cy={y - 7} rx="3.5" ry="1" fill={discColor} stroke={darkColor} stroke-width="0.5" />
-        <!-- Highlight on first disk -->
-        <ellipse cx={x - 0.5} cy={y - 7.5} rx="2" ry="0.5" fill={lightColor} opacity="0.8" />
+        <!-- Upgrade level indicators (stacked disks) -->
+        <!-- Show first disc when temple has an upgrade (level 0+) -->
+        {#if upgradeType}
+            <!-- First upgrade disk -->
+            <ellipse cx={x} cy={y - 7} rx="3.5" ry="1" fill={discColor} stroke={darkColor} stroke-width="0.5" />
+            <!-- Highlight on first disk -->
+            <ellipse cx={x - 0.5} cy={y - 7.5} rx="2" ry="0.5" fill={lightColor} opacity="0.8" />
 
-        <!-- Show second disc when temple is upgraded to level 1 (Cathedral) -->
-        {#if upgradeLevel >= 1}
-            <!-- Second upgrade disk (smaller, on top) -->
-            <ellipse cx={x} cy={y - 9.5} rx="2.5" ry="0.8" fill={discColor} stroke={darkColor} stroke-width="0.5" />
-            <!-- Highlight on second disk -->
-            <ellipse cx={x - 0.3} cy={y - 9.3} rx="1.2" ry="0.4" fill={lightColor} opacity="0.8" />
+            <!-- Show second disc when temple is upgraded to level 1 (Cathedral) -->
+            {#if upgradeLevel >= 1}
+                <!-- Second upgrade disk (smaller, on top) -->
+                <ellipse cx={x} cy={y - 9.5} rx="2.5" ry="0.8" fill={discColor} stroke={darkColor} stroke-width="0.5" />
+                <!-- Highlight on second disk -->
+                <ellipse cx={x - 0.3} cy={y - 9.3} rx="1.2" ry="0.4" fill={lightColor} opacity="0.8" />
+            {/if}
         {/if}
-    {/if}
 
-    <!-- Temple entrance (dark doorway) -->
-    <rect x={x - 1} y={y + 2} width="2" height="3" fill={darkColor} rx="1" />
+        <!-- Temple entrance (dark doorway) -->
+        <rect x={x - 1} y={y + 2} width="2" height="3" fill={darkColor} rx="1" />
+
+        <!-- Invisible larger hit area for touch (iPad-friendly) -->
+        <circle cx={x} cy={y} r="14" fill="transparent" style="pointer-events: all" />
+    </g>
 </g>
 
 <style>
