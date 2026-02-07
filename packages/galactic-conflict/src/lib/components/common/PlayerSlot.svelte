@@ -74,11 +74,11 @@
         position: relative;
         display: flex;
         align-items: center;
-        gap: 0.6rem;
-        padding: 0.5rem 0.6rem;
+        gap: 0.6em;
+        padding: 0.5em 0.6em;
         background: rgba(255, 255, 255, 0.05);
         border: 1px solid #374151;
-        border-radius: 8px;
+        border-radius: 0.5em;
         transition: all 0.2s;
     }
 
@@ -96,8 +96,8 @@
     }
 
     .slot-color {
-        width: 28px;
-        height: 28px;
+        width: 1.75em;
+        height: 1.75em;
         border-radius: 50%;
         flex-shrink: 0;
     }
@@ -110,7 +110,7 @@
     .slot-name {
         display: flex;
         align-items: center;
-        gap: 0.5rem;
+        gap: 0.5em;
         font-weight: 500;
         white-space: nowrap;
         overflow: hidden;
@@ -118,7 +118,7 @@
     }
 
     .slot-icon {
-        font-size: 0.95rem;
+        font-size: 0.95em;
         flex-shrink: 0;
     }
 
@@ -127,13 +127,13 @@
     }
 
     .difficulty-select {
-        margin-top: 0.35rem;
-        padding: 0.25rem 0.4rem;
+        margin-top: 0.35em;
+        padding: 0.25em 0.4em;
         background: rgba(0, 0, 0, 0.3);
         border: 1px solid #4b5563;
-        border-radius: 4px;
+        border-radius: 0.25em;
         color: #e5e7eb;
-        font-size: 0.75rem;
+        font-size: 0.75em;
         cursor: pointer;
         width: 100%;
     }
@@ -149,22 +149,22 @@
 
     .you-badge {
         position: absolute;
-        top: -6px;
-        right: 6px;
+        top: -0.375em;
+        right: 0.375em;
         background: #a855f7;
         color: white;
-        padding: 0.125rem 0.4rem;
-        border-radius: 4px;
-        font-size: 0.65rem;
+        padding: 0.125em 0.4em;
+        border-radius: 0.25em;
+        font-size: 0.65em;
         font-weight: bold;
     }
 
     .remove-btn {
         position: absolute;
-        top: -5px;
-        right: -5px;
-        width: 20px;
-        height: 20px;
+        top: -0.3em;
+        right: -0.3em;
+        width: 1.25em;
+        height: 1.25em;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -172,7 +172,7 @@
         border: 1px solid #4b5563;
         border-radius: 50%;
         color: #9ca3af;
-        font-size: 1rem;
+        font-size: 1em;
         line-height: 1;
         cursor: pointer;
         transition: all 0.2s;

@@ -112,12 +112,12 @@
 
 <style>
     .settings-section {
-        margin-bottom: 0.75rem;
+        margin-bottom: 0.75em;
     }
 
     h2 {
-        margin: 0 0 0.5rem;
-        font-size: 0.9rem;
+        margin: 0 0 0.5em;
+        font-size: 0.9em;
         color: #9ca3af;
         text-transform: uppercase;
         letter-spacing: 0.05em;
@@ -126,8 +126,8 @@
     .setting-row {
         display: flex;
         align-items: center;
-        gap: 0.75rem;
-        margin-bottom: 0.5rem;
+        gap: 0.75em;
+        margin-bottom: 0.5em;
         position: relative;
     }
 
@@ -135,42 +135,42 @@
         display: flex;
         justify-content: space-between;
         align-items: center;
-        width: 140px;
+        width: 8.75em;
         flex-shrink: 0;
-        gap: 0.5rem;
+        gap: 0.5em;
     }
 
     .label-text {
         color: #e5e7eb;
-        font-size: 0.85rem;
+        font-size: 0.85em;
     }
 
     .label-value {
         color: #a78bfa;
         font-weight: bold;
-        font-size: 0.85rem;
-        min-width: 45px;
+        font-size: 0.85em;
+        min-width: 2.8em;
         text-align: right;
     }
 
     .setting-row input[type="range"] {
         flex: 1;
         accent-color: #a78bfa;
-        height: 6px;
+        height: 0.375em;
     }
 
     .tooltip {
         position: absolute;
         left: 0;
         top: 100%;
-        margin-top: 2px;
+        margin-top: 0.125em;
         background: #1f2937;
         color: #d1d5db;
-        padding: 0.35rem 0.5rem;
-        border-radius: 6px;
-        font-size: 0.7rem;
+        padding: 0.35em 0.5em;
+        border-radius: 0.375em;
+        font-size: 0.7em;
         white-space: normal;
-        max-width: 260px;
+        max-width: 16.25em;
         z-index: 100;
         opacity: 0;
         visibility: hidden;
