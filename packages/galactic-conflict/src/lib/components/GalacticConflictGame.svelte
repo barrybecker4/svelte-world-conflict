@@ -2,7 +2,7 @@
     import { onMount, onDestroy } from 'svelte';
     import { get } from 'svelte/store';
     import { goto } from '$app/navigation';
-    import { AdBanner, ConnectionError, GameInstructionsModal } from 'shared-ui';
+    import { ConnectionError, GameInstructionsModal } from 'shared-ui';
     import type { GalacticGameStateData, Planet } from '$lib/game/entities/gameTypes';
     import GalaxyMap from './galaxy/GalaxyMap.svelte';
     import GameInfoPanel from './GameInfoPanel.svelte';
@@ -74,10 +74,6 @@
             actionError = null;
         }, 4000);
     }
-
-    // Ad configuration
-    const adUnitId = $derived(import.meta.env.VITE_ADSENSE_AD_UNIT_ID || '');
-    const showAds = $derived(adUnitId && $gameState && $gameState.status !== 'COMPLETED');
 
     // Track when to show game end announcement (after battle animations complete)
     // Don't check hasUnprocessedReplays - just wait for animations to finish
@@ -545,23 +541,6 @@
                     onDismissTooltip={handleDismissTooltip}
                 />
             </div>
-
-            {#if showAds}
-                <aside class="ad-sidebar">
-                    <AdBanner
-                        adUnitId={adUnitId}
-                        adFormat="rectangle"
-                        className="desktop-ad"
-                    />
-                </aside>
-                <div class="ad-banner-mobile">
-                    <AdBanner
-                        adUnitId={adUnitId}
-                        adFormat="horizontal"
-                        className="mobile-ad"
-                    />
-                </div>
-            {/if}
         </div>
     {:else}
         <div class="loading">Loading game...</div>
@@ -670,47 +649,6 @@
         height: 100%;
         color: #a78bfa;
         font-size: 1.5rem;
-    }
-
-
-    .ad-sidebar {
-        position: fixed;
-        right: 1rem;
-        top: 50%;
-        transform: translateY(-50%);
-        z-index: 100;
-        display: none;
-        pointer-events: none;
-    }
-
-    .ad-sidebar :global(*) {
-        pointer-events: auto;
-    }
-
-    .ad-banner-mobile {
-        position: fixed;
-        bottom: 0;
-        left: 0;
-        right: 0;
-        z-index: 100;
-        display: none;
-        background: rgba(0, 0, 0, 0.8);
-        padding: 0.5rem;
-        text-align: center;
-    }
-
-    /* Only show ad sidebar on wider screens to avoid blocking planets on the right */
-    /* 320px side panel + 300px ad + 2rem margins = ~680px minimum, so show at 1400px+ */
-    @media (min-width: 1400px) {
-        .ad-sidebar {
-            display: block;
-        }
-    }
-
-    @media (max-width: 1399px) {
-        .ad-banner-mobile {
-            display: block;
-        }
     }
 
     .side-panel-backdrop {
