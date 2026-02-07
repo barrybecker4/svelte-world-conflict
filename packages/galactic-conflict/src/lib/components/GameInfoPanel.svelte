@@ -135,10 +135,10 @@ import DefeatedModal from './modals/DefeatedModal.svelte';
 
     <!-- Game timer -->
     <div class="timer-section">
-        <h3>Time Remaining</h3>
-        <div class="timer" data-testid="time-remaining">
+        <span class="timer-label">TIME REMAINING</span>
+        <span class="timer" data-testid="time-remaining">
             {minutesRemaining}:{secondsRemaining.toString().padStart(2, '0')}
-        </div>
+        </span>
     </div>
 
     <!-- Current player stats -->
@@ -263,12 +263,21 @@ import DefeatedModal from './modals/DefeatedModal.svelte';
     }
 
     .timer-section {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
         margin-bottom: 1.5rem;
-        text-align: center;
+    }
+
+    .timer-label {
+        font-size: 0.75rem;
+        color: #9ca3af;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
     }
 
     .timer {
-        font-size: 2rem;
+        font-size: 0.95rem;
         font-weight: bold;
         color: #a78bfa;
         font-family: monospace;
