@@ -314,7 +314,9 @@ export async function processAiTurns(
     }
 
     if (turnCount >= maxTurns) {
-        logger.warn(`AI processing stopped after ${maxTurns} turns to prevent infinite loop`);
+        logger.info(
+            `AI processing reached safety limit for game ${gameId} (${turnCount} decisions this batch). Game continues; next turn will trigger more.`
+        );
     }
 
     await saveFinalGameState(

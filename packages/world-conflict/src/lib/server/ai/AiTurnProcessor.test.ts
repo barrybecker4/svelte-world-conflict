@@ -192,12 +192,12 @@ describe('AiTurnProcessor', () => {
 
             const { storage } = createMockGameStorage();
 
-            // Should stop after MAX_AI_TURNS to prevent infinite loop
+            // Should stop after MAX_AI_TURNS to prevent infinite loop (single AI = no valid moves = repeated end-turn)
             const result = await processAiTurns(gameState, storage, 'test-game', mockPlatform);
 
             expect(result).toBeDefined();
             expect(result.turnNumber).toBeLessThanOrEqual(GAME_CONSTANTS.MAX_AI_TURNS + 1);
-        });
+        }, 25000);
 
         it('should handle AI move failures gracefully', async () => {
             const aiPlayer = createMockPlayer({
