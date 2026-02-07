@@ -193,46 +193,39 @@
     <div class="configuration-main">
         <!-- Left Panel: Configuration -->
         <Panel variant="dark" blur={true} customClass="config-panel">
-            <div class="config-panel-scroll">
-                <div class="config-nav">
-                    <Button variant="ghost" size="sm" onclick={handleBackHome}>Home</Button>
-                </div>
-                <Section title="Player {playerName} Setup" borderBottom={true} padding="8px"></Section>
-
-                <PlayerSlots
-                    bind:slots={playerSlots}
-                    bind:playerName
-                    on:update={handleSlotsUpdated}
-                    on:nameChange={handleNameChange}
-                />
-
-                <Section title="" borderBottom={true}>
-                    <GameSettingsPanel bind:gameSettings />
-                </Section>
-
-                <Section title="" borderBottom={false}>
-                    {#if error}
-                        <div class="error-message">{error}</div>
-                    {/if}
-
-                    <Button
-                        variant="primary"
-                        size="md"
-                        disabled={createGameDisabled}
-                        loading={creating}
-                        onclick={createGame}
-                        title={warning}
-                        data-testid="create-game-btn"
-                    >
-                        Create Game
-                    </Button>
-                </Section>
+            <div class="config-nav">
+                <Button variant="ghost" size="sm" onclick={handleBackHome}>Home</Button>
             </div>
-            {#if showAds}
-                <div class="config-panel-ad">
-                    <AdBanner {adUnitId} adFormat="rectangle" className="config-panel-ad-banner" />
-                </div>
-            {/if}
+            <Section title="Setup" borderBottom={true} padding="8px"></Section>
+
+            <PlayerSlots
+                bind:slots={playerSlots}
+                bind:playerName
+                on:update={handleSlotsUpdated}
+                on:nameChange={handleNameChange}
+            />
+
+            <Section title="" borderBottom={true}>
+                <GameSettingsPanel bind:gameSettings />
+            </Section>
+
+            <Section title="" borderBottom={false}>
+                {#if error}
+                    <div class="error-message">{error}</div>
+                {/if}
+
+                <Button
+                    variant="primary"
+                    size="md"
+                    disabled={createGameDisabled}
+                    loading={creating}
+                    onclick={createGame}
+                    title={warning}
+                    data-testid="create-game-btn"
+                >
+                    Create Game
+                </Button>
+            </Section>
         </Panel>
 
         <!-- Right Panel: Map Preview -->

@@ -30,14 +30,22 @@ export class BattleReplayCoordinator {
      * If attack sequence is available, play blow-by-blow battle animation.
      * Empty neutral (no defenders) always uses simple feedback to avoid a visual glitch
      * where soldiers would appear to move to target, then back to source, then to target again.
+     * When the server sends an attackSequence we always prefer full battle when the system is ready.
      */
     async playConquest(move: DetectedMove, regions: any[]): Promise<void> {
-        const wasEmptyNeutral = this.isEmptyNeutralConquest(move);
-        const useFullBattle =
-            !wasEmptyNeutral &&
-            move.attackSequence &&
-            move.attackSequence.length > 0 &&
-            this.battleAnimationSystem;
+        const hasBattleData = move.attackSequence && move.attackSequence.length > 0;
+        const wasEmptyNeutral = !hasBattleData && this.isEmptyNeutralConquest(move);
+        if (wasEmptyNeutral) {
+            await this.playSimpleConquestFeedback(move);
+            return;
+        }
+        if (hasBattleData && !this.battleAnimationSystem) {
+            for (let i = 0; i < 12; i++) {
+                await delay(50);
+                if (this.battleAnimationSystem) break;
+            }
+        }
+        const useFullBattle = hasBattleData && this.battleAnimationSystem;
 
         if (useFullBattle) {
             await this.playFullBattleAnimation(move, regions);
@@ -49,6 +57,7 @@ export class BattleReplayCoordinator {
     /**
      * True if this conquest was of an empty neutral region (no defenders).
      * We use simple feedback for these to avoid halfway->source->target animation glitch.
+     * Checks move.oldCount, then previousGameState defender count so metadata-built moves work.
      */
     private isEmptyNeutralConquest(move: DetectedMove): boolean {
         if (move.oldCount === 0) return true;
@@ -277,18 +286,17 @@ export class BattleReplayCoordinator {
     }
 
     /**
-     * Simple conquest feedback without blow-by-blow animation
+     * Simple conquest feedback without blow-by-blow animation (empty neutral).
      */
     private async playSimpleConquestFeedback(move: DetectedMove): Promise<void> {
         if (move.sourceRegion !== undefined) {
-            // Use the soldier count from the move metadata if available
             const soldierCount = move.soldierCount || (move.newCount || 1) - (move.oldCount || 0);
             const movementMove = {
                 type: 'movement' as const,
                 regionIndex: move.regionIndex,
                 oldCount: move.oldCount || 0,
                 newCount: move.newCount || soldierCount,
-                soldierCount: soldierCount,
+                soldierCount,
                 sourceRegion: move.sourceRegion
             };
             await this.feedbackPlayer.playMovement(movementMove, move.previousGameState);
@@ -309,7 +317,14 @@ export class BattleReplayCoordinator {
      * Shows attackers moving halfway, battle with casualties, then survivors retreating back to source
      */
     async playFailedAttack(move: DetectedMove, regions: any[]): Promise<void> {
-        if (move.attackSequence && move.attackSequence.length > 0 && this.battleAnimationSystem) {
+        const hasBattleData = move.attackSequence && move.attackSequence.length > 0;
+        if (hasBattleData && !this.battleAnimationSystem) {
+            for (let i = 0; i < 12; i++) {
+                await delay(50);
+                if (this.battleAnimationSystem) break;
+            }
+        }
+        if (hasBattleData && this.battleAnimationSystem) {
             await this.playFullRetreatAnimation(move, regions);
         } else {
             await this.playSimpleRetreatFeedback(move);

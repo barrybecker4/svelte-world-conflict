@@ -25,6 +25,22 @@ export function addRecruitedSoldierToState(
 }
 
 /**
+ * Strip animation flags from all soldiers so the map never shows residual
+ * movingToRegion/attackedRegion (which can cause "soldiers move back" glitches during replay).
+ */
+export function stripAnimationFlagsFromState(state: GameStateData): void {
+    if (!state.soldiersByRegion) return;
+    for (const regionKey of Object.keys(state.soldiersByRegion)) {
+        const soldiers = state.soldiersByRegion[Number(regionKey)];
+        if (!soldiers) continue;
+        for (const s of soldiers) {
+            if ('movingToRegion' in s) s.movingToRegion = undefined;
+            if ('attackedRegion' in s) s.attackedRegion = undefined;
+        }
+    }
+}
+
+/**
  * Transfer soldiers between regions in the animation state.
  */
 export function transferSoldiers(
