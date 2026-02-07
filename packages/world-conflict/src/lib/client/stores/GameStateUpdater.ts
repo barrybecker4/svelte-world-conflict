@@ -394,7 +394,9 @@ export class GameStateUpdater {
     }
 
     /**
-     * Push end-turn response to front of queue with stateBefore so processNextUpdate does one replay.
+     * Handle end-turn API response. Do not push response state to the queue so that
+     * AI move replay uses WebSocket updates (which include turnMoves/attackSequence).
+     * Only apply immediately if game ended; otherwise let queued WebSocket updates drive replay.
      */
     pushEndTurnResponseAndProcess(newState: GameStateData, stateBeforeEndTurn: GameStateData | null): void {
         this.endTurnInProgress = false;
@@ -405,10 +407,6 @@ export class GameStateUpdater {
             this.applyGameEndState(cleanState);
             return;
         }
-        const stateBefore = stateBeforeEndTurn
-            ? clearBattleState(cloneGameState(stateBeforeEndTurn))
-            : this.lastRawState;
-        this.updateQueue.unshift({ state: cleanState, stateBefore: stateBefore! });
         if (!this.isProcessingUpdate) {
             this.processNextUpdate();
         }

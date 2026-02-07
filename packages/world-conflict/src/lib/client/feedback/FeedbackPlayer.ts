@@ -10,7 +10,7 @@ import { delay, waitForNextFrame, dispatchGameEvent } from './utils';
  */
 export class FeedbackPlayer {
     /**
-     * Play movement feedback with sound and visual effects
+     * Play movement feedback with sound and visual effects (soldiers animate to target).
      */
     async playMovement(move: DetectedMove, gameState: any): Promise<void> {
         if (move.sourceRegion === undefined) {
@@ -24,28 +24,20 @@ export class FeedbackPlayer {
             const sourceRegion = move.sourceRegion;
             const targetRegion = move.regionIndex;
             const soldierCount = move.soldierCount || 0;
-
             const animationState = JSON.parse(JSON.stringify(gameState));
             const sourceSoldiers = animationState.soldiersByRegion?.[sourceRegion] || [];
 
-            if (sourceSoldiers.length < soldierCount) {
-                return;
+            if (sourceSoldiers.length >= soldierCount) {
+                const startIndex = Math.max(0, sourceSoldiers.length - soldierCount);
+                for (let i = startIndex; i < sourceSoldiers.length; i++) {
+                    sourceSoldiers[i].movingToRegion = targetRegion;
+                }
+                dispatchGameEvent('battleStateUpdate', { gameState: animationState });
             }
-
-            // Mark soldiers as moving (server uses pop() from end of array)
-            const startIndex = Math.max(0, sourceSoldiers.length - soldierCount);
-            for (let i = startIndex; i < sourceSoldiers.length; i++) {
-                sourceSoldiers[i].movingToRegion = targetRegion;
-            }
-
-            dispatchGameEvent('battleStateUpdate', {
-                gameState: animationState
-            });
         }
 
         audioSystem.playSound(SOUNDS.SOLDIERS_MOVE);
         this.highlightRegion(move.regionIndex, 'movement');
-
         await waitForNextFrame();
         await delay(GAME_CONSTANTS.SOLDIER_MOVE_ANIMATION_MS);
     }

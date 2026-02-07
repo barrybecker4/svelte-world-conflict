@@ -5,7 +5,12 @@ import { FeedbackPlayer } from './FeedbackPlayer';
 import { BattleReplayCoordinator } from './BattleReplayCoordinator';
 import { animationQueue } from './TaskQueue';
 import { delay, dispatchGameEvent, waitForNextFrame } from './utils';
-import { applyMoveToState as applyMoveToStateImpl, cloneState } from './moveStateApplier';
+import {
+    applyMoveToState as applyMoveToStateImpl,
+    cloneState,
+    stripAnimationFlagsFromState,
+    transferSoldiers
+} from './moveStateApplier';
 import type { GameStateData, MoveMetadata } from '$lib/game/entities/gameTypes';
 
 /**
@@ -57,7 +62,7 @@ export class MoveReplayer {
     /**
      * Replay moves with one banner + that player's moves for each player in order.
      * Use when multiple AI turns were batched (e.g. after reconnect + end turn).
-     * Only uses state-diff to get moves so we can attribute each move to a player.
+     * Uses extractMoves so server-provided turnMoves/attackSequence are used for battle replay.
      */
     async replayMovesGroupedByPlayer(
         newState: GameStateData,
@@ -67,7 +72,7 @@ export class MoveReplayer {
         onAfterPlayer?: (slot: number) => void
     ): Promise<void> {
         const regions = (newState.regions || []) as unknown[];
-        const moves = this.extractFromStateDiff(newState, previousState, undefined, regions);
+        const moves = this.extractMoves(newState, previousState, regions);
         if (moves.length === 0 || playerSlotsInOrder.length === 0) return;
 
         const slotPerMove = this.attributeMovesToPlayers(moves, previousState);
@@ -143,14 +148,26 @@ export class MoveReplayer {
                 await waitForNextFrame();
             }
 
-            await animationQueue.enqueue(0, async () => {
-                await this.playMoveWithFeedback(move, regions, stateForThisMove);
-            });
-
+            let stateAfterMove: GameStateData | undefined;
             if (move.type !== 'upgrade') {
-                currentAnimationState = applyMoveToStateImpl(currentAnimationState, move, () =>
+                stateAfterMove = applyMoveToStateImpl(currentAnimationState, move, () =>
                     nextReplaySoldierId--
                 );
+                this.ensureConquestOrMovementApplied(
+                    stateAfterMove,
+                    move,
+                    currentAnimationState,
+                    finalState
+                );
+                stripAnimationFlagsFromState(stateAfterMove);
+            }
+
+            await animationQueue.enqueue(0, async () => {
+                await this.playMoveWithFeedback(move, regions, stateForThisMove, stateAfterMove);
+            });
+
+            if (move.type !== 'upgrade' && stateAfterMove) {
+                currentAnimationState = stateAfterMove;
                 dispatchGameEvent('battleStateUpdate', { gameState: currentAnimationState });
             }
 
@@ -244,11 +261,13 @@ export class MoveReplayer {
     }
 
     /**
-     * Attach attack sequence to the first conquest or failed_attack move found
+     * Attach attack sequence to a conquest or failed_attack move.
+     * When there are multiple moves (e.g. state-diff), the state's attackSequence is from the
+     * last move, so attach to the LAST battle move so that battle replays correctly.
      */
     private attachAttackSequenceToConquest(moves: DetectedMove[], attackSequence: unknown[], regions: unknown[]): void {
-        // Try conquest first, then failed_attack
-        const battleMove = moves.find(m => m.type === 'conquest') || moves.find(m => m.type === 'failed_attack');
+        const battleMoves = moves.filter(m => m.type === 'conquest' || m.type === 'failed_attack');
+        const battleMove = battleMoves.length > 0 ? battleMoves[battleMoves.length - 1] : null;
         if (battleMove) {
             battleMove.attackSequence = attackSequence;
             battleMove.regions = regions;
@@ -295,16 +314,26 @@ export class MoveReplayer {
                 await waitForNextFrame();
             }
 
-            await animationQueue.enqueue(0, async () => {
-                await this.playMoveWithFeedback(move, regions, stateForThisMove);
-            });
-
+            let stateAfterMove: GameStateData | undefined;
             if (move.type !== 'upgrade') {
-                // Update animation state to reflect this move (soldiers + ownership)
-                currentAnimationState = applyMoveToStateImpl(currentAnimationState, move, () =>
+                stateAfterMove = applyMoveToStateImpl(currentAnimationState, move, () =>
                     nextReplaySoldierId--
                 );
-                // Dispatch updated state so the UI shows this move's result before the next one
+                this.ensureConquestOrMovementApplied(
+                    stateAfterMove,
+                    move,
+                    currentAnimationState,
+                    finalState
+                );
+                stripAnimationFlagsFromState(stateAfterMove);
+            }
+
+            await animationQueue.enqueue(0, async () => {
+                await this.playMoveWithFeedback(move, regions, stateForThisMove, stateAfterMove);
+            });
+
+            if (move.type !== 'upgrade' && stateAfterMove) {
+                currentAnimationState = stateAfterMove;
                 dispatchGameEvent('battleStateUpdate', {
                     gameState: currentAnimationState
                 });
@@ -316,6 +345,36 @@ export class MoveReplayer {
             if (move.type === 'recruitment') {
                 await delay(150);
             }
+        }
+    }
+
+    /**
+     * Ensure conquest/movement is applied to state so we never dispatch "soldiers still at source".
+     * If the transfer did not happen (e.g. sourceRegion was missing on first AI turn), infer source
+     * and transfer now so the UI never shows soldiers moving back.
+     */
+    private ensureConquestOrMovementApplied(
+        stateAfterMove: GameStateData,
+        move: DetectedMove,
+        stateBeforeMove: GameStateData,
+        finalState: GameStateData
+    ): void {
+        if (move.type !== 'conquest' && move.type !== 'movement') return;
+        const targetRegion = move.regionIndex;
+        const soldierCount = move.soldierCount ?? 0;
+        if (soldierCount <= 0) return;
+        const targetCount = (stateAfterMove.soldiersByRegion?.[targetRegion] || []).length;
+        if (targetCount >= soldierCount) return;
+        const sourceRegion =
+            move.sourceRegion ??
+            this.inferSourceRegion(stateBeforeMove, finalState, targetRegion, move.newOwner);
+        if (sourceRegion === undefined || !stateAfterMove.soldiersByRegion) return;
+        transferSoldiers(stateAfterMove, sourceRegion, targetRegion, soldierCount);
+        if (move.type === 'conquest' && move.newOwner !== undefined) {
+            stateAfterMove.ownersByRegion = {
+                ...stateAfterMove.ownersByRegion,
+                [targetRegion]: move.newOwner
+            };
         }
     }
 
@@ -359,6 +418,36 @@ export class MoveReplayer {
     }
 
     /**
+     * Infer source region when metadata omits it (avoids "soldiers move back" glitch:
+     * without source we never transfer in applyMoveToState, so we'd dispatch soldiers still at source).
+     */
+    private inferSourceRegion(
+        previousState: GameStateData,
+        newState: GameStateData,
+        targetRegion: number,
+        expectedOwner: number | undefined
+    ): number | undefined {
+        if (expectedOwner === undefined) return undefined;
+        const regions = newState.regions || [];
+        const targetRegionData = regions.find((r: { index: number }) => r.index === targetRegion);
+        if (!targetRegionData?.neighbors) return undefined;
+        const prevSoldiers = previousState.soldiersByRegion || {};
+        const newSoldiers = newState.soldiersByRegion || {};
+        const newOwners = newState.ownersByRegion || {};
+        const oldOwners = previousState.ownersByRegion || {};
+        for (const neighborIndex of targetRegionData.neighbors) {
+            const oldCount = (prevSoldiers[neighborIndex] || []).length;
+            const newCount = (newSoldiers[neighborIndex] || []).length;
+            const owner = newOwners[neighborIndex];
+            const oldOwner = oldOwners[neighborIndex];
+            if (newCount < oldCount && owner !== undefined && owner === oldOwner && owner === expectedOwner) {
+                return neighborIndex;
+            }
+        }
+        return undefined;
+    }
+
+    /**
      * Construct army move or conquest from metadata
      */
     private constructArmyMove(
@@ -370,11 +459,19 @@ export class MoveReplayer {
         const previousOwner = previousState.ownersByRegion?.[targetRegion];
         const newOwner = newState.ownersByRegion?.[targetRegion];
         const wasConquest = previousOwner !== newOwner;
+        const oldCount = (previousState.soldiersByRegion?.[targetRegion] || []).length;
+        const newCount = (newState.soldiersByRegion?.[targetRegion] || []).length;
+        const expectedOwner = wasConquest ? newOwner : newOwner;
+        const sourceRegion =
+            moveData.sourceRegion ??
+            this.inferSourceRegion(previousState, newState, targetRegion, expectedOwner);
+        const soldierCount =
+            moveData.soldierCount ?? (newCount > oldCount ? newCount - oldCount : 0);
 
         const baseMove = {
             regionIndex: targetRegion,
-            sourceRegion: moveData.sourceRegion,
-            soldierCount: moveData.soldierCount || 0
+            sourceRegion,
+            soldierCount
         };
 
         if (wasConquest) {
@@ -382,7 +479,9 @@ export class MoveReplayer {
                 ...baseMove,
                 type: 'conquest',
                 oldOwner: previousOwner,
-                newOwner: newOwner
+                newOwner: newOwner,
+                oldCount,
+                newCount
             };
         }
 
@@ -410,22 +509,30 @@ export class MoveReplayer {
     }
 
     /**
-     * Play a single move with appropriate sound and visual feedback
+     * Play a single move with sound and visual feedback.
+     * After animation, dispatch stateAfterMove so the map shows the correct result.
      */
     private async playMoveWithFeedback(
         move: DetectedMove,
         regions: unknown[],
-        previousState: GameStateData
+        previousState: GameStateData,
+        stateAfterMove?: GameStateData
     ): Promise<void> {
         switch (move.type) {
             case 'conquest':
                 await this.battleCoordinator.playConquest(move, regions);
+                if (stateAfterMove) {
+                    dispatchGameEvent('battleStateUpdate', { gameState: stateAfterMove });
+                }
                 break;
             case 'failed_attack':
                 await this.battleCoordinator.playFailedAttack(move, regions);
                 break;
             case 'movement':
                 await this.feedbackPlayer.playMovement(move, previousState);
+                if (stateAfterMove) {
+                    dispatchGameEvent('battleStateUpdate', { gameState: stateAfterMove });
+                }
                 break;
             case 'recruitment':
                 await this.feedbackPlayer.playRecruitment(move);

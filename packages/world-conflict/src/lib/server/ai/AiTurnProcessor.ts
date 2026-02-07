@@ -19,12 +19,13 @@ import { TEMPLE_UPGRADES_BY_NAME } from '$lib/game/constants/templeUpgradeDefini
 import { checkGameEnd } from '$lib/game/mechanics/endGameLogic';
 import { logger } from 'multiplayer-framework/shared';
 
-/** Metadata about a move for client animation */
+/** Metadata about a move for client animation (attackSequence optional for battles) */
 interface MoveMetadata {
     type: 'army_move' | 'recruit' | 'upgrade' | 'end_turn';
     sourceRegion?: number;
     targetRegion?: number;
     soldierCount?: number;
+    attackSequence?: unknown[];
 }
 
 /** Result from executing an AI move */
@@ -123,6 +124,10 @@ async function notifyGameUpdate(
     game.lastMoveAt = Date.now();
     game.lastAttackSequence = attackSequence;
     game.lastMove = moveMetadata;
+    game.turnMoves =
+        moveMetadata && moveMetadata.type !== 'end_turn'
+            ? [{ ...moveMetadata, attackSequence }]
+            : undefined;
 
     await WebSocketNotifications.gameUpdate(game);
 }
@@ -145,6 +150,10 @@ async function saveFinalGameState(
     finalGame.lastMoveAt = Date.now();
     finalGame.lastAttackSequence = lastAttackSequence;
     finalGame.lastMove = lastMoveMetadata;
+    finalGame.turnMoves =
+        lastMoveMetadata && lastMoveMetadata.type !== 'end_turn'
+            ? [{ ...lastMoveMetadata, attackSequence: lastAttackSequence }]
+            : undefined;
 
     // Update status if game ended during AI turns
     if (currentState.endResult) {

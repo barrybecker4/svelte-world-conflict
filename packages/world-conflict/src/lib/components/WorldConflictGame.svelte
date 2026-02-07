@@ -116,7 +116,8 @@
         await controller.initialize(undefined);
     });
 
-    // Set map container when it becomes available
+    // Set map container as soon as it is available so battle replay has the animation system
+    // (needed for blow-by-blow AI battle replay before any WebSocket updates are processed)
     $: if (mapContainer) {
         controller.setMapContainer(mapContainer);
     }

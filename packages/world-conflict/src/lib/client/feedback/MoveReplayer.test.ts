@@ -101,7 +101,9 @@ describe('MoveReplayer', () => {
                     sourceRegion: 4,
                     soldierCount: 5,
                     oldOwner: 1,
-                    newOwner: 0
+                    newOwner: 0,
+                    oldCount: 0,
+                    newCount: 0
                 });
             });
 
@@ -129,8 +131,39 @@ describe('MoveReplayer', () => {
                     sourceRegion: 2,
                     soldierCount: 2,
                     oldOwner: undefined,
-                    newOwner: 0
+                    newOwner: 0,
+                    oldCount: 0,
+                    newCount: 0
                 });
+            });
+
+            it('should infer sourceRegion when metadata omits it (avoids soldiers-move-back glitch)', () => {
+                const previousState = {
+                    ownersByRegion: { 4: 0, 5: undefined },
+                    soldiersByRegion: { 4: [{ i: 1 }, { i: 2 }, { i: 3 }, { i: 4 }, { i: 5 }, { i: 6 }], 5: [] },
+                    regions: [
+                        { index: 4, neighbors: [3, 5] },
+                        { index: 5, neighbors: [4] }
+                    ]
+                } as unknown as GameStateData;
+                const newState = {
+                    ownersByRegion: { 4: 0, 5: 0 },
+                    soldiersByRegion: { 4: [{ i: 1 }, { i: 2 }, { i: 3 }], 5: [{ i: 4 }, { i: 5 }, { i: 6 }] },
+                    regions: previousState.regions
+                } as unknown as GameStateData;
+                const moveData = {
+                    type: 'army_move' as const,
+                    targetRegion: 5,
+                    soldierCount: 3
+                    // sourceRegion omitted - should be inferred as 4
+                };
+
+                const result = replayer.constructMoveFromMetadata(moveData, newState, previousState);
+
+                expect(result.type).toBe('conquest');
+                expect(result.regionIndex).toBe(5);
+                expect(result.sourceRegion).toBe(4);
+                expect(result.soldierCount).toBe(3);
             });
 
             it('should default soldierCount to 0 when not provided', () => {
