@@ -2,6 +2,7 @@ import type { Writable } from 'svelte/store';
 import { turnManager } from '$lib/game/mechanics/TurnManager';
 import type { MoveSystem } from '$lib/game/mechanics/MoveSystem';
 import { MoveReplayer } from '$lib/client/feedback/MoveReplayer';
+import { waitForNextFrame } from '$lib/client/feedback/utils';
 import { GAME_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { audioSystem } from '$lib/client/audio/AudioSystem';
 import { SOUNDS } from '$lib/client/audio/sounds';
@@ -402,8 +403,14 @@ export class GameStateUpdater {
      * Handle end-turn API response. Push one queue item with stateBefore so we replay
      * only AI moves (not the human's). If game ended, apply immediately; otherwise
      * push { state, stateBefore } and process so subsequent WebSocket updates are skipped as stale.
+     * When stateAfterHuman is provided (state right after end turn with temple soldiers), use it
+     * as stateBefore so temple soldiers show immediately before AI replay.
      */
-    pushEndTurnResponseAndProcess(newState: GameStateData, stateBeforeEndTurn: GameStateData | null): void {
+    pushEndTurnResponseAndProcess(
+        newState: GameStateData,
+        stateBeforeEndTurn: GameStateData | null,
+        stateAfterHuman: GameStateData | null = null
+    ): void {
         this.endTurnInProgress = false;
         const cleanState = clearBattleState(newState);
         const gameEndResult = checkGameEnd(cleanState, cleanState.players || []);
@@ -412,10 +419,11 @@ export class GameStateUpdater {
             this.applyGameEndState(cleanState);
             return;
         }
-        if (stateBeforeEndTurn) {
+        const baseline = stateAfterHuman ?? stateBeforeEndTurn;
+        if (baseline) {
             this.updateQueue.unshift({
                 state: cleanState,
-                stateBefore: clearBattleState(cloneGameState(stateBeforeEndTurn))
+                stateBefore: clearBattleState(cloneGameState(baseline))
             });
         }
         if (!this.isProcessingUpdate) {
@@ -515,6 +523,11 @@ export class GameStateUpdater {
                 if (aiSlots.length > 0) {
                     turnManager.hideBanner();
                     turnManager.clearReplayBannerTracking();
+                    turnManager.updateGameState(currentState!);
+                    this.applyStateToStores(currentState!);
+                    this.getMoveSystem()?.updateGameState(currentState!);
+                    this.lastRawState = currentState!;
+                    await waitForNextFrame();
                     GameStateUpdater.isReplayingMoves = true;
                     await this.moveReplayer.replayMovesGroupedByPlayer(
                         cleanState,

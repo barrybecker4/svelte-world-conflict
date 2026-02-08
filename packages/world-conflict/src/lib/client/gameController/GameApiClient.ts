@@ -7,6 +7,8 @@ import type { GameStateData, PendingGameData, PlayerSlot } from '$lib/game/entit
 export interface EndTurnResponse {
     success?: boolean;
     gameState?: GameStateData;
+    /** State right after human end turn (income + temple soldiers), before AI moves. Used so temple soldiers show immediately. */
+    gameStateAfterHuman?: GameStateData;
     message?: string;
 }
 
