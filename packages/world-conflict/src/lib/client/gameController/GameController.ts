@@ -375,7 +375,11 @@ export class GameController {
             this.moveUICoordinator.resetMoveState();
 
             if (response?.gameState) {
-                this.gameStore.pushEndTurnResponseAndProcess(response.gameState, stateBeforeAis);
+                this.gameStore.pushEndTurnResponseAndProcess(
+                    response.gameState,
+                    stateBeforeAis,
+                    response.gameStateAfterHuman ?? null
+                );
                 // State is in the queue and will be applied when replay finishes; no need to wait
                 // for WebSocket, so we avoid timeouts during long AI battle replays.
             } else {

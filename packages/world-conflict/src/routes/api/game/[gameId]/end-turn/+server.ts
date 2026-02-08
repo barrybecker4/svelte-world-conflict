@@ -76,12 +76,16 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             gameStatePayload.turnMoves = replayData.turnMoves;
         }
 
-        return json({
+        const response: { success: boolean; gameState: unknown; message: string; turnTransition: boolean; gameStateAfterHuman?: unknown } = {
             success: true,
             gameState: gameStatePayload,
             message: 'Turn ended successfully',
             turnTransition: true
-        });
+        };
+        if (replayData) {
+            response.gameStateAfterHuman = endTurnResult.stateAfterHuman!.toJSON();
+        }
+        return json(response);
     } catch (error) {
         return handleApiError(error, `ending turn in game ${params.gameId}`, {
             platform,

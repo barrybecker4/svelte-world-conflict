@@ -135,12 +135,14 @@ export function createGameStateStore(gameId: string, playerSlotIndex: number) {
 
     /**
      * Push end-turn response to front of queue with stateBefore and process (single replay path).
+     * When stateAfterHuman is provided (from server), use it as replay baseline so temple soldiers show immediately.
      */
     function pushEndTurnResponseAndProcess(
         newState: GameStateData,
-        stateBeforeEndTurn: GameStateData | null
+        stateBeforeEndTurn: GameStateData | null,
+        stateAfterHuman: GameStateData | null = null
     ): void {
-        gameStateUpdater.pushEndTurnResponseAndProcess(newState, stateBeforeEndTurn);
+        gameStateUpdater.pushEndTurnResponseAndProcess(newState, stateBeforeEndTurn, stateAfterHuman);
     }
 
     /**
