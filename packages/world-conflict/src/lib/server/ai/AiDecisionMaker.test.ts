@@ -760,7 +760,7 @@ describe('AiDecisionMaker', () => {
             vi.mocked(miniMaxSearch).mockReset();
         });
 
-        it('should build soldier when shouldBuildSoldier is true and temples exist', async () => {
+        it('should build soldier when shouldBuildSoldier is true and no upgrades desired', async () => {
             const player = createMockPlayer({
                 slotIndex: 0,
                 name: 'AI',
@@ -774,7 +774,12 @@ describe('AiDecisionMaker', () => {
                 ownersByRegion: { 0: 0 },
                 soldiersByRegion: { 0: [] },
                 templesByRegion: {
-                    0: createMockTemple({ regionIndex: 0, upgradeIndex: undefined, level: 0 })
+                    // Temple already has Fire at max level - no upgrades left to build
+                    0: createMockTemple({
+                        regionIndex: 0,
+                        upgradeIndex: TEMPLE_UPGRADES_BY_NAME.FIRE.index,
+                        level: 2
+                    })
                 },
                 faithByPlayer: { 0: 100 },
                 movesRemaining: 1,
@@ -1123,7 +1128,7 @@ describe('AiDecisionMaker', () => {
             vi.mocked(miniMaxSearch).mockReset();
         });
 
-        it('should build soldier at only temple when one temple', async () => {
+        it('should build soldier at only temple when one temple and no upgrades desired', async () => {
             const player = createMockPlayer({
                 slotIndex: 0,
                 name: 'AI',
@@ -1136,7 +1141,12 @@ describe('AiDecisionMaker', () => {
                 regions: [createMockRegion({ index: 0 })],
                 ownersByRegion: { 0: 0 },
                 templesByRegion: {
-                    0: createMockTemple({ regionIndex: 0, upgradeIndex: undefined, level: 0 })
+                    // Temple already has Fire at max level - no upgrades left
+                    0: createMockTemple({
+                        regionIndex: 0,
+                        upgradeIndex: TEMPLE_UPGRADES_BY_NAME.FIRE.index,
+                        level: 2
+                    })
                 },
                 faithByPlayer: { 0: 100 },
                 soldiersByRegion: { 0: [] },
@@ -1148,6 +1158,117 @@ describe('AiDecisionMaker', () => {
 
             expect(command).toBeInstanceOf(BuildCommand);
             expect((command as BuildCommand).regionIndex).toBe(0);
+            expect((command as BuildCommand).upgradeIndex).toBe(TEMPLE_UPGRADES_BY_NAME.SOLDIER.index);
+        });
+    });
+
+    describe('aggressive AIs build upgrades (mocked minimax returns EndTurn)', () => {
+        beforeEach(() => {
+            vi.mocked(miniMaxSearch).mockImplementation(async (_player, state) => {
+                return new EndTurnCommand(state, _player);
+            });
+        });
+
+        afterEach(() => {
+            vi.mocked(miniMaxSearch).mockReset();
+        });
+
+        it('should build Fire upgrade for Berserker when empty temple available', async () => {
+            const player = createMockPlayer({
+                slotIndex: 0,
+                name: 'AI',
+                isAI: true,
+                personality: 'Berserker' // Prefers FIRE, AIR
+            });
+
+            const gameState = createMockGameState({
+                players: [player],
+                regions: [createMockRegion({ index: 0 })],
+                ownersByRegion: { 0: 0 },
+                soldiersByRegion: { 0: [] },
+                templesByRegion: {
+                    0: createMockTemple({ regionIndex: 0, upgradeIndex: undefined, level: 0 })
+                },
+                faithByPlayer: { 0: 100 },
+                movesRemaining: 1,
+                aiDifficulty: AiDifficulty.EVIL
+            });
+
+            const command = await pickAiMove(player, gameState);
+
+            expect(command).toBeInstanceOf(BuildCommand);
+            expect((command as BuildCommand).upgradeIndex).toBe(TEMPLE_UPGRADES_BY_NAME.FIRE.index);
+        });
+
+        it('should build Fire upgrade for Aggressor when empty temple available', async () => {
+            const player = createMockPlayer({
+                slotIndex: 0,
+                name: 'AI',
+                isAI: true,
+                personality: 'Aggressor' // Prefers FIRE, AIR, WATER
+            });
+
+            const gameState = createMockGameState({
+                players: [player],
+                regions: [createMockRegion({ index: 0 })],
+                ownersByRegion: { 0: 0 },
+                soldiersByRegion: { 0: [] },
+                templesByRegion: {
+                    0: createMockTemple({ regionIndex: 0, upgradeIndex: undefined, level: 0 })
+                },
+                faithByPlayer: { 0: 100 },
+                movesRemaining: 1,
+                aiDifficulty: AiDifficulty.MEAN
+            });
+
+            const command = await pickAiMove(player, gameState);
+
+            expect(command).toBeInstanceOf(BuildCommand);
+            expect((command as BuildCommand).upgradeIndex).toBe(TEMPLE_UPGRADES_BY_NAME.FIRE.index);
+        });
+
+        it('should fall back to soldiers after all upgrades are built', async () => {
+            const player = createMockPlayer({
+                slotIndex: 0,
+                name: 'AI',
+                isAI: true,
+                personality: 'Aggressor' // Prefers FIRE, AIR, WATER
+            });
+
+            const gameState = createMockGameState({
+                players: [player],
+                regions: [
+                    createMockRegion({ index: 0 }),
+                    createMockRegion({ index: 1 }),
+                    createMockRegion({ index: 2 })
+                ],
+                ownersByRegion: { 0: 0, 1: 0, 2: 0 },
+                soldiersByRegion: { 0: [], 1: [], 2: [] },
+                templesByRegion: {
+                    0: createMockTemple({
+                        regionIndex: 0,
+                        upgradeIndex: TEMPLE_UPGRADES_BY_NAME.FIRE.index,
+                        level: 2
+                    }),
+                    1: createMockTemple({
+                        regionIndex: 1,
+                        upgradeIndex: TEMPLE_UPGRADES_BY_NAME.AIR.index,
+                        level: 2
+                    }),
+                    2: createMockTemple({
+                        regionIndex: 2,
+                        upgradeIndex: TEMPLE_UPGRADES_BY_NAME.WATER.index,
+                        level: 2
+                    })
+                },
+                faithByPlayer: { 0: 100 },
+                movesRemaining: 1,
+                aiDifficulty: AiDifficulty.MEAN
+            });
+
+            const command = await pickAiMove(player, gameState);
+
+            expect(command).toBeInstanceOf(BuildCommand);
             expect((command as BuildCommand).upgradeIndex).toBe(TEMPLE_UPGRADES_BY_NAME.SOLDIER.index);
         });
     });

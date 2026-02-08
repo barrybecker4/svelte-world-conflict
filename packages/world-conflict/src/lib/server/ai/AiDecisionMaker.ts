@@ -54,12 +54,15 @@ export async function pickAiMove(player: Player, state: GameState): Promise<Comm
             return move;
         }
         // Best move was EndTurn; consider spending faith before ending
+        // Try upgrades first (strategic investment), then soldiers (tactical).
+        // Without this order, aggressive AIs spend all faith on soldiers
+        // and never build the upgrades their personality prefers.
+        const upgrade = upgradeToBuild(player, state, aiLevel);
+        if (upgrade) return upgrade;
         if (shouldBuildSoldier(player, state, aiLevel)) {
             const buildMove = buildSoldierAtBestTemple(player, state, aiLevel);
             if (buildMove) return buildMove;
         }
-        const upgrade = upgradeToBuild(player, state, aiLevel);
-        if (upgrade) return upgrade;
         return move;
     }
     return new EndTurnCommand(state, player);
