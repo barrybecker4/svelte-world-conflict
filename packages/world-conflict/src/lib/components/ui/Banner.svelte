@@ -20,8 +20,11 @@
     // Use custom duration if provided, otherwise use default from constants
     $: bannerDuration = duration !== undefined ? duration : GAME_CONSTANTS.BANNER_TIME;
 
-    // Reset animation state when player or type changes
-    $: if (player || type || winner) {
+    // Only run animation when we have content to show. When parent clears player (e.g. replay
+    // banner unmounting), (player || type || winner) would still be truthy due to type,
+    // causing a re-run and a second animation; avoid that by requiring actual content.
+    $: hasContent = (type === 'turn' && player) || (type === 'elimination' && player) || type === 'victory';
+    $: if (hasContent) {
         animationComplete = false;
         animating = false;
         fadingOut = false;
