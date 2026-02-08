@@ -168,13 +168,35 @@ export class GameStateUpdater {
      * Find all AI players who had turns between the old state and the new state.
      * Walks the turn order from the player after oldState's current player up to
      * (but not including) newState's current player. Returns their slot indices in order.
+     * When the game has ended (newState.endResult), uses oldState's turn order so we still
+     * get the AI slots to replay (final state may have only the winner "active").
      */
     private findIntermediateAiSlots(
         oldState: GameStateData,
         newState: GameStateData
     ): number[] {
-        const players = newState.players || [];
-        const eliminatedSlots = new Set(PlayerEliminationService.checkForEliminations(newState));
+        const players = oldState.players || newState.players || [];
+        const eliminatedSlots = new Set(
+            newState.endResult ? [] : PlayerEliminationService.checkForEliminations(newState)
+        );
+        if (newState.endResult) {
+            const activeFromOld = players
+                .filter(p => !PlayerEliminationService.checkForEliminations(oldState).includes(p.slotIndex))
+                .sort((a, b) => a.slotIndex - b.slotIndex);
+            if (activeFromOld.length <= 1) return [];
+            const oldIdx = activeFromOld.findIndex(p => p.slotIndex === oldState.currentPlayerSlot);
+            if (oldIdx === -1) return [];
+            const result: number[] = [];
+            let i = (oldIdx + 1) % activeFromOld.length;
+            const start = i;
+            do {
+                const slot = activeFromOld[i].slotIndex;
+                if (slot !== this.playerSlotIndex) result.push(slot);
+                i = (i + 1) % activeFromOld.length;
+            } while (i !== start);
+            return result;
+        }
+
         const activePlayers = players
             .filter(p => !eliminatedSlots.has(p.slotIndex))
             .sort((a, b) => a.slotIndex - b.slotIndex);
@@ -401,10 +423,11 @@ export class GameStateUpdater {
 
     /**
      * Handle end-turn API response. Push one queue item with stateBefore so we replay
-     * only AI moves (not the human's). If game ended, apply immediately; otherwise
-     * push { state, stateBefore } and process so subsequent WebSocket updates are skipped as stale.
-     * When stateAfterHuman is provided (state right after end turn with temple soldiers), use it
-     * as stateBefore so temple soldiers show immediately before AI replay.
+     * only AI moves (not the human's). When game ended we still queue and replay the
+     * final AI turns before showing the winner; only apply immediately when there is
+     * no baseline state to replay from. When stateAfterHuman is provided (state right
+     * after end turn with temple soldiers), use it as stateBefore so temple soldiers
+     * show immediately before AI replay.
      */
     pushEndTurnResponseAndProcess(
         newState: GameStateData,
@@ -416,8 +439,6 @@ export class GameStateUpdater {
         const gameEndResult = checkGameEnd(cleanState, cleanState.players || []);
         if (gameEndResult.isGameEnded) {
             cleanState.endResult = gameEndResult.winner;
-            this.applyGameEndState(cleanState);
-            return;
         }
         const baseline = stateAfterHuman ?? stateBeforeEndTurn;
         if (baseline) {
@@ -425,9 +446,13 @@ export class GameStateUpdater {
                 state: cleanState,
                 stateBefore: clearBattleState(cloneGameState(baseline))
             });
+            if (!this.isProcessingUpdate) {
+                this.processNextUpdate();
+            }
+            return;
         }
-        if (!this.isProcessingUpdate) {
-            this.processNextUpdate();
+        if (gameEndResult.isGameEnded) {
+            this.applyGameEndState(cleanState);
         }
     }
 
@@ -499,11 +524,19 @@ export class GameStateUpdater {
         const gameEndResult = checkGameEnd(cleanState, cleanState.players || []);
         if (gameEndResult.isGameEnded) {
             cleanState.endResult = gameEndResult.winner;
-            this.applyGameEndState(cleanState);
-            return;
         }
 
         const ctx = this.getUpdateContext(currentState, cleanState, cleanState);
+
+        const shouldDeferGameEndForReplay =
+            gameEndResult.isGameEnded &&
+            isEndTurnItem &&
+            currentState &&
+            this.findIntermediateAiSlots(currentState, cleanState).length > 0;
+        if (gameEndResult.isGameEnded && !shouldDeferGameEndForReplay) {
+            this.applyGameEndState(cleanState);
+            return;
+        }
 
         // Clear stale replay-banner dedup on reconnect (no currentState) so replays show banners.
         // Don't clear on normal turn transitions — that would cause the banner to re-show
@@ -545,6 +578,10 @@ export class GameStateUpdater {
             if (this.destroyed) {
                 this.isProcessingUpdate = false;
                 this.resolveQueueDrained();
+                return;
+            }
+            if (gameEndResult.isGameEnded && replayAlreadyHandled) {
+                this.applyGameEndState(cleanState);
                 return;
             }
             await this.handleOtherPlayerMove(
