@@ -227,8 +227,8 @@
             <Banner player={$replayPlayer} onComplete={completeReplayBanner} />
         {/if}
 
-        <!-- Turn Banner - shows when it's the local player's turn -->
-        {#if $shouldShowBanner && $currentPlayerFromTurnManager}
+        <!-- Turn Banner - only for local player's turn (replay banner handles "X's turn" for others) -->
+        {#if $shouldShowBanner && $currentPlayerFromTurnManager && $currentPlayerFromTurnManager.slotIndex === playerSlotIndex}
             <Banner player={$currentPlayerFromTurnManager} onComplete={completeBanner} />
         {/if}
 
