@@ -45,6 +45,9 @@ export class GameController {
     private pendingEndTurn: boolean = false;
     private battleProgressUnsubscribe: (() => void) | null = null;
     private endTurnInProgressStore = writable(false);
+    /** True after we have been connected once; used to detect reconnect and refetch state so "your turn" is not missed. */
+    private hadConnectedOnce = false;
+    private connectionUnsubscribe: (() => void) | null = null;
 
     constructor(
         private gameId: string,
@@ -82,9 +85,39 @@ export class GameController {
             playerId
         );
 
+        this.connectionUnsubscribe = this.websocket.getConnectedStore().subscribe(connected => {
+            if (connected) {
+                if (this.hadConnectedOnce) {
+                    this.refetchGameStateAfterReconnect();
+                } else {
+                    this.hadConnectedOnce = true;
+                }
+            }
+        });
+
         gameStore.setOnTurnReadyCallback((gameState: GameStateData) => {
             this.turnTimerCoordinator.handleTurnChange(gameState);
         });
+    }
+
+    /**
+     * After WebSocket reconnect, fetch latest game state so we don't miss "your turn"
+     * (e.g. if the tab was in background when the previous player ended their turn).
+     */
+    private refetchGameStateAfterReconnect(): void {
+        const currentState = get(this.gameStore.gameState) as GameStateData | null;
+        if (!currentState) return;
+
+        this.apiClient
+            .getGameState()
+            .then(data => {
+                if (data?.worldConflictState) {
+                    this.gameStore.handleGameStateUpdate(data.worldConflictState);
+                }
+            })
+            .catch(err => {
+                logger.error('Refetch after reconnect failed:', err);
+            });
     }
 
     /**
@@ -212,6 +245,8 @@ export class GameController {
     destroy(): void {
         this.turnTimerCoordinator.stopTimer();
         this.battleCoordinator.destroy();
+        this.connectionUnsubscribe?.();
+        this.connectionUnsubscribe = null;
         this.websocket.cleanup();
         this.gameStore.destroy();
         this.gameStore.resetTurnManager();
