@@ -51,6 +51,13 @@ export class MoveReplayer {
     async replayMoves(newState: GameStateData, previousState: GameStateData | null): Promise<void> {
         if (!previousState) return;
 
+        if (
+            newState.turnNumber === previousState.turnNumber &&
+            newState.currentPlayerSlot === previousState.currentPlayerSlot
+        ) {
+            return;
+        }
+
         const regions = (newState.regions || []) as unknown[];
         const moves = this.extractMoves(newState, previousState, regions);
 
@@ -71,6 +78,12 @@ export class MoveReplayer {
         onBeforePlayer: (slot: number) => Promise<void>,
         onAfterPlayer?: (slot: number) => void
     ): Promise<void> {
+        if (
+            newState.turnNumber === previousState.turnNumber &&
+            newState.currentPlayerSlot === previousState.currentPlayerSlot
+        ) {
+            return;
+        }
         const regions = (newState.regions || []) as unknown[];
         const moves = this.extractMoves(newState, previousState, regions);
         if (moves.length === 0 || playerSlotsInOrder.length === 0) return;

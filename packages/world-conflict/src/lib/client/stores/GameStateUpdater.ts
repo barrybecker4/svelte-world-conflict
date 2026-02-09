@@ -286,10 +286,12 @@ export class GameStateUpdater {
             ? clearBattleState(cloneGameState(item.stateBefore))
             : this.lastRawState;
 
+        // Skip any WebSocket update from the round we already replayed (end-turn batch).
+        // Use <= so we skip all intermediate AI states (same turn number until round completes).
         if (
             !isEndTurnItem &&
             this.turnNumberAfterEndTurnReplay !== null &&
-            (cleanState.turnNumber ?? 0) === this.turnNumberAfterEndTurnReplay &&
+            (cleanState.turnNumber ?? 0) <= this.turnNumberAfterEndTurnReplay &&
             cleanState.currentPlayerSlot !== this.playerSlotIndex
         ) {
             this.isProcessingUpdate = false;
@@ -311,11 +313,17 @@ export class GameStateUpdater {
 
         const ctx = getUpdateContext(this.playerSlotIndex, currentState, cleanState, cleanState);
 
+        // For end-turn items, stateAfterHuman shifts currentPlayerSlot to the next AI,
+        // so findIntermediateAiSlots would miss that first AI. Use our own slot as the
+        // reference point so it walks from our slot+1 through all AIs to the final state's player.
+        const aiSlotRefState = isEndTurnItem && currentState
+            ? { ...currentState, currentPlayerSlot: this.playerSlotIndex }
+            : currentState;
         const shouldDeferGameEndForReplay =
             gameEndResult.isGameEnded &&
             isEndTurnItem &&
-            currentState &&
-            findIntermediateAiSlots(this.playerSlotIndex, currentState, cleanState).length > 0;
+            aiSlotRefState &&
+            findIntermediateAiSlots(this.playerSlotIndex, aiSlotRefState, cleanState).length > 0;
         if (gameEndResult.isGameEnded && !shouldDeferGameEndForReplay) {
             this.applyGameEndState(cleanState);
             return;
@@ -333,9 +341,13 @@ export class GameStateUpdater {
         }
 
         if (ctx.willReplayTurn && ctx.previousPlayerSlot !== undefined) {
-            let replayAlreadyHandled = false;
-            if (ctx.replayAfterOurEndTurn) {
-                const aiSlots = findIntermediateAiSlots(this.playerSlotIndex, currentState!, cleanState);
+            const noTurnTransition =
+                !!currentState &&
+                (cleanState.turnNumber ?? 0) === (currentState.turnNumber ?? 0) &&
+                cleanState.currentPlayerSlot === currentState.currentPlayerSlot;
+            let replayAlreadyHandled = noTurnTransition;
+            if (isEndTurnItem || ctx.replayAfterOurEndTurn) {
+                const aiSlots = findIntermediateAiSlots(this.playerSlotIndex, aiSlotRefState!, cleanState);
                 if (aiSlots.length > 0) {
                     turnManager.hideBanner();
                     turnManager.clearReplayBannerTracking();
