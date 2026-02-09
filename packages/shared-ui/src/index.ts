@@ -16,6 +16,7 @@ export { default as AdBanner } from './components/ui/AdBanner.svelte';
 export { default as FloatingTextMessage } from './components/ui/FloatingTextMessage.svelte';
 export { default as DiceDisplay } from './components/ui/DiceDisplay.svelte';
 export { default as FeedbackButton } from './components/ui/FeedbackButton.svelte';
+export { default as TurnBanner } from './components/ui/TurnBanner.svelte';
 
 // Charts
 export { default as LineChart } from './components/charts/LineChart.svelte';
@@ -59,3 +60,4 @@ export * from './utils/gameId';
 
 // Types
 export type { AudioSystem, SoundItem, Dataset, TutorialCard } from './types';
+export type { TurnBannerPlayer } from './components/ui/TurnBanner.svelte';

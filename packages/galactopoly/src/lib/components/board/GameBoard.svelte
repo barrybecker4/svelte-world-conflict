@@ -8,6 +8,7 @@ import { logger } from 'multiplayer-framework/shared';
 import BoardSpace from './BoardSpace.svelte';
 import BoardCenter from './BoardCenter.svelte';
 import DiagonalPrisonOverlay from './DiagonalPrisonOverlay.svelte';
+import TokenPointerArrow from './TokenPointerArrow.svelte';
 
     let {
         gameState = $bindable(null),
@@ -205,6 +206,15 @@ import DiagonalPrisonOverlay from './DiagonalPrisonOverlay.svelte';
     );
 
     let boardWrapperRef: HTMLDivElement | null = $state(null);
+
+    const showTokenArrow = $derived(
+        currentTurnSlotIndex === playerSlotIndex &&
+            !gameState?.hasRolled &&
+            !gameState?.eliminatedPlayers?.includes(playerSlotIndex)
+    );
+    const tokenArrowPosition = $derived(
+        playerPositions[currentTurnSlotIndex] ?? 0
+    );
 </script>
 
 <div class="board-container" data-testid="game-board">
@@ -323,6 +333,13 @@ import DiagonalPrisonOverlay from './DiagonalPrisonOverlay.svelte';
                 />
             {/each}
         </div>
+        {#if showTokenArrow && boardWrapperRef}
+            <TokenPointerArrow
+                boardWrapperRef={boardWrapperRef}
+                currentPlayerPosition={tokenArrowPosition}
+                visible={showTokenArrow}
+            />
+        {/if}
         {#if diagonalOverlayAnimation && boardWrapperRef}
             <DiagonalPrisonOverlay
                 boardRef={boardWrapperRef}
