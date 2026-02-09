@@ -31,18 +31,21 @@ describe('useAuctionActions', () => {
     const getPlayerId = () => 'player-1';
     let onGameStateUpdate: ReturnType<typeof vi.fn>;
     let onError: ReturnType<typeof vi.fn>;
+    let refreshIfOutOfDate: ReturnType<typeof vi.fn>;
 
     beforeEach(() => {
         vi.clearAllMocks();
         onGameStateUpdate = vi.fn();
         onError = vi.fn();
+        refreshIfOutOfDate = vi.fn().mockResolvedValue(false);
         vi.mocked(GameApiClient).mockImplementation(() => createMockApiClient() as any);
     });
 
     function getActions() {
         return useAuctionActions(getGameId, getPlayerId, {
             onGameStateUpdate,
-            onError
+            onError,
+            refreshIfOutOfDate
         });
     }
 
@@ -88,7 +91,26 @@ describe('useAuctionActions', () => {
         const actions = getActions();
 
         await expect(actions.handleAuctionBid(50)).rejects.toThrow('Network error');
+        expect(refreshIfOutOfDate).toHaveBeenCalled();
         expect(onError).toHaveBeenCalledWith('Network error');
+    });
+
+    it('handleAuctionBid refreshes on version conflict and does not show error', async () => {
+        refreshIfOutOfDate.mockResolvedValue(true);
+        vi.mocked(GameApiClient).mockImplementation(
+            () =>
+                ({
+                    ...createMockApiClient(),
+                    placeAuctionBid: vi.fn().mockRejectedValue(new Error('Version conflict'))
+                }) as any
+        );
+        const actions = getActions();
+
+        await actions.handleAuctionBid(50);
+
+        expect(refreshIfOutOfDate).toHaveBeenCalled();
+        expect(onError).toHaveBeenCalledTimes(1);
+        expect(onError).toHaveBeenCalledWith('');
     });
 
     it('handleAuctionPass calls onError and rethrows on failure', async () => {
@@ -117,8 +139,27 @@ describe('useAuctionActions', () => {
 
         await actions.handleEndAuction();
 
+        expect(refreshIfOutOfDate).toHaveBeenCalled();
         expect(onError).toHaveBeenCalledWith('End failed');
         const { logger } = await import('multiplayer-framework/shared');
         expect(vi.mocked(logger.warn)).toHaveBeenCalled();
+    });
+
+    it('handleEndAuction refreshes on version conflict and does not show error', async () => {
+        refreshIfOutOfDate.mockResolvedValue(true);
+        vi.mocked(GameApiClient).mockImplementation(
+            () =>
+                ({
+                    ...createMockApiClient(),
+                    endAuction: vi.fn().mockRejectedValue(new Error('Version conflict'))
+                }) as any
+        );
+        const actions = getActions();
+
+        await actions.handleEndAuction();
+
+        expect(refreshIfOutOfDate).toHaveBeenCalled();
+        expect(onError).toHaveBeenCalledTimes(1);
+        expect(onError).toHaveBeenCalledWith('');
     });
 });
