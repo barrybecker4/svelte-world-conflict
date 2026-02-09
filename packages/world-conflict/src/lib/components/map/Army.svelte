@@ -62,11 +62,14 @@
         isAttacking: boolean;
     }
 
-    // Calculate positions for ALL soldiers (including hidden ones for smoke placement)
+    // Visible soldiers only (excludes hidden during battle animation)
+    $: visibleSoldiers = allSoldiers.filter(s => !hiddenSoldierIds.has(s.i));
+
+    // Positions for ALL soldiers (used for battle casualty smoke placement)
     $: soldierPositions = calculateSoldierPositions(allSoldiers, region, regions);
 
-    // Filter to visible soldiers for rendering
-    $: visibleSoldierPositions = soldierPositions.filter(p => !hiddenSoldierIds.has(p.soldier.i));
+    // Layout from visible soldiers only so dots cluster correctly when hidden set is wrong
+    $: visibleSoldierPositions = calculateSoldierPositions(visibleSoldiers, region, regions);
 
     function positionForSoldierMovingToTarget(
         soldier: Soldier,
@@ -279,17 +282,23 @@
         hiddenSoldierIds.clear();
     });
 
-    // Clear hidden soldiers when battle ends and state updates
-    // Only clear when we receive a fresh game state update (actual soldiers are gone from data)
-    $: if (gameState && hiddenSoldierIds.size > 0 && !isBattleInProgress) {
+    // Clear hidden soldiers when battle ends and state updates.
+    // Depend on regionSoldierIds so we re-run when server state updates (e.g. removes casualties).
+    $: regionSoldierIds = gameState?.soldiersByRegion?.[region.index]?.map(s => s.i).join(',') ?? '';
+    $: if (gameState && regionSoldierIds !== undefined && hiddenSoldierIds.size > 0 && !isBattleInProgress) {
         const soldiersWithAttackedRegion = allSoldiers.filter(s => s.attackedRegion !== undefined);
+        const idsInRegion = new Set(allSoldiers.map(s => s.i));
 
-        // Check if any hidden soldiers still exist in the current game state
-        const hiddenStillExist = Array.from(hiddenSoldierIds).some(hiddenId => allSoldiers.some(s => s.i === hiddenId));
+        // Always remove hidden IDs that are no longer in this region (e.g. casualties applied by server)
+        const stillInRegion = Array.from(hiddenSoldierIds).filter(id => idsInRegion.has(id));
+        if (stillInRegion.length < hiddenSoldierIds.size) {
+            hiddenSoldierIds = new Set(stillInRegion);
+        }
 
-        // Only clear if:
-        // 1. No attacking soldiers (battle animation done)
-        // 2. Hidden soldiers no longer exist in game state (server confirmed they're dead)
+        // Full clear when no attacking soldiers and no hidden soldiers remain in game state
+        const hiddenStillExist = Array.from(hiddenSoldierIds).some(hiddenId =>
+            allSoldiers.some(s => s.i === hiddenId)
+        );
         if (soldiersWithAttackedRegion.length === 0 && !hiddenStillExist) {
             hiddenSoldierIds = new Set();
         }
