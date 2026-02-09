@@ -210,9 +210,9 @@
         }
     });
 
-    // Get highest bidder info
+    // Get highest bidder info (use explicit null check: highestBidderSlot can be 0)
     const highestBidder = $derived.by(() => {
-        if (!auction?.highestBidderSlot || !gameState) return null;
+        if (auction?.highestBidderSlot == null || !gameState) return null;
         return gameState.players.find(p => p.slotIndex === auction.highestBidderSlot) || null;
     });
 

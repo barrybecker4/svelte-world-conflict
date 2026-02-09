@@ -95,7 +95,27 @@
     const websocketState = $state({});
 
     const { loadGame, refreshIfOutOfDate } = useGameLoad(() => gameId, {
-        setGameState: (s) => { gameState = s; },
+        setGameState: (s) => {
+            if (s == null) {
+                gameState = s;
+                return;
+            }
+            const current = gameState;
+            // Always accept state that includes an active auction so all clients show the auction modal
+            if (s.activeAuction) {
+                gameState = s;
+                return;
+            }
+            // Don't overwrite state that has an auction with stale state that doesn't (would hide modal)
+            if (
+                current?.activeAuction &&
+                !s.activeAuction &&
+                (s.turnNumber ?? 0) <= (current.turnNumber ?? 0)
+            ) {
+                return;
+            }
+            gameState = s;
+        },
         setLoading: (l) => { loading = l; },
         setError: (e) => { error = e; }
     });
@@ -204,7 +224,8 @@
         () => playerId,
         {
             onGameStateUpdate: (newState) => { gameState = newState; },
-            onError: (err) => { error = err; }
+            onError: (err) => { error = err; },
+            refreshIfOutOfDate
         }
     );
 

@@ -9,6 +9,7 @@ import { logger } from 'multiplayer-framework/shared';
 export interface UseAuctionActionsCallbacks {
     onGameStateUpdate: (gameState: GalactopolyGameStateData) => void;
     onError: (error: string) => void;
+    refreshIfOutOfDate: (err: unknown) => Promise<boolean>;
 }
 
 export interface UseAuctionActionsReturn {
@@ -38,6 +39,7 @@ export function useAuctionActions(
                 addEvent(result.playerEvent);
             }
         } catch (err) {
+            if (await callbacks.refreshIfOutOfDate(err)) return;
             callbacks.onError(err instanceof Error ? err.message : 'Failed to place bid');
             throw err; // Re-throw so modal can handle it
         }
@@ -56,6 +58,7 @@ export function useAuctionActions(
                 addEvent(result.playerEvent);
             }
         } catch (err) {
+            if (await callbacks.refreshIfOutOfDate(err)) return;
             callbacks.onError(err instanceof Error ? err.message : 'Failed to pass on auction');
             throw err; // Re-throw so modal can handle it
         }
@@ -73,6 +76,7 @@ export function useAuctionActions(
                 addEvent(result.playerEvent);
             }
         } catch (err) {
+            if (await callbacks.refreshIfOutOfDate(err)) return;
             const errorMessage = err instanceof Error ? err.message : 'Failed to end auction';
             callbacks.onError(errorMessage);
             logger.warn('Failed to end auction:', err);
