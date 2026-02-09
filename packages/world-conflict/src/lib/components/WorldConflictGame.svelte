@@ -267,9 +267,17 @@
 
         <!-- Modals -->
         {#if $modalState.showSoldierSelection && $modalState.soldierSelectionData}
+            {@const sourceRegion = $moveState?.sourceRegion ?? -1}
+            {@const storeCount = $gameState?.soldiersByRegion?.[sourceRegion]?.length}
+            {@const maxFromStore = storeCount ?? $modalState.soldierSelectionData.maxSoldiers}
+            {@const effectiveMax = Math.max(1, maxFromStore)}
+            {@const effectiveSelection = Math.min(
+                Math.max(1, $modalState.soldierSelectionData.currentSelection),
+                effectiveMax
+            )}
             <SoldierSelectionModal
-                maxSoldiers={$modalState.soldierSelectionData.maxSoldiers}
-                currentSelection={$modalState.soldierSelectionData.currentSelection}
+                maxSoldiers={effectiveMax}
+                currentSelection={effectiveSelection}
                 onConfirm={count => controller.confirmSoldierSelection(count)}
                 onCancel={() => controller.cancelSoldierSelection()}
             />

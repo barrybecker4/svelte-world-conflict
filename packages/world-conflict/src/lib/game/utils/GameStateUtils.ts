@@ -1,4 +1,4 @@
-import type { GameStateData } from '$lib/game/entities/gameTypes';
+import type { GameStateData, Soldier } from '$lib/game/entities/gameTypes';
 
 /**
  * Utility functions for game state manipulation
@@ -6,12 +6,33 @@ import type { GameStateData } from '$lib/game/entities/gameTypes';
  */
 
 /**
- * Clear battle-related transient state from game state
- * Used to ensure WebSocket updates don't carry temporary battle flags
+ * Strip animation flags from a soldier (for display/store consistency).
+ * Prevents persisted attackedRegion/movingToRegion from keeping hiddenSoldierIds stuck.
+ */
+function stripSoldierAnimationFlags(soldier: Soldier): Soldier {
+    return {
+        ...soldier,
+        attackedRegion: undefined,
+        movingToRegion: undefined
+    };
+}
+
+/**
+ * Clear battle-related transient state and strip soldier animation flags from game state.
+ * Used whenever state is applied to the store so display and counts stay in sync.
  */
 export function clearBattleState(gameState: GameStateData): GameStateData {
+    const soldiersByRegion: GameStateData['soldiersByRegion'] = {};
+    if (gameState.soldiersByRegion) {
+        for (const key of Object.keys(gameState.soldiersByRegion)) {
+            const regionIndex = Number(key);
+            const soldiers = gameState.soldiersByRegion[regionIndex] || [];
+            soldiersByRegion[regionIndex] = soldiers.map(stripSoldierAnimationFlags);
+        }
+    }
     return {
         ...gameState,
+        soldiersByRegion,
         battlesInProgress: [],
         pendingMoves: []
     };

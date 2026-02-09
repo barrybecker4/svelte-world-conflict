@@ -113,6 +113,7 @@ export class GameController {
             .then(data => {
                 if (data?.worldConflictState) {
                     this.gameStore.handleGameStateUpdate(data.worldConflictState);
+                    this.moveQueue.clear();
                 }
             })
             .catch(err => {
