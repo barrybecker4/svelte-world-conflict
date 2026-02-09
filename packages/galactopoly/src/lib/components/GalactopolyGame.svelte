@@ -26,6 +26,7 @@
     import { GALACTOPOLY_CONSTANTS } from '$lib/game/constants/gameConstants';
     import type { TradeOffer } from '$lib/game/entities/gameTypes';
     import type { AuctionState } from '$lib/game/entities/gameTypes';
+    import { movementAnimations } from '$lib/client/stores/movementAnimationStore';
 
     let { gameId, playerId, playerSlotIndex }: {
         gameId: string;
@@ -407,6 +408,14 @@
     const pendingDiceResult = $derived(gameActions.getPendingDiceResult());
 
     let bannerCompleteForTurn = $state(false);
+    let movementAnimationsMap = $state(get(movementAnimations));
+    $effect(() => {
+        const unsubscribe = movementAnimations.subscribe((m) => {
+            movementAnimationsMap = m;
+        });
+        return unsubscribe;
+    });
+    const hasActiveMovementAnimation = $derived(movementAnimationsMap.size > 0);
     const isMyTurn = $derived(gameState?.currentPlayerSlot === playerSlotIndex);
     const currentPlayer = $derived(
         gameState?.players.find((p) => p.slotIndex === playerSlotIndex) ?? null
@@ -416,7 +425,8 @@
             isMyTurn &&
             !bannerCompleteForTurn &&
             !!currentPlayer &&
-            !gameState.eliminatedPlayers?.includes(playerSlotIndex)
+            !gameState.eliminatedPlayers?.includes(playerSlotIndex) &&
+            !hasActiveMovementAnimation
     );
 
     $effect(() => {
