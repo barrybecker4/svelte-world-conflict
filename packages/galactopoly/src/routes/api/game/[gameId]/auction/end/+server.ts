@@ -19,9 +19,12 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         }
         const { gameStorage, game, gameState } = validation;
 
-        // Check if there's an active auction
+        // Idempotent: if auction was already ended by another request (e.g. winner's bid/pass), do not save
         if (!gameState.state.activeAuction) {
-            return json({ error: 'No active auction' }, { status: 400 });
+            return json({
+                success: true,
+                gameState: game.gameState
+            });
         }
 
         // Check if auction should end
