@@ -137,3 +137,8 @@
     opacity: 1;
 }
 
+/* Reduce modal backdrop blur so the board remains readable behind dialogs */
+.modal-backdrop {
+    backdrop-filter: none !important;
+}
+
