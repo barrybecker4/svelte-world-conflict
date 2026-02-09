@@ -7,6 +7,7 @@
         isProcessingDice: boolean;
         hasPendingAction: boolean;
         onJailAction: ((action: 'pay' | 'use-card' | 'roll-doubles') => void) | null;
+        primaryJailAction?: 'roll-doubles' | 'pay' | 'use-card';
     }
 
     let {
@@ -16,7 +17,8 @@
         hasGetOutOfJailCard,
         isProcessingDice,
         hasPendingAction,
-        onJailAction
+        onJailAction,
+        primaryJailAction = undefined
     }: Props = $props();
 </script>
 
@@ -24,6 +26,7 @@
     <div class="jail-actions">
         <button
             class="game-button game-button-primary"
+            class:action-primary={primaryJailAction === 'roll-doubles'}
             onclick={() => onJailAction?.('roll-doubles')}
             disabled={isProcessingDice || hasPendingAction}
         >
@@ -32,6 +35,7 @@
         {#if jailStatus?.canPay && canAffordJailFine}
             <button
                 class="game-button game-button-primary"
+                class:action-primary={primaryJailAction === 'pay'}
                 onclick={() => onJailAction?.('pay')}
                 disabled={isProcessingDice || hasPendingAction}
             >
@@ -41,6 +45,7 @@
         {#if hasGetOutOfJailCard}
             <button
                 class="game-button game-button-primary"
+                class:action-primary={primaryJailAction === 'use-card'}
                 onclick={() => onJailAction?.('use-card')}
                 disabled={isProcessingDice || hasPendingAction}
             >
@@ -96,5 +101,22 @@
         background-color: #475569;
         transform: none;
         box-shadow: none;
+    }
+
+    .game-button-primary.action-primary {
+        animation: action-pulse-glow 2s ease-in-out infinite;
+    }
+
+    .game-button-primary.action-primary:disabled {
+        animation: none;
+    }
+
+    @keyframes action-pulse-glow {
+        0%, 100% {
+            box-shadow: 0 4px 8px rgba(37, 99, 235, 0.4);
+        }
+        50% {
+            box-shadow: 0 0 20px rgba(37, 99, 235, 0.8), 0 0 30px rgba(37, 99, 235, 0.5);
+        }
     }
 </style>

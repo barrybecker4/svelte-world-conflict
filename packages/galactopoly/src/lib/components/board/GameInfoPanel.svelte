@@ -235,6 +235,27 @@
         gameState.status === 'COMPLETED'
     );
 
+    // Which action is the primary (next required) - used for pulse glow
+    type PrimaryAction = 'roll' | 'roll-again' | 'jail-roll' | 'jail-pay' | 'jail-card' | 'end-turn' | null;
+    const primaryAction = $derived.by((): PrimaryAction => {
+        if (isGameCompleted || currentTurnSlotIndex !== playerSlotIndex || isCurrentPlayerEliminated) {
+            return null;
+        }
+        if (isPlayerInJail && !gameState.hasRolled && onJailAction) {
+            if (hasGetOutOfJailCard && !canAffordJailFine) return 'jail-card';
+            if (jailStatus?.canPay && canAffordJailFine && !hasGetOutOfJailCard) return 'jail-pay';
+            return 'jail-roll';
+        }
+        if (!isPlayerInJail && !gameState.hasRolled && onRollDice) {
+            const isDoublesAgain = gameState.lastDiceRoll?.isDoubles && gameState.doublesCount > 0 && gameState.doublesCount < 3;
+            return isDoublesAgain ? 'roll-again' : 'roll';
+        }
+        if (gameState.hasRolled && onEndTurn && canEndTurn && !isEndTurnDisabled) {
+            return 'end-turn';
+        }
+        return null;
+    });
+
     const myPlayerName = $derived(gameState.players.find(p => p.slotIndex === playerSlotIndex)?.name);
 
     const bankruptcyIconContent = $derived(extractSvgContent(BankruptcyIcon));
@@ -328,13 +349,14 @@
                         {isProcessingDice}
                         {hasPendingAction}
                         {onJailAction}
+                        primaryJailAction={primaryAction === 'jail-roll' ? 'roll-doubles' : primaryAction === 'jail-pay' ? 'pay' : primaryAction === 'jail-card' ? 'use-card' : undefined}
                     />
                 {:else if currentTurnSlotIndex === playerSlotIndex && !gameState.hasRolled && onRollDice && !isPlayerInJail}
                     <!-- Normal roll dice button -->
                     {#if gameState.lastDiceRoll?.isDoubles && gameState.doublesCount > 0 && gameState.doublesCount < 3 && !isPlayerInJail}
-                        <button class="game-button game-button-primary" onclick={onRollDice}>You had double {gameState.lastDiceRoll.die1}'s, Roll again</button>
+                        <button class="game-button game-button-primary" class:action-primary={primaryAction === 'roll-again'} onclick={onRollDice}>You had double {gameState.lastDiceRoll.die1}'s, Roll again</button>
                     {:else}
-                        <button class="game-button game-button-primary" onclick={onRollDice}>Roll Dice</button>
+                        <button class="game-button game-button-primary" class:action-primary={primaryAction === 'roll'} onclick={onRollDice}>Roll Dice</button>
                     {/if}
                 {/if}
 
@@ -350,6 +372,7 @@
                     <button
                         class="game-button game-button-primary"
                         class:disabled={isEndTurnDisabled}
+                        class:action-primary={primaryAction === 'end-turn'}
                         disabled={isEndTurnDisabled}
                         onclick={onEndTurn}
                     >
@@ -521,6 +544,23 @@
         background-color: #475569;
         transform: none;
         box-shadow: none;
+    }
+
+    .game-button-primary.action-primary {
+        animation: action-pulse-glow 2s ease-in-out infinite;
+    }
+
+    .game-button-primary.action-primary:disabled {
+        animation: none;
+    }
+
+    @keyframes action-pulse-glow {
+        0%, 100% {
+            box-shadow: 0 4px 8px rgba(37, 99, 235, 0.4);
+        }
+        50% {
+            box-shadow: 0 0 20px rgba(37, 99, 235, 0.8), 0 0 30px rgba(37, 99, 235, 0.5);
+        }
     }
 
     .game-button-bankrupt {

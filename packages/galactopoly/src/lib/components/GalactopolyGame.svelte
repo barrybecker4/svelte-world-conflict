@@ -19,8 +19,11 @@
     import { useGameDerivedState } from '$lib/composables/useGameDerivedState';
     import { waitForPlayerAnimations } from '$lib/client/utils/gameStateUtils';
     import { logger } from 'multiplayer-framework/shared';
+    import { TurnBanner } from 'shared-ui';
     import GameBoard from './board/GameBoard.svelte';
     import GameModals from './GameModals.svelte';
+    import TokenIcon from './board/TokenIcon.svelte';
+    import { GALACTOPOLY_CONSTANTS } from '$lib/game/constants/gameConstants';
     import type { TradeOffer } from '$lib/game/entities/gameTypes';
     import type { AuctionState } from '$lib/game/entities/gameTypes';
 
@@ -381,9 +384,52 @@
     const canAffordRent = $derived(derivedState.getCanAffordRent());
     const activeAuction = $derived(derivedState.getActiveAuction());
     const pendingDiceResult = $derived(gameActions.getPendingDiceResult());
+
+    let bannerCompleteForTurn = $state(false);
+    const isMyTurn = $derived(gameState?.currentPlayerSlot === playerSlotIndex);
+    const currentPlayer = $derived(
+        gameState?.players.find((p) => p.slotIndex === playerSlotIndex) ?? null
+    );
+    const showTurnBanner = $derived(
+        !!gameState &&
+            isMyTurn &&
+            !bannerCompleteForTurn &&
+            !!currentPlayer &&
+            !gameState.eliminatedPlayers?.includes(playerSlotIndex)
+    );
+
+    $effect(() => {
+        if (gameState?.currentPlayerSlot !== playerSlotIndex) {
+            bannerCompleteForTurn = false;
+        }
+    });
+
+    function handleTurnBannerComplete() {
+        bannerCompleteForTurn = true;
+    }
 </script>
 
 <div class="game-container" data-testid="game-interface">
+    {#if showTurnBanner && currentPlayer}
+        <TurnBanner
+            player={{
+                name: currentPlayer.name,
+                slotIndex: currentPlayer.slotIndex,
+                color: currentPlayer.color
+            }}
+            bannerText="{currentPlayer.name}, your turn to roll dice"
+            duration={GALACTOPOLY_CONSTANTS.BANNER_TIME}
+            onComplete={handleTurnBannerComplete}
+        >
+            {#snippet prefix()}
+                <TokenIcon
+                    token={currentPlayer.token}
+                    slotIndex={currentPlayer.slotIndex}
+                    size="clamp(1.25rem, 4vh, 3rem)"
+                />
+            {/snippet}
+        </TurnBanner>
+    {/if}
     {#if loading}
         <div class="loading">Loading game...</div>
     {:else if error}

@@ -1,8 +1,7 @@
 <script lang="ts">
     import { onMount, onDestroy, tick } from 'svelte';
     import { goto } from '$app/navigation';
-    import { LoadingState, SoundTestModal, AdBanner, GameInstructionsModal, ConfirmationModal } from 'shared-ui';
-    import Banner from './ui/Banner.svelte';
+    import { LoadingState, SoundTestModal, AdBanner, GameInstructionsModal, ConfirmationModal, TurnBanner } from 'shared-ui';
     import GameInfoPanel from './GameInfoPanel.svelte';
     import GameSummaryPanel from './GameSummaryPanel.svelte';
     import TempleUpgradePanel from './TempleUpgradePanel.svelte';
@@ -224,19 +223,29 @@
 
         <!-- Replay Banner - shows before replaying other players' moves -->
         {#if $shouldShowReplayBanner && $replayPlayer}
-            <Banner player={$replayPlayer} onComplete={completeReplayBanner} />
+            <TurnBanner
+                player={$replayPlayer}
+                type="turn"
+                duration={GAME_CONSTANTS.BANNER_TIME}
+                onComplete={completeReplayBanner}
+            />
         {/if}
 
         <!-- Turn Banner - only for local player's turn (replay banner handles "X's turn" for others) -->
         {#if $shouldShowBanner && $currentPlayerFromTurnManager && $currentPlayerFromTurnManager.slotIndex === playerSlotIndex}
-            <Banner player={$currentPlayerFromTurnManager} onComplete={completeBanner} />
+            <TurnBanner
+                player={$currentPlayerFromTurnManager}
+                type="turn"
+                duration={GAME_CONSTANTS.BANNER_TIME}
+                onComplete={completeBanner}
+            />
         {/if}
 
         <!-- Elimination Banners -->
         {#each $eliminationBanners as eliminatedPlayerSlot (eliminatedPlayerSlot)}
             {@const eliminatedPlayer = $players.find(p => p.slotIndex === eliminatedPlayerSlot)}
             {#if eliminatedPlayer}
-                <Banner
+                <TurnBanner
                     player={eliminatedPlayer}
                     type="elimination"
                     duration={2000}
@@ -247,7 +256,7 @@
 
         <!-- Victory Banner -->
         {#if showVictoryBanner}
-            <Banner
+            <TurnBanner
                 player={null}
                 type="victory"
                 winner={gameWinner}
