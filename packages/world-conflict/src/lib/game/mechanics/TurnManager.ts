@@ -5,6 +5,10 @@ import { get } from 'svelte/store';
 import { GAME_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { logger } from 'multiplayer-framework/shared';
 
+const BANNER_AUTO_COMPLETE_BUFFER_MS = 100;
+const TRANSITION_AUTO_COMPLETE_BUFFER_MS = 200;
+const TRANSITION_SETTLE_MS = 100;
+
 interface TurnState {
     currentPlayerIndex: number;
     previousPlayerIndex: number | null;
@@ -14,7 +18,7 @@ interface TurnState {
     isTransitioning: boolean;
 }
 
-class TurnManager {
+export class TurnManager {
     private turnState = writable<TurnState>({
         currentPlayerIndex: 0,
         previousPlayerIndex: null,
@@ -33,6 +37,9 @@ class TurnManager {
     private replayingPlayerSlotStore = writable<number | null>(null);
     private lastReplayBannerSlot: number | null = null;
     private onReplayBannerCompleteCallback: (() => void) | null = null;
+
+    // Track active timers for cleanup
+    private activeTimers: ReturnType<typeof setTimeout>[] = [];
 
     // Public stores for components to subscribe to
     public readonly state = { subscribe: this.turnState.subscribe };
@@ -75,9 +82,7 @@ class TurnManager {
         this.gameState.set(gameState);
         this.players.set(players);
 
-        // currentPlayerSlot is slot index, find the array position
-        const currentPlayer = players.find(p => p.slotIndex === gameState.currentPlayerSlot);
-        const arrayIndex = currentPlayer ? players.indexOf(currentPlayer) : 0;
+        const arrayIndex = this.findArrayIndexForSlot(gameState.currentPlayerSlot, players);
 
         // Set previousSlotIndex to track first player
         this.previousSlotIndex = gameState.currentPlayerSlot;
@@ -113,14 +118,10 @@ class TurnManager {
     private shouldShowInitialBanner(localPlayerSlotIndex: number): boolean {
         const gameState = get(this.gameState);
         if (!gameState) return false;
-
-        if (gameState.currentPlayerSlot !== localPlayerSlotIndex) {
-            return false;
-        }
+        if (gameState.currentPlayerSlot !== localPlayerSlotIndex) return false;
 
         const players = get(this.players);
-        const currentPlayer = players.find(p => p.slotIndex === localPlayerSlotIndex);
-        return !!currentPlayer;
+        return players.some(p => p.slotIndex === localPlayerSlotIndex);
     }
 
     private activateBannerState(): void {
@@ -133,34 +134,32 @@ class TurnManager {
     }
 
     private setupBannerAutoComplete(): void {
-        setTimeout(() => {
+        this.scheduleTimer(() => {
             const state = get(this.turnState);
             if (state.showBanner && !state.bannerComplete) {
                 this.onBannerComplete();
             }
-        }, GAME_CONSTANTS.BANNER_TIME + 100);
+        }, GAME_CONSTANTS.BANNER_TIME + BANNER_AUTO_COMPLETE_BUFFER_MS);
     }
 
     /**
      * Handle a turn transition to a new player
      */
     public async transitionToPlayer(newPlayerSlotIndex: number, gameState: GameStateData): Promise<void> {
-        return new Promise(async resolve => {
-            this.updateStoresWithNewGameState(gameState);
+        this.updateStoresWithNewGameState(gameState);
 
-            const newArrayIndex = this.findArrayIndexForSlot(newPlayerSlotIndex);
-            const isNewTurn = this.isNewTurnDetected(newPlayerSlotIndex);
+        const newArrayIndex = this.findArrayIndexForSlot(newPlayerSlotIndex);
+        const isNewTurn = this.previousSlotIndex !== newPlayerSlotIndex;
 
-            this.logTurnTransition(newPlayerSlotIndex, newArrayIndex, isNewTurn, gameState);
-            this.applyTurnStateUpdate(newArrayIndex, isNewTurn);
+        this.logTurnTransition(newPlayerSlotIndex, isNewTurn);
+        this.applyTurnStateUpdate(newArrayIndex, isNewTurn);
 
-            this.previousSlotIndex = newPlayerSlotIndex;
+        this.previousSlotIndex = newPlayerSlotIndex;
 
-            await this.waitForDerivedStoreUpdate();
-            this.setupBannerAutoCompleteIfNeeded(isNewTurn);
+        await this.waitForDerivedStoreUpdate();
+        this.setupBannerAutoCompleteIfNeeded(isNewTurn);
 
-            setTimeout(() => resolve(), 100);
-        });
+        await new Promise<void>(r => setTimeout(r, TRANSITION_SETTLE_MS));
     }
 
     private updateStoresWithNewGameState(gameState: GameStateData): void {
@@ -170,21 +169,10 @@ class TurnManager {
         }
     }
 
-    private isNewTurnDetected(newPlayerSlotIndex: number): boolean {
-        return this.previousSlotIndex !== newPlayerSlotIndex;
-    }
-
-    private logTurnTransition(
-        newPlayerSlotIndex: number,
-        newArrayIndex: number,
-        isNewTurn: boolean,
-        gameState: GameStateData
-    ): void {
-        const players = get(this.players);
-        const newPlayer = players.find(p => p.slotIndex === newPlayerSlotIndex);
-        const playerAtArrayIndex = players[newArrayIndex];
-
+    private logTurnTransition(newPlayerSlotIndex: number, isNewTurn: boolean): void {
         if (isNewTurn) {
+            const players = get(this.players);
+            const newPlayer = players.find(p => p.slotIndex === newPlayerSlotIndex);
             logger.debug('Turn transition:', { previousSlot: this.previousSlotIndex, newSlot: newPlayerSlotIndex, newPlayerName: newPlayer?.name });
         }
     }
@@ -207,19 +195,19 @@ class TurnManager {
 
     private setupBannerAutoCompleteIfNeeded(isNewTurn: boolean): void {
         if (isNewTurn) {
-            setTimeout(() => {
+            this.scheduleTimer(() => {
                 const state = get(this.turnState);
                 if (state.isTransitioning || !state.bannerComplete) {
                     this.onBannerComplete();
                 }
-            }, GAME_CONSTANTS.BANNER_TIME + 200);
+            }, GAME_CONSTANTS.BANNER_TIME + TRANSITION_AUTO_COMPLETE_BUFFER_MS);
         }
     }
 
-    private findArrayIndexForSlot(slotIndex: number): number {
-        const players = get(this.players);
-        const newPlayer = players.find(p => p.slotIndex === slotIndex);
-        return newPlayer ? players.indexOf(newPlayer) : 0;
+    private findArrayIndexForSlot(slotIndex: number, playerList?: Player[]): number {
+        const players = playerList ?? get(this.players);
+        const index = players.findIndex(p => p.slotIndex === slotIndex);
+        return index >= 0 ? index : 0;
     }
 
     private onBannerCompleteCallback: (() => void) | null = null;
@@ -297,7 +285,6 @@ class TurnManager {
 
         if (!gameState || !gameState.ownersByRegion) return [];
 
-        // Get current player by array index, then use their slot index
         const currentPlayer = players[currentPlayerIndex];
         if (!currentPlayer) return [];
 
@@ -310,7 +297,7 @@ class TurnManager {
     }
 
     /**
-     * Get regions that can make moves (have more than 1 soldier)
+     * Get regions owned by the current player that have at least one soldier
      */
     public getMovableRegions(): number[] {
         const ownedRegions = this.getCurrentPlayerRegions();
@@ -337,8 +324,7 @@ class TurnManager {
         const currentPlayer = players[currentPlayerIndex];
         if (!currentPlayer) return false;
 
-        const ownersByRegion = gameState.ownersByRegion;
-        return ownersByRegion[regionIndex] === currentPlayer.slotIndex;
+        return gameState.ownersByRegion[regionIndex] === currentPlayer.slotIndex;
     }
 
     /**
@@ -389,6 +375,8 @@ class TurnManager {
      * Reset the turn manager
      */
     public reset(): void {
+        this.clearAllTimers();
+
         this.turnState.set({
             currentPlayerIndex: 0,
             previousPlayerIndex: null,
@@ -400,6 +388,8 @@ class TurnManager {
 
         this.gameState.set(null);
         this.players.set([]);
+        this.onBannerCompleteCallback = null;
+        this.previousSlotIndex = null;
         this.clearReplayBannerTracking();
     }
 
@@ -409,7 +399,7 @@ class TurnManager {
      * Returns a promise that resolves when the banner animation completes.
      */
     public async showReplayBannerForPlayer(playerSlotIndex: number): Promise<void> {
-        if (this.alreadyShowedReplayBanner(playerSlotIndex)) {
+        if (this.lastReplayBannerSlot === playerSlotIndex) {
             return;
         }
 
@@ -427,24 +417,17 @@ class TurnManager {
         });
     }
 
-    private alreadyShowedReplayBanner(playerSlotIndex: number): boolean {
-        if (this.lastReplayBannerSlot === playerSlotIndex) {
-            return true;
-        }
-        return false;
-    }
-
     private findPlayerBySlot(playerSlotIndex: number): Player | undefined {
         const players = get(this.players);
         return players.find(p => p.slotIndex === playerSlotIndex);
     }
 
     private setupReplayBannerAutoComplete(player: Player): void {
-        setTimeout(() => {
+        this.scheduleTimer(() => {
             if (get(this.replayBannerPlayer) === player) {
                 this.onReplayBannerComplete();
             }
-        }, GAME_CONSTANTS.BANNER_TIME + 100);
+        }, GAME_CONSTANTS.BANNER_TIME + BANNER_AUTO_COMPLETE_BUFFER_MS);
     }
 
     /**
@@ -479,6 +462,21 @@ class TurnManager {
         this.replayBannerPlayer.set(null);
         this.replayingPlayerSlotStore.set(null);
         this.onReplayBannerCompleteCallback = null;
+    }
+
+    private scheduleTimer(callback: () => void, ms: number): void {
+        const id = setTimeout(() => {
+            this.activeTimers = this.activeTimers.filter(t => t !== id);
+            callback();
+        }, ms);
+        this.activeTimers.push(id);
+    }
+
+    private clearAllTimers(): void {
+        for (const id of this.activeTimers) {
+            clearTimeout(id);
+        }
+        this.activeTimers = [];
     }
 }
 
