@@ -50,7 +50,7 @@ export class GameController {
     private connectionUnsubscribe: (() => void) | null = null;
 
     constructor(
-        private gameId: string,
+        gameId: string,
         private playerId: string,
         gameStore: any
     ) {
