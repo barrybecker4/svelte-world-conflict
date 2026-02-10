@@ -1,5 +1,5 @@
 import { writable, derived } from 'svelte/store';
-import { turnManager } from '$lib/game/mechanics/TurnManager';
+import { TurnManager } from '$lib/game/mechanics/TurnManager';
 import { MoveSystem } from '$lib/game/mechanics/MoveSystem';
 import type { MoveState } from '$lib/game/mechanics/moveTypes';
 import { MoveReplayer } from '$lib/client/feedback/MoveReplayer';
@@ -30,6 +30,7 @@ export function createGameStateStore(gameId: string, playerSlotIndex: number) {
     let moveSystem: MoveSystem | null = null;
     const moveReplayer = new MoveReplayer();
     let battleAnimationSystemSet = false; // Track if we've set the animation system
+    const turnManager = new TurnManager();
 
     // Game state updater handles WebSocket updates with proper sequencing
     const gameStateUpdater = new GameStateUpdater(
@@ -40,7 +41,8 @@ export function createGameStateStore(gameId: string, playerSlotIndex: number) {
         playerSlotIndex,
         () => moveSystem,
         moveReplayer,
-        (playerSlotIndex: number) => showEliminationBanner(playerSlotIndex)
+        (playerSlotIndex: number) => showEliminationBanner(playerSlotIndex),
+        turnManager
     );
 
     const apiClient = new GameApiClient(gameId);
@@ -227,7 +229,7 @@ export function createGameStateStore(gameId: string, playerSlotIndex: number) {
         const currentTurnPlayer = $players.find((p: Player) => p.slotIndex === $gameState.currentPlayerSlot);
 
         const isMySlot = $gameState.currentPlayerSlot === playerSlotIndex;
-        const isHumanPlayer = currentTurnPlayer && !currentTurnPlayer.personality;
+        const isHumanPlayer = currentTurnPlayer && !currentTurnPlayer.isAI;
 
         return isMySlot && isHumanPlayer;
     });
@@ -325,6 +327,8 @@ export function createGameStateStore(gameId: string, playerSlotIndex: number) {
         // Set callback to trigger AI processing when turn changes to AI player
         setTriggerAiProcessingCallback: (callback: () => Promise<void>) => {
             gameStateUpdater.setTriggerAiProcessingCallback(callback);
-        }
+        },
+
+        getIsReplayingMoves: () => gameStateUpdater.isCurrentlyReplayingMoves()
     };
 }
