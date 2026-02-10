@@ -1,7 +1,7 @@
 // Manages turn transitions, banners, and highlighting
-import { writable, derived } from 'svelte/store';
+import { writable, derived, get } from 'svelte/store';
+import type { Readable } from 'svelte/store';
 import type { Player, GameStateData } from '$lib/game/entities/gameTypes';
-import { get } from 'svelte/store';
 import { GAME_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { logger } from 'multiplayer-framework/shared';
 
@@ -9,7 +9,7 @@ const BANNER_AUTO_COMPLETE_BUFFER_MS = 100;
 const TRANSITION_AUTO_COMPLETE_BUFFER_MS = 200;
 const TRANSITION_SETTLE_MS = 100;
 
-interface TurnState {
+export interface TurnState {
     currentPlayerIndex: number;
     previousPlayerIndex: number | null;
     showBanner: boolean;
@@ -18,7 +18,36 @@ interface TurnState {
     isTransitioning: boolean;
 }
 
-export class TurnManager {
+/**
+ * Interface for turn/banner management. Injected into GameStateUpdater and
+ * createGameStateStore so tests can use a mock and the dependency is explicit.
+ */
+export interface ITurnManager {
+    initialize(gameState: GameStateData, players: Player[]): void;
+    showInitialTurnBanner(localPlayerSlotIndex: number): Promise<void>;
+    onBannerComplete(): void;
+    onReplayBannerComplete(): void;
+    updateGameState(gameState: GameStateData): void;
+    updatePlayerSlotTracking(newPlayerSlotIndex: number): void;
+    ensureBannerWillShowFor(slotIndex: number): void;
+    enableHighlighting(): void;
+    hideBanner(): void;
+    showReplayBannerForPlayer(playerSlotIndex: number): Promise<void>;
+    setReplayingPlayerSlot(slot: number | null): void;
+    clearReplayBannerTracking(): void;
+    reset(): void;
+    transitionToPlayer(newPlayerSlotIndex: number, gameState: GameStateData): Promise<void>;
+    readonly state: Readable<TurnState>;
+    readonly currentPlayer: Readable<Player | null>;
+    readonly shouldShowBanner: Readable<boolean>;
+    readonly shouldHighlightRegions: Readable<boolean>;
+    readonly gameData: Readable<GameStateData | null>;
+    readonly shouldShowReplayBanner: Readable<boolean>;
+    readonly replayPlayer: Readable<Player | null>;
+    readonly replayingPlayerSlot: Readable<number | null>;
+}
+
+export class TurnManager implements ITurnManager {
     private turnState = writable<TurnState>({
         currentPlayerIndex: 0,
         previousPlayerIndex: null,
@@ -480,8 +509,5 @@ export class TurnManager {
     }
 }
 
-// Singleton instance
+// Singleton instance (legacy; createGameStateStore now creates its own TurnManager per game)
 export const turnManager = new TurnManager();
-
-// Export types for use in components
-export type { TurnState };

@@ -1,5 +1,5 @@
 import type { Writable } from 'svelte/store';
-import { turnManager } from '$lib/game/mechanics/TurnManager';
+import type { ITurnManager } from '$lib/game/mechanics/TurnManager';
 import type { MoveSystem } from '$lib/game/mechanics/MoveSystem';
 import { MoveReplayer } from '$lib/client/feedback/MoveReplayer';
 import { waitForNextFrame } from '$lib/client/feedback/utils';
@@ -10,8 +10,8 @@ import { checkGameEnd } from '$lib/game/mechanics/endGameLogic';
 import { getUpdateContext, findIntermediateAiSlots } from './updateContext';
 import { TurnTransitionHandler } from './TurnTransitionHandler';
 
-/** Queue item: plain state (WebSocket) or state + stateBefore (end-turn response for correct replay). */
-type QueueItem = GameStateData | { state: GameStateData; stateBefore: GameStateData };
+/** Normalized queue item: state plus optional stateBefore for end-turn replay. */
+export type QueueItem = { state: GameStateData; stateBefore?: GameStateData };
 
 /**
  * Manages game state updates with a single queue and a single replay path.
@@ -28,7 +28,7 @@ export class GameStateUpdater {
     private onTurnReadyCallback: ((gameState: GameStateData) => void) | null = null;
     private isBattleInProgressCallback: (() => boolean) | null = null;
     private triggerAiProcessingCallback: (() => Promise<void>) | null = null;
-    private static isReplayingMoves = false;
+    private isReplayingMoves = false;
     private queueDrainedResolvers: Array<() => void> = [];
     /** When true, do not process the queue (end-turn in progress); capture state and push response with stateBefore. */
     private endTurnInProgress = false;
@@ -44,23 +44,25 @@ export class GameStateUpdater {
         private playerSlotIndex: number,
         private getMoveSystem: () => MoveSystem | null,
         private moveReplayer: MoveReplayer,
-        private showEliminationBanner: (playerSlotIndex: number) => void
+        private showEliminationBanner: (playerSlotIndex: number) => void,
+        private turnManager: ITurnManager
     ) {
         this.turnTransitionHandler = new TurnTransitionHandler({
             moveReplayer,
             playerSlotIndex,
+            turnManager,
             applyStateToStores: (cleanState: GameStateData) => this.applyStateToStores(cleanState),
             updateUiState: (cleanState: GameStateData) => this.updateUiState(cleanState),
             showEliminationBanner,
             isDestroyed: () => this.destroyed,
-            setReplayingMoves: (value: boolean) => GameStateUpdater.setReplayingMoves(value),
+            setReplayingMoves: (value: boolean) => this.setReplayingMoves(value),
             getOnTurnReadyCallback: () => this.onTurnReadyCallback,
             getTriggerAiProcessingCallback: () => this.triggerAiProcessingCallback
         });
     }
 
-    private static setReplayingMoves(value: boolean): void {
-        GameStateUpdater.isReplayingMoves = value;
+    private setReplayingMoves(value: boolean): void {
+        this.isReplayingMoves = value;
     }
 
     /**
@@ -174,7 +176,7 @@ export class GameStateUpdater {
      */
     handleGameStateUpdate(updatedState: GameStateData) {
         if (this.destroyed) return;
-        this.updateQueue.push(updatedState);
+        this.updateQueue.push({ state: updatedState });
         if (!this.isProcessingUpdate && !this.endTurnInProgress) {
             this.processNextUpdate();
         }
@@ -227,7 +229,7 @@ export class GameStateUpdater {
         if (baseline) {
             this.updateQueue.unshift({
                 state: cleanState,
-                stateBefore: clearBattleState(cloneGameState(baseline))
+                stateBefore: clearBattleState(cloneGameState(baseline)) as GameStateData
             });
             if (!this.isProcessingUpdate) {
                 this.processNextUpdate();
@@ -246,7 +248,7 @@ export class GameStateUpdater {
     applyLocalUpdate(updatedState: GameStateData): void {
         const cleanState = clearBattleState(updatedState);
         this.applyStateToStores(cleanState);
-        turnManager.updateGameState(cleanState);
+        this.turnManager.updateGameState(cleanState);
         this.getMoveSystem()?.updateGameState(cleanState);
         this.lastRawState = cleanState;
     }
@@ -266,6 +268,7 @@ export class GameStateUpdater {
                 this.isProcessingUpdate = false;
                 this.resolveQueueDrained();
             } else if (!this.lastRawState || this.isBattleInProgressCallback?.()) {
+                // Keep isProcessingUpdate true so whenQueueDrained() does not resolve while we wait.
                 setTimeout(() => this.processNextUpdate(), 100);
             }
             return;
@@ -280,9 +283,9 @@ export class GameStateUpdater {
             return;
         }
 
-        const isEndTurnItem = 'state' in item && 'stateBefore' in item;
-        const cleanState = clearBattleState(isEndTurnItem ? item.state : item);
-        const currentState = isEndTurnItem
+        const isEndTurnItem = item.stateBefore !== undefined;
+        const cleanState = clearBattleState(item.state);
+        const currentState = isEndTurnItem && item.stateBefore
             ? clearBattleState(cloneGameState(item.stateBefore))
             : this.lastRawState;
 
@@ -333,7 +336,7 @@ export class GameStateUpdater {
         // Don't clear on normal turn transitions — that would cause the banner to re-show
         // for the player who just finished their turn.
         if (ctx.isNewTurn && !currentState) {
-            turnManager.clearReplayBannerTracking();
+            this.turnManager.clearReplayBannerTracking();
         }
 
         if (!ctx.willReplayTurn) {
@@ -349,23 +352,23 @@ export class GameStateUpdater {
             if (isEndTurnItem || ctx.replayAfterOurEndTurn) {
                 const aiSlots = findIntermediateAiSlots(this.playerSlotIndex, aiSlotRefState!, cleanState);
                 if (aiSlots.length > 0) {
-                    turnManager.hideBanner();
-                    turnManager.clearReplayBannerTracking();
-                    turnManager.updateGameState(currentState!);
+                    this.turnManager.hideBanner();
+                    this.turnManager.clearReplayBannerTracking();
+                    this.turnManager.updateGameState(currentState!);
                     this.applyStateToStores(currentState!);
                     this.getMoveSystem()?.updateGameState(currentState!);
                     this.lastRawState = currentState!;
                     await waitForNextFrame();
-                    GameStateUpdater.setReplayingMoves(true);
+                    this.setReplayingMoves(true);
                     await this.moveReplayer.replayMovesGroupedByPlayer(
                         cleanState,
                         currentState!,
                         aiSlots,
-                        (slot) => turnManager.showReplayBannerForPlayer(slot),
-                        (slot) => turnManager.setReplayingPlayerSlot(null)
+                        (slot) => this.turnManager.showReplayBannerForPlayer(slot),
+                        (slot) => this.turnManager.setReplayingPlayerSlot(null)
                     );
-                    GameStateUpdater.setReplayingMoves(false);
-                    turnManager.clearReplayBannerTracking();
+                    this.setReplayingMoves(false);
+                    this.turnManager.clearReplayBannerTracking();
                     replayAlreadyHandled = true;
                     this.turnNumberAfterEndTurnReplay = cleanState.turnNumber ?? null;
                 }
@@ -408,10 +411,10 @@ export class GameStateUpdater {
     }
 
     /**
-     * Check if we're currently replaying AI moves
-     * Used to prevent animation states from contaminating game state
+     * Check if we're currently replaying AI moves.
+     * Used to prevent animation states from contaminating game state.
      */
-    static isCurrentlyReplayingMoves(): boolean {
-        return GameStateUpdater.isReplayingMoves;
+    isCurrentlyReplayingMoves(): boolean {
+        return this.isReplayingMoves;
     }
 }
