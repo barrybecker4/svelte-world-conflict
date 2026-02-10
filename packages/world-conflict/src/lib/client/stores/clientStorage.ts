@@ -1,6 +1,6 @@
 /**
  * World Conflict client storage
- * Uses the framework's createClientStorage factory with game-specific configuration
+ * Uses a single key for the current game (wc_creator); player name, config, and instructions use the framework.
  */
 import {
     createClientStorage,
@@ -28,6 +28,8 @@ export interface GameConfiguration {
     playerSlots: PlayerSlotConfig[];
 }
 
+const CREATOR_KEY = 'wc_creator';
+
 // Create storage instance with World Conflict prefix
 const storage = createClientStorage({ prefix: 'wc_' });
 
@@ -41,21 +43,37 @@ export function savePlayerName(name: string): void {
 }
 
 export function saveGameCreator(gameId: string, creatorInfo: GameCreatorInfo): void {
-    storage.saveGameCreator(gameId, creatorInfo);
+    try {
+        localStorage.setItem(CREATOR_KEY, JSON.stringify({ gameId, ...creatorInfo }));
+    } catch (error) {
+        logger.error('Error saving game creator:', error);
+        throw new Error(`Failed to save game creator: ${error instanceof Error ? error.message : String(error)}`);
+    }
 }
 
 export function loadGameCreator(gameId: string): GameCreatorInfo | null {
-    const baseInfo = storage.loadGameCreator(gameId);
-    if (!baseInfo) return null;
-
-    return {
-        ...baseInfo,
-        isCreator: 'isCreator' in baseInfo ? (baseInfo as any).isCreator : false
-    } as GameCreatorInfo;
+    try {
+        const raw = localStorage.getItem(CREATOR_KEY);
+        if (!raw) return null;
+        const stored = JSON.parse(raw) as { gameId: string } & GameCreatorInfo;
+        if (stored.gameId !== gameId) return null;
+        const { gameId: _g, ...data } = stored;
+        return {
+            ...data,
+            isCreator: 'isCreator' in data ? data.isCreator : false
+        } as GameCreatorInfo;
+    } catch (error) {
+        logger.error('Error loading game creator:', error);
+        return null;
+    }
 }
 
-export function removeGameCreator(gameId: string): void {
-    storage.removeGameCreator(gameId);
+export function removeGameCreator(_gameId?: string): void {
+    try {
+        localStorage.removeItem(CREATOR_KEY);
+    } catch (error) {
+        logger.error('Error clearing game creator:', error);
+    }
 }
 
 export function saveGameConfiguration(config: GameConfiguration): void {
