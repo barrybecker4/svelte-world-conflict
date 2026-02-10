@@ -48,6 +48,7 @@ export class GameController {
     /** True after we have been connected once; used to detect reconnect and refetch state so "your turn" is not missed. */
     private hadConnectedOnce = false;
     private connectionUnsubscribe: (() => void) | null = null;
+    private visibilityHandler: (() => void) | null = null;
 
     constructor(
         gameId: string,
@@ -101,10 +102,10 @@ export class GameController {
     }
 
     /**
-     * After WebSocket reconnect, fetch latest game state so we don't miss "your turn"
-     * (e.g. if the tab was in background when the previous player ended their turn).
+     * Refetch latest game state from the server so we don't miss "your turn".
+     * Called after WebSocket reconnect and when the tab becomes visible.
      */
-    private refetchGameStateAfterReconnect(): void {
+    private refetchGameState(): void {
         const currentState = get(this.gameStore.gameState) as GameStateData | null;
         if (!currentState) return;
 
@@ -117,8 +118,34 @@ export class GameController {
                 }
             })
             .catch(err => {
-                logger.error('Refetch after reconnect failed:', err);
+                logger.error('Refetch game state failed:', err);
             });
+    }
+
+    /**
+     * After WebSocket reconnect, fetch latest game state so we don't miss "your turn"
+     * (e.g. if the tab was in background when the previous player ended their turn).
+     */
+    private refetchGameStateAfterReconnect(): void {
+        this.refetchGameState();
+    }
+
+    /**
+     * Set up a visibility-change handler that refetches game state whenever the tab
+     * becomes visible. This catches missed WebSocket notifications (e.g. when the tab
+     * was hidden and the WebSocket was disconnected, or when the notification failed
+     * silently on the server side). The refetch is independent of WebSocket reconnection
+     * so it works even when reconnection is slow or fails.
+     */
+    private setupVisibilityRefetch(): void {
+        if (typeof document === 'undefined') return;
+
+        this.visibilityHandler = () => {
+            if (!document.hidden) {
+                this.refetchGameState();
+            }
+        };
+        document.addEventListener('visibilitychange', this.visibilityHandler);
     }
 
     /**
@@ -142,6 +169,7 @@ export class GameController {
         const initialGameState = await this.initializeGameStore();
         await this.initializeServices();
         this.setupBattleStateListener();
+        this.setupVisibilityRefetch();
         this.startInitialTurn(initialGameState);
     }
 
@@ -258,6 +286,11 @@ export class GameController {
             this.battleProgressUnsubscribe = null;
         }
         this.pendingEndTurn = false;
+
+        if (this.visibilityHandler && typeof document !== 'undefined') {
+            document.removeEventListener('visibilitychange', this.visibilityHandler);
+            this.visibilityHandler = null;
+        }
 
         if (this.boundBattleStateHandler && typeof window !== 'undefined') {
             window.removeEventListener('battleStateUpdate', this.boundBattleStateHandler);
