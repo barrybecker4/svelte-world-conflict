@@ -16,7 +16,7 @@ import { recordSnapshot, updateAssetPrices } from './MacroHistoryManager';
 import { updateCompany } from './CompanyUpdater';
 import { processWeeklyUpdates } from './WeeklyUpdateProcessor';
 import { processCompanyEvents, generatePeriodicEvents } from './EventGenerator';
-import { queuePolicyQuestionsForMilestone, resolvePendingPolicyQuestions } from '$lib/game/policy/policyQueue';
+import { queuePolicyQuestionsForMilestone, resolvePendingPolicyQuestionsByRealtimeDeadline } from '$lib/game/policy/policyQueue';
 
 export class GameLoop {
     private state: GameState;
@@ -132,7 +132,8 @@ export class GameLoop {
             queuePolicyQuestionsForMilestone(
                 this.state.macro,
                 milestone,
-                this.state.currentDate
+                this.state.currentDate,
+                Date.now()
             );
             const pendingCount = this.state.macro.pendingPolicyQuestions.filter((pq) => !pq.resolved).length;
             logger.info(`[GameLoop] Milestone "${milestone}" achieved, pending policy questions: ${pendingCount}`);
@@ -165,17 +166,7 @@ export class GameLoop {
             this.processYearlyUpdates();
         }
 
-        // 10. Resolve pending policy questions (past deadline; only human votes count)
-        this.ensurePolicyState();
-        const policyEvents = resolvePendingPolicyQuestions(
-            this.state,
-            humanPlayerIds ?? new Set()
-        );
-        for (const event of policyEvents) {
-            this.logEvent(event);
-        }
-
-        // 11. Advance date
+        // 10. Advance date
         this.state.currentDate = new Date(this.state.currentDate);
         this.state.currentDate.setDate(this.state.currentDate.getDate() + 1);
         this.state.tickCount++;
@@ -243,6 +234,18 @@ export class GameLoop {
         if (this.state.eventLog.length > MAX_EVENT_LOG_SIZE) {
             this.state.eventLog = this.state.eventLog.slice(-MAX_EVENT_LOG_SIZE);
         }
+    }
+
+    /**
+     * Resolve pending policy questions whose real-time vote deadline has passed or all humans have voted
+     */
+    resolvePolicyVoteTimeouts(nowMs: number, humanPlayerIds: Set<string>): boolean {
+        this.ensurePolicyState();
+        return resolvePendingPolicyQuestionsByRealtimeDeadline(
+            this.state,
+            humanPlayerIds,
+            nowMs
+        );
     }
 
     /**

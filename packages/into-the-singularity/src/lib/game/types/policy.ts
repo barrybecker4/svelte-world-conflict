@@ -42,6 +42,9 @@ export interface PolicyDecision {
 export interface PendingPolicyQuestion {
     question: PolicyQuestion;
     votes: Map<string, PolicyVote>;
+    /** Display deadline (e.g. for UI). Derived from voteDeadlineAt when set. */
     deadline: Date;
+    /** Real-time vote deadline (Unix ms). When passed, question is resolved. */
+    voteDeadlineAt?: number;
     resolved: boolean;
 }

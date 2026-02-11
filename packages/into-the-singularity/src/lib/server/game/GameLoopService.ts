@@ -10,6 +10,7 @@ import { WebSocketNotifications } from '../websocket/WebSocketNotifications';
 import { deserializeGameState } from '$lib/game/gameStateDeserializer';
 import { logger } from 'multiplayer-framework/shared';
 import { processTimeControl } from './TimeControlProcessor';
+import { hasUnvotedPendingPolicy } from '$lib/game/policy/policyQueue';
 
 // In-memory cache of running game loops
 const activeLoops = new Map<string, {
@@ -98,6 +99,13 @@ export async function processGameTick(gameId: string, storage: GameStorage): Pro
     const { daysThisTick, humanPlayerIds } = processTimeControl(gameState, elapsedSeconds, game.players);
     active.accumulatedDays += daysThisTick;
 
+    // Resolve policy questions whose vote deadline passed or all humans voted
+    const humanIds = humanPlayerIds ?? new Set<string>();
+    let stateChanged = false;
+    if (active.loop.resolvePolicyVoteTimeouts(now, humanIds)) {
+        stateChanged = true;
+    }
+
     // Log occasionally for debugging
     if (Math.random() < 0.01) {
         const actualRate = gameState.timeControl.calculateActualRate(humanPlayerIds);
@@ -106,10 +114,13 @@ export async function processGameTick(gameId: string, storage: GameStorage): Pro
     }
 
     // Process time progression (process full days, keep remainder)
-    const daysToProcess = Math.floor(active.accumulatedDays);
+    let daysToProcess = Math.floor(active.accumulatedDays);
+    const currentStateAfterPolicy = active.loop.getState();
+    if (hasUnvotedPendingPolicy(currentStateAfterPolicy.macro, humanIds)) {
+        daysToProcess = 0;
+    }
     active.accumulatedDays -= daysToProcess; // Keep fractional remainder
-    
-    let stateChanged = false;
+
     if (daysToProcess > 0) {
         // Process each full day
         for (let i = 0; i < daysToProcess; i++) {
