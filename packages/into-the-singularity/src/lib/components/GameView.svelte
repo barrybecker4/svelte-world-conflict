@@ -609,7 +609,12 @@
         goto('/');
     }
 
-    async function handlePolicyVote(questionId: string, vote: 'yes' | 'no', lobbyDollars: number) {
+    async function handlePolicyVote(
+        questionId: string,
+        vote: 'yes' | 'no',
+        lobbyDollars: number,
+        retryCount: number = 0
+    ) {
         if (!gameId || !playerId) return;
         try {
             const response = await fetch(`/api/game/${gameId}/action`, {
@@ -621,8 +626,15 @@
                     data: { questionId, vote, lobbyDollars }
                 })
             });
+            if (response.status === 409 && retryCount < 3) {
+                const delay = 50 * Math.pow(2, retryCount);
+                await new Promise((resolve) => setTimeout(resolve, delay));
+                return await handlePolicyVote(questionId, vote, lobbyDollars, retryCount + 1);
+            }
             if (!response.ok) {
-                const err = (await response.json().catch(() => ({ error: 'Failed to submit vote' }))) as { error?: string };
+                const err = (await response.json().catch(() => ({ error: 'Failed to submit vote' }))) as {
+                    error?: string;
+                };
                 alert(err.error || 'Failed to submit vote');
             }
             showPolicyModal = false;
