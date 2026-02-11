@@ -8,9 +8,16 @@
     import { formatCurrency as formatCurrencyUtil } from '$lib/utils/currencyFormatting';
     import CurrencyAmount from '$lib/components/CurrencyAmount.svelte';
     import { getMilestone } from '$lib/game/techTree/techTreeMilestones';
-    import { getPatent } from '$lib/game/patents/patents';
+    import { getPatent, type Patent } from '$lib/game/patents/patents';
+    import { INDUSTRIES } from '$lib/game/constants';
 
     let company = $derived($currentCompany);
+
+    const unlockedPatentDetails = $derived(
+        (company?.techState.unlockedPatents ?? [])
+            .map((id) => getPatent(id))
+            .filter((p): p is Patent => p != null)
+    );
     let macro = $derived($macroState);
     let mode = $derived($currencyMode);
     let gameId = $derived($page.params.gameId);
@@ -103,9 +110,34 @@
                         </div>
                         <div>
                             <div class="text-sm text-gray-400">Unlocked Patents</div>
-                            <div class="text-lg font-semibold">{(company.techState.unlockedPatents ?? []).length}</div>
+                            <div class="text-lg font-semibold">{unlockedPatentDetails.length}</div>
                         </div>
                     </div>
+                </div>
+
+                <div class="game-panel p-6">
+                    <h3 class="text-xl font-semibold mb-4">Unlocked Patents</h3>
+                    {#if unlockedPatentDetails.length === 0}
+                        <p class="text-gray-400 text-sm">No patents unlocked yet. R&D spending advances your next industry patent.</p>
+                    {:else}
+                        <ul class="space-y-4">
+                            {#each unlockedPatentDetails as patent}
+                                <li class="border-b border-gray-700 pb-4 last:border-0 last:pb-0">
+                                    <div class="flex flex-wrap items-baseline gap-x-2">
+                                        <span class="font-medium">{patent.name}</span>
+                                        <span class="text-sm text-gray-500">Strength: {patent.strength}</span>
+                                    </div>
+                                    <div class="text-sm text-gray-400 mt-1">{patent.description}</div>
+                                    {#if patent.licenseeIndustries.length > 0}
+                                        <div class="flex flex-wrap items-baseline gap-x-1 mt-2 text-sm">
+                                            <span class="text-gray-500 shrink-0">License appeal:</span>
+                                            <span class="text-gray-300">{patent.licenseeIndustries.map((ind) => INDUSTRIES[ind]?.name ?? ind).join(', ')}</span>
+                                        </div>
+                                    {/if}
+                                </li>
+                            {/each}
+                        </ul>
+                    {/if}
                 </div>
 
                 <div class="game-panel p-6">
