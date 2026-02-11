@@ -35,7 +35,7 @@
         onResponseSent
     }: Props = $props();
 
-    type Step = 'list' | 'select' | 'type' | 'terms' | 'view';
+    type Step = 'list' | 'select' | 'type' | 'terms' | 'view' | 'aiOutcome';
     let step = $state<Step>('list');
     let selectedTargetCompany = $state<Company | null>(null);
     let selectedType = $state<ProposalType>('trade');
@@ -44,6 +44,9 @@
     let isCountering = $state(false);
     let error = $state<string | null>(null);
     let isSubmitting = $state(false);
+    let aiOutcome = $state<'accept' | 'decline' | 'counter' | null>(null);
+    let aiOutcomeTargetName = $state<string>('');
+    let pendingCounterProposal = $state<Proposal | null>(null);
 
     const companiesArray = $derived(
         gameState ? Array.from(gameState.companies.values()) : []
@@ -92,6 +95,9 @@
         viewProposal = null;
         isCountering = false;
         error = null;
+        aiOutcome = null;
+        aiOutcomeTargetName = '';
+        pendingCounterProposal = null;
     }
 
     function handleClose() {
@@ -135,6 +141,22 @@
         step = 'terms';
     }
 
+    function dismissAiOutcome() {
+        if (aiOutcome === 'counter') {
+            const counter = pendingCounterProposal ?? pendingToMe.find((p) => p.fromPlayerId === selectedTargetCompany?.id);
+            if (counter) {
+                viewProposal = counter;
+                step = 'view';
+            }
+        }
+        aiOutcome = null;
+        aiOutcomeTargetName = '';
+        pendingCounterProposal = null;
+        if (step !== 'view') {
+            handleClose();
+        }
+    }
+
     async function submitProposal() {
         if (!gameId || !playerId || !company || !selectedTargetCompany) return;
         error = null;
@@ -154,13 +176,30 @@
                     }
                 })
             });
-            const data = await res.json().catch(() => ({}));
+            const data = (await res.json().catch(() => ({}))) as {
+                error?: string;
+                aiResponse?: 'accept' | 'decline' | 'counter';
+                newProposalId?: string;
+                counterProposal?: Proposal;
+            };
             if (!res.ok) {
-                error = (data as { error?: string }).error || 'Failed to send proposal';
+                error = data.error || 'Failed to send proposal';
                 return;
             }
             onProposalSent?.();
-            handleClose();
+            if (data.aiResponse) {
+                aiOutcome = data.aiResponse;
+                aiOutcomeTargetName = selectedTargetCompany.name;
+                if (data.aiResponse === 'counter' && data.counterProposal) {
+                    pendingCounterProposal = data.counterProposal;
+                } else if (data.aiResponse === 'counter' && data.newProposalId && gameState?.proposals) {
+                    const counter = gameState.proposals.get(data.newProposalId);
+                    if (counter) pendingCounterProposal = counter;
+                }
+                step = 'aiOutcome';
+            } else {
+                handleClose();
+            }
         } finally {
             isSubmitting = false;
         }
@@ -211,7 +250,6 @@
         acquisition: 'Acquisition',
         stake_purchase: 'Stake purchase',
         alliance: 'Alliance',
-        joint_venture: 'Joint venture',
         trade: 'Trade',
         patent_license: 'Patent license',
         cross_license: 'Cross-license',
@@ -221,12 +259,25 @@
 
 <Modal
     isOpen={isOpen}
-    title={step === 'view' ? 'Deal proposal' : 'Deals'}
+    title={step === 'aiOutcome' ? 'Deal response' : step === 'view' ? 'Deal proposal' : 'Deals'}
     width="600px"
     height="85vh"
     onclose={handleClose}
 >
-    {#if step === 'list' && (pendingToMe.length > 0 || pendingFromMe.length > 0)}
+    {#if step === 'aiOutcome' && aiOutcome}
+        <div class="deal-step">
+            {#if aiOutcome === 'accept'}
+                <p class="text-green-400 mb-4">{aiOutcomeTargetName} accepted the deal.</p>
+            {:else if aiOutcome === 'decline'}
+                <p class="text-amber-400 mb-4">{aiOutcomeTargetName} declined the proposal.</p>
+            {:else if aiOutcome === 'counter'}
+                <p class="text-amber-400 mb-4">{aiOutcomeTargetName} sent a counter-proposal.</p>
+            {/if}
+            <Button onclick={dismissAiOutcome}>
+                {aiOutcome === 'counter' ? 'View counter-proposal' : 'OK'}
+            </Button>
+        </div>
+    {:else if step === 'list' && (pendingToMe.length > 0 || pendingFromMe.length > 0)}
         <div class="deal-list">
             {#if pendingToMe.length > 0}
                 <p class="text-sm text-gray-400 mb-2">Incoming</p>
@@ -461,9 +512,76 @@
         </div>
     {:else if step === 'view' && viewProposal}
         {@const fromCompany = gameState?.companies.get(viewProposal.fromPlayerId)}
+        {@const t = viewProposal.terms}
         <div class="deal-step">
             <p class="text-gray-400 mb-2">{fromCompany?.name ?? viewProposal.fromPlayerId} proposes: {PROPOSAL_TYPE_LABELS[viewProposal.type]}</p>
-            <pre class="text-xs bg-gray-800 p-2 rounded mb-4 overflow-auto max-h-40">{JSON.stringify(viewProposal.terms, null, 2)}</pre>
+            <div class="terms-display mb-4">
+                {#if viewProposal.type === 'acquisition'}
+                    <div class="terms-row"><span class="terms-label">Price</span><span class="terms-value">{formatCurrency(t.acquisitionPrice ?? 0)}</span></div>
+                    <div class="terms-row"><span class="terms-label">Stock vs cash</span><span class="terms-value">{(t.stockVsCash ?? 0) * 100}% stock</span></div>
+                {:else if viewProposal.type === 'stake_purchase'}
+                    <div class="terms-row"><span class="terms-label">Shares</span><span class="terms-value">{t.sharesRequested ?? 0}</span></div>
+                    <div class="terms-row"><span class="terms-label">Price per share</span><span class="terms-value">{formatCurrency(t.pricePerShare ?? 0)}</span></div>
+                {:else if viewProposal.type === 'alliance'}
+                    <div class="terms-row"><span class="terms-label">Duration</span><span class="terms-value">{t.allianceDuration ?? 0} days</span></div>
+                    <div class="terms-row"><span class="terms-label">Shared research</span><span class="terms-value">{t.sharedResearch ? 'Yes' : 'No'}</span></div>
+                    <div class="terms-row"><span class="terms-label">Non-aggression</span><span class="terms-value">{t.nonAggression ? 'Yes' : 'No'}</span></div>
+                    <div class="terms-row"><span class="terms-label">Trade benefits</span><span class="terms-value">{t.tradeBenefits ? 'Yes' : 'No'}</span></div>
+                {:else if viewProposal.type === 'patent_license'}
+                    {#if (t.licensesFromInitiator?.length ?? 0) > 0}
+                        <div class="terms-row"><span class="terms-label">Milestones licensed</span></div>
+                        <ul class="terms-list mb-2">
+                            {#each (t.licensesFromInitiator ?? []) as mid}
+                                {@const m = TECH_MILESTONES.find((x) => x.id === mid)}
+                                <li class="terms-list-item">{m?.name ?? mid}</li>
+                            {/each}
+                        </ul>
+                    {/if}
+                    <div class="terms-row"><span class="terms-label">License fee</span><span class="terms-value">{formatCurrency(t.licenseFee ?? 0)}</span></div>
+                {:else if viewProposal.type === 'cross_license'}
+                    {#if (t.licensesFromInitiator?.length ?? 0) > 0}
+                        <div class="terms-row"><span class="terms-label">Their milestones to you</span></div>
+                        <ul class="terms-list mb-2">
+                            {#each (t.licensesFromInitiator ?? []) as mid}
+                                {@const m = TECH_MILESTONES.find((x) => x.id === mid)}
+                                <li class="terms-list-item">{m?.name ?? mid}</li>
+                            {/each}
+                        </ul>
+                    {/if}
+                    {#if (t.licensesFromRecipient?.length ?? 0) > 0}
+                        <div class="terms-row"><span class="terms-label">Your milestones to them</span></div>
+                        <ul class="terms-list mb-2">
+                            {#each (t.licensesFromRecipient ?? []) as mid}
+                                {@const m = TECH_MILESTONES.find((x) => x.id === mid)}
+                                <li class="terms-list-item">{m?.name ?? mid}</li>
+                            {/each}
+                        </ul>
+                    {/if}
+                    <div class="terms-row"><span class="terms-label">Fee (you pay them)</span><span class="terms-value">{formatCurrency(t.licenseFee ?? 0)}</span></div>
+                {:else if viewProposal.type === 'business_unit_sale'}
+                    <div class="terms-row"><span class="terms-label">Revenue share</span><span class="terms-value">{t.revenueSharePercent ?? 0}%</span></div>
+                    <div class="terms-row"><span class="terms-label">Workforce share</span><span class="terms-value">{t.workforceSharePercent ?? 0}%</span></div>
+                    <div class="terms-row"><span class="terms-label">Price</span><span class="terms-value">{formatCurrency(t.businessUnitPrice ?? 0)}</span></div>
+                {:else}
+                    <p class="text-gray-500 text-sm">Trade terms</p>
+                    {#if (t.offering?.length ?? 0) > 0}
+                        <div class="terms-row"><span class="terms-label">Offering</span></div>
+                        <ul class="terms-list mb-2">
+                            {#each (t.offering ?? []) as item}
+                                <li class="terms-list-item">{item.type}: {item.amount}{item.assetName ? ` (${item.assetName})` : ''}</li>
+                            {/each}
+                        </ul>
+                    {/if}
+                    {#if (t.requesting?.length ?? 0) > 0}
+                        <div class="terms-row"><span class="terms-label">Requesting</span></div>
+                        <ul class="terms-list mb-2">
+                            {#each (t.requesting ?? []) as item}
+                                <li class="terms-list-item">{item.type}: {item.amount}{item.assetName ? ` (${item.assetName})` : ''}</li>
+                            {/each}
+                        </ul>
+                    {/if}
+                {/if}
+            </div>
             {#if error}
                 <p class="text-red-400 text-sm mb-2">{error}</p>
             {/if}
@@ -591,19 +709,44 @@
     .text-red-400 {
         color: #f87171;
     }
-    .overflow-auto {
-        overflow: auto;
+    .text-green-400 {
+        color: #4ade80;
     }
-    .max-h-40 {
-        max-height: 10rem;
+    .text-amber-400 {
+        color: #fbbf24;
     }
-    .rounded {
-        border-radius: 0.375rem;
+    .terms-display {
+        background: rgba(31, 41, 55, 0.6);
+        border: 1px solid rgba(148, 163, 184, 0.2);
+        border-radius: 0.5rem;
+        padding: 1rem;
     }
-    .p-2 {
-        padding: 0.5rem;
+    .terms-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0.5rem 0;
+        border-bottom: 1px solid rgba(148, 163, 184, 0.1);
     }
-    .bg-gray-800 {
-        background-color: rgba(31, 41, 55, 0.8);
+    .terms-row:last-child {
+        border-bottom: none;
+    }
+    .terms-label {
+        color: #9ca3af;
+        font-size: 0.875rem;
+    }
+    .terms-value {
+        color: #e2e8f0;
+        font-variant-numeric: tabular-nums;
+    }
+    .terms-list {
+        list-style: none;
+        padding-left: 0;
+        margin: 0.25rem 0 0 0;
+    }
+    .terms-list-item {
+        padding: 0.25rem 0;
+        color: #e2e8f0;
+        font-size: 0.875rem;
     }
 </style>

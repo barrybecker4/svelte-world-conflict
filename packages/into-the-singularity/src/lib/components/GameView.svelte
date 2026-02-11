@@ -6,7 +6,7 @@
     import { currencyMode, toggleCurrencyMode } from '$lib/stores/currencyDisplay';
     import { formatCurrency as formatCurrencyUtil } from '$lib/utils/currencyFormatting';
     import { loadGameCreator } from '$lib/client/stores/clientStorage';
-    import type { GameStateData, PlayerRecord, Company, ActiveEvent } from '$lib/game/types';
+    import type { GameStateData, PlayerRecord, Company, ActiveEvent, Proposal } from '$lib/game/types';
     import { logger } from 'multiplayer-framework/shared';
     import { applyGameStateUpdate } from '$lib/client/applyGameStateUpdate';
     import { resolveGameAndPlayerId, getRequestedTimeRateFromState } from '$lib/client/gameViewInit';
@@ -58,6 +58,7 @@
     let isDeclaringBankruptcy = $state(false);
     let hasQuitGame = $state(false);
     let showDealModal = $state(false);
+    let seenIncomingProposalIds = $state<Set<string>>(new Set());
     let showPolicyModal = $state(false);
     let isSendingBootVote = $state(false);
     let hasSentReconnectThisSession = $state(false);
@@ -93,6 +94,28 @@
         }, 1000);
         return () => clearInterval(id);
     });
+
+    $effect(() => {
+        const state = gameStateData;
+        const comp = company;
+        if (!state || !comp || comp.status !== 'active') return;
+        if (showDealModal) return;
+        const proposals: Map<string, Proposal> =
+            state.proposals instanceof Map
+                ? state.proposals
+                : new Map(Object.entries((state.proposals ?? {}) as Record<string, Proposal>));
+        const pendingToMe = Array.from(proposals.values()).filter(
+            (p) => p.status === 'pending' && p.toPlayerId === comp.id
+        );
+        const newIds = pendingToMe
+            .map((p) => p.id)
+            .filter((id) => !seenIncomingProposalIds.has(id));
+        if (newIds.length > 0) {
+            showDealModal = true;
+            seenIncomingProposalIds = new Set([...seenIncomingProposalIds, ...newIds]);
+        }
+    });
+
     let policyCountdownLabel = $derived.by(() => {
         const at = pendingPolicyQuestion?.voteDeadlineAt;
         if (at == null) return null;

@@ -6,7 +6,6 @@ export type ProposalType =
     | 'acquisition'
     | 'stake_purchase'
     | 'alliance'
-    | 'joint_venture'
     | 'trade'
     | 'patent_license'
     | 'cross_license'
