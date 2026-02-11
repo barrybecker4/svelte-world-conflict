@@ -19,7 +19,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
 
         const { gameId } = params;
         const body = await request.json() as {
-            action: 'budget_update' | 'time_vote' | 'investment_order' | 'declare_bankruptcy' | 'policy_vote';
+            action: 'budget_update' | 'time_vote' | 'investment_order' | 'declare_bankruptcy' | 'policy_vote' | 'boot_vote';
             playerId: string;
             data: any;
         };
@@ -67,6 +67,15 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         
         if (!company) {
             return json({ error: 'Company not found' }, { status: 404 });
+        }
+
+        // If this player was marked away (e.g. they had disconnected), clear away state now that they are acting
+        const macro = game.gameState.macro;
+        if (macro?.awayPlayerId === playerId) {
+            macro.awayPlayerId = null;
+            macro.awayPlayerName = null;
+            macro.awaySince = undefined;
+            macro.bootVotes = new Set<string>();
         }
 
         // Handle different actions
@@ -195,6 +204,59 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
                     description: 'You declared bankruptcy and quit playing. You may continue watching the game as a spectator.',
                     details: { actionType: 'declare_bankruptcy' }
                 };
+                break;
+            }
+
+            case 'boot_vote': {
+                if (company.status !== 'active') {
+                    return json({ error: 'Only active players can vote to boot' }, { status: 403 });
+                }
+                const macro = game.gameState.macro;
+                const awayPlayerId = macro?.awayPlayerId;
+                if (!awayPlayerId) {
+                    return json({ error: 'No player is currently away to boot' }, { status: 400 });
+                }
+                if (awayPlayerId === playerId) {
+                    return json({ error: 'You cannot vote to boot yourself' }, { status: 400 });
+                }
+                if (!macro.bootVotes) {
+                    macro.bootVotes = new Set<string>();
+                }
+                macro.bootVotes.add(playerId);
+
+                const humanPlayers = game.players.filter((p) => !p.isAI);
+                const humanCount = humanPlayers.length;
+                const votersCount = humanCount - 1; // Exclude the away player
+                const majority = Math.ceil(votersCount / 2);
+
+                if (macro.bootVotes.size >= majority) {
+                    const awayCompany = Array.from(game.gameState.companies.values()).find((c) => c.founderId === awayPlayerId);
+                    if (awayCompany && awayCompany.status === 'active') {
+                        if (!(game.gameState.timeControl?.removePlayerVote)) {
+                            game.gameState = deserializeGameState(game.gameState);
+                        }
+                        awayCompany.status = 'bankrupt';
+                        awayCompany.valuation = 0;
+                        awayCompany.sharePrice = 0;
+                        game.gameState.timeControl.removePlayerVote(awayPlayerId);
+                        awayCompany.timeVote = 0;
+                        const portfolioValue = calculatePortfolioValue(
+                            awayCompany.portfolio,
+                            game.gameState.macro,
+                            game.gameState.companies
+                        );
+                        awayCompany.netWorth = awayCompany.cash + portfolioValue - awayCompany.totalDebt;
+                        awayCompany.bankruptcyCause = {
+                            type: 'player_action',
+                            description: `You were voted out by other players after leaving the game.`,
+                            details: { actionType: 'boot_vote', playerName: macro.awayPlayerName ?? 'Unknown' }
+                        };
+                    }
+                    macro.awayPlayerId = null;
+                    macro.awayPlayerName = null;
+                    macro.awaySince = undefined;
+                    macro.bootVotes = new Set<string>();
+                }
                 break;
             }
 

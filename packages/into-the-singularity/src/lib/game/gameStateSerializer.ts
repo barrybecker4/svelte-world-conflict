@@ -26,7 +26,8 @@ function serializePolicyState(macro: GameState['macro']): GameStateData['macro']
         pendingPolicyQuestions: (macro.pendingPolicyQuestions || []).map((pq) => ({
             ...pq,
             votes: pq.votes ? mapToObject(pq.votes) : {}
-        }))
+        })),
+        bootVotes: macro.bootVotes ? Array.from(macro.bootVotes) : []
     };
     return serialized as unknown as GameStateData['macro'];
 }
