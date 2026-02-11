@@ -7,8 +7,9 @@ import { CorporateCalculator } from '../CorporateCalculator';
 import { updateCreditLine } from '../loans';
 import { LOCATIONS, getAIMonthlyCost } from '../constants';
 import { applyRDInvestment } from '../techTree/techTree';
+import { applyRDToPatents } from '../patents/patents';
 import { generateAIBudget, decideRDFocus } from '../ai/AIDecisionEngine';
-import { WEEKS_PER_YEAR, SHARES_OUTSTANDING, BASE_ANNUAL_SALARY, INFRASTRUCTURE_PER_EMPLOYEE, DAYS_PER_WEEK, QUALITY_DECAY_PER_MONTH, BRAND_DECAY_PER_MONTH } from '../constants/gameConstants';
+import { WEEKS_PER_YEAR, SHARES_OUTSTANDING, BASE_ANNUAL_SALARY, INFRASTRUCTURE_PER_EMPLOYEE, DAYS_PER_WEEK, QUALITY_DECAY_PER_MONTH, BRAND_DECAY_PER_MONTH, RD_BASE_COST_PER_PATENT } from '../constants/gameConstants';
 
 /**
  * Update a single company for one day
@@ -127,6 +128,7 @@ export function processWeeklyUpdates(
             if (company.techState.rdFocus) {
                 applyRDInvestment(company, weeklyRD, company.techState.rdFocus, state.macro);
             }
+            applyRDToPatents(company, weeklyRD, RD_BASE_COST_PER_PATENT);
         }
 
         // 3. Apply marketing spending

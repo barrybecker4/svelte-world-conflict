@@ -19,7 +19,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
 
         const { gameId } = params;
         const body = await request.json() as {
-            action: 'budget_update' | 'time_vote' | 'investment_order' | 'declare_bankruptcy' | 'policy_vote' | 'boot_vote';
+            action: 'budget_update' | 'rd_focus' | 'time_vote' | 'investment_order' | 'declare_bankruptcy' | 'policy_vote' | 'boot_vote';
             playerId: string;
             data: any;
         };
@@ -85,6 +85,14 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
                     return json({ error: 'Company is not active' }, { status: 403 });
                 }
                 company.weeklyBudget = data as WeeklyBudget;
+                break;
+
+            case 'rd_focus':
+                if (company.status !== 'active') {
+                    return json({ error: 'Company is not active' }, { status: 403 });
+                }
+                const milestoneId = (data as { milestoneId?: string | null })?.milestoneId ?? null;
+                company.techState.rdFocus = milestoneId && typeof milestoneId === 'string' ? milestoneId : null;
                 break;
 
             case 'time_vote':

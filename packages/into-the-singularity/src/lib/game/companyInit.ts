@@ -5,6 +5,7 @@ import type { Company, PlayerSetup, GameConfiguration } from './types';
 import { STARTING_TIERS, LOCATIONS } from './constants';
 import { createEmptyPortfolio } from './investments';
 import { BASE_ANNUAL_SALARY, INFRASTRUCTURE_PER_EMPLOYEE, DAYS_PER_YEAR } from './constants/gameConstants';
+import { getPatentsForIndustry } from './patents/patents';
 
 /**
  * Create a new company from player setup
@@ -105,6 +106,11 @@ export function createCompany(
             firstMoverBonuses: new Map(),
             rdFocus: null,
             licensedMilestones: new Map(),
+            unlockedPatents: (() => {
+                const first = getPatentsForIndustry(setup.industry)[0];
+                return first ? [first.id] : [];
+            })(),
+            patentProgress: new Map(),
         },
         humanityMetrics: {
             techAcceleration: 0,

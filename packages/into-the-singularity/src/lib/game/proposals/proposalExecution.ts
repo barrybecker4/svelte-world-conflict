@@ -103,6 +103,13 @@ function executeAcquisition(
             acquirer.techState.unlockedMilestones.push(milestone);
         }
     }
+    // Update unlocked patents
+    for (const patentId of target.techState.unlockedPatents ?? []) {
+        if (!(acquirer.techState.unlockedPatents ?? []).includes(patentId)) {
+            acquirer.techState.unlockedPatents = acquirer.techState.unlockedPatents ?? [];
+            acquirer.techState.unlockedPatents.push(patentId);
+        }
+    }
 
     // Eliminate target
     target.status = 'acquired';

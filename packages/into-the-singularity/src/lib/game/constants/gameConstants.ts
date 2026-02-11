@@ -29,6 +29,9 @@ export const MONTHLY_GRANULARITY_DAYS = 30; // Record monthly for years 2-5
 /** R&D base cost for 1% progress ($10M) */
 export const RD_BASE_COST_PER_PERCENT = 10_000_000;
 
+/** R&D cost to unlock one industry patent ($5M) */
+export const RD_BASE_COST_PER_PATENT = 5_000_000;
+
 /** Quality improvement per $1M R&D spend */
 export const QUALITY_IMPROVEMENT_PER_MILLION = 1;
 

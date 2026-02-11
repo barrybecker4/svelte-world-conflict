@@ -1,10 +1,21 @@
 <script lang="ts">
     import { Modal, Button } from 'shared-ui';
     import type { GameState, Company, Proposal, ProposalType, ProposalTerms, MacroState } from '$lib/game/types';
-    import { calculateValuation, suggestedLicenseValue, suggestedBusinessUnitValue } from '$lib/game/formulas';
+    import { calculateValuation, suggestedLicenseValue, suggestedLicensableValue, suggestedBusinessUnitValue } from '$lib/game/formulas';
     import { SHARES_OUTSTANDING } from '$lib/game/constants/gameConstants';
     import { INDUSTRIES } from '$lib/game/constants';
     import { TECH_MILESTONES } from '$lib/game/techTree/techTreeMilestones';
+import { getPatent } from '$lib/game/patents/patents';
+
+    function licensableName(id: string): string {
+        return getPatent(id)?.name ?? TECH_MILESTONES.find((x) => x.id === id)?.name ?? id;
+    }
+
+    function getLicensables(c: Company): string[] {
+        const milestones = c.techState.unlockedMilestones ?? [];
+        const patents = c.techState.unlockedPatents ?? [];
+        return [...milestones, ...patents];
+    }
     import { formatCurrency as formatCurrencyUtil } from '$lib/utils/currencyFormatting';
 
     interface Props {
@@ -399,27 +410,30 @@
                     <span class="text-sm ml-2">Trade benefits</span>
                 </label>
             {:else if selectedType === 'patent_license'}
-                <p class="text-gray-400 mb-2">License your milestones to {selectedTargetCompany?.name}</p>
+                <p class="text-gray-400 mb-2">License your patents and milestones to {selectedTargetCompany?.name}</p>
                 {#if company}
-                    <p class="text-sm mb-2">Select milestones to license:</p>
+                    <p class="text-sm mb-2">Select patents and milestones to license:</p>
                     <div class="flex flex-wrap gap-2 mb-2">
-                        {#each company.techState.unlockedMilestones as mid}
-                            {@const m = TECH_MILESTONES.find((x) => x.id === mid)}
+                        {#each getLicensables(company) as id}
                             {@const arr = terms.licensesFromInitiator ?? []}
                             <label class="inline-flex items-center gap-1">
-                                <input type="checkbox" checked={arr.includes(mid)} onchange={(e) => {
+                                <input type="checkbox" checked={arr.includes(id)} onchange={(e) => {
                                     const list = [...(terms.licensesFromInitiator ?? [])];
-                                    if ((e.target as HTMLInputElement).checked) list.push(mid);
-                                    else list.splice(list.indexOf(mid), 1);
+                                    if ((e.target as HTMLInputElement).checked) list.push(id);
+                                    else list.splice(list.indexOf(id), 1);
                                     terms = { ...terms, licensesFromInitiator: list };
                                 }} />
-                                <span>{m?.name ?? mid}</span>
+                                <span>{licensableName(id)}</span>
                             </label>
                         {/each}
                     </div>
-                    {#if (terms.licensesFromInitiator?.length ?? 0) > 0 && macro}
+                    {#if (terms.licensesFromInitiator?.length ?? 0) > 0 && macro && selectedTargetCompany}
                         <p class="text-xs text-gray-500 mb-2">
-                            Suggested total: {formatCurrency((terms.licensesFromInitiator ?? []).reduce((s, id) => s + suggestedLicenseValue(id, company, macro), 0))}
+                            Suggested total: {formatCurrency((terms.licensesFromInitiator ?? []).reduce((s, id) => s + suggestedLicensableValue(id, company, selectedTargetCompany, macro), 0))}
+                        </p>
+                    {:else if (terms.licensesFromInitiator?.length ?? 0) > 0 && macro}
+                        <p class="text-xs text-gray-500 mb-2">
+                            Suggested total: {formatCurrency((terms.licensesFromInitiator ?? []).reduce((s, id) => s + suggestedLicensableValue(id, company, null, macro), 0))}
                         </p>
                     {/if}
                 {/if}
@@ -428,39 +442,37 @@
                     <input type="number" min="0" class="input" bind:value={terms.licenseFee} />
                 </label>
             {:else if selectedType === 'cross_license'}
-                <p class="text-gray-400 mb-2">Exchange milestone licenses with {selectedTargetCompany?.name}</p>
+                <p class="text-gray-400 mb-2">Exchange patent and milestone licenses with {selectedTargetCompany?.name}</p>
                 {#if company}
-                    <p class="text-sm mb-2">Your milestones to license:</p>
+                    <p class="text-sm mb-2">Your patents and milestones to license:</p>
                     <div class="flex flex-wrap gap-2 mb-2">
-                        {#each company.techState.unlockedMilestones as mid}
-                            {@const m = TECH_MILESTONES.find((x) => x.id === mid)}
+                        {#each getLicensables(company) as id}
                             {@const arr = terms.licensesFromInitiator ?? []}
                             <label class="inline-flex items-center gap-1">
-                                <input type="checkbox" checked={arr.includes(mid)} onchange={(e) => {
+                                <input type="checkbox" checked={arr.includes(id)} onchange={(e) => {
                                     const list = [...(terms.licensesFromInitiator ?? [])];
-                                    if ((e.target as HTMLInputElement).checked) list.push(mid);
-                                    else list.splice(list.indexOf(mid), 1);
+                                    if ((e.target as HTMLInputElement).checked) list.push(id);
+                                    else list.splice(list.indexOf(id), 1);
                                     terms = { ...terms, licensesFromInitiator: list };
                                 }} />
-                                <span>{m?.name ?? mid}</span>
+                                <span>{licensableName(id)}</span>
                             </label>
                         {/each}
                     </div>
                 {/if}
                 {#if selectedTargetCompany}
-                    <p class="text-sm mb-2">Their milestones to license to you:</p>
+                    <p class="text-sm mb-2">Their patents and milestones to license to you:</p>
                     <div class="flex flex-wrap gap-2 mb-2">
-                        {#each selectedTargetCompany.techState.unlockedMilestones as mid}
-                            {@const m = TECH_MILESTONES.find((x) => x.id === mid)}
+                        {#each getLicensables(selectedTargetCompany) as id}
                             {@const arr = terms.licensesFromRecipient ?? []}
                             <label class="inline-flex items-center gap-1">
-                                <input type="checkbox" checked={arr.includes(mid)} onchange={(e) => {
+                                <input type="checkbox" checked={arr.includes(id)} onchange={(e) => {
                                     const list = [...(terms.licensesFromRecipient ?? [])];
-                                    if ((e.target as HTMLInputElement).checked) list.push(mid);
-                                    else list.splice(list.indexOf(mid), 1);
+                                    if ((e.target as HTMLInputElement).checked) list.push(id);
+                                    else list.splice(list.indexOf(id), 1);
                                     terms = { ...terms, licensesFromRecipient: list };
                                 }} />
-                                <span>{m?.name ?? mid}</span>
+                                <span>{licensableName(id)}</span>
                             </label>
                         {/each}
                     </div>
@@ -529,31 +541,28 @@
                     <div class="terms-row"><span class="terms-label">Trade benefits</span><span class="terms-value">{t.tradeBenefits ? 'Yes' : 'No'}</span></div>
                 {:else if viewProposal.type === 'patent_license'}
                     {#if (t.licensesFromInitiator?.length ?? 0) > 0}
-                        <div class="terms-row"><span class="terms-label">Milestones licensed</span></div>
+                        <div class="terms-row"><span class="terms-label">Patents and milestones licensed</span></div>
                         <ul class="terms-list mb-2">
-                            {#each (t.licensesFromInitiator ?? []) as mid}
-                                {@const m = TECH_MILESTONES.find((x) => x.id === mid)}
-                                <li class="terms-list-item">{m?.name ?? mid}</li>
+                            {#each (t.licensesFromInitiator ?? []) as id}
+                                <li class="terms-list-item">{licensableName(id)}</li>
                             {/each}
                         </ul>
                     {/if}
                     <div class="terms-row"><span class="terms-label">License fee</span><span class="terms-value">{formatCurrency(t.licenseFee ?? 0)}</span></div>
                 {:else if viewProposal.type === 'cross_license'}
                     {#if (t.licensesFromInitiator?.length ?? 0) > 0}
-                        <div class="terms-row"><span class="terms-label">Their milestones to you</span></div>
+                        <div class="terms-row"><span class="terms-label">Their patents and milestones to you</span></div>
                         <ul class="terms-list mb-2">
-                            {#each (t.licensesFromInitiator ?? []) as mid}
-                                {@const m = TECH_MILESTONES.find((x) => x.id === mid)}
-                                <li class="terms-list-item">{m?.name ?? mid}</li>
+                            {#each (t.licensesFromInitiator ?? []) as id}
+                                <li class="terms-list-item">{licensableName(id)}</li>
                             {/each}
                         </ul>
                     {/if}
                     {#if (t.licensesFromRecipient?.length ?? 0) > 0}
-                        <div class="terms-row"><span class="terms-label">Your milestones to them</span></div>
+                        <div class="terms-row"><span class="terms-label">Your patents and milestones to them</span></div>
                         <ul class="terms-list mb-2">
-                            {#each (t.licensesFromRecipient ?? []) as mid}
-                                {@const m = TECH_MILESTONES.find((x) => x.id === mid)}
-                                <li class="terms-list-item">{m?.name ?? mid}</li>
+                            {#each (t.licensesFromRecipient ?? []) as id}
+                                <li class="terms-list-item">{licensableName(id)}</li>
                             {/each}
                         </ul>
                     {/if}

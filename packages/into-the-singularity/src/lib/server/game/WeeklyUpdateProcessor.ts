@@ -5,10 +5,11 @@
 import type { GameState, Company } from '$lib/game/types';
 import { CorporateCalculator } from '$lib/game/CorporateCalculator';
 import { applyRDInvestment } from '$lib/game/techTree/techTree';
+import { applyRDToPatents } from '$lib/game/patents/patents';
 import { processInvestmentOrders } from '$lib/game/investments';
 import { updateCreditLine } from '$lib/game/loans';
 import { LOCATIONS, getAIMonthlyCost } from '$lib/game/constants';
-import { BASE_ANNUAL_SALARY, DAYS_PER_WEEK, WEEKS_PER_YEAR } from '$lib/game/constants/gameConstants';
+import { BASE_ANNUAL_SALARY, DAYS_PER_WEEK, WEEKS_PER_YEAR, RD_BASE_COST_PER_PATENT } from '$lib/game/constants/gameConstants';
 
 /**
  * Process weekly updates for all active companies
@@ -28,6 +29,7 @@ export function processWeeklyUpdates(state: GameState): void {
             if (company.techState.rdFocus) {
                 applyRDInvestment(company, weeklyRD, company.techState.rdFocus, state.macro);
             }
+            applyRDToPatents(company, weeklyRD, RD_BASE_COST_PER_PATENT);
         }
 
         // 3. Apply marketing spending

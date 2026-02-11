@@ -4,7 +4,18 @@
 
 import type { GameState, Proposal, ProposalTerms, ProposalType, Company, TradeItem } from '../types';
 import { getMilestone } from '../techTree/techTreeMilestones';
+import { getPatent } from '../patents/patents';
 import { SHARES_OUTSTANDING } from '../constants/gameConstants';
+
+function hasLicensable(company: Company, id: string): boolean {
+    if (company.techState.unlockedMilestones.includes(id)) return true;
+    if (company.techState.unlockedPatents?.includes(id)) return true;
+    return false;
+}
+
+function isValidLicensableId(id: string): boolean {
+    return getMilestone(id) !== undefined || getPatent(id) !== undefined;
+}
 
 export class DealValidator {
     /**
@@ -149,15 +160,15 @@ export class DealValidator {
         licensor: Company,
         licensee: Company
     ): string | null {
-        const milestoneIds = terms.licensesFromInitiator ?? [];
-        if (milestoneIds.length === 0) return 'At least one milestone must be offered for license';
+        const ids = terms.licensesFromInitiator ?? [];
+        if (ids.length === 0) return 'At least one patent or milestone must be offered for license';
         const seen = new Set<string>();
-        for (const id of milestoneIds) {
-            if (seen.has(id)) return 'Duplicate milestone in license list';
+        for (const id of ids) {
+            if (seen.has(id)) return 'Duplicate item in license list';
             seen.add(id);
-            if (!getMilestone(id)) return `Invalid milestone id: ${id}`;
-            if (!licensor.techState.unlockedMilestones.includes(id)) {
-                return `Licensor does not own milestone: ${id}`;
+            if (!isValidLicensableId(id)) return `Invalid patent or milestone id: ${id}`;
+            if (!hasLicensable(licensor, id)) {
+                return `Licensor does not own patent or milestone: ${id}`;
             }
         }
         const fee = terms.licenseFee ?? 0;
@@ -174,24 +185,24 @@ export class DealValidator {
         const fromIds = terms.licensesFromInitiator ?? [];
         const toIds = terms.licensesFromRecipient ?? [];
         if (fromIds.length === 0 && toIds.length === 0) {
-            return 'Cross-license must include at least one milestone from either side';
+            return 'Cross-license must include at least one patent or milestone from either side';
         }
         const seenFrom = new Set<string>();
         for (const id of fromIds) {
-            if (seenFrom.has(id)) return 'Duplicate milestone in initiator license list';
+            if (seenFrom.has(id)) return 'Duplicate item in initiator license list';
             seenFrom.add(id);
-            if (!getMilestone(id)) return `Invalid milestone id: ${id}`;
-            if (!from.techState.unlockedMilestones.includes(id)) {
-                return `Initiator does not own milestone: ${id}`;
+            if (!isValidLicensableId(id)) return `Invalid patent or milestone id: ${id}`;
+            if (!hasLicensable(from, id)) {
+                return `Initiator does not own patent or milestone: ${id}`;
             }
         }
         const seenTo = new Set<string>();
         for (const id of toIds) {
-            if (seenTo.has(id)) return 'Duplicate milestone in recipient license list';
+            if (seenTo.has(id)) return 'Duplicate item in recipient license list';
             seenTo.add(id);
-            if (!getMilestone(id)) return `Invalid milestone id: ${id}`;
-            if (!to.techState.unlockedMilestones.includes(id)) {
-                return `Recipient does not own milestone: ${id}`;
+            if (!isValidLicensableId(id)) return `Invalid patent or milestone id: ${id}`;
+            if (!hasLicensable(to, id)) {
+                return `Recipient does not own patent or milestone: ${id}`;
             }
         }
         const fee = terms.licenseFee ?? 0;
