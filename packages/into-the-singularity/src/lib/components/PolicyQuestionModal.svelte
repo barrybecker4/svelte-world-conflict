@@ -52,9 +52,9 @@
             : playerId in (pendingQuestion.votes || {}))
     );
 
-    const maxLobby = $derived(Math.min(companyCash, 10_000_000));
+    const maxLobby = $derived(Math.min(Math.floor(companyCash * 0.5), 10_000_000));
     const lobbyError = $derived(
-        lobbyDollars > companyCash ? 'Exceeds available cash' :
+        lobbyDollars > maxLobby ? 'Cannot exceed 50% of available funds' :
         lobbyDollars < 0 ? 'Must be non-negative' : null
     );
 
@@ -148,6 +148,7 @@
                                 type="number"
                                 min="0"
                                 max={maxLobby}
+                                step="10000"
                                 bind:value={lobbyDollars}
                                 class="w-full px-3 py-2 bg-gray-700 rounded text-white"
                             />
