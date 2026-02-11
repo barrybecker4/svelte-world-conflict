@@ -66,6 +66,9 @@ function deserializeMacroState(macro: SerializedGameState['macro']): MacroState 
         })
         : [];
 
+    const bootVotes =
+        Array.isArray(m.bootVotes) ? new Set(m.bootVotes as string[]) : (m.bootVotes instanceof Set ? m.bootVotes : new Set<string>());
+
     return {
         ...m,
         activeEvents: activeEvents as ActiveEvent[],
@@ -83,7 +86,8 @@ function deserializeMacroState(macro: SerializedGameState['macro']): MacroState 
             : undefined,
         policyDecisions,
         pendingPolicyQuestions,
-        techProgressMultiplier: normalizeTechProgressMultiplier(m.techProgressMultiplier)
+        techProgressMultiplier: normalizeTechProgressMultiplier(m.techProgressMultiplier),
+        bootVotes
     } as MacroState;
 }
 

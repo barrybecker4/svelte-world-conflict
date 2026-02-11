@@ -1,5 +1,6 @@
 <script lang="ts">
     import { onMount, onDestroy } from 'svelte';
+    import { get } from 'svelte/store';
     import { page } from '$app/stores';
     import { goto } from '$app/navigation';
     import { gameState, currentCompany, macroState, formatGameDate, updateGameState, setCurrentPlayerId } from '$lib/stores/gameState';
@@ -47,6 +48,8 @@
     let showPolicyModal = $state(false);
     let policyQuestionsPrompted = $state<Set<string>>(new Set());
     let lastPolicyDebugLog = 0;
+    let isSendingBootVote = $state(false);
+    let hasSentReconnectThisSession = $state(false);
 
     let gameStateData = $derived($gameState);
     let company = $derived($currentCompany);
@@ -54,6 +57,15 @@
     let mode = $derived($currencyMode);
     let myPlayerName = $derived(playerName);
     let showLeaveActions = $derived(hasQuitGame || company?.status !== 'active');
+
+    // Away player (tab left) and boot vote state from macro
+    let awayPlayerId = $derived(macro?.awayPlayerId ?? null);
+    let awayPlayerName = $derived(macro?.awayPlayerName ?? null);
+    let bootVotes = $derived(macro?.bootVotes ?? new Set<string>());
+    let haveIVotedToBoot = $derived(
+        !!(playerId && (bootVotes instanceof Set ? bootVotes.has(playerId) : Array.isArray(bootVotes) && (bootVotes as string[]).includes(playerId)))
+    );
+    let showAwayBanner = $derived(!!(awayPlayerId && awayPlayerName && awayPlayerId !== playerId && company?.status === 'active'));
 
     // First pending policy question the player hasn't voted on
     let pendingPolicyQuestion = $derived.by(() => {
@@ -193,6 +205,28 @@
                         }
                         updateGameState(gameStateData, playerId);
 
+                        // After refresh/reconnect: tell server we are present so "vote to boot" clears for others
+                        if (playerId && gameId && !hasSentReconnectThisSession) {
+                            const companiesObj = gameStateData.companies;
+                            const companiesList = companiesObj instanceof Map
+                                ? Array.from(companiesObj.values())
+                                : Object.values(companiesObj || {});
+                            const myCompany = companiesList.find((c: { founderId?: string }) => c.founderId === playerId);
+                            if (myCompany?.status === 'active') {
+                                hasSentReconnectThisSession = true;
+                                fetch(`/api/game/${gameId}/player-event`, {
+                                    method: 'POST',
+                                    headers: { 'Content-Type': 'application/json' },
+                                    body: JSON.stringify({ type: 'reconnect', playerId, timestamp: Date.now() })
+                                }).catch(() => {});
+                                const votes = gameStateData.timeControl?.playerVotes;
+                                const rate = votes
+                                    ? (votes instanceof Map ? votes.get(playerId) : votes[playerId])
+                                    : requestedTimeRate;
+                                sendTimeRateVote(typeof rate === 'number' ? rate : requestedTimeRate, 0);
+                            }
+                        }
+
                         // Restore local vote if it was more recent than server's (optimistic update)
                         if (shouldPreserveLocalVote && playerId && typeof localVote === 'number') {
                             const updatedState = $gameState;
@@ -234,6 +268,10 @@
             }
         }
 
+        if (typeof document !== 'undefined') {
+            document.addEventListener('visibilitychange', onVisibilityChange);
+        }
+
         // Tick polling and update interval run regardless of WebSocket (set up when we have gameId)
         if (gameId && typeof window !== 'undefined') {
             // Start periodic tick processing (every 1 second)
@@ -261,6 +299,29 @@
                                     );
                                 }
                                 updateGameState(result.gameState);
+
+                                // After refresh/reconnect: tell server we are present so "vote to boot" clears for others
+                                if (playerId && gameId && !hasSentReconnectThisSession && result.gameState) {
+                                    const gs = result.gameState;
+                                    const companiesObj = gs.companies;
+                                    const companiesList = companiesObj instanceof Map
+                                        ? Array.from(companiesObj.values())
+                                        : Object.values(companiesObj || {});
+                                    const myCompany = companiesList.find((c: { founderId?: string }) => c.founderId === playerId);
+                                    if (myCompany?.status === 'active') {
+                                        hasSentReconnectThisSession = true;
+                                        fetch(`/api/game/${gameId}/player-event`, {
+                                            method: 'POST',
+                                            headers: { 'Content-Type': 'application/json' },
+                                            body: JSON.stringify({ type: 'reconnect', playerId, timestamp: Date.now() })
+                                        }).catch(() => {});
+                                        const votes = gs.timeControl?.playerVotes;
+                                        const rate = votes
+                                            ? (votes instanceof Map ? votes.get(playerId) : votes[playerId])
+                                            : requestedTimeRate;
+                                        sendTimeRateVote(typeof rate === 'number' ? rate : requestedTimeRate, 0);
+                                    }
+                                }
 
                                 // Restore local vote if it was more recent than server's (optimistic update)
                                 if (shouldPreserveLocalVote && playerId && typeof localVote === 'number') {
@@ -310,7 +371,7 @@
                             lastPolicyDebugLog = now;
                             const unresolved = pending?.filter((pq: any) => !pq.resolved) ?? [];
                             const firstUnvoted = unresolved.find((pq: any) =>
-                                pq.votes instanceof Map ? !pq.votes.has(playerId) : !(playerId in (pq.votes || {}))
+                                pq.votes instanceof Map ? !pq.votes.has(playerId) : !(playerId != null && playerId in (pq.votes || {}))
                             );
                             logger.info(
                                 `[GameView] Policy check: pending=${pending?.length ?? 0}, unresolved=${unresolved.length}, ` +
@@ -321,7 +382,7 @@
                         if (pending?.length && playerId && company.status === 'active') {
                             const firstUnvoted = pending.find((pq: any) => {
                                 if (pq.resolved) return false;
-                                return pq.votes instanceof Map ? !pq.votes.has(playerId) : !(playerId in (pq.votes || {}));
+                                return pq.votes instanceof Map ? !pq.votes.has(playerId) : !(playerId != null && playerId in (pq.votes || {}));
                             });
                             if (firstUnvoted && !policyQuestionsPrompted.has(firstUnvoted.question.id)) {
                                 policyQuestionsPrompted.add(firstUnvoted.question.id);
@@ -340,6 +401,9 @@
     });
 
     onDestroy(() => {
+        if (typeof document !== 'undefined') {
+            document.removeEventListener('visibilitychange', onVisibilityChange);
+        }
         if (tickInterval) {
             clearInterval(tickInterval);
             tickInterval = null;
@@ -361,6 +425,35 @@
             wsClient = null;
         }
     });
+
+    function onVisibilityChange() {
+        if (typeof document === 'undefined' || document.visibilityState !== 'visible') return;
+        if (!gameId || !playerId || get(currentCompany)?.status !== 'active') return;
+        sendTimeRateVote(requestedTimeRate);
+        fetch(`/api/game/${gameId}/player-event`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ type: 'reconnect', playerId, timestamp: Date.now() })
+        }).catch(() => {});
+    }
+
+    async function sendBootVote() {
+        if (!gameId || !playerId || isSendingBootVote) return;
+        isSendingBootVote = true;
+        try {
+            const response = await fetch(`/api/game/${gameId}/action`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ action: 'boot_vote', playerId, data: {} })
+            });
+            if (!response.ok) {
+                const err = await response.json().catch(() => ({ error: 'Failed' }));
+                logger.warn('[GameView] Boot vote failed:', err);
+            }
+        } finally {
+            isSendingBootVote = false;
+        }
+    }
 
     // Debounce timer for time rate changes
     let timeRateDebounceTimer: ReturnType<typeof setTimeout> | null = null;
@@ -529,13 +622,13 @@
                 })
             });
             if (!response.ok) {
-                const err = await response.json().catch(() => ({ error: 'Failed to submit vote' }));
+                const err = (await response.json().catch(() => ({ error: 'Failed to submit vote' }))) as { error?: string };
                 alert(err.error || 'Failed to submit vote');
             }
             showPolicyModal = false;
-        } catch (err) {
+        } catch (err: unknown) {
             logger.error('[GameView] Failed to submit policy vote:', err);
-            alert('Failed to submit vote');
+            alert(err instanceof Error ? err.message : 'Failed to submit vote');
         }
     }
 </script>
@@ -600,6 +693,27 @@
                 </div>
             </div>
         </div>
+
+        <!-- Away player banner: time stopped, vote to boot -->
+        {#if showAwayBanner}
+            <div class="bg-amber-900/80 border-b border-amber-600/50 px-4 py-3 flex items-center justify-between gap-4 flex-wrap">
+                <p class="text-amber-100 text-sm">
+                    Time stopped because <strong>{awayPlayerName}</strong> left. Do you want to vote to boot them?
+                </p>
+                {#if haveIVotedToBoot}
+                    <span class="text-amber-200 text-sm">You voted to boot. Waiting for others.</span>
+                {:else}
+                    <button
+                        type="button"
+                        class="px-4 py-2 bg-amber-600 hover:bg-amber-500 text-white rounded font-medium text-sm disabled:opacity-50"
+                        disabled={isSendingBootVote}
+                        onclick={sendBootVote}
+                    >
+                        {isSendingBootVote ? 'Sending...' : 'Vote to boot'}
+                    </button>
+                {/if}
+            </div>
+        {/if}
 
         <!-- Main Content -->
         <div class="flex flex-1 overflow-hidden">

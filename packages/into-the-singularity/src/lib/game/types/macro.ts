@@ -92,6 +92,13 @@ export interface MacroState {
     yearsElapsed: number;
     singularityReached: boolean;
 
+    // Away player (tab closed / disconnected) and boot voting
+    awayPlayerId?: string | null;
+    awayPlayerName?: string | null;
+    awaySince?: number;
+    /** Set of player IDs who voted to boot the away player */
+    bootVotes?: Set<string>;
+
     // Tracking for periodic updates
     lastGdpUpdate?: Date;      // Quarterly (every 3 months)
     lastInflationUpdate?: Date; // Monthly
