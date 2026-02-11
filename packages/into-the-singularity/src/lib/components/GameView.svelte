@@ -46,6 +46,7 @@
     let showDealModal = $state(false);
     let showPolicyModal = $state(false);
     let policyQuestionsPrompted = $state<Set<string>>(new Set());
+    let lastPolicyDebugLog = 0;
 
     let gameStateData = $derived($gameState);
     let company = $derived($currentCompany);
@@ -100,13 +101,9 @@
         //logger.info(`[ActualTimeRate] playerId=${playerId}, players=${players.length}, humanPlayerIds=[${Array.from(humanPlayerIds)}], allVotes=${JSON.stringify(allVotes)}, votesSize=${votesSize}`);
 
         const rate = gameStateData.timeControl.calculateActualRate(humanPlayerIds.size > 0 ? humanPlayerIds : undefined);
-        logger.info(`[ActualTimeRate] Calculated rate=${rate}`);
+        //logger.info(`[ActualTimeRate] Calculated rate=${rate}`);
         return rate;
     });
-
-    // Pre-compute formatted values for top bar (ensures reactivity)
-    let formattedCash = $derived(formatCurrencyUtil(company?.cash || 0, macro, mode));
-    let formattedNetWorth = $derived(formatCurrencyUtil(company?.netWorth || 0, macro, mode));
 
     // Fetch players when we have gameId (for player name and time rate calculation)
     $effect(() => {
@@ -188,6 +185,12 @@
                         const serverVote = playerId && gameStateData.timeControl.playerVotes[playerId];
                         const shouldPreserveLocalVote = localVote !== undefined && localVote !== serverVote;
 
+                        const pendingInState = gameStateData?.macro?.pendingPolicyQuestions;
+                        if (pendingInState?.length) {
+                            logger.info(
+                                `[GameView] WebSocket update has ${pendingInState.length} pending policy question(s): [${pendingInState.map((pq: any) => pq.question?.id).join(', ')}]`
+                            );
+                        }
                         updateGameState(gameStateData, playerId);
 
                         // Restore local vote if it was more recent than server's (optimistic update)
@@ -224,11 +227,16 @@
                     logger.error('[GameView] WebSocket error:', error);
                 });
 
-                // Connect to game
                 await wsClient.connect(gameId);
                 logger.info(`[GameView] Connected to game ${gameId}`);
+            } catch (error) {
+                logger.error(`[GameView] Failed to connect websocket:`, error);
+            }
+        }
 
-                // Start periodic tick processing (every 1 second)
+        // Tick polling and update interval run regardless of WebSocket (set up when we have gameId)
+        if (gameId && typeof window !== 'undefined') {
+            // Start periodic tick processing (every 1 second)
                 // The server can process multiple days per tick, so 1 second is sufficient
                 // even at high time rates (e.g., 10 days/sec will process 10 days in one tick)
                 // When time rate is 0, the server efficiently skips processing, so no need to skip ticks
@@ -246,6 +254,12 @@
                                 const serverVote = playerId && result.gameState.timeControl.playerVotes[playerId];
                                 const shouldPreserveLocalVote = localVote !== undefined && localVote !== serverVote;
 
+                                const pendingInState = result.gameState?.macro?.pendingPolicyQuestions;
+                                if (pendingInState?.length) {
+                                    logger.info(
+                                        `[GameView] Tick response has ${pendingInState.length} pending policy question(s): [${pendingInState.map((pq: any) => pq.question?.id).join(', ')}]`
+                                    );
+                                }
                                 updateGameState(result.gameState);
 
                                 // Restore local vote if it was more recent than server's (optimistic update)
@@ -266,9 +280,9 @@
 
                 // Start periodic UI updates (every 1 second) to ensure metrics refresh
                 updateInterval = setInterval(() => {
-                    // Trigger reactivity by accessing gameStateData
+                    const now = Date.now();
+                    const shouldLogPolicy = now - lastPolicyDebugLog > 30000;
                     if (gameStateData && company) {
-                        // Force reactivity by reading gameStateData properties
                         const _ = gameStateData.currentDate;
 
                         // Check for new black swan events
@@ -292,6 +306,18 @@
 
                         // Auto-show policy modal when new pending question appears (once per question)
                         const pending = gameStateData.macro.pendingPolicyQuestions;
+                        if (pending?.length || shouldLogPolicy) {
+                            lastPolicyDebugLog = now;
+                            const unresolved = pending?.filter((pq: any) => !pq.resolved) ?? [];
+                            const firstUnvoted = unresolved.find((pq: any) =>
+                                pq.votes instanceof Map ? !pq.votes.has(playerId) : !(playerId in (pq.votes || {}))
+                            );
+                            logger.info(
+                                `[GameView] Policy check: pending=${pending?.length ?? 0}, unresolved=${unresolved.length}, ` +
+                                    `playerId=${playerId ?? 'null'}, companyStatus=${company?.status ?? 'n/a'}, ` +
+                                    `firstUnvoted=${firstUnvoted?.question?.id ?? 'none'}`
+                            );
+                        }
                         if (pending?.length && playerId && company.status === 'active') {
                             const firstUnvoted = pending.find((pq: any) => {
                                 if (pq.resolved) return false;
@@ -300,14 +326,16 @@
                             if (firstUnvoted && !policyQuestionsPrompted.has(firstUnvoted.question.id)) {
                                 policyQuestionsPrompted.add(firstUnvoted.question.id);
                                 showPolicyModal = true;
+                                logger.info(`[GameView] Opening policy modal for question "${firstUnvoted.question.id}"`);
                             }
                         }
+                    } else if (shouldLogPolicy) {
+                        lastPolicyDebugLog = now;
+                        logger.info(
+                            `[GameView] Policy check (waiting for state): gameStateData=${!!gameStateData}, company=${!!company}`
+                        );
                     }
                 }, 1000);
-            } catch (error) {
-                logger.error(`[GameView] Failed to connect websocket:`, error);
-                // Continue without websocket - game will work but won't receive real-time updates
-            }
         }
     });
 
@@ -546,11 +574,11 @@
                 <div class="flex items-center gap-6">
                     <div>
                         <div class="text-sm text-gray-400">Cash</div>
-                        <div class="text-lg font-semibold"><CurrencyAmount value={formattedCash} /></div>
+                        <div class="text-lg font-semibold"><CurrencyAmount value={formatCurrencyUtil(company?.cash || 0, macro, mode)} /></div>
                     </div>
                     <div>
                         <div class="text-sm text-gray-400">Net Worth</div>
-                        <div class="text-lg font-semibold"><CurrencyAmount value={formattedNetWorth} /></div>
+                        <div class="text-lg font-semibold"><CurrencyAmount value={formatCurrencyUtil(company?.netWorth || 0, macro, mode)} /></div>
                     </div>
                     <div>
                         <button

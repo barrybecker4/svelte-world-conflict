@@ -3,6 +3,16 @@
 declare global {
     const __APP_VERSION__: string;
 
+    // Svelte 5 runes (so TS recognizes them when "types" omits svelte)
+    function $state<T>(initial?: T): T;
+    function $derived<T>(expression: T): T;
+    namespace $derived {
+        function by<T>(fn: () => T): T;
+    }
+    function $effect(fn: () => void | (() => void)): void;
+    function $props(): any;
+    function $bindable<T>(fallback?: T): T;
+
     namespace App {
         interface Error {}
         interface Locals {}

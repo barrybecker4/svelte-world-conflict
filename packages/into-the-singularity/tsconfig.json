@@ -11,7 +11,7 @@
         "moduleResolution": "bundler",
         "allowImportingTsExtensions": true,
         "noEmit": true,
-        "types": ["@cloudflare/workers-types"],
+        "types": ["@cloudflare/workers-types", "svelte"],
 
         "noImplicitReturns": true,
         "noFallthroughCasesInSwitch": true,
