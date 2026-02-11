@@ -157,7 +157,13 @@ async function handleCreateProposal(
     const proposal = createProposal(fromCompanyId, toCompanyId, type, terms, game.gameState);
 
     if (toPlayer.isAI) {
-        const aiResponse = evaluateProposalForAI(proposal, game.gameState, toCompany.id);
+        const difficulty = game.gameState.config?.aiDifficulty ?? 'medium';
+        const aiResponse = evaluateProposalForAI(
+            proposal,
+            game.gameState,
+            toCompany.id,
+            difficulty
+        );
         const respondResult = respondToProposal(
             proposal.id,
             aiResponse.response,
@@ -170,10 +176,15 @@ async function handleCreateProposal(
         await storage.saveGame(game);
         await WebSocketNotifications.gameUpdate(game);
         logger.info(`Proposal ${proposal.id} AI ${aiResponse.response} from ${toCompanyId}`);
+        const counterProposal =
+            respondResult.newProposalId
+                ? game.gameState.proposals.get(respondResult.newProposalId)
+                : undefined;
         return json({
             proposal,
             aiResponse: aiResponse.response,
-            newProposalId: respondResult.newProposalId
+            newProposalId: respondResult.newProposalId,
+            counterProposal: counterProposal ?? undefined
         });
     }
 

@@ -31,8 +31,6 @@ export class DealValidator {
                 return this.validateStakePurchase(terms, fromCompany, toCompany);
             case 'alliance':
                 return this.validateAlliance(terms);
-            case 'joint_venture':
-                return null;
             case 'trade':
                 return this.validateTrade(terms, fromCompany, toCompany);
             case 'patent_license':

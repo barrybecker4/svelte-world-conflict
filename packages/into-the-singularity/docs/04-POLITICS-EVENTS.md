@@ -255,7 +255,6 @@ type ProposalType =
   | 'acquisition'
   | 'stake_purchase'
   | 'alliance'
-  | 'joint_venture'
   | 'trade';
 
 interface ProposalTerms {

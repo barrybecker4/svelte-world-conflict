@@ -27,10 +27,6 @@ export function executeProposal(proposal: Proposal, gameState: GameState): void 
         case 'alliance':
             executeAlliance(fromCompany, toCompany, proposal.terms, gameState);
             break;
-        case 'joint_venture':
-            // Joint ventures are more complex - simplified for Phase 4
-            logger.warn('Joint ventures not yet implemented');
-            break;
         case 'trade':
             executeTrade(fromCompany, toCompany, proposal.terms, gameState);
             break;
