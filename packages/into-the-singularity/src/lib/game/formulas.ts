@@ -6,6 +6,7 @@ import { INDUSTRIES, LOCATIONS } from './constants';
 import { CorporateCalculator } from './CorporateCalculator';
 import { DAYS_PER_YEAR, BASE_ANNUAL_SALARY, INFRASTRUCTURE_PER_EMPLOYEE, DAYS_PER_WEEK } from './constants/gameConstants';
 import { getMilestone } from './techTree/techTreeMilestones';
+import { getPatent, isPatentId } from './patents/patents';
 
 /**
  * Calculate daily revenue for a company
@@ -216,6 +217,43 @@ export function suggestedLicenseValue(
     if (milestone.baseUnlockYear <= 2027) tier = 0.5;
     else if (milestone.baseUnlockYear >= 2036) tier = 1.5;
     return base * tier;
+}
+
+/**
+ * Suggested value for licensing a patent. Factors in strength and cross-industry appeal.
+ */
+export function suggestedPatentLicenseValue(
+    patentId: string,
+    licensor: Company,
+    licensee: Company | null,
+    macro: MacroState
+): number {
+    const patent = getPatent(patentId);
+    if (!patent) return 0;
+    if (!licensor.techState.unlockedPatents?.includes(patentId)) return 0;
+    if (licensor.valuation <= 0) return 0;
+
+    const base = licensor.valuation * 0.05 * (patent.strength / 3);
+    let multiplier = 1;
+    if (licensee && patent.licenseeIndustries.includes(licensee.industry)) {
+        multiplier = 1.3;
+    }
+    return base * multiplier;
+}
+
+/**
+ * Suggested value for any licensable (milestone or patent).
+ */
+export function suggestedLicensableValue(
+    id: string,
+    licensor: Company,
+    licensee: Company | null,
+    macro: MacroState
+): number {
+    if (isPatentId(id)) {
+        return suggestedPatentLicenseValue(id, licensor, licensee, macro);
+    }
+    return suggestedLicenseValue(id, licensor, macro);
 }
 
 /**

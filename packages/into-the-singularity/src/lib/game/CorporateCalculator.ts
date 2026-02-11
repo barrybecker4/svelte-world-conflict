@@ -175,10 +175,11 @@ export class CorporateCalculator {
     }
 
     /**
-     * Effective milestone count: unlocked plus licensed (for tech advantage / capabilities).
+     * Effective milestone/patent count: unlocked plus licensed (for tech advantage / capabilities).
      */
     static getEffectiveMilestoneCount(company: Company): number {
         const set = new Set(company.techState.unlockedMilestones);
+        for (const id of company.techState.unlockedPatents ?? []) set.add(id);
         if (company.techState.licensedMilestones) {
             for (const ids of company.techState.licensedMilestones.values()) {
                 for (const id of ids) set.add(id);
@@ -188,10 +189,11 @@ export class CorporateCalculator {
     }
 
     /**
-     * Whether company has effective access to milestone (unlocked or licensed).
+     * Whether company has effective access to milestone or patent (unlocked or licensed).
      */
     static hasEffectiveMilestone(company: Company, milestoneId: string): boolean {
         if (company.techState.unlockedMilestones.includes(milestoneId)) return true;
+        if (company.techState.unlockedPatents?.includes(milestoneId)) return true;
         if (company.techState.licensedMilestones) {
             for (const ids of company.techState.licensedMilestones.values()) {
                 if (ids.includes(milestoneId)) return true;

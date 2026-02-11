@@ -5,7 +5,7 @@
  */
 
 import type { GameState, Proposal, ProposalTerms, Company } from '../types';
-import { calculateValuation, suggestedLicenseValue, suggestedBusinessUnitValue } from '../formulas';
+import { calculateValuation, suggestedLicensableValue, suggestedBusinessUnitValue } from '../formulas';
 import { SHARES_OUTSTANDING } from '../constants/gameConstants';
 
 export type AiDifficulty = 'easy' | 'medium' | 'hard';
@@ -113,10 +113,10 @@ function evaluatePatentLicense(
     macro: GameState['macro'],
     threshold: number
 ): AiProposalResponse {
-    const milestoneIds = proposal.terms.licensesFromInitiator ?? [];
+    const ids = proposal.terms.licensesFromInitiator ?? [];
     let totalSuggested = 0;
-    for (const id of milestoneIds) {
-        totalSuggested += suggestedLicenseValue(id, licensor, macro);
+    for (const id of ids) {
+        totalSuggested += suggestedLicensableValue(id, licensor, licensee, macro);
     }
     const fee = proposal.terms.licenseFee ?? 0;
     if (fee <= totalSuggested * (1 / threshold)) {
@@ -136,11 +136,11 @@ function evaluateCrossLicense(
     const toIds = proposal.terms.licensesFromRecipient ?? [];
     let valueToAi = 0;
     for (const id of fromIds) {
-        valueToAi += suggestedLicenseValue(id, fromCompany, macro);
+        valueToAi += suggestedLicensableValue(id, fromCompany, aiCompany, macro);
     }
     let valueFromAi = 0;
     for (const id of toIds) {
-        valueFromAi += suggestedLicenseValue(id, aiCompany, macro);
+        valueFromAi += suggestedLicensableValue(id, aiCompany, fromCompany, macro);
     }
     const fee = proposal.terms.licenseFee ?? 0;
     if (valueToAi >= valueFromAi * threshold && fee <= (valueToAi - valueFromAi) * 1.2) {

@@ -153,6 +153,12 @@
   }
 
   :global(.modal-header-section) {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
     padding: 8px 16px !important;
   }
 
@@ -160,6 +166,16 @@
     margin-bottom: 0 !important;
     min-height: auto !important;
     align-items: center !important;
+    flex: 1;
+    justify-content: flex-start;
+  }
+
+  :global(.modal-header-section .section-content) {
+    display: none;
+  }
+
+  :global(.modal-header-section .section-actions) {
+    margin-top: 0 !important;
   }
 
   :global(.modal-header-section .section-title) {

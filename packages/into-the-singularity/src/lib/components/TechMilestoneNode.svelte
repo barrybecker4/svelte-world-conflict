@@ -106,13 +106,15 @@
         progress: number;
         isCompanyUnlocked: boolean;
         isGlobalUnlocked: boolean;
+        isFocused: boolean;
         x: number;
         y: number;
         onTooltipOpen?: () => void;
         onTooltipClose?: () => void;
+        onSetRDFocus?: (milestoneId: string) => void;
     }
     
-    let { milestone, unlockStatus, progress, isCompanyUnlocked, isGlobalUnlocked, x, y, onTooltipOpen, onTooltipClose }: Props = $props();
+    let { milestone, unlockStatus, progress, isCompanyUnlocked, isGlobalUnlocked, isFocused, x, y, onTooltipOpen, onTooltipClose, onSetRDFocus }: Props = $props();
     
     const iconMap: Record<string, ComponentType> = {
         Brain,
@@ -178,6 +180,7 @@
         isInProgress && 'ring-1 ring-blue-400/30',
         isAvailable && 'grayscale-[30%]',
         isLocked && 'grayscale',
+        isFocused && 'ring-2 ring-green-400',
     ].filter(Boolean).join(' '));
     
     let showTooltip = $state(false);
@@ -240,6 +243,19 @@
         showTooltip = false;
         onTooltipClose?.();
     }
+
+    function handleClick() {
+        if ((isAvailable || isInProgress) && onSetRDFocus) {
+            onSetRDFocus(milestone.id);
+        }
+    }
+
+    function handleKeydown(e: KeyboardEvent) {
+        if ((e.key === 'Enter' || e.key === ' ') && (isAvailable || isInProgress) && onSetRDFocus) {
+            e.preventDefault();
+            onSetRDFocus(milestone.id);
+        }
+    }
 </script>
 
 <div
@@ -248,8 +264,11 @@
     style="left: {x}px; top: {y}px; width: 180px;"
     onmouseenter={handleMouseEnter}
     onmouseleave={handleMouseLeave}
+    onclick={handleClick}
+    onkeydown={handleKeydown}
     role="button"
     tabindex="0"
+    title={isAvailable || isInProgress ? 'Click to focus R&D here' : ''}
 >
     <div class="flex items-center gap-2 mb-2">
         <div class="flex-shrink-0">
@@ -287,7 +306,11 @@
             {/if}
         </div>
     {/if}
-    
+    {#if isFocused}
+        <div class="text-xs text-green-400 mt-1 font-medium">R&amp;D Focus</div>
+    {:else if (isAvailable || isInProgress) && onSetRDFocus}
+        <div class="text-xs text-blue-400 mt-1">Click to focus R&D</div>
+    {/if}
 </div>
 
 <style>

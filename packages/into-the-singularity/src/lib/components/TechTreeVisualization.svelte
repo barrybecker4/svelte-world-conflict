@@ -15,9 +15,10 @@
     interface Props {
         company: Company;
         macro: MacroState;
+        onSetRDFocus?: (milestoneId: string) => void;
     }
     
-    let { company, macro }: Props = $props();
+    let { company, macro, onSetRDFocus }: Props = $props();
     
     const layout = $derived(calculateTechTreeLayout(TECH_MILESTONES));
     const milestonesByCategory = $derived(getMilestonesByCategory());
@@ -92,6 +93,10 @@
     
     function handleMouseDown(event: MouseEvent) {
         if (event.button === 0) {
+            const target = event.target as HTMLElement;
+            if (target.closest('.tech-milestone-node')) {
+                return;
+            }
             isDragging = true;
             dragStart = { x: event.clientX - panX, y: event.clientY - panY };
         }
@@ -284,8 +289,10 @@
                             progress={progress}
                             isCompanyUnlocked={isCompanyUnlocked}
                             isGlobalUnlocked={isGlobalUnlocked}
+                            isFocused={company.techState.rdFocus === node.milestone.id}
                             x={node.x}
                             y={node.y}
+                            onSetRDFocus={onSetRDFocus}
                             onTooltipOpen={onNodeTooltipOpen}
                             onTooltipClose={onNodeTooltipClose}
                         />
