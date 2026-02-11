@@ -3,11 +3,89 @@
  * Shared utility for both client and server
  */
 
-import type { GameState, GameEvent, ActiveEvent, PendingCascade, MacroHistoryEntry, Company, Proposal, BlackSwanEvent } from '$lib/game/types';
+import type { GameState, GameEvent, ActiveEvent, PendingCascade, MacroHistoryEntry, Company, Proposal, BlackSwanEvent, PendingPolicyQuestion, PolicyDecision, MacroState } from '$lib/game/types';
 import { TimeControlImpl } from './TimeControl';
 import { objectToMap, deserializeDate } from './utils/serializationUtils';
 import { CompanyDeserializer } from './utils/CompanyDeserializer';
 import { logger } from 'multiplayer-framework/shared';
+
+const TECH_CATEGORIES = ['ai', 'robotics', 'energy', 'biotech', 'neurotech', 'quantum', 'space', 'economic'] as const;
+
+function normalizeTechProgressMultiplier(
+    raw: unknown
+): Record<string, number> {
+    if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
+        const rec = raw as Record<string, number>;
+        const result: Record<string, number> = {};
+        for (const c of TECH_CATEGORIES) {
+            result[c] = typeof rec[c] === 'number' ? rec[c] : 1.0;
+        }
+        return result;
+    }
+    const global = typeof raw === 'number' ? raw : 1.0;
+    return Object.fromEntries(TECH_CATEGORIES.map((c) => [c, global]));
+}
+
+/**
+ * Deserialize macro state including policy Maps
+ */
+function deserializeMacroState(macro: SerializedGameState['macro']): MacroState {
+    const m = macro || {};
+    const activeEvents = Array.isArray(m.activeEvents)
+        ? m.activeEvents.map((event: { startDate?: unknown; endDate?: unknown; [k: string]: unknown }) => ({
+            ...event,
+            startDate: deserializeDate(event.startDate as string | Date),
+            endDate: event.endDate ? deserializeDate(event.endDate as string | Date) : null
+        }))
+        : [];
+    const pendingCascades = Array.isArray(m.pendingCascades)
+        ? m.pendingCascades.map((cascade: { triggerDate?: unknown; [k: string]: unknown }) => ({
+            ...cascade,
+            triggerDate: deserializeDate(cascade.triggerDate as string | Date)
+        }))
+        : [];
+
+    const policyDecisions =
+        m.policyDecisions && typeof m.policyDecisions === 'object' && !(m.policyDecisions instanceof Map)
+            ? objectToMap<string, PolicyDecision>(m.policyDecisions as Record<string, PolicyDecision>)
+            : new Map<string, PolicyDecision>();
+
+    const pendingPolicyQuestions = Array.isArray(m.pendingPolicyQuestions)
+        ? (m.pendingPolicyQuestions as Array<Record<string, unknown>>).map((pq) => {
+            const votes =
+                pq.votes && typeof pq.votes === 'object' && !(pq.votes instanceof Map)
+                    ? objectToMap<string, { vote: 'yes' | 'no'; lobbyDollars: number }>(
+                          pq.votes as Record<string, { vote: 'yes' | 'no'; lobbyDollars: number }>
+                      )
+                    : new Map();
+            return {
+                ...pq,
+                votes,
+                deadline: deserializeDate(pq.deadline as string | Date)
+            } as PendingPolicyQuestion;
+        })
+        : [];
+
+    return {
+        ...m,
+        activeEvents: activeEvents as ActiveEvent[],
+        pendingCascades: pendingCascades as PendingCascade[],
+        lastGdpUpdate: m.lastGdpUpdate ? deserializeDate(m.lastGdpUpdate as string | Date) : undefined,
+        lastInflationUpdate: m.lastInflationUpdate ? deserializeDate(m.lastInflationUpdate as string | Date) : undefined,
+        lastUnemploymentUpdate: m.lastUnemploymentUpdate
+            ? deserializeDate(m.lastUnemploymentUpdate as string | Date)
+            : undefined,
+        lastInterestRateUpdate: m.lastInterestRateUpdate
+            ? deserializeDate(m.lastInterestRateUpdate as string | Date)
+            : undefined,
+        lastBitcoinAdoptionUpdate: m.lastBitcoinAdoptionUpdate
+            ? deserializeDate(m.lastBitcoinAdoptionUpdate as string | Date)
+            : undefined,
+        policyDecisions,
+        pendingPolicyQuestions,
+        techProgressMultiplier: normalizeTechProgressMultiplier(m.techProgressMultiplier)
+    } as MacroState;
+}
 
 /**
  * Serialized game state format (from JSON)
@@ -29,6 +107,8 @@ interface SerializedGameState {
         lastUnemploymentUpdate?: Date | string;
         lastInterestRateUpdate?: Date | string;
         lastBitcoinAdoptionUpdate?: Date | string;
+        policyDecisions?: Record<string, PolicyDecision> | Map<string, PolicyDecision>;
+        pendingPolicyQuestions?: Array<Record<string, unknown>>;
         [key: string]: unknown;
     };
     macroHistory?: Array<{ date: Date | string; indicators: unknown }>;
@@ -93,24 +173,8 @@ export function deserializeGameState(data: SerializedGameState | GameState): Gam
         timestamp: deserializeDate(event.timestamp)
     } as GameEvent));
 
-    // Deserialize macro.activeEvents and pendingCascades dates
-    const macro = serialized.macro ? {
-        ...serialized.macro,
-        activeEvents: (serialized.macro.activeEvents || []).map((event): ActiveEvent => ({
-            ...event,
-            startDate: deserializeDate(event.startDate),
-            endDate: event.endDate ? deserializeDate(event.endDate) : null
-        } as ActiveEvent)),
-        pendingCascades: (serialized.macro.pendingCascades || []).map((cascade): PendingCascade => ({
-            ...cascade,
-            triggerDate: deserializeDate(cascade.triggerDate)
-        } as PendingCascade)),
-        lastGdpUpdate: serialized.macro.lastGdpUpdate ? deserializeDate(serialized.macro.lastGdpUpdate) : undefined,
-        lastInflationUpdate: serialized.macro.lastInflationUpdate ? deserializeDate(serialized.macro.lastInflationUpdate) : undefined,
-        lastUnemploymentUpdate: serialized.macro.lastUnemploymentUpdate ? deserializeDate(serialized.macro.lastUnemploymentUpdate) : undefined,
-        lastInterestRateUpdate: serialized.macro.lastInterestRateUpdate ? deserializeDate(serialized.macro.lastInterestRateUpdate) : undefined,
-        lastBitcoinAdoptionUpdate: serialized.macro.lastBitcoinAdoptionUpdate ? deserializeDate(serialized.macro.lastBitcoinAdoptionUpdate) : undefined,
-    } : serialized.macro;
+    // Deserialize macro.activeEvents, pendingCascades, and policy state
+    const macro = serialized.macro ? deserializeMacroState(serialized.macro as SerializedGameState['macro']) : serialized.macro;
 
     // Deserialize macroHistory dates
     const macroHistory: MacroHistoryEntry[] = (serialized.macroHistory || []).map((entry): MacroHistoryEntry => ({

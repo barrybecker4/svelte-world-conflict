@@ -5,6 +5,7 @@ import type { GameState, GameConfiguration, PlayerSetup, MacroState, PlayerSlot,
 import { TimeControlImpl } from './TimeControl';
 import { createCompany } from './companyInit';
 import { BLACK_SWAN_EVENTS } from './events/eventCatalog';
+import { TECH_CATEGORIES } from './techTree/techTree';
 
 /**
  * Create initial macro state with default values
@@ -46,6 +47,7 @@ function createInitialMacroState(config: GameConfiguration): MacroState {
         },
         aiProductivityGain: 0,
         energyCostMultiplier: 1.0,
+        techProgressMultiplier: Object.fromEntries(TECH_CATEGORIES.map((c) => [c, 1.0])),
 
         // Social
         globalPopulation: 8_000_000_000,
@@ -68,6 +70,10 @@ function createInitialMacroState(config: GameConfiguration): MacroState {
         // Events
         activeEvents: [],
         pendingCascades: [],
+
+        // Policy decisions
+        policyDecisions: new Map(),
+        pendingPolicyQuestions: [],
 
         // Game progress
         yearsElapsed: 0,

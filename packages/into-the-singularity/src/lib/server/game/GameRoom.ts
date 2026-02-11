@@ -215,7 +215,7 @@ export class GameRoom {
                 this.lastTickTime = now;
 
                 const gameState = this.gameLoop.getState();
-                const { daysThisTick } = processTimeControl(gameState, elapsedSeconds, this.gameRecord.players);
+                const { daysThisTick, humanPlayerIds } = processTimeControl(gameState, elapsedSeconds, this.gameRecord.players);
                 this.accumulatedDays += daysThisTick;
 
                 // Process time progression (process full days, keep remainder)
@@ -226,7 +226,7 @@ export class GameRoom {
                 if (daysToProcess > 0) {
                     // Process each full day
                     for (let i = 0; i < daysToProcess; i++) {
-                        this.gameLoop.processDayTick();
+                        this.gameLoop.processDayTick(humanPlayerIds);
                     }
                     stateChanged = true;
                 }

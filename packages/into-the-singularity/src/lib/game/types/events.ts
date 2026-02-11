@@ -87,7 +87,8 @@ export type GameEventType =
     | 'world_event'
     | 'macro_change'
     | 'tech_unlock'
-    | 'black_swan';
+    | 'black_swan'
+    | 'policy_resolved';
 
 export interface GameEvent {
     id: string;

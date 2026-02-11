@@ -15,10 +15,28 @@ import { BROADCAST_MACRO_HISTORY_ENTRIES, BROADCAST_EVENT_LOG_ENTRIES } from './
  * Excludes static data like BLACK_SWAN_EVENTS catalog (only needed server-side)
  * @param humanPlayerIds Optional set of human player IDs to use when calculating actualRate
  */
+/** Serialized form of macro (policy Maps converted to Records for JSON) */
+function serializePolicyState(macro: GameState['macro']): GameStateData['macro'] {
+    if (!macro) return macro as GameStateData['macro'];
+    const serialized = {
+        ...macro,
+        policyDecisions: macro.policyDecisions
+            ? mapToObject(macro.policyDecisions)
+            : {},
+        pendingPolicyQuestions: (macro.pendingPolicyQuestions || []).map((pq) => ({
+            ...pq,
+            votes: pq.votes ? mapToObject(pq.votes) : {}
+        }))
+    };
+    return serialized as unknown as GameStateData['macro'];
+}
+
 export function serializeGameState(gameState: GameState, humanPlayerIds?: Set<PlayerId>): GameStateData {
     const { events, ...stateWithoutEvents } = gameState;
+    const macro = serializePolicyState(gameState.macro);
     return {
         ...stateWithoutEvents,
+        macro,
         companies: mapToObject(gameState.companies),
         publicCompanies: mapToObject(getPublicCompaniesInfo(gameState.companies)),
         proposals: mapToObject(gameState.proposals || new Map()),
