@@ -40,16 +40,19 @@
         }
     });
 
-    // Use WebSocket for real-time lobby updates - fail fast if connection fails
+    // Load games when entering lobby (HTTP fallback when WebSocket fails or is slow)
+    $effect(() => {
+        if (currentView === 'lobby' && !showNameInput) {
+            loadGames();
+        }
+    });
+
+    // Use WebSocket for real-time lobby updates (matches world-conflict, galactopoly - no onError)
     useLobbyWebSocket({
         config: WEBSOCKET_CONFIG,
         gameIdentifier: 'into-the-singularity',
         onUpdate: loadGames,
-        enabled: () => currentView === 'lobby' && !showNameInput,
-        onError: (err) => {
-            error = `WebSocket connection failed: ${err.message}. Please refresh the page.`;
-            logger.error('[Lobby] WebSocket connection failed:', err);
-        }
+        enabled: () => currentView === 'lobby' && !showNameInput
     });
 
     function getErrorMessageFromJson(value: unknown): string | null {
