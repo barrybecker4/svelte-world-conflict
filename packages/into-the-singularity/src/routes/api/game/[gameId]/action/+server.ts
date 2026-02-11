@@ -56,7 +56,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         if (!(game.gameState.companies instanceof Map)) {
             game.gameState.companies = new Map(Object.entries(game.gameState.companies || {}));
         }
-        
+
         let company = null;
         for (const c of game.gameState.companies.values()) {
             if (c.founderId === playerId) {
@@ -64,7 +64,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
                 break;
             }
         }
-        
+
         if (!company) {
             return json({ error: 'Company not found' }, { status: 404 });
         }
