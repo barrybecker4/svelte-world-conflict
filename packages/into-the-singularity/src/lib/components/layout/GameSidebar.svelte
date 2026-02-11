@@ -1,0 +1,143 @@
+<script lang="ts">
+    import { FeedbackButton } from 'shared-ui';
+    import BankruptcyIcon from '$lib/components/icons/BankruptcyIcon.svg?raw';
+
+    type PageId = 'dashboard' | 'company' | 'allocate' | 'workforce' | 'research' | 'markets' | 'world' | 'events';
+
+    interface Props {
+        currentPage: PageId;
+        onPageChange: (page: PageId) => void;
+        onOpenDeals: () => void;
+        showLeaveActions: boolean;
+        onLeave: () => void;
+        onDeclareBankruptcy: () => void;
+        isDeclaringBankruptcy: boolean;
+        onOpenFeedback: () => void;
+    }
+
+    let {
+        currentPage,
+        onPageChange,
+        onOpenDeals,
+        showLeaveActions,
+        onLeave,
+        onDeclareBankruptcy,
+        isDeclaringBankruptcy,
+        onOpenFeedback
+    }: Props = $props();
+
+    const pages: { id: PageId; label: string }[] = [
+        { id: 'dashboard', label: 'Dashboard' },
+        { id: 'company', label: 'Company' },
+        { id: 'allocate', label: 'Allocate' },
+        { id: 'workforce', label: 'Workforce' },
+        { id: 'research', label: 'Research' },
+        { id: 'markets', label: 'Markets' },
+        { id: 'world', label: 'World' },
+        { id: 'events', label: 'Events' }
+    ];
+</script>
+
+<div class="w-64 bg-gray-800 border-r border-gray-700 p-4">
+    <nav class="space-y-2">
+        <div class="text-xs uppercase text-gray-500 font-semibold mb-2">Navigation</div>
+        {#each pages as { id, label }}
+            <button
+                onclick={() => onPageChange(id)}
+                class="w-full text-left block px-3 py-2 rounded {currentPage === id ? 'bg-gray-700 text-blue-400' : 'hover:bg-gray-700'}"
+            >
+                {label}
+            </button>
+        {/each}
+        <button
+            onclick={onOpenDeals}
+            class="w-full text-left block px-3 py-2 rounded hover:bg-gray-700"
+        >
+            Deals
+        </button>
+
+        <div class="mt-4 pt-4 border-t border-gray-700 nav-actions-row">
+            {#if showLeaveActions}
+                <button
+                    class="flex-1 game-button game-button-primary"
+                    onclick={onLeave}
+                >
+                    Leave
+                </button>
+            {:else}
+                <button
+                    class="bankrupt-button"
+                    title="Declare bankruptcy (quit playing)"
+                    onclick={onDeclareBankruptcy}
+                    disabled={isDeclaringBankruptcy}
+                    aria-label="Declare bankruptcy"
+                >
+                    <span class="bankruptcy-icon" aria-hidden="true">{@html BankruptcyIcon}</span>
+                </button>
+            {/if}
+
+            <div class="shrink-0">
+                <FeedbackButton onclick={onOpenFeedback} />
+            </div>
+        </div>
+    </nav>
+</div>
+
+<style>
+    .bankrupt-button {
+        padding: 0.25rem;
+        border-radius: 0.375rem;
+        background-color: #dc2626;
+        color: white;
+        border: none;
+        cursor: pointer;
+        transition: all 0.2s;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 2rem;
+        height: 2rem;
+        flex: 0 0 auto;
+    }
+
+    .bankrupt-button:hover {
+        background-color: #b91c1c;
+        transform: translateY(-1px);
+        box-shadow: 0 4px 8px rgba(220, 38, 38, 0.35);
+    }
+
+    .bankrupt-button:active {
+        transform: translateY(0);
+    }
+
+    .bankrupt-button:disabled {
+        background-color: #475569;
+        color: #94a3b8;
+        cursor: not-allowed;
+        opacity: 0.6;
+        transform: none;
+        box-shadow: none;
+    }
+
+    .bankruptcy-icon {
+        display: inline-flex;
+        width: 100%;
+        height: 100%;
+    }
+
+    .bankruptcy-icon :global(svg) {
+        width: 100%;
+        height: 100%;
+        display: block;
+    }
+
+    .nav-actions-row {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .shrink-0 {
+        flex: 0 0 auto;
+    }
+</style>
