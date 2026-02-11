@@ -5,4 +5,5 @@ export * from './company';
 export * from './macro';
 export * from './events';
 export * from './proposals';
+export * from './policy';
 export * from './game';

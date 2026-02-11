@@ -21,6 +21,7 @@
     import BankruptcyDialog from './BankruptcyDialog.svelte';
     import DeclareBankruptcyConfirmModal from './DeclareBankruptcyConfirmModal.svelte';
     import DealModal from './modals/DealModal.svelte';
+    import PolicyQuestionModal from './PolicyQuestionModal.svelte';
     import { FeedbackButton, FeedbackDialog } from 'shared-ui';
     import CurrencyAmount from '$lib/components/CurrencyAmount.svelte';
     import type { ActiveEvent } from '$lib/game/types';
@@ -43,6 +44,8 @@
     let isDeclaringBankruptcy = $state(false);
     let hasQuitGame = $state(false);
     let showDealModal = $state(false);
+    let showPolicyModal = $state(false);
+    let policyQuestionsPrompted = $state<Set<string>>(new Set());
 
     let gameStateData = $derived($gameState);
     let company = $derived($currentCompany);
@@ -50,6 +53,18 @@
     let mode = $derived($currencyMode);
     let myPlayerName = $derived(playerName);
     let showLeaveActions = $derived(hasQuitGame || company?.status !== 'active');
+
+    // First pending policy question the player hasn't voted on
+    let pendingPolicyQuestion = $derived.by(() => {
+        const m = macro?.pendingPolicyQuestions;
+        if (!m?.length || !playerId || company?.status !== 'active') return null;
+        for (const pq of m) {
+            if (pq.resolved) continue;
+            const voted = pq.votes instanceof Map ? pq.votes.has(playerId) : playerId in (pq.votes || {});
+            if (!voted) return pq;
+        }
+        return null;
+    });
 
     // Store players for calculating actual time rate
     let players = $state<PlayerRecord[]>([]);
@@ -274,6 +289,19 @@
                             bankruptCompany = company;
                         }
                         previousCompanyStatus = currentStatus;
+
+                        // Auto-show policy modal when new pending question appears (once per question)
+                        const pending = gameStateData.macro.pendingPolicyQuestions;
+                        if (pending?.length && playerId && company.status === 'active') {
+                            const firstUnvoted = pending.find((pq: any) => {
+                                if (pq.resolved) return false;
+                                return pq.votes instanceof Map ? !pq.votes.has(playerId) : !(playerId in (pq.votes || {}));
+                            });
+                            if (firstUnvoted && !policyQuestionsPrompted.has(firstUnvoted.question.id)) {
+                                policyQuestionsPrompted.add(firstUnvoted.question.id);
+                                showPolicyModal = true;
+                            }
+                        }
                     }
                 }, 1000);
             } catch (error) {
@@ -459,6 +487,29 @@
     function handleLeaveToHome() {
         goto('/');
     }
+
+    async function handlePolicyVote(questionId: string, vote: 'yes' | 'no', lobbyDollars: number) {
+        if (!gameId || !playerId) return;
+        try {
+            const response = await fetch(`/api/game/${gameId}/action`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    action: 'policy_vote',
+                    playerId,
+                    data: { questionId, vote, lobbyDollars }
+                })
+            });
+            if (!response.ok) {
+                const err = await response.json().catch(() => ({ error: 'Failed to submit vote' }));
+                alert(err.error || 'Failed to submit vote');
+            }
+            showPolicyModal = false;
+        } catch (err) {
+            logger.error('[GameView] Failed to submit policy vote:', err);
+            alert('Failed to submit vote');
+        }
+    }
 </script>
 
 {#if gameStateData && company}
@@ -510,6 +561,14 @@
                             {mode === 'fiat' ? '$ USD' : '₿ BTC'}
                         </button>
                     </div>
+                    {#if pendingPolicyQuestion && !showPolicyModal}
+                        <button
+                            onclick={() => showPolicyModal = true}
+                            class="px-4 py-2 bg-cyan-600 hover:bg-cyan-500 rounded font-medium"
+                        >
+                            Policy Decision Pending
+                        </button>
+                    {/if}
                 </div>
             </div>
         </div>
@@ -652,6 +711,15 @@
             gameVersion="1.0.0"
             playerName={myPlayerName}
             onclose={() => showFeedbackDialog = false}
+        />
+
+        <!-- Policy Question Modal -->
+        <PolicyQuestionModal
+            pendingQuestion={showPolicyModal ? pendingPolicyQuestion : null}
+            companyCash={company?.cash ?? 0}
+            playerId={playerId ?? ''}
+            onVote={handlePolicyVote}
+            onClose={() => showPolicyModal = false}
         />
 
         <!-- Deal Modal -->

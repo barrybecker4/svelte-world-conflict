@@ -113,7 +113,7 @@ export async function processGameTick(gameId: string, storage: GameStorage): Pro
     if (daysToProcess > 0) {
         // Process each full day
         for (let i = 0; i < daysToProcess; i++) {
-            active.loop.processDayTick();
+            active.loop.processDayTick(humanPlayerIds);
         }
         stateChanged = true;
         logger.info(`[GameLoopService] Processed ${daysToProcess} day(s) for game ${gameId}, new date: ${active.loop.getState().currentDate.toISOString()}`);

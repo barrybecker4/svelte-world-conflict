@@ -4,7 +4,7 @@ import type { Company, MacroState } from '../types';
 import { TECH_MILESTONES } from './techTreeMilestones';
 import { RD_BASE_COST_PER_PERCENT, FIRST_MOVER_BONUS } from '../constants/gameConstants';
 export type { TechCategory, TechEffect, TechMilestone } from './techTreeMilestones';
-export { TECH_MILESTONES, getMilestone, getMilestoneUnlockStatus, getMilestoneProgress, getMilestonesByCategory } from './techTreeMilestones';
+export { TECH_MILESTONES, TECH_CATEGORIES, getMilestone, getMilestoneUnlockStatus, getMilestoneProgress, getMilestonesByCategory } from './techTreeMilestones';
 export { calculateTechTreeLayout } from './techTreeLayout';
 
 /**
@@ -63,7 +63,9 @@ export function advanceGlobalTech(macro: MacroState, gameDate: Date): void {
         const targetProgress = Math.max(0, Math.min(100, 100 - (yearsUntilExpected * 20)));
 
         const randomAdjustment = (Math.random() - 0.5) * 5;
-        const progressDelta = (targetProgress - milestone.globalProgress) * 0.01 + randomAdjustment;
+        const baseDelta = (targetProgress - milestone.globalProgress) * 0.01 + randomAdjustment;
+        const categoryMultiplier = macro.techProgressMultiplier?.[milestone.category] ?? 1.0;
+        const progressDelta = baseDelta * categoryMultiplier;
 
         milestone.globalProgress = Math.max(0, Math.min(100,
             milestone.globalProgress + progressDelta

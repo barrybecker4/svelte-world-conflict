@@ -44,6 +44,9 @@ export const BRAND_DECAY_PER_MONTH = 0.5;
 /** Proposal expiration days */
 export const PROPOSAL_EXPIRATION_DAYS = 7;
 
+/** Policy question voting period (game days) */
+export const POLICY_QUESTION_DEADLINE_DAYS = 14;
+
 /** First mover bonus percentage (20%) */
 export const FIRST_MOVER_BONUS = 0.2;
 

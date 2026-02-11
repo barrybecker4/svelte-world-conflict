@@ -11,6 +11,7 @@ import type { WeeklyBudget, InvestmentOrder } from '$lib/game/types';
 import { logger } from 'multiplayer-framework/shared';
 import { deserializeGameState } from '$lib/game/gameStateDeserializer';
 import { calculatePortfolioValue } from '$lib/game/investments';
+import { recordPolicyVote } from '$lib/game/policy/policyQueue';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {
@@ -18,7 +19,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
 
         const { gameId } = params;
         const body = await request.json() as {
-            action: 'budget_update' | 'time_vote' | 'investment_order' | 'declare_bankruptcy';
+            action: 'budget_update' | 'time_vote' | 'investment_order' | 'declare_bankruptcy' | 'policy_vote';
             playerId: string;
             data: any;
         };
@@ -121,6 +122,51 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
                 const order = data as InvestmentOrder;
                 company.weeklyBudget.investmentOrders.push(order);
                 break;
+
+            case 'policy_vote': {
+                const playerRecord = game.players.find((p) => p.playerId === playerId);
+                if (playerRecord?.isAI) {
+                    return json({ error: 'Only human players may vote on policy decisions' }, { status: 403 });
+                }
+                if (company.status !== 'active') {
+                    return json({ error: 'Company is not active' }, { status: 403 });
+                }
+                const { questionId, vote, lobbyDollars } = data as {
+                    questionId: string;
+                    vote: 'yes' | 'no';
+                    lobbyDollars: number;
+                };
+                if (!questionId || !vote || typeof lobbyDollars !== 'number') {
+                    return json({ error: 'Invalid policy vote data' }, { status: 400 });
+                }
+                if (vote !== 'yes' && vote !== 'no') {
+                    return json({ error: 'Vote must be yes or no' }, { status: 400 });
+                }
+                if (lobbyDollars > company.cash) {
+                    return json({ error: 'Insufficient cash for lobby amount' }, { status: 400 });
+                }
+
+                if (!(game.gameState.macro.policyDecisions instanceof Map)) {
+                    game.gameState = deserializeGameState(game.gameState);
+                }
+                if (!game.gameState.macro.pendingPolicyQuestions) {
+                    game.gameState.macro.pendingPolicyQuestions = [];
+                }
+
+                const error = recordPolicyVote(
+                    game.gameState.macro,
+                    questionId,
+                    playerId,
+                    vote,
+                    lobbyDollars
+                );
+                if (error) {
+                    return json({ error }, { status: 400 });
+                }
+
+                company.cash -= lobbyDollars;
+                break;
+            }
 
             case 'declare_bankruptcy': {
                 if (company.status === 'bankrupt') {

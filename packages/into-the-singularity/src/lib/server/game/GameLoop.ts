@@ -16,6 +16,7 @@ import { recordSnapshot, updateAssetPrices } from './MacroHistoryManager';
 import { updateCompany } from './CompanyUpdater';
 import { processWeeklyUpdates } from './WeeklyUpdateProcessor';
 import { processCompanyEvents, generatePeriodicEvents } from './EventGenerator';
+import { queuePolicyQuestionsForMilestone, resolvePendingPolicyQuestions } from '$lib/game/policy/policyQueue';
 
 export class GameLoop {
     private state: GameState;
@@ -41,8 +42,9 @@ export class GameLoop {
 
     /**
      * Process a single game day tick
+     * @param humanPlayerIds Optional set of human player IDs for policy resolution
      */
-    processDayTick(): void {
+    processDayTick(humanPlayerIds?: Set<string>): void {
         // 1. Update macro economy (may trigger events)
         const previousInterestRate = this.state.macro.interestRate;
         updateMacroEconomy(this.state.macro, this.state);
@@ -105,6 +107,13 @@ export class GameLoop {
                 description: `Global tech milestone "${milestone}" has been achieved`,
                 data: { milestone }
             });
+            // Queue policy questions for the new milestone
+            this.ensurePolicyState();
+            queuePolicyQuestionsForMilestone(
+                this.state.macro,
+                milestone,
+                this.state.currentDate
+            );
         }
 
         // 5. Update global AI population
@@ -134,7 +143,17 @@ export class GameLoop {
             this.processYearlyUpdates();
         }
 
-        // 10. Advance date
+        // 10. Resolve pending policy questions (past deadline; only human votes count)
+        this.ensurePolicyState();
+        const policyEvents = resolvePendingPolicyQuestions(
+            this.state,
+            humanPlayerIds ?? new Set()
+        );
+        for (const event of policyEvents) {
+            this.logEvent(event);
+        }
+
+        // 11. Advance date
         this.state.currentDate = new Date(this.state.currentDate);
         this.state.currentDate.setDate(this.state.currentDate.getDate() + 1);
         this.state.tickCount++;
@@ -179,6 +198,18 @@ export class GameLoop {
         const start = new Date(date.getFullYear(), 0, 0);
         const diff = date.getTime() - start.getTime();
         return Math.floor(diff / (1000 * 60 * 60 * 24));
+    }
+
+    /**
+     * Ensure policy state structures exist (backward compatibility)
+     */
+    private ensurePolicyState(): void {
+        if (!this.state.macro.policyDecisions) {
+            this.state.macro.policyDecisions = new Map();
+        }
+        if (!this.state.macro.pendingPolicyQuestions) {
+            this.state.macro.pendingPolicyQuestions = [];
+        }
     }
 
     /**

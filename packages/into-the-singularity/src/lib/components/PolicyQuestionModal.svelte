@@ -1,0 +1,149 @@
+<script lang="ts">
+    import type { PendingPolicyQuestion } from '$lib/game/types';
+    import { formatGameDate } from '$lib/stores/gameState';
+
+    let {
+        pendingQuestion = null,
+        companyCash = 0,
+        playerId = '',
+        onVote = () => {},
+        onClose = () => {}
+    }: {
+        pendingQuestion: PendingPolicyQuestion | null;
+        companyCash: number;
+        playerId: string;
+        onVote: (questionId: string, vote: 'yes' | 'no', lobbyDollars: number) => void;
+        onClose: () => void;
+    } = $props();
+
+    let selectedVote = $state<'yes' | 'no' | null>(null);
+    let lobbyDollars = $state(0);
+
+    const hasVoted = $derived(
+        pendingQuestion &&
+        (pendingQuestion.votes instanceof Map
+            ? pendingQuestion.votes.has(playerId)
+            : playerId in (pendingQuestion.votes || {}))
+    );
+
+    const maxLobby = $derived(Math.min(companyCash, 10_000_000));
+    const lobbyError = $derived(
+        lobbyDollars > companyCash ? 'Exceeds available cash' :
+        lobbyDollars < 0 ? 'Must be non-negative' : null
+    );
+
+    function handleSubmit() {
+        if (!pendingQuestion || !selectedVote) return;
+        if (lobbyError) return;
+        onVote(pendingQuestion.question.id, selectedVote, Math.max(0, lobbyDollars));
+        onClose();
+    }
+
+    function handleClose() {
+        selectedVote = null;
+        lobbyDollars = 0;
+        onClose();
+    }
+</script>
+
+{#if pendingQuestion}
+    <div
+        class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50"
+        onclick={handleClose}
+        onkeydown={(e) => e.key === 'Escape' && handleClose()}
+        role="button"
+        tabindex="0"
+        aria-label="Close dialog"
+    >
+        <div
+            class="bg-gray-800 rounded-lg p-6 max-w-2xl w-full mx-4 border border-gray-600"
+            onclick={(e) => e.stopPropagation()}
+            onkeydown={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="policy-question-title"
+            tabindex="0"
+        >
+            <div class="flex items-center justify-between mb-4">
+                <h2 id="policy-question-title" class="text-xl font-bold text-cyan-400">
+                    Policy Decision
+                </h2>
+                <button
+                    onclick={handleClose}
+                    class="text-gray-400 hover:text-white text-2xl"
+                >
+                    x
+                </button>
+            </div>
+
+            <div class="space-y-4">
+                <p class="text-gray-200 text-lg">{pendingQuestion.question.questionText}</p>
+
+                {#if pendingQuestion.question.consequenceYes || pendingQuestion.question.consequenceNo}
+                    <div class="text-sm text-gray-400 space-y-1">
+                        <p><strong>If Yes:</strong> {pendingQuestion.question.consequenceYes || '—'}</p>
+                        <p><strong>If No:</strong> {pendingQuestion.question.consequenceNo || '—'}</p>
+                    </div>
+                {/if}
+
+                <p class="text-sm text-gray-500">
+                    Vote by {formatGameDate(pendingQuestion.deadline)}
+                </p>
+
+                {#if hasVoted}
+                    <p class="text-green-400">You have already voted on this question.</p>
+                {:else}
+                    <div class="space-y-4">
+                        <div class="flex gap-4">
+                            <button
+                                class="px-6 py-2 rounded {selectedVote === 'yes' ? 'bg-green-600' : 'bg-gray-600'} hover:bg-green-700"
+                                onclick={() => selectedVote = 'yes'}
+                            >
+                                Yes
+                            </button>
+                            <button
+                                class="px-6 py-2 rounded {selectedVote === 'no' ? 'bg-red-600' : 'bg-gray-600'} hover:bg-red-700"
+                                onclick={() => selectedVote = 'no'}
+                            >
+                                No
+                            </button>
+                        </div>
+
+                        <div>
+                            <label for="lobby-dollars" class="block text-sm text-gray-400 mb-1">
+                                Lobby amount (optional, max {maxLobby >= 1e6 ? `${(maxLobby / 1e6).toFixed(1)}M` : maxLobby.toLocaleString()})
+                            </label>
+                            <input
+                                id="lobby-dollars"
+                                type="number"
+                                min="0"
+                                max={maxLobby}
+                                bind:value={lobbyDollars}
+                                class="w-full px-3 py-2 bg-gray-700 rounded text-white"
+                            />
+                            {#if lobbyError}
+                                <p class="text-red-400 text-sm mt-1">{lobbyError}</p>
+                            {/if}
+                        </div>
+
+                        <div class="flex justify-end gap-2">
+                            <button
+                                class="px-4 py-2 bg-gray-600 rounded hover:bg-gray-500"
+                                onclick={handleClose}
+                            >
+                                Close
+                            </button>
+                            <button
+                                class="px-4 py-2 bg-cyan-600 rounded hover:bg-cyan-500 disabled:opacity-50"
+                                disabled={!selectedVote || !!lobbyError}
+                                onclick={handleSubmit}
+                            >
+                                Submit Vote
+                            </button>
+                        </div>
+                    </div>
+                {/if}
+            </div>
+        </div>
+    </div>
+{/if}

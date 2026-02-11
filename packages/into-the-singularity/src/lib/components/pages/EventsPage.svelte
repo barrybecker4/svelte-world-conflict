@@ -37,6 +37,8 @@
                 return 'bg-red-400';
             case 'employee_join':
                 return 'bg-green-400';
+            case 'policy_resolved':
+                return 'bg-cyan-500';
             default:
                 return 'bg-gray-500';
         }
@@ -83,6 +85,7 @@
                         <option value="employee_leave">Employee Leave</option>
                         <option value="employee_join">Employee Join</option>
                         <option value="macro_change">Macro Changes</option>
+                        <option value="policy_resolved">Policy Decisions</option>
                     </select>
                 </div>
             </div>

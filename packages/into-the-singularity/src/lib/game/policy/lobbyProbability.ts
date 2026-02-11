@@ -1,0 +1,50 @@
+// Lobby probability formula for policy decisions
+
+import type { PolicyVote } from '../types/policy';
+
+const BASE_FACTOR = 0.1;
+
+/**
+ * Calculate effective probability of a "yes" outcome based on votes and lobby dollars.
+ * Formula:
+ *   SUM_LOBBY_DOLLARS = sum of all lobby dollars spent
+ *   MIN_LOBBY = BASE_FACTOR * SUM_LOBBY_DOLLARS
+ *   LOBBY_FOR = sum over yes voters of (lobbyDollars + MIN_LOBBY)
+ *   LOBBY_AGAINST = sum over no voters of (lobbyDollars + MIN_LOBBY)
+ *   TOTAL = LOBBY_FOR + LOBBY_AGAINST
+ *   probability = BASE_PROBABILITY + (LOBBY_FOR - LOBBY_AGAINST) / (TOTAL * numPlayers)
+ *   effectiveProbability = clamp(probability, 0.01, 0.99)
+ */
+export function calculateEffectiveProbability(
+    baseProbability: number,
+    votes: Map<string, PolicyVote>,
+    numPlayers: number
+): number {
+    const voteValues = [...votes.values()];
+    if (voteValues.length === 0) {
+        return baseProbability;
+    }
+
+    const sumLobby = voteValues.reduce((s, v) => s + v.lobbyDollars, 0);
+    const minLobby = BASE_FACTOR * sumLobby;
+
+    let lobbyFor = 0;
+    let lobbyAgainst = 0;
+
+    for (const { vote, lobbyDollars } of voteValues) {
+        const contribution = lobbyDollars + minLobby;
+        if (vote === 'yes') {
+            lobbyFor += contribution;
+        } else {
+            lobbyAgainst += contribution;
+        }
+    }
+
+    const total = lobbyFor + lobbyAgainst;
+    if (total === 0 || numPlayers <= 0) {
+        return baseProbability;
+    }
+
+    const probability = baseProbability + (lobbyFor - lobbyAgainst) / (total * numPlayers);
+    return Math.max(0.01, Math.min(0.99, probability));
+}

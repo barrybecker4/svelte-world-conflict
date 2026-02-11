@@ -12,6 +12,10 @@ export type TechCategory =
     | 'space'
     | 'economic';
 
+export const TECH_CATEGORIES: TechCategory[] = [
+    'ai', 'robotics', 'energy', 'biotech', 'neurotech', 'quantum', 'space', 'economic'
+];
+
 export interface TechEffect {
     type: 'tam_multiply' | 'tam_collapse' | 'unlock_capability' | 'macro_change';
     target?: string;

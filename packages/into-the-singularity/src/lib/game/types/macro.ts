@@ -2,6 +2,7 @@
 
 import type { Industry, MonetaryStandard } from './core';
 import type { ActiveEvent, PendingCascade } from './events';
+import type { PolicyDecision, PendingPolicyQuestion } from './policy';
 
 export interface MacroHistorySnapshot {
     gdpGrowthRate: number;
@@ -64,6 +65,8 @@ export interface MacroState {
     globalAIPopulation: GlobalAIPopulation;
     aiProductivityGain: number;
     energyCostMultiplier: number;
+    /** Per-category multiplier for tech milestone progress (1.0 = baseline, <1 = slower, >1 = faster) */
+    techProgressMultiplier: Record<string, number>;
 
     // Social
     globalPopulation: number;
@@ -80,6 +83,10 @@ export interface MacroState {
     // Events
     activeEvents: ActiveEvent[];
     pendingCascades: PendingCascade[];
+
+    // Policy decisions
+    policyDecisions: Map<string, PolicyDecision>;
+    pendingPolicyQuestions: PendingPolicyQuestion[];
 
     // Game progress
     yearsElapsed: number;
