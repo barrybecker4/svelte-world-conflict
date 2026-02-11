@@ -74,25 +74,25 @@ export async function processGameTick(gameId: string, storage: GameStorage): Pro
     // Deserialize game state to ensure proper Map structures
     const gameState = deserializeGameState(game.gameState);
 
-    // Get or create game loop
+    const now = Date.now();
+    // Use persisted lastTickAt so elapsed time is correct across serverless invocations (in-memory activeLoops is empty each request)
+    const lastTickAt = game.lastTickAt ?? now;
+    const elapsedSeconds = Math.max(0, (now - lastTickAt) / 1000);
+
+    // Get or create game loop (in-memory; may be empty in serverless)
     let active = activeLoops.get(gameId);
     if (!active) {
-        // Create new loop with current state
         const gameLoop = new GameLoop(gameState);
         active = {
             loop: gameLoop,
-            lastTick: Date.now(),
+            lastTick: now,
             lastBroadcast: Date.now(),
             accumulatedDays: 0
         };
         activeLoops.set(gameId, active);
     } else {
-        // Update loop with latest state from storage
         active.loop = new GameLoop(gameState);
     }
-
-    const now = Date.now();
-    const elapsedSeconds = (now - active.lastTick) / 1000;
     active.lastTick = now;
 
     // Process time control
@@ -139,26 +139,24 @@ export async function processGameTick(gameId: string, storage: GameStorage): Pro
         logger.info(`[GameLoopService] Game ${gameId} completed (singularityReached=true)`);
     }
 
-    // Save state if changed (with optimistic locking)
+    // Persist lastTickAt every tick so next invocation gets correct elapsed time (serverless has no in-memory state).
+    // When state changed, also persist updated game state; otherwise just touch lastTickAt.
+    game.lastTickAt = now;
     if (stateChanged) {
         game.gameState = currentState;
-        const expectedLastUpdateAt = game.lastUpdateAt || 0;
-        
-        try {
-            await storage.saveGame(game, expectedLastUpdateAt);
-            // Update lastUpdateAt from the response (DO storage sets it)
-            const updated = await storage.getGame(gameId);
-            if (updated) {
-                game.lastUpdateAt = updated.lastUpdateAt;
-            }
-        } catch (error) {
-            // If version conflict, log and continue - acceptable for tick processing
-            // The next tick will pick up the latest state
-            if (error instanceof Error && error.name === 'VersionConflictError') {
-                logger.debug(`[GameLoopService] Version conflict for ${gameId}, will retry on next tick`);
-            } else {
-                throw error;
-            }
+    }
+    const expectedLastUpdateAt = game.lastUpdateAt || 0;
+    try {
+        await storage.saveGame(game, expectedLastUpdateAt);
+        const updated = await storage.getGame(gameId);
+        if (updated) {
+            game.lastUpdateAt = updated.lastUpdateAt;
+        }
+    } catch (error) {
+        if (error instanceof Error && error.name === 'VersionConflictError') {
+            logger.debug(`[GameLoopService] Version conflict for ${gameId}, will retry on next tick`);
+        } else {
+            throw error;
         }
     }
 

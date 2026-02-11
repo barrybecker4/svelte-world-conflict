@@ -93,6 +93,7 @@ export interface GameRecord {
     gameState: GameState | null;            // null for PENDING games
     createdAt: number;
     lastUpdateAt: number;                   // Used for optimistic locking with DO storage
+    lastTickAt?: number;                    // Last time tick ran (for serverless elapsed time)
     startedAt?: number;
     completedAt?: number;
     pendingConfiguration?: PendingGameConfiguration;

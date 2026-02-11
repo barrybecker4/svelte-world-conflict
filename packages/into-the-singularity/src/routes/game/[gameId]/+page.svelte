@@ -2,7 +2,9 @@
     import { page } from '$app/stores';
     import { onMount } from 'svelte';
     import { goto } from '$app/navigation';
-    import { gameState } from '$lib/stores/gameState';
+    import { gameState, initializeGameState } from '$lib/stores/gameState';
+    import { loadGameCreator } from '$lib/client/stores/clientStorage';
+    import type { GameStateData } from '$lib/game/types';
     import GameView from '$lib/components/GameView.svelte';
     import WaitingRoom from '$lib/components/waitingRoom/WaitingRoom.svelte';
 
@@ -38,14 +40,14 @@
             if (gameData.status === 'PENDING' || gameData.status === 'pending') {
                 loading = false;
             } else if (gameData.status === 'ACTIVE' || gameData.status === 'active') {
-                // Load game state if needed
                 if (!$gameState) {
-                    // Try to load game state
                     const stateResponse = await fetch(`/api/game/${gameId}/state`);
                     if (stateResponse.ok) {
-                        const stateData = await stateResponse.json();
-                        // Initialize game state store if needed
-                        // For now, GameView will handle loading
+                        const stateData = (await stateResponse.json()) as { gameState?: unknown };
+                        if (stateData?.gameState && gameId) {
+                            const playerId = loadGameCreator(gameId)?.playerId ?? null;
+                            initializeGameState(stateData.gameState as GameStateData, playerId);
+                        }
                     }
                 }
                 loading = false;
