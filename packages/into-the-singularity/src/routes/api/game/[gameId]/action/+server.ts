@@ -151,8 +151,9 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
                 if (vote !== 'yes' && vote !== 'no') {
                     return json({ error: 'Vote must be yes or no' }, { status: 400 });
                 }
-                if (lobbyDollars > company.cash) {
-                    return json({ error: 'Insufficient cash for lobby amount' }, { status: 400 });
+                const maxLobby = Math.min(Math.floor(company.cash * 0.5), 10_000_000);
+                if (lobbyDollars > maxLobby) {
+                    return json({ error: 'Lobby amount cannot exceed 50% of available funds' }, { status: 400 });
                 }
 
                 if (!(game.gameState.macro.policyDecisions instanceof Map)) {
