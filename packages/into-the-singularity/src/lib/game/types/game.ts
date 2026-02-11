@@ -67,6 +67,8 @@ export interface TimeControl {
     baseRate: number;
     playerVotes: Map<PlayerId, number>;
     calculateActualRate(humanPlayerIds?: Set<PlayerId>): number;
+    removeAIPlayerVotes(humanPlayerIds: Set<PlayerId>): void;
+    getDaysToProcess(elapsedSeconds: number, humanPlayerIds?: Set<PlayerId>): number;
 }
 
 export interface GameState {

@@ -49,7 +49,7 @@ export function serializeGameState(gameState: GameState, humanPlayerIds?: Set<Pl
                 const votesMap = gameState.timeControl.playerVotes || new Map();
                 const votes = mapToObject(votesMap);
                 // Log for debugging
-                logger.info(`[Serialize] Serializing ${votesMap.size} player votes from Map: ${JSON.stringify(Array.from(votesMap.entries()))}, as object: ${JSON.stringify(votes)}`);
+                //logger.info(`[Serialize] Serializing ${votesMap.size} player votes from Map: ${JSON.stringify(Array.from(votesMap.entries()))}, as object: ${JSON.stringify(votes)}`);
                 return votes;
             })(),
             actualRate: gameState.timeControl.calculateActualRate(humanPlayerIds)

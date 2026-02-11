@@ -154,13 +154,13 @@ export function deserializeGameState(data: SerializedGameState | GameState): Gam
             }
             
             // Log for debugging
-            logger.info(`[Deserialize] Restoring ${playerVotes.size} player votes: ${JSON.stringify(Array.from(playerVotes.entries()))}`);
+            //logger.info(`[Deserialize] Restoring ${playerVotes.size} player votes: ${JSON.stringify(Array.from(playerVotes.entries()))}`);
             
             for (const [playerId, rate] of playerVotes) {
                 timeControl.setPlayerVote(playerId, rate);
             }
             
-            logger.info(`[Deserialize] After restoring, timeControl has ${timeControl.playerVotes.size} votes: ${JSON.stringify(Array.from(timeControl.playerVotes.entries()))}`);
+            //logger.info(`[Deserialize] After restoring, timeControl has ${timeControl.playerVotes.size} votes: ${JSON.stringify(Array.from(timeControl.playerVotes.entries()))}`);
         }
     }
 

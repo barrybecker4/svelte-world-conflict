@@ -267,7 +267,7 @@ export const DEFAULT_INITIAL_ASSET_PRICES = {
     stockIndex: 5000,
     bondIndex: 100,
     goldPerOz: 2800,
-    bitcoinPrice: 100000,
+    bitcoinPrice: 90000,
     realEstateIndex: 400,
 } as const;
 

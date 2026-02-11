@@ -8,6 +8,7 @@ import { calculateEffectiveProbability } from './lobbyProbability';
 import { applyPolicyDecisionEffects } from './policyEffects';
 import { addDays } from '../utils/dateUtils';
 import { POLICY_QUESTION_DEADLINE_DAYS } from '../constants/gameConstants';
+import { logger } from 'multiplayer-framework/shared';
 
 /**
  * Queue policy questions for a newly achieved milestone
@@ -25,6 +26,7 @@ export function queuePolicyQuestionsForMilestone(
     const questions = getPolicyQuestionsForMilestone(milestoneId, policyDecisionsMap);
     const deadline = addDays(currentDate, POLICY_QUESTION_DEADLINE_DAYS);
 
+    const added: string[] = [];
     for (const question of questions) {
         // Avoid duplicates - check if already pending
         const alreadyPending = macro.pendingPolicyQuestions.some(
@@ -38,6 +40,17 @@ export function queuePolicyQuestionsForMilestone(
             deadline,
             resolved: false,
         });
+        added.push(question.id);
+    }
+    if (added.length > 0) {
+        logger.info(
+            `[PolicyQueue] Queued ${added.length} policy question(s) for milestone "${milestoneId}": [${added.join(', ')}], ` +
+                `deadline ${deadline.toISOString()}, total pending: ${macro.pendingPolicyQuestions.filter((pq) => !pq.resolved).length}`
+        );
+    } else if (questions.length > 0) {
+        logger.info(
+            `[PolicyQueue] All ${questions.length} question(s) for milestone "${milestoneId}" already pending`
+        );
     }
 }
 
@@ -112,6 +125,11 @@ export function resolvePendingPolicyQuestions(
 
         macro.policyDecisions.set(pq.question.id, decision);
         pq.resolved = true;
+
+        const voteCount = pq.votes instanceof Map ? pq.votes.size : Object.keys(pq.votes || {}).length;
+        logger.info(
+            `[PolicyQueue] Resolved policy question "${pq.question.id}" (past deadline): outcome=${outcome}, votes=${voteCount}`
+        );
 
         const consequence =
             outcome === 'yes' ? pq.question.consequenceYes : pq.question.consequenceNo;

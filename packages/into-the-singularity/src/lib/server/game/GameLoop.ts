@@ -6,7 +6,7 @@
 import type { GameState, GameEvent } from '$lib/game/types';
 import { updateMarketPrices } from '$lib/game/MarketUpdater';
 import { updateMacroEconomy, updateGlobalAIPopulation } from '$lib/game/macro/macroEconomy';
-import { advanceGlobalTech } from '$lib/game/techTree/techTree';
+import { advanceGlobalTech, getMilestone } from '$lib/game/techTree/techTree';
 import { processBlackSwanEvents } from '$lib/game/events/EventProcessor';
 import { BLACK_SWAN_EVENTS } from '$lib/game/events/eventCatalog';
 import { MAX_EVENT_LOG_SIZE } from '$lib/game/constants/gameConstants';
@@ -45,6 +45,25 @@ export class GameLoop {
      * @param humanPlayerIds Optional set of human player IDs for policy resolution
      */
     processDayTick(humanPlayerIds?: Set<string>): void {
+        // Pause game time when there are pending policy questions awaiting human votes
+        // (At high time rates, 14 game days can pass in ~1.4 sec, so players never see the modal)
+        this.ensurePolicyState();
+        const hasHumans = humanPlayerIds && humanPlayerIds.size > 0;
+        if (hasHumans) {
+            const unvoted = this.state.macro.pendingPolicyQuestions.find((pq) => {
+                if (pq.resolved) return false;
+                for (const pid of humanPlayerIds!) {
+                    const voted = pq.votes instanceof Map ? pq.votes.has(pid) : pid in (pq.votes || {});
+                    if (!voted) return true;
+                }
+                return false;
+            });
+            if (unvoted) {
+                logger.info(`[GameLoop] Pausing game time - pending policy question "${unvoted.question.id}" awaits votes`);
+                return;
+            }
+        }
+
         // 1. Update macro economy (may trigger events)
         const previousInterestRate = this.state.macro.interestRate;
         updateMacroEconomy(this.state.macro, this.state);
@@ -99,12 +118,13 @@ export class GameLoop {
         advanceGlobalTech(this.state.macro, this.state.currentDate);
         const newMilestones = this.state.macro.achievedMilestones.filter(m => !previousMilestones.includes(m));
         for (const milestone of newMilestones) {
+            const label = getMilestone(milestone)?.name ?? milestone;
             this.logEvent({
                 id: uuidv4(),
                 type: 'tech_unlock',
                 timestamp: new Date(this.state.currentDate),
                 title: 'Technology Milestone Unlocked',
-                description: `Global tech milestone "${milestone}" has been achieved`,
+                description: `Global tech milestone "${label}" has been achieved`,
                 data: { milestone }
             });
             // Queue policy questions for the new milestone
@@ -114,6 +134,8 @@ export class GameLoop {
                 milestone,
                 this.state.currentDate
             );
+            const pendingCount = this.state.macro.pendingPolicyQuestions.filter((pq) => !pq.resolved).length;
+            logger.info(`[GameLoop] Milestone "${milestone}" achieved, pending policy questions: ${pendingCount}`);
         }
 
         // 5. Update global AI population
