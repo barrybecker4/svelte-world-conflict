@@ -6,17 +6,18 @@ import type { PendingPolicyQuestion, PolicyDecision } from '../types/policy';
 import { getPolicyQuestionsForMilestone } from './policyQuestions';
 import { calculateEffectiveProbability } from './lobbyProbability';
 import { applyPolicyDecisionEffects } from './policyEffects';
-import { addDays } from '../utils/dateUtils';
-import { POLICY_QUESTION_DEADLINE_DAYS } from '../constants/gameConstants';
+import { POLICY_VOTE_TIMEOUT_MS, MAX_EVENT_LOG_SIZE } from '../constants/gameConstants';
 import { logger } from 'multiplayer-framework/shared';
 
 /**
  * Queue policy questions for a newly achieved milestone
+ * @param nowMs Real time (Unix ms) for vote deadline
  */
 export function queuePolicyQuestionsForMilestone(
     macro: { policyDecisions: Map<string, PolicyDecision>; pendingPolicyQuestions: PendingPolicyQuestion[] },
     milestoneId: string,
-    currentDate: Date
+    currentDate: Date,
+    nowMs: number = Date.now()
 ): void {
     const policyDecisionsMap = new Map<string, { outcome: 'yes' | 'no' }>();
     for (const [id, decision] of macro.policyDecisions) {
@@ -24,7 +25,8 @@ export function queuePolicyQuestionsForMilestone(
     }
 
     const questions = getPolicyQuestionsForMilestone(milestoneId, policyDecisionsMap);
-    const deadline = addDays(currentDate, POLICY_QUESTION_DEADLINE_DAYS);
+    const voteDeadlineAt = nowMs + POLICY_VOTE_TIMEOUT_MS;
+    const deadline = new Date(voteDeadlineAt);
 
     const added: string[] = [];
     for (const question of questions) {
@@ -38,6 +40,7 @@ export function queuePolicyQuestionsForMilestone(
             question,
             votes: new Map(),
             deadline,
+            voteDeadlineAt,
             resolved: false,
         });
         added.push(question.id);
@@ -45,7 +48,7 @@ export function queuePolicyQuestionsForMilestone(
     if (added.length > 0) {
         logger.info(
             `[PolicyQueue] Queued ${added.length} policy question(s) for milestone "${milestoneId}": [${added.join(', ')}], ` +
-                `deadline ${deadline.toISOString()}, total pending: ${macro.pendingPolicyQuestions.filter((pq) => !pq.resolved).length}`
+                `vote deadline ${deadline.toISOString()}, total pending: ${macro.pendingPolicyQuestions.filter((pq) => !pq.resolved).length}`
         );
     } else if (questions.length > 0) {
         logger.info(
@@ -83,21 +86,26 @@ export function recordPolicyVote(
 }
 
 /**
- * Resolve pending policy questions that have passed their deadline
+ * Resolve pending policy questions that have passed their real-time vote deadline or have all human votes
  */
-export function resolvePendingPolicyQuestions(
+export function resolvePendingPolicyQuestionsByRealtimeDeadline(
     state: GameState,
-    humanPlayerIds: Set<string>
-): GameEvent[] {
-    const events: GameEvent[] = [];
-    const now = state.currentDate;
+    humanPlayerIds: Set<string>,
+    nowMs: number
+): boolean {
     const macro = state.macro;
+    let anyResolved = false;
 
-    // Resolve questions past deadline
     const toResolve: PendingPolicyQuestion[] = [];
     for (const pq of macro.pendingPolicyQuestions) {
         if (pq.resolved) continue;
-        if (now >= pq.deadline) {
+        const expired = pq.voteDeadlineAt != null && nowMs >= pq.voteDeadlineAt;
+        const allVoted =
+            humanPlayerIds.size > 0 &&
+            Array.from(humanPlayerIds).every((id) =>
+                pq.votes instanceof Map ? pq.votes.has(id) : id in (pq.votes || {})
+            );
+        if (expired || allVoted) {
             toResolve.push(pq);
         }
     }
@@ -119,25 +127,25 @@ export function resolvePendingPolicyQuestions(
             questionId: pq.question.id,
             outcome,
             effectiveProbability,
-            resolvedAt: new Date(now),
-            votes: Object.fromEntries(pq.votes),
+            resolvedAt: new Date(state.currentDate),
+            votes: Object.fromEntries(pq.votes instanceof Map ? pq.votes : new Map(Object.entries(pq.votes || {}))),
         };
 
         macro.policyDecisions.set(pq.question.id, decision);
         pq.resolved = true;
+        anyResolved = true;
 
         const voteCount = pq.votes instanceof Map ? pq.votes.size : Object.keys(pq.votes || {}).length;
         logger.info(
-            `[PolicyQueue] Resolved policy question "${pq.question.id}" (past deadline): outcome=${outcome}, votes=${voteCount}`
+            `[PolicyQueue] Resolved policy question "${pq.question.id}" (deadline or all voted): outcome=${outcome}, votes=${voteCount}`
         );
 
         const consequence =
             outcome === 'yes' ? pq.question.consequenceYes : pq.question.consequenceNo;
-
-        events.push({
+        state.eventLog.push({
             id: uuidv4(),
             type: 'policy_resolved',
-            timestamp: new Date(now),
+            timestamp: new Date(state.currentDate),
             title: 'Policy Decision Resolved',
             description: `${pq.question.questionText} Result: ${outcome.toUpperCase()}. ${consequence || ''}`,
             data: {
@@ -150,8 +158,27 @@ export function resolvePendingPolicyQuestions(
         });
     }
 
-    // Remove resolved questions from pending
+    if (anyResolved && state.eventLog.length > MAX_EVENT_LOG_SIZE) {
+        state.eventLog = state.eventLog.slice(-MAX_EVENT_LOG_SIZE);
+    }
+
     macro.pendingPolicyQuestions = macro.pendingPolicyQuestions.filter((pq) => !pq.resolved);
 
-    return events;
+    return anyResolved;
+}
+
+/**
+ * True if there is at least one pending policy question that at least one human has not voted on
+ */
+export function hasUnvotedPendingPolicy(
+    macro: { pendingPolicyQuestions: PendingPolicyQuestion[] },
+    humanPlayerIds: Set<string>
+): boolean {
+    if (!humanPlayerIds.size) return false;
+    return macro.pendingPolicyQuestions.some((pq) => {
+        if (pq.resolved) return false;
+        return Array.from(humanPlayerIds).some((id) =>
+            pq.votes instanceof Map ? !pq.votes.has(id) : !(id in (pq.votes || {}))
+        );
+    });
 }

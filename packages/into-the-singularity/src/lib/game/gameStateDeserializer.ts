@@ -61,7 +61,8 @@ function deserializeMacroState(macro: SerializedGameState['macro']): MacroState 
             return {
                 ...pq,
                 votes,
-                deadline: deserializeDate(pq.deadline as string | Date)
+                deadline: deserializeDate(pq.deadline as string | Date),
+                voteDeadlineAt: typeof pq.voteDeadlineAt === 'number' ? pq.voteDeadlineAt : undefined
             } as PendingPolicyQuestion;
         })
         : [];

@@ -79,6 +79,50 @@
         return null;
     });
 
+    // Policy vote countdown: any unresolved pending has time paused
+    let hasPolicyVotePending = $derived(
+        (macro?.pendingPolicyQuestions?.some((pq) => !pq.resolved) ?? false)
+    );
+    // Earliest deadline among all pending (for banner and for driving countdown tick)
+    let earliestPolicyDeadlineAt = $derived.by(() => {
+        const m = macro?.pendingPolicyQuestions;
+        if (!m?.length) return null;
+        let earliest: number | null = null;
+        for (const pq of m) {
+            if (pq.resolved || pq.voteDeadlineAt == null) continue;
+            if (earliest == null || pq.voteDeadlineAt < earliest) earliest = pq.voteDeadlineAt;
+        }
+        return earliest;
+    });
+    let policyCountdownNow = $state(0);
+    $effect(() => {
+        const deadline = earliestPolicyDeadlineAt;
+        if (deadline == null) return;
+        policyCountdownNow = Date.now();
+        const id = setInterval(() => {
+            policyCountdownNow = Date.now();
+        }, 1000);
+        return () => clearInterval(id);
+    });
+    function formatPolicyCountdown(deadlineAt: number | undefined, now: number): string | null {
+        if (deadlineAt == null) return null;
+        const remainingMs = Math.max(0, deadlineAt - now);
+        const s = Math.floor(remainingMs / 1000);
+        const m = Math.floor(s / 60);
+        return `${m}:${(s % 60).toString().padStart(2, '0')}`;
+    }
+    let policyCountdownLabel = $derived.by(() => {
+        const pq = pendingPolicyQuestion;
+        const at = pq?.voteDeadlineAt;
+        if (at == null) return null;
+        return formatPolicyCountdown(at, policyCountdownNow || Date.now());
+    });
+    let bannerCountdownLabel = $derived.by(() => {
+        const at = earliestPolicyDeadlineAt;
+        if (at == null) return null;
+        return formatPolicyCountdown(at, policyCountdownNow || Date.now());
+    });
+
     // Store players for calculating actual time rate
     let players = $state<PlayerRecord[]>([]);
 
@@ -700,11 +744,35 @@
                             class="px-4 py-2 bg-cyan-600 hover:bg-cyan-500 rounded font-medium"
                         >
                             Policy Decision Pending
+                            {#if policyCountdownLabel}
+                                ({policyCountdownLabel})
+                            {/if}
                         </button>
                     {/if}
                 </div>
             </div>
         </div>
+
+        <!-- Policy vote: time paused pending decision -->
+        {#if hasPolicyVotePending}
+            <div class="bg-cyan-900/80 border-b border-cyan-600/50 px-4 py-2 flex items-center justify-between gap-4 flex-wrap">
+                <p class="text-cyan-100 text-sm">
+                    Time is paused pending the policy decision vote.
+                    {#if bannerCountdownLabel}
+                        Time resumes in <strong>{bannerCountdownLabel}</strong>.
+                    {/if}
+                </p>
+                {#if pendingPolicyQuestion && !showPolicyModal}
+                    <button
+                        type="button"
+                        class="px-4 py-2 bg-cyan-600 hover:bg-cyan-500 text-white rounded font-medium text-sm"
+                        onclick={() => showPolicyModal = true}
+                    >
+                        Vote now
+                    </button>
+                {/if}
+            </div>
+        {/if}
 
         <!-- Away player banner: time stopped, vote to boot -->
         {#if showAwayBanner}

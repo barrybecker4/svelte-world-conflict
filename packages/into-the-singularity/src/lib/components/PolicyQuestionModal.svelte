@@ -18,6 +18,32 @@
 
     let selectedVote = $state<'yes' | 'no' | null>(null);
     let lobbyDollars = $state(0);
+    let countdownNow = $state(0);
+
+    $effect(() => {
+        const pq = pendingQuestion;
+        const deadline = pq?.voteDeadlineAt;
+        if (deadline == null) return;
+        countdownNow = Date.now();
+        const id = setInterval(() => {
+            countdownNow = Date.now();
+        }, 1000);
+        return () => clearInterval(id);
+    });
+
+    function formatCountdown(deadlineAt: number | undefined, now: number): string | null {
+        if (deadlineAt == null) return null;
+        const remainingMs = Math.max(0, deadlineAt - now);
+        const s = Math.floor(remainingMs / 1000);
+        const m = Math.floor(s / 60);
+        return `${m}:${(s % 60).toString().padStart(2, '0')}`;
+    }
+
+    const countdownLabel = $derived.by(() => {
+        const at = pendingQuestion?.voteDeadlineAt;
+        if (at == null) return null;
+        return formatCountdown(at, countdownNow || Date.now());
+    });
 
     const hasVoted = $derived(
         pendingQuestion &&
@@ -87,7 +113,11 @@
                 {/if}
 
                 <p class="text-sm text-gray-500">
-                    Vote by {formatGameDate(pendingQuestion.deadline)}
+                    {#if countdownLabel}
+                        Remaining time to vote is <strong>{countdownLabel}</strong>
+                    {:else}
+                        Vote by {formatGameDate(pendingQuestion.deadline)}
+                    {/if}
                 </p>
 
                 {#if hasVoted}
