@@ -14,9 +14,10 @@ export const TUTORIAL_CARDS: TutorialCard[] = [
         title: 'Core loop',
         icon: '🧠',
         content: [
-            'Each time step, review your dashboards and choose how to allocate your budget.',
+            'As time advances, review your dashboards and choose how to allocate your budget.',
             'Invest in <b>workforce</b>, <b>technology</b>, and <b>operations</b> to improve performance.',
-            'Your choices change both your company and the broader economy.'
+            'Make choices and spend lobbying funds to determine policy and regulations.',
+            'Your choices influence both your company and the broader economy.'
         ]
     },
     {
