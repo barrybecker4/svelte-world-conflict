@@ -47,4 +47,9 @@
         border-radius: 0.5rem;
         backdrop-filter: blur(4px);
     }
+
+    :global(.modal-backdrop) {
+        background: rgba(0, 0, 0, 0.35);
+        backdrop-filter: blur(1px);
+    }
 </style>
