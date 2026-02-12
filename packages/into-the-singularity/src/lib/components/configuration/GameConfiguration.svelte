@@ -166,8 +166,7 @@
 <div class="config-overlay">
     <div class="config-container">
         <header>
-            <h1>New Game</h1>
-            <p class="subtitle">Configure your game</p>
+            <h1>New Game Configuration</h1>
         </header>
 
         <div class="content">
@@ -233,7 +232,7 @@
         border: 2px solid #4c1d95;
         border-radius: 16px;
         width: 100%;
-        max-width: 700px;
+        max-width: 600px;
         max-height: 90vh;
         overflow-y: auto;
         color: #e5e7eb;
@@ -241,39 +240,35 @@
 
     header {
         text-align: center;
-        padding: 1.5rem;
+        padding: 0.75rem 1rem;
         border-bottom: 1px solid #374151;
     }
 
     h1 {
         margin: 0;
-        font-size: 1.75rem;
+        font-size: 1.25rem;
         color: #a78bfa;
     }
 
-    .subtitle {
-        margin: 0.5rem 0 0;
-        color: #9ca3af;
-    }
-
     .content {
-        padding: 1.5rem;
+        padding: 0.75rem 1rem;
     }
 
     footer {
         display: flex;
         justify-content: space-between;
         gap: 0.75rem;
-        padding: 1.5rem;
+        padding: 0.75rem 1rem;
         border-top: 1px solid #374151;
     }
 
     .back-btn {
-        padding: 0.75rem 2rem;
+        padding: 0.5rem 1.25rem;
         background: #374151;
         border: none;
-        border-radius: 8px;
+        border-radius: 6px;
         color: #e5e7eb;
+        font-size: 0.9rem;
         cursor: pointer;
     }
 
@@ -282,13 +277,13 @@
     }
 
     .create-btn {
-        padding: 0.75rem 2rem;
+        padding: 0.5rem 1.25rem;
         background: linear-gradient(135deg, #7c3aed, #a855f7);
         border: none;
-        border-radius: 8px;
+        border-radius: 6px;
         color: white;
         font-weight: 600;
-        font-size: 1rem;
+        font-size: 0.9rem;
         cursor: pointer;
     }
 

@@ -37,7 +37,7 @@
 
 <section class="player-setup-section">
     <h2>Your Company</h2>
-    <div class="form-group">
+    <div class="form-row">
         <label for="companyName">Company Name</label>
         <input
             id="companyName"
@@ -49,35 +49,31 @@
             required
         />
     </div>
-    <div class="form-row">
-        <div class="form-group">
-            <label for="industry">Industry</label>
-            <select
-                id="industry"
-                value={selectedIndustry}
-                onchange={(e) => onIndustryChange(e.currentTarget.value as Industry)}
-                class="select"
-            >
-                {#each industries as { key, name }}
-                    <option value={key}>{name}</option>
-                {/each}
-            </select>
-        </div>
-        <div class="form-group">
-            <label for="location">Location</label>
-            <select
-                id="location"
-                value={selectedLocation}
-                onchange={(e) => onLocationChange(e.currentTarget.value as Location)}
-                class="select"
-            >
-                {#each locations as { key, name }}
-                    <option value={key}>{name}</option>
-                {/each}
-            </select>
-        </div>
+    <div class="form-row form-row-two">
+        <label for="industry">Industry</label>
+        <select
+            id="industry"
+            value={selectedIndustry}
+            onchange={(e) => onIndustryChange(e.currentTarget.value as Industry)}
+            class="select"
+        >
+            {#each industries as { key, name }}
+                <option value={key}>{name}</option>
+            {/each}
+        </select>
+        <label for="location">Location</label>
+        <select
+            id="location"
+            value={selectedLocation}
+            onchange={(e) => onLocationChange(e.currentTarget.value as Location)}
+            class="select"
+        >
+            {#each locations as { key, name }}
+                <option value={key}>{name}</option>
+            {/each}
+        </select>
     </div>
-    <div class="form-group">
+    <div class="form-row">
         <label for="tier">Starting Tier</label>
         <select
             id="tier"
@@ -94,35 +90,36 @@
 
 <style>
     section {
-        margin-bottom: 2rem;
-    }
-
-    .form-group {
-        margin-bottom: 1rem;
+        margin-bottom: 0.75rem;
     }
 
     .form-row {
         display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 1rem;
+        grid-template-columns: 120px 1fr;
+        gap: 0.5rem 0.75rem;
+        align-items: center;
+        margin-bottom: 0.5rem;
+    }
+
+    .form-row-two {
+        grid-template-columns: 120px 1fr 120px 1fr;
     }
 
     label {
-        display: block;
-        margin-bottom: 0.5rem;
-        font-size: 0.9rem;
+        font-size: 0.85rem;
         color: #9ca3af;
     }
 
     .input,
     .select {
         width: 100%;
-        padding: 0.75rem;
+        min-width: 0;
+        padding: 0.4rem 0.5rem;
         background: rgba(0, 0, 0, 0.3);
         border: 1px solid #4b5563;
-        border-radius: 8px;
+        border-radius: 6px;
         color: #e5e7eb;
-        font-size: 1rem;
+        font-size: 0.9rem;
     }
 
     .input:focus,
@@ -132,16 +129,16 @@
     }
 
     h2 {
-        margin: 0 0 1rem;
-        font-size: 1rem;
+        margin: 0 0 0.5rem;
+        font-size: 0.85rem;
         color: #9ca3af;
         text-transform: uppercase;
         letter-spacing: 0.05em;
     }
 
-    @media (max-width: 640px) {
-        .form-row {
-            grid-template-columns: 1fr;
+    @media (max-width: 520px) {
+        .form-row-two {
+            grid-template-columns: 120px 1fr;
         }
     }
 </style>

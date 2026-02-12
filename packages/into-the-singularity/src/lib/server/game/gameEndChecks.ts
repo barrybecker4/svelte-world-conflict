@@ -4,6 +4,15 @@
 
 import type { Company } from '$lib/game/types';
 
+/**
+ * Current game year from state's simulated date (handles Date or ISO string after deserialization).
+ * Used for end-year check so we rely on the actual calendar, not startDate + yearsElapsed.
+ */
+export function getCurrentGameYear(state: { currentDate: Date | string }): number {
+    const d = state.currentDate;
+    return d instanceof Date ? d.getFullYear() : new Date(d as string).getFullYear();
+}
+
 function toCompanyList(
     companies: Map<string, Company> | Record<string, Company>
 ): Company[] {

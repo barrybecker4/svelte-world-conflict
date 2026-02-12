@@ -14,6 +14,7 @@ import { calculatePortfolioValue } from '$lib/game/investments';
 import { recordPolicyVote } from '$lib/game/policy/policyQueue';
 import {
     areAllCompaniesBankrupt,
+    getCurrentGameYear,
     getSingleNonBankruptCompanyId,
     getWinnerByNetWorth
 } from '$lib/server/game/gameEndChecks';
@@ -287,11 +288,8 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         }
         if (game.status === 'ACTIVE') {
             const endCondition = state.config?.endCondition;
-            if (endCondition?.type === 'endYear' && state.config?.startDate != null) {
-                const startDate = state.config.startDate;
-                const startYear =
-                    startDate instanceof Date ? startDate.getFullYear() : new Date(startDate as string).getFullYear();
-                const gameYear = startYear + (state.macro?.yearsElapsed ?? 0);
+            if (endCondition?.type === 'endYear') {
+                const gameYear = getCurrentGameYear(state);
                 if (gameYear >= endCondition.year) {
                     const result = getWinnerByNetWorth(state.companies);
                     game.status = 'COMPLETED';

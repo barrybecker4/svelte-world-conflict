@@ -14,6 +14,7 @@ import { logger } from 'multiplayer-framework/shared';
 import { processTimeControl } from './TimeControlProcessor';
 import {
     areAllCompaniesBankrupt,
+    getCurrentGameYear,
     getSingleNonBankruptCompanyId,
     getWinnerByNetWorth
 } from './gameEndChecks';
@@ -229,9 +230,19 @@ export class GameRoom {
                 
                 let stateChanged = false;
                 if (daysToProcess > 0) {
-                    // Process each full day
+                    const endCondition = gameState.config?.endCondition;
+                    const endYear = endCondition?.type === 'endYear' ? endCondition.year : null;
+
                     for (let i = 0; i < daysToProcess; i++) {
                         this.gameLoop.processDayTick(humanPlayerIds);
+                        if (endYear != null) {
+                            const state = this.gameLoop.getState();
+                            const gameYear = getCurrentGameYear(state);
+                            if (gameYear >= endYear) {
+                                daysToProcess = i + 1;
+                                break;
+                            }
+                        }
                     }
                     stateChanged = true;
                 }
@@ -253,13 +264,8 @@ export class GameRoom {
                     }
                     if (this.gameRecord.status === 'ACTIVE') {
                         const endCondition = currentState.config?.endCondition;
-                        if (endCondition?.type === 'endYear' && currentState.config?.startDate != null) {
-                            const startDate = currentState.config.startDate;
-                            const startYear =
-                                startDate instanceof Date
-                                    ? startDate.getFullYear()
-                                    : new Date(startDate as string).getFullYear();
-                            const gameYear = startYear + (currentState.macro?.yearsElapsed ?? 0);
+                        if (endCondition?.type === 'endYear') {
+                            const gameYear = getCurrentGameYear(currentState);
                             if (gameYear >= endCondition.year) {
                                 const result = getWinnerByNetWorth(currentState.companies);
                                 this.gameRecord.status = 'COMPLETED';
