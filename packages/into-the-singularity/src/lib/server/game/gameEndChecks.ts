@@ -1,8 +1,41 @@
 /**
- * Game end condition checks (last player standing, etc.)
+ * Game end condition checks (last player standing, end year, tie, etc.)
  */
 
 import type { Company } from '$lib/game/types';
+
+function toCompanyList(
+    companies: Map<string, Company> | Record<string, Company>
+): Company[] {
+    return companies instanceof Map ? Array.from(companies.values()) : Object.values(companies);
+}
+
+/**
+ * Returns true if every company is bankrupt.
+ */
+export function areAllCompaniesBankrupt(
+    companies: Map<string, Company> | Record<string, Company>
+): boolean {
+    const list = toCompanyList(companies);
+    return list.length > 0 && list.every((c) => c.status === 'bankrupt');
+}
+
+/**
+ * Among non-bankrupt companies, returns the one with highest netWorth.
+ * If exactly one has the max, returns { winnerCompanyId }. If multiple are tied at max, returns { tie: true }.
+ * If none (all bankrupt), returns { tie: true }.
+ */
+export function getWinnerByNetWorth(
+    companies: Map<string, Company> | Record<string, Company>
+): { winnerCompanyId: string } | { tie: true } {
+    const list = toCompanyList(companies);
+    const nonBankrupt = list.filter((c) => c.status !== 'bankrupt');
+    if (nonBankrupt.length === 0) return { tie: true };
+    const maxWorth = Math.max(...nonBankrupt.map((c) => c.netWorth ?? 0));
+    const atMax = nonBankrupt.filter((c) => (c.netWorth ?? 0) === maxWorth);
+    if (atMax.length === 1) return { winnerCompanyId: atMax[0].id };
+    return { tie: true };
+}
 
 /**
  * If exactly one company is not bankrupt, returns that company's id (the winner).
@@ -11,7 +44,7 @@ import type { Company } from '$lib/game/types';
 export function getSingleNonBankruptCompanyId(
     companies: Map<string, Company> | Record<string, Company>
 ): string | null {
-    const list = companies instanceof Map ? Array.from(companies.values()) : Object.values(companies);
+    const list = toCompanyList(companies);
     let winnerId: string | null = null;
     for (const company of list) {
         if (company.status !== 'bankrupt') {

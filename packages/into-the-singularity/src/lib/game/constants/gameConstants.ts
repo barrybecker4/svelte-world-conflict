@@ -48,7 +48,7 @@ export const BRAND_DECAY_PER_MONTH = 0.5;
 export const PROPOSAL_EXPIRATION_DAYS = 7;
 
 /** Policy vote timeout in real time (ms). Time is paused until this expires or all vote. */
-export const POLICY_VOTE_TIMEOUT_MS = 2 * 60 * 1000;
+export const POLICY_VOTE_TIMEOUT_MS = 60 * 1000;
 
 /** First mover bonus percentage (20%) */
 export const FIRST_MOVER_BONUS = 0.2;

@@ -34,7 +34,10 @@ export const GET: RequestHandler = async ({ params, platform }) => {
             players: game.players,
             pendingConfiguration: game.pendingConfiguration,
             createdAt: game.createdAt,
-            startedAt: game.startedAt
+            startedAt: game.startedAt,
+            completedAt: game.completedAt,
+            winnerCompanyId: game.winnerCompanyId,
+            endReason: game.endReason
         });
     } catch (error) {
         return handleApiError(error, 'getting game', { gameId: params.gameId, platform });

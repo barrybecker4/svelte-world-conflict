@@ -26,6 +26,7 @@ export type EndCondition =
     | { type: 'singularity' }
     | { type: 'lastPlayerStanding' }
     | { type: 'timeLimit'; years: number }
+    | { type: 'endYear'; year: number }
     | { type: 'any' };
 
 export type MonetaryStandard = 'fiat' | 'transitional' | 'bitcoin';

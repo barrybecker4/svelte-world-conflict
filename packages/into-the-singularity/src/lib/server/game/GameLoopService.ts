@@ -11,7 +11,11 @@ import { deserializeGameState } from '$lib/game/gameStateDeserializer';
 import { logger } from 'multiplayer-framework/shared';
 import { processTimeControl } from './TimeControlProcessor';
 import { hasUnvotedPendingPolicy } from '$lib/game/policy/policyQueue';
-import { getSingleNonBankruptCompanyId } from './gameEndChecks';
+import {
+    areAllCompaniesBankrupt,
+    getSingleNonBankruptCompanyId,
+    getWinnerByNetWorth
+} from './gameEndChecks';
 
 // In-memory cache of running game loops
 const activeLoops = new Map<string, {
@@ -131,7 +135,7 @@ export async function processGameTick(gameId: string, storage: GameStorage): Pro
         logger.info(`[GameLoopService] Processed ${daysToProcess} day(s) for game ${gameId}, new date: ${active.loop.getState().currentDate.toISOString()}`);
     }
 
-    // Completion: end the game if singularity reached or only one non-bankrupt player remains.
+    // Completion: singularity, all bankrupt (tie), end year, or last player standing
     const currentState = active.loop.getState();
     if (game.status === 'ACTIVE' && currentState.macro?.singularityReached) {
         game.status = 'COMPLETED';
@@ -139,12 +143,42 @@ export async function processGameTick(gameId: string, storage: GameStorage): Pro
         stateChanged = true;
         logger.info(`[GameLoopService] Game ${gameId} completed (singularityReached=true)`);
     }
+    if (game.status === 'ACTIVE' && areAllCompaniesBankrupt(currentState.companies)) {
+        game.status = 'COMPLETED';
+        game.completedAt = Date.now();
+        game.endReason = 'tie';
+        stateChanged = true;
+        logger.info(`[GameLoopService] Game ${gameId} completed (tie: all bankrupt)`);
+    }
+    if (game.status === 'ACTIVE') {
+        const endCondition = currentState.config?.endCondition;
+        if (endCondition?.type === 'endYear' && currentState.config?.startDate != null) {
+            const startDate = currentState.config.startDate;
+            const startYear =
+                startDate instanceof Date ? startDate.getFullYear() : new Date(startDate as string).getFullYear();
+            const gameYear = startYear + (currentState.macro?.yearsElapsed ?? 0);
+            if (gameYear >= endCondition.year) {
+                const result = getWinnerByNetWorth(currentState.companies);
+                game.status = 'COMPLETED';
+                game.completedAt = Date.now();
+                game.endReason = 'end_year';
+                if ('winnerCompanyId' in result) {
+                    game.winnerCompanyId = result.winnerCompanyId;
+                    logger.info(`[GameLoopService] Game ${gameId} completed (end year ${endCondition.year}: winner ${result.winnerCompanyId})`);
+                } else {
+                    logger.info(`[GameLoopService] Game ${gameId} completed (end year ${endCondition.year}: tie)`);
+                }
+                stateChanged = true;
+            }
+        }
+    }
     if (game.status === 'ACTIVE') {
         const winnerCompanyId = getSingleNonBankruptCompanyId(currentState.companies);
         if (winnerCompanyId !== null) {
             game.status = 'COMPLETED';
             game.completedAt = Date.now();
             game.winnerCompanyId = winnerCompanyId;
+            game.endReason = 'last_standing';
             stateChanged = true;
             logger.info(`[GameLoopService] Game ${gameId} completed (last player standing: ${winnerCompanyId})`);
         }

@@ -1,9 +1,10 @@
 <script lang="ts">
     import { onMount } from 'svelte';
     import type { PlayerSlot, AiDifficulty, GameConfiguration, PlayerSetup } from '$lib/game/types';
-    import { 
+    import {
         DEFAULT_AI_DIFFICULTY,
         DEFAULT_BASE_TIME_RATE,
+        DEFAULT_END_YEAR,
         DEFAULT_INITIAL_ASSET_PRICES,
         DEFAULT_BLACK_SWAN_MULTIPLIER,
         DEFAULT_WEALTH_WEIGHT,
@@ -30,6 +31,7 @@
 
     // Game settings
     let baseTimeRate = $state(DEFAULT_BASE_TIME_RATE);
+    let endYear = $state<number | null>(DEFAULT_END_YEAR);
 
     // Player slots
     let playerSlots: PlayerSlot[] = $state([]);
@@ -118,7 +120,7 @@
             aiPlayerCount: playerSlots.filter(s => s.type === 'AI').length,
             aiDifficulty: DEFAULT_AI_DIFFICULTY,
             startDate: new Date(),
-            endCondition: { type: 'any' },
+            endCondition: endYear === null ? { type: 'any' } : { type: 'endYear', year: endYear },
             baseTimeRate,
             startingTier: selectedTier,
             startingCapitalRange: tierConfig.capitalRange,
@@ -183,6 +185,8 @@
             <GameSettingsForm
                 {baseTimeRate}
                 onBaseTimeRateChange={(rate) => baseTimeRate = rate}
+                {endYear}
+                onEndYearChange={(year) => endYear = year}
             />
 
             <PlayerSlotsManager

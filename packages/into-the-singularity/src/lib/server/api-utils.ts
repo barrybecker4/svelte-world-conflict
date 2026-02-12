@@ -5,6 +5,7 @@
 import { v4 as uuidv4 } from 'uuid';
 import { logger } from 'multiplayer-framework/shared';
 import type { GameConfiguration, PlayerSetup, GameState } from '$lib/game/types';
+import { END_YEAR_OPTIONS } from '$lib/game/constants';
 import { serializeGameState } from '$lib/game/gameStateSerializer';
 import type { App } from '@sveltejs/kit';
 import { generateShortGameId } from 'shared-ui';
@@ -67,6 +68,17 @@ export function validateGameConfig(config: unknown): { valid: boolean; error?: s
 
     if (typeof cfg.baseTimeRate !== 'number' || cfg.baseTimeRate < 1 || cfg.baseTimeRate > 10) {
         return { valid: false, error: 'Base time rate must be between 1 and 10' };
+    }
+
+    const endCondition = cfg.endCondition;
+    if (!endCondition || typeof endCondition !== 'object') {
+        return { valid: false, error: 'End condition is required' };
+    }
+    const ec = endCondition as { type: string; year?: number };
+    if (ec.type === 'endYear') {
+        if (typeof ec.year !== 'number' || (END_YEAR_OPTIONS as readonly number[]).indexOf(ec.year) === -1) {
+            return { valid: false, error: `End year must be one of ${END_YEAR_OPTIONS.join(', ')}` };
+        }
     }
 
     return { valid: true };

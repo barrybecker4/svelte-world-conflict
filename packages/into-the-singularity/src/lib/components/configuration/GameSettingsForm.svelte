@@ -1,10 +1,17 @@
 <script lang="ts">
+    import { END_YEAR_OPTIONS } from '$lib/game/constants';
+
     interface Props {
         baseTimeRate: number;
         onBaseTimeRateChange: (rate: number) => void;
+        endYear: number | null;
+        onEndYearChange: (year: number | null) => void;
     }
 
-    let { baseTimeRate, onBaseTimeRateChange }: Props = $props();
+    let { baseTimeRate, onBaseTimeRateChange, endYear, onEndYearChange }: Props = $props();
+
+    const currentYear = new Date().getFullYear();
+    const availableEndYears = $derived([...END_YEAR_OPTIONS].filter((y) => y >= currentYear));
 </script>
 
 <section class="game-settings-section">
@@ -20,6 +27,23 @@
             max="10"
             class="input"
         />
+    </div>
+    <div class="form-group">
+        <label for="endYear">End Year</label>
+        <select
+            id="endYear"
+            class="input"
+            value={endYear ?? ''}
+            onchange={(e) => {
+                const v = e.currentTarget.value;
+                onEndYearChange(v === '' ? null : parseInt(v, 10));
+            }}
+        >
+            <option value="">Unlimited</option>
+            {#each availableEndYears as year}
+                <option value={year}>{year}</option>
+            {/each}
+        </select>
     </div>
 </section>
 
@@ -52,6 +76,10 @@
     .input:focus {
         outline: none;
         border-color: #a855f7;
+    }
+
+    select.input {
+        cursor: pointer;
     }
 
     h2 {

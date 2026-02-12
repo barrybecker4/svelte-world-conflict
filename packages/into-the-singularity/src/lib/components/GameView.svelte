@@ -71,6 +71,12 @@
     let mode = $derived($currencyMode);
     let myPlayerName = $derived(playerName);
     let victoryDialogDismissed = $state(false);
+    let gameOverDismissed = $state(false);
+
+    /** From GET /api/game: completion state for victory/game-over UI */
+    let gameStatus = $state<string | null>(null);
+    let gameWinnerCompanyId = $state<string | undefined>(undefined);
+    let gameEndReason = $state<string | undefined>(undefined);
 
     /** True when we are the only non-bankrupt company (last player standing). */
     let weWonLastStanding = $derived.by(() => {
@@ -83,7 +89,14 @@
         return nonBankrupt.length === 1 && nonBankrupt[0]?.founderId === playerId;
     });
 
-    let showLeaveActions = $derived(hasQuitGame || company?.status !== 'active' || weWonLastStanding);
+    /** True when we won (last standing or most assets at end year). */
+    let weWon = $derived.by(() => {
+        if (weWonLastStanding) return true;
+        if (gameStatus === 'COMPLETED' && gameWinnerCompanyId && company?.id === gameWinnerCompanyId) return true;
+        return false;
+    });
+
+    let showLeaveActions = $derived(hasQuitGame || company?.status !== 'active' || weWon);
 
     let awayPlayerId = $derived(macro?.awayPlayerId ?? null);
     let awayPlayerName = $derived(macro?.awayPlayerName ?? null);
@@ -168,7 +181,12 @@
                         logger.warn(`Failed to fetch game data: ${res.status} ${res.statusText}`);
                         return null;
                     }
-                    return (await res.json()) as { players?: PlayerRecord[] };
+                    return (await res.json()) as {
+                        players?: PlayerRecord[];
+                        status?: string;
+                        winnerCompanyId?: string;
+                        endReason?: string;
+                    };
                 })
                 .then((data) => {
                     if (data?.players) {
@@ -178,6 +196,9 @@
                             if (player) playerName = player.name;
                         }
                     }
+                    if (data?.status) gameStatus = data.status;
+                    if (data?.winnerCompanyId !== undefined) gameWinnerCompanyId = data.winnerCompanyId;
+                    if (data?.endReason !== undefined) gameEndReason = data.endReason;
                 })
                 .catch((err) => logger.warn('Failed to fetch players:', err));
         }
@@ -471,12 +492,62 @@
         />
 
         <VictoryDialog
-            isOpen={weWonLastStanding && !victoryDialogDismissed}
+            isOpen={weWon && !victoryDialogDismissed}
             onClose={() => (victoryDialogDismissed = true)}
+            reason={gameEndReason === 'end_year' ? 'end_year' : 'last_standing'}
         />
+
+        {#if gameStatus === 'COMPLETED' && !weWon && !gameOverDismissed}
+            <div class="game-over-banner" role="status">
+                {#if gameEndReason === 'tie'}
+                    <p>Tie – all players went bankrupt.</p>
+                {:else if gameWinnerCompanyId && gameStateData?.companies}
+                    {@const companiesObj = gameStateData.companies instanceof Map ? Object.fromEntries(gameStateData.companies) : gameStateData.companies}
+                    {@const winnerCompany = companiesObj[gameWinnerCompanyId]}
+                    <p>Game over – {winnerCompany?.name ?? 'Winner'} won.</p>
+                {:else}
+                    <p>Game over.</p>
+                {/if}
+                <button type="button" class="dismiss-btn" onclick={() => (gameOverDismissed = true)}>Dismiss</button>
+            </div>
+        {/if}
     </div>
 {:else}
     <div class="h-screen flex items-center justify-center bg-gray-900 text-white">
         <div>Loading game...</div>
     </div>
 {/if}
+
+<style>
+    .game-over-banner {
+        position: fixed;
+        bottom: 1.5rem;
+        left: 50%;
+        transform: translateX(-50%);
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        padding: 0.75rem 1.25rem;
+        background: rgba(30, 30, 30, 0.95);
+        border: 1px solid #4b5563;
+        border-radius: 8px;
+        color: #e5e7eb;
+        z-index: 100;
+    }
+    .game-over-banner p {
+        margin: 0;
+        font-size: 0.95rem;
+    }
+    .game-over-banner .dismiss-btn {
+        padding: 0.35rem 0.75rem;
+        background: #4b5563;
+        border: none;
+        border-radius: 6px;
+        color: #e5e7eb;
+        cursor: pointer;
+        font-size: 0.875rem;
+    }
+    .game-over-banner .dismiss-btn:hover {
+        background: #6b7280;
+    }
+</style>
