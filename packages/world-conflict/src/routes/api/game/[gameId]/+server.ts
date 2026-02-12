@@ -29,18 +29,22 @@ export const GET: RequestHandler = async ({ params, platform }) => {
             return json({ error: 'Game not found' }, { status: 404 });
         }
 
-        // Return the complete game record for World Conflict games
-        return json({
-            gameId: game.gameId,
-            status: game.status,
-            players: game.players,
-            worldConflictState: game.worldConflictState,
-            createdAt: game.createdAt,
-            lastMoveAt: game.lastMoveAt,
-            currentPlayerSlot: game.currentPlayerSlot,
-            pendingConfiguration: game.pendingConfiguration,
-            gameType: game.gameType
-        });
+        // Return the complete game record for World Conflict games.
+        // Use no-store so waiting room and game page always see fresh status (e.g. after another player starts the game).
+        return json(
+            {
+                gameId: game.gameId,
+                status: game.status,
+                players: game.players,
+                worldConflictState: game.worldConflictState,
+                createdAt: game.createdAt,
+                lastMoveAt: game.lastMoveAt,
+                currentPlayerSlot: game.currentPlayerSlot,
+                pendingConfiguration: game.pendingConfiguration,
+                gameType: game.gameType
+            },
+            { headers: { 'Cache-Control': 'no-store' } }
+        );
     } catch (error) {
         return handleApiError(error, `getting World Conflict game ${params.gameId}`);
     }

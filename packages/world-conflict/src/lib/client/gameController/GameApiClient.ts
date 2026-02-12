@@ -165,7 +165,7 @@ export class GameApiClient {
      * Get the current game state
      */
     async getGameState(): Promise<GameStateResponse> {
-        const response = await fetch(`/api/game/${this.gameId}`);
+        const response = await fetch(`/api/game/${this.gameId}`, { cache: 'no-store' });
         return GameApiClient.handleResponse<GameStateResponse>(response, 'load game state');
     }
 
