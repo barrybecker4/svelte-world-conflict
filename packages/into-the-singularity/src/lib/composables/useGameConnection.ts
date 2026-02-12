@@ -4,9 +4,37 @@ import { logger } from 'multiplayer-framework/shared';
 
 export type GameUpdateCallback = (gameStateData: GameStateData) => void;
 
+const TICK_POLL_MS = 1000;
+
 export function useGameConnection() {
     let wsClient: GameWebSocketClient | null = null;
     let tickInterval: ReturnType<typeof setInterval> | null = null;
+    let visibilityHandler: (() => void) | null = null;
+    let connectedGameId: string | null = null;
+    let connectedOnGameUpdate: GameUpdateCallback | null = null;
+
+    function stopTickPolling(): void {
+        if (tickInterval) {
+            clearInterval(tickInterval);
+            tickInterval = null;
+        }
+    }
+
+    function startTickPolling(gameId: string, onGameUpdate: GameUpdateCallback): void {
+        if (tickInterval) return;
+        if (typeof document !== 'undefined' && document.hidden) return;
+        tickInterval = setInterval(async () => {
+            try {
+                const response = await fetch(`/api/game/${gameId}/tick`, { method: 'POST' });
+                const result = (await response.json()) as { gameState?: GameStateData };
+                if (result?.gameState) {
+                    onGameUpdate(result.gameState);
+                }
+            } catch {
+                // Silently fail - server may not be processing ticks yet
+            }
+        }, TICK_POLL_MS);
+    }
 
     async function connect(
         gameId: string,
@@ -16,6 +44,8 @@ export function useGameConnection() {
         if (typeof window === 'undefined') return;
 
         wsClient = new GameWebSocketClient(playerId);
+        connectedGameId = gameId;
+        connectedOnGameUpdate = onGameUpdate;
 
         wsClient.onGameUpdate((data: GameStateData) => {
             if (data) onGameUpdate(data);
@@ -33,17 +63,19 @@ export function useGameConnection() {
             logger.error('[useGameConnection] WebSocket error:', error);
         });
 
-        tickInterval = setInterval(async () => {
-            try {
-                const response = await fetch(`/api/game/${gameId}/tick`, { method: 'POST' });
-                const result = (await response.json()) as { gameState?: GameStateData };
-                if (result?.gameState) {
-                    onGameUpdate(result.gameState);
-                }
-            } catch {
-                // Silently fail - server may not be processing ticks yet
+        if (visibilityHandler) {
+            document.removeEventListener('visibilitychange', visibilityHandler);
+        }
+        visibilityHandler = () => {
+            if (document.hidden) {
+                stopTickPolling();
+            } else if (connectedGameId && connectedOnGameUpdate) {
+                startTickPolling(connectedGameId, connectedOnGameUpdate);
             }
-        }, 1000);
+        };
+        document.addEventListener('visibilitychange', visibilityHandler);
+
+        startTickPolling(gameId, onGameUpdate);
 
         wsClient.connect(gameId).then(() => {
             logger.info(`[useGameConnection] WebSocket connected to game ${gameId}`);
@@ -53,10 +85,13 @@ export function useGameConnection() {
     }
 
     function disconnect(): void {
-        if (tickInterval) {
-            clearInterval(tickInterval);
-            tickInterval = null;
+        if (visibilityHandler && typeof document !== 'undefined') {
+            document.removeEventListener('visibilitychange', visibilityHandler);
+            visibilityHandler = null;
         }
+        connectedGameId = null;
+        connectedOnGameUpdate = null;
+        stopTickPolling();
         if (wsClient) {
             wsClient.disconnect();
             wsClient = null;
