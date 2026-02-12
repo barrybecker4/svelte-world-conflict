@@ -4,9 +4,16 @@
     interface Props {
         isOpen: boolean;
         onClose: () => void;
+        reason?: 'last_standing' | 'end_year';
     }
 
-    let { isOpen, onClose }: Props = $props();
+    let { isOpen, onClose, reason = 'last_standing' }: Props = $props();
+
+    const message = $derived(
+        reason === 'end_year'
+            ? 'Congratulations! You had the most assets at the end year.'
+            : 'Congratulations! You are the last company standing.'
+    );
 </script>
 
 <Modal
@@ -19,7 +26,7 @@
 >
     <div class="victory-content" data-testid="game-result">
         <div class="result-icon" aria-hidden="true">🏆</div>
-        <p class="result-text">Congratulations! You are the last company standing.</p>
+        <p class="result-text">{message}</p>
     </div>
 </Modal>
 

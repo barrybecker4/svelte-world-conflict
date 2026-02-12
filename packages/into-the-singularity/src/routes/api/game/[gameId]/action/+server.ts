@@ -12,7 +12,11 @@ import { logger } from 'multiplayer-framework/shared';
 import { deserializeGameState } from '$lib/game/gameStateDeserializer';
 import { calculatePortfolioValue } from '$lib/game/investments';
 import { recordPolicyVote } from '$lib/game/policy/policyQueue';
-import { getSingleNonBankruptCompanyId } from '$lib/server/game/gameEndChecks';
+import {
+    areAllCompaniesBankrupt,
+    getSingleNonBankruptCompanyId,
+    getWinnerByNetWorth
+} from '$lib/server/game/gameEndChecks';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {
@@ -274,13 +278,38 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
                 return json({ error: 'Invalid action' }, { status: 400 });
         }
 
-        // If only one non-bankrupt player remains, game is over and that player wins
+        // End game: all bankrupt (tie), end year reached, or last player standing
+        const state = game.gameState;
+        if (game.status === 'ACTIVE' && areAllCompaniesBankrupt(state.companies)) {
+            game.status = 'COMPLETED';
+            game.completedAt = Date.now();
+            game.endReason = 'tie';
+        }
         if (game.status === 'ACTIVE') {
-            const winnerCompanyId = getSingleNonBankruptCompanyId(game.gameState.companies);
+            const endCondition = state.config?.endCondition;
+            if (endCondition?.type === 'endYear' && state.config?.startDate != null) {
+                const startDate = state.config.startDate;
+                const startYear =
+                    startDate instanceof Date ? startDate.getFullYear() : new Date(startDate as string).getFullYear();
+                const gameYear = startYear + (state.macro?.yearsElapsed ?? 0);
+                if (gameYear >= endCondition.year) {
+                    const result = getWinnerByNetWorth(state.companies);
+                    game.status = 'COMPLETED';
+                    game.completedAt = Date.now();
+                    game.endReason = 'end_year';
+                    if ('winnerCompanyId' in result) {
+                        game.winnerCompanyId = result.winnerCompanyId;
+                    }
+                }
+            }
+        }
+        if (game.status === 'ACTIVE') {
+            const winnerCompanyId = getSingleNonBankruptCompanyId(state.companies);
             if (winnerCompanyId !== null) {
                 game.status = 'COMPLETED';
                 game.completedAt = Date.now();
                 game.winnerCompanyId = winnerCompanyId;
+                game.endReason = 'last_standing';
             }
         }
 
