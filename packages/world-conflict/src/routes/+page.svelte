@@ -61,6 +61,13 @@
         }
     });
 
+    // Load games when entering lobby (HTTP fallback when WebSocket fails or is slow)
+    $effect(() => {
+        if (currentView === 'lobby' && !showNameInput && gamesManager) {
+            gamesManager.loadOpenGames();
+        }
+    });
+
     // Use WebSocket for real-time lobby updates
     useLobbyWebSocket({
         config: WEBSOCKET_CONFIG,
