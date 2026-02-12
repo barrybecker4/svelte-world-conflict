@@ -143,6 +143,9 @@ export class WaitingRoomManager {
             this.wsClient.onError(this.handleError);
 
             await this.wsClient.connect(this.gameId);
+            // Re-fetch game state after connecting so we don't miss a start that happened
+            // while we were connecting or if the gameStarted push was lost (e.g. network/DO race).
+            await this.loadGameState({ showLoading: false });
         } catch (error: any) {
             logger.error('Error setting up real-time updates:', error);
             this.wsConnected.set(false);
