@@ -13,6 +13,7 @@ import { processTimeControl } from './TimeControlProcessor';
 import { hasUnvotedPendingPolicy } from '$lib/game/policy/policyQueue';
 import {
     areAllCompaniesBankrupt,
+    getCurrentGameYear,
     getSingleNonBankruptCompanyId,
     getWinnerByNetWorth
 } from './gameEndChecks';
@@ -127,9 +128,19 @@ export async function processGameTick(gameId: string, storage: GameStorage): Pro
     active.accumulatedDays -= daysToProcess; // Keep fractional remainder
 
     if (daysToProcess > 0) {
-        // Process each full day
+        const endCondition = gameState.config?.endCondition;
+        const endYear = endCondition?.type === 'endYear' ? endCondition.year : null;
+
         for (let i = 0; i < daysToProcess; i++) {
             active.loop.processDayTick(humanPlayerIds);
+            if (endYear != null) {
+                const state = active.loop.getState();
+                const gameYear = getCurrentGameYear(state);
+                if (gameYear >= endYear) {
+                    daysToProcess = i + 1;
+                    break;
+                }
+            }
         }
         stateChanged = true;
         logger.info(`[GameLoopService] Processed ${daysToProcess} day(s) for game ${gameId}, new date: ${active.loop.getState().currentDate.toISOString()}`);
@@ -152,11 +163,8 @@ export async function processGameTick(gameId: string, storage: GameStorage): Pro
     }
     if (game.status === 'ACTIVE') {
         const endCondition = currentState.config?.endCondition;
-        if (endCondition?.type === 'endYear' && currentState.config?.startDate != null) {
-            const startDate = currentState.config.startDate;
-            const startYear =
-                startDate instanceof Date ? startDate.getFullYear() : new Date(startDate as string).getFullYear();
-            const gameYear = startYear + (currentState.macro?.yearsElapsed ?? 0);
+        const gameYear = getCurrentGameYear(currentState);
+        if (endCondition?.type === 'endYear') {
             if (gameYear >= endCondition.year) {
                 const result = getWinnerByNetWorth(currentState.companies);
                 game.status = 'COMPLETED';
@@ -170,6 +178,11 @@ export async function processGameTick(gameId: string, storage: GameStorage): Pro
                 }
                 stateChanged = true;
             }
+        } else if (gameYear >= 2028 && Math.random() < 0.001) {
+            logger.warn(
+                `[GameLoopService] Game ${gameId} in year ${gameYear} but no endYear condition - ` +
+                    `config.endCondition=${JSON.stringify(endCondition)}`
+            );
         }
     }
     if (game.status === 'ACTIVE') {

@@ -283,7 +283,8 @@ export const DEFAULT_HUMANITY_WEIGHT = 0.3;
 /** Timeout for stale open games (30 minutes) - games not joined within this time are automatically deleted */
 export const STALE_GAME_TIMEOUT_MS = 30 * 60 * 1000;
 
-/** Allowed end years for game setup (null = unlimited). UI should filter to current year and later. */
+/** Allowed end years for game setup (null = unlimited). UI should filter to current year and later.
+ *  Semantics: game ends at the start of the chosen year (e.g. 2028 = first day of 2028). */
 export const END_YEAR_OPTIONS = [2028, 2030, 2035, 2040, 2045, 2050] as const;
 
 /** Default end year for new games (null = unlimited) */

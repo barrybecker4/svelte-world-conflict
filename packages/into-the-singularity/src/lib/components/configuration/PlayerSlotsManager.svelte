@@ -110,12 +110,12 @@
 
 <style>
     section {
-        margin-bottom: 2rem;
+        margin-bottom: 0;
     }
 
     h2 {
-        margin: 0 0 1rem;
-        font-size: 1rem;
+        margin: 0 0 0.5rem;
+        font-size: 0.85rem;
         color: #9ca3af;
         text-transform: uppercase;
         letter-spacing: 0.05em;
@@ -123,8 +123,8 @@
 
     .add-player-buttons {
         display: flex;
-        gap: 0.75rem;
-        margin-bottom: 1rem;
+        gap: 0.5rem;
+        margin-bottom: 0.5rem;
     }
 
     .add-btn {
@@ -133,12 +133,12 @@
         align-items: center;
         justify-content: center;
         gap: 0.5rem;
-        padding: 0.75rem 1rem;
+        padding: 0.4rem 0.75rem;
         background: rgba(255, 255, 255, 0.03);
         border: 2px dashed #4b5563;
-        border-radius: 8px;
+        border-radius: 6px;
         color: #9ca3af;
-        font-size: 0.9rem;
+        font-size: 0.85rem;
         cursor: pointer;
         transition: all 0.2s;
     }
@@ -171,17 +171,17 @@
 
     .player-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-        gap: 0.75rem;
-        margin-bottom: 1rem;
+        grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+        gap: 0.5rem;
+        margin-bottom: 0.5rem;
     }
 
     .player-slot {
         position: relative;
         display: flex;
         flex-direction: column;
-        gap: 0.5rem;
-        padding: 0.75rem;
+        gap: 0.35rem;
+        padding: 0.5rem;
         background: rgba(255, 255, 255, 0.05);
         border: 1px solid #374151;
         border-radius: 8px;

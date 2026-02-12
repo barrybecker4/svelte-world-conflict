@@ -16,8 +16,8 @@
 
 <section class="game-settings-section">
     <h2>Game Settings</h2>
-    <div class="form-group">
-        <label for="baseTimeRate">Time Rate (game-days per second)</label>
+    <div class="form-row">
+        <label for="baseTimeRate">Time Rate (game-days/sec)</label>
         <input
             id="baseTimeRate"
             type="number"
@@ -28,7 +28,7 @@
             class="input"
         />
     </div>
-    <div class="form-group">
+    <div class="form-row">
         <label for="endYear">End Year</label>
         <select
             id="endYear"
@@ -49,28 +49,31 @@
 
 <style>
     section {
-        margin-bottom: 2rem;
+        margin-bottom: 0.75rem;
     }
 
-    .form-group {
-        margin-bottom: 1rem;
+    .form-row {
+        display: grid;
+        grid-template-columns: 180px 1fr;
+        gap: 0.5rem 0.75rem;
+        align-items: center;
+        margin-bottom: 0.5rem;
     }
 
     label {
-        display: block;
-        margin-bottom: 0.5rem;
-        font-size: 0.9rem;
+        font-size: 0.85rem;
         color: #9ca3af;
     }
 
     .input {
         width: 100%;
-        padding: 0.75rem;
+        min-width: 0;
+        padding: 0.4rem 0.5rem;
         background: rgba(0, 0, 0, 0.3);
         border: 1px solid #4b5563;
-        border-radius: 8px;
+        border-radius: 6px;
         color: #e5e7eb;
-        font-size: 1rem;
+        font-size: 0.9rem;
     }
 
     .input:focus {
@@ -83,8 +86,8 @@
     }
 
     h2 {
-        margin: 0 0 1rem;
-        font-size: 1rem;
+        margin: 0 0 0.5rem;
+        font-size: 0.85rem;
         color: #9ca3af;
         text-transform: uppercase;
         letter-spacing: 0.05em;
