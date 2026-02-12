@@ -106,6 +106,9 @@ async function gameUpdate(game: GameRecord): Promise<void> {
         gameId: game.gameId,
         gameState: gameStateData
     };
+    if (game.status) (message as Record<string, unknown>).status = game.status;
+    if (game.winnerCompanyId) (message as Record<string, unknown>).winnerCompanyId = game.winnerCompanyId;
+    if (game.endReason) (message as Record<string, unknown>).endReason = game.endReason;
 
     await notifyClients(game.gameId, message);
 }
