@@ -32,6 +32,16 @@ function getDateKeyNDaysAgo(daysAgo: number): string {
     return date.toISOString().split('T')[0];
 }
 
+function displayNameForPlayer(game: GameRecord, player: GameRecord['players'][0]): string {
+    const name = (player.name || '').trim();
+    if (name) return name;
+    if (player.companyId && game.gameState?.companies) {
+        const company = game.gameState.companies.get(player.companyId);
+        if (company?.name) return company.name.trim();
+    }
+    return '';
+}
+
 function updatePlayerCounts(stats: DailyGameStats, game: GameRecord): void {
     const humanPlayers = game.players.filter((p) => !p.isAI);
     const aiPlayers = game.players.filter((p) => p.isAI);
@@ -45,7 +55,8 @@ function updatePlayerCounts(stats: DailyGameStats, game: GameRecord): void {
 
     const namesSet = new Set(stats.uniquePlayerNames);
     for (const player of humanPlayers) {
-        namesSet.add(player.name);
+        const displayName = displayNameForPlayer(game, player);
+        if (displayName) namesSet.add(displayName);
     }
     stats.uniquePlayerNames = Array.from(namesSet);
 }
