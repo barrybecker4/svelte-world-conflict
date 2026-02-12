@@ -12,6 +12,7 @@ import { logger } from 'multiplayer-framework/shared';
 import { deserializeGameState } from '$lib/game/gameStateDeserializer';
 import { calculatePortfolioValue } from '$lib/game/investments';
 import { recordPolicyVote } from '$lib/game/policy/policyQueue';
+import { getSingleNonBankruptCompanyId } from '$lib/server/game/gameEndChecks';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {
@@ -271,6 +272,16 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
 
             default:
                 return json({ error: 'Invalid action' }, { status: 400 });
+        }
+
+        // If only one non-bankrupt player remains, game is over and that player wins
+        if (game.status === 'ACTIVE') {
+            const winnerCompanyId = getSingleNonBankruptCompanyId(game.gameState.companies);
+            if (winnerCompanyId !== null) {
+                game.status = 'COMPLETED';
+                game.completedAt = Date.now();
+                game.winnerCompanyId = winnerCompanyId;
+            }
         }
 
         // Save with optimistic locking

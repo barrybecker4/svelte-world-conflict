@@ -11,6 +11,7 @@ import { deserializeGameState } from '$lib/game/gameStateDeserializer';
 import { logger } from 'multiplayer-framework/shared';
 import { processTimeControl } from './TimeControlProcessor';
 import { hasUnvotedPendingPolicy } from '$lib/game/policy/policyQueue';
+import { getSingleNonBankruptCompanyId } from './gameEndChecks';
 
 // In-memory cache of running game loops
 const activeLoops = new Map<string, {
@@ -130,13 +131,23 @@ export async function processGameTick(gameId: string, storage: GameStorage): Pro
         logger.info(`[GameLoopService] Processed ${daysToProcess} day(s) for game ${gameId}, new date: ${active.loop.getState().currentDate.toISOString()}`);
     }
 
-    // Completion: end the game if a wipeout/singularity flag has been set.
+    // Completion: end the game if singularity reached or only one non-bankrupt player remains.
     const currentState = active.loop.getState();
     if (game.status === 'ACTIVE' && currentState.macro?.singularityReached) {
         game.status = 'COMPLETED';
         game.completedAt = Date.now();
         stateChanged = true;
         logger.info(`[GameLoopService] Game ${gameId} completed (singularityReached=true)`);
+    }
+    if (game.status === 'ACTIVE') {
+        const winnerCompanyId = getSingleNonBankruptCompanyId(currentState.companies);
+        if (winnerCompanyId !== null) {
+            game.status = 'COMPLETED';
+            game.completedAt = Date.now();
+            game.winnerCompanyId = winnerCompanyId;
+            stateChanged = true;
+            logger.info(`[GameLoopService] Game ${gameId} completed (last player standing: ${winnerCompanyId})`);
+        }
     }
 
     // Persist lastTickAt every tick so next invocation gets correct elapsed time (serverless has no in-memory state).

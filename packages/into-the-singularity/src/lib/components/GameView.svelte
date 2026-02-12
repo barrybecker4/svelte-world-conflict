@@ -38,6 +38,7 @@
     import PolicyBanner from './layout/PolicyBanner.svelte';
     import AwayBanner from './layout/AwayBanner.svelte';
     import GameSidebar from './layout/GameSidebar.svelte';
+    import VictoryDialog from './VictoryDialog.svelte';
 
     type PageId = 'dashboard' | 'company' | 'allocate' | 'workforce' | 'research' | 'markets' | 'world' | 'events';
 
@@ -69,7 +70,20 @@
     let macro = $derived($macroState);
     let mode = $derived($currencyMode);
     let myPlayerName = $derived(playerName);
-    let showLeaveActions = $derived(hasQuitGame || company?.status !== 'active');
+    let victoryDialogDismissed = $state(false);
+
+    /** True when we are the only non-bankrupt company (last player standing). */
+    let weWonLastStanding = $derived.by(() => {
+        const state = gameStateData;
+        if (!state?.companies || !playerId) return false;
+        const companies = state.companies instanceof Map
+            ? Array.from(state.companies.values())
+            : Object.values(state.companies as Record<string, { status?: string; founderId?: string }>);
+        const nonBankrupt = companies.filter((c) => c?.status !== 'bankrupt');
+        return nonBankrupt.length === 1 && nonBankrupt[0]?.founderId === playerId;
+    });
+
+    let showLeaveActions = $derived(hasQuitGame || company?.status !== 'active' || weWonLastStanding);
 
     let awayPlayerId = $derived(macro?.awayPlayerId ?? null);
     let awayPlayerName = $derived(macro?.awayPlayerName ?? null);
@@ -454,6 +468,11 @@
             onclose={() => (showDealModal = false)}
             onProposalSent={() => {}}
             onResponseSent={() => {}}
+        />
+
+        <VictoryDialog
+            isOpen={weWonLastStanding && !victoryDialogDismissed}
+            onClose={() => (victoryDialogDismissed = true)}
         />
     </div>
 {:else}

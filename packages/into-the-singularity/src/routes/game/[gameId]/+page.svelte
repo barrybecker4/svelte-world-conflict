@@ -52,7 +52,16 @@
                 }
                 loading = false;
             } else if (gameData.status === 'COMPLETED' || gameData.status === 'completed') {
-                // Game is completed, but still show it (maybe show a completion screen later)
+                if (!$gameState) {
+                    const stateResponse = await fetch(`/api/game/${gameId}/state`);
+                    if (stateResponse.ok) {
+                        const stateData = (await stateResponse.json()) as { gameState?: unknown };
+                        if (stateData?.gameState && gameId) {
+                            const playerId = loadGameCreator(gameId)?.playerId ?? null;
+                            initializeGameState(stateData.gameState as GameStateData, playerId);
+                        }
+                    }
+                }
                 loading = false;
             } else {
                 console.warn(`[Into the Singularity] Unknown game status: ${gameData.status}, showing game anyway`);

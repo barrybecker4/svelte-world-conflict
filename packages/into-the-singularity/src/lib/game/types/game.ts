@@ -96,6 +96,7 @@ export interface GameRecord {
     lastTickAt?: number;                    // Last time tick ran (for serverless elapsed time)
     startedAt?: number;
     completedAt?: number;
+    winnerCompanyId?: string;               // Set when game ends with one non-bankrupt player (last standing)
     pendingConfiguration?: PendingGameConfiguration;
     gameType?: 'MULTIPLAYER' | 'AI';
     playerSetups?: Map<number, PlayerSetup>; // Map slotIndex to PlayerSetup for PENDING games
