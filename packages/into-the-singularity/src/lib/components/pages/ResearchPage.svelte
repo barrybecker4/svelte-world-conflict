@@ -115,12 +115,12 @@
                     </div>
                 </div>
 
-                <div class="game-panel p-6">
-                    <h3 class="text-xl font-semibold mb-4">Unlocked Patents</h3>
+                <div class="game-panel p-6 flex flex-col min-h-0">
+                    <h3 class="text-xl font-semibold mb-4 flex-shrink-0">Unlocked Patents</h3>
                     {#if unlockedPatentDetails.length === 0}
                         <p class="text-gray-400 text-sm">No patents unlocked yet. R&D spending advances your next industry patent.</p>
                     {:else}
-                        <ul class="space-y-4">
+                        <ul class="space-y-4 min-h-0 overflow-y-auto max-h-[16rem]" role="list">
                             {#each unlockedPatentDetails as patent}
                                 <li class="border-b border-gray-700 pb-4 last:border-0 last:pb-0">
                                     <div class="flex flex-wrap items-baseline gap-x-2">
@@ -156,9 +156,9 @@
             </div>
         </div>
 
-        <div class="game-panel p-6 flex-1 flex flex-col min-h-0">
+        <div class="game-panel p-6 flex-1 flex flex-col min-h-[800px]">
             <h3 class="text-xl font-semibold mb-4 flex-shrink-0">Tech Tree</h3>
-            <div class="flex-1 min-h-0">
+            <div class="flex-1 min-h-[720px]">
                 {#if company && macro}
                     <TechTreeVisualization {company} {macro} onSetRDFocus={gameId && playerId ? setRDFocus : undefined} />
                 {/if}
