@@ -77,6 +77,11 @@ export async function processGameTick(gameId: string, storage: GameStorage): Pro
         return false;
     }
 
+    // Do not advance time for completed games
+    if (game.status === 'COMPLETED') {
+        return false;
+    }
+
     // Deserialize game state to ensure proper Map structures
     const gameState = deserializeGameState(game.gameState);
 

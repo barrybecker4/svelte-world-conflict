@@ -2,7 +2,10 @@ import { GameWebSocketClient } from '$lib/client/websocket/GameWebSocketClient';
 import type { GameStateData } from '$lib/game/types';
 import { logger } from 'multiplayer-framework/shared';
 
-export type GameUpdateCallback = (gameStateData: GameStateData) => void;
+export type GameUpdateCallback = (
+    gameStateData: GameStateData,
+    gameRecord?: { status?: string; winnerCompanyId?: string; endReason?: string }
+) => void;
 
 const TICK_POLL_MS = 1000;
 
@@ -26,9 +29,25 @@ export function useGameConnection() {
         tickInterval = setInterval(async () => {
             try {
                 const response = await fetch(`/api/game/${gameId}/tick`, { method: 'POST' });
-                const result = (await response.json()) as { gameState?: GameStateData };
+                const result = (await response.json()) as {
+                    gameState?: GameStateData;
+                    status?: string;
+                    winnerCompanyId?: string;
+                    endReason?: string;
+                };
                 if (result?.gameState) {
-                    onGameUpdate(result.gameState);
+                    const record =
+                        result.status != null || result.winnerCompanyId != null || result.endReason != null
+                            ? {
+                                  status: result.status,
+                                  winnerCompanyId: result.winnerCompanyId,
+                                  endReason: result.endReason
+                              }
+                            : undefined;
+                    onGameUpdate(result.gameState, record);
+                    if (result.status === 'COMPLETED') {
+                        stopTickPolling();
+                    }
                 }
             } catch {
                 // Silently fail - server may not be processing ticks yet
@@ -47,8 +66,21 @@ export function useGameConnection() {
         connectedGameId = gameId;
         connectedOnGameUpdate = onGameUpdate;
 
-        wsClient.onGameUpdate((data: GameStateData) => {
-            if (data) onGameUpdate(data);
+        wsClient.onGameUpdate((data: GameStateData, message?: { status?: string; winnerCompanyId?: string; endReason?: string }) => {
+            if (data) {
+                const record =
+                    message && (message.status != null || message.winnerCompanyId != null || message.endReason != null)
+                        ? {
+                              status: message.status,
+                              winnerCompanyId: message.winnerCompanyId,
+                              endReason: message.endReason
+                          }
+                        : undefined;
+                onGameUpdate(data, record);
+                if (record?.status === 'COMPLETED') {
+                    stopTickPolling();
+                }
+            }
         });
 
         wsClient.onConnected(() => {

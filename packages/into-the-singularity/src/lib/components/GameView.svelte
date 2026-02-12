@@ -204,7 +204,15 @@
         }
     });
 
-    function handleGameUpdate(gameStateDataUpdate: GameStateData) {
+    function handleGameUpdate(
+        gameStateDataUpdate: GameStateData,
+        gameRecord?: { status?: string; winnerCompanyId?: string; endReason?: string }
+    ) {
+        if (gameRecord) {
+            if (gameRecord.status !== undefined) gameStatus = gameRecord.status;
+            if (gameRecord.winnerCompanyId !== undefined) gameWinnerCompanyId = gameRecord.winnerCompanyId;
+            if (gameRecord.endReason !== undefined) gameEndReason = gameRecord.endReason;
+        }
         applyGameStateUpdate({
             gameStateData: gameStateDataUpdate,
             playerId,

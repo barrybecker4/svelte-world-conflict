@@ -46,6 +46,9 @@ export const POST: RequestHandler = async ({ params, platform }) => {
                 ? updatedState.currentDate.toISOString()
                 : updatedState?.currentDate,
             gameState: serializedState,
+            status: updatedGame?.status,
+            winnerCompanyId: updatedGame?.winnerCompanyId,
+            endReason: updatedGame?.endReason,
             message: stateChanged ? 'Tick processed, state updated' : 'Tick processed, no changes'
         });
     } catch (error) {
