@@ -25,16 +25,16 @@
 </script>
 
 {#if event}
-    <div 
-        class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50" 
+    <div
+        class="fixed inset-0 bg-black/45 backdrop-none-sm flex items-center justify-center z-50"
         onclick={onClose}
         onkeydown={(e) => e.key === 'Escape' && onClose()}
         role="button"
         tabindex="0"
         aria-label="Close dialog"
     >
-        <div 
-            class="bg-gray-800 rounded-lg p-6 max-w-2xl w-full mx-4 border-2 border-red-500" 
+        <div
+            class="bg-gray-800 rounded-lg p-6 max-w-2xl w-full mx-4 border-2 border-red-500"
             onclick={(e) => e.stopPropagation()}
             onkeydown={(e) => e.stopPropagation()}
             role="dialog"
