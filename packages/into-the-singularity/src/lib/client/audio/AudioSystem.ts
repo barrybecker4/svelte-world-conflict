@@ -3,6 +3,7 @@
  * Tech/singularity themed synthesized sounds via Web Audio API
  */
 
+import { logger } from 'multiplayer-framework/shared';
 import { SOUNDS, SOUND_CONFIGS, type SoundType } from './sounds';
 import { BaseAudioSystem } from 'multiplayer-framework/shared';
 
@@ -20,7 +21,7 @@ export class AudioSystem extends BaseAudioSystem {
         if (config) {
             this.playSoundConfig(config);
         } else {
-            console.warn(`Unknown sound type: ${soundType}`);
+            logger.debug(`Unknown sound type: ${soundType}`);
         }
     }
 }

@@ -36,6 +36,37 @@ const ALARM_VOLUME = 0.3;
 const TICK_VOLUME = 0.06;
 const QUICK_LENGTH = 0.08;
 
+function buildBlackSwanAlarmConfig(): SoundConfig {
+    const step = 0.06;
+    const d = 2.5;
+    const rise = [380, 414, 448, 482, 516, 550, 584, 618, 652, 686, 720];
+    const fall = [720, 686, 652, 618, 584, 550, 516, 482, 448, 414, 380];
+    const freqs: { t: number; p: number; d: number }[] = [];
+    let t = 0;
+    for (const p of rise) {
+        freqs.push({ t, p, d });
+        t += step;
+    }
+    for (const p of fall) {
+        freqs.push({ t, p, d });
+        t += step;
+    }
+    for (const p of rise) {
+        freqs.push({ t, p, d });
+        t += step;
+    }
+    for (const p of fall) {
+        freqs.push({ t, p, d });
+        t += step;
+    }
+    return {
+        type: 'note',
+        frequencies: freqs,
+        volume: ALARM_VOLUME * 1.4,
+        length: t + 0.15
+    };
+}
+
 export const SOUND_CONFIGS: Partial<Record<SoundType, SoundConfig>> = {
     [SOUNDS.CLICK]: {
         type: 'note',
@@ -60,36 +91,7 @@ export const SOUND_CONFIGS: Partial<Record<SoundType, SoundConfig>> = {
     },
 
     // Air-raid style siren: rising then falling pitch, two full cycles
-    [SOUNDS.BLACK_SWAN_ALARM]: (() => {
-        const step = 0.06;
-        const d = 2.5;
-        const rise = [380, 414, 448, 482, 516, 550, 584, 618, 652, 686, 720];
-        const fall = [720, 686, 652, 618, 584, 550, 516, 482, 448, 414, 380];
-        const freqs: { t: number; p: number; d: number }[] = [];
-        let t = 0;
-        for (const p of rise) {
-            freqs.push({ t, p, d });
-            t += step;
-        }
-        for (const p of fall) {
-            freqs.push({ t, p, d });
-            t += step;
-        }
-        for (const p of rise) {
-            freqs.push({ t, p, d });
-            t += step;
-        }
-        for (const p of fall) {
-            freqs.push({ t, p, d });
-            t += step;
-        }
-        return {
-            type: 'note' as const,
-            frequencies: freqs,
-            volume: ALARM_VOLUME * 1.4,
-            length: t + 0.15
-        };
-    })(),
+    [SOUNDS.BLACK_SWAN_ALARM]: buildBlackSwanAlarmConfig(),
     [SOUNDS.DEAL_POPUP]: {
         type: 'note',
         frequencies: [

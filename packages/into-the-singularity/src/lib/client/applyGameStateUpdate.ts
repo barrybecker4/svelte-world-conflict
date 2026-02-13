@@ -35,19 +35,9 @@ export function applyGameStateUpdate(options: ApplyGameStateUpdateOptions): void
 
     const currentState = get(gameState);
     const localVote = playerId && currentState?.timeControl.playerVotes.get(playerId);
-    const serverVote = getTimeVoteFromState(
-        gameStateData as { timeControl?: { playerVotes: Record<string, number> } },
-        playerId
-    );
+    const serverVote = getTimeVoteFromState(gameStateData, playerId);
     const shouldPreserveLocalVote =
         localVote !== undefined && localVote !== serverVote;
-
-    const pendingInState = gameStateData?.macro?.pendingPolicyQuestions;
-    if (pendingInState?.length) {
-        logger.info(
-            `[applyGameStateUpdate] ${pendingInState.length} pending policy question(s): [${pendingInState.map((pq: { question?: { id?: string } }) => pq.question?.id).join(', ')}]`
-        );
-    }
 
     updateGameState(gameStateData, playerId);
 
@@ -59,7 +49,9 @@ export function applyGameStateUpdate(options: ApplyGameStateUpdateOptions): void
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ type: 'reconnect', playerId, timestamp: Date.now() })
-            }).catch(() => {});
+            }).catch((err) => {
+                logger.warn('[applyGameStateUpdate] Reconnect player-event failed', err);
+            });
             const rate =
                 typeof serverVote === 'number' ? serverVote : requestedTimeRate;
             sendTimeRateVote(rate, 0);
@@ -70,6 +62,7 @@ export function applyGameStateUpdate(options: ApplyGameStateUpdateOptions): void
         const updatedState = get(gameState);
         if (updatedState) {
             updatedState.timeControl.playerVotes.set(playerId, localVote);
+            updateGameState(updatedState, playerId);
         }
     }
 
