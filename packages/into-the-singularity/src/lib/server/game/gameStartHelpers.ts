@@ -3,6 +3,7 @@
  */
 
 import type { AiDifficulty, GameRecord, PlayerRecord, PlayerSetup, PlayerSlot } from '$lib/game/types';
+import { getRandomAISetup } from '$lib/game/aiSetup';
 import { createInitialGameStateFromSlots } from '$lib/game/gameStateFactory';
 import { generatePlayerId } from '$lib/server/api-utils';
 import { findDuplicatePlayerName } from 'multiplayer-framework/shared';
@@ -98,12 +99,7 @@ export function fillUnfilledOpenSlotsWithEasyAi(game: GameRecord): void {
         slot.difficulty = difficulty;
 
         if (!game.playerSetups.has(slot.slotIndex)) {
-            game.playerSetups.set(slot.slotIndex, {
-                companyName: name,
-                industry: 'ai_ml',
-                location: 'san_francisco',
-                startingTier: 'seed'
-            });
+            game.playerSetups.set(slot.slotIndex, getRandomAISetup(name));
         }
     }
 
@@ -132,16 +128,12 @@ export function ensurePlayerSetups(
         }
     }
     
-    // For AI players, create setups from slot info if missing
+    // For AI players, create random setups from slot info if missing
     for (const player of players) {
         if (player.isAI && player.slotIndex !== undefined && !setups.has(player.slotIndex)) {
             const aiSlot = activeSlots.find(s => s.slotIndex === player.slotIndex && s.type === 'AI');
-            setups.set(player.slotIndex, {
-                companyName: player.name || aiSlot?.name || `AI Company ${player.slotIndex + 1}`,
-                industry: 'ai_ml',
-                location: 'san_francisco',
-                startingTier: 'seed'
-            });
+            const companyName = player.name || aiSlot?.name || `AI Company ${player.slotIndex + 1}`;
+            setups.set(player.slotIndex, getRandomAISetup(companyName));
         }
     }
     

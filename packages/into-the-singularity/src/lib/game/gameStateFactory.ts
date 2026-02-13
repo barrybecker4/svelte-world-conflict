@@ -4,6 +4,7 @@ import { v4 as uuidv4 } from 'uuid';
 import type { GameState, GameConfiguration, PlayerSetup, MacroState, PlayerSlot, PlayerRecord } from './types';
 import { TimeControlImpl } from './TimeControl';
 import { createCompany } from './companyInit';
+import { getRandomAISetup } from './aiSetup';
 import { BLACK_SWAN_EVENTS } from './events/eventCatalog';
 import { TECH_CATEGORIES } from './techTree/techTree';
 
@@ -187,16 +188,11 @@ export function createInitialGameStateFromSlots(
         if (player.slotIndex !== undefined) {
             let setup = playerSetups.get(player.slotIndex);
             
-            // For AI players, create default setup if not provided
+            // For AI players, create random setup if not provided
             if (player.isAI && !setup) {
-                // Find the AI slot to get its name
                 const aiSlot = playerSlots.find(s => s.slotIndex === player.slotIndex && s.type === 'AI');
-                setup = {
-                    companyName: player.name || aiSlot?.name || `AI Company ${player.slotIndex + 1}`,
-                    industry: 'ai_ml', // Default industry for AI
-                    location: 'san_francisco', // Default location
-                    startingTier: 'seed' // Default tier
-                };
+                const companyName = player.name || aiSlot?.name || `AI Company ${player.slotIndex + 1}`;
+                setup = getRandomAISetup(companyName);
             }
             
             if (setup) {
