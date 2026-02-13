@@ -1,5 +1,6 @@
 <script lang="ts">
-    import { FeedbackButton } from 'shared-ui';
+    import { FeedbackButton, AudioButton } from 'shared-ui';
+    import type { AudioSystem } from 'shared-ui';
     import BankruptcyIcon from '$lib/components/icons/BankruptcyIcon.svg?raw';
 
     type PageId = 'dashboard' | 'company' | 'allocate' | 'workforce' | 'research' | 'markets' | 'world' | 'events';
@@ -13,6 +14,8 @@
         onDeclareBankruptcy: () => void;
         isDeclaringBankruptcy: boolean;
         onOpenFeedback: () => void;
+        audioSystem: AudioSystem;
+        playClick?: () => void;
     }
 
     let {
@@ -23,7 +26,9 @@
         onLeave,
         onDeclareBankruptcy,
         isDeclaringBankruptcy,
-        onOpenFeedback
+        onOpenFeedback,
+        audioSystem,
+        playClick
     }: Props = $props();
 
     const pages: { id: PageId; label: string }[] = [
@@ -43,14 +48,20 @@
         <div class="text-xs uppercase text-gray-500 font-semibold mb-2">Navigation</div>
         {#each pages as { id, label }}
             <button
-                onclick={() => onPageChange(id)}
+                onclick={() => {
+                    playClick?.();
+                    onPageChange(id);
+                }}
                 class="w-full text-left block px-3 py-2 rounded {currentPage === id ? 'bg-gray-700 text-blue-400' : 'hover:bg-gray-700'}"
             >
                 {label}
             </button>
         {/each}
         <button
-            onclick={onOpenDeals}
+            onclick={() => {
+                playClick?.();
+                onOpenDeals();
+            }}
             class="w-full text-left block px-3 py-2 rounded hover:bg-gray-700"
         >
             Deals
@@ -60,7 +71,10 @@
             {#if showLeaveActions}
                 <button
                     class="flex-1 game-button game-button-primary"
-                    onclick={onLeave}
+                    onclick={() => {
+                        playClick?.();
+                        onLeave();
+                    }}
                 >
                     Leave
                 </button>
@@ -68,7 +82,10 @@
                 <button
                     class="bankrupt-button"
                     title="Declare bankruptcy (quit playing)"
-                    onclick={onDeclareBankruptcy}
+                    onclick={() => {
+                        playClick?.();
+                        onDeclareBankruptcy();
+                    }}
                     disabled={isDeclaringBankruptcy}
                     aria-label="Declare bankruptcy"
                 >
@@ -77,7 +94,10 @@
             {/if}
 
             <div class="shrink-0">
-                <FeedbackButton onclick={onOpenFeedback} />
+                <AudioButton {audioSystem} />
+            </div>
+            <div class="shrink-0">
+                <FeedbackButton onclick={() => { playClick?.(); onOpenFeedback(); }} />
             </div>
         </div>
     </nav>

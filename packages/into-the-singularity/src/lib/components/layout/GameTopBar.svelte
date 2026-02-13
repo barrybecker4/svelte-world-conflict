@@ -1,6 +1,8 @@
 <script lang="ts">
     import CurrencyAmount from '$lib/components/CurrencyAmount.svelte';
     import type { GameState, Company, MacroState } from '$lib/game/types';
+    import { AudioButton } from 'shared-ui';
+    import type { AudioSystem } from 'shared-ui';
 
     interface Props {
         gameStateData: GameState;
@@ -17,6 +19,9 @@
         policyCountdownLabel: string | null;
         showPolicyModal: boolean;
         onOpenPolicyModal: () => void;
+        audioSystem: AudioSystem;
+        testSound: string;
+        playClick?: () => void;
     }
 
     let {
@@ -33,7 +38,10 @@
         pendingPolicyQuestion,
         policyCountdownLabel,
         showPolicyModal,
-        onOpenPolicyModal
+        onOpenPolicyModal,
+        audioSystem,
+        testSound,
+        playClick
     }: Props = $props();
 </script>
 
@@ -76,16 +84,23 @@
             </div>
             <div>
                 <button
-                    onclick={toggleCurrencyMode}
+                    onclick={() => {
+                        playClick?.();
+                        toggleCurrencyMode();
+                    }}
                     class="px-3 py-1 bg-gray-700 hover:bg-gray-600 rounded text-sm font-medium transition-colors"
                     title="Toggle currency display"
                 >
                     {currencyMode === 'fiat' ? '$ USD' : '₿ BTC'}
                 </button>
             </div>
+            <AudioButton {audioSystem} {testSound} />
             {#if pendingPolicyQuestion && !showPolicyModal}
                 <button
-                    onclick={onOpenPolicyModal}
+                    onclick={() => {
+                        playClick?.();
+                        onOpenPolicyModal();
+                    }}
                     class="px-4 py-2 bg-cyan-600 hover:bg-cyan-500 rounded font-medium"
                 >
                     Policy Decision Pending
