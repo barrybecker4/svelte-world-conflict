@@ -15,8 +15,8 @@ export interface UseLobbyWebSocketOptions {
     config: WebSocketConfig;
     /** Game identifier for the lobby (e.g., 'galactic-conflict', 'into-the-singularity') */
     gameIdentifier: string;
-    /** Callback when a lobby update is received */
-    onUpdate: () => void | Promise<void>;
+    /** Callback when a lobby update is received (optional message for optimistic updates) */
+    onUpdate: (message?: LobbyUpdateMessage) => void | Promise<void>;
     /** Whether to enable the WebSocket connection (default: true). Can be a reactive value. */
     enabled?: boolean | (() => boolean);
     /** Optional callback when connection status changes */
@@ -60,7 +60,7 @@ export function useLobbyWebSocket(options: UseLobbyWebSocketOptions) {
             // Listen for lobby updates
             wsClient.on<LobbyUpdateMessage>('lobbyUpdate', (message) => {
                 console.log('[LobbyWebSocket] Received lobby update:', message);
-                onUpdate();
+                onUpdate(message);
             });
 
             // Handle connection errors
@@ -81,7 +81,7 @@ export function useLobbyWebSocket(options: UseLobbyWebSocketOptions) {
             
             // Load current games immediately when connecting
             // This ensures new players see existing games that were created before they joined
-            onUpdate();
+            onUpdate(undefined);
         } catch (error) {
             const err = error instanceof Error ? error : new Error(String(error));
             console.error('[LobbyWebSocket] Failed to connect:', err);
