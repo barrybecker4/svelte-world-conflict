@@ -106,6 +106,7 @@ export async function processGameTick(gameId: string, storage: GameStorage): Pro
     await persistTickState(gameId, game, storage, active, now, stateChanged);
 
     if (gameCompleted) {
+        WebSocketNotifications.gameEnded(game.gameId, game).catch(() => {});
         activeLoops.delete(gameId);
     }
 

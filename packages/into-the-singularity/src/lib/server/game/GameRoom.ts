@@ -276,9 +276,10 @@ export class GameRoom {
             clearInterval(this.tickInterval);
             this.tickInterval = null;
         }
-        if (stateChanged) {
+        if (stateChanged && this.gameRecord) {
             await this.saveGameState();
             await this.broadcastUpdate();
+            await WebSocketNotifications.gameEnded(this.gameId, this.gameRecord);
         }
     }
 

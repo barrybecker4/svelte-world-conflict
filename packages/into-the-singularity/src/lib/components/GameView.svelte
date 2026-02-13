@@ -24,7 +24,7 @@
         computeWeWon,
         computeShowLeaveActions,
         updateGameEndFromRecord,
-        startGameEndFetch
+        startGameEndPoll
     } from '$lib/composables/useGameEndState';
     import { setupPolicyCountdownTick } from '$lib/composables/usePolicyCountdown';
     import { fetchWithConflictRetry } from '$lib/utils/fetchWithConflictRetry';
@@ -47,6 +47,7 @@
     import AwayBanner from './layout/AwayBanner.svelte';
     import GameSidebar from './layout/GameSidebar.svelte';
     import VictoryDialog from './VictoryDialog.svelte';
+    import GameOverDialog from './GameOverDialog.svelte';
     import { audioSystem, SOUNDS } from '$lib/client/audio';
 
     type PageId = 'dashboard' | 'company' | 'allocate' | 'workforce' | 'research' | 'markets' | 'world' | 'events';
@@ -102,6 +103,13 @@
         computeWeWon(weWonLastStanding, gameStatus, gameWinnerCompanyId, company?.id)
     );
     let showLeaveActions = $derived(computeShowLeaveActions(hasQuitGame, company?.status, weWon));
+
+    let gameOverWinnerName = $derived.by(() => {
+        if (!gameWinnerCompanyId || !gameStateData?.companies) return null;
+        const companiesObj = gameStateData.companies instanceof Map ? Object.fromEntries(gameStateData.companies) : gameStateData.companies;
+        const winnerCompany = companiesObj[gameWinnerCompanyId];
+        return winnerCompany?.name ?? null;
+    });
 
     let awayPlayerId = $derived(macro?.awayPlayerId ?? null);
     let awayPlayerName = $derived(macro?.awayPlayerName ?? null);
@@ -194,7 +202,7 @@
 
     $effect(() => {
         const gid = gameId;
-        const cleanup = startGameEndFetch(gid, (data) => {
+        const cleanup = startGameEndPoll(gid, (data) => {
             if (data.players) {
                 players = data.players;
                 if (playerId) {
@@ -300,7 +308,9 @@
         if (currentCompanyVal) previousCompanyStatus = currentCompanyVal.status;
 
         if (gameId && typeof window !== 'undefined') {
-            await gameConnection.connect(gameId, playerId ?? undefined, handleGameUpdate);
+            await gameConnection.connect(gameId, playerId ?? undefined, handleGameUpdate, (record) => {
+                updateGameEndFromRecord(gameEndSetters, record);
+            });
         }
 
         if (typeof document !== 'undefined') {
@@ -578,20 +588,12 @@
             reason={gameEndReason === 'end_year' ? 'end_year' : 'last_standing'}
         />
 
-        {#if gameStatus === 'COMPLETED' && !weWon && !gameOverDismissed}
-            <div class="game-over-banner" role="status">
-                {#if gameEndReason === 'tie'}
-                    <p>Tie – all players went bankrupt.</p>
-                {:else if gameWinnerCompanyId && gameStateData?.companies}
-                    {@const companiesObj = gameStateData.companies instanceof Map ? Object.fromEntries(gameStateData.companies) : gameStateData.companies}
-                    {@const winnerCompany = companiesObj[gameWinnerCompanyId]}
-                    <p>Game over – {winnerCompany?.name ?? 'Winner'} won.</p>
-                {:else}
-                    <p>Game over.</p>
-                {/if}
-                <button type="button" class="dismiss-btn" onclick={() => { playClick(); gameOverDismissed = true; }}>Dismiss</button>
-            </div>
-        {/if}
+        <GameOverDialog
+            isOpen={gameStatus === 'COMPLETED' && !weWon && !gameOverDismissed}
+            onClose={() => { playClick(); gameOverDismissed = true; }}
+            winnerName={gameOverWinnerName}
+            isTie={gameEndReason === 'tie'}
+        />
     </div>
 {:else}
     <div class="h-screen flex items-center justify-center bg-gray-900 text-white">
@@ -599,36 +601,3 @@
     </div>
 {/if}
 
-<style>
-    .game-over-banner {
-        position: fixed;
-        bottom: 1.5rem;
-        left: 50%;
-        transform: translateX(-50%);
-        display: flex;
-        align-items: center;
-        gap: 1rem;
-        padding: 0.75rem 1.25rem;
-        background: rgba(30, 30, 30, 0.95);
-        border: 1px solid #4b5563;
-        border-radius: 8px;
-        color: #e5e7eb;
-        z-index: 100;
-    }
-    .game-over-banner p {
-        margin: 0;
-        font-size: 0.95rem;
-    }
-    .game-over-banner .dismiss-btn {
-        padding: 0.35rem 0.75rem;
-        background: #4b5563;
-        border: none;
-        border-radius: 6px;
-        color: #e5e7eb;
-        cursor: pointer;
-        font-size: 0.875rem;
-    }
-    .game-over-banner .dismiss-btn:hover {
-        background: #6b7280;
-    }
-</style>
