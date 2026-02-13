@@ -1,6 +1,7 @@
 <script lang="ts">
     import type { PlayerSlot, AiDifficulty } from '$lib/game/types';
     import { DEFAULT_AI_DIFFICULTY } from '$lib/game/constants';
+    import { getDefaultPlayerName } from '$lib/game/constants/playerDefaults';
 
     interface Props {
         playerSlots: PlayerSlot[];
@@ -11,11 +12,6 @@
     }
 
     let { playerSlots, onAddOpenSlot, onAddAIPlayer, onUpdateDifficulty, onRemoveSlot }: Props = $props();
-
-    function getDefaultPlayerName(slotIndex: number): string {
-        const defaultNames = ['Nova', 'Nebula', 'Aurora', 'Solaris', 'Cosmos', 'Pulsar', 'Quasar', 'Comet', 'Vortex', 'Stellar'];
-        return defaultNames[slotIndex] || `Player ${slotIndex + 1}`;
-    }
 
     const canAddMorePlayers = $derived(playerSlots.length < 20);
 </script>

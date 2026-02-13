@@ -11,6 +11,7 @@
         DEFAULT_HUMANITY_WEIGHT,
         STARTING_TIERS
     } from '$lib/game/constants';
+    import { getDefaultPlayerName } from '$lib/game/constants/playerDefaults';
     import type { Industry, Location, StartingTier } from '$lib/game/types';
     import PlayerSetupForm from './PlayerSetupForm.svelte';
     import GameSettingsForm from './GameSettingsForm.svelte';
@@ -81,11 +82,6 @@
         const index = nextSlotIndex;
         nextSlotIndex++;
         return index;
-    }
-
-    function getDefaultPlayerName(slotIndex: number): string {
-        const defaultNames = ['Nova', 'Nebula', 'Aurora', 'Solaris', 'Cosmos', 'Pulsar', 'Quasar', 'Comet', 'Vortex', 'Stellar'];
-        return defaultNames[slotIndex] || `Player ${slotIndex + 1}`;
     }
 
     function addOpenSlot() {

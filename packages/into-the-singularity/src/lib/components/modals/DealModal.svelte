@@ -1,11 +1,14 @@
 <script lang="ts">
     import { Modal, Button } from 'shared-ui';
     import type { GameState, Company, Proposal, ProposalType, ProposalTerms, MacroState } from '$lib/game/types';
-    import { calculateValuation, suggestedLicenseValue, suggestedLicensableValue, suggestedBusinessUnitValue } from '$lib/game/formulas';
+    import { calculateValuation, suggestedLicensableValue, suggestedBusinessUnitValue } from '$lib/game/formulas';
     import { SHARES_OUTSTANDING } from '$lib/game/constants/gameConstants';
+    import { PROPOSAL_TYPE_LABELS } from '$lib/game/constants/dealConstants';
     import { INDUSTRIES } from '$lib/game/constants';
     import { TECH_MILESTONES } from '$lib/game/techTree/techTreeMilestones';
-import { getPatent } from '$lib/game/patents/patents';
+    import { getPatent } from '$lib/game/patents/patents';
+    import { sendProposal, respondToProposal } from '$lib/client/dealApi';
+    import LicensableCheckboxes from './LicensableCheckboxes.svelte';
 
     function licensableName(id: string): string {
         return getPatent(id)?.name ?? TECH_MILESTONES.find((x) => x.id === id)?.name ?? id;
@@ -16,8 +19,17 @@ import { getPatent } from '$lib/game/patents/patents';
         const patents = c.techState.unlockedPatents ?? [];
         return [...milestones, ...patents];
     }
-    import { formatCurrency as formatCurrencyUtil } from '$lib/utils/currencyFormatting';
 
+    function toggleLicenseList(
+        key: 'licensesFromInitiator' | 'licensesFromRecipient',
+        id: string,
+        checked: boolean
+    ) {
+        const list = [...(terms[key] ?? [])];
+        if (checked) list.push(id);
+        else list.splice(list.indexOf(id), 1);
+        terms = { ...terms, [key]: list };
+    }
     interface Props {
         isOpen: boolean;
         gameId: string | null;
@@ -158,6 +170,13 @@ import { getPatent } from '$lib/game/patents/patents';
             if (counter) {
                 viewProposal = counter;
                 step = 'view';
+            } else {
+                if (error) {
+                    handleClose();
+                } else {
+                    error = 'Counter proposal not found.';
+                }
+                return;
             }
         }
         aiOutcome = null;
@@ -173,38 +192,26 @@ import { getPatent } from '$lib/game/patents/patents';
         error = null;
         isSubmitting = true;
         try {
-            const res = await fetch(`/api/game/${gameId}/proposal`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    action: 'create',
-                    playerId,
-                    proposal: {
-                        toPlayerId: selectedTargetCompany.id,
-                        fromCompanyId: company.id,
-                        type: selectedType,
-                        terms
-                    }
-                })
+            const result = await sendProposal({
+                gameId,
+                playerId,
+                fromCompanyId: company.id,
+                toPlayerId: selectedTargetCompany.id,
+                type: selectedType,
+                terms
             });
-            const data = (await res.json().catch(() => ({}))) as {
-                error?: string;
-                aiResponse?: 'accept' | 'decline' | 'counter';
-                newProposalId?: string;
-                counterProposal?: Proposal;
-            };
-            if (!res.ok) {
-                error = data.error || 'Failed to send proposal';
+            if (!result.ok) {
+                error = result.error;
                 return;
             }
             onProposalSent?.();
-            if (data.aiResponse) {
-                aiOutcome = data.aiResponse;
+            if (result.aiResponse) {
+                aiOutcome = result.aiResponse;
                 aiOutcomeTargetName = selectedTargetCompany.name;
-                if (data.aiResponse === 'counter' && data.counterProposal) {
-                    pendingCounterProposal = data.counterProposal;
-                } else if (data.aiResponse === 'counter' && data.newProposalId && gameState?.proposals) {
-                    const counter = gameState.proposals.get(data.newProposalId);
+                if (result.aiResponse === 'counter' && result.counterProposal) {
+                    pendingCounterProposal = result.counterProposal;
+                } else if (result.aiResponse === 'counter' && result.newProposalId && gameState?.proposals) {
+                    const counter = gameState.proposals.get(result.newProposalId);
                     if (counter) pendingCounterProposal = counter;
                 }
                 step = 'aiOutcome';
@@ -221,33 +228,15 @@ import { getPatent } from '$lib/game/patents/patents';
         error = null;
         isSubmitting = true;
         try {
-            const body: {
-                action: string;
-                playerId: string;
-                response: {
-                    proposalId: string;
-                    response: 'accept' | 'decline' | 'counter';
-                    counterTerms?: ProposalTerms;
-                };
-            } = {
-                action: 'respond',
+            const result = await respondToProposal({
+                gameId,
                 playerId,
-                response: {
-                    proposalId: viewProposal.id,
-                    response
-                }
-            };
-            if (response === 'counter' && Object.keys(terms).length > 0) {
-                body.response.counterTerms = terms;
-            }
-            const res = await fetch(`/api/game/${gameId}/proposal`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(body)
+                proposalId: viewProposal.id,
+                response,
+                ...(response === 'counter' && Object.keys(terms).length > 0 ? { counterTerms: terms } : {})
             });
-            const data = await res.json().catch(() => ({}));
-            if (!res.ok) {
-                error = (data as { error?: string }).error || 'Failed to respond';
+            if (!result.ok) {
+                error = result.error;
                 return;
             }
             onResponseSent?.();
@@ -256,16 +245,6 @@ import { getPatent } from '$lib/game/patents/patents';
             isSubmitting = false;
         }
     }
-
-    const PROPOSAL_TYPE_LABELS: Record<ProposalType, string> = {
-        acquisition: 'Acquisition',
-        stake_purchase: 'Stake purchase',
-        alliance: 'Alliance',
-        trade: 'Trade',
-        patent_license: 'Patent license',
-        cross_license: 'Cross-license',
-        business_unit_sale: 'Business unit sale'
-    };
 </script>
 
 <Modal
@@ -284,8 +263,11 @@ import { getPatent } from '$lib/game/patents/patents';
             {:else if aiOutcome === 'counter'}
                 <p class="text-amber-400 mb-4">{aiOutcomeTargetName} sent a counter-proposal.</p>
             {/if}
+            {#if error}
+                <p class="text-red-400 text-sm mb-2">{error}</p>
+            {/if}
             <Button onclick={dismissAiOutcome}>
-                {aiOutcome === 'counter' ? 'View counter-proposal' : 'OK'}
+                {aiOutcome === 'counter' ? (error ? 'Close' : 'View counter-proposal') : 'OK'}
             </Button>
         </div>
     {:else if step === 'list' && (pendingToMe.length > 0 || pendingFromMe.length > 0)}
@@ -413,20 +395,12 @@ import { getPatent } from '$lib/game/patents/patents';
                 <p class="text-gray-400 mb-2">License your patents and milestones to {selectedTargetCompany?.name}</p>
                 {#if company}
                     <p class="text-sm mb-2">Select patents and milestones to license:</p>
-                    <div class="flex flex-wrap gap-2 mb-2">
-                        {#each getLicensables(company) as id}
-                            {@const arr = terms.licensesFromInitiator ?? []}
-                            <label class="inline-flex items-center gap-1">
-                                <input type="checkbox" checked={arr.includes(id)} onchange={(e) => {
-                                    const list = [...(terms.licensesFromInitiator ?? [])];
-                                    if ((e.target as HTMLInputElement).checked) list.push(id);
-                                    else list.splice(list.indexOf(id), 1);
-                                    terms = { ...terms, licensesFromInitiator: list };
-                                }} />
-                                <span>{licensableName(id)}</span>
-                            </label>
-                        {/each}
-                    </div>
+                    <LicensableCheckboxes
+                        ids={getLicensables(company)}
+                        selectedIds={terms.licensesFromInitiator ?? []}
+                        getName={licensableName}
+                        onToggle={(id, checked) => toggleLicenseList('licensesFromInitiator', id, checked)}
+                    />
                     {#if (terms.licensesFromInitiator?.length ?? 0) > 0 && macro && selectedTargetCompany}
                         <p class="text-xs text-gray-500 mb-2">
                             Suggested total: {formatCurrency((terms.licensesFromInitiator ?? []).reduce((s, id) => s + suggestedLicensableValue(id, company, selectedTargetCompany, macro), 0))}
@@ -445,37 +419,21 @@ import { getPatent } from '$lib/game/patents/patents';
                 <p class="text-gray-400 mb-2">Exchange patent and milestone licenses with {selectedTargetCompany?.name}</p>
                 {#if company}
                     <p class="text-sm mb-2">Your patents and milestones to license:</p>
-                    <div class="flex flex-wrap gap-2 mb-2">
-                        {#each getLicensables(company) as id}
-                            {@const arr = terms.licensesFromInitiator ?? []}
-                            <label class="inline-flex items-center gap-1">
-                                <input type="checkbox" checked={arr.includes(id)} onchange={(e) => {
-                                    const list = [...(terms.licensesFromInitiator ?? [])];
-                                    if ((e.target as HTMLInputElement).checked) list.push(id);
-                                    else list.splice(list.indexOf(id), 1);
-                                    terms = { ...terms, licensesFromInitiator: list };
-                                }} />
-                                <span>{licensableName(id)}</span>
-                            </label>
-                        {/each}
-                    </div>
+                    <LicensableCheckboxes
+                        ids={getLicensables(company)}
+                        selectedIds={terms.licensesFromInitiator ?? []}
+                        getName={licensableName}
+                        onToggle={(id, checked) => toggleLicenseList('licensesFromInitiator', id, checked)}
+                    />
                 {/if}
                 {#if selectedTargetCompany}
                     <p class="text-sm mb-2">Their patents and milestones to license to you:</p>
-                    <div class="flex flex-wrap gap-2 mb-2">
-                        {#each getLicensables(selectedTargetCompany) as id}
-                            {@const arr = terms.licensesFromRecipient ?? []}
-                            <label class="inline-flex items-center gap-1">
-                                <input type="checkbox" checked={arr.includes(id)} onchange={(e) => {
-                                    const list = [...(terms.licensesFromRecipient ?? [])];
-                                    if ((e.target as HTMLInputElement).checked) list.push(id);
-                                    else list.splice(list.indexOf(id), 1);
-                                    terms = { ...terms, licensesFromRecipient: list };
-                                }} />
-                                <span>{licensableName(id)}</span>
-                            </label>
-                        {/each}
-                    </div>
+                    <LicensableCheckboxes
+                        ids={getLicensables(selectedTargetCompany)}
+                        selectedIds={terms.licensesFromRecipient ?? []}
+                        getName={licensableName}
+                        onToggle={(id, checked) => toggleLicenseList('licensesFromRecipient', id, checked)}
+                    />
                 {/if}
                 <label class="block mb-2">
                     <span class="text-sm">Optional fee (you pay them)</span>
@@ -687,18 +645,6 @@ import { getPatent } from '$lib/game/patents/patents';
     }
     .flex {
         display: flex;
-    }
-    .flex-wrap {
-        flex-wrap: wrap;
-    }
-    .inline-flex {
-        display: inline-flex;
-    }
-    .items-center {
-        align-items: center;
-    }
-    .gap-1 {
-        gap: 0.25rem;
     }
     .block {
         display: block;

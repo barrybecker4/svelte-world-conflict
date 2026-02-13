@@ -11,7 +11,7 @@
 
     let company = $derived($currentCompany);
     let macro = $derived($macroState);
-    let state = $derived($gameState);
+    let gameStateData = $derived($gameState);
     let mode = $derived($currencyMode);
 
     // Time period selector
@@ -21,8 +21,8 @@
     let formatCurrency = $derived((amount: number | null | undefined) => formatCurrencyUtil(amount, macro, mode));
 
     // Get aggregated history data for selected time period
-    let historyData = $derived(state && state.macroHistory && macro
-        ? getHistoryForPeriod(state.macroHistory, timePeriod, state.currentDate)
+    let historyData = $derived(gameStateData && gameStateData.macroHistory && macro
+        ? getHistoryForPeriod(gameStateData.macroHistory, timePeriod, gameStateData.currentDate)
         : []);
 
     const MARKET_TIME_SERIES_CHART_HEIGHT_PX = 160; // 30% less than previous 200px

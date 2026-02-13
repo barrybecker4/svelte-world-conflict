@@ -1,11 +1,8 @@
 <script lang="ts">
     import { onMount, onDestroy, createEventDispatcher } from 'svelte';
-    import { goto } from '$app/navigation';
-    import { logger } from 'multiplayer-framework/shared';
     import { CopyToClipboardButton } from 'shared-ui';
-    import { loadGameCreator } from '$lib/client/stores/clientStorage';
-    import { GameWebSocketClient } from '$lib/client/websocket/GameWebSocketClient';
     import type { PendingGameConfiguration, PlayerSlot } from '$lib/game/types';
+    import { useWaitingRoom } from '$lib/composables/useWaitingRoom';
 
     const dispatch = createEventDispatcher();
 
@@ -13,7 +10,7 @@
         gameId: string;
         initialGame?: {
             status: string;
-            players: any[];
+            players: unknown[];
             pendingConfiguration?: PendingGameConfiguration;
         } | null;
     }
@@ -22,187 +19,52 @@
 
     let game = $state<{
         status: string;
-        players: any[];
+        players: unknown[];
         pendingConfiguration?: PendingGameConfiguration;
     } | null>(null);
-
-    // Update game when initialGame prop changes
     $effect(() => {
         game = initialGame;
     });
+
     let loading = $state(false);
-    let error: string | null = $state(null);
+    let error = $state<string | null>(null);
     let isConnected = $state(false);
-    let currentPlayerId: number | null = $state(null);
+    let currentPlayerId = $state<number | null>(null);
     let isCreator = $state(false);
-    let pollInterval: ReturnType<typeof setInterval> | null = null;
-    let wsClient: GameWebSocketClient | null = null;
 
-    onMount(async () => {
-        const currentGameId = gameId;
-        const creatorInfo = loadGameCreator(currentGameId);
-        if (creatorInfo) {
-            currentPlayerId = creatorInfo.playerSlotIndex ?? null;
-            isCreator = creatorInfo.isCreator === true;
-        }
-
-        // Connect to WebSocket
-        try {
-            const creatorInfoForWs = loadGameCreator(currentGameId);
-            const playerId = creatorInfoForWs?.playerId;
-            wsClient = new GameWebSocketClient(playerId);
-
-            // Listen for game started
-            wsClient.onGameStarted(() => {
-                logger.debug('[WaitingRoom] gameStarted');
-                dispatch('gameStarted', { gameId: currentGameId });
-                // Trigger a refresh to update the game status
-                refreshGame();
-            });
-
-            // Listen for player joined
-            wsClient.onPlayerJoined(async () => {
-                await refreshGame();
-            });
-
-            // Listen for player left
-            wsClient.on('playerLeft', async () => {
-                await refreshGame();
-            });
-
-            await wsClient.connect(currentGameId);
-            isConnected = true;
-        } catch (err) {
-            logger.error('Failed to connect WebSocket:', err);
-        }
-
-        // Poll for updates
-        pollInterval = setInterval(refreshGame, 2000);
-        await refreshGame();
+    const waitingRoom = useWaitingRoom({
+        getGameId: () => gameId,
+        dispatch,
+        setGame: (g) => (game = g),
+        setLoading: (v) => (loading = v),
+        setError: (v) => (error = v),
+        setIsConnected: (v) => (isConnected = v),
+        setCurrentPlayerId: (v) => (currentPlayerId = v),
+        setIsCreator: (v) => (isCreator = v)
     });
 
-    onDestroy(() => {
-        if (pollInterval) {
-            clearInterval(pollInterval);
-        }
-        wsClient?.disconnect();
-    });
+    onMount(() => waitingRoom.mount());
+    onDestroy(() => waitingRoom.destroy());
 
-    async function refreshGame() {
-        const currentGameId = gameId;
-        try {
-            const response = await fetch(`/api/game/${currentGameId}`);
-            if (!response.ok) {
-                throw new Error('Failed to load game');
-            }
-            const data = await response.json() as {
-                status: string;
-                players: any[];
-                pendingConfiguration?: PendingGameConfiguration;
-            };
+    const playerSlots = $derived((game?.pendingConfiguration?.playerSlots || []) as PlayerSlot[]);
+    const players = $derived((game?.players ?? []) as { slotIndex?: number; name?: string }[]);
 
-            if (data.status === 'ACTIVE') {
-                dispatch('gameStarted', { gameId: currentGameId });
-                // Don't call goto() here - let the parent page component handle the navigation
-                // by reacting to the gameStarted event and reloading game data
-            } else {
-                game = data;
-            }
-        } catch (err) {
-            logger.warn('Failed to refresh game:', err);
-        }
-    }
-
-    async function handleStartGame() {
-        const currentGameId = gameId;
-        loading = true;
-        error = null;
-        try {
-            const response = await fetch(`/api/game/${currentGameId}/start`, {
-                method: 'POST'
-            });
-
-            if (!response.ok) {
-                const errorData = await response.json() as { error?: string };
-                throw new Error(errorData.error || 'Failed to start game');
-            }
-
-            const result = await response.json() as { status?: string; success?: boolean; gameId?: string };
-
-            // If game was already started, refresh to get the new status
-            if (result.status === 'ACTIVE') {
-                await refreshGame();
-            }
-
-            dispatch('gameStarted', { gameId: currentGameId });
-            goto(`/game/${currentGameId}`);
-        } catch (err) {
-            logger.error('[WaitingRoom] Start game error:', err);
-            error = err instanceof Error ? err.message : 'Failed to start game';
-        } finally {
-            loading = false;
-        }
-    }
-
-    async function handleLeaveGame() {
-        const creatorInfo = loadGameCreator(gameId);
-        const playerId = creatorInfo?.playerId;
-
-        if (!playerId) {
-            // Not actually in the game, just navigate away
-            dispatch('gameLeft');
-            goto('/');
-            return;
-        }
-
-        try {
-            const response = await fetch(`/api/game/${gameId}/leave`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ playerId })
-            });
-
-            if (!response.ok) {
-                const errorData = await response.json() as { error?: string };
-                logger.warn('Failed to leave game:', errorData.error || 'Unknown error');
-            } else {
-                const { removeGameCreator } = await import('$lib/client/stores/clientStorage');
-                removeGameCreator(gameId);
-            }
-        } catch (err) {
-            logger.error('Failed to leave game:', err);
-            // Still navigate away even if API call fails
-        } finally {
-            dispatch('gameLeft');
-            goto('/');
-        }
-    }
-
-    const playerSlots = $derived(game?.pendingConfiguration?.playerSlots || []);
-
-    // Helper to get player name for a slot
     const getPlayerNameForSlot = (slotIndex: number): string | null => {
-        const player = game?.players?.find((p: any) => p.slotIndex === slotIndex);
-        return player?.name || null;
+        const player = players.find((p) => p.slotIndex === slotIndex);
+        return player?.name ?? null;
     };
 
-    // Count actually open slots (Open slots that don't have a player yet)
     const openSlots = $derived(
-        playerSlots.filter((s: PlayerSlot) => {
+        playerSlots.filter((s) => {
             if (s.type !== 'Open') return false;
-            // Check if this open slot has been filled by a player
-            return !game?.players?.some((p: any) => p.slotIndex === s.slotIndex);
+            return !players.some((p) => p.slotIndex === s.slotIndex);
         }).length
     );
 
-    // Count filled slots (Set + AI + Open slots that have players)
     const filledSlots = $derived(
-        playerSlots.filter((s: PlayerSlot) => {
+        playerSlots.filter((s) => {
             if (s.type === 'Set' || s.type === 'AI') return true;
-            if (s.type === 'Open') {
-                // Open slot is filled if a player exists for it
-                return game?.players?.some((p: any) => p.slotIndex === s.slotIndex);
-            }
+            if (s.type === 'Open') return players.some((p) => p.slotIndex === s.slotIndex);
             return false;
         }).length
     );
@@ -314,13 +176,13 @@
             {#if isCreator && openSlots > 0}
                 <button
                     class="start-btn"
-                    onclick={handleStartGame}
+                    onclick={waitingRoom.handleStartGame}
                     disabled={loading || !canStartGame}
                 >
                     {loading ? 'Starting...' : 'Start Anyway'}
                 </button>
             {/if}
-            <button class="leave-btn" onclick={handleLeaveGame}>
+            <button class="leave-btn" onclick={waitingRoom.handleLeaveGame}>
                 Leave Game
             </button>
         </footer>

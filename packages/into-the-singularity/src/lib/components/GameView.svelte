@@ -6,7 +6,7 @@
     import { currencyMode, toggleCurrencyMode } from '$lib/stores/currencyDisplay';
     import { formatCurrency as formatCurrencyUtil } from '$lib/utils/currencyFormatting';
     import { loadGameCreator } from '$lib/client/stores/clientStorage';
-    import type { GameStateData, PlayerRecord, Company, ActiveEvent, Proposal } from '$lib/game/types';
+    import type { GameStateData, GameState, PlayerRecord, Company, ActiveEvent, Proposal } from '$lib/game/types';
     import { logger } from 'multiplayer-framework/shared';
     import { applyGameStateUpdate } from '$lib/client/applyGameStateUpdate';
     import { resolveGameAndPlayerId, getRequestedTimeRateFromState } from '$lib/client/gameViewInit';
@@ -19,6 +19,14 @@
         getHasPolicyVotePending,
         getEarliestPolicyDeadlineAt
     } from '$lib/composables/usePolicyBanner';
+    import {
+        computeWeWonLastStanding,
+        computeWeWon,
+        computeShowLeaveActions,
+        updateGameEndFromRecord,
+        startGameEndFetch
+    } from '$lib/composables/useGameEndState';
+    import { setupPolicyCountdownTick } from '$lib/composables/usePolicyCountdown';
     import { fetchWithConflictRetry } from '$lib/utils/fetchWithConflictRetry';
     import DashboardPage from './pages/DashboardPage.svelte';
     import CompanyPage from './pages/CompanyPage.svelte';
@@ -83,25 +91,17 @@
     let gameWinnerCompanyId = $state<string | undefined>(undefined);
     let gameEndReason = $state<string | undefined>(undefined);
 
-    /** True when we are the only non-bankrupt company (last player standing). */
-    let weWonLastStanding = $derived.by(() => {
-        const state = gameStateData;
-        if (!state?.companies || !playerId) return false;
-        const companies = state.companies instanceof Map
-            ? Array.from(state.companies.values())
-            : Object.values(state.companies as Record<string, { status?: string; founderId?: string }>);
-        const nonBankrupt = companies.filter((c) => c?.status !== 'bankrupt');
-        return nonBankrupt.length === 1 && nonBankrupt[0]?.founderId === playerId;
-    });
+    const gameEndSetters = {
+        setGameStatus: (v: string | null) => { gameStatus = v; },
+        setGameWinnerCompanyId: (v: string | undefined) => { gameWinnerCompanyId = v; },
+        setGameEndReason: (v: string | undefined) => { gameEndReason = v; }
+    };
 
-    /** True when we won (last standing or most assets at end year). */
-    let weWon = $derived.by(() => {
-        if (weWonLastStanding) return true;
-        if (gameStatus === 'COMPLETED' && gameWinnerCompanyId && company?.id === gameWinnerCompanyId) return true;
-        return false;
-    });
-
-    let showLeaveActions = $derived(hasQuitGame || company?.status !== 'active' || weWon);
+    let weWonLastStanding = $derived.by(() => computeWeWonLastStanding(gameStateData, playerId));
+    let weWon = $derived.by(() =>
+        computeWeWon(weWonLastStanding, gameStatus, gameWinnerCompanyId, company?.id)
+    );
+    let showLeaveActions = $derived(computeShowLeaveActions(hasQuitGame, company?.status, weWon));
 
     let awayPlayerId = $derived(macro?.awayPlayerId ?? null);
     let awayPlayerName = $derived(macro?.awayPlayerName ?? null);
@@ -117,15 +117,7 @@
     let hasPolicyVotePending = $derived(getHasPolicyVotePending(macro));
     let earliestPolicyDeadlineAt = $derived(getEarliestPolicyDeadlineAt(macro));
     let policyCountdownNow = $state(0);
-    $effect(() => {
-        const deadline = earliestPolicyDeadlineAt;
-        if (deadline == null) return;
-        policyCountdownNow = Date.now();
-        const id = setInterval(() => {
-            policyCountdownNow = Date.now();
-        }, 1000);
-        return () => clearInterval(id);
-    });
+    $effect(() => setupPolicyCountdownTick(earliestPolicyDeadlineAt, (n) => (policyCountdownNow = n)));
 
     $effect(() => {
         const state = gameStateData;
@@ -201,45 +193,70 @@
     });
 
     $effect(() => {
-        if (gameId && typeof window !== 'undefined') {
-            fetch(`/api/game/${gameId}`)
-                .then(async (res) => {
-                    if (!res.ok) {
-                        logger.warn(`Failed to fetch game data: ${res.status} ${res.statusText}`);
-                        return null;
-                    }
-                    return (await res.json()) as {
-                        players?: PlayerRecord[];
-                        status?: string;
-                        winnerCompanyId?: string;
-                        endReason?: string;
-                    };
-                })
-                .then((data) => {
-                    if (data?.players) {
-                        players = data.players;
-                        if (playerId) {
-                            const player = data.players.find((p) => p.playerId === playerId);
-                            if (player) playerName = player.name;
-                        }
-                    }
-                    if (data?.status) gameStatus = data.status;
-                    if (data?.winnerCompanyId !== undefined) gameWinnerCompanyId = data.winnerCompanyId;
-                    if (data?.endReason !== undefined) gameEndReason = data.endReason;
-                })
-                .catch((err) => logger.warn('Failed to fetch players:', err));
-        }
+        const gid = gameId;
+        const cleanup = startGameEndFetch(gid, (data) => {
+            if (data.players) {
+                players = data.players;
+                if (playerId) {
+                    const player = data.players.find((p) => p.playerId === playerId);
+                    if (player) playerName = player.name;
+                }
+            }
+            if (data.status !== undefined) gameStatus = data.status;
+            if (data.winnerCompanyId !== undefined) gameWinnerCompanyId = data.winnerCompanyId;
+            if (data.endReason !== undefined) gameEndReason = data.endReason;
+        });
+        return cleanup;
     });
+
+    function handleCompanyStatusChange(companyAfterUpdate: Company) {
+        const currentStatus = companyAfterUpdate.status;
+        if (previousCompanyStatus === 'active' && currentStatus === 'bankrupt') {
+            bankruptCompany = companyAfterUpdate;
+        }
+        previousCompanyStatus = currentStatus;
+    }
+
+    function playSoundsForMilestonesAndPatents(
+        prevState: GameState | null,
+        newState: GameState | null,
+        prevCompany: Company | null,
+        newCompany: Company | null,
+        prevAchieved: string[],
+        prevMilestones: string[],
+        prevPatents: string[]
+    ) {
+        if (prevState && newState?.macro) {
+            const achieved = newState.macro.achievedMilestones ?? [];
+            if (achieved.length > prevAchieved.length) {
+                audioSystem.playSound(SOUNDS.MILESTONE_UNLOCKED).catch(() => {});
+            }
+            lastAchievedMilestones = [...achieved];
+        } else if (newState?.macro) {
+            lastAchievedMilestones = [...(newState.macro.achievedMilestones ?? [])];
+        }
+        if (prevCompany && newCompany?.techState) {
+            const milestones = newCompany.techState.unlockedMilestones ?? [];
+            const patents = newCompany.techState.unlockedPatents ?? [];
+            if (milestones.length > prevMilestones.length) {
+                audioSystem.playSound(SOUNDS.MILESTONE_UNLOCKED).catch(() => {});
+            }
+            if (patents.length > prevPatents.length) {
+                audioSystem.playSound(SOUNDS.PATENT_ISSUED).catch(() => {});
+            }
+            lastUnlockedMilestones = [...milestones];
+            lastUnlockedPatents = [...patents];
+        } else if (newCompany?.techState) {
+            lastUnlockedMilestones = [...(newCompany.techState.unlockedMilestones ?? [])];
+            lastUnlockedPatents = [...(newCompany.techState.unlockedPatents ?? [])];
+        }
+    }
 
     function handleGameUpdate(
         gameStateDataUpdate: GameStateData,
         gameRecord?: { status?: string; winnerCompanyId?: string; endReason?: string }
     ) {
-        if (gameRecord) {
-            if (gameRecord.status !== undefined) gameStatus = gameRecord.status;
-            if (gameRecord.winnerCompanyId !== undefined) gameWinnerCompanyId = gameRecord.winnerCompanyId;
-            if (gameRecord.endReason !== undefined) gameEndReason = gameRecord.endReason;
-        }
+        if (gameRecord) updateGameEndFromRecord(gameEndSetters, gameRecord);
         const prevState = get(gameState);
         const prevCompany = get(currentCompany);
         const prevAchieved = prevState?.macro?.achievedMilestones ?? [];
@@ -256,39 +273,18 @@
             getCurrentCompany: () => get(currentCompany),
             onApplied(companyAfterUpdate) {
                 voteUpdateCounter++;
-                if (companyAfterUpdate) {
-                    const currentStatus = companyAfterUpdate.status;
-                    if (previousCompanyStatus === 'active' && currentStatus === 'bankrupt') {
-                        bankruptCompany = companyAfterUpdate;
-                    }
-                    previousCompanyStatus = currentStatus;
-                }
+                if (companyAfterUpdate) handleCompanyStatusChange(companyAfterUpdate);
                 const newState = get(gameState);
                 const newCompany = get(currentCompany);
-                if (prevState && newState?.macro) {
-                    const achieved = newState.macro.achievedMilestones ?? [];
-                    if (achieved.length > prevAchieved.length) {
-                        audioSystem.playSound(SOUNDS.MILESTONE_UNLOCKED).catch(() => {});
-                    }
-                    lastAchievedMilestones = [...achieved];
-                } else if (newState?.macro) {
-                    lastAchievedMilestones = [...(newState.macro.achievedMilestones ?? [])];
-                }
-                if (prevCompany && newCompany?.techState) {
-                    const milestones = newCompany.techState.unlockedMilestones ?? [];
-                    const patents = newCompany.techState.unlockedPatents ?? [];
-                    if (milestones.length > prevUnlockedMilestones.length) {
-                        audioSystem.playSound(SOUNDS.MILESTONE_UNLOCKED).catch(() => {});
-                    }
-                    if (patents.length > prevUnlockedPatents.length) {
-                        audioSystem.playSound(SOUNDS.PATENT_ISSUED).catch(() => {});
-                    }
-                    lastUnlockedMilestones = [...milestones];
-                    lastUnlockedPatents = [...patents];
-                } else if (newCompany?.techState) {
-                    lastUnlockedMilestones = [...(newCompany.techState.unlockedMilestones ?? [])];
-                    lastUnlockedPatents = [...(newCompany.techState.unlockedPatents ?? [])];
-                }
+                playSoundsForMilestonesAndPatents(
+                    prevState,
+                    newState,
+                    prevCompany,
+                    newCompany,
+                    prevAchieved,
+                    prevUnlockedMilestones,
+                    prevUnlockedPatents
+                );
             }
         });
     }

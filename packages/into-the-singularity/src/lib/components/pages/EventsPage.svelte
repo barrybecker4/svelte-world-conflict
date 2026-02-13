@@ -2,14 +2,14 @@
     import { gameState, macroState, formatGameDate } from '$lib/stores/gameState';
     import type { GameEvent } from '$lib/game/types';
 
-    let state = $derived($gameState);
+    let gameStateData = $derived($gameState);
     let macro = $derived($macroState);
-    let events = $derived(state?.eventLog || []);
+    let events = $derived(gameStateData?.eventLog || []);
 
     let filterType = $state<string | null>(null);
     let searchQuery = $state('');
 
-    let filteredEvents = $derived((state?.eventLog || [])
+    let filteredEvents = $derived((gameStateData?.eventLog || [])
         .slice()
         .reverse()
         .filter((event: GameEvent) => {
@@ -50,7 +50,7 @@
     }
 </script>
 
-{#if state && macro}
+{#if gameStateData && macro}
     <div class="space-y-6">
         <div class="flex items-center justify-between">
             <h2 class="text-2xl font-bold">Events Log</h2>
