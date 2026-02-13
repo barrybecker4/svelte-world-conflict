@@ -7,15 +7,21 @@
     import type { GameStateData } from '$lib/game/types';
     import GameView from '$lib/components/GameView.svelte';
     import WaitingRoom from '$lib/components/waitingRoom/WaitingRoom.svelte';
+    import { logger } from 'multiplayer-framework/shared';
 
     let loading = $state(true);
     let error: string | null = $state(null);
-    let gameData: any = $state(null);
+    let gameData: {
+        status: string;
+        gameId?: string;
+        players: unknown[];
+        pendingConfiguration?: unknown;
+        [key: string]: unknown;
+    } | null = $state(null);
 
     const gameId = $derived($page.params.gameId);
 
     onMount(async () => {
-        // Validate gameId format
         if (!gameId || !gameId.startsWith('its-')) {
             error = `Invalid game ID: ${gameId}. Game IDs for Into the Singularity should start with 'its-'`;
             loading = false;
@@ -24,60 +30,53 @@
         await loadGame();
     });
 
+    async function loadGameStateIfNeeded(): Promise<void> {
+        if ($gameState) return;
+        const stateResponse = await fetch(`/api/game/${gameId}/state`);
+        if (!stateResponse.ok) return;
+        const stateData = (await stateResponse.json()) as { gameState?: unknown };
+        if (stateData?.gameState && gameId) {
+            const playerId = loadGameCreator(gameId)?.playerId ?? null;
+            initializeGameState(stateData.gameState as GameStateData, playerId);
+        }
+    }
+
     async function loadGame() {
         try {
-            console.log(`[Into the Singularity] Loading game ${gameId}`);
             const response = await fetch(`/api/game/${gameId}`);
             if (!response.ok) {
-                const errorData = await response.json().catch(() => ({})) as { error?: string };
-                console.error(`[Into the Singularity] Failed to load game ${gameId}:`, errorData);
-                throw new Error(errorData.error || 'Failed to load game');
+                const errorData = (await response.json().catch(() => ({}))) as { error?: string };
+                throw new Error(errorData.error ?? 'Failed to load game');
             }
-            gameData = await response.json();
-            console.log(`[Into the Singularity] Loaded game ${gameId}, status: ${gameData.status}, full data:`, gameData);
+            const raw = (await response.json()) as Record<string, unknown>;
+            gameData = {
+                ...raw,
+                status: String(raw?.status ?? ''),
+                players: Array.isArray(raw?.players) ? raw.players : []
+            };
+            const status = String(gameData?.status ?? '').toUpperCase();
 
-            // Handle different game statuses
-            if (gameData.status === 'PENDING' || gameData.status === 'pending') {
+            if (status === 'PENDING') {
                 loading = false;
-            } else if (gameData.status === 'ACTIVE' || gameData.status === 'active') {
-                if (!$gameState) {
-                    const stateResponse = await fetch(`/api/game/${gameId}/state`);
-                    if (stateResponse.ok) {
-                        const stateData = (await stateResponse.json()) as { gameState?: unknown };
-                        if (stateData?.gameState && gameId) {
-                            const playerId = loadGameCreator(gameId)?.playerId ?? null;
-                            initializeGameState(stateData.gameState as GameStateData, playerId);
-                        }
-                    }
-                }
-                loading = false;
-            } else if (gameData.status === 'COMPLETED' || gameData.status === 'completed') {
-                if (!$gameState) {
-                    const stateResponse = await fetch(`/api/game/${gameId}/state`);
-                    if (stateResponse.ok) {
-                        const stateData = (await stateResponse.json()) as { gameState?: unknown };
-                        if (stateData?.gameState && gameId) {
-                            const playerId = loadGameCreator(gameId)?.playerId ?? null;
-                            initializeGameState(stateData.gameState as GameStateData, playerId);
-                        }
-                    }
-                }
-                loading = false;
-            } else {
-                console.warn(`[Into the Singularity] Unknown game status: ${gameData.status}, showing game anyway`);
-                // If we have gameData, show it anyway (might be a status we don't recognize)
-                loading = false;
+                return;
             }
+
+            if (status === 'ACTIVE' || status === 'COMPLETED') {
+                await loadGameStateIfNeeded();
+                loading = false;
+                return;
+            }
+
+            logger.warn(`Unknown game status: ${gameData?.status}`);
+            error = `Unknown game status: ${gameData?.status}. Expected PENDING, ACTIVE, or COMPLETED.`;
+            loading = false;
         } catch (err) {
-            console.error(`[Into the Singularity] Error loading game ${gameId}:`, err);
             error = err instanceof Error ? err.message : 'Failed to load game';
             loading = false;
         }
     }
 
     async function handleGameStarted() {
-        console.log('[GamePage] Game started event received, reloading game data');
-        // Reload to show GameView
         await loadGame();
     }
 
@@ -98,16 +97,13 @@
         </div>
     </div>
 {:else if gameData && (gameData.status === 'PENDING' || gameData.status === 'pending') && gameId}
-    <WaitingRoom 
-        gameId={gameId} 
-        initialGame={gameData}
-        on:gameStarted={handleGameStarted}
-        on:gameLeft={handleGameLeft}
+    <WaitingRoom
+        gameId={gameId}
+        initialGame={gameData as { status: string; players: unknown[]; pendingConfiguration?: import('$lib/game/types').PendingGameConfiguration }}
+        ongameStarted={() => handleGameStarted()}
+        ongameLeft={handleGameLeft}
     />
-{:else if gameData && (gameData.status === 'ACTIVE' || gameData.status === 'active')}
-    <GameView />
-{:else if gameData}
-    <!-- Game exists but status is unknown - try to show GameView anyway -->
+{:else if gameData && (gameData.status === 'ACTIVE' || gameData.status === 'active' || gameData.status === 'COMPLETED' || gameData.status === 'completed')}
     <GameView />
 {:else}
     <div class="h-screen flex items-center justify-center bg-gray-900 text-white">

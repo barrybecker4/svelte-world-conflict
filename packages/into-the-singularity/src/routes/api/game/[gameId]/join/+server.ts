@@ -9,6 +9,7 @@ import { generatePlayerId, validatePlayerSetup, handleApiError, requirePlatform 
 import { startGameLoop } from '$lib/server/game/GameLoopService';
 import type { PlayerSetup, GameRecord, PlayerRecord } from '$lib/game/types';
 import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifications';
+import type { PlayerLike } from 'multiplayer-framework/shared';
 import { logger, validatePlayerNameNotDuplicate } from 'multiplayer-framework/shared';
 import { convertSlotsToActive, ensurePlayerSetups, shouldAutoStartGame, initializeGameForStart } from '$lib/server/game/gameStartHelpers';
 
@@ -108,8 +109,10 @@ function validateJoinRequest(game: GameRecord, slotIndex: number, playerName: st
         throw new Error('Slot is already taken');
     }
 
-    // Check for duplicate player name
-    const nameValidation = validatePlayerNameNotDuplicate(playerName, game.players);
+    const nameValidation = validatePlayerNameNotDuplicate(
+        playerName,
+        game.players as unknown as PlayerLike[]
+    );
     if (!nameValidation.valid) {
         throw new Error(nameValidation.error);
     }

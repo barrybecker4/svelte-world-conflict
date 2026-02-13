@@ -68,7 +68,9 @@ export function useLobbyWebSocket(options: UseLobbyWebSocketOptions) {
                 console.error('[LobbyWebSocket] Error:', error);
                 updateConnectionStatus(false);
                 if (onError) {
-                    onError(error instanceof Error ? error : new Error(String(error)));
+                    const err: Error =
+                        (error as any) instanceof Error ? (error as unknown as Error) : new Error(String(error));
+                    onError(err);
                 }
             });
 

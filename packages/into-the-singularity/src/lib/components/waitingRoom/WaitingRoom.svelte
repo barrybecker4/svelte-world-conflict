@@ -4,7 +4,7 @@
     import type { PendingGameConfiguration, PlayerSlot } from '$lib/game/types';
     import { useWaitingRoom } from '$lib/composables/useWaitingRoom';
 
-    const dispatch = createEventDispatcher();
+    const dispatch = createEventDispatcher() as (event: string, detail?: unknown) => void;
 
     interface Props {
         gameId: string;
@@ -13,9 +13,11 @@
             players: unknown[];
             pendingConfiguration?: PendingGameConfiguration;
         } | null;
+        ongameStarted?: (event: CustomEvent<{ gameId: string }>) => void;
+        ongameLeft?: () => void;
     }
 
-    let { gameId, initialGame = null }: Props = $props();
+    let { gameId, initialGame = null, ongameStarted, ongameLeft }: Props = $props();
 
     let game = $state<{
         status: string;
@@ -35,6 +37,8 @@
     const waitingRoom = useWaitingRoom({
         getGameId: () => gameId,
         dispatch,
+        getOngameStarted: () => ongameStarted,
+        getOngameLeft: () => ongameLeft,
         setGame: (g) => (game = g),
         setLoading: (v) => (loading = v),
         setError: (v) => (error = v),

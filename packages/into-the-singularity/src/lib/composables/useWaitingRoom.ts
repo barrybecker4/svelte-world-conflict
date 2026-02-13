@@ -13,6 +13,8 @@ export interface WaitingRoomGame {
 export interface UseWaitingRoomParams {
     getGameId: () => string;
     dispatch: (event: string, detail?: unknown) => void;
+    getOngameStarted?: () => ((event: CustomEvent<{ gameId: string }>) => void) | undefined;
+    getOngameLeft?: () => (() => void) | undefined;
     setGame: (game: WaitingRoomGame | null) => void;
     setLoading: (v: boolean) => void;
     setError: (v: string | null) => void;
@@ -33,6 +35,8 @@ export function useWaitingRoom(params: UseWaitingRoomParams): UseWaitingRoomRetu
     const {
         getGameId,
         dispatch,
+        getOngameStarted,
+        getOngameLeft,
         setGame,
         setLoading,
         setError,
@@ -52,6 +56,7 @@ export function useWaitingRoom(params: UseWaitingRoomParams): UseWaitingRoomRetu
             const data = (await response.json()) as WaitingRoomGame & { status: string };
             if (data.status === 'ACTIVE') {
                 dispatch('gameStarted', { gameId });
+                getOngameStarted?.()?.(new CustomEvent('gameStarted', { detail: { gameId } }));
             } else {
                 setGame(data);
             }
@@ -73,6 +78,7 @@ export function useWaitingRoom(params: UseWaitingRoomParams): UseWaitingRoomRetu
             const result = (await response.json()) as { status?: string };
             if (result.status === 'ACTIVE') await refreshGame();
             dispatch('gameStarted', { gameId });
+            getOngameStarted?.()?.(new CustomEvent('gameStarted', { detail: { gameId } }));
             goto(`/game/${gameId}`);
         } catch (err) {
             logger.error('[WaitingRoom] Start game error:', err);
@@ -88,6 +94,7 @@ export function useWaitingRoom(params: UseWaitingRoomParams): UseWaitingRoomRetu
         const playerId = creatorInfo?.playerId;
         if (!playerId) {
             dispatch('gameLeft');
+            getOngameLeft?.()?.();
             goto('/');
             return;
         }
@@ -108,6 +115,7 @@ export function useWaitingRoom(params: UseWaitingRoomParams): UseWaitingRoomRetu
             logger.error('Failed to leave game:', err);
         } finally {
             dispatch('gameLeft');
+            getOngameLeft?.()?.();
             goto('/');
         }
     }
@@ -125,6 +133,7 @@ export function useWaitingRoom(params: UseWaitingRoomParams): UseWaitingRoomRetu
             wsClient.onGameStarted(() => {
                 logger.debug('[WaitingRoom] gameStarted');
                 dispatch('gameStarted', { gameId });
+                getOngameStarted?.()?.(new CustomEvent('gameStarted', { detail: { gameId } }));
                 refreshGame();
             });
             wsClient.onPlayerJoined(() => refreshGame());

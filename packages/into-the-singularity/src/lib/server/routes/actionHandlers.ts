@@ -1,0 +1,218 @@
+/**
+ * Server-side handlers for game actions (budget, time vote, policy, bankruptcy, etc.)
+ * Extracted from API route for maintainability.
+ */
+
+import { deserializeGameState } from '$lib/game/gameStateDeserializer';
+import { calculatePortfolioValue } from '$lib/game/investments';
+import { recordPolicyVote } from '$lib/game/policy/policyQueue';
+import { applyGameEndChecks } from '$lib/server/game/gameEndChecks';
+import type { Company, GameRecord, WeeklyBudget, InvestmentOrder } from '$lib/game/types';
+
+export type ActionType =
+    | 'budget_update'
+    | 'rd_focus'
+    | 'time_vote'
+    | 'investment_order'
+    | 'declare_bankruptcy'
+    | 'policy_vote'
+    | 'boot_vote';
+
+export interface ActionContext {
+    game: GameRecord;
+    playerId: string;
+    action: ActionType;
+    data: unknown;
+}
+
+/**
+ * Ensure game state is deserialized (Map instances, etc.)
+ */
+function ensureDeserialized(game: GameRecord): void {
+    const gs = game.gameState;
+    if (!gs) return;
+    if (!(gs.timeControl?.playerVotes instanceof Map)) {
+        game.gameState = deserializeGameState(gs);
+    }
+    const state = game.gameState!;
+    if (!(state.companies instanceof Map)) {
+        state.companies = new Map(Object.entries(state.companies || {}));
+    }
+}
+
+/**
+ * Find player's company by founderId
+ */
+function findCompanyByPlayerId(game: GameRecord, playerId: string): Company | null {
+    for (const c of game.gameState!.companies!.values()) {
+        if (c.founderId === playerId) return c;
+    }
+    return null;
+}
+
+/**
+ * Declare a company bankrupt and update net worth.
+ */
+function declareCompanyBankrupt(
+    company: Company,
+    game: GameRecord,
+    cause: Company['bankruptcyCause']
+): void {
+    company.status = 'bankrupt';
+    company.valuation = 0;
+    company.sharePrice = 0;
+    company.bankruptcyCause = cause;
+
+    if (game.gameState?.timeControl?.removePlayerVote) {
+        game.gameState.timeControl.removePlayerVote(company.founderId);
+    } else {
+        game.gameState = deserializeGameState(game.gameState!);
+        game.gameState.timeControl.removePlayerVote(company.founderId);
+    }
+    company.timeVote = 0;
+
+    const portfolioValue = calculatePortfolioValue(
+        company.portfolio,
+        game.gameState!.macro,
+        game.gameState!.companies
+    );
+    company.netWorth = company.cash + portfolioValue - company.totalDebt;
+}
+
+/**
+ * Execute action and mutate game. Returns error message or null on success.
+ */
+export function executeAction(ctx: ActionContext): string | null {
+    const { game, playerId, action, data } = ctx;
+    if (!game.gameState) return 'Game not found';
+
+    ensureDeserialized(game);
+
+    const company = findCompanyByPlayerId(game, playerId);
+    if (!company) return 'Company not found';
+
+    // Clear away state if this player was marked away
+    const macro = game.gameState.macro;
+    if (macro?.awayPlayerId === playerId) {
+        macro.awayPlayerId = null;
+        macro.awayPlayerName = null;
+        macro.awaySince = undefined;
+        macro.bootVotes = new Set<string>();
+    }
+
+    switch (action) {
+        case 'budget_update':
+            if (company.status !== 'active') return 'Company is not active';
+            company.weeklyBudget = data as WeeklyBudget;
+            break;
+
+        case 'rd_focus': {
+            if (company.status !== 'active') return 'Company is not active';
+            const milestoneId = (data as { milestoneId?: string | null })?.milestoneId ?? null;
+            company.techState.rdFocus =
+                milestoneId && typeof milestoneId === 'string' ? milestoneId : null;
+            break;
+        }
+
+        case 'time_vote': {
+            if (company.status !== 'active') return 'Company is not active';
+            const rate = (data as { rate: number }).rate;
+            if (rate < 0 || rate > 10) return 'Time vote must be between 0 and 10';
+            if (!(game.gameState.timeControl?.setPlayerVote)) {
+                game.gameState = deserializeGameState(game.gameState);
+            }
+            game.gameState.timeControl.setPlayerVote(playerId, rate);
+            company.timeVote = rate;
+            break;
+        }
+
+        case 'investment_order':
+            if (company.status !== 'active') return 'Company is not active';
+            company.weeklyBudget.investmentOrders.push(data as InvestmentOrder);
+            break;
+
+        case 'policy_vote': {
+            const playerRecord = game.players.find((p) => p.playerId === playerId);
+            if (playerRecord?.isAI) return 'Only human players may vote on policy decisions';
+            if (company.status !== 'active') return 'Company is not active';
+            const { questionId, vote, lobbyDollars } = data as {
+                questionId: string;
+                vote: 'yes' | 'no';
+                lobbyDollars: number;
+            };
+            if (!questionId || !vote || typeof lobbyDollars !== 'number')
+                return 'Invalid policy vote data';
+            if (vote !== 'yes' && vote !== 'no') return 'Vote must be yes or no';
+            const maxLobby = Math.min(Math.floor(company.cash * 0.5), 10_000_000);
+            if (lobbyDollars > maxLobby)
+                return 'Lobby amount cannot exceed 50% of available funds';
+
+            if (!(game.gameState.macro.policyDecisions instanceof Map)) {
+                game.gameState = deserializeGameState(game.gameState);
+            }
+            if (!game.gameState.macro.pendingPolicyQuestions) {
+                game.gameState.macro.pendingPolicyQuestions = [];
+            }
+            const policyError = recordPolicyVote(
+                game.gameState.macro,
+                questionId,
+                playerId,
+                vote,
+                lobbyDollars
+            );
+            if (policyError) return policyError;
+            company.cash -= lobbyDollars;
+            break;
+        }
+
+        case 'declare_bankruptcy':
+            if (company.status === 'bankrupt') return null;
+            declareCompanyBankrupt(company, game, {
+                type: 'player_action',
+                description:
+                    'You declared bankruptcy and quit playing. You may continue watching the game as a spectator.',
+                details: { actionType: 'declare_bankruptcy' }
+            });
+            break;
+
+        case 'boot_vote': {
+            if (company.status !== 'active') return 'Only active players can vote to boot';
+            const awayPlayerId = macro?.awayPlayerId;
+            if (!awayPlayerId) return 'No player is currently away to boot';
+            if (awayPlayerId === playerId) return 'You cannot vote to boot yourself';
+            if (!macro.bootVotes) macro.bootVotes = new Set<string>();
+            macro.bootVotes.add(playerId);
+
+            const humanPlayers = game.players.filter((p) => !p.isAI);
+            const votersCount = humanPlayers.length - 1;
+            const majority = Math.ceil(votersCount / 2);
+
+            if (macro.bootVotes.size >= majority) {
+                const awayCompany = Array.from(game.gameState!.companies!.values()).find(
+                    (c) => c.founderId === awayPlayerId
+                );
+                if (awayCompany && awayCompany.status === 'active') {
+                    declareCompanyBankrupt(awayCompany, game, {
+                        type: 'player_action',
+                        description: 'You were voted out by other players after leaving the game.',
+                        details: {
+                            actionType: 'boot_vote',
+                            playerName: macro.awayPlayerName ?? 'Unknown'
+                        }
+                    });
+                }
+                macro.awayPlayerId = null;
+                macro.awayPlayerName = null;
+                macro.awaySince = undefined;
+                macro.bootVotes = new Set<string>();
+            }
+            break;
+        }
+
+        default:
+            return 'Invalid action';
+    }
+
+    applyGameEndChecks(game, game.gameState!);
+    return null;
+}

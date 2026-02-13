@@ -10,6 +10,7 @@ import { getRandomAISetup } from '$lib/game/aiSetup';
 import { createInitialGameState, createInitialGameStateFromSlots } from '$lib/game/gameStateFactory';
 import { startGameLoop } from '$lib/server/game/GameLoopService';
 import type { GameConfiguration, PlayerSetup, GameRecord, PlayerRecord, PlayerSlot, PendingGameConfiguration } from '$lib/game/types';
+import type { PlayerLike } from 'multiplayer-framework/shared';
 import { logger, findDuplicatePlayerName } from 'multiplayer-framework/shared';
 import { DEFAULT_MIN_PLAYERS } from '$lib/game/constants';
 import { GameStatsService } from '$lib/server/storage/GameStatsService';
@@ -60,7 +61,10 @@ export const POST: RequestHandler = async ({ request, platform }) => {
 
         // Validate no duplicate player names in created players
         for (let i = 0; i < players.length; i++) {
-            const duplicate = findDuplicatePlayerName(players[i].name, players.slice(0, i));
+            const duplicate = findDuplicatePlayerName(
+                players[i].name,
+                players.slice(0, i) as unknown as PlayerLike[]
+            );
             if (duplicate) {
                 return json(
                     { error: `Duplicate player name: "${players[i].name}" is already taken` },
