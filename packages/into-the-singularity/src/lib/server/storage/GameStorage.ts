@@ -150,8 +150,9 @@ export class GameStorage {
                 gameState: game.gameState ? serializeGameState(game.gameState) as any : null,
                 lastUpdateAt: game.lastUpdateAt || Date.now()
             };
-            
-            await this.remoteStore.saveGame(game.gameId, gameToSave, expectedLastUpdateAt);
+
+            const saved = await this.remoteStore.saveGame(game.gameId, gameToSave, expectedLastUpdateAt);
+            game.lastUpdateAt = saved.lastUpdateAt;
 
             // Best-effort cleanup: remove any stale PENDING KV record so started games
             // don't keep showing up in the lobby list (which reads KV).

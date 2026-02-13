@@ -163,10 +163,12 @@ export class WebSocketServer {
 
       const allSessions = this.sessionManager.getAllSessionCount();
       const gameSessions = this.sessionManager.getGameSessions(gameId);
-      
-      // Reduced logging - only log counts, not full session arrays
-      console.log(`[DO] Notify ${gameId.substring(0, 12)}: type=${message.type} sessions=${gameSessions.length}/${allSessions}`);
-      
+
+      const payloadSizeKB = Math.round(new TextEncoder().encode(JSON.stringify(message)).length / 1024);
+      console.log(
+        `[DO] Notify ${gameId.substring(0, 12)}: type=${message.type} sessions=${gameSessions.length}/${allSessions} size=${payloadSizeKB}KB`
+      );
+
       const sentCount = this.sessionManager.broadcastToGame(gameId, message);
 
       if (sentCount === 0) {
