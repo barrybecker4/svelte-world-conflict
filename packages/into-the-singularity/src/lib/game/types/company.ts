@@ -1,6 +1,7 @@
 // Company-related type definitions
 
 import type { Industry, Location } from './core';
+import type { TradableAsset } from './events';
 
 export interface HumanWorkforce {
     count: number;
@@ -18,7 +19,7 @@ export interface AIEmployeeCounts {
 }
 
 export interface InvestmentOrder {
-    asset: string | { type: 'player_company'; playerId: string };
+    asset: TradableAsset | { type: 'player_company'; playerId: string };
     type: 'market' | 'limit';
     side: 'buy' | 'sell';
     amount: number;

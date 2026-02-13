@@ -41,7 +41,7 @@ export class GameRoom {
         this.state = state;
         this.env = env;
         this.gameId = state.id.toString();
-        this.gameStorage = GameStorage.create({ env } as App.Platform);
+        this.gameStorage = GameStorage.create({ env } as unknown as App.Platform);
         this.lastTickTime = Date.now();
     }
 
@@ -225,7 +225,7 @@ export class GameRoom {
                 this.accumulatedDays += daysThisTick;
 
                 // Process time progression (process full days, keep remainder)
-                const daysToProcess = Math.floor(this.accumulatedDays);
+                let daysToProcess = Math.floor(this.accumulatedDays);
                 this.accumulatedDays -= daysToProcess; // Keep fractional remainder
                 
                 let stateChanged = false;
@@ -349,12 +349,8 @@ export class GameRoom {
         }
 
         const gameState = this.gameLoop.getState();
-        // Get human player IDs (exclude AI players from time rate calculation)
-        const humanPlayerIds = new Set(
-            this.gameRecord.players.filter(p => !p.isAI).map(p => p.playerId)
-        );
-        this.gameRecord.gameState = serializeGameState(gameState, humanPlayerIds.size > 0 ? humanPlayerIds : undefined);
-        
+        this.gameRecord.gameState = gameState;
+
         // Use optimistic locking to prevent lost updates
         const expectedLastUpdateAt = this.gameRecord.lastUpdateAt || 0;
         
@@ -375,10 +371,7 @@ export class GameRoom {
                     }
                     // Retry once with new lastUpdateAt
                     const retryGameState = this.gameLoop.getState();
-                    const retryHumanPlayerIds = new Set(
-                        this.gameRecord.players.filter(p => !p.isAI).map(p => p.playerId)
-                    );
-                    this.gameRecord.gameState = serializeGameState(retryGameState, retryHumanPlayerIds.size > 0 ? retryHumanPlayerIds : undefined);
+                    this.gameRecord.gameState = retryGameState;
                     await this.gameStorage.saveGame(this.gameRecord, this.gameRecord.lastUpdateAt);
                 } else {
                     throw error;

@@ -54,21 +54,19 @@
 
             // Listen for game started
             wsClient.onGameStarted(() => {
-                console.log('[WaitingRoom] Received gameStarted WebSocket notification');
+                logger.debug('[WaitingRoom] gameStarted');
                 dispatch('gameStarted', { gameId: currentGameId });
                 // Trigger a refresh to update the game status
                 refreshGame();
             });
 
             // Listen for player joined
-            wsClient.onPlayerJoined(async (data: any) => {
-                console.log('[WaitingRoom] Received playerJoined WebSocket message:', data);
+            wsClient.onPlayerJoined(async () => {
                 await refreshGame();
             });
 
             // Listen for player left
-            wsClient.on('playerLeft', async (data: any) => {
-                console.log('[WaitingRoom] Received playerLeft WebSocket message:', data);
+            wsClient.on('playerLeft', async () => {
                 await refreshGame();
             });
 
@@ -103,14 +101,7 @@
                 pendingConfiguration?: PendingGameConfiguration;
             };
 
-            console.log('[WaitingRoom] Refreshed game data:', {
-                status: data.status,
-                players: data.players,
-                playerSlots: data.pendingConfiguration?.playerSlots?.length
-            });
-
             if (data.status === 'ACTIVE') {
-                console.log('[WaitingRoom] Game status is ACTIVE, dispatching gameStarted event');
                 dispatch('gameStarted', { gameId: currentGameId });
                 // Don't call goto() here - let the parent page component handle the navigation
                 // by reacting to the gameStarted event and reloading game data
@@ -127,19 +118,16 @@
         loading = true;
         error = null;
         try {
-            console.log('[WaitingRoom] Starting game:', { gameId: currentGameId, gameStatus: game?.status });
             const response = await fetch(`/api/game/${currentGameId}/start`, {
                 method: 'POST'
             });
 
             if (!response.ok) {
                 const errorData = await response.json() as { error?: string };
-                console.error('[WaitingRoom] Start game failed:', errorData);
                 throw new Error(errorData.error || 'Failed to start game');
             }
 
             const result = await response.json() as { status?: string; success?: boolean; gameId?: string };
-            console.log('[WaitingRoom] Start game successful:', result);
 
             // If game was already started, refresh to get the new status
             if (result.status === 'ACTIVE') {
@@ -149,7 +137,7 @@
             dispatch('gameStarted', { gameId: currentGameId });
             goto(`/game/${currentGameId}`);
         } catch (err) {
-            console.error('[WaitingRoom] Start game error:', err);
+            logger.error('[WaitingRoom] Start game error:', err);
             error = err instanceof Error ? err.message : 'Failed to start game';
         } finally {
             loading = false;
@@ -221,19 +209,6 @@
 
     const seatedPlayerCount = $derived(filledSlots);
     const canStartGame = $derived(seatedPlayerCount >= 2);
-
-    // Debug logging
-    $effect(() => {
-        if (game) {
-            console.log('[WaitingRoom] Game state updated:', {
-                players: game.players,
-                playerSlots: playerSlots.length,
-                openSlots,
-                filledSlots,
-                seatedPlayerCount
-            });
-        }
-    });
 </script>
 
 <div class="waiting-room-overlay">

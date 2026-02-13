@@ -12,6 +12,8 @@
     import { PieChart, LineChart } from 'shared-ui';
     import type { Dataset } from 'shared-ui';
     import { getHistoryForPeriod, type TimePeriod } from '$lib/game/macro/macroHistory';
+import { logger } from 'multiplayer-framework/shared';
+
 
     // Sync stores to local state for reactivity
     let state: GameState | null = $state(null);
@@ -69,7 +71,7 @@
                         playerIsAIMap = map;
                     }
                 })
-                .catch(err => console.warn('Failed to update player AI map:', err));
+                .catch(err => logger.warn('Failed to update player AI map:', err));
         }
     });
 
@@ -107,21 +109,11 @@
             // Prefer current player's company if available
             const playerCompanyId = currentPlayerCompany?.id;
             if (playerCompanyId) {
-                console.log('[CompanyPage] Initializing with player company:', {
-                    playerId,
-                    playerCompanyId,
-                    companyName: currentPlayerCompany?.name
-                });
                 selectedCompanyId = playerCompanyId;
                 hasInitialized = true;
             } else {
-                // Fallback to first company if player's company not found
                 const firstCompanyId = allCompanies[0]?.id || null;
                 if (firstCompanyId) {
-                    console.log('[CompanyPage] Player company not found, using first company:', {
-                        playerId,
-                        firstCompanyId
-                    });
                     selectedCompanyId = firstCompanyId;
                     hasInitialized = true;
                 }

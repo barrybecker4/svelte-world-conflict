@@ -82,6 +82,7 @@ export type GameEventType =
     | 'employee_leave'
     | 'employee_join'
     | 'fed_rate_change'
+    | 'monetary_standard_change'
     | 'unemployment_release'
     | 'company_metric_change'
     | 'world_event'

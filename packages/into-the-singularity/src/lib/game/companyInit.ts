@@ -31,6 +31,19 @@ export function createCompany(
     // Calculate average salary based on location
     const baseAnnualSalary = BASE_ANNUAL_SALARY * location.costMultiplier;
 
+    const dailyCosts = {
+        payroll: (startingEmployees * baseAnnualSalary) / DAYS_PER_YEAR,
+        aiServices: 0,
+        infrastructure: (startingEmployees * INFRASTRUCTURE_PER_EMPLOYEE * location.costMultiplier) / DAYS_PER_YEAR,
+        debtService: 0,
+        rdSpend: 0,
+        marketingSpend: 0,
+        lobbyingSpend: 0,
+        total: 0,
+    };
+    dailyCosts.total = dailyCosts.payroll + dailyCosts.aiServices + dailyCosts.infrastructure + dailyCosts.debtService;
+
+    const valuation = startingCapital * 5;
     const company: Company = {
         id: uuidv4(),
         name: setup.companyName,
@@ -45,17 +58,20 @@ export function createCompany(
         creditUsed: 0,
         totalDebt: 0,
         dailyRevenue: 0,
+        dailyCosts,
         weeklyRevenue: 0,
-        trailingAnnualRevenue: startingCapital * 2, // Stub: assume 2x capital as initial revenue
+        trailingAnnualRevenue: startingCapital * 2,
         revenueGrowthRate: 0,
-        valuation: startingCapital * 5, // Stub: 5x capital as initial valuation
-        valuationAtStartOfYear: startingCapital * 5, // Initialize to same as valuation
-        sharePrice: (startingCapital * 5) / 1_000_000,
+        valuation,
+        valuationAtStartOfYear: valuation,
+        sharePrice: valuation / 1_000_000,
+        profitMargin: 0,
+        netWorth: startingCapital + valuation - 0,
 
         // Market position
-        marketShare: 0.1, // Start with 0.1% market share
-        productQuality: 50, // Start at 50/100
-        brandStrength: 50, // Start at 50/100
+        marketShare: 0.1,
+        productQuality: 50,
+        brandStrength: 50,
 
         // Workforce
         humanEmployees: startingEmployees,
@@ -68,9 +84,9 @@ export function createCompany(
         humanWorkforce: {
             count: startingEmployees,
             averageSalary: baseAnnualSalary,
-            morale: 70, // Start with decent morale
+            morale: 70,
             productivity: 1.0,
-            attritionRate: 0.02, // 2% monthly
+            attritionRate: 0.02,
         },
 
         // Budget & Investments
@@ -81,7 +97,7 @@ export function createCompany(
             engineeringPercent: 0,
             manufacturingPercent: 0,
             reservePercent: 0,
-            aiPayrollPercent: 0, // Start with 0% AI (all human employees)
+            aiPayrollPercent: 0,
             hiringPlan: {
                 humans: 0,
                 aiAssistants: 0,
@@ -93,7 +109,7 @@ export function createCompany(
             loanRequest: 0,
             loanRepayment: 0,
         },
-        weeklyBudgetRemaining: startingCapital * 0.1, // Initial discretionary budget: 10% of starting capital
+        weeklyBudgetRemaining: startingCapital * 0.1,
         portfolio: createEmptyPortfolio(),
 
         // Tech & Metrics
@@ -113,7 +129,7 @@ export function createCompany(
         },
         humanityMetrics: {
             techAcceleration: 0,
-            jobsCreatedNet: startingEmployees, // Starting employees count as jobs created
+            jobsCreatedNet: startingEmployees,
             ubiContributions: 0,
             openResearch: 0,
             crisisMitigation: 0,
@@ -127,29 +143,6 @@ export function createCompany(
         // Time control
         timeVote: config.baseTimeRate,
     };
-
-    // Calculate initial costs
-    company.dailyCosts = {
-        payroll: (startingEmployees * baseAnnualSalary) / DAYS_PER_YEAR,
-        aiServices: 0,
-        infrastructure: (startingEmployees * INFRASTRUCTURE_PER_EMPLOYEE * location.costMultiplier) / DAYS_PER_YEAR,
-        debtService: 0,
-        rdSpend: 0,
-        marketingSpend: 0,
-        lobbyingSpend: 0,
-        total: 0,
-    };
-    company.dailyCosts.total =
-        company.dailyCosts.payroll +
-        company.dailyCosts.aiServices +
-        company.dailyCosts.infrastructure +
-        company.dailyCosts.debtService;
-
-    // Calculate initial profit margin (will be updated when revenue is calculated)
-    company.profitMargin = 0;
-
-    // Calculate net worth
-    company.netWorth = company.cash + company.valuation - company.totalDebt;
 
     return company;
 }

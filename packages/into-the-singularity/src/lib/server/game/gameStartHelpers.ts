@@ -6,7 +6,7 @@ import type { AiDifficulty, GameRecord, PlayerRecord, PlayerSetup, PlayerSlot } 
 import { getRandomAISetup } from '$lib/game/aiSetup';
 import { createInitialGameStateFromSlots } from '$lib/game/gameStateFactory';
 import { generatePlayerId } from '$lib/server/api-utils';
-import { findDuplicatePlayerName } from 'multiplayer-framework/shared';
+import { findDuplicatePlayerName, type PlayerLike } from 'multiplayer-framework/shared';
 
 /**
  * Convert player slots to active slots (filter out unfilled Open slots, convert filled Open to Set)
@@ -32,10 +32,11 @@ export function convertSlotsToActive(
 }
 
 function makeUniqueAiName(baseName: string, existingPlayers: PlayerRecord[]): string {
-    if (!findDuplicatePlayerName(baseName, existingPlayers)) return baseName;
+    const asPlayerLike = existingPlayers as unknown as PlayerLike[];
+    if (!findDuplicatePlayerName(baseName, asPlayerLike)) return baseName;
     for (let i = 2; i <= 1000; i++) {
         const candidate = `${baseName} (${i})`;
-        if (!findDuplicatePlayerName(candidate, existingPlayers)) return candidate;
+        if (!findDuplicatePlayerName(candidate, asPlayerLike)) return candidate;
     }
     // Extremely unlikely fallback; still return something deterministic-ish.
     return `${baseName} (${Date.now()})`;

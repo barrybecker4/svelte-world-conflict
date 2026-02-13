@@ -7,7 +7,7 @@ import type { RequestHandler } from './$types';
 import { GameStorage, VersionConflictError } from '$lib/server/storage/GameStorage';
 import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifications';
 import { handleApiError, requirePlatform } from '$lib/server/api-utils';
-import type { WeeklyBudget, InvestmentOrder } from '$lib/game/types';
+import type { Company, WeeklyBudget, InvestmentOrder } from '$lib/game/types';
 import { logger } from 'multiplayer-framework/shared';
 import { deserializeGameState } from '$lib/game/gameStateDeserializer';
 import { calculatePortfolioValue } from '$lib/game/investments';
@@ -63,7 +63,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             game.gameState.companies = new Map(Object.entries(game.gameState.companies || {}));
         }
 
-        let company = null;
+        let company: Company | null = null;
         for (const c of game.gameState.companies.values()) {
             if (c.founderId === playerId) {
                 company = c;

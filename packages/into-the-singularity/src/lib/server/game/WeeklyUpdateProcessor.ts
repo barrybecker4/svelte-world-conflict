@@ -58,7 +58,7 @@ export function processWeeklyUpdates(state: GameState): void {
 
         // 7. Process investment orders
         if (company.weeklyBudget.investmentOrders.length > 0) {
-            processInvestmentOrders(company, company.weeklyBudget.investmentOrders, state.macro);
+            processInvestmentOrders(company, state.macro, state.companies);
             company.weeklyBudget.investmentOrders = []; // Clear processed orders
         }
 

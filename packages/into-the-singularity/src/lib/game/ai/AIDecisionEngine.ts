@@ -3,6 +3,7 @@
 import type { GameState, Company, WeeklyBudget } from '../types';
 import {
     type AIDecisionContext,
+    type AIDifficulty,
     decideRDPercent,
     decideMarketingPercent,
     decideLobbyingPercent,
@@ -40,9 +41,10 @@ export function generateAIBudget(
         rdPercent: decideRDPercent(context),
         marketingPercent: decideMarketingPercent(context),
         lobbyingPercent: decideLobbyingPercent(context),
-        engineeringPercent: 5, // AI allocates some to engineering
-        manufacturingPercent: 5, // AI allocates some to manufacturing
-        reservePercent: 10, // AI keeps some in reserve
+        engineeringPercent: 5,
+        manufacturingPercent: 5,
+        reservePercent: 10,
+        aiPayrollPercent: 0,
         hiringPlan: decideHiringPlan(context),
         investmentOrders: decideInvestments(context),
         loanRequest: decideLoanRequest(context),

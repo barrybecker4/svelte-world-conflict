@@ -1,23 +1,18 @@
 // Investment order processing and portfolio management
 
-import type { Company, MacroState } from './types';
-import type { TradableAsset } from './MarketUpdater';
+import type { Company, MacroState, InvestmentOrder, Portfolio } from './types';
+import type { TradableAsset } from './types/events';
 
-export interface InvestmentOrder {
-    asset: TradableAsset | { type: 'player_company'; playerId: string };
-    type: 'market' | 'limit';
-    side: 'buy' | 'sell';
-    amount: number; // Dollar amount for buy, quantity for sell
-    limitPrice?: number;
-}
+const ASSET_PRICE_KEYS: Record<TradableAsset, string> = {
+    stock_index: 'stockIndex',
+    bond_index: 'bondIndex',
+    gold: 'gold',
+    bitcoin: 'bitcoin',
+    real_estate: 'realEstate',
+};
 
-export interface Portfolio {
-    stock_index: number;
-    bond_index: number;
-    gold: number;
-    bitcoin: number;
-    real_estate: number;
-    player_companies: Map<string, number>; // playerId -> shares
+function getAssetPrice(asset: TradableAsset, macro: MacroState): number {
+    return macro.assetPrices[ASSET_PRICE_KEYS[asset]] ?? 0;
 }
 
 /**
@@ -72,8 +67,7 @@ function executeMarketOrder(
 
     // Get current price
     if (typeof order.asset === 'string') {
-        // Standard asset
-        price = macro.assetPrices[order.asset] || 0;
+        price = getAssetPrice(order.asset, macro);
         if (price <= 0) {
             return { success: false, error: `Invalid asset price for ${order.asset}` };
         }
@@ -139,7 +133,7 @@ function shouldExecuteLimitOrder(
     let currentPrice = 0;
 
     if (typeof order.asset === 'string') {
-        currentPrice = macro.assetPrices[order.asset] || 0;
+        currentPrice = getAssetPrice(order.asset, macro);
     } else {
         const targetCompany = companies.get(order.asset.playerId);
         if (!targetCompany) return false;

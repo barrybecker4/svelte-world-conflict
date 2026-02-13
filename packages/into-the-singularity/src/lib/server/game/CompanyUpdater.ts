@@ -2,7 +2,7 @@
  * Handles daily company updates (financials, valuation, metrics)
  */
 
-import type { GameState, Company, BankruptcyCause } from '$lib/game/types';
+import type { GameState, Company, BankruptcyCause, DailyCosts } from '$lib/game/types';
 import { calculateDailyRevenue, calculateDailyCosts, calculateValuation } from '$lib/game/formulas';
 import { calculatePortfolioValue } from '$lib/game/investments';
 import { CorporateCalculator } from '$lib/game/CorporateCalculator';

@@ -3,7 +3,7 @@
  * Shared utility for both client and server
  */
 
-import type { GameState, GameEvent, ActiveEvent, PendingCascade, MacroHistoryEntry, Company, Proposal, BlackSwanEvent, PendingPolicyQuestion, PolicyDecision, MacroState } from '$lib/game/types';
+import type { GameState, GameStateData, GameEvent, ActiveEvent, PendingCascade, MacroHistoryEntry, Company, Proposal, BlackSwanEvent, PendingPolicyQuestion, PolicyDecision, MacroState } from '$lib/game/types';
 import { TimeControlImpl } from './TimeControl';
 import { objectToMap, deserializeDate } from './utils/serializationUtils';
 import { CompanyDeserializer } from './utils/CompanyDeserializer';
@@ -123,7 +123,7 @@ interface SerializedGameState {
 /**
  * Deserialize game state from JSON (converts objects back to Maps)
  */
-export function deserializeGameState(data: SerializedGameState | GameState): GameState {
+export function deserializeGameState(data: SerializedGameState | GameState | GameStateData): GameState {
     // If it's already a GameState with Maps, return as-is
     if (data.companies instanceof Map) {
         return data as GameState;
