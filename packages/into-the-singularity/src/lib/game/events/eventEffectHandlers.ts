@@ -75,12 +75,10 @@ export function applyFearIndexChange(effect: EventEffect, macro: MacroState): vo
  * Apply industry TAM multiply effect
  */
 export function applyIndustryTAMMultiply(effect: EventEffect, macro: MacroState): void {
-    if (!macro.industryTAMModifiers) {
-        macro.industryTAMModifiers = {};
-    }
+    const mods = macro.industryTAMModifiers ?? {};
+    macro.industryTAMModifiers = mods;
     if (effect.target) {
-        const current = macro.industryTAMModifiers[effect.target] || 1.0;
-        macro.industryTAMModifiers[effect.target] = current * (effect.factor || 1.0);
+        mods[effect.target] = (mods[effect.target] ?? 1.0) * (effect.factor ?? 1.0);
     }
 }
 
@@ -88,11 +86,10 @@ export function applyIndustryTAMMultiply(effect: EventEffect, macro: MacroState)
  * Apply industry TAM collapse effect
  */
 export function applyIndustryTAMCollapse(effect: EventEffect, macro: MacroState): void {
-    if (!macro.industryTAMModifiers) {
-        macro.industryTAMModifiers = {};
-    }
+    const mods = macro.industryTAMModifiers ?? {};
+    macro.industryTAMModifiers = mods;
     if (effect.target) {
-        macro.industryTAMModifiers[effect.target] = 0.01; // Near collapse
+        mods[effect.target] = 0.01; // Near collapse
     }
 }
 

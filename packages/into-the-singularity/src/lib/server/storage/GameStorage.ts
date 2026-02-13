@@ -14,7 +14,7 @@ import { WebSocketWorkerGameRecordStore } from './WebSocketWorkerGameRecordStore
 import { GameStatsService } from './GameStatsService';
 
 interface StoredGameRecord extends Omit<GameRecord, 'gameState' | 'playerSetups'> {
-    gameState?: GameStateData | null;
+    gameState?: GameState | GameStateData | null;
     playerSetups?: Record<number, unknown> | Map<number, unknown>;
 }
 

@@ -4,7 +4,7 @@
  */
 
 import type { GameStateData, GameRecord } from '$lib/game/types';
-import type { GameUpdateMessage, NotificationPayload, LobbyUpdateMessage } from 'multiplayer-framework/shared';
+import type { BaseMessage, GameUpdateMessage, NotificationPayload, LobbyUpdateMessage } from 'multiplayer-framework/shared';
 import { logger, getWorkerHttpUrl, isLocalDevelopment, getLobbyGameId } from 'multiplayer-framework/shared';
 import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
 import { serializeGameState, serializeGameStateForBroadcast } from '$lib/game/gameStateSerializer';
@@ -29,7 +29,7 @@ const NOTIFICATION_TIMEOUT_MS = 5000;
 /**
  * Send a notification to all connected clients for a game
  */
-async function notifyClients<TMessage>(
+async function notifyClients<TMessage extends BaseMessage>(
     gameId: string,
     message: TMessage
 ): Promise<void> {
@@ -101,14 +101,14 @@ async function gameUpdate(game: GameRecord): Promise<void> {
     );
 
     const gameStateData = serializeGameStateForBroadcast(game.gameState, humanPlayerIds.size > 0 ? humanPlayerIds : undefined);
-    const message: GameUpdateMessage<GameStateData> = {
+    const message: GameUpdateMessage<GameStateData> & { status?: string; winnerCompanyId?: string; endReason?: string } = {
         type: 'gameUpdate',
         gameId: game.gameId,
-        gameState: gameStateData
+        gameState: gameStateData,
+        ...(game.status && { status: game.status }),
+        ...(game.winnerCompanyId && { winnerCompanyId: game.winnerCompanyId }),
+        ...(game.endReason && { endReason: game.endReason })
     };
-    if (game.status) (message as Record<string, unknown>).status = game.status;
-    if (game.winnerCompanyId) (message as Record<string, unknown>).winnerCompanyId = game.winnerCompanyId;
-    if (game.endReason) (message as Record<string, unknown>).endReason = game.endReason;
 
     await notifyClients(game.gameId, message);
 }

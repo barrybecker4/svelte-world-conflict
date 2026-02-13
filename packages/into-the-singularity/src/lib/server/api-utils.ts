@@ -7,7 +7,6 @@ import { logger } from 'multiplayer-framework/shared';
 import type { GameConfiguration, PlayerSetup, GameState } from '$lib/game/types';
 import { END_YEAR_OPTIONS } from '$lib/game/constants';
 import { serializeGameState } from '$lib/game/gameStateSerializer';
-import type { App } from '@sveltejs/kit';
 import { generateShortGameId } from 'shared-ui';
 
 /**

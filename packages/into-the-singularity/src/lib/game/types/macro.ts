@@ -77,8 +77,8 @@ export interface MacroState {
     // Political
     regulatoryEnvironment: Record<Industry, number>;
 
-    // Industry modifiers (from events)
-    industryTAMModifiers?: Record<Industry, number>;
+    // Industry modifiers (from events); partial so events can set individual industries
+    industryTAMModifiers?: Partial<Record<Industry, number>>;
 
     // Events
     activeEvents: ActiveEvent[];

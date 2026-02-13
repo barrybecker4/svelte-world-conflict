@@ -1,5 +1,6 @@
 <script lang="ts">
     import { CopyToClipboardButton } from 'shared-ui';
+    import { logger } from 'multiplayer-framework/shared';
 
     interface Props {
         game: any;
@@ -13,9 +14,8 @@
     const openSlots = $derived(game.pendingConfiguration?.playerSlots?.filter((s: any) => s.type === 'Open') || []);
 
     function handleJoinSlot(slotIndex: number) {
-        console.log('[GameCard] Join slot clicked:', { gameId: game.gameId, slotIndex, hasOnjoin: !!onjoin });
         if (!onjoin) {
-            console.error('[GameCard] onjoin callback is not defined!');
+            logger.error('[GameCard] onjoin callback is not defined');
             return;
         }
         onjoin({ gameId: game.gameId, slotIndex });
@@ -47,10 +47,7 @@
                 <button
                     type="button"
                     class="slot-btn"
-                    onclick={() => {
-                        console.log('[GameCard] Button clicked for slot:', slot.slotIndex);
-                        handleJoinSlot(slot.slotIndex);
-                    }}
+                    onclick={() => handleJoinSlot(slot.slotIndex)}
                 >
                     Join Slot {slot.slotIndex + 1}
                 </button>
