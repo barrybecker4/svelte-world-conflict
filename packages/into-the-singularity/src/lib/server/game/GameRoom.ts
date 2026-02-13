@@ -13,6 +13,8 @@ import { WebSocketNotifications } from '../websocket/WebSocketNotifications';
 import { logger } from 'multiplayer-framework/shared';
 import { processTimeControl } from './TimeControlProcessor';
 import { applyGameEndChecks, getCurrentGameYear } from './gameEndChecks';
+import { hasUnvotedPendingPolicy } from '$lib/game/policy/policyQueue';
+import { hasPendingProposalsInvolvingHumans } from '$lib/game/proposals/proposals';
 
 export interface GameRoomEnv {
     INTO_THE_SINGULARITY_KV: KVNamespace;
@@ -231,7 +233,11 @@ export class GameRoom {
         );
         this.accumulatedDays += daysThisTick;
 
-        const daysToProcess = Math.floor(this.accumulatedDays);
+        const humanIds = humanPlayerIds ?? new Set<string>();
+        const shouldPauseTime =
+            hasUnvotedPendingPolicy(gameState.macro, humanIds) ||
+            hasPendingProposalsInvolvingHumans(gameState, this.gameRecord!.players);
+        const daysToProcess = shouldPauseTime ? 0 : Math.floor(this.accumulatedDays);
         this.accumulatedDays -= daysToProcess;
 
         let stateChanged = false;

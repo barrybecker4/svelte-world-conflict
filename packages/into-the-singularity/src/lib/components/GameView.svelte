@@ -17,6 +17,7 @@
         formatPolicyCountdown,
         getPendingPolicyQuestion,
         getHasPolicyVotePending,
+        getHasDealPending,
         getEarliestPolicyDeadlineAt
     } from '$lib/composables/usePolicyBanner';
     import {
@@ -123,6 +124,7 @@
         getPendingPolicyQuestion(macro, playerId, company?.status === 'active')
     );
     let hasPolicyVotePending = $derived(getHasPolicyVotePending(macro));
+    let hasDealPending = $derived(getHasDealPending(gameStateData));
     let earliestPolicyDeadlineAt = $derived(getEarliestPolicyDeadlineAt(macro));
     let policyCountdownNow = $state(0);
     $effect(() => setupPolicyCountdownTick(earliestPolicyDeadlineAt, (n) => (policyCountdownNow = n)));
@@ -180,7 +182,7 @@
     });
 
     $effect(() => {
-        const running = actualTimeRate > 0 && !hasPolicyVotePending;
+        const running = actualTimeRate > 0 && !hasPolicyVotePending && !hasDealPending;
         if (!running) {
             if (tickIntervalId) {
                 clearInterval(tickIntervalId);
@@ -481,9 +483,11 @@
 
         <PolicyBanner
             hasPolicyVotePending={hasPolicyVotePending}
+            hasDealPending={hasDealPending}
             bannerCountdownLabel={bannerCountdownLabel}
             showPolicyModal={showPolicyModal}
             onOpenPolicyModal={() => (showPolicyModal = true)}
+            onOpenDeals={() => (showDealModal = true)}
         />
 
         <AwayBanner

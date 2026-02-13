@@ -38,6 +38,22 @@ export function getHasPolicyVotePending(macro: MacroState | null): boolean {
     return (macro?.pendingPolicyQuestions?.some((pq) => !pq.resolved) ?? false);
 }
 
+/**
+ * True when there are pending proposals (deals being negotiated).
+ * Game time is paused in this state so all players can respond.
+ */
+export function getHasDealPending(
+    gameState: { proposals?: Map<string, { status: string }> | Record<string, { status: string }> } | null
+): boolean {
+    const props = gameState?.proposals;
+    if (!props) return false;
+    const map = props instanceof Map ? props : new Map(Object.entries(props ?? {}));
+    for (const p of map.values()) {
+        if (p.status === 'pending') return true;
+    }
+    return false;
+}
+
 export function getEarliestPolicyDeadlineAt(macro: MacroState | null): number | null {
     const m = macro?.pendingPolicyQuestions;
     if (!m?.length) return null;

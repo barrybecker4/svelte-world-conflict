@@ -5,7 +5,6 @@
  */
 
 import type { GameState, Proposal, ProposalTerms, Company } from '../types';
-import { getCompanyByFounderId } from '../utils/companyUtils';
 import { calculateValuation, suggestedLicensableValue, suggestedBusinessUnitValue } from '../formulas';
 import { SHARES_OUTSTANDING } from '../constants/gameConstants';
 
@@ -38,7 +37,7 @@ export function evaluateProposalForAI(
     difficulty: AiDifficulty = 'medium'
 ): AiProposalResponse {
     const aiCompany = gameState.companies.get(aiCompanyId);
-    const fromCompany = getCompanyByFounderId(gameState.companies, proposal.fromPlayerId);
+    const fromCompany = gameState.companies.get(proposal.fromPlayerId);
     if (!aiCompany || !fromCompany) {
         return { response: 'decline' };
     }

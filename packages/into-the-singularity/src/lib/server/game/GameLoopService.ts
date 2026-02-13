@@ -11,6 +11,7 @@ import { deserializeGameState } from '$lib/game/gameStateDeserializer';
 import { logger } from 'multiplayer-framework/shared';
 import { processTimeControl } from './TimeControlProcessor';
 import { hasUnvotedPendingPolicy } from '$lib/game/policy/policyQueue';
+import { hasPendingProposalsInvolvingHumans } from '$lib/game/proposals/proposals';
 import { applyGameEndChecks, getCurrentGameYear } from './gameEndChecks';
 
 // In-memory cache of running game loops
@@ -85,9 +86,11 @@ export async function processGameTick(gameId: string, storage: GameStorage): Pro
     const humanIds = humanPlayerIds ?? new Set<string>();
     let stateChanged = active.loop.resolvePolicyVoteTimeouts(now, humanIds);
 
-    const daysToProcess = hasUnvotedPendingPolicy(active.loop.getState().macro, humanIds)
-        ? 0
-        : Math.floor(active.accumulatedDays);
+    const state = active.loop.getState();
+    const shouldPauseTime =
+        hasUnvotedPendingPolicy(state.macro, humanIds) ||
+        hasPendingProposalsInvolvingHumans(state, game.players);
+    const daysToProcess = shouldPauseTime ? 0 : Math.floor(active.accumulatedDays);
     active.accumulatedDays -= daysToProcess;
 
     if (daysToProcess > 0) {

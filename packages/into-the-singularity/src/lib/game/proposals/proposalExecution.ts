@@ -3,17 +3,17 @@
 import { v4 as uuidv4 } from 'uuid';
 import type { Proposal, ProposalTerms, Company, GameState, TradeItem } from '../types';
 import { addDays } from '../utils/dateUtils';
-import { getCompanyByFounderId } from '../utils/companyUtils';
 
 /**
- * Execute an accepted proposal
+ * Execute an accepted proposal.
+ * Note: Proposal.fromPlayerId and toPlayerId store company IDs (not founder/player IDs).
  */
 export function executeProposal(proposal: Proposal, gameState: GameState): void {
-    const fromCompany = getCompanyByFounderId(gameState.companies, proposal.fromPlayerId);
-    const toCompany = getCompanyByFounderId(gameState.companies, proposal.toPlayerId);
+    const fromCompany = gameState.companies.get(proposal.fromPlayerId);
+    const toCompany = gameState.companies.get(proposal.toPlayerId);
 
     if (!fromCompany || !toCompany) {
-        throw new Error(`Cannot execute proposal: companies not found for players ${proposal.fromPlayerId}, ${proposal.toPlayerId}`);
+        throw new Error(`Cannot execute proposal: companies not found for ${proposal.fromPlayerId}, ${proposal.toPlayerId}`);
     }
 
     switch (proposal.type) {
