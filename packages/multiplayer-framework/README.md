@@ -431,6 +431,17 @@ tag = "v1"
 new_classes = ["WebSocketServer"]
 ```
 
+## Memory and diagnostics
+
+The worker logs payload and response sizes to help diagnose memory pressure (e.g. heap OOM after long runs):
+
+- **`[DO] /state PUT size=N KB`** – Size of the game record written on each save. Large or growing values suggest the game state is large or unbounded.
+- **`[DO] /state GET full size=N KB`** – Size of the full game record returned. Avoid unnecessary full GETs; use `GET /state?gameId=...&meta=1` when only `lastUpdateAt` is needed.
+- **`[DO] /state GET meta only (lastUpdateAt)`** – Indicates a lightweight meta request (no full record loaded).
+- **`[DO] Notify gameId: type=... sessions=M/N size=N KB`** – Notification payload size and session counts. Large or frequent notify payloads can contribute to heap usage.
+
+If the worker hits OOM, check these logs before the crash to see which operations had the largest payloads.
+
 ## Development
 
 ### Local Development

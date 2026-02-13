@@ -8,6 +8,9 @@ interface PutRequestBody {
   expectedLastUpdateAt?: number;
 }
 
+/** Key for lightweight metadata (lastUpdateAt only) to avoid loading full record when not needed */
+const META_KEY_SUFFIX = '_meta';
+
 /**
  * Strongly-consistent storage for a game's GameRecord (or any authoritative game state blob).
  *
@@ -16,18 +19,21 @@ interface PutRequestBody {
  * - Durable Object storage is strongly consistent for a given gameId (DO instance).
  *
  * Endpoints:
- * - GET /state?gameId=...  -> returns { gameRecord }
- * - PUT /state?gameId=...  -> body: { gameRecord, expectedLastUpdateAt? }
- * - DELETE /state?gameId=... -> deletes stored record
+ * - GET /state?gameId=...       -> returns { gameRecord }
+ * - GET /state?gameId=...&meta=1 -> returns { lastUpdateAt } only (avoids loading full record; for memory)
+ * - PUT /state?gameId=...      -> body: { gameRecord, expectedLastUpdateAt? }
+ * - DELETE /state?gameId=...   -> deletes stored record
  */
 export class GameStateStore {
   private readonly corsHeaders: Record<string, string>;
+  private readonly metaKey: string;
 
   constructor(
     private storage: DurableObjectStorage,
     private storageKey: string
   ) {
     this.corsHeaders = getCorsHeaders('GET, PUT, DELETE, OPTIONS');
+    this.metaKey = this.storageKey + META_KEY_SUFFIX;
   }
 
   /**
@@ -41,7 +47,7 @@ export class GameStateStore {
 
     try {
       if (request.method === 'GET') {
-        return await this.handleGet();
+        return await this.handleGet(request);
       }
 
       if (request.method === 'DELETE') {
@@ -64,9 +70,34 @@ export class GameStateStore {
   }
 
   /**
-   * Handle GET request - retrieve game record
+   * Handle GET request - retrieve game record or metadata only (meta=1 avoids loading full blob)
    */
-  private async handleGet(): Promise<Response> {
+  private async handleGet(request: Request): Promise<Response> {
+    const url = new URL(request.url);
+    const metaOnly = url.searchParams.get('meta') === '1';
+
+    if (metaOnly) {
+      let meta = await this.storage.get<{ lastUpdateAt: number }>(this.metaKey);
+      if (!meta?.lastUpdateAt) {
+        const gameRecord = await this.storage.get<any>(this.storageKey);
+        if (!gameRecord?.lastUpdateAt) {
+          return new Response(JSON.stringify({ error: 'Game record not found' }), {
+            status: 404,
+            headers: this.corsHeaders
+          });
+        }
+        meta = { lastUpdateAt: gameRecord.lastUpdateAt };
+        await this.storage.put(this.metaKey, meta);
+        console.log('[DO] /state GET meta only (backfilled from record)');
+      } else {
+        console.log('[DO] /state GET meta only (lastUpdateAt)');
+      }
+      return new Response(JSON.stringify({ lastUpdateAt: meta.lastUpdateAt }), {
+        status: 200,
+        headers: this.corsHeaders
+      });
+    }
+
     const gameRecord = await this.storage.get<unknown>(this.storageKey);
     if (!gameRecord) {
       return new Response(JSON.stringify({ error: 'Game record not found' }), {
@@ -75,7 +106,11 @@ export class GameStateStore {
       });
     }
 
-    return new Response(JSON.stringify({ gameRecord }), {
+    const body = JSON.stringify({ gameRecord });
+    const sizeKB = Math.round(new TextEncoder().encode(body).length / 1024);
+    console.log(`[DO] /state GET full size=${sizeKB}KB`);
+
+    return new Response(body, {
       status: 200,
       headers: this.corsHeaders
     });
@@ -122,6 +157,10 @@ export class GameStateStore {
     body.gameRecord.lastUpdateAt = lastUpdateAt;
 
     await this.storage.put(this.storageKey, body.gameRecord);
+    await this.storage.put(this.metaKey, { lastUpdateAt });
+
+    const sizeKB = Math.round(JSON.stringify(body.gameRecord).length / 1024);
+    console.log(`[DO] /state PUT size=${sizeKB}KB lastUpdateAt=${lastUpdateAt}`);
 
     return new Response(JSON.stringify({ success: true, lastUpdateAt }), {
       status: 200,
@@ -134,6 +173,7 @@ export class GameStateStore {
    */
   private async handleDelete(): Promise<Response> {
     await this.storage.delete(this.storageKey);
+    await this.storage.delete(this.metaKey);
     return new Response(JSON.stringify({ success: true }), {
       status: 200,
       headers: this.corsHeaders

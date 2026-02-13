@@ -23,6 +23,45 @@ export class WebSocketWorkerGameRecordStore {
         return getWorkerHttpUrl(WEBSOCKET_CONFIG, isLocal);
     }
 
+    /**
+     * Load only lastUpdateAt for a game (GET /state?meta=1).
+     * Avoids loading the full game record in the worker; use after save or when only version is needed.
+     */
+    async loadGameMeta(gameId: string): Promise<{ lastUpdateAt: number } | null> {
+        const baseUrl = this.getWorkerBaseUrl();
+        const url = `${baseUrl}/state?gameId=${encodeURIComponent(gameId)}&meta=1`;
+
+        try {
+            const res = await fetch(url, {
+                method: 'GET',
+                headers: { 'Content-Type': 'application/json' },
+                signal: AbortSignal.timeout(this.timeoutMs)
+            });
+
+            if (res.status === 404) return null;
+            if (!res.ok) {
+                const text = await res.text();
+                logger.warn(`[WebSocketWorkerGameRecordStore] loadGameMeta failed (${res.status}): ${text}`);
+                return null;
+            }
+
+            const data = await res.json() as { lastUpdateAt?: number };
+            return typeof data.lastUpdateAt === 'number' ? { lastUpdateAt: data.lastUpdateAt } : null;
+        } catch (error) {
+            if (error instanceof Error) {
+                const isConnectionError =
+                    error.name === 'AbortError' ||
+                    error.message.includes('fetch failed') ||
+                    error.message.includes('ECONNREFUSED') ||
+                    error.message.includes('ENOTFOUND');
+                if (!isConnectionError) {
+                    logger.warn(`[WebSocketWorkerGameRecordStore] loadGameMeta error for ${gameId}:`, error);
+                }
+            }
+            return null;
+        }
+    }
+
     async loadGame(gameId: string): Promise<GameRecord | null> {
         const baseUrl = this.getWorkerBaseUrl();
         const url = `${baseUrl}/state?gameId=${encodeURIComponent(gameId)}`;

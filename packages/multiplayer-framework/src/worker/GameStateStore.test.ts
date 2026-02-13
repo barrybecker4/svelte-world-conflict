@@ -90,6 +90,35 @@ describe('GameStateStore', () => {
             expect(headers['access-control-allow-origin']).toBe('*');
             expect(headers['content-type']).toBe('application/json');
         });
+
+        it('should return only lastUpdateAt when meta=1 (avoids loading full record)', async () => {
+            const gameRecord = { id: 'game1', state: 'active', lastUpdateAt: 12345 };
+            await storage.put(storageKey, gameRecord);
+            await storage.put(storageKey + '_meta', { lastUpdateAt: 12345 });
+
+            const request = new Request('https://example.com/state?gameId=game1&meta=1', {
+                method: 'GET'
+            });
+
+            const response = await gameStateStore.handleRequest(request);
+            const data = await response.json();
+
+            expect(response.status).toBe(200);
+            expect(data.lastUpdateAt).toBe(12345);
+            expect(data.gameRecord).toBeUndefined();
+        });
+
+        it('should return 404 for GET meta=1 when record does not exist', async () => {
+            const request = new Request('https://example.com/state?gameId=game1&meta=1', {
+                method: 'GET'
+            });
+
+            const response = await gameStateStore.handleRequest(request);
+            const data = await response.json();
+
+            expect(response.status).toBe(404);
+            expect(data.error).toBe('Game record not found');
+        });
     });
 
     describe('handleRequest - PUT', () => {
@@ -112,6 +141,9 @@ describe('GameStateStore', () => {
             const stored = await storage.get(storageKey);
             expect(stored).toMatchObject(gameRecord);
             expect(stored.lastUpdateAt).toBe(data.lastUpdateAt);
+
+            const meta = await storage.get(storageKey + '_meta');
+            expect(meta).toEqual({ lastUpdateAt: data.lastUpdateAt });
         });
 
         it('should preserve existing lastUpdateAt on first write if provided', async () => {
@@ -290,6 +322,8 @@ describe('GameStateStore', () => {
 
             const stored = await storage.get(storageKey);
             expect(stored).toBeUndefined();
+            const meta = await storage.get(storageKey + '_meta');
+            expect(meta).toBeUndefined();
         });
 
         it('should succeed deleting non-existent record', async () => {

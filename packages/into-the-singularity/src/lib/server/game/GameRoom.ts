@@ -360,11 +360,7 @@ export class GameRoom {
         
         try {
             await this.gameStorage.saveGame(this.gameRecord, expectedLastUpdateAt);
-            // Update lastUpdateAt from the response (DO storage sets it)
-            const updated = await this.gameStorage.getGame(this.gameId);
-            if (updated) {
-                this.gameRecord.lastUpdateAt = updated.lastUpdateAt;
-            }
+            // lastUpdateAt is set by GameStorage.saveGame from the DO response (avoids GET full state)
         } catch (error) {
             // If version conflict, reload and retry once
             if (error instanceof Error && error.name === 'VersionConflictError') {
