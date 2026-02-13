@@ -27,7 +27,6 @@
         rdPercent: 0,
         marketingPercent: 0,
         lobbyingPercent: 0,
-        maWarChestPercent: 0,
         engineeringPercent: 0,
         manufacturingPercent: 0,
         reservePercent: 0,
@@ -76,7 +75,7 @@
         : 0);
 
     let totalPercent = $derived(budget.rdPercent + budget.marketingPercent + budget.lobbyingPercent + 
-        budget.maWarChestPercent + budget.engineeringPercent + budget.manufacturingPercent + 
+        budget.engineeringPercent + budget.manufacturingPercent + 
         budget.reservePercent);
 
     function normalizePercentages() {
@@ -85,7 +84,6 @@
             budget.rdPercent *= scale;
             budget.marketingPercent *= scale;
             budget.lobbyingPercent *= scale;
-            budget.maWarChestPercent *= scale;
             budget.engineeringPercent *= scale;
             budget.manufacturingPercent *= scale;
             budget.reservePercent *= scale;

@@ -145,45 +145,6 @@ export function decideLobbyingPercent(context: AIDecisionContext): number {
 }
 
 /**
- * Decide M&A war chest percentage
- */
-export function decideMAWarChestPercent(context: AIDecisionContext): number {
-    const { company, otherCompanies, difficulty } = context;
-
-    let baseMA = 10;
-
-    // Increase if there are weak competitors
-    const weakCompetitors = otherCompanies.filter(c =>
-        c.status === 'active' &&
-        c.valuation < company.valuation * 0.5 &&
-        c.cash < company.cash * 0.3
-    ).length;
-
-    if (weakCompetitors > 0) {
-        baseMA += 15;
-    }
-
-    // Increase if cash rich
-    const cashRatio = calculateCashRatio(company);
-    if (cashRatio > 0.4) {
-        baseMA += 10;
-    }
-
-    // Decrease if cash poor
-    if (cashRatio < 0.1) {
-        baseMA = 0;
-    }
-
-    const difficultyMultiplier = getDifficultyMultiplier(difficulty, {
-        easy: 0.7,
-        medium: 1.0,
-        hard: 1.3,
-    });
-
-    return Math.max(0, Math.min(100, baseMA * difficultyMultiplier));
-}
-
-/**
  * Decide hiring plan
  */
 export function decideHiringPlan(context: AIDecisionContext): WeeklyBudget['hiringPlan'] {

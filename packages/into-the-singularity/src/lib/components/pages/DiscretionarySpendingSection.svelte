@@ -17,14 +17,13 @@
     const rdAmount = $derived(discretionaryBudget * (budget.rdPercent / 100));
     const marketingAmount = $derived(discretionaryBudget * (budget.marketingPercent / 100));
     const lobbyingAmount = $derived(discretionaryBudget * (budget.lobbyingPercent / 100));
-    const maAmount = $derived(discretionaryBudget * (budget.maWarChestPercent / 100));
     const engineeringAmount = $derived(discretionaryBudget * (budget.engineeringPercent / 100));
     const manufacturingAmount = $derived(discretionaryBudget * (budget.manufacturingPercent / 100));
     const reserveAmount = $derived(discretionaryBudget * (budget.reservePercent / 100));
 
     function calculateTotal(): number {
         return budget.rdPercent + budget.marketingPercent + budget.lobbyingPercent + 
-               budget.maWarChestPercent + budget.engineeringPercent + budget.manufacturingPercent + 
+               budget.engineeringPercent + budget.manufacturingPercent + 
                budget.reservePercent;
     }
 
@@ -46,14 +45,6 @@
 
     function handleLobbyingChange(newValue: number) {
         budget.lobbyingPercent = newValue;
-        onBudgetChange?.();
-        if (calculateTotal() > 100) {
-            normalizePercentages();
-        }
-    }
-
-    function handleMaWarChestChange(newValue: number) {
-        budget.maWarChestPercent = newValue;
         onBudgetChange?.();
         if (calculateTotal() > 100) {
             normalizePercentages();
@@ -117,13 +108,6 @@
             value={budget.lobbyingPercent}
             amount={formatCurrency(lobbyingAmount)}
             onChange={handleLobbyingChange}
-        />
-        <BudgetSlider
-            id="ma-war-chest-percent"
-            label="M&A War Chest"
-            value={budget.maWarChestPercent}
-            amount={formatCurrency(maAmount)}
-            onChange={handleMaWarChestChange}
         />
         <BudgetSlider
             id="engineering-percent"

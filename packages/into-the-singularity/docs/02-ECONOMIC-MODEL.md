@@ -50,7 +50,6 @@ interface WeeklyBudget {
   rdPercent: number;                     // 0-100
   marketingPercent: number;
   lobbyingPercent: number;
-  maWarChestPercent: number;
   
   // Workforce changes
   hiringPlan: {
