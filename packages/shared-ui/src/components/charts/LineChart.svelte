@@ -43,9 +43,11 @@
     yAxisFormat?: (value: number) => string;
     /** Line tension (0 = straight lines between points, 0.3 = default bezier curves) */
     tension?: number;
+    /** Show legend (default true). Set false when title duplicates the single series label. */
+    showLegend?: boolean;
   }
 
-  let { title, labels, datasets, height = '250px', animate = true, yAxisFormat, tension = 0.3 }: Props = $props();
+  let { title, labels, datasets, height = '250px', animate = true, yAxisFormat, tension = 0.3, showLegend = true }: Props = $props();
 
   let canvas: HTMLCanvasElement;
   let chart: Chart | null = null;
@@ -116,6 +118,9 @@
     const plainOptions: any = {
       responsive: true,
       maintainAspectRatio: false,
+      layout: {
+        padding: 2
+      },
       animation: animate ? undefined : false,
       interaction: {
         mode: 'index',
@@ -126,13 +131,7 @@
           display: false
         },
         title: {
-          display: true,
-          text: plainTitle,
-          color: '#f8fafc',
-          font: {
-            size: 14,
-            weight: 'bold'
-          }
+          display: false
         },
         tooltip: {
           backgroundColor: 'rgba(15, 23, 42, 0.9)',
@@ -152,8 +151,10 @@
           ticks: {
             color: '#94a3b8',
             font: {
-              size: 10
-            }
+              size: 9
+            },
+            maxRotation: 45,
+            minRotation: 45
           }
         },
         y: {
@@ -164,7 +165,7 @@
           ticks: {
             color: '#94a3b8',
             font: {
-              size: 10
+              size: 9
             }
           }
         }
@@ -287,27 +288,30 @@
 </script>
 
 <div class="chart-container" style="height: {height}">
+  <div class="chart-title">{title}</div>
   <div class="chart-wrapper">
     <canvas bind:this={canvas}></canvas>
   </div>
   
-  <div class="legend">
-    {#each datasets as dataset, index}
-      <div
-        class="legend-item"
-        class:highlighted={hoveredDatasetIndex === index}
-        class:dimmed={hoveredDatasetIndex !== null && hoveredDatasetIndex !== index}
-        onmouseenter={() => handleLegendHover(index)}
-        onmouseleave={handleLegendLeave}
-        role="button"
-        tabindex="0"
-        onkeydown={(e) => e.key === 'Enter' && handleLegendHover(index)}
-      >
-        <span class="legend-color" style="background-color: {dataset.color}"></span>
-        <span class="legend-label">{dataset.label}</span>
-      </div>
-    {/each}
-  </div>
+  {#if showLegend}
+    <div class="legend">
+      {#each datasets as dataset, index}
+        <div
+          class="legend-item"
+          class:highlighted={hoveredDatasetIndex === index}
+          class:dimmed={hoveredDatasetIndex !== null && hoveredDatasetIndex !== index}
+          onmouseenter={() => handleLegendHover(index)}
+          onmouseleave={handleLegendLeave}
+          role="button"
+          tabindex="0"
+          onkeydown={(e) => e.key === 'Enter' && handleLegendHover(index)}
+        >
+          <span class="legend-color" style="background-color: {dataset.color}"></span>
+          <span class="legend-label">{dataset.label}</span>
+        </div>
+      {/each}
+    </div>
+  {/if}
 </div>
 
 <style>
@@ -315,9 +319,22 @@
     display: flex;
     flex-direction: column;
     background: rgba(15, 23, 42, 0.6);
-    border-radius: 8px;
-    padding: 12px;
+    border-radius: 6px;
+    padding: 6px;
     border: 1px solid rgba(71, 85, 105, 0.5);
+    margin-top: 0.5rem;
+  }
+
+  .chart-container:first-child {
+    margin-top: 0;
+  }
+
+  .chart-title {
+    flex-shrink: 0;
+    font-size: 12px;
+    font-weight: bold;
+    color: #f8fafc;
+    margin-bottom: 2px;
   }
 
   .chart-wrapper {
@@ -334,19 +351,19 @@
   .legend {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: 4px;
     justify-content: center;
-    margin-top: 8px;
-    padding-top: 8px;
+    margin-top: 2px;
+    padding-top: 2px;
     border-top: 1px solid rgba(71, 85, 105, 0.3);
   }
 
   .legend-item {
     display: flex;
     align-items: center;
-    gap: 4px;
-    padding: 4px 8px;
-    border-radius: 4px;
+    gap: 2px;
+    padding: 1px 4px;
+    border-radius: 3px;
     cursor: pointer;
     transition: all 0.2s ease;
     background: rgba(30, 41, 59, 0.5);
@@ -362,14 +379,14 @@
   }
 
   .legend-color {
-    width: 12px;
-    height: 12px;
-    border-radius: 2px;
+    width: 8px;
+    height: 8px;
+    border-radius: 1px;
     flex-shrink: 0;
   }
 
   .legend-label {
-    font-size: 0.75rem;
+    font-size: 0.65rem;
     color: #cbd5e1;
     white-space: nowrap;
   }

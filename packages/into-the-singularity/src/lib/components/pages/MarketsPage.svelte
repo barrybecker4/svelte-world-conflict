@@ -25,6 +25,8 @@
         ? getHistoryForPeriod(state.macroHistory, timePeriod, state.currentDate)
         : []);
 
+    const MARKET_TIME_SERIES_CHART_HEIGHT_PX = 160; // 30% less than previous 200px
+
     // Chart colors
     const CHART_COLORS = {
         stockIndex: '#3b82f6', // blue
@@ -219,61 +221,66 @@
 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6 flex-1 min-h-0 overflow-auto auto-rows-fr">
                     <!-- Stock Index -->
-                    <div class="flex flex-col min-h-[200px]">
+                    <div class="flex flex-col" style="min-height: {MARKET_TIME_SERIES_CHART_HEIGHT_PX}px">
                         <LineChart
                             title="Stock Index"
                             labels={stockChartData.labels}
                             datasets={stockChartData.datasets}
-                            height="100%"
+                            height={MARKET_TIME_SERIES_CHART_HEIGHT_PX + 'px'}
                             animate={false}
+                            showLegend={false}
                             yAxisFormat={(v) => formatCurrency(v)}
                         />
                     </div>
 
                     <!-- Bond Index -->
-                    <div class="flex flex-col min-h-[200px]">
+                    <div class="flex flex-col" style="min-height: {MARKET_TIME_SERIES_CHART_HEIGHT_PX}px">
                         <LineChart
                             title="Bond Index"
                             labels={bondChartData.labels}
                             datasets={bondChartData.datasets}
-                            height="100%"
+                            height={MARKET_TIME_SERIES_CHART_HEIGHT_PX + 'px'}
                             animate={false}
+                            showLegend={false}
                             yAxisFormat={(v) => formatCurrency(v)}
                         />
                     </div>
 
                     <!-- Gold -->
-                    <div class="flex flex-col min-h-[200px]">
+                    <div class="flex flex-col" style="min-height: {MARKET_TIME_SERIES_CHART_HEIGHT_PX}px">
                         <LineChart
                             title="Gold (oz)"
                             labels={goldChartData.labels}
                             datasets={goldChartData.datasets}
-                            height="100%"
+                            height={MARKET_TIME_SERIES_CHART_HEIGHT_PX + 'px'}
                             animate={false}
+                            showLegend={false}
                             yAxisFormat={(v) => formatCurrency(v)}
                         />
                     </div>
 
                     <!-- Bitcoin -->
-                    <div class="flex flex-col min-h-[200px]">
+                    <div class="flex flex-col" style="min-height: {MARKET_TIME_SERIES_CHART_HEIGHT_PX}px">
                         <LineChart
                             title="Bitcoin"
                             labels={bitcoinChartData.labels}
                             datasets={bitcoinChartData.datasets}
-                            height="100%"
+                            height={MARKET_TIME_SERIES_CHART_HEIGHT_PX + 'px'}
                             animate={false}
+                            showLegend={false}
                             yAxisFormat={(v) => formatCurrency(v)}
                         />
                     </div>
 
                     <!-- Real Estate -->
-                    <div class="flex flex-col min-h-[200px]">
+                    <div class="flex flex-col" style="min-height: {MARKET_TIME_SERIES_CHART_HEIGHT_PX}px">
                         <LineChart
                             title="Real Estate"
                             labels={realEstateChartData.labels}
                             datasets={realEstateChartData.datasets}
-                            height="100%"
+                            height={MARKET_TIME_SERIES_CHART_HEIGHT_PX + 'px'}
                             animate={false}
+                            showLegend={false}
                             yAxisFormat={(v) => formatCurrency(v)}
                         />
                     </div>
