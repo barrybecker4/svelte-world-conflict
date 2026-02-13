@@ -23,6 +23,8 @@
         ? getHistoryForPeriod(state.macroHistory, timePeriod, state.currentDate)
         : []);
 
+    const ECONOMIC_INDICATOR_CHART_HEIGHT = '150px';
+
     // Chart colors
     const CHART_COLORS = {
         gdp: '#3b82f6', // blue
@@ -48,9 +50,9 @@
         labels: historyData.map(d => d.label),
         datasets: [{
             label: macro?.monetaryStandard === 'bitcoin' ? 'Deflation Rate' : 'Inflation Rate',
-            data: historyData.map(d => 
-                macro?.monetaryStandard === 'bitcoin' 
-                    ? -d.indicators.btcDeflationRate * 100 
+            data: historyData.map(d =>
+                macro?.monetaryStandard === 'bitcoin'
+                    ? -d.indicators.btcDeflationRate * 100
                     : d.indicators.inflationRate * 100
             ),
             color: CHART_COLORS.inflation
@@ -116,7 +118,7 @@
 </script>
 
 {#if macro && state}
-    <div class="flex flex-col h-full">
+    <div class="flex flex-col">
         <div class="flex-shrink-0 mb-6 max-w-4xl">
             <h2 class="text-2xl font-bold mb-6">World Economy</h2>
 
@@ -169,7 +171,7 @@
                     <div>
                         <div class="text-sm text-gray-400 flex items-center">
                             {macro.monetaryStandard === 'bitcoin' ? 'Deflation' : 'Inflation'}
-                            <MetricTooltip text={macro.monetaryStandard === 'bitcoin' 
+                            <MetricTooltip text={macro.monetaryStandard === 'bitcoin'
                                 ? "The rate at which prices decrease under Bitcoin standard. Bitcoin's fixed supply causes deflation as the economy grows, making money more valuable over time."
                                 : "The rate at which prices increase. Inflation erodes purchasing power, making money less valuable over time."} />
                         </div>
@@ -237,7 +239,7 @@
 
         <!-- Time Series Charts -->
         {#if historyData.length > 0}
-            <div class="game-panel p-6 flex-1 flex flex-col min-h-0">
+            <div class="game-panel p-6 flex flex-col">
                 <div class="flex items-center justify-between mb-4 flex-shrink-0">
                     <h3 class="text-xl font-semibold">Economic Indicators - Time Series</h3>
                     <div class="flex gap-2">
@@ -262,97 +264,105 @@
                     </div>
                 </div>
 
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 flex-1 min-h-0 overflow-auto auto-rows-fr">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3 auto-rows-min content-start">
                     <!-- GDP Growth Rate -->
-                    <div class="flex flex-col min-h-[200px]">
+                    <div class="flex flex-col">
                         <LineChart
                             title="GDP Growth Rate (%)"
                             labels={gdpChartData.labels}
                             datasets={gdpChartData.datasets}
-                            height="100%"
+                            height={ECONOMIC_INDICATOR_CHART_HEIGHT}
                             animate={false}
+                            showLegend={false}
                             yAxisFormat={(v) => `${v.toFixed(1)}%`}
                         />
                     </div>
 
                     <!-- Inflation/Deflation Rate -->
-                    <div class="flex flex-col min-h-[200px]">
+                    <div class="flex flex-col">
                         <LineChart
                             title={macro.monetaryStandard === 'bitcoin' ? 'Deflation Rate (%)' : 'Inflation Rate (%)'}
                             labels={inflationChartData.labels}
                             datasets={inflationChartData.datasets}
-                            height="100%"
+                            height={ECONOMIC_INDICATOR_CHART_HEIGHT}
                             animate={false}
+                            showLegend={false}
                             yAxisFormat={(v) => `${v.toFixed(1)}%`}
                         />
                     </div>
 
                     <!-- Unemployment Rate -->
-                    <div class="flex flex-col min-h-[200px]">
+                    <div class="flex flex-col">
                         <LineChart
                             title="Unemployment Rate (%)"
                             labels={unemploymentChartData.labels}
                             datasets={unemploymentChartData.datasets}
-                            height="100%"
+                            height={ECONOMIC_INDICATOR_CHART_HEIGHT}
                             animate={false}
+                            showLegend={false}
                             yAxisFormat={(v) => `${v.toFixed(0)}%`}
                         />
                     </div>
 
                     <!-- Interest Rate -->
-                    <div class="flex flex-col min-h-[200px]">
+                    <div class="flex flex-col">
                         <LineChart
                             title="Interest Rate (%)"
                             labels={interestChartData.labels}
                             datasets={interestChartData.datasets}
-                            height="100%"
+                            height={ECONOMIC_INDICATOR_CHART_HEIGHT}
                             animate={false}
+                            showLegend={false}
                             yAxisFormat={(v) => `${v.toFixed(1)}%`}
                         />
                     </div>
 
                     <!-- Market Sentiment -->
-                    <div class="flex flex-col min-h-[200px]">
+                    <div class="flex flex-col">
                         <LineChart
                             title="Market Sentiment (0-100)"
                             labels={sentimentChartData.labels}
                             datasets={sentimentChartData.datasets}
-                            height="100%"
+                            height={ECONOMIC_INDICATOR_CHART_HEIGHT}
                             animate={false}
+                            showLegend={false}
                         />
                     </div>
 
                     <!-- Bitcoin Adoption -->
-                    <div class="flex flex-col min-h-[200px]">
+                    <div class="flex flex-col">
                         <LineChart
                             title="Bitcoin Adoption (%)"
                             labels={bitcoinChartData.labels}
                             datasets={bitcoinChartData.datasets}
-                            height="100%"
+                            height={ECONOMIC_INDICATOR_CHART_HEIGHT}
                             animate={false}
+                            showLegend={false}
                             yAxisFormat={(v) => `${v.toFixed(1)}%`}
                         />
                     </div>
 
                     <!-- Fiat Confidence -->
-                    <div class="flex flex-col min-h-[200px]">
+                    <div class="flex flex-col">
                         <LineChart
                             title="Fiat Confidence (0-100)"
                             labels={fiatChartData.labels}
                             datasets={fiatChartData.datasets}
-                            height="100%"
+                            height={ECONOMIC_INDICATOR_CHART_HEIGHT}
                             animate={false}
+                            showLegend={false}
                         />
                     </div>
 
                     <!-- AI Workforce Percentage -->
-                    <div class="flex flex-col min-h-[200px]">
+                    <div class="flex flex-col">
                         <LineChart
                             title="AI Workforce Percentage (%)"
                             labels={aiWorkforceChartData.labels}
                             datasets={aiWorkforceChartData.datasets}
-                            height="100%"
+                            height={ECONOMIC_INDICATOR_CHART_HEIGHT}
                             animate={false}
+                            showLegend={false}
                             yAxisFormat={(v) => `${v.toFixed(1)}%`}
                         />
                     </div>
