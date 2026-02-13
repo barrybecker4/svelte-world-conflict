@@ -95,6 +95,45 @@ export function respondToProposal(
     return { success: false, error: 'Invalid response' };
 }
 
+function findCompanyIdByFounderId(
+    companies: Map<string, { founderId?: string }>,
+    founderId: string
+): string | undefined {
+    for (const [id, c] of companies) {
+        if (c.founderId === founderId) return id;
+    }
+    return undefined;
+}
+
+/**
+ * True if there are pending proposals involving human players (from or to).
+ * When true, game time should be paused so players have time to negotiate.
+ */
+export function hasPendingProposalsInvolvingHumans(
+    gameState: GameState,
+    players: { playerId: string; companyId?: string; isAI: boolean }[]
+): boolean {
+    const humanCompanyIds = new Set<string>();
+    const companies = gameState.companies;
+    for (const p of players) {
+        if (p.isAI) continue;
+        const cid = p.companyId ?? findCompanyIdByFounderId(companies, p.playerId);
+        if (cid) humanCompanyIds.add(cid);
+    }
+    if (humanCompanyIds.size === 0) return false;
+
+    const proposals = gameState.proposals;
+    if (!proposals || proposals.size === 0) return false;
+
+    for (const p of proposals.values()) {
+        if (p.status !== 'pending') continue;
+        if (humanCompanyIds.has(p.fromPlayerId) || humanCompanyIds.has(p.toPlayerId)) {
+            return true;
+        }
+    }
+    return false;
+}
+
 /**
  * Clean up expired proposals
  */
