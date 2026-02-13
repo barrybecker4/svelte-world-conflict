@@ -2,7 +2,6 @@
  * Into the Singularity KV wrapper around the framework adapter.
  */
 import { KVStorageAdapter, type StorageAdapter, type KVNamespace } from 'multiplayer-framework/server';
-import { logger } from 'multiplayer-framework/shared';
 
 const BINDING_NAME = 'INTO_THE_SINGULARITY_KV';
 
@@ -19,7 +18,6 @@ export class KVStorage implements StorageAdapter {
     }
 
     async put(key: string, value: unknown): Promise<void> {
-        logger.debug(`KV write: ${key}`);
         return this.adapter.put(key, value);
     }
 

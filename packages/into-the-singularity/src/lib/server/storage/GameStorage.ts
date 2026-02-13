@@ -8,6 +8,7 @@
 import { KVStorageAdapter } from 'multiplayer-framework/server';
 import type { GameRecord, PlayerRecord, GameState, GameStateData } from '$lib/game/types';
 import { logger } from 'multiplayer-framework/shared';
+import { isConnectionError } from '../networkUtils';
 import { deserializeGameState } from '$lib/game/gameStateDeserializer';
 import { serializeGameState } from '$lib/game/gameStateSerializer';
 import { WebSocketWorkerGameRecordStore } from './WebSocketWorkerGameRecordStore';
@@ -80,13 +81,7 @@ export class GameStorage {
         } catch (error) {
             // WebSocketWorkerGameRecordStore now handles fetch errors internally,
             // but catch any unexpected errors here
-            const isConnectionError = error instanceof Error && (
-                error.name === 'AbortError' ||
-                error.message.includes('fetch failed') ||
-                error.message.includes('ECONNREFUSED')
-            );
-            
-            if (!isConnectionError) {
+            if (!isConnectionError(error)) {
                 logger.warn(`[GameStorage] Unexpected error loading from DO for ${gameId}, falling back to KV:`, error);
             }
             // Fall through to KV fallback
@@ -144,14 +139,19 @@ export class GameStorage {
 
         // ACTIVE/COMPLETED games: write to DO only (strongly consistent)
         try {
-            // Ensure game state is serialized before sending to DO
-            const gameToSave: GameRecord = {
+            // Ensure game state is serialized before sending to DO (GameStateData is JSON-serializable)
+            const serializedState = game.gameState ? serializeGameState(game.gameState) : null;
+            const gameToSave = {
                 ...game,
-                gameState: game.gameState ? serializeGameState(game.gameState) as any : null,
+                gameState: serializedState,
                 lastUpdateAt: game.lastUpdateAt || Date.now()
             };
 
-            const saved = await this.remoteStore.saveGame(game.gameId, gameToSave, expectedLastUpdateAt);
+            const saved = await this.remoteStore.saveGame(
+                game.gameId,
+                gameToSave as GameRecord,
+                expectedLastUpdateAt
+            );
             game.lastUpdateAt = saved.lastUpdateAt;
 
             // Best-effort cleanup: remove any stale PENDING KV record so started games
@@ -188,15 +188,8 @@ export class GameStorage {
             const isLocalNodeDev = isNode && (import.meta.env.DEV ?? false);
 
             if (isLocalNodeDev) {
-                // Check if this is a connection error (expected when worker isn't running)
-                const isConnectionError = error instanceof Error && (
-                    error.message.includes('Cannot connect to worker') ||
-                    error.message.includes('fetch failed') ||
-                    error.name === 'AbortError'
-                );
-                
-                // Only log at debug level for expected connection errors
-                if (isConnectionError) {
+                // Only log at debug level for expected connection errors (worker not running)
+                if (isConnectionError(error)) {
                     logger.debug(
                         `[GameStorage] DO not available for ${game.gameId} in local dev, using KV fallback. ` +
                         `Start the websocket worker (npm run dev:websocket) for strongly-consistent storage.`

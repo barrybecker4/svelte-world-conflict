@@ -7,8 +7,8 @@ import type { RequestHandler } from './$types';
 import { handleApiError, requirePlatform, serializeGameStateForResponse } from '$lib/server/api-utils';
 import { GameStorage } from '$lib/server/storage/GameStorage';
 import { processGameTick } from '$lib/server/game/GameLoopService';
+import type { GameStateData } from '$lib/game/types';
 import { deserializeGameState } from '$lib/game/gameStateDeserializer';
-import { logger } from 'multiplayer-framework/shared';
 
 export const POST: RequestHandler = async ({ params, platform }) => {
     try {
@@ -28,7 +28,7 @@ export const POST: RequestHandler = async ({ params, platform }) => {
 
         // Ensure gameState is deserialized before serializing for response
         // getGame should deserialize it, but be defensive
-        let serializedState = undefined;
+        let serializedState: GameStateData | undefined = undefined;
         if (updatedState && updatedGame) {
             // deserializeGameState is safe to call on already-deserialized data
             const deserialized = deserializeGameState(updatedState as any);

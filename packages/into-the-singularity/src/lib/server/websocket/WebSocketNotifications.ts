@@ -6,6 +6,7 @@
 import type { GameStateData, GameRecord } from '$lib/game/types';
 import type { BaseMessage, GameUpdateMessage, NotificationPayload, LobbyUpdateMessage } from 'multiplayer-framework/shared';
 import { logger, getWorkerHttpUrl, isLocalDevelopment, getLobbyGameId } from 'multiplayer-framework/shared';
+import { isConnectionError } from '../networkUtils';
 import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
 import { serializeGameState, serializeGameStateForBroadcast } from '$lib/game/gameStateSerializer';
 
@@ -62,22 +63,13 @@ async function notifyClients<TMessage extends BaseMessage>(
         }
     } catch (error) {
         // Distinguish timeout/connection errors (expected when worker isn't running) from other errors
-        if (error instanceof Error) {
-            const isConnectionError = 
-                error.name === 'AbortError' || 
-                error.message.includes('fetch failed') ||
-                (error.cause && typeof error.cause === 'object' && 'code' in error.cause && error.cause.code === 'UND_ERR_SOCKET');
-            
-            if (isConnectionError) {
-                // Log at debug level for expected connection issues (worker not running in local dev)
-                // Only log at warn for large payloads which might indicate a real issue
-                if (bodySizeKB > 100) {
-                    logger.warn(`Notification connection issue for game ${gameId} (payload: ${bodySizeKB}KB) - worker may not be running`);
-                } else {
-                    logger.debug(`Notification skipped for game ${gameId} - worker not available (expected in local dev)`);
-                }
+        if (isConnectionError(error)) {
+            // Log at debug level for expected connection issues (worker not running in local dev)
+            // Only log at warn for large payloads which might indicate a real issue
+            if (bodySizeKB > 100) {
+                logger.warn(`Notification connection issue for game ${gameId} (payload: ${bodySizeKB}KB) - worker may not be running`);
             } else {
-                logger.error(`Failed to notify clients for game ${gameId}:`, error);
+                logger.debug(`Notification skipped for game ${gameId} - worker not available (expected in local dev)`);
             }
         } else {
             logger.error(`Failed to notify clients for game ${gameId}:`, error);

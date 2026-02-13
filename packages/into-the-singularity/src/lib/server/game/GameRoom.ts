@@ -12,12 +12,7 @@ import { GameStorage, VersionConflictError } from '../storage/GameStorage';
 import { WebSocketNotifications } from '../websocket/WebSocketNotifications';
 import { logger } from 'multiplayer-framework/shared';
 import { processTimeControl } from './TimeControlProcessor';
-import {
-    areAllCompaniesBankrupt,
-    getCurrentGameYear,
-    getSingleNonBankruptCompanyId,
-    getWinnerByNetWorth
-} from './gameEndChecks';
+import { applyGameEndChecks, getCurrentGameYear } from './gameEndChecks';
 
 export interface GameRoomEnv {
     INTO_THE_SINGULARITY_KV: KVNamespace;
@@ -211,115 +206,89 @@ export class GameRoom {
         }
 
         this.tickInterval = setInterval(async () => {
-            if (!this.isRunning || !this.gameLoop || !this.gameRecord) {
-                return;
-            }
-
+            if (!this.isRunning || !this.gameLoop || !this.gameRecord) return;
             try {
-                const now = Date.now();
-                const elapsedSeconds = (now - this.lastTickTime) / 1000;
-                this.lastTickTime = now;
-
-                const gameState = this.gameLoop.getState();
-                const { daysThisTick, humanPlayerIds } = processTimeControl(gameState, elapsedSeconds, this.gameRecord.players);
-                this.accumulatedDays += daysThisTick;
-
-                // Process time progression (process full days, keep remainder)
-                let daysToProcess = Math.floor(this.accumulatedDays);
-                this.accumulatedDays -= daysToProcess; // Keep fractional remainder
-                
-                let stateChanged = false;
-                if (daysToProcess > 0) {
-                    const endCondition = gameState.config?.endCondition;
-                    const endYear = endCondition?.type === 'endYear' ? endCondition.year : null;
-
-                    for (let i = 0; i < daysToProcess; i++) {
-                        this.gameLoop.processDayTick(humanPlayerIds);
-                        if (endYear != null) {
-                            const state = this.gameLoop.getState();
-                            const gameYear = getCurrentGameYear(state);
-                            if (gameYear >= endYear) {
-                                daysToProcess = i + 1;
-                                break;
-                            }
-                        }
-                    }
-                    stateChanged = true;
-                }
-
-                const currentState = this.gameLoop.getState();
-                if (this.gameRecord.status === 'ACTIVE') {
-                    if (currentState.macro?.singularityReached) {
-                        this.gameRecord.status = 'COMPLETED';
-                        this.gameRecord.completedAt = Date.now();
-                        stateChanged = true;
-                        logger.info(`[GameRoom] Game ${this.gameId} completed (singularityReached=true)`);
-                    }
-                    if (this.gameRecord.status === 'ACTIVE' && areAllCompaniesBankrupt(currentState.companies)) {
-                        this.gameRecord.status = 'COMPLETED';
-                        this.gameRecord.completedAt = Date.now();
-                        this.gameRecord.endReason = 'tie';
-                        stateChanged = true;
-                        logger.info(`[GameRoom] Game ${this.gameId} completed (tie: all bankrupt)`);
-                    }
-                    if (this.gameRecord.status === 'ACTIVE') {
-                        const endCondition = currentState.config?.endCondition;
-                        if (endCondition?.type === 'endYear') {
-                            const gameYear = getCurrentGameYear(currentState);
-                            if (gameYear >= endCondition.year) {
-                                const result = getWinnerByNetWorth(currentState.companies);
-                                this.gameRecord.status = 'COMPLETED';
-                                this.gameRecord.completedAt = Date.now();
-                                this.gameRecord.endReason = 'end_year';
-                                if ('winnerCompanyId' in result) {
-                                    this.gameRecord.winnerCompanyId = result.winnerCompanyId;
-                                }
-                                stateChanged = true;
-                                logger.info(
-                                    `[GameRoom] Game ${this.gameId} completed (end year ${endCondition.year})`
-                                );
-                            }
-                        }
-                    }
-                    if (this.gameRecord.status === 'ACTIVE') {
-                        const winnerCompanyId = getSingleNonBankruptCompanyId(currentState.companies);
-                        if (winnerCompanyId !== null) {
-                            this.gameRecord.status = 'COMPLETED';
-                            this.gameRecord.completedAt = Date.now();
-                            this.gameRecord.winnerCompanyId = winnerCompanyId;
-                            this.gameRecord.endReason = 'last_standing';
-                            stateChanged = true;
-                            logger.info(`[GameRoom] Game ${this.gameId} completed (last standing: ${winnerCompanyId})`);
-                        }
-                    }
-                }
-
-                if (this.gameRecord.status === 'COMPLETED') {
-                    this.isRunning = false;
-                    if (this.tickInterval) {
-                        clearInterval(this.tickInterval);
-                        this.tickInterval = null;
-                    }
-                    if (stateChanged) {
-                        await this.saveGameState();
-                        await this.broadcastUpdate();
-                    }
-                }
-
-                // Save state periodically (every 5 seconds)
-                // Check if we're in the first tick interval of a 5-second window
-                if (stateChanged && (now % 5000) < this.TICK_INTERVAL_MS) {
-                    await this.saveGameState();
-                }
-
-                // Broadcast updates every 2 seconds (handled by GameLoop.shouldBroadcast)
-                if (this.gameLoop.shouldBroadcast()) {
-                    await this.broadcastUpdate();
-                }
+                await this.runTickIteration();
             } catch (error) {
                 logger.error(`[GameRoom] Error in tick loop:`, error);
             }
         }, this.TICK_INTERVAL_MS);
+    }
+
+    /**
+     * Run one tick iteration: advance time, process days, check completion, save/broadcast
+     */
+    private async runTickIteration(): Promise<void> {
+        const now = Date.now();
+        const elapsedSeconds = (now - this.lastTickTime) / 1000;
+        this.lastTickTime = now;
+
+        const gameState = this.gameLoop!.getState();
+        const { daysThisTick, humanPlayerIds } = processTimeControl(
+            gameState,
+            elapsedSeconds,
+            this.gameRecord!.players
+        );
+        this.accumulatedDays += daysThisTick;
+
+        const daysToProcess = Math.floor(this.accumulatedDays);
+        this.accumulatedDays -= daysToProcess;
+
+        let stateChanged = false;
+        if (daysToProcess > 0) {
+            stateChanged = this.processDaysWithEndYearCheck(daysToProcess, humanPlayerIds);
+        }
+
+        const currentState = this.gameLoop!.getState();
+        if (applyGameEndChecks(this.gameRecord!, currentState)) {
+            stateChanged = true;
+        }
+
+        if (this.gameRecord!.status === 'COMPLETED') {
+            await this.handleGameCompleted(stateChanged);
+            return;
+        }
+
+        await this.maybePeriodicSaveAndBroadcast(now, stateChanged);
+    }
+
+    private processDaysWithEndYearCheck(
+        daysToProcess: number,
+        humanPlayerIds: Set<string> | undefined
+    ): boolean {
+        const gameState = this.gameLoop!.getState();
+        const endCondition = gameState.config?.endCondition;
+        const endYear = endCondition?.type === 'endYear' ? endCondition.year : null;
+
+        for (let i = 0; i < daysToProcess; i++) {
+            this.gameLoop!.processDayTick(humanPlayerIds);
+            if (endYear != null) {
+                const state = this.gameLoop!.getState();
+                if (getCurrentGameYear(state) >= endYear) break;
+            }
+        }
+        return true;
+    }
+
+    private async handleGameCompleted(stateChanged: boolean): Promise<void> {
+        this.isRunning = false;
+        if (this.tickInterval) {
+            clearInterval(this.tickInterval);
+            this.tickInterval = null;
+        }
+        if (stateChanged) {
+            await this.saveGameState();
+            await this.broadcastUpdate();
+        }
+    }
+
+    private async maybePeriodicSaveAndBroadcast(now: number, stateChanged: boolean): Promise<void> {
+        if (stateChanged && (now % 5000) < this.TICK_INTERVAL_MS) {
+            await this.saveGameState();
+        }
+        if (this.gameLoop!.shouldBroadcast()) {
+            await this.broadcastUpdate();
+        }
     }
 
     /**
