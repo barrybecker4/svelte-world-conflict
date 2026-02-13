@@ -14,6 +14,7 @@ import { getErrorMessageFromJson, isRecord } from '$lib/utils/apiResponse';
 import { logger } from 'multiplayer-framework/shared';
 import type { PlayerSetup } from '$lib/game/types';
     import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
+    import type { LobbyUpdateMessage } from 'multiplayer-framework/shared';
 
     type View = 'home' | 'lobby' | 'configure';
 
@@ -50,22 +51,58 @@ import type { PlayerSetup } from '$lib/game/types';
         }
     });
 
-    // Load games when entering lobby (HTTP fallback when WebSocket fails or is slow)
+    // Load games when entering lobby
     $effect(() => {
         if (currentView === 'lobby' && !showNameInput) {
             loadGames();
         }
     });
 
+    // Fallback polling: refresh list every 4s when in lobby (WebSocket push can fail to arrive)
+    const LOBBY_POLL_MS = 4000;
+    $effect(() => {
+        if (currentView !== 'lobby' || showNameInput) return;
+        const id = setInterval(() => loadGames(), LOBBY_POLL_MS);
+        return () => clearInterval(id);
+    });
+
     // Use WebSocket for real-time lobby updates (matches world-conflict, galactopoly - no onError)
     useLobbyWebSocket({
         config: WEBSOCKET_CONFIG,
         gameIdentifier: 'into-the-singularity',
-        onUpdate: loadGames,
+        onUpdate: handleLobbyUpdate,
         enabled: () => currentView === 'lobby' && !showNameInput
     });
 
-    async function loadGames() {
+    function handleLobbyUpdate(message?: LobbyUpdateMessage) {
+        if (message?.event === 'gameCreated' && message?.game) {
+            const g = message.game;
+            const newGame = {
+                gameId: g.gameId,
+                status: g.status,
+                playerCount: g.playerCount,
+                maxPlayers: g.maxPlayers,
+                createdAt: g.createdAt,
+                players: g.players,
+                pendingConfiguration: g.pendingConfiguration
+            };
+            const exists = games.some((x) => x.gameId === newGame.gameId);
+            if (!exists) {
+                const now = Date.now();
+                games = [
+                    newGame,
+                    ...games
+                ].sort((a, b) => (now - (a.createdAt || 0)) - (now - (b.createdAt || 0)));
+            }
+        }
+        loadGames(
+            message?.event === 'gameCreated' && message?.game
+                ? (message.game as (typeof games)[0])
+                : undefined
+        );
+    }
+
+    async function loadGames(optimisticGame?: (typeof games)[0]) {
         // Only show loading indicator on initial load, not on subsequent polls
         if (isInitialLoad) {
             loading = true;
@@ -74,10 +111,12 @@ import type { PlayerSetup } from '$lib/game/types';
         try {
             const response = await fetch('/api/game/list');
             const data: unknown = await response.json().catch(() => null);
-            const loadedGames = isRecord(data) && Array.isArray(data.games)
+            let loadedGames = isRecord(data) && Array.isArray(data.games)
                 ? (data.games as typeof games)
                 : [];
-            // Sort by duration (time since creation) in increasing order - most recently created first
+            if (optimisticGame && !loadedGames.some((x) => x.gameId === optimisticGame.gameId)) {
+                loadedGames = [optimisticGame, ...loadedGames];
+            }
             const now = Date.now();
             games = loadedGames.sort((a, b) => {
                 const durationA = now - (a.createdAt || 0);

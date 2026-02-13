@@ -97,12 +97,27 @@ export interface GameEndedMessage<TGameState = unknown> extends GameStateMessage
 }
 
 /**
+ * Minimal game info for lobby list (avoids KV eventual consistency when pushing new games)
+ */
+export interface LobbyGameSummary {
+  gameId: string;
+  status: string;
+  playerCount: number;
+  maxPlayers: number;
+  createdAt: number;
+  players?: unknown[];
+  pendingConfiguration?: unknown;
+}
+
+/**
  * Lobby update message - sent to all lobby subscribers when games are created/updated
  */
 export interface LobbyUpdateMessage extends BaseMessage {
   type: 'lobbyUpdate';
   event: 'gameCreated' | 'gameUpdated' | 'gameRemoved';
   gameId?: string;
+  /** Game summary for optimistic list updates (avoids KV eventual consistency) */
+  game?: LobbyGameSummary;
 }
 
 /**

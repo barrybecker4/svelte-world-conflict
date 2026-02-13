@@ -161,14 +161,24 @@ async function playerLeft(gameId: string, playerId: string, game: GameRecord): P
 }
 
 /**
- * Notify lobby clients that a new game was created
+ * Notify lobby clients that a new game was created.
+ * Includes game summary so clients can add it optimistically (avoids KV eventual consistency).
  */
-async function lobbyGameCreated(): Promise<void> {
+async function lobbyGameCreated(gameRecord: GameRecord): Promise<void> {
     const lobbyGameId = getLobbyGameId('into-the-singularity');
     const message: LobbyUpdateMessage = {
         type: 'lobbyUpdate',
         event: 'gameCreated',
-        timestamp: Date.now()
+        timestamp: Date.now(),
+        game: {
+            gameId: gameRecord.gameId,
+            status: gameRecord.status,
+            playerCount: gameRecord.players.length,
+            maxPlayers: gameRecord.pendingConfiguration?.playerSlots?.length ?? 100,
+            createdAt: gameRecord.createdAt,
+            players: gameRecord.players,
+            pendingConfiguration: gameRecord.pendingConfiguration
+        }
     };
     await notifyClients(lobbyGameId, message);
 }
