@@ -1,0 +1,20 @@
+import type { BlackSwanEvent } from '../../types';
+import { FINANCIAL_EVENTS } from './financialEvents';
+import { GEOPOLITICAL_EVENTS } from './geopoliticalEvents';
+import { SOCIAL_EVENTS } from './socialEvents';
+import { BITCOIN_EVENTS } from './bitcoinEvents';
+import { NUCLEAR_EVENTS } from './nuclearEvents';
+import { TECHNOLOGY_DISASTER_EVENTS } from './technologyDisasterEvents';
+import { CATASTROPHIC_EVENTS } from './catastrophicEvents';
+import { EXTRAORDINARY_EVENTS } from './extraordinaryEvents';
+
+export const BLACK_SWAN_EVENTS: BlackSwanEvent[] = [
+    ...FINANCIAL_EVENTS,
+    ...GEOPOLITICAL_EVENTS,
+    ...SOCIAL_EVENTS,
+    ...BITCOIN_EVENTS,
+    ...NUCLEAR_EVENTS,
+    ...TECHNOLOGY_DISASTER_EVENTS,
+    ...CATASTROPHIC_EVENTS,
+    ...EXTRAORDINARY_EVENTS,
+];

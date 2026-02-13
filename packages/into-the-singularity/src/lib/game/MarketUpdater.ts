@@ -2,7 +2,9 @@
 
 import type { MacroState } from './types';
 import { BLACK_SWAN_EVENTS } from './events/eventCatalog';
-import type { TradableAsset as EventTradableAsset } from './types/events';
+import type { TradableAsset } from './types/events';
+
+export type { TradableAsset };
 
 /**
  * Calculate ongoing return modifiers from active events
@@ -26,8 +28,7 @@ function getEventReturnModifiers(asset: TradableAsset, macro: MacroState, curren
         if (eventDef.severity < 3) continue;
         
         // Check if this event affects the asset using metadata
-        const assetKey = asset as EventTradableAsset;
-        if (eventDef.assetsAffected && eventDef.assetsAffected.includes(assetKey)) {
+        if (eventDef.assetsAffected && eventDef.assetsAffected.includes(asset)) {
             // Apply daily return penalty based on severity
             // Severity 5: -0.02% daily (-7.3% annual) - major crisis
             // Severity 4: -0.015% daily (-5.48% annual) - significant crisis
@@ -41,13 +42,6 @@ function getEventReturnModifiers(asset: TradableAsset, macro: MacroState, curren
     
     return modifier;
 }
-
-export type TradableAsset =
-    | 'stock_index'
-    | 'bond_index'
-    | 'gold'
-    | 'bitcoin'
-    | 'real_estate';
 
 interface AssetConfig {
     name: string;
@@ -116,70 +110,52 @@ function normalRandom(): number {
     return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
 }
 
+const CORRELATION_KEYS = [
+    'stockBond', 'stockGold', 'stockBitcoin', 'stockRealEstate',
+    'bondGold', 'bondBitcoin', 'bondRealEstate', 'goldBitcoin',
+    'goldRealEstate', 'bitcoinRealEstate'
+] as const;
+
+const BASELINE_CORRELATIONS: Record<typeof CORRELATION_KEYS[number], number> = {
+    stockBond: -0.3,
+    stockGold: -0.2,
+    stockBitcoin: 0.4,
+    stockRealEstate: 0.6,
+    bondGold: 0.3,
+    bondBitcoin: -0.2,
+    bondRealEstate: -0.4,
+    goldBitcoin: 0.1,
+    goldRealEstate: 0.0,
+    bitcoinRealEstate: 0.1,
+};
+
+const CRISIS_CORRELATIONS: Record<typeof CORRELATION_KEYS[number], number> = {
+    stockBond: 0.5,
+    stockGold: 0.3,
+    stockBitcoin: 0.6,
+    stockRealEstate: 0.7,
+    bondGold: 0.5,
+    bondBitcoin: 0.2,
+    bondRealEstate: 0.3,
+    goldBitcoin: 0.4,
+    goldRealEstate: 0.2,
+    bitcoinRealEstate: 0.3,
+};
+
 /**
  * Update dynamic asset correlations based on market stress
  * During crises, correlations increase (everything falls together)
  * During calm periods, correlations return to baseline
  */
 function updateAssetCorrelations(macro: MacroState): void {
-    const stress = macro.marketStress; // 0-1, higher = more stress
-    const fear = macro.fearIndex / 100; // Convert to 0-1 scale
-    
-    // Combined stress indicator (0-1)
+    const stress = macro.marketStress;
+    const fear = macro.fearIndex / 100;
     const combinedStress = Math.min(1.0, (stress * 0.6 + fear * 0.4));
-    
-    // Baseline correlations (normal market conditions)
-    const baseline = {
-        stockBond: -0.3,
-        stockGold: -0.2,
-        stockBitcoin: 0.4,
-        stockRealEstate: 0.6,
-        bondGold: 0.3,
-        bondBitcoin: -0.2,
-        bondRealEstate: -0.4,
-        goldBitcoin: 0.1,
-        goldRealEstate: 0.0,
-        bitcoinRealEstate: 0.1,
-    };
-    
-    // Crisis correlations (high stress: everything becomes more correlated)
-    // During crises, even normally negatively correlated assets can move together
-    const crisis = {
-        stockBond: 0.5, // Stocks and bonds fall together during severe crises
-        stockGold: 0.3, // Gold may not rise as much during severe crises (liquidity needs)
-        stockBitcoin: 0.6, // Both risk assets fall together
-        stockRealEstate: 0.7, // Both fall together
-        bondGold: 0.5, // Both safe havens, but can fall if liquidity crisis
-        bondBitcoin: 0.2, // Less negative during crisis
-        bondRealEstate: 0.3, // Less negative during crisis
-        goldBitcoin: 0.4, // Both alternative assets, more correlated during crisis
-        goldRealEstate: 0.2, // Slight positive during crisis
-        bitcoinRealEstate: 0.3, // Slight positive during crisis
-    };
-    
-    // Interpolate between baseline and crisis based on stress
-    macro.assetCorrelations.stockBond = baseline.stockBond + (crisis.stockBond - baseline.stockBond) * combinedStress;
-    macro.assetCorrelations.stockGold = baseline.stockGold + (crisis.stockGold - baseline.stockGold) * combinedStress;
-    macro.assetCorrelations.stockBitcoin = baseline.stockBitcoin + (crisis.stockBitcoin - baseline.stockBitcoin) * combinedStress;
-    macro.assetCorrelations.stockRealEstate = baseline.stockRealEstate + (crisis.stockRealEstate - baseline.stockRealEstate) * combinedStress;
-    macro.assetCorrelations.bondGold = baseline.bondGold + (crisis.bondGold - baseline.bondGold) * combinedStress;
-    macro.assetCorrelations.bondBitcoin = baseline.bondBitcoin + (crisis.bondBitcoin - baseline.bondBitcoin) * combinedStress;
-    macro.assetCorrelations.bondRealEstate = baseline.bondRealEstate + (crisis.bondRealEstate - baseline.bondRealEstate) * combinedStress;
-    macro.assetCorrelations.goldBitcoin = baseline.goldBitcoin + (crisis.goldBitcoin - baseline.goldBitcoin) * combinedStress;
-    macro.assetCorrelations.goldRealEstate = baseline.goldRealEstate + (crisis.goldRealEstate - baseline.goldRealEstate) * combinedStress;
-    macro.assetCorrelations.bitcoinRealEstate = baseline.bitcoinRealEstate + (crisis.bitcoinRealEstate - baseline.bitcoinRealEstate) * combinedStress;
-    
-    // Clamp correlations to valid range [-1, 1]
-    macro.assetCorrelations.stockBond = Math.max(-1, Math.min(1, macro.assetCorrelations.stockBond));
-    macro.assetCorrelations.stockGold = Math.max(-1, Math.min(1, macro.assetCorrelations.stockGold));
-    macro.assetCorrelations.stockBitcoin = Math.max(-1, Math.min(1, macro.assetCorrelations.stockBitcoin));
-    macro.assetCorrelations.stockRealEstate = Math.max(-1, Math.min(1, macro.assetCorrelations.stockRealEstate));
-    macro.assetCorrelations.bondGold = Math.max(-1, Math.min(1, macro.assetCorrelations.bondGold));
-    macro.assetCorrelations.bondBitcoin = Math.max(-1, Math.min(1, macro.assetCorrelations.bondBitcoin));
-    macro.assetCorrelations.bondRealEstate = Math.max(-1, Math.min(1, macro.assetCorrelations.bondRealEstate));
-    macro.assetCorrelations.goldBitcoin = Math.max(-1, Math.min(1, macro.assetCorrelations.goldBitcoin));
-    macro.assetCorrelations.goldRealEstate = Math.max(-1, Math.min(1, macro.assetCorrelations.goldRealEstate));
-    macro.assetCorrelations.bitcoinRealEstate = Math.max(-1, Math.min(1, macro.assetCorrelations.bitcoinRealEstate));
+
+    for (const key of CORRELATION_KEYS) {
+        const interpolated = BASELINE_CORRELATIONS[key] + (CRISIS_CORRELATIONS[key] - BASELINE_CORRELATIONS[key]) * combinedStress;
+        macro.assetCorrelations[key] = Math.max(-1, Math.min(1, interpolated));
+    }
 }
 
 /**
@@ -247,163 +223,110 @@ function generateCorrelatedShock(
     return correlatedShock * volatility;
 }
 
-/**
- * Calculate expected return for an asset based on macro conditions
- */
+function calculateStockReturnAdjustment(macro: MacroState): number {
+    const unemploymentChange = macro.unemploymentRate - macro.previousUnemploymentRate;
+    const unemploymentTrend = unemploymentChange > 0.001 ? 1 : unemploymentChange < -0.001 ? -1 : 0;
+    let unemploymentImpact = 0;
+    if (unemploymentTrend === 1 && macro.unemploymentRate < 0.06) {
+        unemploymentImpact = 0.15;
+    } else if (macro.unemploymentRate > 0.08) {
+        unemploymentImpact = -(macro.unemploymentRate - 0.05) * 0.5;
+    } else if (unemploymentTrend === -1) {
+        unemploymentImpact = 0.1;
+    }
+    return (
+        macro.gdpGrowthRate * 0.8 +
+        -macro.interestRate * 0.5 +
+        -Math.max(0, macro.inflationRate - 0.03) * 0.4 +
+        (macro.marketSentiment - 0.5) * 0.12 +
+        macro.aiProductivityGain * 0.03 +
+        -(macro.expectedInterestRate - macro.interestRate) * 0.3 +
+        unemploymentImpact
+    );
+}
+
+function calculateBondReturnAdjustment(macro: MacroState): number {
+    const normalizedFear = macro.fearIndex / 100;
+    const normalizedStability = macro.politicalStability / 100;
+    return (
+        -macro.inflationRate * 0.3 +
+        (1 - normalizedStability) * 0.01 +
+        -normalizedFear * 0.15
+    );
+}
+
+function calculateGoldReturnAdjustment(macro: MacroState, currentPrice: number): number {
+    const realRate = macro.interestRate - macro.inflationRate;
+    const normalizedFear = macro.fearIndex / 100;
+    const raw =
+        normalizedFear * 0.20 +
+        (1 - macro.fiatConfidence / 100) * 0.10 +
+        -realRate * 0.10 +
+        (macro.fiatConfidence < 50 ? 0.05 : 0);
+    const goldBaseline = 2800;
+    const inflationAdjusted = goldBaseline * (1 + macro.cumulativeInflation);
+    const priceRatio = currentPrice / inflationAdjusted;
+    const meanReversion = priceRatio > 3 ? Math.max(-0.15, -0.05 * (priceRatio - 3)) : 0;
+    return Math.max(-0.10, Math.min(0.15, raw + meanReversion));
+}
+
+function calculateBitcoinReturnAdjustment(macro: MacroState, currentPrice: number): number {
+    const adoptionFactor = macro.bitcoinAdoption / 100;
+    const btcRealRate = macro.interestRate - macro.inflationRate;
+    const normalizedFear = macro.fearIndex / 100;
+    const goldLike =
+        normalizedFear * 0.15 + (1 - macro.fiatConfidence / 100) * 0.10 + -btcRealRate * 0.08;
+    const techLike =
+        macro.gdpGrowthRate * 0.25 + (macro.marketSentiment - 0.5) * 0.08 + macro.aiProductivityGain * 0.03;
+    const goldWeight =
+        macro.fearIndex > 60 || macro.marketSentiment < 0.4
+            ? 0.7
+            : macro.fearIndex < 30 && macro.marketSentiment > 0.6
+              ? 0.3
+              : 0.5;
+    const hybrid = goldLike * goldWeight + techLike * (1 - goldWeight);
+    const adoptionComponent = adoptionFactor * 0.08;
+    const btcBaseline = 100000;
+    const btcInflationAdjusted = btcBaseline * (1 + macro.cumulativeInflation);
+    const btcPriceRatio = currentPrice / btcInflationAdjusted;
+    const btcMeanReversion = btcPriceRatio > 5 ? Math.max(-0.20, -0.04 * (btcPriceRatio - 5)) : 0;
+    return Math.max(-0.15, Math.min(0.25, hybrid + adoptionComponent + btcMeanReversion));
+}
+
+function calculateRealEstateReturnAdjustment(macro: MacroState): number {
+    const btcPenalty = macro.monetaryStandard === 'bitcoin' ? -0.05 : 0;
+    return (
+        -macro.interestRate * 0.6 +
+        -Math.max(0, macro.interestRate - 0.05) * 0.2 +
+        (macro.globalPopulation / 8_000_000_000 - 1) * 0.015 +
+        macro.gdpGrowthRate * 0.2 +
+        btcPenalty
+    );
+}
+
 function calculateExpectedReturn(asset: TradableAsset, macro: MacroState, currentPrice: number): number {
     const config = ASSET_CONFIGS[asset];
-    const baseReturn = typeof config.baseReturn === 'function'
-        ? config.baseReturn(macro)
-        : config.baseReturn;
-
-    let returnAdjustment = 0;
-
+    const baseReturn =
+        typeof config.baseReturn === 'function' ? config.baseReturn(macro) : config.baseReturn;
+    let adjustment = 0;
     switch (asset) {
         case 'stock_index':
-            // Base: inflation + 6%
-            // Enhanced adjustments: stronger inverse rate relationship, better GDP impact, inflation sensitivity
-            // Nuanced unemployment response: rising unemployment initially helps (signals rate cuts) before hurting (weak consumer spending)
-            
-            // Calculate unemployment trend (rising vs falling)
-            const unemploymentChange = macro.unemploymentRate - macro.previousUnemploymentRate;
-            const unemploymentTrend = unemploymentChange > 0.001 ? 1 : unemploymentChange < -0.001 ? -1 : 0; // 1 = rising, -1 = falling, 0 = stable
-            
-            // Initial positive reaction to rising unemployment (expecting rate cuts)
-            // But negative reaction if unemployment is already high (weak consumer spending)
-            let unemploymentImpact = 0;
-            if (unemploymentTrend === 1 && macro.unemploymentRate < 0.06) {
-                // Rising unemployment from low levels = positive (expecting rate cuts)
-                unemploymentImpact = 0.15;
-            } else if (macro.unemploymentRate > 0.08) {
-                // High unemployment = negative (weak consumer spending, recession fears)
-                unemploymentImpact = -(macro.unemploymentRate - 0.05) * 0.5;
-            } else if (unemploymentTrend === -1) {
-                // Falling unemployment = positive (strong economy)
-                unemploymentImpact = 0.1;
-            }
-            
-            returnAdjustment =
-                macro.gdpGrowthRate * 0.8 + // Increased GDP impact (was 0.5)
-                -macro.interestRate * 0.5 + // Stronger inverse correlation (was 0.3)
-                -Math.max(0, macro.inflationRate - 0.03) * 0.4 + // Stronger negative response to high inflation
-                (macro.marketSentiment - 0.5) * 0.12 + // Enhanced sentiment effect (can override fundamentals)
-                macro.aiProductivityGain * 0.03 + // AI productivity boost
-                -(macro.expectedInterestRate - macro.interestRate) * 0.3 + // Forward-looking: react to expected rate changes
-                unemploymentImpact; // Nuanced unemployment response
+            adjustment = calculateStockReturnAdjustment(macro);
             break;
-
         case 'bond_index':
-            // Base: interestRate (yield matches fed rate)
-            // Bond prices are inversely correlated with interest rate changes
-            // This is handled separately in updateMarketPrices via price adjustment
-            // Enhanced adjustments for inflation (negative), credit risk, fear index
-            // fearIndex is 0-100 scale, normalize to 0-1
-            const normalizedFear = macro.fearIndex / 100;
-            // politicalStability is 0-100 scale, normalize to 0-1
-            const normalizedStability = macro.politicalStability / 100;
-            returnAdjustment =
-                -macro.inflationRate * 0.3 + // Enhanced: inflation erodes real returns (was 0.2)
-                (1 - normalizedStability) * 0.01 + // Credit risk
-                -normalizedFear * 0.15; // Fear index: high fear = credit risk = lower bond returns
+            adjustment = calculateBondReturnAdjustment(macro);
             break;
-
         case 'gold':
-            // Base: inflationRate (preserve purchasing power)
-            // Gold can be mined/manufactured, so it shouldn't have unlimited scarcity value
-            // Cap adjustments to prevent unrealistic price explosions
-            const realRate = macro.interestRate - macro.inflationRate;
-            
-            // Calculate raw adjustments
-            // fearIndex is 0-100 scale, normalize to 0-1
-            const normalizedFearGold = macro.fearIndex / 100;
-            const goldFearComponent = normalizedFearGold * 0.20; // Reduced from 0.35
-            const goldConfidenceComponent = (1 - macro.fiatConfidence / 100) * 0.10; // Reduced from 0.15
-            const goldRealRateComponent = -realRate * 0.10; // Reduced from 0.15
-            const goldLowConfidenceBonus = macro.fiatConfidence < 50 ? 0.05 : 0; // Reduced from 0.1
-            
-            // Calculate mean reversion: if gold has risen significantly above inflation-adjusted baseline,
-            // apply downward pressure. Baseline is initial price adjusted for cumulative inflation.
-            // We'll use a simple heuristic: if price is >3x inflation-adjusted, apply mean reversion
-            const goldBaseline = 2800; // Initial price from constants
-            const inflationAdjustedBaseline = goldBaseline * (1 + macro.cumulativeInflation);
-            const priceRatio = currentPrice / inflationAdjustedBaseline;
-            const meanReversionFactor = priceRatio > 3 ? -0.05 * (priceRatio - 3) : 0; // -5% per 1x above 3x
-            const meanReversion = Math.max(-0.15, meanReversionFactor); // Cap mean reversion at -15%
-            
-            // Sum adjustments and cap total return adjustment
-            const rawGoldAdjustment = goldFearComponent + goldConfidenceComponent + goldRealRateComponent + goldLowConfidenceBonus + meanReversion;
-            returnAdjustment = Math.max(-0.10, Math.min(0.15, rawGoldAdjustment)); // Cap between -10% and +15%
+            adjustment = calculateGoldReturnAdjustment(macro, currentPrice);
             break;
-
         case 'bitcoin':
-            // Base: inflationRate (grows relative to inflation due to fixed supply)
-            // Bitcoin is perfectly scarce (unlike gold which can be mined), so it can have higher returns
-            // But still cap to prevent unrealistic explosions
-            // Hybrid behavior: weighted combination of "digital gold" and "risk-on tech"
-            const adoptionFactor = macro.bitcoinAdoption / 100;
-            
-            // Gold-like component (digital gold behavior) - reduced multipliers
-            const btcRealRate = macro.interestRate - macro.inflationRate;
-            // fearIndex is 0-100 scale, normalize to 0-1
-            const normalizedFearBtc = macro.fearIndex / 100;
-            const goldLikeComponent = 
-                normalizedFearBtc * 0.15 + // Reduced from 0.2
-                (1 - macro.fiatConfidence / 100) * 0.10 + // Reduced from 0.15
-                -btcRealRate * 0.08; // Reduced from 0.1
-            
-            // Tech-like component (risk-on tech asset behavior) - reduced multipliers
-            const techLikeComponent = 
-                macro.gdpGrowthRate * 0.25 + // Reduced from 0.4
-                (macro.marketSentiment - 0.5) * 0.08 + // Reduced from 0.1
-                macro.aiProductivityGain * 0.03; // Reduced from 0.05
-            
-            // Weight based on market conditions
-            // fearIndex is 0-100 scale, so check > 60 (not 0.6) and < 30 (not 0.3)
-            let goldWeight: number;
-            if (macro.fearIndex > 60 || macro.marketSentiment < 0.4) {
-                // High fear/low sentiment → 70% gold, 30% tech
-                goldWeight = 0.7;
-            } else if (macro.fearIndex < 30 && macro.marketSentiment > 0.6) {
-                // Low fear/high sentiment → 30% gold, 70% tech
-                goldWeight = 0.3;
-            } else {
-                // Default: 50/50 split
-                goldWeight = 0.5;
-            }
-            
-            const hybridComponent = goldLikeComponent * goldWeight + techLikeComponent * (1 - goldWeight);
-            
-            // Adoption factor - reduced and capped
-            const adoptionComponent = adoptionFactor * 0.08; // Reduced from 0.12
-            
-            // Calculate mean reversion: if bitcoin has risen significantly above inflation-adjusted baseline,
-            // apply downward pressure. Bitcoin can rise more than gold due to perfect scarcity, but still needs limits.
-            const btcBaseline = 100000; // Initial price from constants
-            const btcInflationAdjustedBaseline = btcBaseline * (1 + macro.cumulativeInflation);
-            const btcPriceRatio = currentPrice / btcInflationAdjustedBaseline;
-            const btcMeanReversionFactor = btcPriceRatio > 5 ? -0.04 * (btcPriceRatio - 5) : 0; // -4% per 1x above 5x
-            const btcMeanReversion = Math.max(-0.20, btcMeanReversionFactor); // Cap mean reversion at -20%
-            
-            // Sum adjustments and cap total return adjustment (bitcoin can have higher cap than gold due to scarcity)
-            const rawBtcAdjustment = hybridComponent + adoptionComponent + btcMeanReversion;
-            returnAdjustment = Math.max(-0.15, Math.min(0.25, rawBtcAdjustment)); // Cap between -15% and +25%
+            adjustment = calculateBitcoinReturnAdjustment(macro, currentPrice);
             break;
-
         case 'real_estate':
-            // Base: inflationRate + 2%
-            // Enhanced adjustments: stronger mortgage rate sensitivity and affordability impact
-            // Under Bitcoin standard, real estate may depreciate
-            const btcPenalty = macro.monetaryStandard === 'bitcoin' ? -0.05 : 0;
-            returnAdjustment =
-                -macro.interestRate * 0.6 + // Stronger mortgage rate sensitivity (was 0.4)
-                -Math.max(0, macro.interestRate - 0.05) * 0.2 + // Additional affordability impact for high rates
-                (macro.globalPopulation / 8_000_000_000 - 1) * 0.015 + // Population growth
-                macro.gdpGrowthRate * 0.2 + // Income growth
-                btcPenalty; // Bitcoin standard effect
+            adjustment = calculateRealEstateReturnAdjustment(macro);
             break;
     }
-
-    return baseReturn + returnAdjustment;
+    return baseReturn + adjustment;
 }
 
 /**

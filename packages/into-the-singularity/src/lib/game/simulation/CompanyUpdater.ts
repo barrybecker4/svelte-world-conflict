@@ -1,6 +1,6 @@
 // Company update logic for simulation
 
-import type { Company, GameState, MacroState, PlayerRecord, BankruptcyCause } from '../types';
+import type { Company, GameState, MacroState, PlayerRecord, BankruptcyCause, DailyCosts } from '../types';
 import { calculateDailyRevenue, calculateDailyCosts, calculateValuation } from '../formulas';
 import { calculatePortfolioValue, processInvestmentOrders } from '../investments';
 import { CorporateCalculator } from '../CorporateCalculator';
@@ -190,95 +190,81 @@ function applyLobbyingEffects(company: Company, lobbyingSpend: number, state: Ga
     }
 }
 
-/**
- * Process workforce changes (automatic based on AI payroll percentage)
- */
-function processWorkforceChanges(company: Company, state: GameState): void {
+interface TargetHeadcounts {
+    human: number;
+    ai: { assistants: number; workers: number; managers: number; executives: number };
+}
+
+function calculateTargetHeadcounts(company: Company, state: GameState): { targets: TargetHeadcounts; weeklySalary: number; gameYear: number } {
     const location = LOCATIONS[company.location];
     const baseSalary = BASE_ANNUAL_SALARY * location.costMultiplier;
-    const gameYear = new Date().getFullYear() + state.macro.yearsElapsed;
-    
-    // Get AI payroll percentage (default to 0 if not set for backward compatibility)
+    const gameYear = new Date(state.config.startDate).getFullYear() + state.macro.yearsElapsed;
     const aiPayrollPercent = company.weeklyBudget.aiPayrollPercent ?? 0;
-    
-    // Calculate total payroll budget from categories that use workforce
-    // Engineering and Manufacturing allocations represent payroll spending
     const payrollCategories = company.weeklyBudget.engineeringPercent + company.weeklyBudget.manufacturingPercent;
-    const discretionary = company.weeklyBudgetRemaining !== undefined 
-        ? company.weeklyBudgetRemaining 
-        : CorporateCalculator.calculateDiscretionaryBudget(company);
+    const discretionary = company.weeklyBudgetRemaining !== undefined ? company.weeklyBudgetRemaining : CorporateCalculator.calculateDiscretionaryBudget(company);
     const totalPayrollBudget = discretionary * (payrollCategories / 100);
-    
-    // Split payroll based on AI percentage
     const humanPayrollBudget = totalPayrollBudget * (1 - aiPayrollPercent / 100);
     const aiPayrollBudget = totalPayrollBudget * (aiPayrollPercent / 100);
-    
-    // Calculate target headcounts
     const weeklySalary = baseSalary / WEEKS_PER_YEAR;
     const targetHumanCount = humanPayrollBudget > 0 ? Math.floor(humanPayrollBudget / weeklySalary) : 0;
-    
-    // For AI, calculate based on effective cost per human-equivalent
-    const productivityMultiplier = CorporateCalculator.calculateAIProductivityMultiplier(company, state.macro);
     const effectiveAICost = CorporateCalculator.calculateEffectiveAICostPerHumanEquivalent(company, state.macro);
-    const weeklyAICost = effectiveAICost * 30 / DAYS_PER_WEEK; // Monthly to weekly
+    const weeklyAICost = effectiveAICost * 30 / DAYS_PER_WEEK;
     const targetAIHumanEquivalent = aiPayrollBudget > 0 ? Math.floor(aiPayrollBudget / weeklyAICost) : 0;
-    
-    // Distribute AI across tiers based on availability and cost-effectiveness
     const targetAICounts = distributeAITiers(targetAIHumanEquivalent, gameYear, company.cash);
-    
-    // Calculate changes needed
-    const humanChange = targetHumanCount - company.humanEmployees;
-    const aiWorkerChange = targetAICounts.workers - company.aiEmployees.workers;
-    const aiAssistantChange = targetAICounts.assistants - company.aiEmployees.assistants;
-    const aiManagerChange = targetAICounts.managers - company.aiEmployees.managers;
-    const aiExecutiveChange = targetAICounts.executives - company.aiEmployees.executives;
-    
-    // Apply changes gradually (max 20% change per week to avoid sudden shifts)
+    return { targets: { human: targetHumanCount, ai: targetAICounts }, weeklySalary, gameYear };
+}
+
+function applyHumanChanges(company: Company, humanChange: number, weeklySalary: number): void {
+    if (humanChange === 0) return;
+    const cost = Math.abs(humanChange) * weeklySalary;
+    if (humanChange > 0 && company.cash >= cost) {
+        company.humanEmployees += humanChange;
+        company.humanWorkforce.count = company.humanEmployees;
+        company.cash -= cost;
+        company.humanityMetrics.jobsCreatedNet += humanChange;
+    } else if (humanChange < 0) {
+        company.humanEmployees = Math.max(0, company.humanEmployees + humanChange);
+        company.humanWorkforce.count = company.humanEmployees;
+        company.humanityMetrics.jobsCreatedNet += humanChange;
+        if (Math.abs(humanChange) > 10) {
+            company.humanityMetrics.massLayoffs += Math.abs(humanChange);
+        }
+    }
+}
+
+function applyAIChanges(
+    company: Company,
+    changes: { workers: number; assistants: number; managers: number; executives: number },
+    gameYear: number
+): void {
+    const aiCost =
+        (changes.workers > 0 ? changes.workers * getAIMonthlyCost('worker', gameYear) / 4 : 0) +
+        (changes.assistants > 0 ? changes.assistants * getAIMonthlyCost('assistant', gameYear) / 4 : 0) +
+        (changes.managers > 0 ? changes.managers * getAIMonthlyCost('manager', gameYear) / 4 : 0) +
+        (changes.executives > 0 ? changes.executives * getAIMonthlyCost('executive', gameYear) / 4 : 0);
+    if (aiCost <= company.cash || aiCost === 0) {
+        company.aiEmployees.workers = Math.max(0, company.aiEmployees.workers + changes.workers);
+        company.aiEmployees.assistants = Math.max(0, company.aiEmployees.assistants + changes.assistants);
+        company.aiEmployees.managers = Math.max(0, company.aiEmployees.managers + changes.managers);
+        company.aiEmployees.executives = Math.max(0, company.aiEmployees.executives + changes.executives);
+        if (aiCost > 0) company.cash -= aiCost;
+    }
+}
+
+function processWorkforceChanges(company: Company, state: GameState): void {
+    const { targets, weeklySalary, gameYear } = calculateTargetHeadcounts(company, state);
+    const humanChange = targets.human - company.humanEmployees;
     const maxWeeklyChange = Math.max(1, Math.floor(company.humanEmployees * 0.2));
     const actualHumanChange = Math.max(-maxWeeklyChange, Math.min(maxWeeklyChange, humanChange));
-    
-    // Update human employees
-    if (actualHumanChange !== 0) {
-        const cost = Math.abs(actualHumanChange) * weeklySalary;
-        if (actualHumanChange > 0 && company.cash >= cost) {
-            company.humanEmployees += actualHumanChange;
-            company.humanWorkforce.count = company.humanEmployees;
-            company.cash -= cost;
-            company.humanityMetrics.jobsCreatedNet += actualHumanChange;
-        } else if (actualHumanChange < 0) {
-            company.humanEmployees = Math.max(0, company.humanEmployees + actualHumanChange);
-            company.humanWorkforce.count = company.humanEmployees;
-            company.humanityMetrics.jobsCreatedNet += actualHumanChange; // Negative
-            if (Math.abs(actualHumanChange) > 10) {
-                company.humanityMetrics.massLayoffs += Math.abs(actualHumanChange);
-            }
-        }
-    }
-    
-    // Update AI employees (apply changes gradually)
+    applyHumanChanges(company, actualHumanChange, weeklySalary);
     const maxAIChange = Math.max(1, Math.floor((company.aiEmployees.workers + company.aiEmployees.assistants) * 0.2));
-    const actualAIWorkerChange = Math.max(-maxAIChange, Math.min(maxAIChange, aiWorkerChange));
-    const actualAIAssistantChange = Math.max(-maxAIChange, Math.min(maxAIChange, aiAssistantChange));
-    const actualAIManagerChange = Math.max(-maxAIChange, Math.min(maxAIChange, aiManagerChange));
-    const actualAIExecutiveChange = Math.max(-maxAIChange, Math.min(maxAIChange, aiExecutiveChange));
-    
-    // Calculate AI costs
-    const aiWorkerCost = actualAIWorkerChange > 0 ? actualAIWorkerChange * getAIMonthlyCost('worker', gameYear) / 4 : 0;
-    const aiAssistantCost = actualAIAssistantChange > 0 ? actualAIAssistantChange * getAIMonthlyCost('assistant', gameYear) / 4 : 0;
-    const aiManagerCost = actualAIManagerChange > 0 ? actualAIManagerChange * getAIMonthlyCost('manager', gameYear) / 4 : 0;
-    const aiExecutiveCost = actualAIExecutiveChange > 0 ? actualAIExecutiveChange * getAIMonthlyCost('executive', gameYear) / 4 : 0;
-    const totalAICost = aiWorkerCost + aiAssistantCost + aiManagerCost + aiExecutiveCost;
-    
-    // Apply AI changes if affordable
-    if (totalAICost <= company.cash || totalAICost === 0) {
-        company.aiEmployees.workers = Math.max(0, company.aiEmployees.workers + actualAIWorkerChange);
-        company.aiEmployees.assistants = Math.max(0, company.aiEmployees.assistants + actualAIAssistantChange);
-        company.aiEmployees.managers = Math.max(0, company.aiEmployees.managers + actualAIManagerChange);
-        company.aiEmployees.executives = Math.max(0, company.aiEmployees.executives + actualAIExecutiveChange);
-        if (totalAICost > 0) {
-            company.cash -= totalAICost;
-        }
-    }
+    const aiChanges = {
+        workers: Math.max(-maxAIChange, Math.min(maxAIChange, targets.ai.workers - company.aiEmployees.workers)),
+        assistants: Math.max(-maxAIChange, Math.min(maxAIChange, targets.ai.assistants - company.aiEmployees.assistants)),
+        managers: Math.max(-maxAIChange, Math.min(maxAIChange, targets.ai.managers - company.aiEmployees.managers)),
+        executives: Math.max(-maxAIChange, Math.min(maxAIChange, targets.ai.executives - company.aiEmployees.executives)),
+    };
+    applyAIChanges(company, aiChanges, gameYear);
 }
 
 /**
@@ -429,7 +415,7 @@ function determineBankruptcyCauseSimulation(
     previousValuation: number,
     rawValuation: number,
     dailyRevenue: number,
-    dailyCosts: any
+    dailyCosts: DailyCosts
 ): BankruptcyCause {
     // Check if costs significantly exceed revenue (likely due to budget decisions)
     const costRevenueRatio = dailyCosts.total / (dailyRevenue || 1);

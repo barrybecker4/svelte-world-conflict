@@ -371,7 +371,7 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
         ],
         consequenceYes: 'Humans start to evolve faster. Direction controlled by AI and humans rather than nature',
         consequenceNo: 'Humans evolve slower',
-    },/*
+    },/* keep these for later
     {
         id: 'grow_organs',
         milestoneId: 'gene_editing_diseases',

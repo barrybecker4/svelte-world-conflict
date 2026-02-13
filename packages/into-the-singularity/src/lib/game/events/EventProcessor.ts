@@ -1,10 +1,26 @@
 // Event Processor - Handles black swan event triggering and effects
 
 import type { GameState, ActiveEvent, PendingCascade, EventDuration } from '../types';
+import type { EventEffect } from '../types';
 import { BLACK_SWAN_EVENTS, getAvailableEvents } from './eventCatalog';
 import { applyEventEffect } from './eventEffectHandlers';
 import { calculateEndDate } from '../utils/dateUtils';
 import { DAYS_PER_YEAR } from '../constants/gameConstants';
+
+/**
+ * Alien collaboration can unlock warp_speed or energy_free as a tech gift.
+ * Bypasses normal prerequisites.
+ */
+function applyAlienCollaborationTechUnlock(effect: EventEffect, state: GameState): void {
+    if (effect.type !== 'tech_milestone_unlock' || effect.target !== 'warp_speed') return;
+    if (state.macro.achievedMilestones.includes('warp_speed')) {
+        if (!state.macro.achievedMilestones.includes('energy_free')) {
+            state.macro.achievedMilestones.push('energy_free');
+        }
+    } else {
+        state.macro.achievedMilestones.push('warp_speed');
+    }
+}
 
 /**
  * Process black swan events for a single day
@@ -43,18 +59,8 @@ export function processBlackSwanEvents(
 
             // Apply primary effects
             for (const effect of event.primaryEffects) {
-                // Special handling for alien_collaboration tech unlock
                 if (event.id === 'alien_collaboration' && effect.type === 'tech_milestone_unlock' && effect.target === 'warp_speed') {
-                    // Check if warp_speed is already unlocked
-                    if (state.macro.achievedMilestones.includes('warp_speed')) {
-                        // Unlock energy_free instead (bypass prerequisites for alien gift)
-                        if (!state.macro.achievedMilestones.includes('energy_free')) {
-                            state.macro.achievedMilestones.push('energy_free');
-                        }
-                    } else {
-                        // Unlock warp_speed (bypass prerequisites for alien gift)
-                        state.macro.achievedMilestones.push('warp_speed');
-                    }
+                    applyAlienCollaborationTechUnlock(effect, state);
                 } else {
                     applyEventEffect(effect, state.macro);
                 }
@@ -168,20 +174,9 @@ function checkPendingCascades(state: GameState): void {
         const event = BLACK_SWAN_EVENTS.find(e => e.id === cascade.eventId);
         if (event && !state.macro.activeEvents.some(e => e.id === event.id)) {
             const activeEvent = triggerEvent(event, state);
-            // Apply primary effects
             for (const effect of event.primaryEffects) {
-                // Special handling for alien_collaboration tech unlock
                 if (event.id === 'alien_collaboration' && effect.type === 'tech_milestone_unlock' && effect.target === 'warp_speed') {
-                    // Check if warp_speed is already unlocked
-                    if (state.macro.achievedMilestones.includes('warp_speed')) {
-                        // Unlock energy_free instead (bypass prerequisites for alien gift)
-                        if (!state.macro.achievedMilestones.includes('energy_free')) {
-                            state.macro.achievedMilestones.push('energy_free');
-                        }
-                    } else {
-                        // Unlock warp_speed (bypass prerequisites for alien gift)
-                        state.macro.achievedMilestones.push('warp_speed');
-                    }
+                    applyAlienCollaborationTechUnlock(effect, state);
                 } else {
                     applyEventEffect(effect, state.macro);
                 }

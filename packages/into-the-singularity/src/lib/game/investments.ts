@@ -2,6 +2,7 @@
 
 import type { Company, MacroState, InvestmentOrder, Portfolio } from './types';
 import type { TradableAsset } from './types/events';
+import { getCompanyByFounderId } from './utils/companyUtils';
 
 const ASSET_PRICE_KEYS: Record<TradableAsset, string> = {
     stock_index: 'stockIndex',
@@ -43,8 +44,8 @@ export function calculatePortfolioValue(portfolio: Portfolio, macro: MacroState,
     total += portfolio.real_estate * macro.assetPrices.realEstate;
 
     // Player company shares
-    for (const [playerId, shares] of portfolio.player_companies) {
-        const company = companies.get(playerId);
+    for (const [founderId, shares] of portfolio.player_companies) {
+        const company = getCompanyByFounderId(companies, founderId);
         if (company) {
             total += shares * company.sharePrice;
         }
@@ -73,7 +74,7 @@ function executeMarketOrder(
         }
     } else {
         // Player company
-        const targetCompany = companies.get(order.asset.playerId);
+        const targetCompany = getCompanyByFounderId(companies, order.asset.playerId);
         if (!targetCompany) {
             return { success: false, error: 'Target company not found' };
         }
@@ -135,7 +136,7 @@ function shouldExecuteLimitOrder(
     if (typeof order.asset === 'string') {
         currentPrice = getAssetPrice(order.asset, macro);
     } else {
-        const targetCompany = companies.get(order.asset.playerId);
+        const targetCompany = getCompanyByFounderId(companies, order.asset.playerId);
         if (!targetCompany) return false;
         currentPrice = targetCompany.sharePrice;
     }
