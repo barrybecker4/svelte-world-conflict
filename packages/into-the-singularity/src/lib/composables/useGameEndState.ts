@@ -64,6 +64,8 @@ export interface GameFetchData {
     endReason?: string;
 }
 
+const GAME_END_POLL_MS = 5000;
+
 /**
  * Fetches /api/game/{gameId} and calls onData with the JSON. Returns a cleanup that cancels in-flight.
  */
@@ -87,6 +89,40 @@ export function startGameEndFetch(
             onData(data);
         })
         .catch((err) => logger.warn('Failed to fetch players:', err));
+    return () => {
+        cancelled = true;
+    };
+}
+
+/**
+ * Periodically polls /api/game/{gameId} so all players (including losers) receive game-end
+ * state even when WebSocket notifications are delayed or unavailable.
+ */
+export function startGameEndPoll(
+    gameId: string | null,
+    onData: (data: GameFetchData) => void
+): () => void {
+    if (!gameId || typeof window === 'undefined') return () => {};
+    let cancelled = false;
+    const poll = () => {
+        if (cancelled) return;
+        fetch(`/api/game/${gameId}`)
+            .then(async (res) => {
+                if (cancelled) return null;
+                if (!res.ok) return null;
+                return (await res.json()) as GameFetchData;
+            })
+            .then((data) => {
+                if (cancelled || !data) return;
+                onData(data);
+                if (data.status === 'COMPLETED') return;
+                if (!cancelled) setTimeout(poll, GAME_END_POLL_MS);
+            })
+            .catch(() => {
+                if (!cancelled) setTimeout(poll, GAME_END_POLL_MS);
+            });
+    };
+    poll();
     return () => {
         cancelled = true;
     };

@@ -145,6 +145,24 @@ async function playerJoined(gameId: string, game: GameRecord): Promise<void> {
 }
 
 /**
+ * Notify all clients that a game has ended (dedicated message so all players receive it).
+ * Call when game status becomes COMPLETED (year limit, last standing, etc.).
+ */
+async function gameEnded(gameId: string, game: GameRecord): Promise<void> {
+    const message = {
+        type: 'gameEnded' as const,
+        gameId,
+        gameState: {
+            status: game.status,
+            winnerCompanyId: game.winnerCompanyId,
+            endReason: game.endReason
+        }
+    };
+
+    await notifyClients(gameId, message);
+}
+
+/**
  * Notify clients that a player has left
  */
 async function playerLeft(gameId: string, playerId: string, game: GameRecord): Promise<void> {
@@ -189,6 +207,7 @@ async function lobbyGameCreated(gameRecord: GameRecord): Promise<void> {
 export const WebSocketNotifications = {
     gameUpdate,
     gameStarted,
+    gameEnded,
     playerJoined,
     playerLeft,
     lobbyGameCreated

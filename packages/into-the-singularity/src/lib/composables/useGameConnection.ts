@@ -7,6 +7,12 @@ export type GameUpdateCallback = (
     gameRecord?: { status?: string; winnerCompanyId?: string; endReason?: string }
 ) => void;
 
+export type GameEndCallback = (record: {
+    status?: string;
+    winnerCompanyId?: string;
+    endReason?: string;
+}) => void;
+
 const TICK_POLL_MS = 1000;
 
 export function useGameConnection() {
@@ -58,13 +64,26 @@ export function useGameConnection() {
     async function connect(
         gameId: string,
         playerId: string | undefined,
-        onGameUpdate: GameUpdateCallback
+        onGameUpdate: GameUpdateCallback,
+        onGameEnd?: GameEndCallback
     ): Promise<void> {
         if (typeof window === 'undefined') return;
 
         wsClient = new GameWebSocketClient(playerId);
         connectedGameId = gameId;
         connectedOnGameUpdate = onGameUpdate;
+
+        wsClient.onGameEnded((payload: unknown) => {
+            if (payload && typeof payload === 'object' && 'status' in payload) {
+                const record = {
+                    status: (payload as { status?: string }).status,
+                    winnerCompanyId: (payload as { winnerCompanyId?: string }).winnerCompanyId,
+                    endReason: (payload as { endReason?: string }).endReason
+                };
+                onGameEnd?.(record);
+                if (record.status === 'COMPLETED') stopTickPolling();
+            }
+        });
 
         wsClient.onGameUpdate((data: GameStateData, message?: { status?: string; winnerCompanyId?: string; endReason?: string }) => {
             if (data) {
