@@ -46,13 +46,8 @@ export function queuePolicyQuestionsForMilestone(
         added.push(question.id);
     }
     if (added.length > 0) {
-        logger.info(
-            `[PolicyQueue] Queued ${added.length} policy question(s) for milestone "${milestoneId}": [${added.join(', ')}], ` +
-                `vote deadline ${deadline.toISOString()}, total pending: ${macro.pendingPolicyQuestions.filter((pq) => !pq.resolved).length}`
-        );
-    } else if (questions.length > 0) {
-        logger.info(
-            `[PolicyQueue] All ${questions.length} question(s) for milestone "${milestoneId}" already pending`
+        logger.debug(
+            `[PolicyQueue] Queued ${added.length} policy question(s) for milestone "${milestoneId}": [${added.join(', ')}]`
         );
     }
 }
@@ -135,10 +130,7 @@ export function resolvePendingPolicyQuestionsByRealtimeDeadline(
         pq.resolved = true;
         anyResolved = true;
 
-        const voteCount = pq.votes instanceof Map ? pq.votes.size : Object.keys(pq.votes || {}).length;
-        logger.info(
-            `[PolicyQueue] Resolved policy question "${pq.question.id}" (deadline or all voted): outcome=${outcome}, votes=${voteCount}`
-        );
+        logger.debug(`[PolicyQueue] Resolved policy question "${pq.question.id}": outcome=${outcome}`);
 
         const consequence =
             outcome === 'yes' ? pq.question.consequenceYes : pq.question.consequenceNo;

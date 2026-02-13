@@ -2,19 +2,18 @@
 
 import { v4 as uuidv4 } from 'uuid';
 import type { Proposal, ProposalTerms, Company, GameState, TradeItem } from '../types';
-import { logger } from 'multiplayer-framework/shared';
 import { addDays } from '../utils/dateUtils';
+import { getCompanyByFounderId } from '../utils/companyUtils';
 
 /**
  * Execute an accepted proposal
  */
 export function executeProposal(proposal: Proposal, gameState: GameState): void {
-    const fromCompany = gameState.companies.get(proposal.fromPlayerId);
-    const toCompany = gameState.companies.get(proposal.toPlayerId);
+    const fromCompany = getCompanyByFounderId(gameState.companies, proposal.fromPlayerId);
+    const toCompany = getCompanyByFounderId(gameState.companies, proposal.toPlayerId);
 
     if (!fromCompany || !toCompany) {
-        logger.error('Cannot execute proposal: companies not found');
-        return;
+        throw new Error(`Cannot execute proposal: companies not found for players ${proposal.fromPlayerId}, ${proposal.toPlayerId}`);
     }
 
     switch (proposal.type) {
@@ -58,8 +57,7 @@ function executeAcquisition(
     // Transfer cash
     if (cashPortion > 0) {
         if (acquirer.cash < cashPortion) {
-            logger.error('Acquirer does not have enough cash');
-            return;
+            throw new Error('Acquirer does not have enough cash');
         }
         acquirer.cash -= cashPortion;
     }
@@ -129,8 +127,7 @@ function executeStakePurchase(
     const totalCost = sharesRequested * pricePerShare;
 
     if (buyer.cash < totalCost) {
-        logger.error('Buyer does not have enough cash');
-        return;
+        throw new Error('Buyer does not have enough cash');
     }
 
     buyer.cash -= totalCost;
@@ -271,8 +268,7 @@ function executeBusinessUnitSale(
     const workforceShare = Math.min(100, Math.max(0, terms.workforceSharePercent || 0));
 
     if (buyer.cash < price) {
-        logger.error('Buyer does not have enough cash for business unit purchase');
-        return;
+        throw new Error('Buyer does not have enough cash for business unit purchase');
     }
 
     buyer.cash -= price;
@@ -302,30 +298,32 @@ function executeBusinessUnitSale(
 function transferItem(item: TradeItem, from: Company, to: Company): void {
     switch (item.type) {
         case 'cash':
-            if (from.cash >= item.amount) {
-                from.cash -= item.amount;
-                to.cash += item.amount;
+            if (from.cash < item.amount) {
+                throw new Error('Insufficient cash for trade transfer');
             }
+            from.cash -= item.amount;
+            to.cash += item.amount;
             break;
         case 'bitcoin':
-            if (from.portfolio.bitcoin >= item.amount) {
-                from.portfolio.bitcoin -= item.amount;
-                to.portfolio.bitcoin += item.amount;
+            if (from.portfolio.bitcoin < item.amount) {
+                throw new Error('Insufficient bitcoin for trade transfer');
             }
+            from.portfolio.bitcoin -= item.amount;
+            to.portfolio.bitcoin += item.amount;
             break;
         case 'shares':
-            if (item.playerId) {
-                const current = from.portfolio.player_companies.get(item.playerId) || 0;
-                if (current >= item.amount) {
-                    from.portfolio.player_companies.set(item.playerId, current - item.amount);
-                    const toCurrent = to.portfolio.player_companies.get(item.playerId) || 0;
-                    to.portfolio.player_companies.set(item.playerId, toCurrent + item.amount);
-                }
+            if (!item.playerId) {
+                throw new Error('Share transfer requires playerId');
             }
+            const current = from.portfolio.player_companies.get(item.playerId) || 0;
+            if (current < item.amount) {
+                throw new Error('Insufficient shares for trade transfer');
+            }
+            from.portfolio.player_companies.set(item.playerId, current - item.amount);
+            const toCurrent = to.portfolio.player_companies.get(item.playerId) || 0;
+            to.portfolio.player_companies.set(item.playerId, toCurrent + item.amount);
             break;
         case 'asset':
-            // Handle other assets (simplified)
-            logger.warn('Asset transfers not fully implemented');
-            break;
+            throw new Error('Asset transfers not implemented');
     }
 }

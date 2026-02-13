@@ -7,7 +7,6 @@ import type { GameState, GameStateData, GameEvent, ActiveEvent, PendingCascade, 
 import { TimeControlImpl } from './TimeControl';
 import { objectToMap, deserializeDate } from './utils/serializationUtils';
 import { CompanyDeserializer } from './utils/CompanyDeserializer';
-import { logger } from 'multiplayer-framework/shared';
 
 const TECH_CATEGORIES = ['ai', 'robotics', 'energy', 'biotech', 'neurotech', 'quantum', 'space', 'economic'] as const;
 
@@ -158,14 +157,9 @@ export function deserializeGameState(data: SerializedGameState | GameState | Gam
                 playerVotes = objectToMap<string, number>(serialized.timeControl.playerVotes);
             }
 
-            // Log for debugging
-            //logger.info(`[Deserialize] Restoring ${playerVotes.size} player votes: ${JSON.stringify(Array.from(playerVotes.entries()))}`);
-
             for (const [playerId, rate] of playerVotes) {
                 timeControl.setPlayerVote(playerId, rate);
             }
-
-            //logger.info(`[Deserialize] After restoring, timeControl has ${timeControl.playerVotes.size} votes: ${JSON.stringify(Array.from(timeControl.playerVotes.entries()))}`);
         }
     }
 

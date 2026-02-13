@@ -73,9 +73,13 @@ function applyEffect(macro: MacroState, effect: PolicyEffectDescriptor): void {
 
     if (NUMERIC_MACRO_FIELDS.has(macroField)) {
         const macroRecord = macro as unknown as Record<string, number>;
-        const current = macroRecord[macroField] ?? 0;
-        const newValue =
-            type === 'macro_absolute' ? value : current + value;
+        let current = macroRecord[macroField] ?? 0;
+        let effectiveValue = value;
+        // fearIndex uses 0-100 scale; policy effects use 0-1 scale deltas (0.05 = 5 points)
+        if (macroField === 'fearIndex' && type !== 'macro_absolute') {
+            effectiveValue = value * 100;
+        }
+        const newValue = type === 'macro_absolute' ? effectiveValue : current + effectiveValue;
         macroRecord[macroField] = clampField(macroField, newValue);
     }
 }
@@ -88,8 +92,11 @@ function clampField(field: string, value: number): number {
     if (field === 'unemploymentRate') {
         return clamp(value, 0, 1);
     }
-    if (field === 'politicalStability' || field === 'marketSentiment' || field === 'fearIndex') {
+    if (field === 'politicalStability' || field === 'marketSentiment') {
         return clamp(value, 0, 1);
+    }
+    if (field === 'fearIndex') {
+        return clamp(value, 0, 100);
     }
     if (field === 'energyCostMultiplier') {
         return clamp(value, 0.01, 2);

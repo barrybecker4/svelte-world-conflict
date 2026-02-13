@@ -248,8 +248,8 @@ export function decideInvestments(context: AIDecisionContext): WeeklyBudget['inv
         });
     }
 
-    // Invest in stocks if market sentiment is positive
-    if (macro.marketSentiment > 20) {
+    // Invest in stocks if market sentiment is positive (0-1 scale)
+    if (macro.marketSentiment > 0.2) {
         const stockAmount = company.cash * 0.15;
         orders.push({
             asset: 'stock_index',

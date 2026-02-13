@@ -58,10 +58,12 @@ export function applyBitcoinAdoptionChange(effect: EventEffect, macro: MacroStat
 }
 
 /**
- * Apply market sentiment change effect
+ * Apply market sentiment change effect.
+ * marketSentiment uses 0-1 scale (0.5 = neutral). Event effects use -100 to 100 scale, so we scale by 1/100.
  */
 export function applyMarketSentimentChange(effect: EventEffect, macro: MacroState): void {
-    macro.marketSentiment = Math.max(-100, Math.min(100, macro.marketSentiment + (effect.absolute || 0)));
+    const delta = (effect.absolute || 0) / 100;
+    macro.marketSentiment = Math.max(0, Math.min(1, macro.marketSentiment + delta));
 }
 
 /**

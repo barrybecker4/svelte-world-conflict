@@ -6,7 +6,6 @@
 import type { GameState, GameStateData, PlayerId } from './types';
 import { mapToObject } from './utils/serializationUtils';
 import { getPublicCompaniesInfo } from './playerVisibility';
-import { logger } from 'multiplayer-framework/shared';
 import { BROADCAST_MACRO_HISTORY_ENTRIES, BROADCAST_EVENT_LOG_ENTRIES } from './constants/gameConstants';
 
 /**
@@ -48,10 +47,7 @@ export function serializeGameState(gameState: GameState, humanPlayerIds?: Set<Pl
             baseRate: gameState.timeControl.baseRate,
             playerVotes: (() => {
                 const votesMap = gameState.timeControl.playerVotes || new Map();
-                const votes = mapToObject(votesMap);
-                // Log for debugging
-                //logger.info(`[Serialize] Serializing ${votesMap.size} player votes from Map: ${JSON.stringify(Array.from(votesMap.entries()))}, as object: ${JSON.stringify(votes)}`);
-                return votes;
+                return mapToObject(votesMap);
             })(),
             actualRate: gameState.timeControl.calculateActualRate(humanPlayerIds)
         },
