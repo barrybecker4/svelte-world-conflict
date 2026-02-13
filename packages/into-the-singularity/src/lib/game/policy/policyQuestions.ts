@@ -163,7 +163,7 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
     },
     {
         id: 'robot_emotional_bonds',
-        milestoneId: 'humanoid_1_per_1000',
+        milestoneId: 'humanoid_1_per_100',
         questionText: 'Is it acceptable to create robots designed to form emotional bonds with humans?',
         baseProbability: 0.55,
         requirements: [],
@@ -180,8 +180,6 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
         consequenceYes: 'More robot adoption in homes. More robots replace healthcare',
         consequenceNo: 'Slows integration of robots into society. More distrust of robots',
     },
-
-    // humanoid_1_per_100
     {
         id: 'robot_value_distribution',
         milestoneId: 'humanoid_1_per_100',
@@ -218,7 +216,7 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
     },
     {
         id: 'robot_police',
-        milestoneId: 'humanoid_1_per_100',
+        milestoneId: 'humanoid_1_per_10',
         questionText: 'Should police be permitted to deploy armed robots?',
         baseProbability: 0.45,
         requirements: [{ decisionId: 'ai_ethical_lethal_decisions', value: 'yes' }],
@@ -234,7 +232,7 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
     },
     {
         id: 'robot_sex',
-        milestoneId: 'humanoid_1_per_100',
+        milestoneId: 'humanoid_1_per_10',
         questionText: 'Is it ethical to create humanoid robots for sexual or romantic purposes?',
         baseProbability: 0.45,
         requirements: [{ decisionId: 'robot_emotional_bonds', value: 'yes' }],
@@ -250,7 +248,7 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
     },
     {
         id: 'robot_contracts',
-        milestoneId: 'humanoid_1_per_100',
+        milestoneId: 'humanoid_1_per_1',
         questionText: 'Should robots be permitted to own property or enter contracts?',
         baseProbability: 0.5,
         requirements: [{ decisionId: 'ai_legal_personhood', value: 'yes' }],
@@ -265,11 +263,9 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
         consequenceYes: 'Faster integration of robots into society. Potential for human dissatisfaction',
         consequenceNo: 'Potential for robot dissatisfaction and protest',
     },
-
-    // humanoid_1_per_10
     {
         id: 'robot_responsibility',
-        milestoneId: 'humanoid_1_per_10',
+        milestoneId: 'humanoid_1_per_1',
         questionText: 'When a robot causes harm, should it ever be the robot (rather than its creators or owners) that is held responsible?',
         baseProbability: 0.4,
         requirements: [{ decisionId: 'ai_legal_personhood', value: 'yes' }],
@@ -305,7 +301,7 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
     {
         id: 'fusion_commons',
         milestoneId: 'fusion_5_percent',
-        questionText: 'If fusion becomes viable, should it be treated as a global commons rather than national property?',
+        questionText: 'If fusion power becomes widespread, should it be treated as a global commons rather than national property?',
         baseProbability: 0.4,
         requirements: [{ decisionId: 'energy_developing_transition', value: 'yes' }],
         effectsYes: [
@@ -375,7 +371,7 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
         ],
         consequenceYes: 'Humans start to evolve faster. Direction controlled by AI and humans rather than nature',
         consequenceNo: 'Humans evolve slower',
-    },
+    },/*
     {
         id: 'grow_organs',
         milestoneId: 'gene_editing_diseases',
@@ -413,7 +409,7 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
         ],
         consequenceYes: 'Faster biotech progress. Helps with populating other planets or repopulation on Earth',
         consequenceNo: 'Slower, more cautious biotech progress',
-    },
+    },*/
     {
         id: 'should_eliminate_all_disease',
         milestoneId: 'gene_editing_diseases',
@@ -503,7 +499,7 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
     },
     {
         id: 'chimeras',
-        milestoneId: 'gene_editing_many_diseases',
+        milestoneId: 'cancer_cured',
         questionText: 'Should human-animal chimeras be allowed?',
         baseProbability: 0.35,
         requirements: [{ decisionId: 'genetic_capabilities', value: 'yes' }],
@@ -614,7 +610,7 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
     },
     {
         id: 'quantum_treaties',
-        milestoneId: 'quantum_10_qubits',
+        milestoneId: 'quantum_100_qubits',
         questionText: 'Should there be international treaties governing quantum computing development?',
         baseProbability: 0.45,
         requirements: [],
@@ -685,22 +681,6 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
         consequenceNo: 'Slows exploration. Still likely leads to conflict inevitably',
     },
     {
-        id: 'planetary_governance',
-        milestoneId: 'mars_landing',
-        questionText: 'If humans settle other worlds, must they remain subject to Earth\'s legal systems?',
-        baseProbability: 0.45,
-        requirements: [],
-        effectsYes: [
-            { macroField: 'politicalStability', type: 'macro_delta', value: -0.02, description: 'High probability of revolution' },
-        ],
-        effectsNo: [
-            { macroField: 'politicalStability', type: 'macro_delta', value: -0.01, description: 'Very hard to maintain governance' },
-            { macroField: 'gdpGrowthRate', type: 'macro_delta', value: 0.005, description: 'Worlds have own governance' },
-        ],
-        consequenceYes: 'May work initially, but high probability of revolution (like American revolution)',
-        consequenceNo: 'Worlds so far away that maintaining governance is very hard. They should have their own',
-    },
-    {
         id: 'broadcast_presence',
         milestoneId: 'mars_landing',
         questionText: 'Should we actively broadcast our presence to potential extraterrestrial civilizations?',
@@ -716,11 +696,25 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
         consequenceYes: 'Increased likelihood of alien contact. Good if friendly, very bad if not',
         consequenceNo: 'Reduced likelihood of alien contact',
     },
-
-    // mars_colony
+    {
+        id: 'planetary_governance',
+        milestoneId: 'mars_colony',
+        questionText: 'If humans settle other worlds, must they remain subject to Earth\'s legal systems?',
+        baseProbability: 0.45,
+        requirements: [],
+        effectsYes: [
+            { macroField: 'politicalStability', type: 'macro_delta', value: -0.02, description: 'High probability of revolution' },
+        ],
+        effectsNo: [
+            { macroField: 'politicalStability', type: 'macro_delta', value: -0.01, description: 'Very hard to maintain governance' },
+            { macroField: 'gdpGrowthRate', type: 'macro_delta', value: 0.005, description: 'Worlds have own governance' },
+        ],
+        consequenceYes: 'May work initially, but high probability of revolution (like American revolution)',
+        consequenceNo: 'Worlds so far away that maintaining governance is very hard. They should have their own',
+    },
     {
         id: 'protect_microbial_life',
-        milestoneId: 'mars_colony',
+        milestoneId: 'mars_terraforming',
         questionText: 'If we discover microbial life elsewhere, should we be obligated to protect it even at great cost?',
         baseProbability: 0.5,
         requirements: [],
@@ -736,7 +730,7 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
     },
     {
         id: 'alien_unified_response',
-        milestoneId: 'mars_colony',
+        milestoneId: 'mars_terraforming',
         questionText: 'If we encounter intelligent alien life, should humanity present a unified response?',
         baseProbability: 0.5,
         requirements: [],
@@ -751,7 +745,7 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
     },
     {
         id: 'genetic_planet_survival',
-        milestoneId: 'mars_colony',
+        milestoneId: 'mars_terraforming',
         questionText: 'Is it ethical to genetically modify humans to survive in space or on other planets?',
         baseProbability: 0.55,
         requirements: [{ decisionId: 'genetic_capabilities', value: 'yes' }],
@@ -767,7 +761,7 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
     },
     {
         id: 'off_earth_humans',
-        milestoneId: 'mars_colony',
+        milestoneId: 'mars_terraforming',
         questionText: 'Should humans born off-Earth be considered a new legal category?',
         baseProbability: 0.4,
         requirements: [],
