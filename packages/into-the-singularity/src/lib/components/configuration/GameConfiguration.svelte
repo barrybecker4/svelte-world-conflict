@@ -15,6 +15,8 @@
     import PlayerSetupForm from './PlayerSetupForm.svelte';
     import GameSettingsForm from './GameSettingsForm.svelte';
     import PlayerSlotsManager from './PlayerSlotsManager.svelte';
+    import { AudioButton, SoundTestModal } from 'shared-ui';
+    import { audioSystem, SOUNDS, SOUND_ICONS } from '$lib/client/audio';
 
     interface Props {
         onclose?: () => void;
@@ -22,6 +24,28 @@
     }
 
     let { onclose, ongameCreated }: Props = $props();
+
+    let showSoundTestModal = $state(false);
+
+    function formatSoundName(key: string): string {
+        return key
+            .split('_')
+            .map(word => word.charAt(0) + word.slice(1).toLowerCase())
+            .join(' ');
+    }
+
+    const soundList = $derived(
+        Object.keys(SOUNDS).map((key) => ({
+            key,
+            name: formatSoundName(key),
+            icon: SOUND_ICONS[key] || '\u266a'
+        }))
+    );
+
+    async function handlePlaySound(soundKey: string) {
+        const soundType = SOUNDS[soundKey as keyof typeof SOUNDS];
+        await audioSystem.playSound(soundType);
+    }
 
     // Player info
     let companyName = $state('');
@@ -167,6 +191,19 @@
     <div class="config-container">
         <header>
             <h1>New Game Configuration</h1>
+            <div class="header-audio">
+                <AudioButton audioSystem={audioSystem} />
+                {#if import.meta.env.DEV}
+                    <button
+                        type="button"
+                        class="test-sounds-btn"
+                        onclick={() => (showSoundTestModal = true)}
+                        title="Test all game sounds"
+                    >
+                        Test Sounds
+                    </button>
+                {/if}
+            </div>
         </header>
 
         <div class="content">
@@ -212,6 +249,15 @@
     </div>
 </div>
 
+{#if import.meta.env.DEV && showSoundTestModal}
+    <SoundTestModal
+        isOpen={showSoundTestModal}
+        onclose={() => (showSoundTestModal = false)}
+        {soundList}
+        onPlaySound={handlePlaySound}
+    />
+{/if}
+
 <style>
     .config-overlay {
         position: fixed;
@@ -239,9 +285,21 @@
     }
 
     header {
-        text-align: center;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
         padding: 0.75rem 1rem;
         border-bottom: 1px solid #374151;
+        position: relative;
+    }
+
+    .header-audio {
+        position: absolute;
+        right: 1rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
     }
 
     h1 {
@@ -294,6 +352,20 @@
     .create-btn:disabled {
         opacity: 0.5;
         cursor: not-allowed;
+    }
+
+    .test-sounds-btn {
+        padding: 0.35rem 0.6rem;
+        font-size: 0.8rem;
+        background: #374151;
+        border: none;
+        border-radius: 6px;
+        color: #e5e7eb;
+        cursor: pointer;
+    }
+
+    .test-sounds-btn:hover {
+        background: #4b5563;
     }
 
 </style>

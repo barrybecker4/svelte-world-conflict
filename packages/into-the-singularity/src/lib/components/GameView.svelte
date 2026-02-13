@@ -39,6 +39,7 @@
     import AwayBanner from './layout/AwayBanner.svelte';
     import GameSidebar from './layout/GameSidebar.svelte';
     import VictoryDialog from './VictoryDialog.svelte';
+    import { audioSystem, SOUNDS } from '$lib/client/audio';
 
     type PageId = 'dashboard' | 'company' | 'allocate' | 'workforce' | 'research' | 'markets' | 'world' | 'events';
 
@@ -64,6 +65,10 @@
     let isSendingBootVote = $state(false);
     let hasSentReconnectThisSession = $state(false);
     let updateInterval: ReturnType<typeof setInterval> | null = null;
+    let tickIntervalId: ReturnType<typeof setInterval> | null = null;
+    let lastAchievedMilestones: string[] = [];
+    let lastUnlockedMilestones: string[] = [];
+    let lastUnlockedPatents: string[] = [];
 
     let gameStateData = $derived($gameState);
     let company = $derived($currentCompany);
@@ -140,6 +145,7 @@
         if (newIds.length > 0) {
             showDealModal = true;
             seenIncomingProposalIds = new Set([...seenIncomingProposalIds, ...newIds]);
+            audioSystem.playSound(SOUNDS.DEAL_POPUP).catch(() => {});
         }
     });
 
@@ -171,6 +177,27 @@
     let actualTimeRate = $derived.by(() => {
         const _ = voteUpdateCounter;
         return timeRate.computeActualTimeRate();
+    });
+
+    $effect(() => {
+        const running = actualTimeRate > 0 && !hasPolicyVotePending;
+        if (!running) {
+            if (tickIntervalId) {
+                clearInterval(tickIntervalId);
+                tickIntervalId = null;
+            }
+            return;
+        }
+        const rate = actualTimeRate;
+        const delayMs = (1 / rate) * 1000;
+        const id = setInterval(() => {
+            audioSystem.playSound(SOUNDS.TIME_TICK).catch(() => {});
+        }, delayMs);
+        tickIntervalId = id;
+        return () => {
+            clearInterval(id);
+            tickIntervalId = null;
+        };
     });
 
     $effect(() => {
@@ -213,6 +240,11 @@
             if (gameRecord.winnerCompanyId !== undefined) gameWinnerCompanyId = gameRecord.winnerCompanyId;
             if (gameRecord.endReason !== undefined) gameEndReason = gameRecord.endReason;
         }
+        const prevState = get(gameState);
+        const prevCompany = get(currentCompany);
+        const prevAchieved = prevState?.macro?.achievedMilestones ?? [];
+        const prevUnlockedMilestones = prevCompany?.techState?.unlockedMilestones ?? [];
+        const prevUnlockedPatents = prevCompany?.techState?.unlockedPatents ?? [];
         applyGameStateUpdate({
             gameStateData: gameStateDataUpdate,
             playerId,
@@ -230,6 +262,32 @@
                         bankruptCompany = companyAfterUpdate;
                     }
                     previousCompanyStatus = currentStatus;
+                }
+                const newState = get(gameState);
+                const newCompany = get(currentCompany);
+                if (prevState && newState?.macro) {
+                    const achieved = newState.macro.achievedMilestones ?? [];
+                    if (achieved.length > prevAchieved.length) {
+                        audioSystem.playSound(SOUNDS.MILESTONE_UNLOCKED).catch(() => {});
+                    }
+                    lastAchievedMilestones = [...achieved];
+                } else if (newState?.macro) {
+                    lastAchievedMilestones = [...(newState.macro.achievedMilestones ?? [])];
+                }
+                if (prevCompany && newCompany?.techState) {
+                    const milestones = newCompany.techState.unlockedMilestones ?? [];
+                    const patents = newCompany.techState.unlockedPatents ?? [];
+                    if (milestones.length > prevUnlockedMilestones.length) {
+                        audioSystem.playSound(SOUNDS.MILESTONE_UNLOCKED).catch(() => {});
+                    }
+                    if (patents.length > prevUnlockedPatents.length) {
+                        audioSystem.playSound(SOUNDS.PATENT_ISSUED).catch(() => {});
+                    }
+                    lastUnlockedMilestones = [...milestones];
+                    lastUnlockedPatents = [...patents];
+                } else if (newCompany?.techState) {
+                    lastUnlockedMilestones = [...(newCompany.techState.unlockedMilestones ?? [])];
+                    lastUnlockedPatents = [...(newCompany.techState.unlockedPatents ?? [])];
                 }
             }
         });
@@ -269,9 +327,15 @@
                 lastEventCount = res.lastEventCount;
                 lastPolicyDebugLog = res.lastPolicyDebugLog;
                 previousCompanyStatus = res.previousCompanyStatus;
-                if (res.blackSwanEvent) blackSwanEvent = res.blackSwanEvent;
+                if (res.blackSwanEvent) {
+                    blackSwanEvent = res.blackSwanEvent;
+                    audioSystem.playSound(SOUNDS.BLACK_SWAN_ALARM).catch(() => {});
+                }
                 if (res.bankruptCompany) bankruptCompany = res.bankruptCompany;
-                if (res.showPolicyModal) showPolicyModal = true;
+                if (res.showPolicyModal) {
+                    showPolicyModal = true;
+                    audioSystem.playSound(SOUNDS.POLICY_VOTE).catch(() => {});
+                }
             }, 1000);
         }
     });
@@ -283,6 +347,10 @@
         if (updateInterval) {
             clearInterval(updateInterval);
             updateInterval = null;
+        }
+        if (tickIntervalId) {
+            clearInterval(tickIntervalId);
+            tickIntervalId = null;
         }
         timeRate.cleanup();
         gameConnection.disconnect();
@@ -349,6 +417,10 @@
         goto('/');
     }
 
+    function playClick() {
+        audioSystem.playSound(SOUNDS.CLICK).catch(() => {});
+    }
+
     async function handlePolicyVote(
         questionId: string,
         vote: 'yes' | 'no',
@@ -398,6 +470,9 @@
             policyCountdownLabel={policyCountdownLabel}
             showPolicyModal={showPolicyModal}
             onOpenPolicyModal={() => (showPolicyModal = true)}
+            audioSystem={audioSystem}
+            testSound={SOUNDS.CLICK}
+            playClick={playClick}
         />
 
         <PolicyBanner
@@ -425,6 +500,8 @@
                 onDeclareBankruptcy={() => (showDeclareBankruptcyModal = true)}
                 isDeclaringBankruptcy={isDeclaringBankruptcy}
                 onOpenFeedback={() => (showFeedbackDialog = true)}
+                audioSystem={audioSystem}
+                playClick={playClick}
             />
 
             <div class="flex-1 overflow-y-auto p-6">
@@ -450,17 +527,19 @@
             </div>
         </div>
 
-        <BlackSwanEventDialog event={blackSwanEvent} onClose={() => (blackSwanEvent = null)} />
+        <BlackSwanEventDialog event={blackSwanEvent} onClose={() => { playClick(); blackSwanEvent = null; }} />
 
-        <BankruptcyDialog company={bankruptCompany} onClose={() => (bankruptCompany = null)} />
+        <BankruptcyDialog company={bankruptCompany} onClose={() => { playClick(); bankruptCompany = null; }} />
 
         <DeclareBankruptcyConfirmModal
             isOpen={showDeclareBankruptcyModal}
             isProcessing={isDeclaringBankruptcy}
             onCancel={() => {
+                playClick();
                 if (!isDeclaringBankruptcy) showDeclareBankruptcyModal = false;
             }}
             onConfirm={async () => {
+                playClick();
                 if (!gameId || !playerId) return;
                 isDeclaringBankruptcy = true;
                 await declareBankruptcy();
@@ -474,15 +553,15 @@
             gameName="Into the Singularity™"
             gameVersion="1.0.0"
             playerName={myPlayerName}
-            onclose={() => (showFeedbackDialog = false)}
+            onclose={() => { playClick(); showFeedbackDialog = false; }}
         />
 
         <PolicyQuestionModal
             pendingQuestion={showPolicyModal ? pendingPolicyQuestion : null}
             companyCash={company?.cash ?? 0}
             playerId={playerId ?? ''}
-            onVote={handlePolicyVote}
-            onClose={() => (showPolicyModal = false)}
+            onVote={(id, vote, dollars) => { playClick(); handlePolicyVote(id, vote, dollars); }}
+            onClose={() => { playClick(); showPolicyModal = false; }}
         />
 
         <DealModal
@@ -494,14 +573,14 @@
             macro={macro}
             currencyMode={mode}
             formatCurrency={(amount) => (macro ? formatCurrencyUtil(amount ?? 0, macro, mode) : String(amount ?? 0))}
-            onclose={() => (showDealModal = false)}
+            onclose={() => { playClick(); showDealModal = false; }}
             onProposalSent={() => {}}
             onResponseSent={() => {}}
         />
 
         <VictoryDialog
             isOpen={weWon && !victoryDialogDismissed}
-            onClose={() => (victoryDialogDismissed = true)}
+            onClose={() => { playClick(); victoryDialogDismissed = true; }}
             reason={gameEndReason === 'end_year' ? 'end_year' : 'last_standing'}
         />
 
@@ -516,7 +595,7 @@
                 {:else}
                     <p>Game over.</p>
                 {/if}
-                <button type="button" class="dismiss-btn" onclick={() => (gameOverDismissed = true)}>Dismiss</button>
+                <button type="button" class="dismiss-btn" onclick={() => { playClick(); gameOverDismissed = true; }}>Dismiss</button>
             </div>
         {/if}
     </div>
