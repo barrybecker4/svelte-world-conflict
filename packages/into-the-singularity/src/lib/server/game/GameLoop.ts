@@ -9,7 +9,7 @@ import { updateMacroEconomy, updateGlobalAIPopulation } from '$lib/game/macro/ma
 import { advanceGlobalTech, getMilestone } from '$lib/game/techTree/techTree';
 import { processBlackSwanEvents } from '$lib/game/events/EventProcessor';
 import { BLACK_SWAN_EVENTS } from '$lib/game/events/eventCatalog';
-import { MAX_EVENT_LOG_SIZE } from '$lib/game/constants/gameConstants';
+import { appendEvent } from '$lib/game/utils/eventLogUtils';
 import { logger } from 'multiplayer-framework/shared';
 import { v4 as uuidv4 } from 'uuid';
 import { recordSnapshot, updateAssetPrices } from './MacroHistoryManager';
@@ -59,7 +59,7 @@ export class GameLoop {
                 return false;
             });
             if (unvoted) {
-                logger.info(`[GameLoop] Pausing game time - pending policy question "${unvoted.question.id}" awaits votes`);
+                logger.debug(`[GameLoop] Pausing game time - pending policy question "${unvoted.question.id}" awaits votes`);
                 return;
             }
         }
@@ -70,7 +70,7 @@ export class GameLoop {
 
         // Check for interest rate change and log event
         if (Math.abs(this.state.macro.interestRate - previousInterestRate) > 0.001) {
-            this.logEvent({
+            appendEvent(this.state, {
                 id: uuidv4(),
                 type: 'fed_rate_change',
                 timestamp: new Date(this.state.currentDate),
@@ -92,9 +92,9 @@ export class GameLoop {
         // 3. Process black swan events (apply price effects after market update so they persist)
         const newBlackSwanEvents = processBlackSwanEvents(this.state);
         if (newBlackSwanEvents.length > 0) {
-            logger.info(`[GameLoop] ${newBlackSwanEvents.length} new black swan events triggered`);
+            logger.debug(`[GameLoop] ${newBlackSwanEvents.length} new black swan events triggered`);
             for (const event of newBlackSwanEvents) {
-                this.logEvent({
+                appendEvent(this.state, {
                     id: uuidv4(),
                     type: 'black_swan',
                     timestamp: new Date(this.state.currentDate),
@@ -119,7 +119,7 @@ export class GameLoop {
         const newMilestones = this.state.macro.achievedMilestones.filter(m => !previousMilestones.includes(m));
         for (const milestone of newMilestones) {
             const label = getMilestone(milestone)?.name ?? milestone;
-            this.logEvent({
+            appendEvent(this.state, {
                 id: uuidv4(),
                 type: 'tech_unlock',
                 timestamp: new Date(this.state.currentDate),
@@ -135,8 +135,7 @@ export class GameLoop {
                 this.state.currentDate,
                 Date.now()
             );
-            const pendingCount = this.state.macro.pendingPolicyQuestions.filter((pq) => !pq.resolved).length;
-            logger.info(`[GameLoop] Milestone "${milestone}" achieved, pending policy questions: ${pendingCount}`);
+            logger.debug(`[GameLoop] Milestone "${milestone}" achieved`);
         }
 
         // 5. Update global AI population
@@ -222,17 +221,6 @@ export class GameLoop {
         }
         if (!this.state.macro.pendingPolicyQuestions) {
             this.state.macro.pendingPolicyQuestions = [];
-        }
-    }
-
-    /**
-     * Log an event to the event log
-     */
-    private logEvent(event: GameEvent): void {
-        this.state.eventLog.push(event);
-        // Keep only recent events
-        if (this.state.eventLog.length > MAX_EVENT_LOG_SIZE) {
-            this.state.eventLog = this.state.eventLog.slice(-MAX_EVENT_LOG_SIZE);
         }
     }
 

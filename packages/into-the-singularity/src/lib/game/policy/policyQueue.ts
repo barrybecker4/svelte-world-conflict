@@ -6,7 +6,8 @@ import type { PendingPolicyQuestion, PolicyDecision } from '../types/policy';
 import { getPolicyQuestionsForMilestone } from './policyQuestions';
 import { calculateEffectiveProbability } from './lobbyProbability';
 import { applyPolicyDecisionEffects } from './policyEffects';
-import { POLICY_VOTE_TIMEOUT_MS, MAX_EVENT_LOG_SIZE } from '../constants/gameConstants';
+import { POLICY_VOTE_TIMEOUT_MS } from '../constants/gameConstants';
+import { appendEvent } from '../utils/eventLogUtils';
 import { logger } from 'multiplayer-framework/shared';
 
 /**
@@ -134,7 +135,7 @@ export function resolvePendingPolicyQuestionsByRealtimeDeadline(
 
         const consequence =
             outcome === 'yes' ? pq.question.consequenceYes : pq.question.consequenceNo;
-        state.eventLog.push({
+        appendEvent(state, {
             id: uuidv4(),
             type: 'policy_resolved',
             timestamp: new Date(state.currentDate),
@@ -148,10 +149,6 @@ export function resolvePendingPolicyQuestionsByRealtimeDeadline(
                 consequence,
             },
         });
-    }
-
-    if (anyResolved && state.eventLog.length > MAX_EVENT_LOG_SIZE) {
-        state.eventLog = state.eventLog.slice(-MAX_EVENT_LOG_SIZE);
     }
 
     macro.pendingPolicyQuestions = macro.pendingPolicyQuestions.filter((pq) => !pq.resolved);

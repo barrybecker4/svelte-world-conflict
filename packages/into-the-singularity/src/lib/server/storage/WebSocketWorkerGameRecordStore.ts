@@ -8,6 +8,7 @@
 
 import type { GameRecord } from '$lib/game/types';
 import { logger, getWorkerHttpUrl } from 'multiplayer-framework/shared';
+import { isConnectionError } from '../networkUtils';
 import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
 
 export class WebSocketWorkerGameRecordStore {
@@ -48,15 +49,8 @@ export class WebSocketWorkerGameRecordStore {
             const data = await res.json() as { lastUpdateAt?: number };
             return typeof data.lastUpdateAt === 'number' ? { lastUpdateAt: data.lastUpdateAt } : null;
         } catch (error) {
-            if (error instanceof Error) {
-                const isConnectionError =
-                    error.name === 'AbortError' ||
-                    error.message.includes('fetch failed') ||
-                    error.message.includes('ECONNREFUSED') ||
-                    error.message.includes('ENOTFOUND');
-                if (!isConnectionError) {
-                    logger.warn(`[WebSocketWorkerGameRecordStore] loadGameMeta error for ${gameId}:`, error);
-                }
+            if (!isConnectionError(error)) {
+                logger.warn(`[WebSocketWorkerGameRecordStore] loadGameMeta error for ${gameId}:`, error);
             }
             return null;
         }
@@ -86,17 +80,8 @@ export class WebSocketWorkerGameRecordStore {
             // Handle fetch failures (network errors, timeouts, etc.)
             // This is expected when the WebSocket worker isn't running (e.g., local dev)
             // Return null to trigger KV fallback
-            if (error instanceof Error) {
-                // Only log at debug level for common connection errors
-                const isConnectionError = 
-                    error.name === 'AbortError' || 
-                    error.message.includes('fetch failed') ||
-                    error.message.includes('ECONNREFUSED') ||
-                    error.message.includes('ENOTFOUND');
-                
-                if (!isConnectionError) {
-                    logger.warn(`[WebSocketWorkerGameRecordStore] loadGame error for ${gameId}:`, error);
-                }
+            if (!isConnectionError(error)) {
+                logger.warn(`[WebSocketWorkerGameRecordStore] loadGame error for ${gameId}:`, error);
             }
             return null;
         }
@@ -148,13 +133,10 @@ export class WebSocketWorkerGameRecordStore {
             if (error instanceof Error && error.name === 'RemoteVersionConflict') {
                 throw error;
             }
-            // For fetch failures, wrap and re-throw so caller can handle
-            if (error instanceof Error && (
-                error.name === 'AbortError' ||
-                error.message.includes('fetch failed') ||
-                error.message.includes('ECONNREFUSED')
-            )) {
-                throw new Error(`[WebSocketWorkerGameRecordStore] Cannot connect to worker: ${error.message}`);
+            if (isConnectionError(error)) {
+                throw new Error(
+                    `[WebSocketWorkerGameRecordStore] Cannot connect to worker: ${error instanceof Error ? error.message : String(error)}`
+                );
             }
             throw error;
         }
@@ -179,15 +161,8 @@ export class WebSocketWorkerGameRecordStore {
         } catch (error) {
             // Handle fetch failures silently (worker might not be running)
             // This is expected in local dev when worker isn't started
-            if (error instanceof Error) {
-                const isConnectionError = 
-                    error.name === 'AbortError' || 
-                    error.message.includes('fetch failed') ||
-                    error.message.includes('ECONNREFUSED');
-                
-                if (!isConnectionError) {
-                    logger.warn(`[WebSocketWorkerGameRecordStore] deleteGame error for ${gameId}:`, error);
-                }
+            if (!isConnectionError(error)) {
+                logger.warn(`[WebSocketWorkerGameRecordStore] deleteGame error for ${gameId}:`, error);
             }
         }
     }

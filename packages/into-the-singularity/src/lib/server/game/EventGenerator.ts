@@ -3,7 +3,7 @@
  */
 
 import type { GameState, Company, GameEvent } from '$lib/game/types';
-import { MAX_EVENT_LOG_SIZE } from '$lib/game/constants/gameConstants';
+import { appendEvent } from '$lib/game/utils/eventLogUtils';
 import { v4 as uuidv4 } from 'uuid';
 
 /**
@@ -21,7 +21,7 @@ export function processCompanyEvents(
             const leaving = Math.floor(Math.random() * 3) + 1;
             company.humanEmployees = Math.max(0, company.humanEmployees - leaving);
             company.humanWorkforce.count = company.humanEmployees;
-            logEvent(state, {
+            appendEvent(state, {
                 id: uuidv4(),
                 type: 'employee_leave',
                 timestamp: new Date(state.currentDate),
@@ -39,7 +39,7 @@ export function processCompanyEvents(
         const joining = Math.floor(Math.random() * 2) + 1;
         company.humanEmployees += joining;
         company.humanWorkforce.count = company.humanEmployees;
-        logEvent(state, {
+        appendEvent(state, {
             id: uuidv4(),
             type: 'employee_join',
             timestamp: new Date(state.currentDate),
@@ -61,7 +61,7 @@ export function processCompanyEvents(
 
     // Check for significant changes (5+ points)
     if (Math.abs(company.productQuality - prevQuality) > 5) {
-        logEvent(state, {
+        appendEvent(state, {
             id: uuidv4(),
             type: 'company_metric_change',
             timestamp: new Date(state.currentDate),
@@ -73,7 +73,7 @@ export function processCompanyEvents(
         });
     }
     if (Math.abs(company.brandStrength - prevBrand) > 5) {
-        logEvent(state, {
+        appendEvent(state, {
             id: uuidv4(),
             type: 'company_metric_change',
             timestamp: new Date(state.currentDate),
@@ -101,7 +101,7 @@ export function generatePeriodicEvents(state: GameState): void {
 
     // Unemployment releases on first Friday of month
     if (dayOfWeek === 5 && dayOfMonth <= 7) {
-        logEvent(state, {
+        appendEvent(state, {
             id: uuidv4(),
             type: 'unemployment_release',
             timestamp: new Date(state.currentDate),
@@ -121,7 +121,7 @@ export function generatePeriodicEvents(state: GameState): void {
             { title: 'Economic Summit', desc: 'World leaders meet to discuss economic policy' }
         ];
         const event = events[Math.floor(Math.random() * events.length)];
-        logEvent(state, {
+        appendEvent(state, {
             id: uuidv4(),
             type: 'world_event',
             timestamp: new Date(state.currentDate),
@@ -139,7 +139,7 @@ export function generatePeriodicEvents(state: GameState): void {
             { metric: 'Political Stability', value: state.macro.politicalStability, format: (v: number) => `${v.toFixed(1)}/100` }
         ];
         const change = changes[Math.floor(Math.random() * changes.length)];
-        logEvent(state, {
+        appendEvent(state, {
             id: uuidv4(),
             type: 'macro_change',
             timestamp: new Date(state.currentDate),
@@ -150,13 +150,3 @@ export function generatePeriodicEvents(state: GameState): void {
     }
 }
 
-/**
- * Log an event to the event log
- */
-function logEvent(state: GameState, event: GameEvent): void {
-    state.eventLog.push(event);
-    // Keep only recent events
-    if (state.eventLog.length > MAX_EVENT_LOG_SIZE) {
-        state.eventLog = state.eventLog.slice(-MAX_EVENT_LOG_SIZE);
-    }
-}

@@ -4,11 +4,11 @@
 
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { GameStorage, type GameRecord } from '$lib/server/storage/GameStorage';
+import { GameStorage } from '$lib/server/storage/GameStorage';
 import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifications';
 import { handleApiError, requirePlatform } from '$lib/server/api-utils';
 import { logger } from 'multiplayer-framework/shared';
-import type { PlayerRecord } from '$lib/game/entities/gameTypes';
+import type { GameRecord, PlayerRecord } from '$lib/game/types';
 
 interface QuitGameRequest {
     playerId: string;

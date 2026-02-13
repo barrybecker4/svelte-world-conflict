@@ -2,7 +2,7 @@
  * Game end condition checks (last player standing, end year, tie, etc.)
  */
 
-import type { Company } from '$lib/game/types';
+import type { Company, GameRecord, GameState } from '$lib/game/types';
 
 /**
  * Current game year from state's simulated date (handles Date or ISO string after deserialization).
@@ -62,4 +62,52 @@ export function getSingleNonBankruptCompanyId(
         }
     }
     return winnerId;
+}
+
+/**
+ * Apply game completion checks to gameRecord based on current state.
+ * Mutates gameRecord when a completion condition is met.
+ * Returns true if status changed to COMPLETED.
+ */
+export function applyGameEndChecks(gameRecord: GameRecord, currentState: GameState): boolean {
+    if (gameRecord.status !== 'ACTIVE') return false;
+
+    if (currentState.macro?.singularityReached) {
+        gameRecord.status = 'COMPLETED';
+        gameRecord.completedAt = Date.now();
+        return true;
+    }
+
+    if (areAllCompaniesBankrupt(currentState.companies)) {
+        gameRecord.status = 'COMPLETED';
+        gameRecord.completedAt = Date.now();
+        gameRecord.endReason = 'tie';
+        return true;
+    }
+
+    const endCondition = currentState.config?.endCondition;
+    if (endCondition?.type === 'endYear') {
+        const gameYear = getCurrentGameYear(currentState);
+        if (gameYear >= endCondition.year) {
+            const result = getWinnerByNetWorth(currentState.companies);
+            gameRecord.status = 'COMPLETED';
+            gameRecord.completedAt = Date.now();
+            gameRecord.endReason = 'end_year';
+            if ('winnerCompanyId' in result) {
+                gameRecord.winnerCompanyId = result.winnerCompanyId;
+            }
+            return true;
+        }
+    }
+
+    const winnerCompanyId = getSingleNonBankruptCompanyId(currentState.companies);
+    if (winnerCompanyId !== null) {
+        gameRecord.status = 'COMPLETED';
+        gameRecord.completedAt = Date.now();
+        gameRecord.winnerCompanyId = winnerCompanyId;
+        gameRecord.endReason = 'last_standing';
+        return true;
+    }
+
+    return false;
 }
