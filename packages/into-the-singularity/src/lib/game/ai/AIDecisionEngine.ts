@@ -6,7 +6,6 @@ import {
     decideRDPercent,
     decideMarketingPercent,
     decideLobbyingPercent,
-    decideMAWarChestPercent,
     decideHiringPlan,
     decideInvestments,
     decideLoanRequest,
@@ -41,7 +40,6 @@ export function generateAIBudget(
         rdPercent: decideRDPercent(context),
         marketingPercent: decideMarketingPercent(context),
         lobbyingPercent: decideLobbyingPercent(context),
-        maWarChestPercent: decideMAWarChestPercent(context),
         engineeringPercent: 5, // AI allocates some to engineering
         manufacturingPercent: 5, // AI allocates some to manufacturing
         reservePercent: 10, // AI keeps some in reserve
@@ -53,14 +51,13 @@ export function generateAIBudget(
 
     // Normalize percentages to sum to 100
     const total = budget.rdPercent + budget.marketingPercent + budget.lobbyingPercent + 
-                  budget.maWarChestPercent + budget.engineeringPercent + budget.manufacturingPercent + 
+                  budget.engineeringPercent + budget.manufacturingPercent + 
                   budget.reservePercent;
     if (total > 100) {
         const scale = 100 / total;
         budget.rdPercent *= scale;
         budget.marketingPercent *= scale;
         budget.lobbyingPercent *= scale;
-        budget.maWarChestPercent *= scale;
         budget.engineeringPercent *= scale;
         budget.manufacturingPercent *= scale;
         budget.reservePercent *= scale;

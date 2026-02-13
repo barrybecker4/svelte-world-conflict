@@ -157,20 +157,31 @@ export function deserializeGameState(data: SerializedGameState | GameState): Gam
             } else {
                 playerVotes = objectToMap<string, number>(serialized.timeControl.playerVotes);
             }
-            
+
             // Log for debugging
             //logger.info(`[Deserialize] Restoring ${playerVotes.size} player votes: ${JSON.stringify(Array.from(playerVotes.entries()))}`);
-            
+
             for (const [playerId, rate] of playerVotes) {
                 timeControl.setPlayerVote(playerId, rate);
             }
-            
+
             //logger.info(`[Deserialize] After restoring, timeControl has ${timeControl.playerVotes.size} votes: ${JSON.stringify(Array.from(timeControl.playerVotes.entries()))}`);
         }
     }
 
     // Deserialize company Maps
     CompanyDeserializer.deserializeCompanies(companies);
+
+    // Migrate weeklyBudget: merge removed maWarChestPercent into reservePercent (old saves)
+    // For backawards compat. Eventually remove
+    for (const company of companies.values()) {
+        const wb = company.weeklyBudget as unknown as Record<string, unknown>;
+        if (wb && typeof wb.maWarChestPercent === 'number') {
+            const prevReserve = typeof wb.reservePercent === 'number' ? wb.reservePercent : 0;
+            wb.reservePercent = Math.min(100, prevReserve + wb.maWarChestPercent);
+            delete wb.maWarChestPercent;
+        }
+    }
 
     // Deserialize eventLog dates
     const eventLog: GameEvent[] = (serialized.eventLog || []).map((event) => ({

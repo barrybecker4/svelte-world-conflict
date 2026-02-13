@@ -39,7 +39,6 @@ export interface WeeklyBudget {
     rdPercent: number;                     // 0-100
     marketingPercent: number;
     lobbyingPercent: number;
-    maWarChestPercent: number;
     engineeringPercent: number;
     manufacturingPercent: number;
     reservePercent: number;

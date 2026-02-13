@@ -78,7 +78,6 @@ export function createCompany(
             rdPercent: 20,
             marketingPercent: 15,
             lobbyingPercent: 5,
-            maWarChestPercent: 10,
             engineeringPercent: 0,
             manufacturingPercent: 0,
             reservePercent: 0,
