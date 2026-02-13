@@ -466,8 +466,6 @@
             policyCountdownLabel={policyCountdownLabel}
             showPolicyModal={showPolicyModal}
             onOpenPolicyModal={() => (showPolicyModal = true)}
-            audioSystem={audioSystem}
-            testSound={SOUNDS.CLICK}
             playClick={playClick}
         />
 
