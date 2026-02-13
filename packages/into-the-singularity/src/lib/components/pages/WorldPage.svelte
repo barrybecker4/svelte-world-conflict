@@ -4,12 +4,13 @@
     import { LineChart } from 'shared-ui';
     import type { Dataset } from 'shared-ui';
     import { getHistoryForPeriod, type TimePeriod } from '$lib/game/macro/macroHistory';
+    import { buildWorldCharts } from '$lib/game/macro/worldCharts';
     import { formatCurrency as formatCurrencyUtil } from '$lib/utils/currencyFormatting';
     import { calculateAIWorkforcePercentage } from '$lib/game/macro/macroIndicators';
     import MetricTooltip from '$lib/components/MetricTooltip.svelte';
 
     let macro = $derived($macroState);
-    let state = $derived($gameState);
+    let gameStateData = $derived($gameState);
     let mode = $derived($currencyMode);
 
     // Time period selector
@@ -19,105 +20,18 @@
     let formatCurrency = $derived((amount: number | null | undefined) => formatCurrencyUtil(amount, macro, mode));
 
     // Get aggregated history data for selected time period
-    let historyData = $derived(state && state.macroHistory && macro
-        ? getHistoryForPeriod(state.macroHistory, timePeriod, state.currentDate)
+    let historyData = $derived(gameStateData && gameStateData.macroHistory && macro
+        ? getHistoryForPeriod(gameStateData.macroHistory, timePeriod, gameStateData.currentDate)
         : []);
 
     const ECONOMIC_INDICATOR_CHART_HEIGHT = '150px';
 
-    // Chart colors
-    const CHART_COLORS = {
-        gdp: '#3b82f6', // blue
-        inflation: '#3b82f6', // blue
-        unemployment: '#3b82f6', // blue
-        interest: '#3b82f6', // blue
-        sentiment: '#3b82f6', // blue
-        bitcoin: '#3b82f6', // blue
-        fiat: '#3b82f6', // blue
-    };
+    const worldCharts = $derived.by(() => buildWorldCharts({ historyData, macro }));
 
-    // Prepare chart data for each indicator
-    let gdpChartData = $derived({
-        labels: historyData.map(d => d.label),
-        datasets: [{
-            label: 'GDP Growth Rate',
-            data: historyData.map(d => d.indicators.gdpGrowthRate * 100),
-            color: CHART_COLORS.gdp
-        }] as Dataset[]
-    });
-
-    let inflationChartData = $derived({
-        labels: historyData.map(d => d.label),
-        datasets: [{
-            label: macro?.monetaryStandard === 'bitcoin' ? 'Deflation Rate' : 'Inflation Rate',
-            data: historyData.map(d =>
-                macro?.monetaryStandard === 'bitcoin'
-                    ? -d.indicators.btcDeflationRate * 100
-                    : d.indicators.inflationRate * 100
-            ),
-            color: CHART_COLORS.inflation
-        }] as Dataset[]
-    });
-
-    let unemploymentChartData = $derived({
-        labels: historyData.map(d => d.label),
-        datasets: [{
-            label: 'Unemployment Rate',
-            data: historyData.map(d => d.indicators.unemploymentRate * 100),
-            color: CHART_COLORS.unemployment
-        }] as Dataset[]
-    });
-
-    let interestChartData = $derived({
-        labels: historyData.map(d => d.label),
-        datasets: [{
-            label: 'Interest Rate',
-            data: historyData.map(d => d.indicators.interestRate * 100),
-            color: CHART_COLORS.interest
-        }] as Dataset[]
-    });
-
-    let sentimentChartData = $derived({
-        labels: historyData.map(d => d.label),
-        datasets: [{
-            label: 'Market Sentiment',
-            data: historyData.map(d => d.indicators.marketSentiment * 100),
-            color: CHART_COLORS.sentiment
-        }] as Dataset[]
-    });
-
-    let bitcoinChartData = $derived({
-        labels: historyData.map(d => d.label),
-        datasets: [{
-            label: 'Bitcoin Adoption',
-            data: historyData.map(d => d.indicators.bitcoinAdoption),
-            color: CHART_COLORS.bitcoin
-        }] as Dataset[]
-    });
-
-    let fiatChartData = $derived({
-        labels: historyData.map(d => d.label),
-        datasets: [{
-            label: 'Fiat Confidence',
-            data: historyData.map(d => d.indicators.fiatConfidence),
-            color: CHART_COLORS.fiat
-        }] as Dataset[]
-    });
-
-    let aiWorkforceChartData = $derived({
-        labels: historyData.map(d => d.label),
-        datasets: [{
-            label: 'AI Workforce Percentage',
-            data: historyData.map(d => d.indicators.aiWorkforcePercentage * 100),
-            color: CHART_COLORS.bitcoin // Reuse bitcoin color
-        }] as Dataset[]
-    });
-
-    // Calculate current AI workforce percentage
     let currentAIWorkforcePct = $derived(macro ? calculateAIWorkforcePercentage(macro) : 0);
 </script>
 
-{#if macro && state}
+{#if macro && gameStateData}
     <div class="flex flex-col">
         <div class="flex-shrink-0 mb-6 max-w-4xl">
             <h2 class="text-2xl font-bold mb-6">World Economy</h2>
@@ -269,8 +183,8 @@
                     <div class="flex flex-col">
                         <LineChart
                             title="GDP Growth Rate (%)"
-                            labels={gdpChartData.labels}
-                            datasets={gdpChartData.datasets}
+                            labels={worldCharts.gdpChartData.labels}
+                            datasets={worldCharts.gdpChartData.datasets}
                             height={ECONOMIC_INDICATOR_CHART_HEIGHT}
                             animate={false}
                             showLegend={false}
@@ -282,8 +196,8 @@
                     <div class="flex flex-col">
                         <LineChart
                             title={macro.monetaryStandard === 'bitcoin' ? 'Deflation Rate (%)' : 'Inflation Rate (%)'}
-                            labels={inflationChartData.labels}
-                            datasets={inflationChartData.datasets}
+                            labels={worldCharts.inflationChartData.labels}
+                            datasets={worldCharts.inflationChartData.datasets}
                             height={ECONOMIC_INDICATOR_CHART_HEIGHT}
                             animate={false}
                             showLegend={false}
@@ -295,8 +209,8 @@
                     <div class="flex flex-col">
                         <LineChart
                             title="Unemployment Rate (%)"
-                            labels={unemploymentChartData.labels}
-                            datasets={unemploymentChartData.datasets}
+                            labels={worldCharts.unemploymentChartData.labels}
+                            datasets={worldCharts.unemploymentChartData.datasets}
                             height={ECONOMIC_INDICATOR_CHART_HEIGHT}
                             animate={false}
                             showLegend={false}
@@ -308,8 +222,8 @@
                     <div class="flex flex-col">
                         <LineChart
                             title="Interest Rate (%)"
-                            labels={interestChartData.labels}
-                            datasets={interestChartData.datasets}
+                            labels={worldCharts.interestChartData.labels}
+                            datasets={worldCharts.interestChartData.datasets}
                             height={ECONOMIC_INDICATOR_CHART_HEIGHT}
                             animate={false}
                             showLegend={false}
@@ -321,8 +235,8 @@
                     <div class="flex flex-col">
                         <LineChart
                             title="Market Sentiment (0-100)"
-                            labels={sentimentChartData.labels}
-                            datasets={sentimentChartData.datasets}
+                            labels={worldCharts.sentimentChartData.labels}
+                            datasets={worldCharts.sentimentChartData.datasets}
                             height={ECONOMIC_INDICATOR_CHART_HEIGHT}
                             animate={false}
                             showLegend={false}
@@ -333,8 +247,8 @@
                     <div class="flex flex-col">
                         <LineChart
                             title="Bitcoin Adoption (%)"
-                            labels={bitcoinChartData.labels}
-                            datasets={bitcoinChartData.datasets}
+                            labels={worldCharts.bitcoinChartData.labels}
+                            datasets={worldCharts.bitcoinChartData.datasets}
                             height={ECONOMIC_INDICATOR_CHART_HEIGHT}
                             animate={false}
                             showLegend={false}
@@ -346,8 +260,8 @@
                     <div class="flex flex-col">
                         <LineChart
                             title="Fiat Confidence (0-100)"
-                            labels={fiatChartData.labels}
-                            datasets={fiatChartData.datasets}
+                            labels={worldCharts.fiatChartData.labels}
+                            datasets={worldCharts.fiatChartData.datasets}
                             height={ECONOMIC_INDICATOR_CHART_HEIGHT}
                             animate={false}
                             showLegend={false}
@@ -358,8 +272,8 @@
                     <div class="flex flex-col">
                         <LineChart
                             title="AI Workforce Percentage (%)"
-                            labels={aiWorkforceChartData.labels}
-                            datasets={aiWorkforceChartData.datasets}
+                            labels={worldCharts.aiWorkforceChartData.labels}
+                            datasets={worldCharts.aiWorkforceChartData.datasets}
                             height={ECONOMIC_INDICATOR_CHART_HEIGHT}
                             animate={false}
                             showLegend={false}

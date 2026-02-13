@@ -12,17 +12,19 @@
     import { PieChart, LineChart } from 'shared-ui';
     import type { Dataset } from 'shared-ui';
     import { getHistoryForPeriod, type TimePeriod } from '$lib/game/macro/macroHistory';
-import { logger } from 'multiplayer-framework/shared';
+    import { buildSyntheticSeries, buildSharePriceChartData } from '$lib/game/charts/sharePriceChartData';
+    import { logger } from 'multiplayer-framework/shared';
+    import CompanySelector from '$lib/components/pages/CompanySelector.svelte';
 
 
     // Sync stores to local state for reactivity
-    let state: GameState | null = $state(null);
+    let gameStateSnapshot: GameState | null = $state(null);
     let company: Company | null = $state(null);
     let macro: MacroState | null = $state(null);
     let mode: CurrencyMode = $state('fiat');
 
     $effect(() => {
-        const unsubscribeState = gameState.subscribe(v => state = v);
+        const unsubscribeState = gameState.subscribe(v => (gameStateSnapshot = v));
         const unsubscribeCompany = currentCompany.subscribe(v => company = v);
         const unsubscribeMacro = macroState.subscribe(v => macro = v);
         const unsubscribeMode = currencyMode.subscribe(v => mode = v);
@@ -50,19 +52,26 @@ import { logger } from 'multiplayer-framework/shared';
 
     // Map of founderId -> isAI for identifying AI players
     let playerIsAIMap = $state<Map<string, boolean>>(new Map());
+    let playerLoadError = $state<string | null>(null);
 
-    // Update AI map when state changes (companies are available)
+    // Update AI map when game state changes (companies are available)
     $effect(() => {
-        if (state && gameId && typeof window !== 'undefined') {
-            // Fetch player data to match with companies
+        if (gameStateSnapshot && gameId && typeof window !== 'undefined') {
+            const snapshot = gameStateSnapshot;
+            playerLoadError = null;
             fetch(`/api/game/${gameId}`)
-                .then(res => res.ok ? res.json() : null)
-                .then((data: { players?: PlayerRecord[] } | null) => {
-                    if (data?.players && state) {
+                .then(async (res) => {
+                    if (!res.ok) {
+                        playerLoadError = `Failed to load player info: ${res.status}`;
+                        return null;
+                    }
+                    return (await res.json()) as { players?: PlayerRecord[] };
+                })
+                .then((data) => {
+                    if (data?.players && snapshot) {
                         const map = new Map<string, boolean>();
                         for (const player of data.players) {
-                            // Match players to companies by founderId (playerId == founderId)
-                            for (const company of state.companies.values()) {
+                            for (const company of snapshot.companies.values()) {
                                 if (company.founderId === player.playerId) {
                                     map.set(company.founderId, player.isAI);
                                 }
@@ -71,15 +80,18 @@ import { logger } from 'multiplayer-framework/shared';
                         playerIsAIMap = map;
                     }
                 })
-                .catch(err => logger.warn('Failed to update player AI map:', err));
+                .catch((err) => {
+                    logger.warn('Failed to update player AI map:', err);
+                    playerLoadError = 'Failed to load player info.';
+                });
         }
     });
 
     // Get all companies and current player's company
     // Sort companies so player's company is first, then others
     const allCompanies = $derived.by(() => {
-        if (!state) return [];
-        const companies = Array.from(state.companies.values());
+        if (!gameStateSnapshot) return [];
+        const companies = Array.from(gameStateSnapshot.companies.values());
         if (!playerId) return companies;
 
         // Sort: player's company first, then others
@@ -147,47 +159,13 @@ import { logger } from 'multiplayer-framework/shared';
     // old points every tick.
     let sharePriceScaleByCompany = $state({} as Record<string, number>);
 
-    function buildSyntheticSeries(history: any[]): Map<string, number> {
-        const series = new Map<string, number>();
-        if (!history || history.length === 0) return series;
-
-        let p = 100; // arbitrary base; later scaled per-company once
-        for (let i = 0; i < history.length; i++) {
-            if (i > 0) {
-                const prev = history[i - 1];
-                const cur = history[i];
-                const prevIdx = prev?.indicators?.assetPrices?.stockIndex ?? 0;
-                const curIdx = cur?.indicators?.assetPrices?.stockIndex ?? 0;
-
-                let mult = 1;
-                if (prevIdx > 0 && curIdx > 0) {
-                    mult = curIdx / prevIdx;
-                } else {
-                    const prevSent = prev?.indicators?.marketSentiment ?? 0.5;
-                    const curSent = cur?.indicators?.marketSentiment ?? 0.5;
-                    mult = 1 + (curSent - prevSent) * 0.2;
-                }
-
-                // Clamp to prevent unrealistic jumps in the synthetic backfill.
-                mult = Math.max(0.7, Math.min(1.3, mult));
-                p = p * mult;
-            }
-
-            const d = history[i].date instanceof Date ? history[i].date : new Date(history[i].date);
-            const dateKey = d.toISOString().split('T')[0];
-            series.set(dateKey, p);
-        }
-
-        return series;
-    }
-
     // Record latest share price against latest macroHistory date.
     // This makes the chart scroll left as macroHistory advances, and preserves past prices.
     $effect(() => {
-        if (!state || !selectedCompany) return;
-        if (!state.macroHistory || state.macroHistory.length === 0) return;
+        if (!gameStateSnapshot || !selectedCompany) return;
+        if (!gameStateSnapshot.macroHistory || gameStateSnapshot.macroHistory.length === 0) return;
 
-        const lastHistoryEntry = state.macroHistory[state.macroHistory.length - 1];
+        const lastHistoryEntry = gameStateSnapshot.macroHistory[gameStateSnapshot.macroHistory.length - 1];
         const entryDate = lastHistoryEntry.date instanceof Date ? lastHistoryEntry.date : new Date(lastHistoryEntry.date);
         const dateKey = entryDate.toISOString().split('T')[0]; // YYYY-MM-DD
 
@@ -210,14 +188,14 @@ import { logger } from 'multiplayer-framework/shared';
     // Initialize per-company scale factor once so older points don't re-scale
     // whenever the current share price fluctuates.
     $effect(() => {
-        if (!state || !selectedCompany) return;
-        if (!state.macroHistory || state.macroHistory.length === 0) return;
+        if (!gameStateSnapshot || !selectedCompany) return;
+        if (!gameStateSnapshot.macroHistory || gameStateSnapshot.macroHistory.length === 0) return;
 
         const companyId = selectedCompany.id;
         if (sharePriceScaleByCompany[companyId] != null) return;
 
-        const synthetic = buildSyntheticSeries(state.macroHistory);
-        const lastHistoryEntry = state.macroHistory[state.macroHistory.length - 1];
+        const synthetic = buildSyntheticSeries(gameStateSnapshot.macroHistory);
+        const lastHistoryEntry = gameStateSnapshot.macroHistory[gameStateSnapshot.macroHistory.length - 1];
         const lastDate = lastHistoryEntry.date instanceof Date ? lastHistoryEntry.date : new Date(lastHistoryEntry.date);
         const lastKey = lastDate.toISOString().split('T')[0];
         const syntheticLast = synthetic.get(lastKey);
@@ -259,142 +237,35 @@ import { logger } from 'multiplayer-framework/shared';
 
     // Get aggregated history data for selected time period
     const historyData = $derived.by(() => {
-        if (!state || !state.macroHistory || !macro) return [];
-        return getHistoryForPeriod(state.macroHistory, timePeriod, state.currentDate);
+        if (!gameStateSnapshot || !gameStateSnapshot.macroHistory || !macro) return [];
+        return getHistoryForPeriod(gameStateSnapshot.macroHistory, timePeriod, gameStateSnapshot.currentDate);
     });
 
-    // Share price chart data - calculate from full macro history, then filter
-    const sharePriceChartData = $derived.by(() => {
-        if (!selectedCompany || !macro || !state || !state.macroHistory) {
+    const sharePriceChartData = $derived.by((): { labels: string[]; datasets: Dataset[] } => {
+        if (!selectedCompany || !macro || !gameStateSnapshot?.macroHistory) {
             return { labels: [], datasets: [] };
         }
-        
-        if (state.macroHistory.length === 0) {
-            // Fallback: show start of year and current if no history
-            const SHARES_OUTSTANDING = 1_000_000;
-            const startOfYearPrice = selectedCompany.valuationAtStartOfYear / SHARES_OUTSTANDING;
-            const currentPrice = selectedCompany.sharePrice;
-            
-            if (startOfYearPrice > 0 && currentPrice > 0) {
-                return {
-                    labels: ['Start of Year', 'Current'],
-                    datasets: [{
-                        label: 'Share Price',
-                        data: [startOfYearPrice, currentPrice],
-                        color: '#3b82f6'
-                    }] as Dataset[]
-                };
-            } else if (currentPrice > 0) {
-                return {
-                    labels: ['Current'],
-                    datasets: [{
-                        label: 'Share Price',
-                        data: [currentPrice],
-                        color: '#3b82f6'
-                    }] as Dataset[]
-                };
-            }
-            return { labels: [], datasets: [] };
-        }
-        
-        const SHARES_OUTSTANDING = 1_000_000;
-        const startOfYearPrice = selectedCompany.valuationAtStartOfYear / SHARES_OUTSTANDING;
-        const currentPrice = selectedCompany.sharePrice;
-        
-        if (currentPrice <= 0) return { labels: [], datasets: [] };
-
-        // Prefer the locally-recorded share price history so older points show
-        // the actual past prices (and the series scrolls as time advances).
-        const companyHistory = sharePriceHistoryByCompany[selectedCompany.id] ?? {};
-        const syntheticSeries = buildSyntheticSeries(state.macroHistory);
-        const scale = sharePriceScaleByCompany[selectedCompany.id] ?? 1;
-        const filteredPrices: number[] = [];
-
-        // Seed fallback with start-of-year price if available, otherwise current.
-        let lastKnown = startOfYearPrice > 0 ? startOfYearPrice : currentPrice;
-
-        for (const dataPoint of historyData) {
-            const pointDate = dataPoint.date instanceof Date ? dataPoint.date : new Date(dataPoint.date);
-            const dateKey = pointDate.toISOString().split('T')[0];
-            const recorded = companyHistory[dateKey];
-            if (typeof recorded === 'number' && Number.isFinite(recorded) && recorded > 0) {
-                lastKnown = recorded;
-                filteredPrices.push(recorded);
-            } else {
-                const synth = syntheticSeries.get(dateKey);
-                if (typeof synth === 'number' && Number.isFinite(synth) && synth > 0) {
-                    const backfilled = synth * scale;
-                    lastKnown = backfilled;
-                    filteredPrices.push(backfilled);
-                } else {
-                    filteredPrices.push(lastKnown);
-                }
-            }
-        }
-
-        // Always show the latest sharePrice at the right edge.
-        if (filteredPrices.length > 0) filteredPrices[filteredPrices.length - 1] = currentPrice;
-        
-        // Ensure all values are plain numbers (not reactive proxies)
-        // This prevents Chart.js recursion errors
-        const plainPrices = filteredPrices.map(p => {
-            const num = Number(p);
-            return Number.isFinite(num) && num > 0 ? num : 0;
-        });
-        
-        // Create plain arrays to avoid reactive proxy issues
-        const plainLabels = historyData.map(d => String(d.label));
-        
-        return {
-            labels: plainLabels,
-            datasets: [{
-                label: 'Share Price',
-                data: plainPrices, // Plain array, no reactive references
-                color: '#3b82f6' // blue
-            }] as Dataset[]
-        };
+        return buildSharePriceChartData({
+            macroHistory: gameStateSnapshot.macroHistory,
+            historyData,
+            selectedCompany,
+            sharePriceHistoryByCompany,
+            sharePriceScaleByCompany
+        }) as { labels: string[]; datasets: Dataset[] };
     });
 </script>
 
 {#if selectedCompany && macro}
     <div class="space-y-6">
-        <!-- Company Selector -->
-        {#if allCompanies.length > 1}
-            <div class="game-panel p-4">
-                <div class="mb-2 text-sm text-gray-400">Select Company to View:</div>
-                <div class="flex flex-wrap gap-2 border-b border-gray-700 pb-2">
-                    {#each allCompanies as comp}
-                        <button
-                            onclick={() => selectCompany(comp.id)}
-                            class="px-4 py-2 text-sm font-medium border-b-2 transition-colors {selectedCompanyId === comp.id
-                                ? 'border-blue-500 text-blue-400'
-                                : 'border-transparent text-gray-400 hover:text-gray-300'}"
-                        >
-                            {#if playerIsAIMap.get(comp.founderId)}
-                                <span class="mr-2">🤖</span>
-                            {:else}
-                                <span class="mr-2">👤</span>
-                            {/if}
-                            {comp.name}
-                            {#if comp.founderId === playerId}
-                                <span class="ml-2 text-xs text-gray-500">(You)</span>
-                            {/if}
-                        </button>
-                    {/each}
-                </div>
-            </div>
-        {:else if allCompanies.length === 1}
-            <div class="game-panel p-4">
-                <div class="text-sm text-gray-400">
-                    Showing:
-                    {#if playerIsAIMap.get(allCompanies[0].founderId)}
-                        <span class="mr-1">🤖</span>
-                    {:else}
-                        <span class="mr-1">👤</span>
-                    {/if}
-                    <span class="text-white font-medium">{allCompanies[0].name}</span>
-                </div>
-            </div>
+        <CompanySelector
+            allCompanies={allCompanies}
+            selectedCompanyId={selectedCompanyId}
+            playerId={playerId}
+            playerIsAIMap={playerIsAIMap}
+            onSelect={selectCompany}
+        />
+        {#if playerLoadError}
+            <div class="text-sm text-amber-400 mb-2">{playerLoadError}</div>
         {/if}
 
         <!-- Company Overview -->
