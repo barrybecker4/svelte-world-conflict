@@ -119,7 +119,7 @@
       });
 
       if (!response.ok) {
-        const errorData = await response.json().catch(() => ({ error: 'Failed to submit feedback' }));
+        const errorData = (await response.json().catch(() => ({ error: 'Failed to submit feedback' }))) as { error?: string };
         throw new Error(errorData.error || `Server error: ${response.status}`);
       }
 

@@ -7,11 +7,12 @@
     import JoinGameDialog from '$lib/components/lobby/JoinGameDialog.svelte';
     import NameInputDialog from '$lib/components/lobby/NameInputDialog.svelte';
     import GameCard from '$lib/components/lobby/GameCard.svelte';
-    import { loadPlayerName, saveGameCreator, savePlayerName } from '$lib/client/stores/clientStorage';
-    import { TUTORIAL_CARDS } from '$lib/game/constants/tutorialContent';
-    import { VERSION } from '$lib/version';
-    import { logger } from 'multiplayer-framework/shared';
-    import type { PlayerSetup } from '$lib/game/types';
+import { loadPlayerName, saveGameCreator, savePlayerName } from '$lib/client/stores/clientStorage';
+import { TUTORIAL_CARDS } from '$lib/game/constants/tutorialContent';
+import { VERSION } from '$lib/version';
+import { getErrorMessageFromJson, isRecord } from '$lib/utils/apiResponse';
+import { logger } from 'multiplayer-framework/shared';
+import type { PlayerSetup } from '$lib/game/types';
     import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
 
     type View = 'home' | 'lobby' | 'configure';
@@ -20,7 +21,16 @@
     let previousView = $state<View>('home');
     let showInstructionsModal = $state(false);
     let userName = $state('');
-    let games: any[] = $state([]);
+    let games: {
+        gameId: string;
+        status: string;
+        playerCount: number;
+        maxPlayers: number;
+        createdAt: number;
+        players?: unknown[];
+        pendingConfiguration?: unknown;
+        [key: string]: unknown;
+    }[] = $state([]);
     let loading = $state(true);
     let error: string | null = $state(null);
     let playerName = $state('');
@@ -31,8 +41,8 @@
     let isInitialLoad = $state(true);
 
     onMount(() => {
-        userName = loadPlayerName() || '';
         const storedName = loadPlayerName();
+        userName = storedName ?? '';
         if (storedName) {
             playerName = storedName;
             showNameInput = false;
@@ -55,23 +65,6 @@
         enabled: () => currentView === 'lobby' && !showNameInput
     });
 
-    function getErrorMessageFromJson(value: unknown): string | null {
-        if (!value || typeof value !== 'object') return null;
-        if ('error' in value) {
-            const { error } = value as { error?: unknown };
-            if (typeof error === 'string' && error.trim()) return error;
-        }
-        if ('message' in value) {
-            const { message } = value as { message?: unknown };
-            if (typeof message === 'string' && message.trim()) return message;
-        }
-        return null;
-    }
-
-    function isRecord(value: unknown): value is Record<string, unknown> {
-        return !!value && typeof value === 'object';
-    }
-
     async function loadGames() {
         // Only show loading indicator on initial load, not on subsequent polls
         if (isInitialLoad) {
@@ -81,7 +74,9 @@
         try {
             const response = await fetch('/api/game/list');
             const data: unknown = await response.json().catch(() => null);
-            const loadedGames = isRecord(data) && Array.isArray(data.games) ? (data.games as any[]) : [];
+            const loadedGames = isRecord(data) && Array.isArray(data.games)
+                ? (data.games as typeof games)
+                : [];
             // Sort by duration (time since creation) in increasing order - most recently created first
             const now = Date.now();
             games = loadedGames.sort((a, b) => {
@@ -246,7 +241,7 @@
             await goto(`/game/${gameId}`);
         } catch (err) {
             const message = err instanceof Error ? err.message : String(err);
-            console.error('[Into the Singularity] Failed to create game:', err);
+            logger.error('Failed to create game:', err);
             alert(`Failed to create game: ${message}`);
             currentView = previousView === 'configure' ? 'home' : previousView;
         }
@@ -282,7 +277,7 @@
             gameTitle="Into the Singularity™"
             {playerName}
             showNameInput={false}
-            {games}
+            games={games as { gameId: string; status: string; playerCount: number; maxPlayers: number; createdAt: number; players?: { slotIndex: number; name: string }[] }[]}
             {loading}
             {error}
             useGameCard={true}

@@ -95,7 +95,12 @@
             fetchStats();
         }
     });
+
 </script>
+
+{#snippet footer()}
+    <Button variant="secondary" onclick={handleClose}>Close</Button>
+{/snippet}
 
 <Modal
     {isOpen}
@@ -103,6 +108,7 @@
     width="900px"
     height="85vh"
     onclose={handleClose}
+    footer={footer}
 >
     <div class="stats-container">
         {#if loading}
@@ -137,10 +143,6 @@
             {/if}
         {/if}
     </div>
-
-    <svelte:fragment slot="footer">
-        <Button variant="secondary" onclick={handleClose}>Close</Button>
-    </svelte:fragment>
 </Modal>
 
 <style>

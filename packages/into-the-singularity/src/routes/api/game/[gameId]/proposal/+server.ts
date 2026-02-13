@@ -58,6 +58,15 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
     }
 };
 
+/** Find company ID for a player by founderId */
+function findCompanyIdByFounderId(
+    companies: Map<string, import('$lib/game/types').Company>,
+    founderId: string
+): string | undefined {
+    const c = Array.from(companies.values()).find((company) => company.founderId === founderId);
+    return c?.id;
+}
+
 /**
  * Handle proposal creation
  */
@@ -67,6 +76,7 @@ async function handleCreateProposal(
         playerId: string;
         proposal?: {
             toPlayerId: string;
+            fromCompanyId?: string;
             type: ProposalType;
             terms: ProposalTerms;
         };
@@ -126,18 +136,17 @@ async function handleCreateProposal(
     }
 
     // Resolve company IDs (players may not have companyId set on older saves)
-    const fromCompanyId = fromPlayer.companyId ?? (() => {
-        const c = Array.from(companies.values()).find(c => c.founderId === fromPlayer.playerId);
-        return c?.id;
-    })();
-    const toCompanyId = toPlayer.companyId ?? (() => {
-        const c = Array.from(companies.values()).find(c => c.founderId === toPlayer!.playerId);
-        return c?.id;
-    })();
+    const fromCompanyId =
+        fromPlayer.companyId ?? findCompanyIdByFounderId(companies, fromPlayer.playerId);
+    const toCompanyId =
+        toPlayer.companyId ?? findCompanyIdByFounderId(companies, toPlayer.playerId);
 
-    const fromCompany = fromCompanyId ? companies.get(fromCompanyId) : undefined;
-    const toCompany = toCompanyId ? companies.get(toCompanyId) : undefined;
+    if (!fromCompanyId || !toCompanyId) {
+        return json({ error: 'Company not found' }, { status: 404 });
+    }
 
+    const fromCompany = companies.get(fromCompanyId);
+    const toCompany = companies.get(toCompanyId);
     if (!fromCompany || !toCompany) {
         return json({ error: 'Company not found' }, { status: 404 });
     }
@@ -236,16 +245,19 @@ async function handleRespondToProposal(
         return json({ error: 'Player not found' }, { status: 404 });
     }
 
+    const companiesMap =
+        game.gameState.companies instanceof Map
+            ? game.gameState.companies
+            : new Map(Object.entries(game.gameState.companies || {})) as Map<
+                string,
+                import('$lib/game/types').Company
+            >;
     const responderCompanyId =
-        playerRecord.companyId ??
-        (() => {
-            const companies =
-                game.gameState!.companies instanceof Map
-                    ? game.gameState!.companies
-                    : new Map(Object.entries(game.gameState!.companies || {}));
-            const c = Array.from(companies.values()).find((c) => c.founderId === playerRecord!.playerId);
-            return c?.id;
-        })();
+        playerRecord.companyId ?? findCompanyIdByFounderId(companiesMap, playerRecord.playerId);
+
+    if (!responderCompanyId) {
+        return json({ error: 'Company not found for player' }, { status: 404 });
+    }
 
     if (proposal.toPlayerId !== responderCompanyId) {
         return json({ error: 'Not authorized to respond to this proposal' }, { status: 403 });

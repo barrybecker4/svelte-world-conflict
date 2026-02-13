@@ -8,7 +8,6 @@ import type { RequestHandler } from './$types';
 import { handleApiError, requirePlatform } from '$lib/server/api-utils';
 import { GameStorage } from '$lib/server/storage/GameStorage';
 import { processAllTicks } from '$lib/server/game/GameLoopService';
-import { logger } from 'multiplayer-framework/shared';
 
 export const POST: RequestHandler = async ({ platform }) => {
     try {
