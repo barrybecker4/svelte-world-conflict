@@ -1,5 +1,5 @@
 import { logger } from 'multiplayer-framework/shared';
-import type { GameState, Company, ActiveEvent } from '$lib/game/types';
+import type { GameState, Company, ActiveEvent, PendingPolicyQuestion } from '$lib/game/types';
 
 export interface PeriodicChecksState {
     lastEventCount: number;
@@ -17,10 +17,17 @@ export interface PeriodicChecksResult {
     lastPolicyDebugLog: number;
 }
 
-function hasPlayerVoted(pq: { votes: Map<string, unknown> | Record<string, unknown>; resolved: boolean }, playerId: string | null): boolean {
+function hasPlayerVoted(pq: PendingPolicyQuestion, playerId: string | null): boolean {
     if (!playerId || pq.resolved) return true;
-    const votes = pq.votes;
-    return votes instanceof Map ? votes.has(playerId) : playerId in (votes || {});
+    return pq.votes.has(playerId);
+}
+
+function getFirstUnvotedPendingQuestion(
+    pending: PendingPolicyQuestion[] | undefined,
+    playerId: string | null
+): PendingPolicyQuestion | undefined {
+    const unresolved = pending?.filter((pq) => !pq.resolved) ?? [];
+    return unresolved.find((pq) => !hasPlayerVoted(pq, playerId));
 }
 
 /**
@@ -46,7 +53,7 @@ export function runPeriodicGameChecks(
 
     if (!gameStateData || !company) {
         if (shouldLogPolicy) {
-            logger.info(
+            logger.debug(
                 `[runPeriodicGameChecks] Waiting for state: gameStateData=${!!gameStateData}, company=${!!company}`
             );
             result.lastPolicyDebugLog = now;
@@ -70,29 +77,22 @@ export function runPeriodicGameChecks(
     result.previousCompanyStatus = currentStatus;
 
     const pending = gameStateData.macro.pendingPolicyQuestions;
+    const firstUnvoted = getFirstUnvotedPendingQuestion(pending, playerId);
+    const unresolvedCount = pending?.filter((pq) => !pq.resolved).length ?? 0;
+
     if (pending?.length || shouldLogPolicy) {
         result.lastPolicyDebugLog = now;
-        const unresolved = pending?.filter((pq: { resolved: boolean }) => !pq.resolved) ?? [];
-        const firstUnvoted = unresolved.find((pq: { votes: Map<string, unknown> | Record<string, unknown>; resolved: boolean }) =>
-            !hasPlayerVoted(pq, playerId)
-        );
-        logger.info(
-            `[runPeriodicGameChecks] pending=${pending?.length ?? 0}, unresolved=${unresolved.length}, ` +
+        logger.debug(
+            `[runPeriodicGameChecks] pending=${pending?.length ?? 0}, unresolved=${unresolvedCount}, ` +
                 `playerId=${playerId ?? 'null'}, companyStatus=${company?.status ?? 'n/a'}, ` +
                 `firstUnvoted=${firstUnvoted?.question?.id ?? 'none'}`
         );
     }
 
-    if (pending?.length && playerId && company.status === 'active') {
-        const firstUnvoted = pending.find((pq: { resolved: boolean; votes: Map<string, unknown> | Record<string, unknown> }) => {
-            if (pq.resolved) return false;
-            return !hasPlayerVoted(pq, playerId);
-        });
-        if (firstUnvoted && !state.policyQuestionsPrompted.has(firstUnvoted.question.id)) {
-            state.policyQuestionsPrompted.add(firstUnvoted.question.id);
-            result.showPolicyModal = true;
-            logger.info(`[runPeriodicGameChecks] Opening policy modal for question "${firstUnvoted.question.id}"`);
-        }
+    if (pending?.length && playerId && company.status === 'active' && firstUnvoted && !state.policyQuestionsPrompted.has(firstUnvoted.question.id)) {
+        state.policyQuestionsPrompted.add(firstUnvoted.question.id);
+        result.showPolicyModal = true;
+        logger.info(`[runPeriodicGameChecks] Opening policy modal for question "${firstUnvoted.question.id}"`);
     }
 
     return result;

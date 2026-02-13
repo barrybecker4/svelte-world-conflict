@@ -34,10 +34,14 @@ export function saveGameCreator(gameId: string, info: GameCreatorInfo): void {
     }
 }
 
+/**
+ * Load creator info for the given game. Returns null if no data or different gameId.
+ * Throws on parse or validation error (corrupt storage).
+ */
 export function loadGameCreator(gameId: string): GameCreatorInfo | null {
+    const raw = localStorage.getItem(CREATOR_KEY);
+    if (!raw) return null;
     try {
-        const raw = localStorage.getItem(CREATOR_KEY);
-        if (!raw) return null;
         const stored = JSON.parse(raw) as { gameId: string } & GameCreatorInfo;
         if (stored.gameId !== gameId) return null;
         const { gameId: _g, ...data } = stored;
@@ -46,8 +50,15 @@ export function loadGameCreator(gameId: string): GameCreatorInfo | null {
         }
         return data as GameCreatorInfo;
     } catch (error) {
+        if (error instanceof SyntaxError) {
+            logger.error('Error loading game creator: invalid JSON', error);
+            throw new Error(`Corrupt game creator data: ${error instanceof Error ? error.message : String(error)}`);
+        }
+        if (error instanceof Error && error.message.startsWith('Invalid GameCreatorInfo')) {
+            throw error;
+        }
         logger.error('Error loading game creator:', error);
-        return null;
+        throw error;
     }
 }
 
@@ -56,5 +67,6 @@ export function removeGameCreator(_gameId?: string): void {
         localStorage.removeItem(CREATOR_KEY);
     } catch (error) {
         logger.error('Error clearing game creator:', error);
+        throw error;
     }
 }
