@@ -6,6 +6,7 @@ import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { GameStorage } from '$lib/server/storage/GameStorage';
 import { generateGameId, generatePlayerId, validateGameConfig, validatePlayerSetup, handleApiError, requirePlatform, serializeGameStateForResponse } from '$lib/server/api-utils';
+import { getRandomAISetup } from '$lib/game/aiSetup';
 import { createInitialGameState, createInitialGameStateFromSlots } from '$lib/game/gameStateFactory';
 import { startGameLoop } from '$lib/server/game/GameLoopService';
 import type { GameConfiguration, PlayerSetup, GameRecord, PlayerRecord, PlayerSlot, PendingGameConfiguration } from '$lib/game/types';
@@ -72,16 +73,12 @@ export const POST: RequestHandler = async ({ request, platform }) => {
         const playerSetups = new Map<number, PlayerSetup>();
         playerSetups.set(0, playerSetup); // Creator is always slot 0
         
-        // Create setups for AI players
+        // Create setups for AI players (random industry, location, tier)
         for (const player of players) {
             if (player.isAI && player.slotIndex !== undefined && !playerSetups.has(player.slotIndex)) {
                 const aiSlot = playerSlots.find(s => s.slotIndex === player.slotIndex && s.type === 'AI');
-                playerSetups.set(player.slotIndex, {
-                    companyName: player.name || aiSlot?.name || `AI Company ${player.slotIndex + 1}`,
-                    industry: 'ai_ml',
-                    location: 'san_francisco',
-                    startingTier: 'seed'
-                });
+                const companyName = player.name || aiSlot?.name || `AI Company ${player.slotIndex + 1}`;
+                playerSetups.set(player.slotIndex, getRandomAISetup(companyName));
             }
         }
 
