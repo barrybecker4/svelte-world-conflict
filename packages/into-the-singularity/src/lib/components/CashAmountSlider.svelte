@@ -6,11 +6,18 @@
         value: number;
         onValueChange: (value: number) => void;
         formatCurrency: (amount: number | null | undefined) => string;
+        /** Optional cap (e.g. for buyback: max amount that leaves min shares). Slider max = min(90% cash, maxAmountOverride). */
+        maxAmountOverride?: number;
     }
 
-    let { id, label, cashBalance, value, onValueChange, formatCurrency }: Props = $props();
+    let { id, label, cashBalance, value, onValueChange, formatCurrency, maxAmountOverride }: Props = $props();
 
-    const maxAmount = $derived(Math.max(0, cashBalance * 0.9));
+    const baseMax = $derived(Math.max(0, cashBalance * 0.9));
+    const maxAmount = $derived(
+        maxAmountOverride != null && maxAmountOverride >= 0
+            ? Math.min(baseMax, maxAmountOverride)
+            : baseMax
+    );
     const step = $derived(Math.max(1, maxAmount / 1000));
 
     function handleInput(e: Event) {
@@ -35,7 +42,7 @@
         oninput={handleInput}
         class="cash-slider"
     />
-    <p class="text-xs text-gray-500 mt-1">0 to {formatCurrency(maxAmount)} (90% of cash)</p>
+    <p class="text-xs text-gray-500 mt-1">0 to {formatCurrency(maxAmount)}{maxAmountOverride != null && maxAmountOverride < baseMax ? ' (capped by min shares)' : ' (90% of cash)'}</p>
 </div>
 
 <style>

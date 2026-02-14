@@ -53,10 +53,17 @@
     );
 
     const maxLobby = $derived(Math.min(Math.floor(companyCash * 0.5), 10_000_000));
+    const lobbyStep = $derived(maxLobby > 0 ? Math.max(1, Math.min(maxLobby, Math.max(1_000, Math.floor(maxLobby / 100)))) : 1);
     const lobbyError = $derived(
         lobbyDollars > maxLobby ? 'Cannot exceed 50% of available funds' :
         lobbyDollars < 0 ? 'Must be non-negative' : null
     );
+
+    function formatLobbyAmount(n: number): string {
+        if (n >= 1_000_000) return `$${(n / 1_000_000).toFixed(1)}M`;
+        if (n >= 1_000) return `$${(n / 1_000).toFixed(0)}K`;
+        return `$${n.toLocaleString()}`;
+    }
 
     function handleSubmit() {
         if (!pendingQuestion || !selectedVote) return;
@@ -140,17 +147,21 @@
                         </div>
 
                         <div>
-                            <label for="lobby-dollars" class="block text-sm text-gray-400 mb-1">
-                                Lobby amount (optional, max {maxLobby >= 1e6 ? `${(maxLobby / 1e6).toFixed(1)}M` : maxLobby.toLocaleString()})
-                            </label>
+                            <div class="flex justify-between mb-2">
+                                <label for="lobby-dollars" class="block text-sm text-gray-400">
+                                    Lobby amount (optional, max {maxLobby >= 1e6 ? `${(maxLobby / 1e6).toFixed(1)}M` : maxLobby.toLocaleString()})
+                                </label>
+                                <span class="text-sm font-medium tabular-nums text-white">{formatLobbyAmount(lobbyDollars)}</span>
+                            </div>
                             <input
                                 id="lobby-dollars"
-                                type="number"
+                                type="range"
                                 min="0"
                                 max={maxLobby}
-                                step="10000"
-                                bind:value={lobbyDollars}
-                                class="w-full px-3 py-2 bg-gray-700 rounded text-white"
+                                step={lobbyStep}
+                                value={lobbyDollars}
+                                oninput={(e) => { lobbyDollars = Math.min(maxLobby, parseInt((e.target as HTMLInputElement).value, 10) || 0); }}
+                                class="w-full cursor-pointer"
                             />
                             {#if lobbyError}
                                 <p class="text-red-400 text-sm mt-1">{lobbyError}</p>
