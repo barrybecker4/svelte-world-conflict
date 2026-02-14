@@ -147,6 +147,20 @@
     let buybackError = $state<string | null>(null);
     let isBuybackSubmitting = $state(false);
 
+    const maxBuybackAmount = $derived.by(() => {
+        if (!selectedCompany || selectedCompany.sharePrice <= 0) return undefined;
+        const maxSharesRetirable = Math.max(0, selectedCompany.sharesOutstanding - MIN_SHARES_OUTSTANDING);
+        const maxByShares = maxSharesRetirable * selectedCompany.sharePrice;
+        return Math.min(selectedCompany.cash * 0.9, maxByShares, selectedCompany.cash);
+    });
+
+    $effect(() => {
+        const max = maxBuybackAmount;
+        if (max != null && buybackAmount > max) {
+            buybackAmount = max;
+        }
+    });
+
     const buybackPreview = $derived.by(() => {
         if (!selectedCompany || !isEditable || selectedCompany.status !== 'active') return null;
         const amount = buybackAmount;
@@ -501,6 +515,7 @@
                                 value={buybackAmount}
                                 onValueChange={(v) => (buybackAmount = v)}
                                 formatCurrency={formatCurrency}
+                                maxAmountOverride={maxBuybackAmount}
                             />
                         </div>
                         {#if buybackPreview}

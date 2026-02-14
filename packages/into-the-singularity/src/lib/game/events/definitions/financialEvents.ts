@@ -11,6 +11,7 @@ export const FINANCIAL_EVENTS: BlackSwanEvent[] = [
         assetsAffected: ['stock_index'],
         primaryEffects: [
             { type: 'stock_change', factor: 0.85, description: 'Stock markets drop 15%' },
+            { type: 'industry_tam_multiply', target: 'finance', factor: 0.90, description: 'Finance industry TAM decreases 10%' },
             { type: 'market_sentiment_change', absolute: -30, description: 'Market sentiment drops 30 points' },
             { type: 'fear_index_change', absolute: 25, description: 'Fear index increases 25 points' },
         ],
@@ -27,6 +28,7 @@ export const FINANCIAL_EVENTS: BlackSwanEvent[] = [
         assetsAffected: ['stock_index', 'bond_index'],
         primaryEffects: [
             { type: 'stock_change', factor: 0.60, description: 'Stock markets drop 40%' },
+            { type: 'industry_tam_multiply', target: 'finance', factor: 0.65, description: 'Finance industry TAM decreases 35%' },
             { type: 'gdp_change', absolute: -0.05, description: 'GDP growth drops 5%' },
             { type: 'unemployment_change', absolute: 0.04, description: 'Unemployment increases 4%' },
             { type: 'fiat_confidence_change', absolute: -15, description: 'Fiat confidence drops 15 points' },
@@ -53,6 +55,7 @@ export const FINANCIAL_EVENTS: BlackSwanEvent[] = [
         primaryEffects: [
             { type: 'stock_change', target: 'bond_index', factor: 0.80, description: 'Bond markets drop 20%' },
             { type: 'stock_change', factor: 0.90, description: 'Stock markets drop 10%' },
+            { type: 'industry_tam_multiply', target: 'finance', factor: 0.80, description: 'Finance industry TAM decreases 20%' },
             { type: 'fiat_confidence_change', absolute: -20, description: 'Fiat confidence drops 20 points' },
             { type: 'bitcoin_adoption_change', absolute: 0.12, description: 'Bitcoin adoption increases 12%' },
             { type: 'market_sentiment_change', absolute: -40, description: 'Market sentiment drops 40 points' },

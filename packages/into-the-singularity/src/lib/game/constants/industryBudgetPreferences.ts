@@ -7,8 +7,11 @@ export interface IndustryBudgetPreference {
     rdOptimal?: [number, number];
     marketingMin?: number;
     marketingOptimal?: [number, number];
+    manufacturingMin?: number;
     manufacturingOptimal?: [number, number];
+    engineeringMin?: number;
     engineeringOptimal?: [number, number];
+    lobbyingMax?: number;
 }
 
 export const INDUSTRY_BUDGET_PREFERENCES: Record<Industry, IndustryBudgetPreference> = {
@@ -18,27 +21,34 @@ export const INDUSTRY_BUDGET_PREFERENCES: Record<Industry, IndustryBudgetPrefere
         marketingOptimal: [5, 25],
         engineeringOptimal: [10, 30],
         manufacturingOptimal: [0, 15],
+        lobbyingMax: 15,
     },
     robotics: {
         rdMin: 10,
         rdOptimal: [10, 35],
         marketingOptimal: [5, 20],
+        manufacturingMin: 5,
         manufacturingOptimal: [15, 40],
         engineeringOptimal: [15, 35],
+        lobbyingMax: 10,
     },
     biotech: {
         rdMin: 20,
         rdOptimal: [25, 50],
         marketingOptimal: [5, 20],
+        manufacturingMin: 3,
         manufacturingOptimal: [5, 20],
         engineeringOptimal: [5, 20],
+        lobbyingMax: 15,
     },
     energy: {
         rdMin: 5,
         rdOptimal: [10, 30],
         marketingOptimal: [5, 15],
+        manufacturingMin: 5,
         manufacturingOptimal: [10, 35],
         engineeringOptimal: [10, 30],
+        lobbyingMax: 15,
     },
     finance: {
         rdMin: 5,
@@ -46,13 +56,16 @@ export const INDUSTRY_BUDGET_PREFERENCES: Record<Industry, IndustryBudgetPrefere
         marketingOptimal: [10, 30],
         manufacturingOptimal: [0, 10],
         engineeringOptimal: [10, 30],
+        lobbyingMax: 20,
     },
     semiconductors: {
         rdMin: 15,
         rdOptimal: [20, 40],
         marketingOptimal: [5, 20],
+        manufacturingMin: 10,
         manufacturingOptimal: [20, 45],
         engineeringOptimal: [15, 35],
+        lobbyingMax: 10,
     },
     consumer_tech: {
         rdMin: 5,
@@ -61,33 +74,69 @@ export const INDUSTRY_BUDGET_PREFERENCES: Record<Industry, IndustryBudgetPrefere
         marketingOptimal: [15, 40],
         manufacturingOptimal: [5, 25],
         engineeringOptimal: [5, 25],
+        lobbyingMax: 15,
     },
     defense: {
         rdMin: 10,
         rdOptimal: [10, 30],
         marketingOptimal: [0, 10],
+        manufacturingMin: 5,
         manufacturingOptimal: [15, 40],
         engineeringOptimal: [15, 35],
+        lobbyingMax: 20,
     },
 };
 
 function applyReservePenalty(reservePercent: number): number {
-    if (reservePercent <= 30) return 0;
-    return ((reservePercent - 30) / 100) * 0.01;
+    if (reservePercent > 70) return 0.10 + ((reservePercent - 70) / 100) * 0.15;
+    if (reservePercent > 50) return 0.05 + ((reservePercent - 50) / 20) * 0.05;
+    if (reservePercent > 30) return ((reservePercent - 30) / 20) * 0.05;
+    if (reservePercent < 5) return 0.03;
+    return 0;
 }
 
 function applyMinimumPenalties(
-    budget: { rdPercent: number; marketingPercent: number },
+    budget: { rdPercent: number; marketingPercent: number; manufacturingPercent: number; engineeringPercent: number },
     prefs: IndustryBudgetPreference
 ): number {
     let penalty = 0;
-    if (prefs.rdMin && budget.rdPercent < prefs.rdMin) {
-        penalty += ((prefs.rdMin - budget.rdPercent) / 100) * 0.02;
+    if (prefs.rdMin !== undefined && budget.rdPercent < prefs.rdMin) {
+        penalty += ((prefs.rdMin - budget.rdPercent) / 100) * 0.25;
     }
-    if (prefs.marketingMin && budget.marketingPercent < prefs.marketingMin) {
-        penalty += ((prefs.marketingMin - budget.marketingPercent) / 100) * 0.015;
+    if (prefs.marketingMin !== undefined && budget.marketingPercent < prefs.marketingMin) {
+        penalty += ((prefs.marketingMin - budget.marketingPercent) / 100) * 0.20;
+    }
+    if (prefs.manufacturingMin !== undefined && budget.manufacturingPercent < prefs.manufacturingMin) {
+        penalty += ((prefs.manufacturingMin - budget.manufacturingPercent) / 100) * 0.20;
+    }
+    if (prefs.engineeringMin !== undefined && budget.engineeringPercent < prefs.engineeringMin) {
+        penalty += ((prefs.engineeringMin - budget.engineeringPercent) / 100) * 0.15;
     }
     return penalty;
+}
+
+function applyLobbyingPenalty(lobbyingPercent: number, prefs: IndustryBudgetPreference): number {
+    const max = prefs.lobbyingMax ?? 25;
+    if (lobbyingPercent <= max) return 0;
+    return ((lobbyingPercent - max) / 100) * 0.30;
+}
+
+function applyBalancePenalty(budget: {
+    rdPercent: number;
+    marketingPercent: number;
+    manufacturingPercent: number;
+    engineeringPercent: number;
+    lobbyingPercent: number;
+}): number {
+    const maxDiscretionary = Math.max(
+        budget.rdPercent,
+        budget.marketingPercent,
+        budget.manufacturingPercent,
+        budget.engineeringPercent,
+        budget.lobbyingPercent
+    );
+    if (maxDiscretionary <= 70) return 0;
+    return ((maxDiscretionary - 70) / 100) * 0.35;
 }
 
 function optimalRangeBonus(value: number, opt: [number, number], maxBonus: number): number {
@@ -99,7 +148,7 @@ function optimalRangeBonus(value: number, opt: [number, number], maxBonus: numbe
         return (1 - distance / maxDistance) * maxBonus;
     }
     if (value > max) {
-        return -((value - max) / 100) * 0.005;
+        return -((value - max) / 100) * 0.015;
     }
     return 0;
 }
@@ -110,7 +159,7 @@ function applyOptimalRangeBonuses(
 ): number {
     let bonus = 0;
     if (prefs.rdOptimal) {
-        bonus += optimalRangeBonus(budget.rdPercent, prefs.rdOptimal, 0.05);
+        bonus += optimalRangeBonus(budget.rdPercent, prefs.rdOptimal, 0.06);
     }
     if (prefs.marketingOptimal) {
         const [min, max] = prefs.marketingOptimal;
@@ -118,7 +167,9 @@ function applyOptimalRangeBonuses(
             const center = (min + max) / 2;
             const distance = Math.abs(budget.marketingPercent - center);
             const maxDistance = (max - min) / 2;
-            bonus += (1 - distance / maxDistance) * 0.04;
+            bonus += (1 - distance / maxDistance) * 0.05;
+        } else if (budget.marketingPercent > max) {
+            bonus -= ((budget.marketingPercent - max) / 100) * 0.015;
         }
     }
     if (prefs.manufacturingOptimal) {
@@ -127,31 +178,28 @@ function applyOptimalRangeBonuses(
             const center = (min + max) / 2;
             const distance = Math.abs(budget.manufacturingPercent - center);
             const maxDistance = (max - min) / 2;
-            bonus += (1 - distance / maxDistance) * 0.03;
-        } else if (budget.manufacturingPercent > max && max < 20) {
-            bonus -= ((budget.manufacturingPercent - max) / 100) * 0.01;
+            bonus += (1 - distance / maxDistance) * 0.04;
+        } else if (budget.manufacturingPercent > max && max < 45) {
+            bonus -= ((budget.manufacturingPercent - max) / 100) * 0.015;
         }
     }
     if (prefs.engineeringOptimal) {
-        const [min, max] = prefs.engineeringOptimal;
-        if (budget.engineeringPercent >= min && budget.engineeringPercent <= max) {
-            const center = (min + max) / 2;
-            const distance = Math.abs(budget.engineeringPercent - center);
-            const maxDistance = (max - min) / 2;
-            bonus += (1 - distance / maxDistance) * 0.03;
-        }
+        bonus += optimalRangeBonus(budget.engineeringPercent, prefs.engineeringOptimal, 0.04);
     }
     return bonus;
 }
 
 export function calculateBudgetAllocationEfficiency(
-    budget: { rdPercent: number; marketingPercent: number; manufacturingPercent: number; engineeringPercent: number; reservePercent: number },
+    budget: { rdPercent: number; marketingPercent: number; manufacturingPercent: number; engineeringPercent: number; reservePercent: number; lobbyingPercent?: number },
     industry: Industry
 ): number {
     const prefs = INDUSTRY_BUDGET_PREFERENCES[industry];
+    const lobbyingPercent = budget.lobbyingPercent ?? 0;
     let efficiency = 1.0;
     efficiency -= applyReservePenalty(budget.reservePercent);
     efficiency -= applyMinimumPenalties(budget, prefs);
+    efficiency -= applyLobbyingPenalty(lobbyingPercent, prefs);
+    efficiency -= applyBalancePenalty({ ...budget, lobbyingPercent });
     efficiency += applyOptimalRangeBonuses(budget, prefs);
     return Math.max(0.7, Math.min(1.3, efficiency));
 }

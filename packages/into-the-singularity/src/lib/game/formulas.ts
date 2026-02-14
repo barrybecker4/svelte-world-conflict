@@ -173,8 +173,8 @@ export function calculateValuation(company: Company, macro: MacroState): number 
     const techAdvantage = CorporateCalculator.calculateTechAdvantage(company, macro);
     const techPremium = 1 + (techAdvantage * 0.5);
 
-    // Market sentiment
-    const sentimentFactor = 1 + (macro.marketSentiment * 0.3);
+    // Market sentiment (0.5 = neutral, stronger impact: 0.2 -> 0.82, 0.8 -> 1.18)
+    const sentimentFactor = 1 + (macro.marketSentiment - 0.5) * 0.6;
 
     // Monetary standard: P/E compression under Bitcoin
     let standardAdjustment = 1.0;
@@ -187,7 +187,8 @@ export function calculateValuation(company: Company, macro: MacroState): number 
     // Budget allocation efficiency: rewards good allocations, penalizes bad ones (0.7x - 1.3x)
     const budgetEfficiency = CorporateCalculator.calculateBudgetAllocationEfficiency(company);
 
-    return annualRevenue
+    const operationalValuation =
+        annualRevenue
         * basePSRatio
         * growthPremium
         * profitFactor
@@ -195,6 +196,32 @@ export function calculateValuation(company: Company, macro: MacroState): number 
         * sentimentFactor
         * standardAdjustment
         * budgetEfficiency;
+
+    // Cash and net financial position: equity value includes cash minus debt
+    // Market typically values cash at ~0.5x (discount for holding costs, opportunity cost)
+    // Cap at 2x annual revenue to prevent cash from dominating operational value
+    const netCash = company.cash - company.totalDebt;
+    const cashWeight = 0.5;
+    const maxCashContribution = annualRevenue * 2;
+    let netCashAdjustment: number;
+    if (netCash >= 0) {
+        netCashAdjustment = Math.min(maxCashContribution, netCash * cashWeight);
+    } else {
+        netCashAdjustment = netCash * 0.8; // Debt directly reduces valuation
+    }
+
+    let valuationBeforeEvent = operationalValuation + netCashAdjustment;
+
+    // Black swan event pass-through: companies move with the broad market (beta ~0.7)
+    const stockIndexFactors = macro.stockIndexEventFactors;
+    if (stockIndexFactors && Object.keys(stockIndexFactors).length > 0) {
+        const eventFactor = Object.values(stockIndexFactors).reduce((a, b) => a * b, 1);
+        const beta = 0.7;
+        const eventMultiplier = 1 + (eventFactor - 1) * beta;
+        valuationBeforeEvent *= eventMultiplier;
+    }
+
+    return Math.max(0, valuationBeforeEvent);
 }
 
 /**

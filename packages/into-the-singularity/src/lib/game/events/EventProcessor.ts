@@ -64,6 +64,11 @@ export function processBlackSwanEvents(
                 } else {
                     applyEventEffect(effect, state.macro);
                 }
+                if (effect.type === 'stock_change' && effect.target !== 'bond_index') {
+                    const factors = state.macro.stockIndexEventFactors ?? {};
+                    factors[event.id] = (factors[event.id] ?? 1.0) * (effect.factor ?? 1.0);
+                    state.macro.stockIndexEventFactors = factors;
+                }
             }
 
             // Roll for secondary effects
@@ -71,6 +76,11 @@ export function processBlackSwanEvents(
                 if (Math.random() < secondary.probability) {
                     applyEventEffect(secondary.effect, state.macro);
                     activeEvent.appliedEffects.push(secondary.effect);
+                    if (secondary.effect.type === 'stock_change' && secondary.effect.target !== 'bond_index') {
+                        const factors = state.macro.stockIndexEventFactors ?? {};
+                        factors[event.id] = (factors[event.id] ?? 1.0) * (secondary.effect.factor ?? 1.0);
+                        state.macro.stockIndexEventFactors = factors;
+                    }
                 }
             }
 
@@ -180,12 +190,22 @@ function checkPendingCascades(state: GameState): void {
                 } else {
                     applyEventEffect(effect, state.macro);
                 }
+                if (effect.type === 'stock_change' && effect.target !== 'bond_index') {
+                    const factors = state.macro.stockIndexEventFactors ?? {};
+                    factors[event.id] = (factors[event.id] ?? 1.0) * (effect.factor ?? 1.0);
+                    state.macro.stockIndexEventFactors = factors;
+                }
             }
             // Roll for secondary effects
             for (const secondary of event.secondaryEffects) {
                 if (Math.random() < secondary.probability) {
                     applyEventEffect(secondary.effect, state.macro);
                     activeEvent.appliedEffects.push(secondary.effect);
+                    if (secondary.effect.type === 'stock_change' && secondary.effect.target !== 'bond_index') {
+                        const factors = state.macro.stockIndexEventFactors ?? {};
+                        factors[event.id] = (factors[event.id] ?? 1.0) * (secondary.effect.factor ?? 1.0);
+                        state.macro.stockIndexEventFactors = factors;
+                    }
                 }
             }
             // Queue cascade events (cascades can trigger more cascades)
@@ -216,14 +236,22 @@ function checkPendingCascades(state: GameState): void {
 }
 
 /**
- * Remove expired events from active list
+ * Remove expired events from active list and clear their stock index factors
  */
 function cleanupExpiredEvents(state: GameState): void {
     const now = state.currentDate;
+    const beforeIds = new Set(state.macro.activeEvents.map(e => e.id));
     state.macro.activeEvents = state.macro.activeEvents.filter(event => {
         if (event.endDate === null) {
             return false; // Instant events are removed immediately
         }
         return event.endDate > now;
     });
+    const afterIds = new Set(state.macro.activeEvents.map(e => e.id));
+    const removedIds = [...beforeIds].filter(id => !afterIds.has(id));
+    if (removedIds.length > 0 && state.macro.stockIndexEventFactors) {
+        for (const id of removedIds) {
+            delete state.macro.stockIndexEventFactors[id];
+        }
+    }
 }

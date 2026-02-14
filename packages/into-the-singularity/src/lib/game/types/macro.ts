@@ -81,6 +81,9 @@ export interface MacroState {
     // Industry modifiers (from events); partial so events can set individual industries
     industryTAMModifiers?: Partial<Record<Industry, number>>;
 
+    /** Cumulative stock index multiplier from active black swan events (e.g. 0.85 = -15%). Used for company valuation pass-through. */
+    stockIndexEventFactors?: Record<string, number>;
+
     // Events
     activeEvents: ActiveEvent[];
     pendingCascades: PendingCascade[];
