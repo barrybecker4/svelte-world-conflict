@@ -24,7 +24,8 @@ export const SOUNDS = {
     GAME_CREATED: 'created',
     GAME_STARTED: 'start',
     GAME_WON: 'victory',
-    GAME_LOST: 'defeat'
+    GAME_LOST: 'defeat',
+    GAME_ENDED: 'game ended'
 } as const;
 
 export type SoundType = (typeof SOUNDS)[keyof typeof SOUNDS];
@@ -183,6 +184,16 @@ export const SOUND_CONFIGS: Partial<Record<SoundType, SoundConfig>> = {
         ],
         volume: VICTORY_VOLUME,
         length: 0.6
+    },
+    [SOUNDS.GAME_ENDED]: {
+        type: 'note',
+        frequencies: [
+            { t: 0, p: 330, d: 1 },
+            { t: 0.12, p: 392, d: 1.5 },
+            { t: 0.24, p: 262, d: 2 }
+        ],
+        volume: VICTORY_VOLUME,
+        length: 0.4
     }
 };
 
@@ -199,5 +210,6 @@ export const SOUND_ICONS: Record<string, string> = {
     GAME_CREATED: 'created',
     GAME_STARTED: 'start',
     GAME_WON: 'victory',
-    GAME_LOST: 'defeat'
+    GAME_LOST: 'defeat',
+    GAME_ENDED: 'game ended'
 };

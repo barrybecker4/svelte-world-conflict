@@ -182,7 +182,11 @@
     });
 
     $effect(() => {
-        const running = actualTimeRate > 0 && !hasPolicyVotePending && !hasDealPending;
+        const running =
+            actualTimeRate > 0 &&
+            !hasPolicyVotePending &&
+            !hasDealPending &&
+            gameStatus !== 'COMPLETED';
         if (!running) {
             if (tickIntervalId) {
                 clearInterval(tickIntervalId);
@@ -200,6 +204,19 @@
             clearInterval(id);
             tickIntervalId = null;
         };
+    });
+
+    let hasPlayedGameEndSound = false;
+    $effect(() => {
+        if (gameStatus !== 'COMPLETED' || hasPlayedGameEndSound) return;
+        hasPlayedGameEndSound = true;
+        const sound =
+            gameEndReason === 'tie'
+                ? SOUNDS.GAME_ENDED
+                : weWon
+                  ? SOUNDS.GAME_WON
+                  : SOUNDS.GAME_LOST;
+        audioSystem.playSound(sound).catch(() => {});
     });
 
     $effect(() => {
