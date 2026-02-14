@@ -86,6 +86,24 @@ export function updateCompany(company: Company, state: GameState): void {
     company.valuation = prev * (1 - alpha) + capped * alpha;
     company.sharePrice = company.valuation / company.sharesOutstanding;
 
+    // Share price below $0.001 triggers automatic bankruptcy (delisting threshold)
+    const SHARE_PRICE_BANKRUPTCY_THRESHOLD = 0.001;
+    if (company.sharePrice < SHARE_PRICE_BANKRUPTCY_THRESHOLD) {
+        company.status = 'bankrupt';
+        company.valuation = 0;
+        company.sharePrice = 0;
+        company.bankruptcyCause = {
+            type: 'market_forces',
+            description: `Your company's stock price fell below $${SHARE_PRICE_BANKRUPTCY_THRESHOLD.toFixed(3)}, triggering automatic delisting and bankruptcy.`,
+            details: {}
+        };
+        if (state.timeControl?.removePlayerVote) {
+            state.timeControl.removePlayerVote(company.founderId);
+        }
+        company.timeVote = 0;
+        return;
+    }
+
     // Update net worth
     const portfolioValue = calculatePortfolioValue(company.portfolio, state.macro, state.companies);
     company.netWorth = company.cash + company.valuation + portfolioValue - company.totalDebt;

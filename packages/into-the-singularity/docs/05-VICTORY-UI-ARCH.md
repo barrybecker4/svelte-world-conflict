@@ -317,12 +317,14 @@ interface Company {
 
 ---
 
-## 16. Simulation Engine
+## 16. Game Loop
 
 ### 16.1 Main Game Loop
 
+The live game uses `GameLoop` in `src/lib/server/game/GameLoop.ts`. Conceptual flow:
+
 ```typescript
-class SimulationEngine {
+class GameLoop {
   private state: GameState;
   
   tick(): void {
@@ -453,7 +455,7 @@ workers/
 │   │   ├── matchmaking.ts
 │   │   └── auth.ts
 │   └── game/
-│       ├── SimulationEngine.ts
+│       ├── GameLoop.ts
 │       ├── MacroEconomy.ts
 │       ├── CompanyUpdater.ts
 │       ├── MarketUpdater.ts

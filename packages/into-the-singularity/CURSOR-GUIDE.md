@@ -38,7 +38,7 @@ Read: 01-OVERVIEW.md
 ### Phase 2: Economic Simulation
 ```
 Focus on: Revenue/cost calculations, market simulation, valuation formulas.
-Key files: SimulationEngine, MarketUpdater, formulas.ts
+Key files: GameLoop, CompanyUpdater, MarketUpdater, formulas.ts
 Read: 02-ECONOMIC-MODEL.md
 ```
 
