@@ -1,5 +1,6 @@
 <script lang="ts">
     import { Modal, Button } from 'shared-ui';
+    import CashAmountSlider from '$lib/components/CashAmountSlider.svelte';
     import type { GameState, Company, Proposal, ProposalType, ProposalTerms, MacroState } from '$lib/game/types';
     import { calculateValuation, suggestedLicensableValue, suggestedBusinessUnitValue } from '$lib/game/formulas';
     import { PROPOSAL_TYPE_LABELS } from '$lib/game/constants/dealConstants';
@@ -352,10 +353,18 @@
                 {#if selectedTargetCompany && macro}
                     <p class="text-xs text-gray-500 mb-2">Suggested value: {formatCurrency(calculateValuation(selectedTargetCompany, macro))}</p>
                 {/if}
-                <label class="block mb-2">
-                    <span class="text-sm">Price</span>
-                    <input type="number" min="0" step="1000000" class="input" bind:value={terms.acquisitionPrice} />
-                </label>
+                {#if company}
+                    <div class="mb-2">
+                        <CashAmountSlider
+                            id="deal-acquisition-price"
+                            label="Price"
+                            cashBalance={company.cash}
+                            value={terms.acquisitionPrice ?? 0}
+                            onValueChange={(v) => (terms = { ...terms, acquisitionPrice: v })}
+                            formatCurrency={formatCurrency}
+                        />
+                    </div>
+                {/if}
                 <label class="block mb-2">
                     <span class="text-sm">Stock vs cash (0 = all cash, 1 = all stock)</span>
                     <input type="number" min="0" max="1" step="0.1" class="input" bind:value={terms.stockVsCash} />
@@ -369,10 +378,19 @@
                     <span class="text-sm">Shares</span>
                     <input type="number" min="1" max={selectedTargetCompany?.sharesOutstanding ?? 1_000_000} class="input" bind:value={terms.sharesRequested} />
                 </label>
-                <label class="block mb-2">
-                    <span class="text-sm">Price per share</span>
-                    <input type="number" min="0" step="0.01" class="input" bind:value={terms.pricePerShare} placeholder={selectedTargetCompany?.sharePrice?.toString()} />
-                </label>
+                {#if company && (terms.sharesRequested ?? 0) > 0}
+                    <div class="mb-2">
+                        <CashAmountSlider
+                            id="deal-stake-total"
+                            label="Total offer"
+                            cashBalance={company.cash}
+                            value={((terms.sharesRequested ?? 1) * (terms.pricePerShare ?? 0))}
+                            onValueChange={(v) => (terms = { ...terms, pricePerShare: v / (terms.sharesRequested ?? 1) })}
+                            formatCurrency={formatCurrency}
+                        />
+                        <p class="text-xs text-gray-500 mt-1">Price per share: {formatCurrency((terms.pricePerShare ?? 0))}</p>
+                    </div>
+                {/if}
             {:else if selectedType === 'alliance'}
                 <label class="block mb-2">
                     <span class="text-sm">Duration (days)</span>
@@ -410,10 +428,18 @@
                         </p>
                     {/if}
                 {/if}
-                <label class="block mb-2">
-                    <span class="text-sm">License fee (optional)</span>
-                    <input type="number" min="0" class="input" bind:value={terms.licenseFee} />
-                </label>
+                {#if company}
+                    <div class="mb-2">
+                        <CashAmountSlider
+                            id="deal-license-fee"
+                            label="License fee (optional)"
+                            cashBalance={company.cash}
+                            value={terms.licenseFee ?? 0}
+                            onValueChange={(v) => (terms = { ...terms, licenseFee: v })}
+                            formatCurrency={formatCurrency}
+                        />
+                    </div>
+                {/if}
             {:else if selectedType === 'cross_license'}
                 <p class="text-gray-400 mb-2">Exchange patent and milestone licenses with {selectedTargetCompany?.name}</p>
                 {#if company}
@@ -434,10 +460,18 @@
                         onToggle={(id, checked) => toggleLicenseList('licensesFromRecipient', id, checked)}
                     />
                 {/if}
-                <label class="block mb-2">
-                    <span class="text-sm">Optional fee (you pay them)</span>
-                    <input type="number" min="0" class="input" bind:value={terms.licenseFee} />
-                </label>
+                {#if company}
+                    <div class="mb-2">
+                        <CashAmountSlider
+                            id="deal-cross-license-fee"
+                            label="Optional fee (you pay them)"
+                            cashBalance={company.cash}
+                            value={terms.licenseFee ?? 0}
+                            onValueChange={(v) => (terms = { ...terms, licenseFee: v })}
+                            formatCurrency={formatCurrency}
+                        />
+                    </div>
+                {/if}
             {:else if selectedType === 'business_unit_sale'}
                 <p class="text-gray-400 mb-2">Buy part of {selectedTargetCompany?.name}</p>
                 {#if selectedTargetCompany && macro && terms.revenueSharePercent}
@@ -451,10 +485,18 @@
                     <span class="text-sm">Workforce share %</span>
                     <input type="number" min="0" max="100" class="input" bind:value={terms.workforceSharePercent} />
                 </label>
-                <label class="block mb-2">
-                    <span class="text-sm">Price</span>
-                    <input type="number" min="0" class="input" bind:value={terms.businessUnitPrice} />
-                </label>
+                {#if company}
+                    <div class="mb-2">
+                        <CashAmountSlider
+                            id="deal-business-unit-price"
+                            label="Price"
+                            cashBalance={company.cash}
+                            value={terms.businessUnitPrice ?? 0}
+                            onValueChange={(v) => (terms = { ...terms, businessUnitPrice: v })}
+                            formatCurrency={formatCurrency}
+                        />
+                    </div>
+                {/if}
             {:else}
                 <p class="text-gray-400">Trade: use offering/requesting arrays (simplified UI not implemented).</p>
             {/if}

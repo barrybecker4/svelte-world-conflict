@@ -9,6 +9,7 @@
     import { formatCurrency as formatCurrencyUtil, formatSharePrice as formatSharePriceUtil } from '$lib/utils/currencyFormatting';
     import MetricTooltip from '$lib/components/MetricTooltip.svelte';
     import CurrencyAmount from '$lib/components/CurrencyAmount.svelte';
+    import CashAmountSlider from '$lib/components/CashAmountSlider.svelte';
     import { PieChart, LineChart } from 'shared-ui';
     import type { Dataset } from 'shared-ui';
     import { getHistoryForPeriod, type TimePeriod } from '$lib/game/macro/macroHistory';
@@ -142,14 +143,14 @@
     const formatSharePrice = $derived((amount: number | null | undefined) => formatSharePriceUtil(amount, macro, mode));
 
     const MIN_SHARES_OUTSTANDING = 100_000;
-    let buybackAmount = $state<string>('');
+    let buybackAmount = $state<number>(0);
     let buybackError = $state<string | null>(null);
     let isBuybackSubmitting = $state(false);
 
     const buybackPreview = $derived.by(() => {
         if (!selectedCompany || !isEditable || selectedCompany.status !== 'active') return null;
-        const amount = parseFloat(buybackAmount);
-        if (isNaN(amount) || amount <= 0) return null;
+        const amount = buybackAmount;
+        if (amount <= 0) return null;
         if (selectedCompany.sharePrice <= 0) return null;
         const sharesRetired = Math.floor(amount / selectedCompany.sharePrice);
         if (sharesRetired <= 0) return null;
@@ -161,9 +162,9 @@
 
     async function executeBuyback() {
         if (!gameId || !playerId || !selectedCompany || !isEditable) return;
-        const amount = parseFloat(buybackAmount);
-        if (isNaN(amount) || amount <= 0) {
-            buybackError = 'Enter a valid amount';
+        const amount = buybackAmount;
+        if (amount <= 0) {
+            buybackError = 'Select an amount to spend';
             return;
         }
         if (amount > selectedCompany.cash) {
@@ -183,7 +184,7 @@
                 buybackError = (data as { error?: string }).error ?? 'Buyback failed';
                 return;
             }
-            buybackAmount = '';
+            buybackAmount = 0;
         } catch (e) {
             logger.error('Buyback error:', e);
             buybackError = 'Request failed';
@@ -492,16 +493,14 @@
                         Spend cash to repurchase and retire shares. This reduces shares outstanding and raises the price per share.
                     </p>
                     <div class="flex flex-wrap items-end gap-4">
-                        <div>
-                            <label for="buyback-amount" class="block text-xs text-gray-400 mb-1">Amount to spend</label>
-                            <input
+                        <div class="flex-1 min-w-[200px]">
+                            <CashAmountSlider
                                 id="buyback-amount"
-                                type="number"
-                                min="0"
-                                step="1000"
-                                placeholder="0"
-                                class="px-3 py-2 bg-gray-800 border border-gray-600 rounded"
-                                bind:value={buybackAmount}
+                                label="Amount to spend"
+                                cashBalance={selectedCompany.cash}
+                                value={buybackAmount}
+                                onValueChange={(v) => (buybackAmount = v)}
+                                formatCurrency={formatCurrency}
                             />
                         </div>
                         {#if buybackPreview}
@@ -515,7 +514,7 @@
                         {/if}
                         <button
                             class="px-4 py-2 bg-amber-600 hover:bg-amber-700 rounded font-medium disabled:opacity-50 disabled:cursor-not-allowed"
-                            disabled={isBuybackSubmitting || !buybackAmount || !buybackPreview?.valid || !!buybackPreview?.error}
+                            disabled={isBuybackSubmitting || buybackAmount <= 0 || !buybackPreview?.valid || !!buybackPreview?.error}
                             onclick={executeBuyback}
                         >
                             {isBuybackSubmitting ? 'Executing...' : 'Execute Buyback'}
