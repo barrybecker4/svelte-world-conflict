@@ -11,7 +11,11 @@
     let { isOpen, onClose, winnerName, isTie }: Props = $props();
 
     const message = $derived(
-        isTie ? 'All players went bankrupt.' : `Game over – ${winnerName ?? 'Winner'} won.`
+        isTie
+            ? 'All players went bankrupt.'
+            : winnerName
+              ? `Game over – ${winnerName} won.`
+              : 'Game over – A winner was declared.'
     );
 </script>
 

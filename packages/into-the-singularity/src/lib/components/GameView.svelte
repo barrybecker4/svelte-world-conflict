@@ -109,10 +109,14 @@
     let showLeaveActions = $derived(computeShowLeaveActions(hasQuitGame, company?.status, weWon));
 
     let gameOverWinnerName = $derived.by(() => {
-        if (!gameWinnerCompanyId || !gameStateData?.companies) return null;
-        const companiesObj = gameStateData.companies instanceof Map ? Object.fromEntries(gameStateData.companies) : gameStateData.companies;
-        const winnerCompany = companiesObj[gameWinnerCompanyId];
-        return winnerCompany?.name ?? null;
+        if (!gameWinnerCompanyId) return null;
+        if (gameStateData?.companies) {
+            const companiesObj = gameStateData.companies instanceof Map ? Object.fromEntries(gameStateData.companies) : gameStateData.companies;
+            const winnerCompany = companiesObj[gameWinnerCompanyId];
+            if (winnerCompany?.name) return winnerCompany.name;
+        }
+        const winnerPlayer = players.find((p) => p.companyId === gameWinnerCompanyId);
+        return winnerPlayer?.name ?? null;
     });
 
     let awayPlayerId = $derived(macro?.awayPlayerId ?? null);
