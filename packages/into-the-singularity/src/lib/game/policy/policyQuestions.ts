@@ -525,7 +525,7 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
         effectsYes: [
             { macroField: 'gdpGrowthRate', type: 'macro_delta', value: 0.01, description: 'Faster progress' },
             { macroField: 'politicalStability', type: 'macro_delta', value: -0.02, description: 'Major privacy concerns' },
-            { macroField: 'techProgressMultiplier_neurotech', type: 'macro_delta', value: 0.03, description: 'Faster BCI progress' },
+            { macroField: 'techProgressMultiplier_neurotech', type: 'macro_delta', value: 0.03, description: 'Faster BCI (Brain Computer Interface) progress' },
         ],
         effectsNo: [
             { macroField: 'gdpGrowthRate', type: 'macro_delta', value: -0.01, description: 'Slower BCI progress' },

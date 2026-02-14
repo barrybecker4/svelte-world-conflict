@@ -108,7 +108,6 @@ export class GameStateStore {
 
     const body = JSON.stringify({ gameRecord });
     const sizeKB = Math.round(new TextEncoder().encode(body).length / 1024);
-    console.log(`[DO] /state GET full size=${sizeKB}KB`);
 
     return new Response(body, {
       status: 200,
