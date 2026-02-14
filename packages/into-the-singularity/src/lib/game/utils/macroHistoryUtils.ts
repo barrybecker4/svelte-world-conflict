@@ -1,6 +1,6 @@
 /**
  * Shared utilities for macro history recording
- * Used by both server-side MacroHistoryManager and client-side macroHistoryRecorder
+ * Used by server-side MacroHistoryManager
  */
 
 import type { MacroState, MacroHistoryEntry, MacroHistorySnapshot, GameState } from '../types';
