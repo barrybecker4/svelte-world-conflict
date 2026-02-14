@@ -26,6 +26,14 @@ const TICK_INTERVAL_MS = 1000; // Process ticks every 1 second (client requests 
 const BROADCAST_INTERVAL_MS = 2000; // Broadcast every 2 seconds
 
 /**
+ * Minimum real-time interval between game ticks.
+ * Multiple clients each poll /tick every second - without this cap, N clients
+ * would advance time ~Nx faster (each processes partial elapsed, sum > 1 sec).
+ * This restores correct black swan frequency (and general time rate).
+ */
+const MIN_TICK_INTERVAL_MS = 800;
+
+/**
  * Start the game loop for a game
  */
 export async function startGameLoop(gameId: string, storage: GameStorage): Promise<void> {
@@ -74,8 +82,14 @@ export async function processGameTick(gameId: string, storage: GameStorage): Pro
 
     const gameState = deserializeGameState(game.gameState);
     const now = Date.now();
-    const lastTickAt = game.lastTickAt ?? now;
-    const elapsedSeconds = Math.max(0, (now - lastTickAt) / 1000);
+    // First tick ever: lastTickAt unset - use (now - 1s) so we process ~1 sec. Don't throttle.
+    const lastTickAt = game.lastTickAt ?? (now - 1000);
+    const elapsedMs = Math.max(0, now - lastTickAt);
+
+    // Throttle: multiple clients poll /tick; without this, N clients advance time ~Nx faster
+    const effectiveElapsedMs =
+        game.lastTickAt != null && elapsedMs < MIN_TICK_INTERVAL_MS ? 0 : elapsedMs;
+    const elapsedSeconds = effectiveElapsedMs / 1000;
 
     const active = getOrCreateActiveLoop(gameId, gameState);
     active.lastTick = now;
@@ -92,6 +106,11 @@ export async function processGameTick(gameId: string, storage: GameStorage): Pro
         hasPendingProposalsInvolvingHumans(state, game.players);
     const daysToProcess = shouldPauseTime ? 0 : Math.floor(active.accumulatedDays);
     active.accumulatedDays -= daysToProcess;
+
+    // Throttled and no days to process - skip save, leave lastTickAt unchanged
+    if (effectiveElapsedMs === 0 && daysToProcess === 0) {
+        return false;
+    }
 
     if (daysToProcess > 0) {
         stateChanged = true;
