@@ -3,6 +3,27 @@ import type { MacroState } from '$lib/game/types';
 import type { CurrencyMode } from '$lib/game/currencyDisplay';
 
 /**
+ * Format share price with higher precision for sub-dollar amounts.
+ * Uses 4 decimals for values under $0.01 to make penny stocks visible.
+ */
+export function formatSharePrice(
+    amount: number | null | undefined,
+    macro: MacroState | null,
+    mode: CurrencyMode
+): string {
+    if (amount == null || isNaN(amount)) {
+        return '$0.00';
+    }
+    if (amount >= 1) {
+        return formatCurrency(amount, macro, mode);
+    }
+    if (amount < 0.01 && amount > 0) {
+        return `$${amount.toFixed(4)}`;
+    }
+    return formatCurrency(amount, macro, mode);
+}
+
+/**
  * Format currency amount based on mode and macro state
  * This is a pure function that can be used in reactive statements
  */

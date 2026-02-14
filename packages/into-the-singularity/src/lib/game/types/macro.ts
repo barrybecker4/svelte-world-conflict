@@ -21,6 +21,7 @@ export interface MacroHistorySnapshot {
         bitcoin: number;
         realEstate: number;
     };
+    companySharePrices: Record<string, number>;
 }
 
 export interface MacroHistoryEntry {

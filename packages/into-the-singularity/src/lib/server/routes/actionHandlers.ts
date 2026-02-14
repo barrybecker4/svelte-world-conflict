@@ -9,6 +9,8 @@ import { recordPolicyVote } from '$lib/game/policy/policyQueue';
 import { applyGameEndChecks } from '$lib/server/game/gameEndChecks';
 import type { Company, GameRecord, WeeklyBudget, InvestmentOrder } from '$lib/game/types';
 
+const MIN_SHARES_OUTSTANDING = 100_000;
+
 export type ActionType =
     | 'budget_update'
     | 'rd_focus'
@@ -16,7 +18,8 @@ export type ActionType =
     | 'investment_order'
     | 'declare_bankruptcy'
     | 'policy_vote'
-    | 'boot_vote';
+    | 'boot_vote'
+    | 'stock_buyback';
 
 export interface ActionContext {
     game: GameRecord;
@@ -174,6 +177,30 @@ export function executeAction(ctx: ActionContext): string | null {
                 details: { actionType: 'declare_bankruptcy' }
             });
             break;
+
+        case 'stock_buyback': {
+            if (company.status !== 'active') return 'Company is not active';
+            const amount = (data as { amount?: number })?.amount;
+            if (typeof amount !== 'number' || amount <= 0) return 'Invalid buyback amount';
+            if (company.cash < amount) return 'Insufficient cash for buyback';
+            if (company.sharePrice <= 0) return 'Share price must be positive to execute buyback';
+            const sharesToRetire = Math.floor(amount / company.sharePrice);
+            if (sharesToRetire <= 0) return 'Amount too small to retire any shares';
+            const newSharesOutstanding = company.sharesOutstanding - sharesToRetire;
+            if (newSharesOutstanding < MIN_SHARES_OUTSTANDING) {
+                return `Buyback would reduce shares below minimum (${MIN_SHARES_OUTSTANDING.toLocaleString()})`;
+            }
+            company.cash -= amount;
+            company.sharesOutstanding = newSharesOutstanding;
+            company.sharePrice = company.valuation / company.sharesOutstanding;
+            const portfolioValue = calculatePortfolioValue(
+                company.portfolio,
+                game.gameState!.macro,
+                game.gameState!.companies
+            );
+            company.netWorth = company.cash + company.valuation + portfolioValue - company.totalDebt;
+            break;
+        }
 
         case 'boot_vote': {
             if (company.status !== 'active') return 'Only active players can vote to boot';

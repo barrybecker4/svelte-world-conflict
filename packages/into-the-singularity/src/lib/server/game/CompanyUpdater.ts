@@ -6,7 +6,6 @@ import type { GameState, Company, BankruptcyCause, DailyCosts } from '$lib/game/
 import { calculateDailyRevenue, calculateDailyCosts, calculateValuation } from '$lib/game/formulas';
 import { calculatePortfolioValue } from '$lib/game/investments';
 import { CorporateCalculator } from '$lib/game/CorporateCalculator';
-import { SHARES_OUTSTANDING } from '$lib/game/constants/gameConstants';
 
 /**
  * Update a single company for one day
@@ -85,7 +84,7 @@ export function updateCompany(company: Company, state: GameState): void {
     const capped = Math.max(min, Math.min(max, safeRawValuation));
     const alpha = 0.45; // Less smoothing (increased from 0.25) = more volatility
     company.valuation = prev * (1 - alpha) + capped * alpha;
-    company.sharePrice = company.valuation / SHARES_OUTSTANDING;
+    company.sharePrice = company.valuation / company.sharesOutstanding;
 
     // Update net worth
     const portfolioValue = calculatePortfolioValue(company.portfolio, state.macro, state.companies);
@@ -132,7 +131,7 @@ function findRecentMacroEventCause(state: GameState): BankruptcyCause | null {
         const e = recentBlackSwan[recentBlackSwan.length - 1];
         return {
             type: 'macro_event',
-            description: `Your company went bankrupt due to a major economic event: ${e.title}. ${e.description}`,
+            description: `Your company's market valuation fell to zero. Even with cash on hand, the market viewed the company as worthless due to a major economic event: ${e.title}. ${e.description}`,
             details: { eventName: e.title, eventType: e.type }
         };
     }
@@ -145,7 +144,7 @@ function findRecentMacroEventCause(state: GameState): BankruptcyCause | null {
         const e = recentMacro[0];
         return {
             type: 'macro_event',
-            description: `Your company went bankrupt due to a macroeconomic change: ${e.title}. ${e.description}`,
+            description: `Your company's market valuation fell to zero. Even with cash on hand, the market viewed the company as worthless due to a macroeconomic change: ${e.title}. ${e.description}`,
             details: { eventName: e.title, eventType: e.type }
         };
     }
@@ -169,7 +168,7 @@ function checkPlayerActionCause(
         if (highCostCategories.length > 0) {
             return {
                 type: 'player_action',
-                description: `Your company went bankrupt due to unsustainable costs. Your budget allocations led to ${highCostCategories.join(', ')} that exceeded your revenue.`,
+                description: `Your company's market valuation fell to zero. Even with cash on hand, the market viewed the company as worthless because unsustainable costs exceeded revenue. Your budget allocations led to ${highCostCategories.join(', ')}.`,
                 details: { actionType: 'budget_allocation' }
             };
         }
@@ -179,7 +178,7 @@ function checkPlayerActionCause(
         (company.productQuality < 30 || company.brandStrength < 30)) {
         return {
             type: 'player_action',
-            description: `Your company went bankrupt due to declining revenue. Your low product quality (${company.productQuality.toFixed(1)}) and brand strength (${company.brandStrength.toFixed(1)}) caused customers to abandon your products.`,
+            description: `Your company's market valuation fell to zero. Even with cash on hand, the market viewed the company as worthless due to declining revenue. Your low product quality (${company.productQuality.toFixed(1)}) and brand strength (${company.brandStrength.toFixed(1)}) caused customers to abandon your products.`,
             details: { actionType: 'insufficient_investment' }
         };
     }
@@ -200,7 +199,7 @@ function checkOtherPlayerActionCause(company: Company, state: GameState): Bankru
     if (otherCompany) {
         return {
             type: 'other_player_action',
-            description: `Your company went bankrupt following a business proposal from ${otherCompany.name}. The proposal may have disrupted your operations or market position.`,
+            description: `Your company's market valuation fell to zero. Even with cash on hand, the market viewed the company as worthless following a business proposal from ${otherCompany.name}. The proposal may have disrupted your operations or market position.`,
             details: { actionType: 'proposal', playerName: otherCompany.name }
         };
     }
@@ -220,7 +219,7 @@ function determineBankruptcyCause(
         checkOtherPlayerActionCause(company, state) ??
         {
             type: 'market_forces',
-            description: 'Your company went bankrupt due to market forces. Revenue declined while costs remained high, leading to an unsustainable financial position. This could be due to increased competition, changing market conditions, or natural business cycles.',
+            description: 'Your company\'s market valuation fell to zero. Even with cash on hand, the market viewed the company as worthless due to market forces. Revenue declined while costs remained high. This could be due to increased competition, changing market conditions, or natural business cycles.',
             details: {}
         };
 }

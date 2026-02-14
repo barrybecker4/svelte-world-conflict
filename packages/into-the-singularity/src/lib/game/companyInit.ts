@@ -64,6 +64,7 @@ export function createCompany(
         revenueGrowthRate: 0,
         valuation,
         valuationAtStartOfYear: valuation,
+        sharesOutstanding: 1_000_000,
         sharePrice: valuation / 1_000_000,
         profitMargin: 0,
         netWorth: startingCapital + valuation - 0,

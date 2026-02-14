@@ -5,7 +5,6 @@
 import type { GameState, Proposal, ProposalTerms, ProposalType, Company, TradeItem } from '../types';
 import { getMilestone } from '../techTree/techTreeMilestones';
 import { getPatent } from '../patents/patents';
-import { SHARES_OUTSTANDING } from '../constants/gameConstants';
 
 function hasLicensable(company: Company, id: string): boolean {
     if (company.techState.unlockedMilestones.includes(id)) return true;
@@ -95,7 +94,7 @@ export class DealValidator {
         const pricePerShare = terms.pricePerShare ?? target.sharePrice;
         const total = shares * pricePerShare;
         if (buyer.cash < total) return 'Buyer does not have enough cash';
-        if (shares > SHARES_OUTSTANDING) return 'Shares requested exceed shares outstanding';
+        if (shares > target.sharesOutstanding) return 'Shares requested exceed shares outstanding';
         if (target.status !== 'active') return 'Target company is not active';
         return null;
     }
@@ -207,7 +206,7 @@ export class DealValidator {
         }
         const fee = terms.licenseFee ?? 0;
         if (fee < 0) return 'License fee cannot be negative';
-        if (fee > 0 && to.cash < fee) return 'Recipient does not have enough cash for fee';
+        if (fee > 0 && from.cash < fee) return 'You do not have enough cash for fee';
         return null;
     }
 

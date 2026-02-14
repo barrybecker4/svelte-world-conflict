@@ -166,9 +166,10 @@ export function deserializeGameState(data: SerializedGameState | GameState | Gam
     // Deserialize company Maps
     CompanyDeserializer.deserializeCompanies(companies);
 
-    // Migrate weeklyBudget: merge removed maWarChestPercent into reservePercent (old saves)
-    // For backawards compat. Eventually remove
     for (const company of companies.values()) {
+        if (company.sharesOutstanding == null || company.sharesOutstanding <= 0) {
+            company.sharesOutstanding = 1_000_000;
+        }
         const wb = company.weeklyBudget as unknown as Record<string, unknown>;
         if (wb && typeof wb.maWarChestPercent === 'number') {
             const prevReserve = typeof wb.reservePercent === 'number' ? wb.reservePercent : 0;

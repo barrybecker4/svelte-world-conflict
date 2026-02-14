@@ -173,7 +173,8 @@ function aggregateMonthlyData(
 }
 
 /**
- * Average multiple indicator snapshots
+ * Average multiple indicator snapshots.
+ * For companySharePrices, uses the last (closing) value per company rather than averaging.
  */
 function averageIndicators(snapshots: MacroHistorySnapshot[]): MacroHistorySnapshot {
     if (snapshots.length === 0) {
@@ -189,7 +190,7 @@ function averageIndicators(snapshots: MacroHistorySnapshot[]): MacroHistorySnaps
         bitcoinAdoption: acc.bitcoinAdoption + snap.bitcoinAdoption,
         fiatConfidence: acc.fiatConfidence + snap.fiatConfidence,
         btcDeflationRate: acc.btcDeflationRate + snap.btcDeflationRate,
-        aiWorkforcePercentage: acc.aiWorkforcePercentage + (snap.aiWorkforcePercentage ?? 0), // Backward compatibility: default to 0
+        aiWorkforcePercentage: acc.aiWorkforcePercentage + (snap.aiWorkforcePercentage ?? 0),
         assetPrices: {
             stockIndex: acc.assetPrices.stockIndex + (snap.assetPrices?.stockIndex || 0),
             bondIndex: acc.assetPrices.bondIndex + (snap.assetPrices?.bondIndex || 0),
@@ -217,6 +218,7 @@ function averageIndicators(snapshots: MacroHistorySnapshot[]): MacroHistorySnaps
     });
 
     const count = snapshots.length;
+    const lastSnapshot = snapshots[snapshots.length - 1];
     return {
         gdpGrowthRate: sum.gdpGrowthRate / count,
         inflationRate: sum.inflationRate / count,
@@ -234,6 +236,7 @@ function averageIndicators(snapshots: MacroHistorySnapshot[]): MacroHistorySnaps
             bitcoin: sum.assetPrices.bitcoin / count,
             realEstate: sum.assetPrices.realEstate / count,
         },
+        companySharePrices: lastSnapshot.companySharePrices ?? {},
     };
 }
 

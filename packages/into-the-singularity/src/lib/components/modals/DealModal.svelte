@@ -2,7 +2,6 @@
     import { Modal, Button } from 'shared-ui';
     import type { GameState, Company, Proposal, ProposalType, ProposalTerms, MacroState } from '$lib/game/types';
     import { calculateValuation, suggestedLicensableValue, suggestedBusinessUnitValue } from '$lib/game/formulas';
-    import { SHARES_OUTSTANDING } from '$lib/game/constants/gameConstants';
     import { PROPOSAL_TYPE_LABELS } from '$lib/game/constants/dealConstants';
     import { INDUSTRIES } from '$lib/game/constants';
     import { TECH_MILESTONES } from '$lib/game/techTree/techTreeMilestones';
@@ -105,7 +104,7 @@
     );
     const suggestedStakeValue = $derived(
         selectedTargetCompany && terms.sharesRequested
-            ? (terms.sharesRequested / SHARES_OUTSTANDING) *
+            ? (terms.sharesRequested / (selectedTargetCompany.sharesOutstanding || 1_000_000)) *
               (selectedTargetCompany.valuation || 0)
             : 0
     );
@@ -368,7 +367,7 @@
                 {/if}
                 <label class="block mb-2">
                     <span class="text-sm">Shares</span>
-                    <input type="number" min="1" max={SHARES_OUTSTANDING} class="input" bind:value={terms.sharesRequested} />
+                    <input type="number" min="1" max={selectedTargetCompany?.sharesOutstanding ?? 1_000_000} class="input" bind:value={terms.sharesRequested} />
                 </label>
                 <label class="block mb-2">
                     <span class="text-sm">Price per share</span>

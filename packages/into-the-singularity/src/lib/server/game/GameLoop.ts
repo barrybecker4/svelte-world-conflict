@@ -24,6 +24,7 @@ export class GameLoop {
     private lastBroadcastTime: number = 0;
     private readonly BROADCAST_INTERVAL_MS = 2000; // Broadcast every 2 seconds
     private companyMetrics: Map<string, { productQuality: number; brandStrength: number }> = new Map();
+    private previousSharePriceByCompany: Map<string, number> = new Map();
 
     constructor(state: GameState) {
         this.state = state;
@@ -55,6 +56,7 @@ export class GameLoop {
                     ai: aiTotal
                 };
             }
+            this.previousSharePriceByCompany.set(company.id, company.sharePrice);
         }
     }
 
@@ -163,8 +165,22 @@ export class GameLoop {
         // 6. Update each company (may trigger company events)
         for (const company of this.state.companies.values()) {
             if (company.status === 'active') {
+                const prevPrice = this.previousSharePriceByCompany.get(company.id) ?? company.sharePrice;
                 updateCompany(company, this.state);
                 processCompanyEvents(company, this.state, this.companyMetrics);
+                if (prevPrice >= 1 && company.sharePrice < 1) {
+                    appendEvent(this.state, {
+                        id: uuidv4(),
+                        type: 'share_price_warning',
+                        timestamp: new Date(this.state.currentDate),
+                        title: 'Stock Price Warning',
+                        description: `${company.name}'s stock has dropped below $1 (current: $${company.sharePrice.toFixed(4)}). Bankruptcy risk is imminent. Consider stock buybacks, selling parts of the company, or reviewing expense allocations.`,
+                        companyId: company.id,
+                        companyName: company.name,
+                        data: { sharePrice: company.sharePrice }
+                    });
+                }
+                this.previousSharePriceByCompany.set(company.id, company.sharePrice);
             }
         }
 
