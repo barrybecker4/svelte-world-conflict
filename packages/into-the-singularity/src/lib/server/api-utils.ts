@@ -8,6 +8,7 @@ import type { GameConfiguration, PlayerSetup, GameState, GameStateData } from '$
 import { END_YEAR_OPTIONS } from '$lib/game/constants';
 import { serializeGameState } from '$lib/game/gameStateSerializer';
 import { generateShortGameId } from 'shared-ui';
+import { isTimeoutError } from './networkUtils';
 
 /**
  * Generate a unique game ID with 'its-' prefix
@@ -24,14 +25,26 @@ export function generatePlayerId(): string {
 }
 
 /**
- * Handle API errors consistently
+ * Handle API errors consistently.
+ * Replaces generic timeout messages with diagnostic info (operation, cause, suggested action).
  */
 export function handleApiError(
     error: unknown,
     operation: string,
     context?: Record<string, unknown>
 ): Response {
-    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+    let errorMessage = error instanceof Error ? error.message : 'Unknown error';
+
+    if (isTimeoutError(error)) {
+        errorMessage = `Request timed out while ${operation}. The game server may be under load or temporarily unreachable. Please try again in a moment.`;
+    } else if (
+        typeof errorMessage === 'string' &&
+        (errorMessage.toLowerCase().includes('operation was aborted') ||
+            errorMessage.toLowerCase().includes('aborted due to timeout'))
+    ) {
+        errorMessage = `Request timed out while ${operation}. The server did not respond in time. Please try again.`;
+    }
+
     logger.error(`Error ${operation}:`, error, context);
 
     return new Response(

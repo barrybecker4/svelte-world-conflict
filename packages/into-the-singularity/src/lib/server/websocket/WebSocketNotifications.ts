@@ -24,8 +24,8 @@ function shouldUseLocalWorker(): boolean {
 
 const WORKER_URL = getWorkerHttpUrl(WEBSOCKET_CONFIG, shouldUseLocalWorker());
 
-// Timeout for WebSocket notifications (5 seconds should be enough for most payloads)
-const NOTIFICATION_TIMEOUT_MS = 5000;
+// Timeout for WebSocket notifications (generous to tolerate DO cold start, large payloads)
+const NOTIFICATION_TIMEOUT_MS = 6000;
 
 /**
  * Send a notification to all connected clients for a game
@@ -44,7 +44,7 @@ async function notifyClients<TMessage extends BaseMessage>(
 
         const body = JSON.stringify(payload);
         bodySizeKB = Math.round(Buffer.byteLength(body, 'utf8') / 1024);
-        
+
         // Log large payloads for debugging
         if (bodySizeKB > 1000) {
             logger.warn(`Large notification payload for game ${gameId}: ${bodySizeKB}KB`);
