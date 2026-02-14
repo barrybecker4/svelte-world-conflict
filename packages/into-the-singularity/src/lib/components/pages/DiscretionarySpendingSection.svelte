@@ -1,5 +1,6 @@
 <script lang="ts">
-    import type { WeeklyBudget } from '$lib/game/types';
+    import type { Industry, WeeklyBudget } from '$lib/game/types';
+    import { INDUSTRY_BUDGET_PREFERENCES } from '$lib/game/constants/industryBudgetPreferences';
     import BudgetSlider from './BudgetSlider.svelte';
     import CurrencyAmount from '$lib/components/CurrencyAmount.svelte';
 
@@ -10,9 +11,12 @@
         formatCurrency: (amount: number | null | undefined) => string;
         normalizePercentages: () => void;
         onBudgetChange?: () => void;
+        industry?: Industry;
     }
 
-    let { budget, discretionaryBudget, totalPercent, formatCurrency, normalizePercentages, onBudgetChange }: Props = $props();
+    let { budget, discretionaryBudget, totalPercent, formatCurrency, normalizePercentages, onBudgetChange, industry }: Props = $props();
+
+    const prefs = $derived(industry ? INDUSTRY_BUDGET_PREFERENCES[industry] : undefined);
 
     const rdAmount = $derived(discretionaryBudget * (budget.rdPercent / 100));
     const marketingAmount = $derived(discretionaryBudget * (budget.marketingPercent / 100));
@@ -94,6 +98,7 @@
             value={budget.rdPercent}
             amount={formatCurrency(rdAmount)}
             onChange={handleRdChange}
+            recommendedRange={prefs?.rdOptimal}
         />
         <BudgetSlider
             id="marketing-percent"
@@ -101,6 +106,7 @@
             value={budget.marketingPercent}
             amount={formatCurrency(marketingAmount)}
             onChange={handleMarketingChange}
+            recommendedRange={prefs?.marketingOptimal}
         />
         <BudgetSlider
             id="lobbying-percent"
@@ -108,6 +114,7 @@
             value={budget.lobbyingPercent}
             amount={formatCurrency(lobbyingAmount)}
             onChange={handleLobbyingChange}
+            recommendedMax={prefs?.lobbyingMax}
         />
         <BudgetSlider
             id="engineering-percent"
@@ -115,6 +122,7 @@
             value={budget.engineeringPercent}
             amount={formatCurrency(engineeringAmount)}
             onChange={handleEngineeringChange}
+            recommendedRange={prefs?.engineeringOptimal}
         />
         <BudgetSlider
             id="manufacturing-percent"
@@ -122,6 +130,7 @@
             value={budget.manufacturingPercent}
             amount={formatCurrency(manufacturingAmount)}
             onChange={handleManufacturingChange}
+            recommendedRange={prefs?.manufacturingOptimal}
         />
         <BudgetSlider
             id="reserve-percent"
