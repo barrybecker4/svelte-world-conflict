@@ -37,6 +37,8 @@
                 return 'bg-green-500';
             case 'policy_resolved':
                 return 'bg-cyan-500';
+            case 'share_price_warning':
+                return 'bg-amber-500';
             default:
                 return 'bg-gray-500';
         }
@@ -83,6 +85,7 @@
                         <option value="employee_change">Employee Change</option>
                         <option value="macro_change">Macro Changes</option>
                         <option value="policy_resolved">Policy Decisions</option>
+                        <option value="share_price_warning">Stock Price Warnings</option>
                     </select>
                 </div>
             </div>

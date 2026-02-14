@@ -28,6 +28,7 @@ export function createMacroSnapshotFromMacro(macro: MacroState): MacroHistorySna
             bitcoin: macro.assetPrices.bitcoin || 0,
             realEstate: macro.assetPrices.realEstate || 0,
         },
+        companySharePrices: {},
     };
 }
 
@@ -35,7 +36,14 @@ export function createMacroSnapshotFromMacro(macro: MacroState): MacroHistorySna
  * Create a snapshot of current macro indicators from GameState
  */
 export function createMacroSnapshotFromGameState(state: GameState): MacroHistorySnapshot {
-    return createMacroSnapshotFromMacro(state.macro);
+    const macroSnapshot = createMacroSnapshotFromMacro(state.macro);
+    const companySharePrices: Record<string, number> = {};
+    for (const [id, company] of state.companies.entries()) {
+        if (company.status === 'active' && Number.isFinite(company.sharePrice)) {
+            companySharePrices[id] = company.sharePrice;
+        }
+    }
+    return { ...macroSnapshot, companySharePrices };
 }
 
 /**

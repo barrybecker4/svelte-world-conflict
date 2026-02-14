@@ -246,11 +246,9 @@ function executeCrossLicense(
     fromCompany.techState.licensedMilestones.set(toCompany.id, fromExisting);
 
     const fee = terms.licenseFee || 0;
-    if (fee > 0) {
-        if (fee > 0 && toCompany.cash >= fee) {
-            toCompany.cash -= fee;
-            fromCompany.cash += fee;
-        }
+    if (fee > 0 && fromCompany.cash >= fee) {
+        fromCompany.cash -= fee;
+        toCompany.cash += fee;
     }
 }
 

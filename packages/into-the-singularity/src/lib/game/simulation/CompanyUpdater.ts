@@ -9,7 +9,7 @@ import { LOCATIONS, getAIMonthlyCost } from '../constants';
 import { applyRDInvestment } from '../techTree/techTree';
 import { applyRDToPatents } from '../patents/patents';
 import { generateAIBudget, decideRDFocus } from '../ai/AIDecisionEngine';
-import { WEEKS_PER_YEAR, SHARES_OUTSTANDING, BASE_ANNUAL_SALARY, INFRASTRUCTURE_PER_EMPLOYEE, DAYS_PER_WEEK, QUALITY_DECAY_PER_MONTH, BRAND_DECAY_PER_MONTH, RD_BASE_COST_PER_PATENT } from '../constants/gameConstants';
+import { WEEKS_PER_YEAR, BASE_ANNUAL_SALARY, INFRASTRUCTURE_PER_EMPLOYEE, DAYS_PER_WEEK, QUALITY_DECAY_PER_MONTH, BRAND_DECAY_PER_MONTH, RD_BASE_COST_PER_PATENT } from '../constants/gameConstants';
 
 /**
  * Update a single company for one day
@@ -79,7 +79,7 @@ export function updateCompany(
     const capped = Math.max(min, Math.min(max, safeRawValuation));
     const alpha = 0.45; // Less smoothing (increased from 0.25) = more volatility
     company.valuation = prev * (1 - alpha) + capped * alpha;
-    company.sharePrice = company.valuation / SHARES_OUTSTANDING;
+    company.sharePrice = company.valuation / company.sharesOutstanding;
 
     // Update profit margin
     company.profitMargin = company.dailyRevenue > 0
@@ -452,7 +452,7 @@ function determineBankruptcyCauseSimulation(
         if (highCostCategories.length > 0) {
             return {
                 type: 'player_action',
-                description: `Your company went bankrupt due to unsustainable costs. Your budget allocations led to ${highCostCategories.join(', ')} that exceeded your revenue.`,
+                description: `Your company's market valuation fell to zero. Even with cash on hand, the market viewed the company as worthless because unsustainable costs exceeded revenue. Your budget allocations led to ${highCostCategories.join(', ')}.`,
                 details: {
                     actionType: 'budget_allocation'
                 }
@@ -464,13 +464,13 @@ function determineBankruptcyCauseSimulation(
     if (dailyRevenue < company.trailingAnnualRevenue / 365 * 0.3) {
         // Revenue dropped by more than 70% - could be market forces or poor decisions
         if (company.productQuality < 30 || company.brandStrength < 30) {
-            return {
-                type: 'player_action',
-                description: `Your company went bankrupt due to declining revenue. Your low product quality (${company.productQuality.toFixed(1)}) and brand strength (${company.brandStrength.toFixed(1)}) caused customers to abandon your products.`,
-                details: {
-                    actionType: 'insufficient_investment'
-                }
-            };
+        return {
+            type: 'player_action',
+            description: `Your company's market valuation fell to zero. Even with cash on hand, the market viewed the company as worthless due to declining revenue. Your low product quality (${company.productQuality.toFixed(1)}) and brand strength (${company.brandStrength.toFixed(1)}) caused customers to abandon your products.`,
+            details: {
+                actionType: 'insufficient_investment'
+            }
+        };
         }
     }
 
@@ -478,16 +478,15 @@ function determineBankruptcyCauseSimulation(
     if (macro.marketSentiment < -0.5 || macro.gdpGrowthRate < -0.1) {
         return {
             type: 'macro_event',
-            description: `Your company went bankrupt due to poor macroeconomic conditions. Market sentiment was very negative (${(macro.marketSentiment * 100).toFixed(1)}%) and GDP growth was ${(macro.gdpGrowthRate * 100).toFixed(1)}%, creating a challenging business environment.`,
+            description: `Your company's market valuation fell to zero. Even with cash on hand, the market viewed the company as worthless due to poor macroeconomic conditions. Market sentiment was very negative (${(macro.marketSentiment * 100).toFixed(1)}%) and GDP growth was ${(macro.gdpGrowthRate * 100).toFixed(1)}%.`,
             details: {
                 eventType: 'economic_downturn'
             }
         };
     }
 
-    // Default: market forces
     return {
         type: 'market_forces',
-        description: `Your company went bankrupt due to market forces. Revenue declined while costs remained high, leading to an unsustainable financial position. This could be due to increased competition, changing market conditions, or natural business cycles.`
+        description: `Your company's market valuation fell to zero. Even with cash on hand, the market viewed the company as worthless due to market forces. Revenue declined while costs remained high. This could be due to increased competition, changing market conditions, or natural business cycles.`
     };
 }

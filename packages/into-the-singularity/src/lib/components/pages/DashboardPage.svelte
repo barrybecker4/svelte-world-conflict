@@ -2,7 +2,7 @@
     import { currentCompany, macroState, formatGameDate } from '$lib/stores/gameState';
     import { currencyMode } from '$lib/stores/currencyDisplay';
     import { calculateLoanCost, calculateCreditAvailability } from '$lib/game/loans';
-    import { formatCurrency as formatCurrencyUtil } from '$lib/utils/currencyFormatting';
+    import { formatCurrency as formatCurrencyUtil, formatSharePrice as formatSharePriceUtil } from '$lib/utils/currencyFormatting';
     import { formatBitcoinAmount } from '$lib/game/currencyDisplay';
     import MetricTooltip from '$lib/components/MetricTooltip.svelte';
     import CurrencyAmount from '$lib/components/CurrencyAmount.svelte';
@@ -13,6 +13,7 @@
 
     // Reactive currency formatter - updates when mode changes
     let formatCurrency = $derived((amount: number | null | undefined) => formatCurrencyUtil(amount, macro, mode));
+    let formatSharePrice = $derived((amount: number | null | undefined) => formatSharePriceUtil(amount, macro, mode));
 </script>
 
 {#if company && macro}
@@ -113,7 +114,7 @@
                         Share Price
                         <MetricTooltip text="The current market price per share of your company's stock. Calculated as Valuation divided by 1,000,000 shares outstanding." />
                     </div>
-                    <div class="text-lg font-semibold"><CurrencyAmount value={formatCurrency(company.sharePrice)} /></div>
+                    <div class="text-lg font-semibold"><CurrencyAmount value={formatSharePrice(company.sharePrice)} /></div>
                 </div>
                 <div>
                     <div class="text-sm text-gray-400 flex items-center">

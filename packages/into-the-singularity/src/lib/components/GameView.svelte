@@ -6,7 +6,7 @@
     import { currencyMode, toggleCurrencyMode } from '$lib/stores/currencyDisplay';
     import { formatCurrency as formatCurrencyUtil } from '$lib/utils/currencyFormatting';
     import { loadGameCreator } from '$lib/client/stores/clientStorage';
-    import type { GameStateData, GameState, PlayerRecord, Company, ActiveEvent, Proposal } from '$lib/game/types';
+    import type { GameStateData, GameState, PlayerRecord, Company, ActiveEvent, Proposal, GameEvent } from '$lib/game/types';
     import { logger } from 'multiplayer-framework/shared';
     import { applyGameStateUpdate } from '$lib/client/applyGameStateUpdate';
     import { resolveGameAndPlayerId, getRequestedTimeRateFromState } from '$lib/client/gameViewInit';
@@ -39,6 +39,7 @@
     import EventsPage from './pages/EventsPage.svelte';
     import BlackSwanEventDialog from './BlackSwanEventDialog.svelte';
     import BankruptcyDialog from './BankruptcyDialog.svelte';
+    import StockPriceWarningModal from './StockPriceWarningModal.svelte';
     import DeclareBankruptcyConfirmModal from './DeclareBankruptcyConfirmModal.svelte';
     import DealModal from './modals/DealModal.svelte';
     import PolicyQuestionModal from './PolicyQuestionModal.svelte';
@@ -66,11 +67,13 @@
     let showFeedbackDialog = $state(false);
     let playerName = $state<string | undefined>(undefined);
     let bankruptCompany = $state<Company | null>(null);
+    let stockPriceWarningEvent = $state<GameEvent | null>(null);
     let showDeclareBankruptcyModal = $state(false);
     let isDeclaringBankruptcy = $state(false);
     let hasQuitGame = $state(false);
     let showDealModal = $state(false);
     let seenIncomingProposalIds = $state<Set<string>>(new Set());
+    let seenSharePriceWarningIds = $state<Set<string>>(new Set());
     let showPolicyModal = $state(false);
     let isSendingBootVote = $state(false);
     let hasSentReconnectThisSession = $state(false);
@@ -338,7 +341,7 @@
 
         if (gameId && typeof window !== 'undefined') {
             updateInterval = setInterval(() => {
-                const res = runPeriodicGameChecks(
+                const res =                 runPeriodicGameChecks(
                     gameStateData,
                     company,
                     playerId,
@@ -346,7 +349,8 @@
                         lastEventCount,
                         lastPolicyDebugLog,
                         policyQuestionsPrompted,
-                        previousCompanyStatus
+                        previousCompanyStatus,
+                        seenSharePriceWarningIds
                     }
                 );
                 lastEventCount = res.lastEventCount;
@@ -357,6 +361,7 @@
                     audioSystem.playSound(SOUNDS.BLACK_SWAN_ALARM).catch(() => {});
                 }
                 if (res.bankruptCompany) bankruptCompany = res.bankruptCompany;
+                if (res.stockPriceWarningEvent) stockPriceWarningEvent = res.stockPriceWarningEvent;
                 if (res.showPolicyModal) {
                     showPolicyModal = true;
                     audioSystem.playSound(SOUNDS.POLICY_VOTE).catch(() => {});
@@ -555,6 +560,8 @@
         <BlackSwanEventDialog event={blackSwanEvent} onClose={() => { playClick(); blackSwanEvent = null; }} />
 
         <BankruptcyDialog company={bankruptCompany} onClose={() => { playClick(); bankruptCompany = null; }} />
+
+        <StockPriceWarningModal event={stockPriceWarningEvent} onClose={() => { playClick(); stockPriceWarningEvent = null; }} />
 
         <DeclareBankruptcyConfirmModal
             isOpen={showDeclareBankruptcyModal}

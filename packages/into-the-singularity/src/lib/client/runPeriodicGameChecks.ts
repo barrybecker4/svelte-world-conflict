@@ -1,16 +1,18 @@
 import { logger } from 'multiplayer-framework/shared';
-import type { GameState, Company, ActiveEvent, PendingPolicyQuestion } from '$lib/game/types';
+import type { GameState, Company, ActiveEvent, PendingPolicyQuestion, GameEvent } from '$lib/game/types';
 
 export interface PeriodicChecksState {
     lastEventCount: number;
     lastPolicyDebugLog: number;
     policyQuestionsPrompted: Set<string>;
     previousCompanyStatus: 'active' | 'bankrupt' | 'acquired' | null;
+    seenSharePriceWarningIds: Set<string>;
 }
 
 export interface PeriodicChecksResult {
     blackSwanEvent: ActiveEvent | null;
     bankruptCompany: Company | null;
+    stockPriceWarningEvent: GameEvent | null;
     showPolicyModal: boolean;
     lastEventCount: number;
     previousCompanyStatus: 'active' | 'bankrupt' | 'acquired' | null;
@@ -45,6 +47,7 @@ export function runPeriodicGameChecks(
     const result: PeriodicChecksResult = {
         blackSwanEvent: null,
         bankruptCompany: null,
+        stockPriceWarningEvent: null,
         showPolicyModal: false,
         lastEventCount: state.lastEventCount,
         previousCompanyStatus: state.previousCompanyStatus,
@@ -75,6 +78,18 @@ export function runPeriodicGameChecks(
         result.bankruptCompany = company;
     }
     result.previousCompanyStatus = currentStatus;
+
+    const eventLog = gameStateData.eventLog ?? [];
+    const unseenWarning = eventLog.find(
+        (e: GameEvent) =>
+            e.type === 'share_price_warning' &&
+            e.companyId === company.id &&
+            !state.seenSharePriceWarningIds.has(e.id)
+    );
+    if (unseenWarning) {
+        state.seenSharePriceWarningIds.add(unseenWarning.id);
+        result.stockPriceWarningEvent = unseenWarning;
+    }
 
     const pending = gameStateData.macro.pendingPolicyQuestions;
     const firstUnvoted = getFirstUnvotedPendingQuestion(pending, playerId);

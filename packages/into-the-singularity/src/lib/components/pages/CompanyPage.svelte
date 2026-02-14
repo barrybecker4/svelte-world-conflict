@@ -6,13 +6,13 @@
     import { loadGameCreator } from '$lib/client/stores/clientStorage';
     import type { Company, GameState, MacroState, PlayerRecord } from '$lib/game/types';
     import type { CurrencyMode } from '$lib/game/currencyDisplay';
-    import { formatCurrency as formatCurrencyUtil } from '$lib/utils/currencyFormatting';
+    import { formatCurrency as formatCurrencyUtil, formatSharePrice as formatSharePriceUtil } from '$lib/utils/currencyFormatting';
     import MetricTooltip from '$lib/components/MetricTooltip.svelte';
     import CurrencyAmount from '$lib/components/CurrencyAmount.svelte';
     import { PieChart, LineChart } from 'shared-ui';
     import type { Dataset } from 'shared-ui';
     import { getHistoryForPeriod, type TimePeriod } from '$lib/game/macro/macroHistory';
-    import { buildSyntheticSeries, buildSharePriceChartData } from '$lib/game/charts/sharePriceChartData';
+    import { buildSharePriceChartData } from '$lib/game/charts/sharePriceChartData';
     import { logger } from 'multiplayer-framework/shared';
     import CompanySelector from '$lib/components/pages/CompanySelector.svelte';
     import { formatEmployeeCount } from '$lib/game/utils/companyUtils';
@@ -139,6 +139,58 @@
 
     // Currency formatter function - uses reactive values
     const formatCurrency = $derived((amount: number | null | undefined) => formatCurrencyUtil(amount, macro, mode));
+    const formatSharePrice = $derived((amount: number | null | undefined) => formatSharePriceUtil(amount, macro, mode));
+
+    const MIN_SHARES_OUTSTANDING = 100_000;
+    let buybackAmount = $state<string>('');
+    let buybackError = $state<string | null>(null);
+    let isBuybackSubmitting = $state(false);
+
+    const buybackPreview = $derived.by(() => {
+        if (!selectedCompany || !isEditable || selectedCompany.status !== 'active') return null;
+        const amount = parseFloat(buybackAmount);
+        if (isNaN(amount) || amount <= 0) return null;
+        if (selectedCompany.sharePrice <= 0) return null;
+        const sharesRetired = Math.floor(amount / selectedCompany.sharePrice);
+        if (sharesRetired <= 0) return null;
+        const newShares = selectedCompany.sharesOutstanding - sharesRetired;
+        if (newShares < MIN_SHARES_OUTSTANDING) return { error: `Would reduce shares below minimum (${MIN_SHARES_OUTSTANDING.toLocaleString()})` };
+        const newPrice = selectedCompany.valuation / newShares;
+        return { sharesRetired, newPrice, valid: amount <= selectedCompany.cash };
+    });
+
+    async function executeBuyback() {
+        if (!gameId || !playerId || !selectedCompany || !isEditable) return;
+        const amount = parseFloat(buybackAmount);
+        if (isNaN(amount) || amount <= 0) {
+            buybackError = 'Enter a valid amount';
+            return;
+        }
+        if (amount > selectedCompany.cash) {
+            buybackError = 'Insufficient cash';
+            return;
+        }
+        buybackError = null;
+        isBuybackSubmitting = true;
+        try {
+            const res = await fetch(`/api/game/${gameId}/action`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ action: 'stock_buyback', playerId, data: { amount } })
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) {
+                buybackError = (data as { error?: string }).error ?? 'Buyback failed';
+                return;
+            }
+            buybackAmount = '';
+        } catch (e) {
+            logger.error('Buyback error:', e);
+            buybackError = 'Request failed';
+        } finally {
+            isBuybackSubmitting = false;
+        }
+    }
 
     function getYearsInOperation(company: Company | null): number {
         if (!company || !macro) return 0;
@@ -151,65 +203,6 @@
 
     // Time period selector for share price chart
     let timePeriod = $state<TimePeriod>('month');
-
-    // Rolling share price history (recorded locally while UI is open)
-    // companyId -> YYYY-MM-DD -> sharePrice
-    let sharePriceHistoryByCompany = $state({} as Record<string, Record<string, number>>);
-    // Fixed scale factor (initialized once per company) used to map a deterministic
-    // synthetic market series onto a plausible price magnitude without re-scaling
-    // old points every tick.
-    let sharePriceScaleByCompany = $state({} as Record<string, number>);
-
-    // Record latest share price against latest macroHistory date.
-    // This makes the chart scroll left as macroHistory advances, and preserves past prices.
-    $effect(() => {
-        if (!gameStateSnapshot || !selectedCompany) return;
-        if (!gameStateSnapshot.macroHistory || gameStateSnapshot.macroHistory.length === 0) return;
-
-        const lastHistoryEntry = gameStateSnapshot.macroHistory[gameStateSnapshot.macroHistory.length - 1];
-        const entryDate = lastHistoryEntry.date instanceof Date ? lastHistoryEntry.date : new Date(lastHistoryEntry.date);
-        const dateKey = entryDate.toISOString().split('T')[0]; // YYYY-MM-DD
-
-        const companyId = selectedCompany.id;
-        const price = selectedCompany.sharePrice;
-        if (!Number.isFinite(price) || price <= 0) return;
-
-        const existingForCompany = sharePriceHistoryByCompany[companyId] ?? {};
-        if (existingForCompany[dateKey] === price) return;
-
-        sharePriceHistoryByCompany = {
-            ...sharePriceHistoryByCompany,
-            [companyId]: {
-                ...existingForCompany,
-                [dateKey]: price
-            }
-        };
-    });
-
-    // Initialize per-company scale factor once so older points don't re-scale
-    // whenever the current share price fluctuates.
-    $effect(() => {
-        if (!gameStateSnapshot || !selectedCompany) return;
-        if (!gameStateSnapshot.macroHistory || gameStateSnapshot.macroHistory.length === 0) return;
-
-        const companyId = selectedCompany.id;
-        if (sharePriceScaleByCompany[companyId] != null) return;
-
-        const synthetic = buildSyntheticSeries(gameStateSnapshot.macroHistory);
-        const lastHistoryEntry = gameStateSnapshot.macroHistory[gameStateSnapshot.macroHistory.length - 1];
-        const lastDate = lastHistoryEntry.date instanceof Date ? lastHistoryEntry.date : new Date(lastHistoryEntry.date);
-        const lastKey = lastDate.toISOString().split('T')[0];
-        const syntheticLast = synthetic.get(lastKey);
-        const price = selectedCompany.sharePrice;
-
-        if (!syntheticLast || !Number.isFinite(syntheticLast) || syntheticLast <= 0) return;
-        if (!Number.isFinite(price) || price <= 0) return;
-
-        sharePriceScaleByCompany = {
-            ...sharePriceScaleByCompany,
-            [companyId]: price / syntheticLast
-        };
-    });
 
     // Pie chart data for Daily Cost Breakdown
     const costBreakdownData = $derived.by(() => {
@@ -243,15 +236,12 @@
     });
 
     const sharePriceChartData = $derived.by((): { labels: string[]; datasets: Dataset[] } => {
-        if (!selectedCompany || !macro || !gameStateSnapshot?.macroHistory) {
+        if (!selectedCompany || !macro) {
             return { labels: [], datasets: [] };
         }
         return buildSharePriceChartData({
-            macroHistory: gameStateSnapshot.macroHistory,
             historyData,
-            selectedCompany,
-            sharePriceHistoryByCompany,
-            sharePriceScaleByCompany
+            selectedCompany
         }) as { labels: string[]; datasets: Dataset[] };
     });
 </script>
@@ -456,8 +446,8 @@
                 <h2 class="text-2xl font-bold">Stock Share Price</h2>
                 <div class="flex items-center gap-4">
                     <div class="text-sm text-gray-400 flex items-center">
-                        Current: <span class="ml-2 text-lg font-semibold text-white"><CurrencyAmount value={formatCurrency(selectedCompany.sharePrice)} /></span>
-                        <MetricTooltip text="The current market price per share of your company's stock. Calculated as Valuation divided by 1,000,000 shares outstanding." />
+                        Current: <span class="ml-2 text-lg font-semibold text-white"><CurrencyAmount value={formatSharePrice(selectedCompany.sharePrice)} /></span>
+                        <MetricTooltip text="The current market price per share of your company's stock. Calculated as Valuation divided by shares outstanding. Use Stock Buyback to reduce shares and raise the price." />
                     </div>
                     <div class="flex gap-2">
                         <button
@@ -488,11 +478,56 @@
                     datasets={sharePriceChartData.datasets}
                     height="300px"
                     animate={false}
-                    yAxisFormat={(v) => formatCurrency(v)}
+                    yAxisFormat={(v) => formatSharePrice(v)}
                     tension={0}
                 />
             {:else}
                 <div class="text-center text-gray-400 py-8">No share price data available</div>
+            {/if}
+
+            {#if isEditable && selectedCompany.status === 'active' && selectedCompany.sharePrice > 0}
+                <div class="mt-6 pt-6 border-t border-gray-700">
+                    <h3 class="text-lg font-semibold mb-3">Stock Buyback</h3>
+                    <p class="text-sm text-gray-400 mb-3">
+                        Spend cash to repurchase and retire shares. This reduces shares outstanding and raises the price per share.
+                    </p>
+                    <div class="flex flex-wrap items-end gap-4">
+                        <div>
+                            <label for="buyback-amount" class="block text-xs text-gray-400 mb-1">Amount to spend</label>
+                            <input
+                                id="buyback-amount"
+                                type="number"
+                                min="0"
+                                step="1000"
+                                placeholder="0"
+                                class="px-3 py-2 bg-gray-800 border border-gray-600 rounded"
+                                bind:value={buybackAmount}
+                            />
+                        </div>
+                        {#if buybackPreview}
+                            {#if buybackPreview.error}
+                                <p class="text-amber-400 text-sm">{buybackPreview.error}</p>
+                            {:else if buybackPreview.sharesRetired != null && buybackPreview.newPrice != null}
+                                <p class="text-sm text-gray-400">
+                                    Retires {buybackPreview.sharesRetired.toLocaleString()} shares. New price: <CurrencyAmount value={formatSharePrice(buybackPreview.newPrice)} />
+                                </p>
+                            {/if}
+                        {/if}
+                        <button
+                            class="px-4 py-2 bg-amber-600 hover:bg-amber-700 rounded font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+                            disabled={isBuybackSubmitting || !buybackAmount || !buybackPreview?.valid || !!buybackPreview?.error}
+                            onclick={executeBuyback}
+                        >
+                            {isBuybackSubmitting ? 'Executing...' : 'Execute Buyback'}
+                        </button>
+                    </div>
+                    {#if buybackError}
+                        <p class="text-red-400 text-sm mt-2">{buybackError}</p>
+                    {/if}
+                    <p class="text-xs text-gray-500 mt-2">
+                        Max: <CurrencyAmount value={formatCurrency(selectedCompany.cash)} />. Min shares after buyback: {MIN_SHARES_OUTSTANDING.toLocaleString()}.
+                    </p>
+                </div>
             {/if}
         </div>
 
