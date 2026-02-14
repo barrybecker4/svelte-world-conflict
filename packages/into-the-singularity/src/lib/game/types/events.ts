@@ -79,8 +79,7 @@ export interface PendingCascade {
 }
 
 export type GameEventType =
-    | 'employee_leave'
-    | 'employee_join'
+    | 'employee_change'
     | 'fed_rate_change'
     | 'monetary_standard_change'
     | 'unemployment_release'

@@ -13,6 +13,7 @@
     import BudgetSlider from './BudgetSlider.svelte';
     import { BASE_ANNUAL_SALARY } from '$lib/game/constants/gameConstants';
     import { LOCATIONS } from '$lib/game/constants';
+    import { formatEmployeeCount } from '$lib/game/utils/companyUtils';
 
     let company = $derived($currentCompany);
     let macro = $derived($macroState);
@@ -112,9 +113,9 @@
         
         const humanCount = humanPayroll > 0 ? Math.floor(humanPayroll / weeklySalary) : 0;
         
-        // For AI, use effective cost per human-equivalent
+        // For AI, use effective cost per human-equivalent (effectiveAICost is monthly)
         const effectiveAICost = CorporateCalculator.calculateEffectiveAICostPerHumanEquivalent(company, macro);
-        const weeklyAICost = effectiveAICost * 30 / 7; // Monthly to weekly
+        const weeklyAICost = effectiveAICost * 12 / 52; // Monthly to weekly (same ratio as human salary)
         const aiCount = aiPayroll > 0 ? Math.floor(aiPayroll / weeklyAICost) : 0;
         
         return {
@@ -205,19 +206,19 @@
                 <div class="grid grid-cols-2 gap-4 text-sm">
                     <div>
                         <div class="text-gray-400">Human Employees</div>
-                        <div class="text-lg font-semibold">{projectedWorkforce.humanCount}</div>
-                        <div class="text-xs text-gray-500">Current: {company.humanEmployees}</div>
+                        <div class="text-lg font-semibold">{formatEmployeeCount(projectedWorkforce.humanCount)}</div>
+                        <div class="text-xs text-gray-500">Current: {formatEmployeeCount(company.humanEmployees)}</div>
                         <div class="text-xs text-gray-500">Payroll: <CurrencyAmount value={formatCurrency(projectedWorkforce.humanPayroll)} />/week</div>
                     </div>
                     <div>
                         <div class="text-gray-400">AI Employees (human-equivalent)</div>
-                        <div class="text-lg font-semibold">{projectedWorkforce.aiCount}</div>
-                        <div class="text-xs text-gray-500">Current: {Math.floor(
+                        <div class="text-lg font-semibold">{formatEmployeeCount(projectedWorkforce.aiCount)}</div>
+                        <div class="text-xs text-gray-500">Current: {formatEmployeeCount(Math.floor(
                             company.aiEmployees.assistants * 0.5 +
                             company.aiEmployees.workers * 1.0 +
                             company.aiEmployees.managers * 3.0 +
                             company.aiEmployees.executives * 10.0
-                        )}</div>
+                        ))}</div>
                         <div class="text-xs text-gray-500">Payroll: <CurrencyAmount value={formatCurrency(projectedWorkforce.aiPayroll)} />/week</div>
                     </div>
                 </div>

@@ -17,6 +17,7 @@ import { updateCompany } from './CompanyUpdater';
 import { processWeeklyUpdates } from './WeeklyUpdateProcessor';
 import { processCompanyEvents, generatePeriodicEvents } from './EventGenerator';
 import { queuePolicyQuestionsForMilestone, resolvePendingPolicyQuestionsByRealtimeDeadline } from '$lib/game/policy/policyQueue';
+import { formatEmployeeCount } from '$lib/game/utils/companyUtils';
 
 export class GameLoop {
     private state: GameState;
@@ -37,6 +38,23 @@ export class GameLoop {
                 productQuality: company.productQuality,
                 brandStrength: company.brandStrength
             });
+        }
+        // Initialize workforce snapshots for employee_change events (enables first-year report)
+        if (!this.state.workforceSnapshots) {
+            this.state.workforceSnapshots = {};
+        }
+        for (const company of state.companies.values()) {
+            if (company.status === 'active' && !this.state.workforceSnapshots[company.id]) {
+                const aiTotal =
+                    company.aiEmployees.assistants +
+                    company.aiEmployees.workers +
+                    company.aiEmployees.managers +
+                    company.aiEmployees.executives;
+                this.state.workforceSnapshots[company.id] = {
+                    human: company.humanEmployees,
+                    ai: aiTotal
+                };
+            }
         }
     }
 
@@ -197,9 +215,72 @@ export class GameLoop {
             }
         }
 
+        // Generate annual employee_change events
+        this.generateAnnualEmployeeChangeEvents();
+
         // Check for game end conditions
         if (this.state.macro.singularityReached) {
             // Game end logic would go here
+        }
+    }
+
+    private generateAnnualEmployeeChangeEvents(): void {
+        if (!this.state.workforceSnapshots) {
+            this.state.workforceSnapshots = {};
+        }
+
+        for (const company of this.state.companies.values()) {
+            if (company.status !== 'active') continue;
+
+            const currentHuman = company.humanEmployees;
+            const currentAI =
+                company.aiEmployees.assistants +
+                company.aiEmployees.workers +
+                company.aiEmployees.managers +
+                company.aiEmployees.executives;
+
+            const prev = this.state.workforceSnapshots[company.id];
+            if (!prev) {
+                this.state.workforceSnapshots[company.id] = { human: currentHuman, ai: currentAI };
+                continue;
+            }
+
+            const humanJoined = Math.max(0, currentHuman - prev.human);
+            const humanLeft = Math.max(0, prev.human - currentHuman);
+            const aiJoined = Math.max(0, currentAI - prev.ai);
+            const aiLeft = Math.max(0, prev.ai - currentAI);
+
+            if (humanJoined === 0 && humanLeft === 0 && aiJoined === 0 && aiLeft === 0) {
+                this.state.workforceSnapshots[company.id] = { human: currentHuman, ai: currentAI };
+                continue;
+            }
+
+            const parts: string[] = [];
+            if (humanJoined > 0 || humanLeft > 0) {
+                const humanParts: string[] = [];
+                if (humanJoined > 0) humanParts.push(`${formatEmployeeCount(humanJoined)} human employee${humanJoined === 1 ? '' : 's'} joined`);
+                if (humanLeft > 0) humanParts.push(`${formatEmployeeCount(humanLeft)} left`);
+                parts.push(humanParts.join(', '));
+            }
+            if (aiJoined > 0 || aiLeft > 0) {
+                const aiParts: string[] = [];
+                if (aiJoined > 0) aiParts.push(`${formatEmployeeCount(aiJoined)} AI employee${aiJoined === 1 ? '' : 's'} joined`);
+                if (aiLeft > 0) aiParts.push(`${formatEmployeeCount(aiLeft)} left`);
+                parts.push(aiParts.join(', '));
+            }
+
+            appendEvent(this.state, {
+                id: uuidv4(),
+                type: 'employee_change',
+                timestamp: new Date(this.state.currentDate),
+                title: `${company.name}: Workforce Changes`,
+                description: parts.join('. '),
+                companyId: company.id,
+                companyName: company.name,
+                data: { humanJoined, humanLeft, aiJoined, aiLeft }
+            });
+
+            this.state.workforceSnapshots[company.id] = { human: currentHuman, ai: currentAI };
         }
     }
 

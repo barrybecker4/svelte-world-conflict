@@ -2,7 +2,7 @@
  * Generates periodic and company-specific events
  */
 
-import type { GameState, Company, GameEvent } from '$lib/game/types';
+import type { GameState, Company } from '$lib/game/types';
 import { appendEvent } from '$lib/game/utils/eventLogUtils';
 import { v4 as uuidv4 } from 'uuid';
 
@@ -14,43 +14,6 @@ export function processCompanyEvents(
     state: GameState,
     companyMetrics: Map<string, { productQuality: number; brandStrength: number }>
 ): void {
-    // Employee leave/join based on morale and budget
-    if (Math.random() < 0.01) { // 1% chance per day
-        const morale = company.humanWorkforce.morale;
-        if (morale < 50 && company.humanEmployees > 0) {
-            const leaving = Math.floor(Math.random() * 3) + 1;
-            company.humanEmployees = Math.max(0, company.humanEmployees - leaving);
-            company.humanWorkforce.count = company.humanEmployees;
-            appendEvent(state, {
-                id: uuidv4(),
-                type: 'employee_leave',
-                timestamp: new Date(state.currentDate),
-                title: `${company.name}: Employees Leaving`,
-                description: `${leaving} employee(s) left due to low morale (${morale.toFixed(0)}/100)`,
-                companyId: company.id,
-                companyName: company.name,
-                data: { count: leaving, morale }
-            });
-        }
-    }
-
-    // Employee join if budget allows
-    if (Math.random() < 0.005 && company.weeklyBudgetRemaining && company.weeklyBudgetRemaining > 10000) {
-        const joining = Math.floor(Math.random() * 2) + 1;
-        company.humanEmployees += joining;
-        company.humanWorkforce.count = company.humanEmployees;
-        appendEvent(state, {
-            id: uuidv4(),
-            type: 'employee_join',
-            timestamp: new Date(state.currentDate),
-            title: `${company.name}: New Hires`,
-            description: `${joining} new employee(s) joined the company`,
-            companyId: company.id,
-            companyName: company.name,
-            data: { count: joining }
-        });
-    }
-
     // Track significant company metric changes
     const prevMetrics = companyMetrics.get(company.id) || {
         productQuality: company.productQuality,

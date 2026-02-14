@@ -208,7 +208,7 @@ function calculateTargetHeadcounts(company: Company, state: GameState): { target
     const weeklySalary = baseSalary / WEEKS_PER_YEAR;
     const targetHumanCount = humanPayrollBudget > 0 ? Math.floor(humanPayrollBudget / weeklySalary) : 0;
     const effectiveAICost = CorporateCalculator.calculateEffectiveAICostPerHumanEquivalent(company, state.macro);
-    const weeklyAICost = effectiveAICost * 30 / DAYS_PER_WEEK;
+    const weeklyAICost = effectiveAICost * 12 / WEEKS_PER_YEAR; // Monthly to weekly
     const targetAIHumanEquivalent = aiPayrollBudget > 0 ? Math.floor(aiPayrollBudget / weeklyAICost) : 0;
     const targetAICounts = distributeAITiers(targetAIHumanEquivalent, gameYear, company.cash);
     return { targets: { human: targetHumanCount, ai: targetAICounts }, weeklySalary, gameYear };
@@ -267,8 +267,17 @@ function processWorkforceChanges(company: Company, state: GameState): void {
     applyAIChanges(company, aiChanges, gameYear);
 }
 
+/** Tier shares when multiple tiers available. Assistants and workers are complementary. */
+const TIER_SHARES = {
+    assistant: { base: 0.35, withManager: 0.30, withExecutive: 0.25 },
+    worker: { base: 0.65, withManager: 0.55, withExecutive: 0.50 },
+    manager: 0.15,
+    executive: 0.10
+};
+
 /**
- * Distribute AI human-equivalents across tiers based on availability and cost-effectiveness
+ * Distribute AI human-equivalents across tiers. Assistants and workers are complementary
+ * (roles/privileges), not substitutes.
  */
 function distributeAITiers(totalHumanEquivalent: number, gameYear: number, availableCash: number): {
     assistants: number;
@@ -276,64 +285,75 @@ function distributeAITiers(totalHumanEquivalent: number, gameYear: number, avail
     managers: number;
     executives: number;
 } {
-    const result = {
-        assistants: 0,
-        workers: 0,
-        managers: 0,
-        executives: 0
-    };
-    
+    const result = { assistants: 0, workers: 0, managers: 0, executives: 0 };
     if (totalHumanEquivalent <= 0) return result;
-    
-    // Priority order: workers (most cost-effective), assistants, managers, executives
-    let remaining = totalHumanEquivalent;
-    
-    // First, try to fill with workers (available from 2027)
-    if (gameYear >= 2027 && remaining > 0) {
-        const workerCost = getAIMonthlyCost('worker', gameYear);
-        const weeklyWorkerCost = workerCost / 4;
-        const maxWorkersAffordable = Math.floor(availableCash / weeklyWorkerCost);
-        const maxWorkersByBudget = Math.floor(remaining / 1.0); // 1 worker = 1 human equivalent
-        
-        result.workers = Math.min(maxWorkersAffordable, maxWorkersByBudget);
-        remaining -= result.workers * 1.0;
-        availableCash -= result.workers * weeklyWorkerCost;
+
+    const workersAvailable = gameYear >= 2027;
+    const assistantsAvailable = gameYear >= 2024;
+    const managersAvailable = gameYear >= 2035;
+    const executivesAvailable = gameYear >= 2037;
+
+    let assistantEquiv: number;
+    let workerEquiv: number;
+    let managerEquiv: number;
+    let executiveEquiv: number;
+
+    if (assistantsAvailable && !workersAvailable) {
+        assistantEquiv = totalHumanEquivalent;
+        workerEquiv = managerEquiv = executiveEquiv = 0;
+    } else if (workersAvailable && !assistantsAvailable) {
+        workerEquiv = totalHumanEquivalent;
+        assistantEquiv = managerEquiv = executiveEquiv = 0;
+    } else if (workersAvailable && assistantsAvailable) {
+        const asstShare = executivesAvailable
+            ? TIER_SHARES.assistant.withExecutive
+            : managersAvailable
+                ? TIER_SHARES.assistant.withManager
+                : TIER_SHARES.assistant.base;
+        const workerShare = executivesAvailable
+            ? TIER_SHARES.worker.withExecutive
+            : managersAvailable
+                ? TIER_SHARES.worker.withManager
+                : TIER_SHARES.worker.base;
+        assistantEquiv = totalHumanEquivalent * asstShare;
+        workerEquiv = totalHumanEquivalent * workerShare;
+        managerEquiv = managersAvailable ? totalHumanEquivalent * TIER_SHARES.manager : 0;
+        executiveEquiv = executivesAvailable ? totalHumanEquivalent * TIER_SHARES.executive : 0;
+    } else {
+        return result;
     }
-    
-    // Then assistants (available from 2024, but less efficient)
-    if (gameYear >= 2024 && remaining > 0) {
-        const assistantCost = getAIMonthlyCost('assistant', gameYear);
-        const weeklyAssistantCost = assistantCost / 4;
-        const maxAssistantsAffordable = Math.floor(availableCash / weeklyAssistantCost);
-        const maxAssistantsByBudget = Math.floor(remaining / 0.5); // 1 assistant = 0.5 human equivalent
-        
-        result.assistants = Math.min(maxAssistantsAffordable, maxAssistantsByBudget);
-        remaining -= result.assistants * 0.5;
-        availableCash -= result.assistants * weeklyAssistantCost;
+
+    if (assistantEquiv > 0) {
+        const weeklyCost = getAIMonthlyCost('assistant', gameYear) / 4;
+        result.assistants = Math.min(
+            Math.floor(availableCash / weeklyCost),
+            Math.floor(assistantEquiv / 0.5)
+        );
+        availableCash -= result.assistants * weeklyCost;
     }
-    
-    // Then managers (available from 2035)
-    if (gameYear >= 2035 && remaining > 0) {
-        const managerCost = getAIMonthlyCost('manager', gameYear);
-        const weeklyManagerCost = managerCost / 4;
-        const maxManagersAffordable = Math.floor(availableCash / weeklyManagerCost);
-        const maxManagersByBudget = Math.floor(remaining / 3.0); // 1 manager = 3 human equivalents
-        
-        result.managers = Math.min(maxManagersAffordable, maxManagersByBudget);
-        remaining -= result.managers * 3.0;
-        availableCash -= result.managers * weeklyManagerCost;
+    if (workerEquiv > 0) {
+        const weeklyCost = getAIMonthlyCost('worker', gameYear) / 4;
+        result.workers = Math.min(
+            Math.floor(availableCash / weeklyCost),
+            Math.floor(workerEquiv / 1.0)
+        );
+        availableCash -= result.workers * weeklyCost;
     }
-    
-    // Finally executives (available from 2037)
-    if (gameYear >= 2037 && remaining > 0) {
-        const executiveCost = getAIMonthlyCost('executive', gameYear);
-        const weeklyExecutiveCost = executiveCost / 4;
-        const maxExecutivesAffordable = Math.floor(availableCash / weeklyExecutiveCost);
-        const maxExecutivesByBudget = Math.floor(remaining / 10.0); // 1 executive = 10 human equivalents
-        
-        result.executives = Math.min(maxExecutivesAffordable, maxExecutivesByBudget);
+    if (managerEquiv > 0) {
+        const weeklyCost = getAIMonthlyCost('manager', gameYear) / 4;
+        result.managers = Math.min(
+            Math.floor(availableCash / weeklyCost),
+            Math.floor(managerEquiv / 3.0)
+        );
+        availableCash -= result.managers * weeklyCost;
     }
-    
+    if (executiveEquiv > 0) {
+        const weeklyCost = getAIMonthlyCost('executive', gameYear) / 4;
+        result.executives = Math.min(
+            Math.floor(availableCash / weeklyCost),
+            Math.floor(executiveEquiv / 10.0)
+        );
+    }
     return result;
 }
 

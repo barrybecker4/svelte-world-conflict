@@ -33,7 +33,7 @@ export interface AITierConfig {
     name: string;
     availableFrom: number;                 // Game year when available
     matureFrom: number;                    // Game year when fully reliable
-    baseMonthlyCost: number;
+    baseAnnualCost: number;                // Cost per year when first available (drops ~15%/year)
     humanEquivalent: number;               // How many humans it replaces
     reliability: (year: number) => number; // 0-1
     capabilities: string[];
@@ -204,7 +204,7 @@ export const AI_TIERS: Record<AITier, AITierConfig> = {
         name: 'AI Assistant',
         availableFrom: 2024,
         matureFrom: 2027,
-        baseMonthlyCost: 500,
+        baseAnnualCost: 1_000,
         humanEquivalent: 0.5,                // Augments, doesn't replace
         reliability: (year) => Math.min(0.95, 0.80 + (year - 2024) * 0.05),
         capabilities: ['writing', 'research', 'basic_analysis', 'scheduling'],
@@ -213,7 +213,7 @@ export const AI_TIERS: Record<AITier, AITierConfig> = {
         name: 'AI Worker',
         availableFrom: 2027,
         matureFrom: 2032,
-        baseMonthlyCost: 2000,
+        baseAnnualCost: 4_000,
         humanEquivalent: 1.0,
         reliability: (year) => Math.min(0.98, 0.85 + (year - 2027) * 0.03),
         capabilities: ['customer_service', 'data_entry', 'coding', 'design', 'accounting'],
@@ -222,7 +222,7 @@ export const AI_TIERS: Record<AITier, AITierConfig> = {
         name: 'AI Manager',
         availableFrom: 2035,
         matureFrom: 2040,
-        baseMonthlyCost: 8000,
+        baseAnnualCost: 12_000,
         humanEquivalent: 3.0,
         reliability: (year) => Math.min(0.99, 0.90 + (year - 2035) * 0.02),
         capabilities: ['project_management', 'resource_allocation', 'performance_tracking'],
@@ -231,18 +231,21 @@ export const AI_TIERS: Record<AITier, AITierConfig> = {
         name: 'AI Executive',
         availableFrom: 2037,
         matureFrom: 2045,
-        baseMonthlyCost: 30000,
+        baseAnnualCost: 40_000,
         humanEquivalent: 10.0,
         reliability: (year) => Math.min(0.995, 0.85 + (year - 2037) * 0.02),
         capabilities: ['strategy', 'ma_analysis', 'market_positioning', 'crisis_management'],
     },
 };
 
-export function getAIMonthlyCost(tier: AITier, gameYear: number): number {
+export function getAIAnnualCost(tier: AITier, gameYear: number): number {
     const config = AI_TIERS[tier];
-    // Costs decrease 15% per year after availability
     const yearsAvailable = Math.max(0, gameYear - config.availableFrom);
-    return config.baseMonthlyCost * Math.pow(0.85, yearsAvailable);
+    return config.baseAnnualCost * Math.pow(0.85, yearsAvailable);
+}
+
+export function getAIMonthlyCost(tier: AITier, gameYear: number): number {
+    return getAIAnnualCost(tier, gameYear) / 12;
 }
 
 // ==================== DEFAULT GAME CONFIGURATION ====================

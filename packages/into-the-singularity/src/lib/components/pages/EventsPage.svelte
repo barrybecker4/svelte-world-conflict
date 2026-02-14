@@ -33,10 +33,8 @@
                 return 'bg-yellow-500';
             case 'company_metric_change':
                 return 'bg-blue-500';
-            case 'employee_leave':
-                return 'bg-red-400';
-            case 'employee_join':
-                return 'bg-green-400';
+            case 'employee_change':
+                return 'bg-green-500';
             case 'policy_resolved':
                 return 'bg-cyan-500';
             default:
@@ -82,8 +80,7 @@
                         <option value="fed_rate_change">Fed Rate Change</option>
                         <option value="unemployment_release">Unemployment</option>
                         <option value="company_metric_change">Company Metrics</option>
-                        <option value="employee_leave">Employee Leave</option>
-                        <option value="employee_join">Employee Join</option>
+                        <option value="employee_change">Employee Change</option>
                         <option value="macro_change">Macro Changes</option>
                         <option value="policy_resolved">Policy Decisions</option>
                     </select>

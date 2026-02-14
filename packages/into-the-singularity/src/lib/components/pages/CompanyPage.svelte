@@ -15,6 +15,7 @@
     import { buildSyntheticSeries, buildSharePriceChartData } from '$lib/game/charts/sharePriceChartData';
     import { logger } from 'multiplayer-framework/shared';
     import CompanySelector from '$lib/components/pages/CompanySelector.svelte';
+    import { formatEmployeeCount } from '$lib/game/utils/companyUtils';
 
 
     // Sync stores to local state for reactivity
@@ -330,7 +331,7 @@
                         Human Employees
                         <MetricTooltip text="Total number of human employees working for the company. Human employees require salaries and have morale levels that affect productivity." />
                     </div>
-                    <div class="text-lg font-semibold">{selectedCompany.humanEmployees}</div>
+                    <div class="text-lg font-semibold">{formatEmployeeCount(selectedCompany.humanEmployees)}</div>
                     <div class="text-xs text-gray-500 mt-1">
                         Morale: {selectedCompany.humanWorkforce.morale.toFixed(1)}/100
                     </div>
@@ -341,16 +342,18 @@
                         <MetricTooltip text="Total number of AI employees across all tiers (Assistants, Workers, Managers, Executives). AI employees have fixed monthly costs and become available at different years." />
                     </div>
                     <div class="text-lg font-semibold">
-                        {selectedCompany.aiEmployees.assistants +
-                         selectedCompany.aiEmployees.workers +
-                         selectedCompany.aiEmployees.managers +
-                         selectedCompany.aiEmployees.executives}
+                        {formatEmployeeCount(
+                            selectedCompany.aiEmployees.assistants +
+                            selectedCompany.aiEmployees.workers +
+                            selectedCompany.aiEmployees.managers +
+                            selectedCompany.aiEmployees.executives
+                        )}
                     </div>
                     <div class="text-xs text-gray-500 mt-1">
-                        Assistants: {selectedCompany.aiEmployees.assistants} |
-                        Workers: {selectedCompany.aiEmployees.workers} |
-                        Managers: {selectedCompany.aiEmployees.managers} |
-                        Executives: {selectedCompany.aiEmployees.executives}
+                        Assistants: {formatEmployeeCount(selectedCompany.aiEmployees.assistants)} |
+                        Workers: {formatEmployeeCount(selectedCompany.aiEmployees.workers)} |
+                        Managers: {formatEmployeeCount(selectedCompany.aiEmployees.managers)} |
+                        Executives: {formatEmployeeCount(selectedCompany.aiEmployees.executives)}
                     </div>
                 </div>
             </div>

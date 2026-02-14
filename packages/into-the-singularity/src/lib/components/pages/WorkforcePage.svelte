@@ -1,10 +1,11 @@
 <script lang="ts">
     import { currentCompany, macroState } from '$lib/stores/gameState';
     import { currencyMode } from '$lib/stores/currencyDisplay';
-    import { AI_TIERS, getAIMonthlyCost } from '$lib/game/constants';
+    import { AI_TIERS, getAIAnnualCost } from '$lib/game/constants';
     import { formatCurrency as formatCurrencyUtil } from '$lib/utils/currencyFormatting';
     import MetricTooltip from '$lib/components/MetricTooltip.svelte';
     import CurrencyAmount from '$lib/components/CurrencyAmount.svelte';
+    import { formatEmployeeCount } from '$lib/game/utils/companyUtils';
 
     let company = $derived($currentCompany);
     let macro = $derived($macroState);
@@ -28,7 +29,7 @@
                         Total Count
                         <MetricTooltip text="Total number of human employees working for the company. Human employees require salaries and have morale levels that affect productivity." />
                     </div>
-                    <div class="text-lg font-semibold">{company.humanEmployees}</div>
+                    <div class="text-lg font-semibold">{formatEmployeeCount(company.humanEmployees)}</div>
                 </div>
                 <div>
                     <div class="text-sm text-gray-400 flex items-center">
@@ -99,7 +100,7 @@
                     { tierKey: 'executive', label: 'AI Executives', count: company.aiEmployees.executives, available: 2037 }
                 ] as tier}
                     {@const config = AI_TIERS[tier.tierKey as keyof typeof AI_TIERS]}
-                    {@const monthlyCost = getAIMonthlyCost(tier.tierKey as any, gameYear)}
+                    {@const annualCost = getAIAnnualCost(tier.tierKey as any, gameYear)}
                     {@const isAvailable = gameYear >= (config?.availableFrom || tier.available)}
                     <div class="border border-gray-700 rounded p-4 {isAvailable ? '' : 'opacity-50'}">
                         <div class="flex justify-between items-center mb-2">
@@ -110,15 +111,15 @@
                                 </div>
                             </div>
                             <div class="text-right">
-                                <div class="text-lg font-semibold">{tier.count}</div>
+                                <div class="text-lg font-semibold">{formatEmployeeCount(tier.count)}</div>
                                 {#if isAvailable}
-                                    <div class="text-sm text-gray-400"><CurrencyAmount value={formatCurrency(monthlyCost)} />/mo</div>
+                                    <div class="text-sm text-gray-400"><CurrencyAmount value={formatCurrency(annualCost)} />/yr</div>
                                 {/if}
                             </div>
                         </div>
                         {#if isAvailable && tier.count > 0}
                             <div class="text-sm text-gray-500">
-                                Total: <CurrencyAmount value={formatCurrency(monthlyCost * tier.count)} />/mo
+                                Total: <CurrencyAmount value={formatCurrency(annualCost * tier.count)} />/yr
                             </div>
                         {/if}
                     </div>
