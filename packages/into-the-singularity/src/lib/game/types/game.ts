@@ -86,6 +86,8 @@ export interface GameState {
     tickCount: number;
     timeControl: TimeControl;
     macroHistory: MacroHistoryEntry[];
+    /** Snapshot at start of reporting period for employee_change events */
+    workforceSnapshots?: Record<string, { human: number; ai: number }>;
 }
 
 export interface GameRecord {
@@ -132,4 +134,5 @@ export interface GameStateData {
         actualRate: number;
     };
     macroHistory: Array<{ date: string; indicators: MacroHistorySnapshot }>; // Serialized dates
+    workforceSnapshots?: Record<string, { human: number; ai: number }>;
 }
