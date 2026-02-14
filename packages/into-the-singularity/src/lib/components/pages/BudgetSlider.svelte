@@ -8,9 +8,17 @@
         amount: string;
         onChange: (newValue: number) => void;
         onInput?: () => void;
+        /** Recommended [min, max] range for this allocation (e.g. industry-specific optimal) */
+        recommendedRange?: [number, number];
+        /** Recommended max only (e.g. lobbying - values 0 to max are safe) */
+        recommendedMax?: number;
     }
 
-    let { id, label, value: propValue, amount, onChange, onInput }: Props = $props();
+    let { id, label, value: propValue, amount, onChange, onInput, recommendedRange, recommendedMax }: Props = $props();
+
+    const effectiveRange = $derived(
+        recommendedRange ?? (recommendedMax != null ? [0, recommendedMax] : undefined)
+    );
     
     // Local state for the slider input - initialize with prop value
     // Don't capture `propValue` at initialization time (Svelte 5 runes warning).
@@ -56,4 +64,25 @@
         oninput={handleInput}
         class="w-full"
     />
+    {#if effectiveRange}
+        {@const [rangeMin, rangeMax] = effectiveRange}
+        <div
+            class="h-1 w-full rounded mt-1"
+            role="presentation"
+            style="background: linear-gradient(to right,
+                transparent 0%,
+                transparent {rangeMin}%,
+                rgba(34, 197, 94, 0.35) {rangeMin}%,
+                rgba(34, 197, 94, 0.35) {rangeMax}%,
+                transparent {rangeMax}%,
+                transparent 100%);"
+        ></div>
+        <p class="text-xs text-gray-500 mt-1">
+            {#if recommendedMax != null && recommendedRange == null}
+                Recommended max: {rangeMax}%
+            {:else}
+                Recommended for your industry: {rangeMin}-{rangeMax}%
+            {/if}
+        </p>
+    {/if}
 </div>

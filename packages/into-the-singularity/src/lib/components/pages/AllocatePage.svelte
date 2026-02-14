@@ -175,6 +175,7 @@
             {totalPercent}
             {formatCurrency}
             {normalizePercentages}
+            industry={company.industry}
             onBudgetChange={() => { hasUserModified = true; }}
         />
 
