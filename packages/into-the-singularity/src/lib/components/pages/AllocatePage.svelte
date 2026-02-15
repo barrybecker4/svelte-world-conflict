@@ -48,6 +48,8 @@
     let showSuccess = $state(false);
     let hasUserModified = $state(false);
     let lastCompanyId = $state<string | null>(null);
+    /** After submit we skip syncing from company until server has had time to push the update (avoids slider flicker). */
+    let justSubmitted = $state(false);
 
     // Initialize budget from company - only when company ID changes or on first load
     // This prevents WebSocket updates from resetting user's in-progress changes
@@ -58,7 +60,8 @@
             // 1. This is the first time we see a company (lastCompanyId is null)
             // 2. The company ID changed (different company)
             // 3. User hasn't modified the budget yet (hasUserModified is false)
-            if (lastCompanyId === null || lastCompanyId !== currentCompanyId || !hasUserModified) {
+            // 4. We didn't just submit (justSubmitted prevents overwriting with stale company.weeklyBudget)
+            if (lastCompanyId === null || lastCompanyId !== currentCompanyId || (!hasUserModified && !justSubmitted)) {
                 budget = { 
                     ...company.weeklyBudget,
                     aiPayrollPercent: company.weeklyBudget.aiPayrollPercent ?? 0 // Default to 0 for backward compatibility
@@ -78,6 +81,12 @@
     let totalPercent = $derived(budget.rdPercent + budget.marketingPercent + budget.lobbyingPercent + 
         budget.engineeringPercent + budget.manufacturingPercent + 
         budget.reservePercent);
+
+    function onBudgetChange() {
+        hasUserModified = true;
+        showSuccess = false;
+        justSubmitted = false;
+    }
 
     function normalizePercentages() {
         if (totalPercent > 100) {
@@ -146,11 +155,14 @@
                 throw new Error('Failed to update budget');
             }
 
-            // Reset modification flag after successful submission
-            // This allows future WebSocket updates to update the budget if user hasn't made new changes
-            hasUserModified = false;
+            // Keep showing our submitted values until server pushes update (avoids slider flicker)
+            justSubmitted = true;
             showSuccess = true;
-            setTimeout(() => showSuccess = false, 3000);
+            // Allow effect to sync from company again after server has had time to push (don't clear showSuccess here)
+            setTimeout(() => {
+                justSubmitted = false;
+                hasUserModified = false;
+            }, 5000);
         } catch (error) {
             logger.error('Error submitting budget:', error);
             alert('Failed to update budget. Please try again.');
@@ -162,12 +174,7 @@
 
 {#if company && macro}
     <div class="space-y-6">
-        <div class="flex items-center justify-between">
-            <h2 class="text-2xl font-bold">Weekly Budget Allocation</h2>
-            {#if showSuccess}
-                <div class="text-green-400 text-sm">Budget updated successfully!</div>
-            {/if}
-        </div>
+        <h2 class="text-2xl font-bold">Weekly Budget Allocation</h2>
 
         <DiscretionarySpendingSection
             {budget}
@@ -176,7 +183,7 @@
             {formatCurrency}
             {normalizePercentages}
             industry={company.industry}
-            onBudgetChange={() => { hasUserModified = true; }}
+            onBudgetChange={() => onBudgetChange()}
         />
 
         <!-- AI to Human Workforce Allocation -->
@@ -198,7 +205,7 @@
                 amount={formatCurrency(projectedWorkforce.aiPayroll)}
                 onChange={(newValue) => {
                     budget.aiPayrollPercent = newValue;
-                    hasUserModified = true;
+                    onBudgetChange();
                 }}
             />
 
@@ -243,6 +250,7 @@
                         type="number"
                         bind:value={budget.loanRequest}
                         min="0"
+                        oninput={onBudgetChange}
                         class="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded"
                         placeholder="0"
                     />
@@ -258,6 +266,7 @@
                         bind:value={budget.loanRepayment}
                         min="0"
                         max={company.totalDebt}
+                        oninput={onBudgetChange}
                         class="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded"
                         placeholder="0"
                     />
@@ -273,9 +282,23 @@
             <button
                 onclick={submitBudget}
                 disabled={isSubmitting || totalPercent > 100}
-                class="px-6 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-600 disabled:cursor-not-allowed rounded font-medium"
+                class="flex items-center gap-2 px-6 py-2 rounded font-medium transition-colors
+                    {showSuccess
+                        ? 'bg-green-600 text-white cursor-default'
+                        : 'bg-blue-600 hover:bg-blue-700 disabled:bg-gray-600 disabled:cursor-not-allowed'}"
+                aria-live="polite"
+                aria-label={showSuccess ? 'Budget saved' : isSubmitting ? 'Submitting' : 'Submit budget'}
             >
-                {isSubmitting ? 'Submitting...' : 'Submit Budget'}
+                {#if showSuccess}
+                    <svg class="shrink-0 size-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                    </svg>
+                    Saved
+                {:else if isSubmitting}
+                    Submitting...
+                {:else}
+                    Submit Budget
+                {/if}
             </button>
         </div>
     </div>
