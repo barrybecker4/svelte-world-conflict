@@ -78,8 +78,8 @@ export function validateGameConfig(config: unknown): { valid: boolean; error?: s
         return { valid: false, error: 'AI player count must be between 0 and (maxPlayers - 1)' };
     }
 
-    if (typeof cfg.baseTimeRate !== 'number' || cfg.baseTimeRate < 1 || cfg.baseTimeRate > 10) {
-        return { valid: false, error: 'Base time rate must be between 1 and 10' };
+    if (typeof cfg.baseTimeRate !== 'number' || cfg.baseTimeRate < 0 || cfg.baseTimeRate > 10) {
+        return { valid: false, error: 'Base time rate must be between 0 and 10' };
     }
 
     const endCondition = cfg.endCondition;

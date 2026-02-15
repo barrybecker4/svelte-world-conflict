@@ -2,7 +2,7 @@
 
 import type { MacroState, GameState } from '../types';
 import type { GlobalAIPopulation } from '../types/macro';
-import { shouldUpdateQuarterly, shouldUpdateMonthly, shouldUpdateFedMeeting } from '../utils/dateUtils';
+import { shouldUpdateQuarterly, shouldUpdateMonthly, shouldUpdateFedMeeting, shouldUpdateAnnually } from '../utils/dateUtils';
 import {
     updateGDPGrowth,
     updateInflation,
@@ -14,6 +14,7 @@ import {
     checkMonetaryStandardTransition,
     updateEffectiveInterestRate,
     updateExpectations,
+    decayBtcCirculatingSupply,
 } from './macroIndicators';
 
 /**
@@ -30,6 +31,7 @@ export function updateMacroEconomy(macro: MacroState, gameState: GameState): voi
     if (!macro.lastUnemploymentUpdate) macro.lastUnemploymentUpdate = new Date(currentDate);
     if (!macro.lastInterestRateUpdate) macro.lastInterestRateUpdate = new Date(currentDate);
     if (!macro.lastBitcoinAdoptionUpdate) macro.lastBitcoinAdoptionUpdate = new Date(currentDate);
+    if (!macro.lastBtcSupplyDecay) macro.lastBtcSupplyDecay = new Date(currentDate);
 
     // Update GDP growth every 3 months (quarterly)
     if (shouldUpdateQuarterly(macro.lastGdpUpdate, currentDate)) {
@@ -79,6 +81,12 @@ export function updateMacroEconomy(macro: MacroState, gameState: GameState): voi
 
     // Update Bitcoin adoption slowly (monotonically increasing, but can accelerate with events)
     updateBitcoinAdoption(macro, gameState);
+
+    // Decay BTC circulating supply annually (lost coins)
+    if (shouldUpdateAnnually(macro.lastBtcSupplyDecay, currentDate)) {
+        decayBtcCirculatingSupply(macro);
+        macro.lastBtcSupplyDecay = new Date(currentDate);
+    }
 
     // Update fiat confidence (inversely correlated with bitcoin adoption, but loose with fluctuations)
     updateFiatConfidence(macro, gameState);

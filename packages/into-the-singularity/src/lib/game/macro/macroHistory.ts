@@ -183,6 +183,7 @@ function averageIndicators(snapshots: MacroHistorySnapshot[]): MacroHistorySnaps
 
     const sum = snapshots.reduce((acc, snap) => ({
         gdpGrowthRate: acc.gdpGrowthRate + snap.gdpGrowthRate,
+        globalGdp: acc.globalGdp + (snap.globalGdp ?? 100_000_000_000_000),
         inflationRate: acc.inflationRate + snap.inflationRate,
         unemploymentRate: acc.unemploymentRate + snap.unemploymentRate,
         interestRate: acc.interestRate + snap.interestRate,
@@ -200,6 +201,7 @@ function averageIndicators(snapshots: MacroHistorySnapshot[]): MacroHistorySnaps
         },
     }), {
         gdpGrowthRate: 0,
+        globalGdp: 0,
         inflationRate: 0,
         unemploymentRate: 0,
         interestRate: 0,
@@ -221,6 +223,7 @@ function averageIndicators(snapshots: MacroHistorySnapshot[]): MacroHistorySnaps
     const lastSnapshot = snapshots[snapshots.length - 1];
     return {
         gdpGrowthRate: sum.gdpGrowthRate / count,
+        globalGdp: sum.globalGdp / count,
         inflationRate: sum.inflationRate / count,
         unemploymentRate: sum.unemploymentRate / count,
         interestRate: sum.interestRate / count,

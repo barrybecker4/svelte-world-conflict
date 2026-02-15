@@ -319,6 +319,9 @@ function getHalvingCycleBoost(gameYear: number): number {
     return BASE_HALVING_BOOST * Math.max(0, cyclePhase) * diminishingFactor;
 }
 
+/** Wealth-share anchor: pull BTC price toward adoption-implied target. Max ±5% annual. */
+const WEALTH_SHARE_ANCHOR_STRENGTH = 0.03;
+
 function calculateBitcoinReturnAdjustment(macro: MacroState, currentPrice: number, gameYear: number): number {
     const adoptionFactor = macro.bitcoinAdoption / 100;
     const btcRealRate = macro.interestRate - macro.inflationRate;
@@ -345,11 +348,25 @@ function calculateBitcoinReturnAdjustment(macro: MacroState, currentPrice: numbe
     const btcInflationAdjusted = btcBaseline * (1 + macro.cumulativeInflation);
     const btcPriceRatio = currentPrice / btcInflationAdjusted;
     const btcMeanReversion = btcPriceRatio > 5 ? Math.max(-0.20, -0.04 * (btcPriceRatio - 5)) : 0;
+
+    // Wealth-share anchor: adoption% of global wealth should be in BTC; fixed/shrinking supply => price rises
+    let wealthShareAnchor = 0;
+    const globalWealth = (macro.globalGdp ?? 100_000_000_000_000) * 4;
+    const supply = macro.btcCirculatingSupply ?? 19_500_000;
+    if (adoptionFactor > 0.001 && supply > 0) {
+        const targetMarketCap = globalWealth * adoptionFactor;
+        const targetPrice = targetMarketCap / supply;
+        if (targetPrice > 0) {
+            const deviation = (targetPrice - currentPrice) / targetPrice;
+            wealthShareAnchor = Math.max(-0.05, Math.min(0.05, WEALTH_SHARE_ANCHOR_STRENGTH * deviation));
+        }
+    }
+
     return Math.max(
         -0.15,
         Math.min(
             0.25,
-            hybrid + adoptionComponent + halvingBoost + scarcityPremium + aiDemandPremium + btcMeanReversion
+            hybrid + adoptionComponent + halvingBoost + scarcityPremium + aiDemandPremium + btcMeanReversion + wealthShareAnchor
         )
     );
 }

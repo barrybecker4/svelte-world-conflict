@@ -145,6 +145,13 @@ export function updateGDPGrowth(macro: MacroState): void {
     macro.gdpGrowthRate = Math.max(-0.05, Math.min(0.10,
         baseGrowth + aiBoost + unemploymentPenalty + rateImpact + wealthEffect
     ));
+
+    // Update global GDP (grows exponentially with tech advancement)
+    const quarterlyFactor = 0.25; // One quarter of annual growth
+    const techBoost = 1 + macro.aiProductivityGain * 0.5; // Up to 50% amplification from AI
+    const milestoneBoost = 1 + macro.achievedMilestones.length * 0.01; // Step-change from fusion, AGI, etc.
+    const effectiveQuarterlyGrowth = macro.gdpGrowthRate * quarterlyFactor * techBoost * milestoneBoost;
+    macro.globalGdp = (macro.globalGdp || 100_000_000_000_000) * (1 + effectiveQuarterlyGrowth);
 }
 
 /**
@@ -346,6 +353,18 @@ export function updateMarketSentiment(macro: MacroState): void {
         randomChange;
     
     macro.marketSentiment = Math.max(0, Math.min(1, newSentiment));
+}
+
+/** Annual decay rate for BTC circulating supply (lost keys, etc.) */
+const BTC_SUPPLY_DECAY_RATE = 0.005; // 0.5% per year
+
+/**
+ * Decay circulating BTC supply to model lost coins
+ * Call annually from macroEconomy
+ */
+export function decayBtcCirculatingSupply(macro: MacroState): void {
+    const supply = macro.btcCirculatingSupply ?? 19_500_000;
+    macro.btcCirculatingSupply = Math.max(10_000_000, supply * (1 - BTC_SUPPLY_DECAY_RATE));
 }
 
 /**

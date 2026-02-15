@@ -12,7 +12,7 @@ Multiplayer grand strategy economic simulation. Players are CEOs navigating comp
 ## Core Game Mechanics
 
 ### Time System
-- 1-10 game-days per real second (configurable)
+- 0-10 game-days per real second (configurable, 0.1 step)
 - Human players vote on speed; mean determines rate
 - Weekly budget allocations, daily simulation ticks
 

@@ -15,6 +15,7 @@ function createInitialMacroState(config: GameConfiguration): MacroState {
     return {
         // Economic
         gdpGrowthRate: 0.025, // 2.5% default
+        globalGdp: 100_000_000_000_000, // ~$100T, 2024 baseline
         inflationRate: 0.03, // 3% default
         interestRate: 0.05, // 5% default
         unemploymentRate: 0.05, // 5% default
@@ -36,6 +37,7 @@ function createInitialMacroState(config: GameConfiguration): MacroState {
         monetaryStandard: 'fiat',
         fiatConfidence: 95,
         bitcoinAdoption: 1,
+        btcCirculatingSupply: 19_500_000, // ~19.5M BTC circulating, decays for lost coins
         btcDeflationRate: 0,
         cumulativeInflation: 0,
         yearsOnBtcStandard: 0,
@@ -86,6 +88,7 @@ function createInitialMacroState(config: GameConfiguration): MacroState {
         lastUnemploymentUpdate: new Date(config.startDate),
         lastInterestRateUpdate: new Date(config.startDate),
         lastBitcoinAdoptionUpdate: new Date(config.startDate),
+        lastBtcSupplyDecay: new Date(config.startDate),
 
         // Lag effects and expectations
         interestRateHistory: [0.05], // Initialize with default interest rate

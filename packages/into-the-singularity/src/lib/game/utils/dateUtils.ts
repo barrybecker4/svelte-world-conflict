@@ -65,6 +65,15 @@ export function shouldUpdateMonthly(lastUpdate: Date | string | undefined, curre
 }
 
 /**
+ * Check if enough time has passed for annual update (365 days)
+ */
+export function shouldUpdateAnnually(lastUpdate: Date | string | undefined, currentDate: Date): boolean {
+    if (!lastUpdate) return true;
+    const lastUpdateDate = ensureDate(lastUpdate);
+    return daysBetween(lastUpdateDate, currentDate) >= 365;
+}
+
+/**
  * Check if enough time has passed for Fed meeting (6 weeks = 42 days)
  */
 export function shouldUpdateFedMeeting(lastUpdate: Date | string | undefined, currentDate: Date): boolean {

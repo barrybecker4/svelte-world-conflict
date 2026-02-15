@@ -61,7 +61,7 @@ interface GameConfiguration {
   // Time settings
   startDate: Date;                       // Default: current real-world date
   endCondition: EndCondition;
-  baseTimeRate: number;                  // 1-10 game-days per real second
+  baseTimeRate: number;                  // 0-10 game-days per real second (0.1 precision)
   
   // Economic settings
   startingTier: 'seed' | 'seriesA' | 'established';
@@ -109,7 +109,7 @@ interface PlayerSetup {
 |----------|-------|
 | Base unit | 1 game-day |
 | Start date | Current real-world date |
-| Rate | 1-10 game-days per real second (configurable) |
+| Rate | 0-10 game-days per real second (configurable, 0.1 step) |
 | Player influence | Human players vote via slider (0-10); actual rate = mean of human votes |
 | Pause | All humans set slider to 0 → time stops |
 

@@ -84,6 +84,9 @@ function deserializeMacroState(macro: SerializedGameState['macro']): MacroState 
         lastBitcoinAdoptionUpdate: m.lastBitcoinAdoptionUpdate
             ? deserializeDate(m.lastBitcoinAdoptionUpdate as string | Date)
             : undefined,
+        lastBtcSupplyDecay: m.lastBtcSupplyDecay ? deserializeDate(m.lastBtcSupplyDecay as string | Date) : undefined,
+        globalGdp: typeof m.globalGdp === 'number' ? m.globalGdp : 100_000_000_000_000,
+        btcCirculatingSupply: typeof m.btcCirculatingSupply === 'number' ? m.btcCirculatingSupply : 19_500_000,
         policyDecisions,
         pendingPolicyQuestions,
         techProgressMultiplier: normalizeTechProgressMultiplier(m.techProgressMultiplier),
