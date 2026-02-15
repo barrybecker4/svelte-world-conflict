@@ -21,21 +21,84 @@ export const TUTORIAL_CARDS: TutorialCard[] = [
         ]
     },
     {
-        title: 'Markets & assets',
-        icon: '📈',
+        title: 'Budget & allocation',
+        icon: '💰',
         content: [
-            'You can allocate funds into diversified assets (e.g. indexes, bonds, gold, crypto, real estate).',
-            'Markets move over time, so manage exposure and keep enough liquidity for operations.',
-            'High returns often come with high volatility.'
+            'Use <b>Allocate</b> to set your weekly budget: R&D, workforce, operations, lobbying, and discretionary spending.',
+            'Budget is spent over the week; adjust next week based on cash flow and goals.',
+            'Keep enough liquidity for costs and opportunities—running out of cash can lead to bankruptcy.'
         ]
     },
     {
-        title: 'Events & proposals',
+        title: 'Company & workforce',
+        icon: '👥',
+        content: [
+            'The <b>Company</b> page shows valuation, revenue, costs, market share, and your portfolio.',
+            'The <b>Workforce</b> page lets you hire humans and AI tiers (Assistant, Worker, Manager, Executive) as they unlock.',
+            'AI costs drop over time; balance automation with humanity score for victory.'
+        ]
+    },
+    {
+        title: 'Research & tech tree',
+        icon: '🔬',
+        content: [
+            'The <b>Research</b> page shows the tech tree and milestones (e.g. AI Workers, AGI, Singularity).',
+            'Invest in R&D to unlock patents and progress toward milestones that unlock new capabilities.',
+            'Tech progress is global—your research contributes to the shared timeline.'
+        ]
+    },
+    {
+        title: 'Markets & assets',
+        icon: '📈',
+        content: [
+            'Use <b>Markets</b> to buy and sell assets: indexes, bonds, gold, bitcoin, real estate, and other companies\' shares.',
+            'Markets move over time; manage exposure and keep enough liquidity for operations.',
+            'High returns often come with high volatility. Under a Bitcoin standard, valuation and inflation dynamics change.'
+        ]
+    },
+    {
+        title: 'Policy & voting',
         icon: '🗳️',
         content: [
-            'Random events can help or hurt—adapt quickly when conditions change.',
-            'Some decisions are collaborative: proposals can be created, voted on, and executed.',
-            'Watch for “black swan” moments that can reshape the game.'
+            'Policy questions appear as the game runs; vote and optionally spend lobbying dollars to influence outcomes.',
+            'The <b>Policy</b> banner at the top shows pending questions and countdowns.',
+            'Collective decisions shape regulations and the economic environment.'
+        ]
+    },
+    {
+        title: 'Deals & proposals',
+        icon: '🤝',
+        content: [
+            'Open <b>Deals</b> from the sidebar to send or respond to proposals: M&A, licensing, partnerships.',
+            'Proposals can be accepted, declined, or countered. Agreed deals are binding.',
+            'Use deals to acquire companies, license tech, or coordinate with other players.'
+        ]
+    },
+    {
+        title: 'World & events',
+        icon: '🌍',
+        content: [
+            'The <b>World</b> page shows macro state, other companies, and the global timeline.',
+            'The <b>Events</b> page lists past events and current active events.',
+            'Watch for <b>black swan</b> events that can reshape the game—adapt quickly when they occur.'
+        ]
+    },
+    {
+        title: 'Time & victory',
+        icon: '⏱️',
+        content: [
+            'Use the time control in the top bar to vote on simulation speed (0–10 game-days per second).',
+            'Victory is determined by a weighted score of <b>wealth</b> (log scale) and <b>humanity score</b> when the game ends.',
+            'Game end can be singularity reached, one company left, time limit, or unanimous vote.'
+        ]
+    },
+    {
+        title: 'Bankruptcy & leaving',
+        icon: '⚠️',
+        content: [
+            'If your company runs out of cash and cannot meet obligations, it may go bankrupt and you are eliminated.',
+            'You can <b>Declare bankruptcy</b> from the sidebar to quit and spectate; use <b>Leave</b> when the game allows.',
+            'Bankrupt or resigned players can stay to watch the rest of the game.'
         ]
     },
     {
@@ -44,7 +107,7 @@ export const TUTORIAL_CARDS: TutorialCard[] = [
         content: [
             'To join a game, pick an open player slot in the lobby (or paste a game link / ID on the home screen).',
             'Game IDs for Into the Singularity start with <b>its-</b>.',
-            'If a game is pending, you’ll see a waiting room until the host starts it.'
+            'If a game is pending, you\'ll see a waiting room until the host starts it.'
         ]
     }
 ];

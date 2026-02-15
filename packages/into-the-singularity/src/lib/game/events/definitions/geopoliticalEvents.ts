@@ -11,10 +11,21 @@ export const GEOPOLITICAL_EVENTS: BlackSwanEvent[] = [
         assetsAffected: ['stock_index'],
         primaryEffects: [
             { type: 'stock_change', factor: 0.75, description: 'Stock markets drop 25%' },
+            { type: 'asset_price_change', target: 'gold', factor: 1.10, description: 'Gold rises 10% as safe haven' },
             { type: 'inflation_change', absolute: 0.04, description: 'Inflation increases 4%' },
             { type: 'industry_tam_multiply', target: 'defense', factor: 1.5, description: 'Defense industry TAM increases 50%' },
             { type: 'market_sentiment_change', absolute: -35, description: 'Market sentiment drops 35 points' },
             { type: 'fear_index_change', absolute: 50, description: 'Fear index increases 50 points' },
+            {
+                type: 'structural_regime_shift',
+                target: 'major_war',
+                structuralRegimeShift: {
+                    durationYears: 5,
+                    decayRate: 0.2,
+                    assetMultipliers: { stock_index: -0.015, bond_index: -0.01 },
+                },
+                description: 'Long-term geopolitical risk premium',
+            },
         ],
         secondaryEffects: [
             {
@@ -34,6 +45,7 @@ export const GEOPOLITICAL_EVENTS: BlackSwanEvent[] = [
         duration: { type: 'weeks', count: 4 },
         primaryEffects: [
             { type: 'stock_change', factor: 0.90, description: 'Stock markets drop 10%' },
+            { type: 'asset_price_change', target: 'gold', factor: 1.05, description: 'Gold rises 5% as safe haven' },
             { type: 'fear_index_change', absolute: 50, description: 'Fear index increases 50 points' },
         ],
         secondaryEffects: [],
@@ -64,6 +76,7 @@ export const GEOPOLITICAL_EVENTS: BlackSwanEvent[] = [
         duration: { type: 'months', count: 6 },
         primaryEffects: [
             { type: 'stock_change', factor: 0.85, description: 'Stock markets drop 15%' },
+            { type: 'asset_price_change', target: 'gold', factor: 1.08, description: 'Gold rises 8% as safe haven' },
             { type: 'fear_index_change', absolute: 70, description: 'Fear index increases 70 points' },
             { type: 'political_stability_change', absolute: -40, description: 'Political stability drops 40 points' },
         ],

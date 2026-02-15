@@ -90,6 +90,7 @@ export const TECH_MILESTONES: TechMilestone[] = [
         effects: [
             { type: 'tam_multiply', target: 'ai_ml', factor: 3 },
             { type: 'macro_change', macroField: 'aiProductivityGain', macroValue: 0.1 },
+            { type: 'macro_change', macroField: 'marketSentiment', macroValue: 0.03 },
         ],
     },
     {
@@ -104,6 +105,8 @@ export const TECH_MILESTONES: TechMilestone[] = [
         effects: [
             { type: 'unlock_capability', capability: 'ai_managers' },
             { type: 'tam_multiply', target: 'ai_ml', factor: 5 },
+            { type: 'macro_change', macroField: 'marketSentiment', macroValue: 0.05 },
+            { type: 'macro_change', macroField: 'bitcoinAdoption', macroValue: 5 },
         ],
     },
     {
@@ -248,6 +251,7 @@ export const TECH_MILESTONES: TechMilestone[] = [
         globalProgress: 0,
         effects: [
             { type: 'tam_multiply', target: 'energy', factor: 1.5 },
+            { type: 'macro_change', macroField: 'marketSentiment', macroValue: 0.02 },
         ],
     },
     {

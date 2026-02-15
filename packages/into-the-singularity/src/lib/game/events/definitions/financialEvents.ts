@@ -34,6 +34,16 @@ export const FINANCIAL_EVENTS: BlackSwanEvent[] = [
             { type: 'fiat_confidence_change', absolute: -15, description: 'Fiat confidence drops 15 points' },
             { type: 'market_sentiment_change', absolute: -50, description: 'Market sentiment drops 50 points' },
             { type: 'fear_index_change', absolute: 60, description: 'Fear index increases 60 points' },
+            {
+                type: 'structural_regime_shift',
+                target: 'financial_crisis',
+                structuralRegimeShift: {
+                    durationYears: 5,
+                    decayRate: 0.2,
+                    assetMultipliers: { stock_index: -0.02, bond_index: -0.015 },
+                },
+                description: 'Long-term risk aversion and capital market stress',
+            },
         ],
         secondaryEffects: [
             {
@@ -60,6 +70,16 @@ export const FINANCIAL_EVENTS: BlackSwanEvent[] = [
             { type: 'bitcoin_adoption_change', absolute: 0.12, description: 'Bitcoin adoption increases 12%' },
             { type: 'market_sentiment_change', absolute: -40, description: 'Market sentiment drops 40 points' },
             { type: 'fear_index_change', absolute: 50, description: 'Fear index increases 50 points' },
+            {
+                type: 'structural_regime_shift',
+                target: 'sovereign_debt_crisis',
+                structuralRegimeShift: {
+                    durationYears: 5,
+                    decayRate: 0.2,
+                    assetMultipliers: { stock_index: -0.015, bond_index: -0.02 },
+                },
+                description: 'Long-term sovereign risk repricing',
+            },
         ],
         secondaryEffects: [],
         cascadeTriggers: [

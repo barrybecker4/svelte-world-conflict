@@ -4,7 +4,7 @@
  */
 
 import type { GameState, GameEvent } from '$lib/game/types';
-import { updateMarketPrices } from '$lib/game/MarketUpdater';
+import { updateMarketPrices, decayStructuralRegimeShifts } from '$lib/game/MarketUpdater';
 import { updateMacroEconomy, updateGlobalAIPopulation } from '$lib/game/macro/macroEconomy';
 import { advanceGlobalTech, getMilestone } from '$lib/game/techTree/techTree';
 import { processBlackSwanEvents } from '$lib/game/events/EventProcessor';
@@ -163,12 +163,19 @@ export class GameLoop {
         updateGlobalAIPopulation(this.state.macro, gameYear);
 
         // 6. Update each company (may trigger company events)
+        // Share price warning threshold: 0.99 to avoid floating-point false positives (e.g. 0.999999)
+        const SHARE_PRICE_WARNING_THRESHOLD = 0.99;
+        const GRACE_PERIOD_DAYS = 7; // Skip warning in first week while valuation model settles
         for (const company of this.state.companies.values()) {
             if (company.status === 'active') {
                 const prevPrice = this.previousSharePriceByCompany.get(company.id) ?? company.sharePrice;
                 updateCompany(company, this.state);
                 processCompanyEvents(company, this.state, this.companyMetrics);
-                if (prevPrice >= 1 && company.sharePrice < 1) {
+                if (
+                    this.state.tickCount >= GRACE_PERIOD_DAYS &&
+                    prevPrice >= 1 &&
+                    company.sharePrice < SHARE_PRICE_WARNING_THRESHOLD
+                ) {
                     appendEvent(this.state, {
                         id: uuidv4(),
                         type: 'share_price_warning',
@@ -223,6 +230,7 @@ export class GameLoop {
     private processYearlyUpdates(): void {
         // Update macro years elapsed
         this.state.macro.yearsElapsed++;
+        decayStructuralRegimeShifts(this.state.macro);
 
         // Store each company's valuation at the start of the year
         for (const company of this.state.companies.values()) {
