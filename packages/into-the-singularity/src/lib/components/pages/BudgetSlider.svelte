@@ -19,6 +19,7 @@
     const effectiveRange = $derived(
         recommendedRange ?? (recommendedMax != null ? [0, recommendedMax] : undefined)
     );
+    const displayAmount = $derived(amount);
     
     // Local state for the slider input - initialize with prop value
     // Don't capture `propValue` at initialization time (Svelte 5 runes warning).
@@ -50,9 +51,21 @@
 </script>
 
 <div>
-    <div class="flex justify-between mb-2">
-        <label for={id} class="text-sm font-medium">{label}: {sliderValue.toFixed(1)}%</label>
-        <span class="text-sm text-gray-400"><CurrencyAmount value={amount} /></span>
+    <div class="flex justify-between items-baseline gap-2 mb-2 flex-wrap">
+        <span class="text-sm text-gray-400 shrink-0 order-2"><CurrencyAmount value={displayAmount} /></span>
+        <span class="flex items-baseline gap-2 flex-wrap order-1 min-w-0">
+            <label for={id} class="text-sm font-medium">{label}: {sliderValue.toFixed(1)}%</label>
+            {#if effectiveRange}
+                {@const [rangeMin, rangeMax] = effectiveRange}
+                <span class="text-xs text-gray-500 whitespace-nowrap">
+                    {#if recommendedMax != null && recommendedRange == null}
+                        Recommended max: {rangeMax}%
+                    {:else}
+                        Recommended for your industry: {rangeMin}-{rangeMax}%
+                    {/if}
+                </span>
+            {/if}
+        </span>
     </div>
     <input
         {id}
@@ -77,12 +90,5 @@
                 transparent {rangeMax}%,
                 transparent 100%);"
         ></div>
-        <p class="text-xs text-gray-500 mt-1">
-            {#if recommendedMax != null && recommendedRange == null}
-                Recommended max: {rangeMax}%
-            {:else}
-                Recommended for your industry: {rangeMin}-{rangeMax}%
-            {/if}
-        </p>
     {/if}
 </div>
