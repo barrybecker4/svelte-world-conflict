@@ -1,7 +1,7 @@
 // Macro economic type definitions
 
 import type { Industry, MonetaryStandard } from './core';
-import type { ActiveEvent, PendingCascade } from './events';
+import type { ActiveEvent, PendingCascade, TradableAsset } from './events';
 import type { PolicyDecision, PendingPolicyQuestion } from './policy';
 
 export interface MacroHistorySnapshot {
@@ -84,6 +84,17 @@ export interface MacroState {
     /** Cumulative stock index multiplier from active black swan events (e.g. 0.85 = -15%). Used for company valuation pass-through. */
     stockIndexEventFactors?: Record<string, number>;
 
+    /** Long-term regime shifts from severe events. Decay over time. Keyed by event ID. */
+    structuralRegimeShifts?: Record<
+        string,
+        {
+            decayRate: number;
+            remainingYears: number;
+            durationYears: number;
+            assetMultipliers: Partial<Record<TradableAsset, number>>;
+        }
+    >;
+
     // Events
     activeEvents: ActiveEvent[];
     pendingCascades: PendingCascade[];
@@ -123,6 +134,17 @@ export interface MacroState {
     aggregateWealth: number; // Aggregate household wealth from asset prices
     previousAggregateWealth: number; // Previous period wealth for change calculation
     wealthChangeRate: number; // Year-over-year wealth change rate (for GDP impact)
+
+    /** Days remaining of elevated volatility for gold/bitcoin (volatility clustering). */
+    goldVolatilityClusterRemaining?: number;
+    bitcoinVolatilityClusterRemaining?: number;
+
+    /** Trailing 90-day stock index prices for momentum/bubble detection. */
+    stockIndexHistory?: number[];
+    /** 0-1, rises when momentum + sentiment are high. Reset on burst. */
+    bubbleRiskIndex?: number;
+    /** Days remaining of post-burst mean reversion (extra drag on stock returns). */
+    postBurstRecoveryDays?: number;
 
     // Dynamic asset correlations
     assetCorrelations: {

@@ -3,6 +3,7 @@
 import type { MacroState } from './types';
 import { BLACK_SWAN_EVENTS } from './events/eventCatalog';
 import type { TradableAsset } from './types/events';
+import { calculateAIWorkforcePercentage } from './macro/macroIndicators';
 
 export type { TradableAsset };
 
@@ -12,34 +13,34 @@ export type { TradableAsset };
  */
 function getEventReturnModifiers(asset: TradableAsset, macro: MacroState, currentDate: Date): number {
     let modifier = 0;
-    
+
     for (const activeEvent of macro.activeEvents) {
         // Skip instant events
         if (activeEvent.endDate === null) continue;
-        
+
         // Skip expired events
         if (activeEvent.endDate <= currentDate) continue;
-        
+
         // Look up the event definition to get metadata
         const eventDef = BLACK_SWAN_EVENTS.find(e => e.id === activeEvent.id);
         if (!eventDef) continue;
-        
+
         // Only apply ongoing modifiers for severe events (severity 3-5) that last > 1 month
         if (eventDef.severity < 3) continue;
-        
+
         // Check if this event affects the asset using metadata
         if (eventDef.assetsAffected && eventDef.assetsAffected.includes(asset)) {
             // Apply daily return penalty based on severity
             // Severity 5: -0.02% daily (-7.3% annual) - major crisis
             // Severity 4: -0.015% daily (-5.48% annual) - significant crisis
             // Severity 3: -0.01% daily (-3.65% annual) - moderate crisis
-            const dailyPenalty = eventDef.severity === 5 ? -0.0002 
-                : eventDef.severity === 4 ? -0.00015 
+            const dailyPenalty = eventDef.severity === 5 ? -0.0002
+                : eventDef.severity === 4 ? -0.00015
                 : -0.0001;
             modifier += dailyPenalty;
         }
     }
-    
+
     return modifier;
 }
 
@@ -85,6 +86,33 @@ const ASSET_CONFIGS: Record<TradableAsset, AssetConfig> = {
 
 // Track previous interest rate for bond price inverse correlation
 let previousInterestRate: number | null = null;
+
+/** Bitcoin halving years - block rewards halve ~every 4 years. Effect diminishes over time. */
+const HALVING_YEARS = [2024, 2028, 2032, 2036, 2040, 2044];
+const BASE_HALVING_BOOST = 0.2; // 20% annual return boost in first cycle post-halving
+
+/** Scarcity premium: Bitcoin gains long-term value vs gold as supply becomes more scarce. */
+const SCARCITY_PREMIUM_CAP = 0.08; // Max 8% annual
+
+/** AI agents prefer Bitcoin (digital, L2) over gold/stablecoins. Scale by AI workforce share. */
+const AI_DEMAND_PREMIUM_CAP = 0.08; // Max ~8% annual when AI is 100% of workforce
+
+/** Fat-tail: gold/bitcoin can have rare large moves. */
+const TAIL_EVENT_PROBABILITY = 0.001; // 0.1% per day
+const TAIL_EVENT_MAGNITUDE = 3; // 3x normal shock
+const VOLATILITY_CLUSTER_DAYS = 7; // Elevated vol after large move
+const LARGE_MOVE_VOL_MULTIPLIER = 2; // |shock| > this * dailyVol = large move
+const CLUSTER_VOL_MULTIPLIER = 1.5; // Volatility multiplier when in cluster
+
+/** Stock bubble/burst: track momentum, amplify in bubble, burst with probability. */
+const STOCK_MOMENTUM_DAYS = 90;
+const BUBBLE_RISK_THRESHOLD = 0.7;
+const BUBBLE_AMPLIFY_FACTOR = 1.3; // Amplify positive returns when in bubble
+const BURST_DAILY_PROBABILITY = 0.01; // 1% per day when bubbleRisk > threshold
+const BURST_MIN = -0.25;
+const BURST_MAX = -0.15;
+const POST_BURST_MEAN_REVERSION = -0.02; // Extra drag for 30 days after burst
+const POST_BURST_DAYS = 30;
 
 /**
  * Map TradableAsset keys to camelCase property names in assetPrices
@@ -165,7 +193,7 @@ function getAssetCorrelation(asset1: TradableAsset, asset2: TradableAsset, macro
     // Create sorted pair key to look up correlation
     const assets = [asset1, asset2].sort();
     const key = `${assets[0]}_${assets[1]}`;
-    
+
     // Map asset pairs to correlation keys
     const correlationMap: Record<string, keyof MacroState['assetCorrelations']> = {
         'bond_index_stock_index': 'stockBond',
@@ -179,12 +207,12 @@ function getAssetCorrelation(asset1: TradableAsset, asset2: TradableAsset, macro
         'gold_real_estate': 'goldRealEstate',
         'bitcoin_real_estate': 'bitcoinRealEstate',
     };
-    
+
     const correlationKey = correlationMap[key];
     if (correlationKey) {
         return macro.assetCorrelations[correlationKey];
     }
-    
+
     // Default to zero correlation if pair not found
     return 0;
 }
@@ -192,7 +220,7 @@ function getAssetCorrelation(asset1: TradableAsset, asset2: TradableAsset, macro
 /**
  * Generate correlated random shocks for assets
  * Uses Cholesky decomposition approach (simplified for 2-asset case)
- * 
+ *
  * @param asset - The asset to generate shock for
  * @param referenceAsset - The reference asset (stocks) to correlate with
  * @param referenceShock - Normalized random shock for reference asset (from normalRandom())
@@ -210,16 +238,16 @@ function generateCorrelatedShock(
     if (!referenceAsset || referenceShock === null) {
         return normalRandom() * volatility;
     }
-    
+
     // Generate independent random component (normalized)
     const independentComponent = normalRandom();
-    
+
     // Generate correlated shock: Z = ρ * X + sqrt(1 - ρ²) * Y
     // where X is the normalized reference shock, Y is normalized independent component, ρ is correlation
     // Then scale by this asset's volatility
-    const correlatedShock = correlation * referenceShock + 
+    const correlatedShock = correlation * referenceShock +
         Math.sqrt(Math.max(0, 1 - correlation * correlation)) * independentComponent;
-    
+
     return correlatedShock * volatility;
 }
 
@@ -270,7 +298,28 @@ function calculateGoldReturnAdjustment(macro: MacroState, currentPrice: number):
     return Math.max(-0.10, Math.min(0.15, raw + meanReversion));
 }
 
-function calculateBitcoinReturnAdjustment(macro: MacroState, currentPrice: number): number {
+/**
+ * Compute Bitcoin halving cycle boost. Strongest 12-18 months post-halving, tapers by year 3-4.
+ * Effect diminishes with each halving (index 0, 1, 2...).
+ */
+function getHalvingCycleBoost(gameYear: number): number {
+    let lastHalvingYear = HALVING_YEARS[0];
+    let halvingIndex = 0;
+    for (let i = 0; i < HALVING_YEARS.length; i++) {
+        if (HALVING_YEARS[i] <= gameYear) {
+            lastHalvingYear = HALVING_YEARS[i];
+            halvingIndex = i;
+        } else break;
+    }
+    const yearsSinceHalving = gameYear - lastHalvingYear;
+    if (yearsSinceHalving > 4) return 0; // Beyond cycle
+    // Peak boost in year 1-1.5, taper by year 3-4
+    const cyclePhase = yearsSinceHalving < 1.5 ? 0.8 + yearsSinceHalving * 0.2 : Math.max(0, 1.2 - yearsSinceHalving * 0.35);
+    const diminishingFactor = 1 / (1 + halvingIndex * 0.25);
+    return BASE_HALVING_BOOST * Math.max(0, cyclePhase) * diminishingFactor;
+}
+
+function calculateBitcoinReturnAdjustment(macro: MacroState, currentPrice: number, gameYear: number): number {
     const adoptionFactor = macro.bitcoinAdoption / 100;
     const btcRealRate = macro.interestRate - macro.inflationRate;
     const normalizedFear = macro.fearIndex / 100;
@@ -286,11 +335,23 @@ function calculateBitcoinReturnAdjustment(macro: MacroState, currentPrice: numbe
               : 0.5;
     const hybrid = goldLike * goldWeight + techLike * (1 - goldWeight);
     const adoptionComponent = adoptionFactor * 0.08;
+    const halvingBoost = getHalvingCycleBoost(gameYear);
+    const yearsForScarcity = macro.yearsElapsed + macro.yearsOnBtcStandard;
+    const scarcityPremium =
+        Math.min(SCARCITY_PREMIUM_CAP, 0.01 * Math.sqrt(yearsForScarcity)) * (0.5 + adoptionFactor * 0.5);
+    const aiWorkforcePct = calculateAIWorkforcePercentage(macro);
+    const aiDemandPremium = Math.pow(aiWorkforcePct, 0.7) * AI_DEMAND_PREMIUM_CAP;
     const btcBaseline = 100000;
     const btcInflationAdjusted = btcBaseline * (1 + macro.cumulativeInflation);
     const btcPriceRatio = currentPrice / btcInflationAdjusted;
     const btcMeanReversion = btcPriceRatio > 5 ? Math.max(-0.20, -0.04 * (btcPriceRatio - 5)) : 0;
-    return Math.max(-0.15, Math.min(0.25, hybrid + adoptionComponent + btcMeanReversion));
+    return Math.max(
+        -0.15,
+        Math.min(
+            0.25,
+            hybrid + adoptionComponent + halvingBoost + scarcityPremium + aiDemandPremium + btcMeanReversion
+        )
+    );
 }
 
 function calculateRealEstateReturnAdjustment(macro: MacroState): number {
@@ -304,7 +365,51 @@ function calculateRealEstateReturnAdjustment(macro: MacroState): number {
     );
 }
 
-function calculateExpectedReturn(asset: TradableAsset, macro: MacroState, currentPrice: number): number {
+/**
+ * Get the aggregate structural regime multiplier for an asset from active regime shifts.
+ * Returns additive annual return modifier (e.g. -0.02 = -2%).
+ */
+function getStructuralRegimeMultiplier(asset: TradableAsset, macro: MacroState): number {
+    const shifts = macro.structuralRegimeShifts;
+    if (!shifts || Object.keys(shifts).length === 0) return 0;
+    let total = 0;
+    for (const entry of Object.values(shifts)) {
+        const mult = entry.assetMultipliers[asset];
+        if (mult !== undefined && mult !== null) {
+            total += mult;
+        }
+    }
+    return total;
+}
+
+/**
+ * Decay and remove expired structural regime shifts. Call once per game year.
+ */
+export function decayStructuralRegimeShifts(macro: MacroState): void {
+    const shifts = macro.structuralRegimeShifts;
+    if (!shifts) return;
+    for (const key of Object.keys(shifts)) {
+        const entry = shifts[key];
+        entry.remainingYears -= 1;
+        if (entry.remainingYears <= 0) {
+            delete shifts[key];
+        } else {
+            for (const asset of Object.keys(entry.assetMultipliers) as TradableAsset[]) {
+                const current = entry.assetMultipliers[asset];
+                if (current !== undefined) {
+                    entry.assetMultipliers[asset] = current * (1 - entry.decayRate);
+                }
+            }
+        }
+    }
+}
+
+function calculateExpectedReturn(
+    asset: TradableAsset,
+    macro: MacroState,
+    currentPrice: number,
+    gameDate: Date
+): number {
     const config = ASSET_CONFIGS[asset];
     const baseReturn =
         typeof config.baseReturn === 'function' ? config.baseReturn(macro) : config.baseReturn;
@@ -320,13 +425,14 @@ function calculateExpectedReturn(asset: TradableAsset, macro: MacroState, curren
             adjustment = calculateGoldReturnAdjustment(macro, currentPrice);
             break;
         case 'bitcoin':
-            adjustment = calculateBitcoinReturnAdjustment(macro, currentPrice);
+            adjustment = calculateBitcoinReturnAdjustment(macro, currentPrice, gameDate.getFullYear());
             break;
         case 'real_estate':
             adjustment = calculateRealEstateReturnAdjustment(macro);
             break;
     }
-    return baseReturn + adjustment;
+    const regimeMultiplier = getStructuralRegimeMultiplier(asset, macro);
+    return baseReturn + adjustment + regimeMultiplier;
 }
 
 /**
@@ -355,12 +461,12 @@ export function updateMarketPrices(macro: MacroState, currentDate?: Date): void 
     // Normalize fearIndex to 0-1 for stress calculation
     const normalizedFear = macro.fearIndex / 100;
     macro.marketStress = isCorrelationBreakdown ? Math.min(1.0, normalizedFear * 0.8 + (macro.inflationRate - 0.06) * 5) : 0;
-    
+
     // Update dynamic correlations based on current market stress
     updateAssetCorrelations(macro);
-    
+
     // Calculate correlation breakdown shock if applicable
-    const correlationShock = isCorrelationBreakdown 
+    const correlationShock = isCorrelationBreakdown
         ? -(0.02 + Math.random() * 0.03) // -0.02 to -0.05 daily return
         : 0;
 
@@ -378,15 +484,58 @@ export function updateMarketPrices(macro: MacroState, currentDate?: Date): void 
 
         if (currentPrice <= 0) continue; // Skip if price not initialized
 
+        // Stock bubble/burst: update history and compute bubble risk
+        if (asset === 'stock_index') {
+            const history = macro.stockIndexHistory ?? [];
+            history.push(currentPrice);
+            if (history.length > STOCK_MOMENTUM_DAYS) history.shift();
+            macro.stockIndexHistory = history;
+
+            if (history.length >= STOCK_MOMENTUM_DAYS) {
+                const oldPrice = history[0];
+                const momentum = (currentPrice - oldPrice) / oldPrice;
+                const sentimentContrib = Math.max(0, (macro.marketSentiment - 0.5) * 2);
+                const gdpContrib = Math.max(0, macro.gdpGrowthRate * 10);
+                macro.bubbleRiskIndex = Math.min(1, (momentum * 2 + sentimentContrib + gdpContrib) / 3);
+            } else {
+                macro.bubbleRiskIndex = 0;
+            }
+            if ((macro.postBurstRecoveryDays ?? 0) > 0) {
+                macro.postBurstRecoveryDays = (macro.postBurstRecoveryDays ?? 0) - 1;
+            }
+        }
+
         // Calculate expected annual return
-        let expectedReturn = calculateExpectedReturn(asset, macro, currentPrice);
+        let expectedReturn = calculateExpectedReturn(asset, macro, currentPrice, now);
 
         // Convert annual return to daily return
         let dailyReturn = expectedReturn / 365;
-        
+
+        // Stock bubble: amplify positive returns when bubbleRisk high; post-burst mean reversion
+        let burstMultiplier = 1;
+        if (asset === 'stock_index') {
+            const bubbleRisk = macro.bubbleRiskIndex ?? 0;
+            if (bubbleRisk > BUBBLE_RISK_THRESHOLD && dailyReturn > 0) {
+                dailyReturn *= BUBBLE_AMPLIFY_FACTOR;
+            }
+            if ((macro.postBurstRecoveryDays ?? 0) > 0) {
+                dailyReturn += POST_BURST_MEAN_REVERSION;
+            }
+            if (bubbleRisk > BUBBLE_RISK_THRESHOLD && Math.random() < BURST_DAILY_PROBABILITY) {
+                burstMultiplier = 1 + (BURST_MIN + Math.random() * (BURST_MAX - BURST_MIN));
+                macro.bubbleRiskIndex = 0;
+                macro.postBurstRecoveryDays = POST_BURST_DAYS;
+            }
+        }
+
+        // Bitcoin parabolic run: when sentiment high and adoption meaningful, momentum extends gains
+        if (asset === 'bitcoin' && macro.marketSentiment > 0.6 && macro.bitcoinAdoption > 20) {
+            dailyReturn += 0.0002; // ~7.5% annual extra when conditions met
+        }
+
         // Apply ongoing return modifiers from active events
         dailyReturn += getEventReturnModifiers(asset, macro, now);
-        
+
         // Apply correlation breakdown shock to stocks and bonds
         if (isCorrelationBreakdown && (asset === 'stock_index' || asset === 'bond_index')) {
             dailyReturn += correlationShock;
@@ -410,16 +559,47 @@ export function updateMarketPrices(macro: MacroState, currentDate?: Date): void 
             // Bitcoin volatility decreases with adoption
             annualVolatility = config.volatility * (1 - macro.bitcoinAdoption / 200);
         }
-        const dailyVolatility = annualVolatility / Math.sqrt(365);
+        let dailyVolatility = annualVolatility / Math.sqrt(365);
+
+        // Volatility clustering: gold and bitcoin have elevated vol after large moves
+        if (asset === 'gold' && (macro.goldVolatilityClusterRemaining ?? 0) > 0) {
+            dailyVolatility *= CLUSTER_VOL_MULTIPLIER;
+            macro.goldVolatilityClusterRemaining = Math.max(0, (macro.goldVolatilityClusterRemaining ?? 0) - 1);
+        } else if (asset === 'bitcoin' && (macro.bitcoinVolatilityClusterRemaining ?? 0) > 0) {
+            dailyVolatility *= CLUSTER_VOL_MULTIPLIER;
+            macro.bitcoinVolatilityClusterRemaining = Math.max(0, (macro.bitcoinVolatilityClusterRemaining ?? 0) - 1);
+        }
 
         // Apply volatility using correlated random shocks
         // Stocks are the reference asset; other assets correlate to stocks
+        // Gold and bitcoin: fat-tailed shocks (rare large moves)
         let randomShock: number;
         if (asset === 'stock_index') {
             // Stocks use independent shock (they are the reference)
             randomShock = stockReferenceShock * dailyVolatility;
+        } else if (asset === 'gold' || asset === 'bitcoin') {
+            const correlation = getAssetCorrelation(asset, 'stock_index', macro);
+            let baseShock = generateCorrelatedShock(
+                asset,
+                'stock_index',
+                stockReferenceShock,
+                correlation,
+                dailyVolatility
+            );
+            if (Math.random() < TAIL_EVENT_PROBABILITY) {
+                const tailSign = macro.fearIndex > 60 && Math.random() < 0.7 ? -1 : Math.sign(normalRandom());
+                baseShock = (tailSign || 1) * Math.abs(normalRandom()) * dailyVolatility * TAIL_EVENT_MAGNITUDE;
+            }
+            randomShock = baseShock;
+            if (Math.abs(randomShock) > LARGE_MOVE_VOL_MULTIPLIER * dailyVolatility) {
+                if (asset === 'gold') {
+                    macro.goldVolatilityClusterRemaining = VOLATILITY_CLUSTER_DAYS;
+                } else {
+                    macro.bitcoinVolatilityClusterRemaining = VOLATILITY_CLUSTER_DAYS;
+                }
+            }
         } else {
-            // Other assets use correlated shocks relative to stocks
+            // Bonds, real estate
             const correlation = getAssetCorrelation(asset, 'stock_index', macro);
             randomShock = generateCorrelatedShock(
                 asset,
@@ -429,15 +609,15 @@ export function updateMarketPrices(macro: MacroState, currentDate?: Date): void 
                 dailyVolatility
             );
         }
-        
+
         const randomFactor = 1 + randomShock;
 
         // Update price: geometric Brownian motion model
         // newPrice = currentPrice * exp(dailyReturn - 0.5 * dailyVolatility^2) * (1 + randomShock)
         // Simplified to: currentPrice * (1 + dailyReturn) * (1 + randomShock)
         // The -0.5 * dailyVolatility^2 term is small for daily returns, so we omit it
-        let newPrice = currentPrice * (1 + dailyReturn) * randomFactor;
-        
+        let newPrice = currentPrice * (1 + dailyReturn) * randomFactor * burstMultiplier;
+
         // Apply bond price adjustment for interest rate changes (immediate price impact)
         if (asset === 'bond_index') {
             newPrice *= bondPriceMultiplier;
@@ -446,7 +626,7 @@ export function updateMarketPrices(macro: MacroState, currentDate?: Date): void 
             const minBondPrice = 10; // 10% of initial bond index price of 100
             newPrice = Math.max(minBondPrice, newPrice);
         }
-        
+
         macro.assetPrices[priceKey] = Math.max(0.01, newPrice); // Prevent negative prices
     }
 }

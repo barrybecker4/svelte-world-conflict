@@ -26,7 +26,16 @@ export type EventEffectType =
     | 'ai_adoption_change'
     | 'energy_cost_change'
     | 'population_change'
-    | 'tech_milestone_unlock';
+    | 'tech_milestone_unlock'
+    | 'structural_regime_shift'
+    | 'asset_price_change';
+
+/** Payload for structural_regime_shift: long-term asset return modifiers that decay over time */
+export interface StructuralRegimeShiftPayload {
+    durationYears: number;
+    decayRate: number; // Per year, e.g. 0.2
+    assetMultipliers: Partial<Record<TradableAsset, number>>; // Additive annual return modifier, e.g. -0.02 = -2%
+}
 
 export interface EventEffect {
     type: EventEffectType;
@@ -34,6 +43,7 @@ export interface EventEffect {
     factor?: number;                       // Multiplier (e.g., 0.85 = -15%)
     absolute?: number;                     // Absolute change
     description: string;
+    structuralRegimeShift?: StructuralRegimeShiftPayload; // For type === 'structural_regime_shift'
 }
 
 export interface ConditionalEffect {

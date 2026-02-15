@@ -43,7 +43,9 @@
     import DeclareBankruptcyConfirmModal from './DeclareBankruptcyConfirmModal.svelte';
     import DealModal from './modals/DealModal.svelte';
     import PolicyQuestionModal from './PolicyQuestionModal.svelte';
-    import { FeedbackDialog } from 'shared-ui';
+    import { FeedbackDialog, GameInstructionsModal } from 'shared-ui';
+    import { TUTORIAL_CARDS } from '$lib/game/constants/tutorialContent';
+    import { VERSION } from '$lib/version';
     import GameTopBar from './layout/GameTopBar.svelte';
     import PolicyBanner from './layout/PolicyBanner.svelte';
     import AwayBanner from './layout/AwayBanner.svelte';
@@ -75,6 +77,7 @@
     let seenIncomingProposalIds = $state<Set<string>>(new Set());
     let seenSharePriceWarningIds = $state<Set<string>>(new Set());
     let showPolicyModal = $state(false);
+    let showInstructionsModal = $state(false);
     let isSendingBootVote = $state(false);
     let hasSentReconnectThisSession = $state(false);
     let updateInterval: ReturnType<typeof setInterval> | null = null;
@@ -534,6 +537,7 @@
                 onDeclareBankruptcy={() => (showDeclareBankruptcyModal = true)}
                 isDeclaringBankruptcy={isDeclaringBankruptcy}
                 onOpenFeedback={() => (showFeedbackDialog = true)}
+                onShowInstructions={() => (showInstructionsModal = true)}
                 audioSystem={audioSystem}
                 playClick={playClick}
             />
@@ -591,6 +595,18 @@
             playerName={myPlayerName}
             onclose={() => { playClick(); showFeedbackDialog = false; }}
         />
+
+        {#if showInstructionsModal}
+            <GameInstructionsModal
+                tutorialCards={TUTORIAL_CARDS}
+                gameTitle="Into the Singularity™"
+                subtitle="An AI-era economic strategy game"
+                userName={myPlayerName}
+                version={VERSION}
+                oncomplete={() => { playClick(); showInstructionsModal = false; }}
+                onclose={() => { playClick(); showInstructionsModal = false; }}
+            />
+        {/if}
 
         <PolicyQuestionModal
             pendingQuestion={showPolicyModal ? pendingPolicyQuestion : null}

@@ -2,7 +2,16 @@
 
 import type { MacroState, EventEffect, Industry } from '../types';
 import type { GlobalAIPopulation } from '../types/macro';
+import type { TradableAsset } from '../types/events';
 import { TECH_MILESTONES } from '../techTree/techTreeMilestones';
+
+const ASSET_PRICE_KEYS: Record<TradableAsset, keyof MacroState['assetPrices']> = {
+    stock_index: 'stockIndex',
+    bond_index: 'bondIndex',
+    gold: 'gold',
+    bitcoin: 'bitcoin',
+    real_estate: 'realEstate',
+};
 
 /**
  * Apply stock change effect
@@ -12,6 +21,19 @@ export function applyStockChange(effect: EventEffect, macro: MacroState): void {
         macro.assetPrices.bondIndex *= effect.factor || 1.0;
     } else {
         macro.assetPrices.stockIndex *= effect.factor || 1.0;
+    }
+}
+
+/**
+ * Apply asset price change effect for any tradable asset (gold, bitcoin, etc.)
+ */
+export function applyAssetPriceChange(effect: EventEffect, macro: MacroState): void {
+    const target = effect.target as TradableAsset | undefined;
+    if (!target || !(target in ASSET_PRICE_KEYS)) return;
+    const priceKey = ASSET_PRICE_KEYS[target];
+    const current = macro.assetPrices[priceKey];
+    if (typeof current === 'number') {
+        macro.assetPrices[priceKey] = current * (effect.factor || 1.0);
     }
 }
 
@@ -142,6 +164,27 @@ export function applyPopulationChange(effect: EventEffect, macro: MacroState): v
 }
 
 /**
+ * Apply structural regime shift effect.
+ * Adds long-term return modifiers that decay over time. Keyed by eventId.
+ */
+export function applyStructuralRegimeShift(
+    effect: EventEffect,
+    macro: MacroState,
+    eventId: string
+): void {
+    const payload = effect.structuralRegimeShift;
+    if (!payload) return;
+    const shifts = macro.structuralRegimeShifts ?? {};
+    macro.structuralRegimeShifts = shifts;
+    shifts[eventId] = {
+        decayRate: payload.decayRate,
+        remainingYears: payload.durationYears,
+        durationYears: payload.durationYears,
+        assetMultipliers: { ...payload.assetMultipliers },
+    };
+}
+
+/**
  * Apply tech milestone unlock effect
  * Unlocks a tech milestone if prerequisites are met
  */
@@ -221,6 +264,14 @@ export function applyEventEffect(effect: EventEffect, macro: MacroState): void {
             break;
         case 'tech_milestone_unlock':
             applyTechMilestoneUnlock(effect, macro);
+            break;
+        case 'structural_regime_shift':
+            if (effect.target) {
+                applyStructuralRegimeShift(effect, macro, effect.target);
+            }
+            break;
+        case 'asset_price_change':
+            applyAssetPriceChange(effect, macro);
             break;
     }
 }

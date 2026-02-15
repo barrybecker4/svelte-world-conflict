@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { FeedbackButton, AudioButton } from 'shared-ui';
+    import { FeedbackButton, AudioButton, IconButton } from 'shared-ui';
     import type { AudioSystem } from 'shared-ui';
     import BankruptcyIcon from '$lib/components/icons/BankruptcyIcon.svg?raw';
 
@@ -14,6 +14,7 @@
         onDeclareBankruptcy: () => void;
         isDeclaringBankruptcy: boolean;
         onOpenFeedback: () => void;
+        onShowInstructions?: () => void;
         audioSystem: AudioSystem;
         playClick?: () => void;
     }
@@ -27,6 +28,7 @@
         onDeclareBankruptcy,
         isDeclaringBankruptcy,
         onOpenFeedback,
+        onShowInstructions,
         audioSystem,
         playClick
     }: Props = $props();
@@ -99,6 +101,11 @@
             <div class="shrink-0">
                 <FeedbackButton onclick={() => { playClick?.(); onOpenFeedback(); }} />
             </div>
+            {#if onShowInstructions}
+                <div class="shrink-0">
+                    <IconButton title="Instructions" onclick={() => { playClick?.(); onShowInstructions(); }}>❓</IconButton>
+                </div>
+            {/if}
         </div>
     </nav>
 </div>

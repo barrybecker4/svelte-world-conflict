@@ -1,8 +1,10 @@
 // Tech tree structure and R&D application
 
-import type { Company, MacroState } from '../types';
+import type { Company, MacroState, Industry } from '../types';
+import { INDUSTRIES } from '../constants';
 import { TECH_MILESTONES } from './techTreeMilestones';
 import { RD_BASE_COST_PER_PERCENT, FIRST_MOVER_BONUS } from '../constants/gameConstants';
+import type { TechEffect, TechMilestone } from './techTreeMilestones';
 export type { TechCategory, TechEffect, TechMilestone } from './techTreeMilestones';
 export { TECH_MILESTONES, TECH_CATEGORIES, getMilestone, getMilestoneUnlockStatus, getMilestoneProgress, getMilestonesByCategory } from './techTreeMilestones';
 export { calculateTechTreeLayout } from './techTreeLayout';
@@ -73,7 +75,47 @@ export function advanceGlobalTech(macro: MacroState, gameDate: Date): void {
 
         if (milestone.globalProgress >= 100) {
             macro.achievedMilestones.push(milestone.id);
-            // Apply global effects (will be implemented in Phase 5)
+            applyTechMilestoneEffects(macro, milestone);
+        }
+    }
+}
+
+/**
+ * Apply tech milestone effects to macro state when a milestone unlocks
+ */
+function applyTechMilestoneEffects(macro: MacroState, milestone: TechMilestone): void {
+    for (const effect of milestone.effects) {
+        switch (effect.type) {
+            case 'tam_multiply':
+                if (effect.target && effect.target in INDUSTRIES) {
+                    const mods = macro.industryTAMModifiers ?? {};
+                    macro.industryTAMModifiers = mods;
+                    mods[effect.target as Industry] = (mods[effect.target as Industry] ?? 1.0) * (effect.factor ?? 1.0);
+                }
+                break;
+            case 'tam_collapse':
+                if (effect.target && effect.target in INDUSTRIES) {
+                    const mods = macro.industryTAMModifiers ?? {};
+                    macro.industryTAMModifiers = mods;
+                    mods[effect.target as Industry] = 0.01;
+                }
+                break;
+            case 'macro_change':
+                if (effect.macroField && effect.macroValue !== undefined) {
+                    const m = macro as unknown as Record<string, number>;
+                    const current = m[effect.macroField] ?? 0;
+                    let newVal = current + effect.macroValue;
+                    if (effect.macroField === 'marketSentiment') {
+                        newVal = Math.max(0, Math.min(1, newVal));
+                    }
+                    if (effect.macroField === 'bitcoinAdoption') {
+                        newVal = Math.max(0, Math.min(100, newVal));
+                    }
+                    m[effect.macroField] = newVal;
+                }
+                break;
+            case 'unlock_capability':
+                break;
         }
     }
 }
