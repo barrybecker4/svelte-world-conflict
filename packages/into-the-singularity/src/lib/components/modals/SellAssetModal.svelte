@@ -1,0 +1,231 @@
+<script lang="ts">
+    import { Modal, Button } from 'shared-ui';
+    import CurrencyAmount from '$lib/components/CurrencyAmount.svelte';
+    import type { Company, MacroState } from '$lib/game/types';
+    import type { TradableAsset } from '$lib/game/types/events';
+    import { getAssetName } from '$lib/game/MarketUpdater';
+    import { formatBitcoinAmount } from '$lib/game/currencyDisplay';
+    import { logger } from 'multiplayer-framework/shared';
+
+    const TRADABLE_ASSETS: TradableAsset[] = [
+        'stock_index',
+        'bond_index',
+        'gold',
+        'bitcoin',
+        'real_estate',
+    ];
+
+    const ASSET_PRICE_KEYS: Record<TradableAsset, keyof MacroState['assetPrices']> = {
+        stock_index: 'stockIndex',
+        bond_index: 'bondIndex',
+        gold: 'gold',
+        bitcoin: 'bitcoin',
+        real_estate: 'realEstate',
+    };
+
+    function getPrice(asset: TradableAsset, macro: MacroState): number {
+        return macro.assetPrices[ASSET_PRICE_KEYS[asset]] ?? 0;
+    }
+
+    function getHoldings(company: Company, asset: TradableAsset): number {
+        return company.portfolio[asset] ?? 0;
+    }
+
+    interface Props {
+        isOpen: boolean;
+        gameId: string | null;
+        playerId: string | null;
+        company: Company | null;
+        macro: MacroState | null;
+        formatCurrency: (amount: number | null | undefined) => string;
+        onclose: () => void;
+    }
+
+    let {
+        isOpen,
+        gameId,
+        playerId,
+        company,
+        macro,
+        formatCurrency,
+        onclose,
+    }: Props = $props();
+
+    let selectedAsset = $state<TradableAsset | null>(null);
+    let quantityToSell = $state<number>(0);
+    let error = $state<string | null>(null);
+    let isSubmitting = $state(false);
+
+    const assetsWithHoldings = $derived(
+        company
+            ? TRADABLE_ASSETS.filter((a) => getHoldings(company, a) > 0)
+            : [],
+    );
+
+    const holdings = $derived(
+        selectedAsset && company ? getHoldings(company, selectedAsset) : 0,
+    );
+
+    const price = $derived(
+        selectedAsset && macro ? getPrice(selectedAsset, macro) : 0,
+    );
+
+    const cashPreview = $derived(quantityToSell > 0 && price > 0 ? quantityToSell * price : 0);
+
+    const canSubmit = $derived(
+        company &&
+        macro &&
+        gameId &&
+        playerId &&
+        selectedAsset &&
+        quantityToSell > 0 &&
+        quantityToSell <= holdings &&
+        price > 0 &&
+        !isSubmitting
+    );
+
+    function handleClose() {
+        if (!isSubmitting) {
+            error = null;
+            selectedAsset = assetsWithHoldings[0] ?? null;
+            quantityToSell = 0;
+            onclose();
+        }
+    }
+
+    $effect(() => {
+        if (isOpen && company && assetsWithHoldings.length > 0) {
+            if (!selectedAsset || getHoldings(company, selectedAsset) === 0) {
+                selectedAsset = assetsWithHoldings[0];
+            }
+        }
+        if (isOpen && selectedAsset && company) {
+            const h = getHoldings(company, selectedAsset);
+            if (quantityToSell > h) quantityToSell = h;
+        }
+    });
+
+    async function submit() {
+        if (!canSubmit || !company || !macro || !gameId || !playerId || !selectedAsset) return;
+        error = null;
+        isSubmitting = true;
+        try {
+            const res = await fetch(`/api/game/${gameId}/action`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    action: 'asset_trade',
+                    playerId,
+                    data: { side: 'sell', asset: selectedAsset, amount: quantityToSell },
+                }),
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) {
+                error = (data as { error?: string }).error ?? 'Sell failed';
+                return;
+            }
+            quantityToSell = 0;
+            handleClose();
+        } catch (e) {
+            logger.error('Sell asset error:', e);
+            error = 'Request failed';
+        } finally {
+            isSubmitting = false;
+        }
+    }
+
+    function formatQuantity(asset: TradableAsset, q: number): string {
+        if (asset === 'bitcoin') return formatBitcoinAmount(q);
+        return q.toFixed(4);
+    }
+
+    const step = $derived(
+        selectedAsset === 'bitcoin' && holdings > 0
+            ? Math.max(0.0001, holdings / 1000)
+            : 1,
+    );
+</script>
+
+<Modal
+    isOpen={isOpen}
+    title="Sell asset"
+    width="480px"
+    onclose={handleClose}
+>
+    {#if company && macro}
+        <div class="space-y-4">
+            {#if assetsWithHoldings.length === 0}
+                <p class="text-gray-400">You have no asset holdings to sell.</p>
+            {:else}
+                <div>
+                    <p class="text-sm text-gray-400 block mb-2">Asset to sell</p>
+                    <div class="flex flex-wrap gap-2">
+                        {#each assetsWithHoldings as asset}
+                            {@const h = getHoldings(company, asset)}
+                            <button
+                                type="button"
+                                class="px-3 py-2 rounded text-sm transition-colors {selectedAsset === asset
+                                    ? 'bg-blue-600 text-white'
+                                    : 'bg-gray-700 text-gray-300 hover:bg-gray-600'}"
+                                onclick={() => {
+                                    selectedAsset = asset;
+                                    quantityToSell = Math.min(quantityToSell, h);
+                                    error = null;
+                                }}
+                            >
+                                {getAssetName(asset)} ({formatQuantity(asset, h)})
+                            </button>
+                        {/each}
+                    </div>
+                    {#if selectedAsset}
+                        <p class="text-xs text-gray-500 mt-1">
+                            Price: <CurrencyAmount value={formatCurrency(getPrice(selectedAsset, macro))} />
+                        </p>
+                    {/if}
+                </div>
+
+                {#if selectedAsset && holdings > 0}
+                    <div>
+                        <label for="sell-quantity" class="text-sm text-gray-400 block mb-2">Quantity to sell</label>
+                        <input
+                            id="sell-quantity"
+                            type="number"
+                            min="0"
+                            max={holdings}
+                            step={step}
+                            value={quantityToSell}
+                            oninput={(e) => {
+                                const v = parseFloat((e.currentTarget as HTMLInputElement).value);
+                                quantityToSell = Number.isFinite(v) ? Math.max(0, Math.min(holdings, v)) : 0;
+                                error = null;
+                            }}
+                            class="w-full rounded bg-gray-800 border border-gray-600 px-3 py-2 text-white"
+                        />
+                        <p class="text-xs text-gray-500 mt-1">Max: {formatQuantity(selectedAsset, holdings)}</p>
+                    </div>
+
+                    {#if quantityToSell > 0 && price > 0}
+                        <p class="text-sm text-gray-400">
+                            You will receive: <CurrencyAmount value={formatCurrency(cashPreview)} />
+                        </p>
+                    {/if}
+                {/if}
+
+                {#if error}
+                    <p class="text-amber-400 text-sm">{error}</p>
+                {/if}
+            {/if}
+        </div>
+    {:else}
+        <p class="text-gray-400">Loading...</p>
+    {/if}
+
+    {#snippet footer()}
+        <Button variant="secondary" onclick={handleClose} disabled={isSubmitting}>Cancel</Button>
+        {#if assetsWithHoldings.length > 0}
+            <Button variant="primary" onclick={submit} disabled={!canSubmit}>
+                {isSubmitting ? 'Executing...' : 'Sell'}
+            </Button>
+        {/if}
+    {/snippet}
+</Modal>

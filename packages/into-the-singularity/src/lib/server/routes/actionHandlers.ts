@@ -4,7 +4,7 @@
  */
 
 import { deserializeGameState } from '$lib/game/gameStateDeserializer';
-import { calculatePortfolioValue } from '$lib/game/investments';
+import { calculatePortfolioValue, executeImmediateAssetTrade } from '$lib/game/investments';
 import { recordPolicyVote } from '$lib/game/policy/policyQueue';
 import { applyGameEndChecks } from '$lib/server/game/gameEndChecks';
 import type { Company, GameRecord, WeeklyBudget, InvestmentOrder } from '$lib/game/types';
@@ -16,6 +16,7 @@ export type ActionType =
     | 'rd_focus'
     | 'time_vote'
     | 'investment_order'
+    | 'asset_trade'
     | 'declare_bankruptcy'
     | 'policy_vote'
     | 'boot_vote'
@@ -133,6 +134,32 @@ export function executeAction(ctx: ActionContext): string | null {
             if (company.status !== 'active') return 'Company is not active';
             company.weeklyBudget.investmentOrders.push(data as InvestmentOrder);
             break;
+
+        case 'asset_trade': {
+            if (company.status !== 'active') return 'Company is not active';
+            const payload = data as { side?: string; asset?: string; amount?: number };
+            const { side, asset, amount } = payload ?? {};
+            if (side !== 'buy' && side !== 'sell') return 'Invalid trade side';
+            const validAssets = ['stock_index', 'bond_index', 'gold', 'bitcoin', 'real_estate'];
+            if (typeof asset !== 'string' || !validAssets.includes(asset)) return 'Invalid asset';
+            if (typeof amount !== 'number' || amount <= 0) return 'Invalid amount';
+            const result = executeImmediateAssetTrade(
+                company,
+                side,
+                asset,
+                amount,
+                game.gameState!.macro,
+                game.gameState!.companies
+            );
+            if (!result.success) return result.error ?? 'Trade failed';
+            const portfolioValue = calculatePortfolioValue(
+                company.portfolio,
+                game.gameState!.macro,
+                game.gameState!.companies
+            );
+            company.netWorth = company.cash + company.valuation + portfolioValue - company.totalDebt;
+            break;
+        }
 
         case 'policy_vote': {
             const playerRecord = game.players.find((p) => p.playerId === playerId);

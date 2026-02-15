@@ -4,6 +4,18 @@ import type { Company, MacroState, InvestmentOrder, Portfolio } from './types';
 import type { TradableAsset } from './types/events';
 import { getCompanyByFounderId } from './utils/companyUtils';
 
+const TRADABLE_ASSET_STRINGS: TradableAsset[] = [
+    'stock_index',
+    'bond_index',
+    'gold',
+    'bitcoin',
+    'real_estate',
+];
+
+function isTradableAsset(asset: string): asset is TradableAsset {
+    return TRADABLE_ASSET_STRINGS.includes(asset as TradableAsset);
+}
+
 const ASSET_PRICE_KEYS: Record<TradableAsset, string> = {
     stock_index: 'stockIndex',
     bond_index: 'bondIndex',
@@ -52,6 +64,32 @@ export function calculatePortfolioValue(portfolio: Portfolio, macro: MacroState,
     }
 
     return total;
+}
+
+/**
+ * Execute a single immediate market order for a tradable asset (no player_company).
+ * Used by the Markets page Buy/Sell UI.
+ */
+export function executeImmediateAssetTrade(
+    company: Company,
+    side: 'buy' | 'sell',
+    asset: string,
+    amount: number,
+    macro: MacroState,
+    companies: Map<string, Company>
+): { success: boolean; error?: string } {
+    if (!isTradableAsset(asset)) {
+        return { success: false, error: 'Invalid asset' };
+    }
+    if (typeof amount !== 'number' || amount <= 0) {
+        return { success: false, error: 'Invalid amount' };
+    }
+    if (!company.portfolio || typeof company.portfolio !== 'object') {
+        company.portfolio = createEmptyPortfolio();
+    }
+    const order: InvestmentOrder = { asset, type: 'market', side, amount };
+    const result = executeMarketOrder(company, order, macro, companies);
+    return result.success ? { success: true } : { success: false, error: result.error };
 }
 
 /**
