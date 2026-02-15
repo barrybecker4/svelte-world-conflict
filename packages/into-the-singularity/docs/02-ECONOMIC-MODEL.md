@@ -175,7 +175,17 @@ function calculateDailyCosts(company: Company, macro: MacroState): DailyCosts {
 }
 ```
 
-### 5.5 Company Valuation
+### 5.5 Global GDP
+
+Global GDP is tracked as a level metric (in USD, e.g. $100T baseline). It grows exponentially with technological advancement:
+
+- **Quarterly update**: `globalGdp *= (1 + gdpGrowthRate * 0.25 * techBoost * milestoneBoost)`
+- **Tech boost**: AI productivity amplifies growth by up to 50% (`1 + aiProductivityGain * 0.5`)
+- **Milestone boost**: Each achieved tech milestone (fusion, AGI, etc.) adds ~1% growth amplification
+
+This ensures global GDP reflects the exponential trajectory from AI, fusion energy, and other tech unlocks.
+
+### 5.6 Company Valuation
 
 ```typescript
 function calculateValuation(company: Company, macro: MacroState): number {
@@ -227,7 +237,8 @@ The game models a potential transition from fiat currency to a Bitcoin standard.
 interface MonetarySystem {
   standard: 'fiat' | 'transitional' | 'bitcoin';
   fiatConfidence: number;                // 0-100, starts ~95
-  bitcoinAdoption: number;               // 0-100, starts ~5
+  bitcoinAdoption: number;               // 0-100, starts ~1
+  btcCirculatingSupply: number;          // ~19.5M, decays ~0.5%/yr (lost coins)
   btcPriceInFiat: number;
   btcDeflationRate: number;              // Annual purchasing power gain
   yearsOnBtcStandard: number;
@@ -244,7 +255,16 @@ function determineMonetaryStandard(system: MonetarySystem): 'fiat' | 'transition
 }
 ```
 
-### 6.3 Events That Shift the Balance
+### 6.3 Bitcoin Wealth-Share Model
+
+As Bitcoin adoption grows, its share of global wealth grows proportionally. With fixed (or shrinking) supply, price must rise:
+
+- **Target market cap** = `globalWealth * (bitcoinAdoption / 100)` where globalWealth = globalGdp * 4
+- **Target price** = target market cap / circulating supply
+- **Supply decay**: btcCirculatingSupply decays ~0.5%/year to model lost keys
+- **Return anchor**: Bitcoin returns are pulled toward target price; when below target, positive adjustment; when above, mean reversion. Preserves short-term volatility while creating long-term drift toward adoption-implied value.
+
+### 6.4 Events That Shift the Balance
 
 ```typescript
 const MONETARY_SHIFT_EVENTS = {
@@ -268,7 +288,7 @@ const MONETARY_SHIFT_EVENTS = {
 };
 ```
 
-### 6.4 Economic Behavior Under Bitcoin Standard
+### 6.5 Economic Behavior Under Bitcoin Standard
 
 | Aspect | Fiat Standard | Bitcoin Standard |
 |--------|---------------|------------------|
@@ -283,7 +303,7 @@ const MONETARY_SHIFT_EVENTS = {
 | **Venture capital** | Common, equity-based | Rare, profit-sharing models |
 | **Government spending** | Debt-financed possible | Tax-financed only (can't print) |
 
-### 6.5 Lending & Borrowing Mechanics
+### 6.6 Lending & Borrowing Mechanics
 
 ```typescript
 function calculateLoanCost(
@@ -324,7 +344,7 @@ function calculateCreditAvailability(company: Company, macro: MacroState): numbe
 }
 ```
 
-### 6.6 Wage Dynamics Under Bitcoin Standard
+### 6.7 Wage Dynamics Under Bitcoin Standard
 
 ```typescript
 function calculateWageNegotiation(
@@ -353,7 +373,7 @@ function calculateWageNegotiation(
 }
 ```
 
-### 6.7 Currency Display Toggle
+### 6.8 Currency Display Toggle
 
 All monetary values can be displayed in fiat or Bitcoin:
 

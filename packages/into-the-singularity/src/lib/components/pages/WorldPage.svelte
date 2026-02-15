@@ -5,7 +5,7 @@
     import type { Dataset } from 'shared-ui';
     import { getHistoryForPeriod, type TimePeriod } from '$lib/game/macro/macroHistory';
     import { buildWorldCharts } from '$lib/game/macro/worldCharts';
-    import { formatCurrency as formatCurrencyUtil } from '$lib/utils/currencyFormatting';
+    import { formatCurrency as formatCurrencyUtil, formatLargeCurrency } from '$lib/utils/currencyFormatting';
     import { calculateAIWorkforcePercentage } from '$lib/game/macro/macroIndicators';
     import MetricTooltip from '$lib/components/MetricTooltip.svelte';
 
@@ -75,6 +75,13 @@
             <div class="game-panel p-6">
                 <h3 class="text-xl font-semibold mb-4">Economic Indicators</h3>
                 <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <div>
+                        <div class="text-sm text-gray-400 flex items-center">
+                            Global GDP
+                            <MetricTooltip text="Total global economic output in USD. Grows exponentially with technological advancement (AI, fusion, etc.)." />
+                        </div>
+                        <div class="text-lg font-semibold">{formatLargeCurrency(macro.globalGdp ?? 100_000_000_000_000)}</div>
+                    </div>
                     <div>
                         <div class="text-sm text-gray-400 flex items-center">
                             GDP Growth Rate
@@ -189,6 +196,19 @@
                             animate={false}
                             showLegend={false}
                             yAxisFormat={(v) => `${v.toFixed(1)}%`}
+                        />
+                    </div>
+
+                    <!-- Global GDP -->
+                    <div class="flex flex-col">
+                        <LineChart
+                            title="Global GDP ($T)"
+                            labels={worldCharts.globalGdpChartData.labels}
+                            datasets={worldCharts.globalGdpChartData.datasets}
+                            height={ECONOMIC_INDICATOR_CHART_HEIGHT}
+                            animate={false}
+                            showLegend={false}
+                            yAxisFormat={(v) => `$${v.toFixed(1)}T`}
                         />
                     </div>
 

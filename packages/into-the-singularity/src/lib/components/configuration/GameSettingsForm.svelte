@@ -16,17 +16,21 @@
 
 <section class="game-settings-section">
     <h2>Game Settings</h2>
-    <div class="form-row">
+    <div class="form-row form-row-slider">
         <label for="baseTimeRate">Time Rate (game-days/sec)</label>
-        <input
-            id="baseTimeRate"
-            type="number"
-            value={baseTimeRate}
-            oninput={(e) => onBaseTimeRateChange(parseFloat(e.currentTarget.value))}
-            min="1"
-            max="10"
-            class="input"
-        />
+        <div class="slider-wrap">
+            <input
+                id="baseTimeRate"
+                type="range"
+                min="0"
+                max="10"
+                step="0.1"
+                value={baseTimeRate}
+                oninput={(e) => onBaseTimeRateChange(Math.round(parseFloat(e.currentTarget.value) * 10) / 10)}
+                class="slider"
+            />
+            <span class="slider-value" aria-live="polite">{baseTimeRate.toFixed(1)}</span>
+        </div>
     </div>
     <div class="form-row">
         <label for="endYear">End Year</label>
@@ -58,6 +62,55 @@
         gap: 0.5rem 0.75rem;
         align-items: center;
         margin-bottom: 0.5rem;
+    }
+
+    .form-row-slider {
+        align-items: center;
+    }
+
+    .slider-wrap {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        min-width: 0;
+    }
+
+    .slider {
+        flex: 1;
+        min-width: 80px;
+        height: 6px;
+        -webkit-appearance: none;
+        appearance: none;
+        background: rgba(0, 0, 0, 0.3);
+        border-radius: 3px;
+        outline: none;
+    }
+
+    .slider::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        background: #a855f7;
+        cursor: pointer;
+        border: 2px solid rgba(0, 0, 0, 0.3);
+    }
+
+    .slider::-moz-range-thumb {
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        background: #a855f7;
+        cursor: pointer;
+        border: 2px solid rgba(0, 0, 0, 0.3);
+    }
+
+    .slider-value {
+        font-size: 0.9rem;
+        color: #e5e7eb;
+        min-width: 2.5rem;
+        text-align: right;
     }
 
     label {

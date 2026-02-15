@@ -6,6 +6,7 @@ import type { PolicyDecision, PendingPolicyQuestion } from './policy';
 
 export interface MacroHistorySnapshot {
     gdpGrowthRate: number;
+    globalGdp: number;
     inflationRate: number;
     unemploymentRate: number;
     interestRate: number;
@@ -42,6 +43,8 @@ export interface GlobalAIPopulation {
 export interface MacroState {
     // Economic
     gdpGrowthRate: number;
+    /** Global GDP in USD (e.g. 100e12 = $100T). Grows exponentially with tech advancement. */
+    globalGdp: number;
     inflationRate: number;
     interestRate: number;
     unemploymentRate: number;
@@ -57,6 +60,8 @@ export interface MacroState {
     monetaryStandard: MonetaryStandard;
     fiatConfidence: number;
     bitcoinAdoption: number;
+    /** Circulating BTC supply (e.g. 19.5e6). Decays slowly to model lost coins. */
+    btcCirculatingSupply: number;
     btcDeflationRate: number;
     cumulativeInflation: number;
     yearsOnBtcStandard: number;
@@ -120,6 +125,7 @@ export interface MacroState {
     lastUnemploymentUpdate?: Date; // Quarterly (every 3 months)
     lastInterestRateUpdate?: Date; // Every 6 weeks (Fed meetings)
     lastBitcoinAdoptionUpdate?: Date; // Slow, continuous but tracked
+    lastBtcSupplyDecay?: Date; // Annual decay for lost coins
 
     // Lag effects and expectations
     interestRateHistory: number[]; // Track last 18 months of rates

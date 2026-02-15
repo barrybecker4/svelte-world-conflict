@@ -74,9 +74,10 @@ export function applyBitcoinPriceChange(effect: EventEffect, macro: MacroState):
 
 /**
  * Apply Bitcoin adoption change effect
+ * bitcoinAdoption uses 0-100 scale. absolute = percentage points (e.g. 12 means +12%).
  */
 export function applyBitcoinAdoptionChange(effect: EventEffect, macro: MacroState): void {
-    macro.bitcoinAdoption = Math.max(0, Math.min(1, macro.bitcoinAdoption + (effect.absolute || 0)));
+    macro.bitcoinAdoption = Math.max(0, Math.min(100, macro.bitcoinAdoption + (effect.absolute ?? 0)));
 }
 
 /**

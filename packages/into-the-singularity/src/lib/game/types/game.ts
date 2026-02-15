@@ -14,7 +14,7 @@ export interface GameConfiguration {
     // Time settings
     startDate: Date;
     endCondition: EndCondition;
-    baseTimeRate: number;                  // 1-10 game-days per real second
+    baseTimeRate: number;                  // 0-10 game-days per real second (0.1 precision)
 
     // Economic settings
     startingTier: StartingTier;

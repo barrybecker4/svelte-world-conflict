@@ -36,6 +36,7 @@ export interface WorldChartsInput {
 
 export interface WorldChartsResult {
     gdpChartData: { labels: string[]; datasets: ChartDataset[] };
+    globalGdpChartData: { labels: string[]; datasets: ChartDataset[] };
     inflationChartData: { labels: string[]; datasets: ChartDataset[] };
     unemploymentChartData: { labels: string[]; datasets: ChartDataset[] };
     interestChartData: { labels: string[]; datasets: ChartDataset[] };
@@ -54,6 +55,12 @@ export function buildWorldCharts(input: WorldChartsInput): WorldChartsResult {
             historyData,
             'GDP Growth Rate',
             (d) => d.indicators.gdpGrowthRate * 100,
+            CHART_COLORS.gdp
+        ),
+        globalGdpChartData: singleSeries(
+            historyData,
+            'Global GDP ($T)',
+            (d) => (d.indicators.globalGdp ?? 100_000_000_000_000) / 1e12,
             CHART_COLORS.gdp
         ),
         inflationChartData: singleSeries(

@@ -48,7 +48,7 @@ export const FINANCIAL_EVENTS: BlackSwanEvent[] = [
         secondaryEffects: [
             {
                 probability: 0.3,
-                effect: { type: 'bitcoin_adoption_change', absolute: 0.10, description: 'Bitcoin adoption increases 10%' },
+                effect: { type: 'bitcoin_adoption_change', absolute: 10, description: 'Bitcoin adoption increases 10%' },
                 description: 'Crisis drives flight to Bitcoin',
             },
         ],
@@ -67,7 +67,7 @@ export const FINANCIAL_EVENTS: BlackSwanEvent[] = [
             { type: 'stock_change', factor: 0.90, description: 'Stock markets drop 10%' },
             { type: 'industry_tam_multiply', target: 'finance', factor: 0.80, description: 'Finance industry TAM decreases 20%' },
             { type: 'fiat_confidence_change', absolute: -20, description: 'Fiat confidence drops 20 points' },
-            { type: 'bitcoin_adoption_change', absolute: 0.12, description: 'Bitcoin adoption increases 12%' },
+            { type: 'bitcoin_adoption_change', absolute: 12, description: 'Bitcoin adoption increases 12%' },
             { type: 'market_sentiment_change', absolute: -40, description: 'Market sentiment drops 40 points' },
             { type: 'fear_index_change', absolute: 50, description: 'Fear index increases 50 points' },
             {

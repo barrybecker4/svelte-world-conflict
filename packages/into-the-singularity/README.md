@@ -27,7 +27,7 @@ Weekly: Set budget allocations → Daily: Simulation ticks → Observe: Updates 
 
 ### Key Features
 - **2-100 players** (humans + AI bots)
-- **Real-time simulation** at 1-10 game-days per second
+- **Real-time simulation** at 0-10 game-days per second (0.1 step)
 - **~20-30 years** of gameplay (current date → singularity)
 - **Bitcoin standard transition** mechanics
 - **Tech tree** with AI, robotics, energy, biotech, quantum, space milestones

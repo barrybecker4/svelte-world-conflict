@@ -2,7 +2,7 @@
     import { currentCompany, macroState, formatGameDate } from '$lib/stores/gameState';
     import { currencyMode } from '$lib/stores/currencyDisplay';
     import { calculateLoanCost, calculateCreditAvailability } from '$lib/game/loans';
-    import { formatCurrency as formatCurrencyUtil, formatSharePrice as formatSharePriceUtil } from '$lib/utils/currencyFormatting';
+    import { formatCurrency as formatCurrencyUtil, formatSharePrice as formatSharePriceUtil, formatLargeCurrency } from '$lib/utils/currencyFormatting';
     import { formatBitcoinAmount } from '$lib/game/currencyDisplay';
     import MetricTooltip from '$lib/components/MetricTooltip.svelte';
     import CurrencyAmount from '$lib/components/CurrencyAmount.svelte';
@@ -250,6 +250,15 @@
         <div class="game-panel p-6">
             <h2 class="text-2xl font-bold mb-4">World Economy</h2>
             <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <div>
+                    <div class="text-sm text-gray-400 flex items-center">
+                        Global GDP
+                        <MetricTooltip text="Total global economic output in USD. Grows exponentially with technological advancement (AI, fusion, etc.)." />
+                    </div>
+                    <div class="text-lg font-semibold">
+                        {formatLargeCurrency(macro.globalGdp ?? 100_000_000_000_000)}
+                    </div>
+                </div>
                 <div>
                     <div class="text-sm text-gray-400 flex items-center">
                         GDP Growth

@@ -24,6 +24,17 @@ export function formatSharePrice(
 }
 
 /**
+ * Format very large amounts (e.g. global GDP) in compact form: $100T, $1.2T
+ */
+export function formatLargeCurrency(amount: number | null | undefined): string {
+    if (amount == null || isNaN(amount) || amount < 0) return '$0';
+    if (amount >= 1e12) return `$${(amount / 1e12).toFixed(1)}T`;
+    if (amount >= 1e9) return `$${(amount / 1e9).toFixed(0)}B`;
+    if (amount >= 1e6) return `$${(amount / 1e6).toFixed(0)}M`;
+    return `$${amount.toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
+}
+
+/**
  * Format currency amount based on mode and macro state
  * This is a pure function that can be used in reactive statements
  */

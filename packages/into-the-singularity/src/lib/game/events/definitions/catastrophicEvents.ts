@@ -53,7 +53,7 @@ export const CATASTROPHIC_EVENTS: BlackSwanEvent[] = [
             { type: 'stock_change', target: 'bond_index', factor: 0.80, description: 'Bond markets drop 20%' },
             { type: 'industry_tam_multiply', target: 'finance', factor: 0.60, description: 'Finance industry TAM decreases 40%' },
             { type: 'fiat_confidence_change', absolute: -25, description: 'Fiat confidence drops 25 points' },
-            { type: 'bitcoin_adoption_change', absolute: 0.15, description: 'Bitcoin adoption increases 15% (quantum-resistant)' },
+            { type: 'bitcoin_adoption_change', absolute: 15, description: 'Bitcoin adoption increases 15% (quantum-resistant)' },
             { type: 'market_sentiment_change', absolute: -50, description: 'Market sentiment drops 50 points' },
             { type: 'fear_index_change', absolute: 65, description: 'Fear index increases 65 points' },
         ],

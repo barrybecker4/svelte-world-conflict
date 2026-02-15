@@ -13,6 +13,7 @@ import { calculateAIWorkforcePercentage } from '../macro/macroIndicators';
 export function createMacroSnapshotFromMacro(macro: MacroState): MacroHistorySnapshot {
     return {
         gdpGrowthRate: macro.gdpGrowthRate,
+        globalGdp: macro.globalGdp ?? 100_000_000_000_000,
         inflationRate: macro.inflationRate,
         unemploymentRate: macro.unemploymentRate,
         interestRate: macro.interestRate,
