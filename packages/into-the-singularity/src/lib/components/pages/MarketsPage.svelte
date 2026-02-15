@@ -1,6 +1,8 @@
 <script lang="ts">
+    import { page } from '$app/stores';
     import { currentCompany, macroState, gameState } from '$lib/stores/gameState';
     import { currencyMode } from '$lib/stores/currencyDisplay';
+    import { loadGameCreator } from '$lib/client/stores/clientStorage';
     import { LineChart } from 'shared-ui';
     import type { Dataset } from 'shared-ui';
     import { getHistoryForPeriod, type TimePeriod } from '$lib/game/macro/macroHistory';
@@ -8,11 +10,26 @@
     import { formatBitcoinAmount } from '$lib/game/currencyDisplay';
     import MetricTooltip from '$lib/components/MetricTooltip.svelte';
     import CurrencyAmount from '$lib/components/CurrencyAmount.svelte';
+    import BuyAssetModal from '$lib/components/modals/BuyAssetModal.svelte';
+    import SellAssetModal from '$lib/components/modals/SellAssetModal.svelte';
 
     let company = $derived($currentCompany);
     let macro = $derived($macroState);
     let gameStateData = $derived($gameState);
     let mode = $derived($currencyMode);
+
+    const gameId = $derived($page.params?.gameId ?? null);
+    const playerId = $derived.by(() => {
+        if (typeof window === 'undefined' || !gameId) return null;
+        try {
+            return loadGameCreator(gameId)?.playerId ?? null;
+        } catch {
+            return null;
+        }
+    });
+
+    let showBuyModal = $state(false);
+    let showSellModal = $state(false);
 
     // Time period selector
     let timePeriod = $state<TimePeriod>('month');
@@ -105,8 +122,35 @@
 
         <!-- Portfolio -->
         <div class="game-panel p-6">
-            <h3 class="text-xl font-semibold mb-4">Portfolio</h3>
-            <div class="grid grid-cols-2 md:grid-cols-5 gap-4">
+            <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
+                <h3 class="text-xl font-semibold">Portfolio</h3>
+                <div class="flex gap-2">
+                    <button
+                        class="px-4 py-2 rounded bg-green-700 text-white text-sm font-medium hover:bg-green-600 disabled:opacity-50 disabled:cursor-not-allowed"
+                        disabled={company.status !== 'active'}
+                        onclick={() => (showBuyModal = true)}
+                    >
+                        Buy
+                    </button>
+                    <button
+                        class="px-4 py-2 rounded bg-amber-700 text-white text-sm font-medium hover:bg-amber-600 disabled:opacity-50 disabled:cursor-not-allowed"
+                        disabled={company.status !== 'active'}
+                        onclick={() => (showSellModal = true)}
+                    >
+                        Sell
+                    </button>
+                </div>
+            </div>
+            <div class="grid grid-cols-2 md:grid-cols-6 gap-4">
+                <!-- Cash: show in portfolio; could hide when macro.monetaryStandard === 'bitcoin' later -->
+                <div>
+                    <div class="text-sm text-gray-400 flex items-center">
+                        Cash
+                        <MetricTooltip text="Cash reserves available for operations and asset purchases." />
+                    </div>
+                    <div class="text-lg font-semibold"><CurrencyAmount value={formatCurrency(company.cash)} /></div>
+                    <div class="text-xs text-gray-500">—</div>
+                </div>
                 <div>
                     <div class="text-sm text-gray-400 flex items-center">
                         Stock Index
@@ -287,6 +331,25 @@
                 </div>
             </div>
         {/if}
+
+        <BuyAssetModal
+            isOpen={showBuyModal}
+            {gameId}
+            {playerId}
+            {company}
+            {macro}
+            {formatCurrency}
+            onclose={() => (showBuyModal = false)}
+        />
+        <SellAssetModal
+            isOpen={showSellModal}
+            {gameId}
+            {playerId}
+            {company}
+            {macro}
+            {formatCurrency}
+            onclose={() => (showSellModal = false)}
+        />
     </div>
 {:else}
     <div class="game-panel p-6">

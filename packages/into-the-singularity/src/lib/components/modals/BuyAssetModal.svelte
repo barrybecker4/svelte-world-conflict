@@ -1,0 +1,170 @@
+<script lang="ts">
+    import { Modal, Button } from 'shared-ui';
+    import CashAmountSlider from '$lib/components/CashAmountSlider.svelte';
+    import CurrencyAmount from '$lib/components/CurrencyAmount.svelte';
+    import type { Company, MacroState } from '$lib/game/types';
+    import type { TradableAsset } from '$lib/game/types/events';
+    import { getAssetName } from '$lib/game/MarketUpdater';
+    import { formatBitcoinAmount } from '$lib/game/currencyDisplay';
+    import { logger } from 'multiplayer-framework/shared';
+
+    const TRADABLE_ASSETS: TradableAsset[] = [
+        'stock_index',
+        'bond_index',
+        'gold',
+        'bitcoin',
+        'real_estate',
+    ];
+
+    const ASSET_PRICE_KEYS: Record<TradableAsset, keyof MacroState['assetPrices']> = {
+        stock_index: 'stockIndex',
+        bond_index: 'bondIndex',
+        gold: 'gold',
+        bitcoin: 'bitcoin',
+        real_estate: 'realEstate',
+    };
+
+    function getPrice(asset: TradableAsset, macro: MacroState): number {
+        return macro.assetPrices[ASSET_PRICE_KEYS[asset]] ?? 0;
+    }
+
+    interface Props {
+        isOpen: boolean;
+        gameId: string | null;
+        playerId: string | null;
+        company: Company | null;
+        macro: MacroState | null;
+        formatCurrency: (amount: number | null | undefined) => string;
+        onclose: () => void;
+    }
+
+    let {
+        isOpen,
+        gameId,
+        playerId,
+        company,
+        macro,
+        formatCurrency,
+        onclose,
+    }: Props = $props();
+
+    let selectedAsset = $state<TradableAsset>('stock_index');
+    let cashAmount = $state<number>(0);
+    let error = $state<string | null>(null);
+    let isSubmitting = $state(false);
+
+    const price = $derived(macro ? getPrice(selectedAsset, macro) : 0);
+    const quantityPreview = $derived(price > 0 && cashAmount > 0 ? cashAmount / price : 0);
+    const canSubmit = $derived(
+        company &&
+        macro &&
+        gameId &&
+        playerId &&
+        cashAmount > 0 &&
+        cashAmount <= company.cash &&
+        price > 0 &&
+        !isSubmitting
+    );
+
+    function handleClose() {
+        if (!isSubmitting) {
+            error = null;
+            cashAmount = 0;
+            onclose();
+        }
+    }
+
+    async function submit() {
+        if (!canSubmit || !company || !macro || !gameId || !playerId) return;
+        error = null;
+        isSubmitting = true;
+        try {
+            const res = await fetch(`/api/game/${gameId}/action`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    action: 'asset_trade',
+                    playerId,
+                    data: { side: 'buy', asset: selectedAsset, amount: cashAmount },
+                }),
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) {
+                error = (data as { error?: string }).error ?? 'Buy failed';
+                return;
+            }
+            cashAmount = 0;
+            handleClose();
+        } catch (e) {
+            logger.error('Buy asset error:', e);
+            error = 'Request failed';
+        } finally {
+            isSubmitting = false;
+        }
+    }
+</script>
+
+<Modal
+    isOpen={isOpen}
+    title="Buy asset"
+    width="480px"
+    onclose={handleClose}
+>
+    {#if company && macro}
+        <div class="space-y-4">
+            <p class="text-sm text-gray-400">Spend cash at current market price. Available: <CurrencyAmount value={formatCurrency(company.cash)} /></p>
+
+            <div>
+                <p class="text-sm text-gray-400 block mb-2">Asset</p>
+                <div class="flex flex-wrap gap-2">
+                    {#each TRADABLE_ASSETS as asset}
+                        <button
+                            type="button"
+                            class="px-3 py-2 rounded text-sm transition-colors {selectedAsset === asset
+                                ? 'bg-blue-600 text-white'
+                                : 'bg-gray-700 text-gray-300 hover:bg-gray-600'}"
+                            onclick={() => { selectedAsset = asset; error = null; }}
+                        >
+                            {getAssetName(asset)}
+                        </button>
+                    {/each}
+                </div>
+                <p class="text-xs text-gray-500 mt-1">
+                    Price: <CurrencyAmount value={formatCurrency(getPrice(selectedAsset, macro))} />
+                </p>
+            </div>
+
+            <div>
+                <CashAmountSlider
+                    id="buy-asset-amount"
+                    label="Amount to spend"
+                    cashBalance={company.cash}
+                    value={cashAmount}
+                    onValueChange={(v) => { cashAmount = v; error = null; }}
+                    {formatCurrency}
+                />
+            </div>
+
+            {#if cashAmount > 0 && price > 0}
+                <p class="text-sm text-gray-400">
+                    You will receive: {selectedAsset === 'bitcoin'
+                        ? formatBitcoinAmount(quantityPreview)
+                        : quantityPreview.toFixed(4)} {selectedAsset === 'bitcoin' ? '' : selectedAsset === 'gold' ? 'oz' : selectedAsset === 'real_estate' ? 'units' : 'shares'}
+                </p>
+            {/if}
+
+            {#if error}
+                <p class="text-amber-400 text-sm">{error}</p>
+            {/if}
+        </div>
+    {:else}
+        <p class="text-gray-400">Loading...</p>
+    {/if}
+
+    {#snippet footer()}
+        <Button variant="secondary" onclick={handleClose} disabled={isSubmitting}>Cancel</Button>
+        <Button variant="primary" onclick={submit} disabled={!canSubmit}>
+            {isSubmitting ? 'Executing...' : 'Buy'}
+        </Button>
+    {/snippet}
+</Modal>
