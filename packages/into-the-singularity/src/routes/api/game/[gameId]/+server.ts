@@ -6,6 +6,7 @@ import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { GameStorage } from '$lib/server/storage/GameStorage';
 import { handleApiError, requirePlatform } from '$lib/server/api-utils';
+import { getWinnerCompanyName } from '$lib/server/game/getWinnerCompanyName';
 
 export const GET: RequestHandler = async ({ params, platform }) => {
     try {
@@ -27,7 +28,8 @@ export const GET: RequestHandler = async ({ params, platform }) => {
             return json({ error: 'Game not found' }, { status: 404 });
         }
 
-        // Return game data (will be serialized automatically)
+        const winnerCompanyName = getWinnerCompanyName(game);
+
         return json({
             gameId: game.gameId,
             status: game.status,
@@ -37,6 +39,7 @@ export const GET: RequestHandler = async ({ params, platform }) => {
             startedAt: game.startedAt,
             completedAt: game.completedAt,
             winnerCompanyId: game.winnerCompanyId,
+            winnerCompanyName: winnerCompanyName ?? undefined,
             endReason: game.endReason
         });
     } catch (error) {

@@ -1,7 +1,7 @@
 import { CurrencyDisplay } from '$lib/game/currencyDisplay';
 import type { MacroState } from '$lib/game/types';
 import type { CurrencyMode } from '$lib/game/currencyDisplay';
-import { formatCompactCurrency } from '$lib/utils/compactNumberFormatting';
+import { formatCompactCurrency, formatCompactNumber } from '$lib/utils/compactNumberFormatting';
 
 /**
  * Format share price with higher precision for sub-dollar amounts.
@@ -25,10 +25,25 @@ export function formatSharePrice(
 }
 
 /**
- * Format very large amounts (e.g. global GDP) in compact form: $4.88B, $100.50T, $1.25Q
+ * Format very large amounts (e.g. global GDP) in compact form: $4.88B, $100.50T, $1.25Q.
+ * When macro and mode are provided and mode is 'bitcoin', displays in BTC (e.g. ₿1.25B).
  */
-export function formatLargeCurrency(amount: number | null | undefined): string {
-    if (amount == null || isNaN(amount) || amount < 0) return '$0';
+export function formatLargeCurrency(
+    amount: number | null | undefined,
+    macro?: MacroState | null,
+    mode?: CurrencyMode
+): string {
+    if (amount == null || isNaN(amount) || amount < 0) return mode === 'bitcoin' ? '₿0' : '$0';
+    if (macro != null && mode === 'bitcoin') {
+        const currencyDisplay = new CurrencyDisplay(mode);
+        const btcPrice = currencyDisplay.getBtcPrice(macro);
+        if (btcPrice <= 0) return '₿0';
+        let btcAmount = amount / btcPrice;
+        if (macro.btcCirculatingSupply != null && macro.btcCirculatingSupply > 0) {
+            btcAmount = Math.min(btcAmount, macro.btcCirculatingSupply);
+        }
+        return `₿${formatCompactNumber(btcAmount)}`;
+    }
     return formatCompactCurrency(amount);
 }
 
