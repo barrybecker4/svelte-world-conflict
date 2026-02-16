@@ -3,7 +3,17 @@
 import type { Company, MacroState, Industry, AIEmployeeCounts } from './types';
 import { INDUSTRIES, LOCATIONS, getAIMonthlyCost } from './constants';
 import { calculateBudgetAllocationEfficiency as calcBudgetEfficiency } from './constants/industryBudgetPreferences';
-import { DAYS_PER_YEAR, DAYS_PER_WEEK, QUALITY_IMPROVEMENT_PER_MILLION, BRAND_IMPROVEMENT_PER_500K } from './constants/gameConstants';
+import {
+    DAYS_PER_YEAR,
+    DAYS_PER_WEEK,
+    QUALITY_IMPROVEMENT_PER_MILLION,
+    BRAND_IMPROVEMENT_PER_500K,
+    MARKET_SHARE_FLOOR_PERCENT,
+    MARKET_SHARE_BASE_CAP_PERCENT,
+    MARKET_SHARE_CAP_REDUCTION_BY_REGULATION,
+    MARKET_SHARE_SMOOTHING_ALPHA,
+    REST_OF_MARKET_COMPETITIVENESS
+} from './constants/gameConstants';
 
 export class CorporateCalculator {
     /**
@@ -279,5 +289,78 @@ export class CorporateCalculator {
      */
     static calculateBudgetAllocationEfficiency(company: Company): number {
         return calcBudgetEfficiency(company.weeklyBudget, company.industry);
+    }
+
+    /**
+     * Competitiveness score for market share redistribution.
+     * Strictly positive so every active company can retain some share.
+     */
+    static computeCompetitivenessScore(company: Company, macro?: MacroState): number {
+        const quality = Math.max(0.01, company.productQuality / 100);
+        const brand = Math.max(0.01, company.brandStrength / 100);
+        const growthFactor = 1 + Math.max(-0.5, Math.min(2, company.revenueGrowthRate ?? 0));
+        const marginFactor = company.profitMargin != null && company.profitMargin > 0 ? 1 + company.profitMargin : 1;
+        let score = quality * brand * growthFactor * marginFactor;
+        if (macro) {
+            const techAdvantage = CorporateCalculator.calculateTechAdvantage(company, macro);
+            score *= 1 + techAdvantage;
+        }
+        return Math.max(0.01, score);
+    }
+
+    /**
+     * Redistribute market share by industry: active companies compete with a synthetic "rest of market".
+     * Player shares sum to (100 - restShare); floor 0.01%, cap per company (regulation-based).
+     */
+    static redistributeMarketShareByIndustry(
+        companies: Map<string, Company>,
+        macro?: MacroState
+    ): void {
+        const byIndustry = new Map<Industry, Company[]>();
+        for (const company of companies.values()) {
+            if (company.status !== 'active') continue;
+            const list = byIndustry.get(company.industry) ?? [];
+            list.push(company);
+            byIndustry.set(company.industry, list);
+        }
+
+        for (const [, list] of byIndustry) {
+            if (list.length === 0) continue;
+
+            const playerShares = list.map((c) => c.marketShare);
+            const restShare = 100 - playerShares.reduce((a, b) => a + b, 0);
+
+            const scores = list.map((c) => CorporateCalculator.computeCompetitivenessScore(c, macro));
+            const totalScore = REST_OF_MARKET_COMPETITIVENESS + scores.reduce((a, b) => a + b, 0);
+            if (totalScore <= 0) continue;
+
+            const targetRest = (100 * REST_OF_MARKET_COMPETITIVENESS) / totalScore;
+            const targetPlayer = list.map((_, i) => (100 * scores[i]) / totalScore);
+
+            const smoothedRest =
+                (1 - MARKET_SHARE_SMOOTHING_ALPHA) * restShare +
+                MARKET_SHARE_SMOOTHING_ALPHA * targetRest;
+            const smoothedPlayer = list.map(
+                (c, i) =>
+                    (1 - MARKET_SHARE_SMOOTHING_ALPHA) * c.marketShare +
+                    MARKET_SHARE_SMOOTHING_ALPHA * targetPlayer[i]
+            );
+
+            const regulation = macro?.regulatoryEnvironment?.[list[0].industry] ?? 0;
+            const maxCap =
+                MARKET_SHARE_BASE_CAP_PERCENT -
+                regulation * MARKET_SHARE_CAP_REDUCTION_BY_REGULATION;
+
+            const floored = smoothedPlayer.map((s) => Math.max(MARKET_SHARE_FLOOR_PERCENT, s));
+            const capped = floored.map((s) => Math.min(maxCap, s));
+            const totalCapped = capped.reduce((a, b) => a + b, 0);
+            if (totalCapped <= 0) continue;
+
+            const targetTotalPlayer = 100 - smoothedRest;
+            const scale = targetTotalPlayer / totalCapped;
+            list.forEach((c, i) => {
+                c.marketShare = capped[i] * scale;
+            });
+        }
     }
 }

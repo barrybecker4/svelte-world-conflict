@@ -126,6 +126,18 @@ function calculateDailyRevenue(
 }
 ```
 
+### 5.3.1 Market Share (Dynamic)
+
+Market share is each company's percentage of the **total** market in its industry (including non-player competitors). 
+It is updated **weekly** (at the end of the weekly budget cycle) based on performance, so that stronger companies gain share 
+and weaker ones lose it.
+
+- **Rest of market**: The industry is modeled as having many other companies; these are aggregated into a single synthetic "rest of market" competitor with a fixed competitiveness score. Player companies collectively hold a fraction of the market; the remainder is held by "rest." New companies start with 0.01% market share and can grow by outperforming the rest of the market.
+- **Drivers**: Product quality, brand strength, revenue growth rate, profit margin, and tech advantage all feed into a competitiveness score. Target shares are proportional to score across **players plus rest of market**; only player shares are stored and updated.
+- **Per industry**: Only **active** companies in the same industry are included; the sum of their market shares is less than 100% (the remainder is rest of market). Bankrupt companies are excluded.
+- **Floor**: No active company's market share may fall below 0.01%, so every player keeps a minimal slice and can recover.
+- **Cap**: No single company may exceed a per-company maximum (e.g. 30–50%). The cap is lower in well-regulated industries (`regulatoryEnvironment`), so regulated sectors tend to have a handful of major players rather than a monopoly.
+
 ### 5.4 Cost Calculation
 
 ```typescript
