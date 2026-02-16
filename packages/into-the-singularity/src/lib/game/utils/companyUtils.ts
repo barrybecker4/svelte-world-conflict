@@ -1,12 +1,15 @@
 // Company lookup utilities
 
 import type { Company } from '../types';
+import { formatCompactNumber } from '$lib/utils/compactNumberFormatting';
 
 /**
- * Format employee count with comma separators when > 1000 for readability.
+ * Format employee count: compact suffix (M/B/T/Q) when >= 1M, comma-separated for 1K–1M, plain below 1K.
  */
 export function formatEmployeeCount(count: number): string {
-    return count >= 1000 ? count.toLocaleString('en-US') : String(count);
+    if (count >= 1e6) return formatCompactNumber(count);
+    if (count >= 1000) return count.toLocaleString('en-US');
+    return String(count);
 }
 
 /**

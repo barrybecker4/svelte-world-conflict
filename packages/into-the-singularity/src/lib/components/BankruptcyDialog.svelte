@@ -1,6 +1,7 @@
 <script lang="ts">
     import type { Company, BankruptcyCause } from '$lib/game/types';
     import { formatGameDate } from '$lib/stores/gameState';
+    import { formatCompactCurrency } from '$lib/utils/compactNumberFormatting';
 
     let { company = null, onClose = () => {} }: { company?: Company | null, onClose?: () => void } = $props();
 
@@ -138,11 +139,11 @@
                         </div>
                         <div>
                             <div class="text-gray-400">Final Cash</div>
-                            <div class="text-gray-300">${company.cash.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
+                            <div class="text-gray-300">{formatCompactCurrency(company.cash)}</div>
                         </div>
                         <div>
                             <div class="text-gray-400">Total Debt</div>
-                            <div class="text-gray-300">${company.totalDebt.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
+                            <div class="text-gray-300">{formatCompactCurrency(company.totalDebt)}</div>
                         </div>
                     </div>
                 </div>
