@@ -194,6 +194,8 @@ This ensures global GDP reflects the exponential trajectory from AI, fusion ener
 
 So 10% becomes normal mid-game, and 50–100%+ is possible in the singularity era, excluding black-swan shocks. The floor remains around -5% so severe events can still cause contractions.
 
+**Unemployment cap.** The maximum unemployment rate in the simulation is not fixed at 50%. It scales with AI workforce share: 50% when the human workforce dominates, and up to 95% when AI does most or all jobs. So in the singularity era, unemployment can reach 95%+ as human labor is displaced.
+
 ### 5.6 Company Valuation
 
 ```typescript
