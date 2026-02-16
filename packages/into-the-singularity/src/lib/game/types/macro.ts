@@ -76,6 +76,8 @@ export interface MacroState {
 
     // Social
     globalPopulation: number;
+    /** Multiplier on baseline population growth rate (1.0 = normal; policy can change this). */
+    populationGrowthRateMultiplier?: number;
     lifeExpectancy: number;
     ubiAmount: number;
     politicalStability: number;

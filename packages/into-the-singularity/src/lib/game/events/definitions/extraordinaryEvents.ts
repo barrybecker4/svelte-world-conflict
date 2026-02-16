@@ -49,7 +49,8 @@ export const EXTRAORDINARY_EVENTS: BlackSwanEvent[] = [
             duration: { type: 'years', count: 4 },
             assetsAffected: ['stock_index'],
             primaryEffects: [
-                { type: 'stock_change', factor: 0.80, description: 'Stock markets drop 20%' },
+                { type: 'population_change', absolute: -0.05, description: '6% of humanity lost to impact and aftermath' },
+                { type: 'stock_change', factor: 0.79, description: 'Stock markets drop 21%' },
                 { type: 'fear_index_change', absolute: 90, description: 'Fear index increases 90 points' },
                 { type: 'industry_tam_multiply', target: 'defense', factor: 1.8, description: 'Defense industry TAM increases 80%' },
             ],

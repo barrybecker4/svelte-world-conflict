@@ -39,6 +39,7 @@
     import EventsPage from './pages/EventsPage.svelte';
     import BlackSwanEventDialog from './BlackSwanEventDialog.svelte';
     import BankruptcyDialog from './BankruptcyDialog.svelte';
+    import OtherPlayerBankruptcyDialog from './OtherPlayerBankruptcyDialog.svelte';
     import StockPriceWarningModal from './StockPriceWarningModal.svelte';
     import DeclareBankruptcyConfirmModal from './DeclareBankruptcyConfirmModal.svelte';
     import DealModal from './modals/DealModal.svelte';
@@ -69,6 +70,7 @@
     let showFeedbackDialog = $state(false);
     let playerName = $state<string | undefined>(undefined);
     let bankruptCompany = $state<Company | null>(null);
+    let otherPlayerBankruptEvent = $state<GameEvent | null>(null);
     let stockPriceWarningEvent = $state<GameEvent | null>(null);
     let showDeclareBankruptcyModal = $state(false);
     let isDeclaringBankruptcy = $state(false);
@@ -76,6 +78,7 @@
     let showDealModal = $state(false);
     let seenIncomingProposalIds = $state<Set<string>>(new Set());
     let seenSharePriceWarningIds = $state<Set<string>>(new Set());
+    let seenBankruptcyEventIds = $state<Set<string>>(new Set());
     let showPolicyModal = $state(false);
     let showInstructionsModal = $state(false);
     let isSendingBootVote = $state(false);
@@ -357,7 +360,8 @@
                         lastPolicyDebugLog,
                         policyQuestionsPrompted,
                         previousCompanyStatus,
-                        seenSharePriceWarningIds
+                        seenSharePriceWarningIds,
+                        seenBankruptcyEventIds
                     }
                 );
                 lastEventCount = res.lastEventCount;
@@ -368,6 +372,7 @@
                     audioSystem.playSound(SOUNDS.BLACK_SWAN_ALARM).catch(() => {});
                 }
                 if (res.bankruptCompany) bankruptCompany = res.bankruptCompany;
+                if (res.otherPlayerBankruptEvent) otherPlayerBankruptEvent = res.otherPlayerBankruptEvent;
                 if (res.stockPriceWarningEvent) stockPriceWarningEvent = res.stockPriceWarningEvent;
                 if (res.showPolicyModal) {
                     showPolicyModal = true;
@@ -568,6 +573,8 @@
         <BlackSwanEventDialog event={blackSwanEvent} onClose={() => { playClick(); blackSwanEvent = null; }} />
 
         <BankruptcyDialog company={bankruptCompany} onClose={() => { playClick(); bankruptCompany = null; }} />
+
+        <OtherPlayerBankruptcyDialog event={otherPlayerBankruptEvent} onClose={() => { playClick(); otherPlayerBankruptEvent = null; }} />
 
         <StockPriceWarningModal event={stockPriceWarningEvent} onClose={() => { playClick(); stockPriceWarningEvent = null; }} />
 

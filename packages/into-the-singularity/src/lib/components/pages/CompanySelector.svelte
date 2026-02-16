@@ -29,7 +29,7 @@
                     {:else}
                         <span class="mr-2">👤</span>
                     {/if}
-                    {comp.name}
+                    <span class={comp.status === 'bankrupt' ? 'line-through' : ''}>{comp.name}</span>
                     {#if comp.founderId === playerId}
                         <span class="ml-2 text-xs text-gray-500">(You)</span>
                     {/if}
@@ -46,7 +46,7 @@
             {:else}
                 <span class="mr-1">👤</span>
             {/if}
-            <span class="text-white font-medium">{allCompanies[0].name}</span>
+            <span class="text-white font-medium {allCompanies[0].status === 'bankrupt' ? 'line-through' : ''}">{allCompanies[0].name}</span>
         </div>
     </div>
 {/if}

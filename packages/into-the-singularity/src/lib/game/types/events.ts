@@ -99,7 +99,8 @@ export type GameEventType =
     | 'tech_unlock'
     | 'black_swan'
     | 'policy_resolved'
-    | 'share_price_warning';
+    | 'share_price_warning'
+    | 'company_bankrupt';
 
 export interface GameEvent {
     id: string;

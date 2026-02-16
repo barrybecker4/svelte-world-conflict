@@ -24,6 +24,7 @@ const NUMERIC_MACRO_FIELDS = new Set([
     'politicalStability',
     'ubiAmount',
     'globalPopulation',
+    'populationGrowthRateMultiplier',
     'yearsElapsed',
 ]);
 
@@ -74,7 +75,8 @@ function applyEffect(macro: MacroState, effect: PolicyEffectDescriptor): void {
 
     if (NUMERIC_MACRO_FIELDS.has(macroField)) {
         const macroRecord = macro as unknown as Record<string, number>;
-        let current = macroRecord[macroField] ?? 0;
+        const defaultForField = macroField === 'populationGrowthRateMultiplier' ? 1.0 : 0;
+        let current = macroRecord[macroField] ?? defaultForField;
         let effectiveValue = value;
         // fearIndex uses 0-100 scale; policy effects use 0-1 scale deltas (0.05 = 5 points)
         if (macroField === 'fearIndex' && type !== 'macro_absolute') {
@@ -111,6 +113,9 @@ function clampField(macro: MacroState, field: string, value: number): number {
     }
     if (field === 'globalPopulation') {
         return clamp(value, 1e9, 1e12);
+    }
+    if (field === 'populationGrowthRateMultiplier') {
+        return clamp(value, 0.5, 2);
     }
     return value;
 }
