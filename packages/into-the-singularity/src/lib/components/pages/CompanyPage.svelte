@@ -306,7 +306,7 @@
                 <div>
                     <div class="text-sm text-gray-400 flex items-center">
                         Market Share
-                        <MetricTooltip text="Your company's percentage share of the total market in your industry. Higher market share typically leads to more revenue and competitive advantage." />
+                        <MetricTooltip text="Your company's percentage share of the total market in your industry. Updated weekly and influenced by product quality, brand strength, revenue growth, and other performance factors. Higher market share typically leads to more revenue and competitive advantage." />
                     </div>
                     <div class="text-lg font-semibold">{selectedCompany.marketShare.toFixed(3)}%</div>
                 </div>

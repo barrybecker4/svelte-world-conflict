@@ -343,6 +343,22 @@
         requestedTimeRate = getRequestedTimeRateFromState(state, playerId);
         if (currentCompanyVal) previousCompanyStatus = currentCompanyVal.status;
 
+        // Seed seen bankruptcy events from initial log so we don't show popups for events that
+        // existed before we joined (e.g. stale or incorrect server state at game start)
+        if (state?.eventLog && currentCompanyVal) {
+            const existingIds = state.eventLog
+                .filter(
+                    (e: GameEvent) =>
+                        e.type === 'company_bankrupt' &&
+                        e.companyId != null &&
+                        e.companyId !== currentCompanyVal.id
+                )
+                .map((e: GameEvent) => e.id);
+            if (existingIds.length > 0) {
+                seenBankruptcyEventIds = new Set([...seenBankruptcyEventIds, ...existingIds]);
+            }
+        }
+
         if (gameId && typeof window !== 'undefined') {
             await gameConnection.connect(gameId, playerId ?? undefined, handleGameUpdate, (record) => {
                 updateGameEndFromRecord(gameEndSetters, record);

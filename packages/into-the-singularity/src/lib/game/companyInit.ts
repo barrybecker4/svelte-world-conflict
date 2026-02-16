@@ -70,7 +70,7 @@ export function createCompany(
         netWorth: startingCapital + valuation - 0,
 
         // Market position
-        marketShare: 0.1,
+        marketShare: 0.01,
         productQuality: 50,
         brandStrength: 50,
 

@@ -71,6 +71,9 @@ export function processWeeklyUpdates(state: GameState): void {
         // 10. Reset weekly revenue counter
         company.weeklyRevenue = 0;
     }
+
+    // 11. Redistribute market share by industry (quality, brand, growth, floor 0.01%, cap)
+    CorporateCalculator.redistributeMarketShareByIndustry(state.companies, state.macro);
 }
 
 /**

@@ -60,14 +60,19 @@ export function updateCompany(company: Company, state: GameState): void {
     // Update valuation
     const rawValuation = calculateValuation(company, state.macro);
     const prev = company.valuation;
-    
+
+    const startDate = state.config?.startDate ? new Date(state.config.startDate) : state.currentDate;
+    const daysSinceStart = (state.currentDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24);
+    const inBankruptcyGracePeriod = daysSinceStart < 7;
+
     // CRITICAL: If valuation hits 0 or below, declare bankruptcy immediately
     // Bankruptcy is permanent - company cannot recover
-    if (rawValuation <= 0 || prev <= 0) {
+    // Skip auto-bankruptcy in first 7 days to avoid first-tick valuation bugs at game start
+    if (!inBankruptcyGracePeriod && (rawValuation <= 0 || prev <= 0)) {
         company.status = 'bankrupt';
         company.valuation = 0;
         company.sharePrice = 0;
-        
+
         // Determine and record the cause of bankruptcy
         company.bankruptcyCause = determineBankruptcyCause(company, state, prev, rawValuation, dailyRevenue, dailyCosts);
         appendEvent(state, {
@@ -81,7 +86,7 @@ export function updateCompany(company: Company, state: GameState): void {
         });
         return; // Stop all updates for bankrupt companies
     }
-    
+
     // Damp daily valuation swings to avoid extreme share price volatility.
     // Allow moderate volatility (±15% max) with less smoothing for more realistic movement.
     // ALWAYS enforce minimum floor to prevent drops to 0
@@ -97,8 +102,12 @@ export function updateCompany(company: Company, state: GameState): void {
     company.sharePrice = company.valuation / company.sharesOutstanding;
 
     // Share price below $0.001 triggers automatic bankruptcy (delisting threshold)
+    // Skip in first 7 days to avoid first-tick bugs at game start
     const SHARE_PRICE_BANKRUPTCY_THRESHOLD = 0.001;
-    if (company.sharePrice < SHARE_PRICE_BANKRUPTCY_THRESHOLD) {
+    if (
+        !inBankruptcyGracePeriod &&
+        company.sharePrice < SHARE_PRICE_BANKRUPTCY_THRESHOLD
+    ) {
         company.status = 'bankrupt';
         company.valuation = 0;
         company.sharePrice = 0;

@@ -57,6 +57,24 @@ export const FIRST_MOVER_BONUS = 0.2;
 export const MAX_EVENT_LOG_SIZE = 500;
 
 /**
+ * Market share redistribution (weekly, per industry).
+ * Floor: active companies never go below this.
+ */
+export const MARKET_SHARE_FLOOR_PERCENT = 0.01;
+
+/** Base per-company cap (%). With 2+ companies, no single company can exceed this. */
+export const MARKET_SHARE_BASE_CAP_PERCENT = 50;
+
+/** At full regulation (1.0), cap is reduced by this many percentage points from base. */
+export const MARKET_SHARE_CAP_REDUCTION_BY_REGULATION = 20;
+
+/** Smoothing: blend current share with target (alpha = fraction toward target per week). */
+export const MARKET_SHARE_SMOOTHING_ALPHA = 0.15;
+
+/** Competitiveness score of the synthetic "rest of market" per industry. Higher = players hold less share and grow more slowly. */
+export const REST_OF_MARKET_COMPETITIVENESS = 100;
+
+/**
  * Broadcast payload limits (WebSocket worker has ~128MB heap).
  * Trim history in live updates to avoid worker OOM; clients get full state from GET /state.
  */
