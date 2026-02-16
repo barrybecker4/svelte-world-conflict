@@ -103,7 +103,7 @@ describe('CurrencyDisplay', () => {
     });
 
     describe('getBtcPrice', () => {
-        it('should get BTC price from macro state', () => {
+        it('should get BTC price from macro state when globalGdp/supply are missing', () => {
             const display = new CurrencyDisplay('bitcoin');
             expect(display.getBtcPrice(macro)).toBe(btcPrice);
         });
@@ -126,6 +126,69 @@ describe('CurrencyDisplay', () => {
                 }
             };
             expect(display.getBtcPrice(macroUndefined)).toBe(100_000);
+        });
+
+        it('should return supply-consistent price when globalGdp and btcCirculatingSupply are set', () => {
+            const display = new CurrencyDisplay('bitcoin');
+            const macroWithSupply: MacroState = {
+                ...macro,
+                globalGdp: 100_000_000_000_000,
+                btcCirculatingSupply: 18_700_000,
+                assetPrices: { ...macro.assetPrices, bitcoin: 100_000 }
+            };
+            const price = display.getBtcPrice(macroWithSupply);
+            const globalWealth = 100_000_000_000_000 * 4;
+            const supplyConsistent = globalWealth / 18_700_000;
+            expect(price).toBeGreaterThanOrEqual(supplyConsistent);
+            expect(price).toBeGreaterThanOrEqual(100_000);
+        });
+
+        it('should return asset price when supply-consistent is lower (small economy)', () => {
+            const display = new CurrencyDisplay('bitcoin');
+            const macroSmallEconomy: MacroState = {
+                ...macro,
+                globalGdp: 1_000_000_000,
+                btcCirculatingSupply: 21_000_000,
+                assetPrices: { ...macro.assetPrices, bitcoin: 100_000 }
+            };
+            const price = display.getBtcPrice(macroSmallEconomy);
+            expect(price).toBe(100_000);
+        });
+    });
+
+    describe('BTC display cap at supply', () => {
+        it('should cap displayed BTC at btcCirculatingSupply when macro is provided', () => {
+            const display = new CurrencyDisplay('bitcoin');
+            const supply = 18_700_000;
+            const macroWithSupply: MacroState = {
+                ...macro,
+                globalGdp: 100_000_000_000_000,
+                btcCirculatingSupply: supply,
+                assetPrices: { ...macro.assetPrices, bitcoin: 100_000 }
+            };
+            const displayPrice = display.getBtcPrice(macroWithSupply);
+            const hugeFiat = 1e18;
+            const uncappedBtc = hugeFiat / displayPrice;
+            expect(uncappedBtc).toBeGreaterThan(supply);
+            const result = display.format(hugeFiat, displayPrice, macroWithSupply);
+            expect(result).toContain('₿');
+            expect(result).not.toMatch(/₿[0-9,]*(T|B|M|K)/);
+            const match = result.match(/₿([\d,]+)/);
+            expect(match).not.toBeNull();
+            const displayedBtc = parseFloat((match![1] ?? '').replace(/,/g, ''));
+            expect(displayedBtc).toBeLessThanOrEqual(supply + 1);
+        });
+
+        it('should cap at DEFAULT_BTC_SUPPLY when macro has no btcCirculatingSupply', () => {
+            const display = new CurrencyDisplay('bitcoin');
+            const btcPrice = 1;
+            const hugeFiat = 1e20;
+            const result = display.format(hugeFiat, btcPrice);
+            expect(result).toContain('₿');
+            const match = result.match(/₿([\d,]+)/);
+            expect(match).not.toBeNull();
+            const displayedBtc = parseFloat((match![1] ?? '').replace(/,/g, ''));
+            expect(displayedBtc).toBeLessThanOrEqual(20_000_000);
         });
     });
 

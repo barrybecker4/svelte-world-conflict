@@ -46,7 +46,7 @@ export const TECH_MILESTONES: TechMilestone[] = [
         category: 'ai',
         description: 'Advanced large language models enable AI assistants',
         prerequisites: [],
-        baseUnlockYear: 2024,
+        baseUnlockYear: 2025,
         variance: 0,
         globalProgress: 100, // Already achieved
         effects: [{ type: 'unlock_capability', capability: 'ai_assistants' }],
@@ -85,7 +85,7 @@ export const TECH_MILESTONES: TechMilestone[] = [
         description: 'Early forms of artificial general intelligence',
         prerequisites: ['multimodal_agents'],
         baseUnlockYear: 2033,
-        variance: 3,
+        variance: 2,
         globalProgress: 0,
         effects: [
             { type: 'tam_multiply', target: 'ai_ml', factor: 3 },
@@ -100,7 +100,7 @@ export const TECH_MILESTONES: TechMilestone[] = [
         description: 'Artificial General Intelligence achieved',
         prerequisites: ['proto_agi'],
         baseUnlockYear: 2037,
-        variance: 5,
+        variance: 4,
         globalProgress: 0,
         effects: [
             { type: 'unlock_capability', capability: 'ai_managers' },
@@ -142,7 +142,7 @@ export const TECH_MILESTONES: TechMilestone[] = [
         category: 'robotics',
         description: 'First working humanoid robot prototypes',
         prerequisites: ['advanced_llms'],
-        baseUnlockYear: 2026,
+        baseUnlockYear: 2027,
         variance: 2,
         globalProgress: 0,
         effects: [],
@@ -154,7 +154,7 @@ export const TECH_MILESTONES: TechMilestone[] = [
         description: 'One robot per 1000 humans',
         prerequisites: ['humanoid_prototype'],
         baseUnlockYear: 2029,
-        variance: 3,
+        variance: 2,
         globalProgress: 0,
         effects: [
             { type: 'tam_multiply', target: 'robotics', factor: 3 },
@@ -167,7 +167,7 @@ export const TECH_MILESTONES: TechMilestone[] = [
         description: 'One robot per 100 humans',
         prerequisites: ['humanoid_1_per_1000'],
         baseUnlockYear: 2033,
-        variance: 3,
+        variance: 2,
         globalProgress: 0,
         effects: [
             { type: 'tam_multiply', target: 'robotics', factor: 2 },

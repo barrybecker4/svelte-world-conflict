@@ -17,7 +17,7 @@ export function useCurrencyFormatter(macro: MacroState | null) {
         const mode = get(currencyMode);
         const currencyDisplay = new CurrencyDisplay(mode);
         const btcPrice = currencyDisplay.getBtcPrice(macro);
-        return currencyDisplay.format(amount, btcPrice);
+        return currencyDisplay.format(amount, btcPrice, macro);
     };
 }
 

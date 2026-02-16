@@ -54,7 +54,11 @@ export function hasSignificantChanges(
     previous: MacroHistorySnapshot,
     current: MacroHistorySnapshot
 ): boolean {
+    const prevGdp = previous.globalGdp ?? 100_000_000_000_000;
+    const currGdp = current.globalGdp ?? 100_000_000_000_000;
+    const gdpChanged = prevGdp !== currGdp && Math.abs((currGdp - prevGdp) / prevGdp) > 0.0001;
     return (
+        gdpChanged ||
         previous.gdpGrowthRate !== current.gdpGrowthRate ||
         previous.inflationRate !== current.inflationRate ||
         previous.unemploymentRate !== current.unemploymentRate ||
