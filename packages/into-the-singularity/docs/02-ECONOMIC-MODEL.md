@@ -182,8 +182,17 @@ Global GDP is tracked as a level metric (in USD, e.g. $100T baseline). It grows 
 - **Quarterly update**: `globalGdp *= (1 + gdpGrowthRate * 0.25 * techBoost * milestoneBoost)`
 - **Tech boost**: AI productivity amplifies growth by up to 50% (`1 + aiProductivityGain * 0.5`)
 - **Milestone boost**: Each achieved tech milestone (fusion, AGI, etc.) adds ~1% growth amplification
+- **Exponential regime**: After AGI, quarterly level growth gets a 1.1x multiplier; after ASI, 1.2x (so level growth accelerates further in the singularity era)
 
 This ensures global GDP reflects the exponential trajectory from AI, fusion energy, and other tech unlocks.
+
+**Dynamic growth rate cap.** The annual GDP growth *rate* is not fixed at 10%. Its maximum allowed value scales with:
+
+- **Base cap**: 10%
+- **AI workforce share**: When most of the productive workforce is AI, the cap rises (e.g. up to +40% at 100% AI workforce)
+- **Key milestones**: Each of proto_agi, agi, asi, energy_free, singularity adds to the cap (e.g. up to ~60% from all five)
+
+So 10% becomes normal mid-game, and 50–100%+ is possible in the singularity era, excluding black-swan shocks. The floor remains around -5% so severe events can still cause contractions.
 
 ### 5.6 Company Valuation
 

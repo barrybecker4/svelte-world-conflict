@@ -31,6 +31,24 @@ export function calculateAIWorkforcePercentage(macro: MacroState): number {
     return Math.max(0, Math.min(1, aiWorkforcePercentage)); // Clamp between 0 and 1
 }
 
+/** Milestones that unlock higher GDP growth rate caps (singularity-era growth) */
+const SINGULARITY_GROWTH_MILESTONES = ['proto_agi', 'agi', 'asi', 'energy_free', 'singularity'];
+
+/**
+ * Max allowed GDP growth rate (annual). Scales with AI workforce share and key tech milestones
+ * so that 10% is normal mid-game and 50-100%+ is possible in the singularity era.
+ */
+export function getMaxGdpGrowthCap(macro: MacroState): number {
+    const baseCap = 0.10; // 10%
+    const aiWorkforcePct = calculateAIWorkforcePercentage(macro);
+    const capFromAI = aiWorkforcePct * 0.4; // up to 40% when workforce is 100% AI
+    const singularityCount = SINGULARITY_GROWTH_MILESTONES.filter((id) =>
+        macro.achievedMilestones.includes(id)
+    ).length;
+    const capFromMilestones = singularityCount * 0.12; // up to ~0.6 with all five
+    return Math.min(1.0, baseCap + capFromAI + capFromMilestones);
+}
+
 /**
  * Update effective interest rate based on lagged history
  * Interest rate changes take 12-18 months to fully impact the economy
@@ -106,8 +124,9 @@ export function updateGDPGrowth(macro: MacroState): void {
     // - Base growth rate
 
     const baseGrowth = 0.02; // 2% base
-    const aiBoost = macro.aiProductivityGain * 0.1;
-    
+    const aiBoost = macro.aiProductivityGain * 0.25; // Stronger link: AI workforce drives higher growth
+    const maxGrowthCap = getMaxGdpGrowthCap(macro);
+
     // Unemployment impact scaled by human workforce percentage
     const humanWorkforcePct = 1 - calculateAIWorkforcePercentage(macro);
     const unemploymentPenalty = macro.unemploymentRate * -0.05 * humanWorkforcePct;
@@ -142,7 +161,7 @@ export function updateGDPGrowth(macro: MacroState): void {
     macro.previousAggregateWealth = currentWealth;
     macro.aggregateWealth = currentWealth;
 
-    macro.gdpGrowthRate = Math.max(-0.05, Math.min(0.10,
+    macro.gdpGrowthRate = Math.max(-0.05, Math.min(maxGrowthCap,
         baseGrowth + aiBoost + unemploymentPenalty + rateImpact + wealthEffect
     ));
 
@@ -150,7 +169,13 @@ export function updateGDPGrowth(macro: MacroState): void {
     const quarterlyFactor = 0.25; // One quarter of annual growth
     const techBoost = 1 + macro.aiProductivityGain * 0.5; // Up to 50% amplification from AI
     const milestoneBoost = 1 + macro.achievedMilestones.length * 0.01; // Step-change from fusion, AGI, etc.
-    const effectiveQuarterlyGrowth = macro.gdpGrowthRate * quarterlyFactor * techBoost * milestoneBoost;
+    let effectiveQuarterlyGrowth = macro.gdpGrowthRate * quarterlyFactor * techBoost * milestoneBoost;
+    // Exponential regime: level growth accelerates further after AGI/ASI
+    if (macro.achievedMilestones.includes('asi')) {
+        effectiveQuarterlyGrowth *= 1.2;
+    } else if (macro.achievedMilestones.includes('agi')) {
+        effectiveQuarterlyGrowth *= 1.1;
+    }
     macro.globalGdp = (macro.globalGdp || 100_000_000_000_000) * (1 + effectiveQuarterlyGrowth);
 }
 

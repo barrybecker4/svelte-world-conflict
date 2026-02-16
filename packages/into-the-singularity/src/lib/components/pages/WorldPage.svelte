@@ -87,7 +87,7 @@
                             GDP Growth Rate
                             <MetricTooltip text="The annual growth rate of the global Gross Domestic Product. Higher GDP growth indicates a stronger economy and can boost company revenues." />
                         </div>
-                        <div class="text-lg font-semibold">{(macro.gdpGrowthRate * 100).toFixed(1)}%</div>
+                        <div class="text-lg font-semibold">{(macro.gdpGrowthRate >= 1 ? (macro.gdpGrowthRate * 100).toFixed(0) : (macro.gdpGrowthRate * 100).toFixed(1))}%</div>
                     </div>
                     <div>
                         <div class="text-sm text-gray-400 flex items-center">
