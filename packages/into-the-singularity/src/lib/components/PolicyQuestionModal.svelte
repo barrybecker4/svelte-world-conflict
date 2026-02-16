@@ -2,6 +2,7 @@
     import type { PendingPolicyQuestion } from '$lib/game/types';
     import { formatGameDate } from '$lib/stores/gameState';
     import { formatCompactCurrency } from '$lib/utils/compactNumberFormatting';
+    import { getPolicyImagePath } from '$lib/game/policy/policyImages';
 
     let {
         pendingQuestion = null,
@@ -20,6 +21,12 @@
     let selectedVote = $state<'yes' | 'no' | null>(null);
     let lobbyDollars = $state(0);
     let countdownNow = $state(0);
+    let policyImageLoadFailed = $state(false);
+
+    $effect(() => {
+        const id = pendingQuestion?.question.id;
+        if (id != null) policyImageLoadFailed = false;
+    });
 
     $effect(() => {
         const pq = pendingQuestion;
@@ -106,6 +113,16 @@
             </div>
 
             <div class="space-y-4">
+                {#if !policyImageLoadFailed}
+                    <div class="w-full max-h-56 rounded-lg overflow-hidden bg-gray-700">
+                        <img
+                            src={getPolicyImagePath(pendingQuestion.question.id)}
+                            alt={pendingQuestion.question.consequenceYes || pendingQuestion.question.questionText}
+                            class="w-full max-h-56 object-cover"
+                            onerror={() => (policyImageLoadFailed = true)}
+                        />
+                    </div>
+                {/if}
                 <p class="text-gray-200 text-lg">{pendingQuestion.question.questionText}</p>
 
                 {#if pendingQuestion.question.consequenceYes || pendingQuestion.question.consequenceNo}
