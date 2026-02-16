@@ -5,6 +5,9 @@ import type { MacroState } from './types';
 export type CurrencyMode = 'fiat' | 'bitcoin';
 
 const MAX_SIGNIFICANT_DIGITS = 5;
+const DEFAULT_BTC_SUPPLY = 18_700_000;
+const DEFAULT_GLOBAL_GDP = 100_000_000_000_000;
+const FALLBACK_BTC_PRICE = 100_000;
 
 function toMaxSignificantDigits(value: number): number {
     if (value === 0 || !Number.isFinite(value)) return value;
@@ -59,14 +62,19 @@ export class CurrencyDisplay {
     /**
      * Format amount in selected currency
      */
-    format(amountInFiat: number | null | undefined, btcPrice: number): string {
+    format(amountInFiat: number | null | undefined, btcPrice: number, macro?: MacroState | null): string {
         if (amountInFiat == null || isNaN(amountInFiat)) {
             return '$0.00';
         }
         if (this.mode === 'fiat') {
             return this.formatUSD(amountInFiat);
         } else {
-            const btcAmount = amountInFiat / btcPrice;
+            let btcAmount = amountInFiat / btcPrice;
+            if (macro?.btcCirculatingSupply != null && macro.btcCirculatingSupply > 0) {
+                btcAmount = Math.min(btcAmount, macro.btcCirculatingSupply);
+            } else {
+                btcAmount = Math.min(btcAmount, DEFAULT_BTC_SUPPLY);
+            }
             return this.formatBTC(btcAmount);
         }
     }
@@ -74,9 +82,16 @@ export class CurrencyDisplay {
     /**
      * Format with both currencies shown
      */
-    formatDual(amountInFiat: number | null | undefined, btcPrice: number): string {
+    formatDual(amountInFiat: number | null | undefined, btcPrice: number, macro?: MacroState | null): string {
         const usd = this.formatUSD(amountInFiat);
-        const btcAmount = amountInFiat != null && !isNaN(amountInFiat) ? amountInFiat / btcPrice : 0;
+        let btcAmount = amountInFiat != null && !isNaN(amountInFiat) ? amountInFiat / btcPrice : 0;
+        if (this.mode === 'bitcoin') {
+            if (macro?.btcCirculatingSupply != null && macro.btcCirculatingSupply > 0) {
+                btcAmount = Math.min(btcAmount, macro.btcCirculatingSupply);
+            } else {
+                btcAmount = Math.min(btcAmount, DEFAULT_BTC_SUPPLY);
+            }
+        }
         const btc = this.formatBTC(btcAmount);
 
         if (this.mode === 'fiat') {
@@ -133,9 +148,16 @@ export class CurrencyDisplay {
     }
 
     /**
-     * Get BTC price from macro state
+     * Get supply-consistent BTC price for display (global wealth / supply, floored by market price).
+     * When globalGdp or btcCirculatingSupply are missing/zero, returns asset price only.
      */
     getBtcPrice(macro: MacroState): number {
-        return macro.assetPrices.bitcoin || 100_000;
+        const assetPrice = macro.assetPrices?.bitcoin ?? FALLBACK_BTC_PRICE;
+        const globalGdp = macro.globalGdp;
+        const supply = macro.btcCirculatingSupply;
+        if (supply == null || supply <= 0 || globalGdp == null || globalGdp <= 0) return assetPrice;
+        const globalWealth = globalGdp * 4;
+        const supplyConsistentPrice = globalWealth / supply;
+        return Math.max(assetPrice, supplyConsistentPrice);
     }
 }

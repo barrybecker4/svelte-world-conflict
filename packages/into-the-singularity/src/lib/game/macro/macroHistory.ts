@@ -221,9 +221,11 @@ function averageIndicators(snapshots: MacroHistorySnapshot[]): MacroHistorySnaps
 
     const count = snapshots.length;
     const lastSnapshot = snapshots[snapshots.length - 1];
+    // Use end-of-period value for globalGdp (level/stock variable), not average
+    const globalGdp = lastSnapshot.globalGdp ?? 100_000_000_000_000;
     return {
         gdpGrowthRate: sum.gdpGrowthRate / count,
-        globalGdp: sum.globalGdp / count,
+        globalGdp,
         inflationRate: sum.inflationRate / count,
         unemploymentRate: sum.unemploymentRate / count,
         interestRate: sum.interestRate / count,

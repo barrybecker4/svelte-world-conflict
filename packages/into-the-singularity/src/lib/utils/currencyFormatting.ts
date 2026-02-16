@@ -47,5 +47,5 @@ export function formatCurrency(
     if (!macro) return `$${amount.toFixed(2)}`;
     const currencyDisplay = new CurrencyDisplay(mode);
     const btcPrice = currencyDisplay.getBtcPrice(macro);
-    return currencyDisplay.format(amount, btcPrice);
+    return currencyDisplay.format(amount, btcPrice, macro);
 }
