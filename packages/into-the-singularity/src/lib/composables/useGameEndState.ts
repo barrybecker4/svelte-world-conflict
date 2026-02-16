@@ -13,6 +13,7 @@ export interface GameEndState {
 export interface GameEndStateSetters {
     setGameStatus: (v: string | null) => void;
     setGameWinnerCompanyId: (v: string | undefined) => void;
+    setGameWinnerCompanyName: (v: string | undefined) => void;
     setGameEndReason: (v: string | undefined) => void;
 }
 
@@ -50,10 +51,11 @@ export function computeShowLeaveActions(
 
 export function updateGameEndFromRecord(
     setters: GameEndStateSetters,
-    record: { status?: string; winnerCompanyId?: string; endReason?: string }
+    record: { status?: string; winnerCompanyId?: string; winnerCompanyName?: string; endReason?: string }
 ): void {
     if (record.status !== undefined) setters.setGameStatus(record.status);
     if (record.winnerCompanyId !== undefined) setters.setGameWinnerCompanyId(record.winnerCompanyId);
+    if (record.winnerCompanyName !== undefined) setters.setGameWinnerCompanyName(record.winnerCompanyName);
     if (record.endReason !== undefined) setters.setGameEndReason(record.endReason);
 }
 
@@ -61,6 +63,7 @@ export interface GameFetchData {
     players?: PlayerRecord[];
     status?: string;
     winnerCompanyId?: string;
+    winnerCompanyName?: string;
     endReason?: string;
 }
 

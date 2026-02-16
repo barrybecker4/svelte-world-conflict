@@ -4,12 +4,13 @@ import { logger } from 'multiplayer-framework/shared';
 
 export type GameUpdateCallback = (
     gameStateData: GameStateData,
-    gameRecord?: { status?: string; winnerCompanyId?: string; endReason?: string }
+    gameRecord?: { status?: string; winnerCompanyId?: string; winnerCompanyName?: string; endReason?: string }
 ) => void;
 
 export type GameEndCallback = (record: {
     status?: string;
     winnerCompanyId?: string;
+    winnerCompanyName?: string;
     endReason?: string;
 }) => void;
 
@@ -50,14 +51,19 @@ export function useGameConnection() {
                     gameState?: GameStateData;
                     status?: string;
                     winnerCompanyId?: string;
+                    winnerCompanyName?: string;
                     endReason?: string;
                 };
                 if (result?.gameState) {
                     const record =
-                        result.status != null || result.winnerCompanyId != null || result.endReason != null
+                        result.status != null ||
+                        result.winnerCompanyId != null ||
+                        result.winnerCompanyName != null ||
+                        result.endReason != null
                             ? {
                                   status: result.status,
                                   winnerCompanyId: result.winnerCompanyId,
+                                  winnerCompanyName: result.winnerCompanyName,
                                   endReason: result.endReason
                               }
                             : undefined;
@@ -93,23 +99,30 @@ export function useGameConnection() {
 
         wsClient.onGameEnded((payload: unknown) => {
             if (payload && typeof payload === 'object' && 'status' in payload) {
+                const p = payload as { status?: string; winnerCompanyId?: string; winnerCompanyName?: string; endReason?: string };
                 const record = {
-                    status: (payload as { status?: string }).status,
-                    winnerCompanyId: (payload as { winnerCompanyId?: string }).winnerCompanyId,
-                    endReason: (payload as { endReason?: string }).endReason
+                    status: p.status,
+                    winnerCompanyId: p.winnerCompanyId,
+                    winnerCompanyName: p.winnerCompanyName,
+                    endReason: p.endReason
                 };
                 onGameEnd?.(record);
                 if (record.status === 'COMPLETED') stopTickPolling();
             }
         });
 
-        wsClient.onGameUpdate((data: GameStateData, message?: { status?: string; winnerCompanyId?: string; endReason?: string }) => {
+        wsClient.onGameUpdate((data: GameStateData, message?: { status?: string; winnerCompanyId?: string; winnerCompanyName?: string; endReason?: string }) => {
             if (data) {
                 const record =
-                    message && (message.status != null || message.winnerCompanyId != null || message.endReason != null)
+                    message &&
+                    (message.status != null ||
+                        message.winnerCompanyId != null ||
+                        message.winnerCompanyName != null ||
+                        message.endReason != null)
                         ? {
                               status: message.status,
                               winnerCompanyId: message.winnerCompanyId,
+                              winnerCompanyName: message.winnerCompanyName,
                               endReason: message.endReason
                           }
                         : undefined;

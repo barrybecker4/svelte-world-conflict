@@ -7,6 +7,7 @@ import type { RequestHandler } from './$types';
 import { handleApiError, requirePlatform, serializeGameStateForResponse } from '$lib/server/api-utils';
 import { GameStorage } from '$lib/server/storage/GameStorage';
 import { processGameTick } from '$lib/server/game/GameLoopService';
+import { getWinnerCompanyName } from '$lib/server/game/getWinnerCompanyName';
 import type { GameStateData } from '$lib/game/types';
 import { deserializeGameState } from '$lib/game/gameStateDeserializer';
 
@@ -39,6 +40,8 @@ export const POST: RequestHandler = async ({ params, platform }) => {
             serializedState = serializeGameStateForResponse(deserialized, humanPlayerIds.size > 0 ? humanPlayerIds : undefined);
         }
 
+        const winnerCompanyName = updatedGame ? getWinnerCompanyName(updatedGame) : null;
+
         return json({
             success: true,
             stateChanged,
@@ -48,6 +51,7 @@ export const POST: RequestHandler = async ({ params, platform }) => {
             gameState: serializedState,
             status: updatedGame?.status,
             winnerCompanyId: updatedGame?.winnerCompanyId,
+            winnerCompanyName: winnerCompanyName ?? undefined,
             endReason: updatedGame?.endReason,
             message: stateChanged ? 'Tick processed, state updated' : 'Tick processed, no changes'
         });

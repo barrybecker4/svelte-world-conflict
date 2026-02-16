@@ -97,14 +97,16 @@
     let victoryDialogDismissed = $state(false);
     let gameOverDismissed = $state(false);
 
-    /** From GET /api/game: completion state for victory/game-over UI */
+    /** From GET /api/game / WebSocket: completion state for victory/game-over UI */
     let gameStatus = $state<string | null>(null);
     let gameWinnerCompanyId = $state<string | undefined>(undefined);
+    let gameWinnerCompanyName = $state<string | undefined>(undefined);
     let gameEndReason = $state<string | undefined>(undefined);
 
     const gameEndSetters = {
         setGameStatus: (v: string | null) => { gameStatus = v; },
         setGameWinnerCompanyId: (v: string | undefined) => { gameWinnerCompanyId = v; },
+        setGameWinnerCompanyName: (v: string | undefined) => { gameWinnerCompanyName = v; },
         setGameEndReason: (v: string | undefined) => { gameEndReason = v; }
     };
 
@@ -115,6 +117,7 @@
     let showLeaveActions = $derived(computeShowLeaveActions(hasQuitGame, company?.status, weWon));
 
     let gameOverWinnerName = $derived.by(() => {
+        if (gameWinnerCompanyName) return gameWinnerCompanyName;
         if (!gameWinnerCompanyId) return null;
         if (gameStateData?.companies) {
             const companiesObj = gameStateData.companies instanceof Map ? Object.fromEntries(gameStateData.companies) : gameStateData.companies;
@@ -244,6 +247,7 @@
             }
             if (data.status !== undefined) gameStatus = data.status;
             if (data.winnerCompanyId !== undefined) gameWinnerCompanyId = data.winnerCompanyId;
+            if (data.winnerCompanyName !== undefined) gameWinnerCompanyName = data.winnerCompanyName;
             if (data.endReason !== undefined) gameEndReason = data.endReason;
         });
         return cleanup;

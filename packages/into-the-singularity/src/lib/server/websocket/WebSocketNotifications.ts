@@ -9,6 +9,7 @@ import { logger, getWorkerHttpUrl, isLocalDevelopment, getLobbyGameId } from 'mu
 import { isConnectionError } from '../networkUtils';
 import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
 import { serializeGameState, serializeGameStateForBroadcast } from '$lib/game/gameStateSerializer';
+import { getWinnerCompanyName } from '$lib/server/game/getWinnerCompanyName';
 
 function shouldUseLocalWorker(): boolean {
     // Browser: use hostname-based detection.
@@ -93,12 +94,19 @@ async function gameUpdate(game: GameRecord): Promise<void> {
     );
 
     const gameStateData = serializeGameStateForBroadcast(game.gameState, humanPlayerIds.size > 0 ? humanPlayerIds : undefined);
-    const message: GameUpdateMessage<GameStateData> & { status?: string; winnerCompanyId?: string; endReason?: string } = {
+    const winnerCompanyName = game.winnerCompanyId ? getWinnerCompanyName(game) : null;
+    const message: GameUpdateMessage<GameStateData> & {
+        status?: string;
+        winnerCompanyId?: string;
+        winnerCompanyName?: string;
+        endReason?: string;
+    } = {
         type: 'gameUpdate',
         gameId: game.gameId,
         gameState: gameStateData,
         ...(game.status && { status: game.status }),
         ...(game.winnerCompanyId && { winnerCompanyId: game.winnerCompanyId }),
+        ...(winnerCompanyName && { winnerCompanyName }),
         ...(game.endReason && { endReason: game.endReason })
     };
 
@@ -149,12 +157,14 @@ async function playerJoined(gameId: string, game: GameRecord): Promise<void> {
  * Call when game status becomes COMPLETED (year limit, last standing, etc.).
  */
 async function gameEnded(gameId: string, game: GameRecord): Promise<void> {
+    const winnerCompanyName = getWinnerCompanyName(game);
     const message = {
         type: 'gameEnded' as const,
         gameId,
         gameState: {
             status: game.status,
             winnerCompanyId: game.winnerCompanyId,
+            winnerCompanyName: winnerCompanyName ?? undefined,
             endReason: game.endReason
         }
     };

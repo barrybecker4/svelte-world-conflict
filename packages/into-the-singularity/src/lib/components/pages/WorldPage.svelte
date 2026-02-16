@@ -81,7 +81,7 @@
                             Global GDP
                             <MetricTooltip text="Total global economic output in USD. Grows exponentially with technological advancement (AI, fusion, etc.)." />
                         </div>
-                        <div class="text-lg font-semibold">{formatLargeCurrency(macro.globalGdp ?? 100_000_000_000_000)}</div>
+                        <div class="text-lg font-semibold">{formatLargeCurrency(macro.globalGdp ?? 100_000_000_000_000, macro, mode)}</div>
                     </div>
                     <div>
                         <div class="text-sm text-gray-400 flex items-center">
