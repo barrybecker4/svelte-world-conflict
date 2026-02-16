@@ -186,13 +186,21 @@ Global GDP is tracked as a level metric (in USD, e.g. $100T baseline). It grows 
 
 This ensures global GDP reflects the exponential trajectory from AI, fusion energy, and other tech unlocks.
 
+**Technology bias on growth rate.** The annual GDP growth *rate* is biased upward by technological advancement (milestones and game years), 
+so more tech tends to yield higher trend growth. AI productivity gain also contributes more strongly to the rate. 
+Technological advancement (milestones, time, AI) biases growth upward while events and macro conditions (unemployment, interest rates, wealth shocks) 
+can still cause downturns.
+
 **Dynamic growth rate cap.** The annual GDP growth *rate* is not fixed at 10%. Its maximum allowed value scales with:
 
 - **Base cap**: 10%
 - **AI workforce share**: When most of the productive workforce is AI, the cap rises (e.g. up to +40% at 100% AI workforce)
 - **Key milestones**: Each of proto_agi, agi, asi, energy_free, singularity adds to the cap (e.g. up to ~60% from all five)
 
-So 10% becomes normal mid-game, and 50–100%+ is possible in the singularity era, excluding black-swan shocks. The floor remains around -5% so severe events can still cause contractions.
+So 10% becomes normal mid-game, and 50–100%+ is possible in the singularity era, excluding black-swan shocks.
+
+**Tech-dependent growth floor.** The minimum allowed growth rate is -5% when there is no tech progress. 
+As achieved milestones and game years increase, the floor rises (capped at 1%), so in normal conditions growth is more often positive. Severe events can still cause recessions.
 
 **Unemployment cap.** The maximum unemployment rate in the simulation is not fixed at 50%. It scales with AI workforce share: 50% when the human workforce dominates, and up to 95% when AI does most or all jobs. So in the singularity era, unemployment can reach 95%+ as human labor is displaced.
 
