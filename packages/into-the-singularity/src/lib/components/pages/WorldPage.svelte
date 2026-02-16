@@ -6,6 +6,7 @@
     import { getHistoryForPeriod, type TimePeriod } from '$lib/game/macro/macroHistory';
     import { buildWorldCharts } from '$lib/game/macro/worldCharts';
     import { formatCurrency as formatCurrencyUtil, formatLargeCurrency } from '$lib/utils/currencyFormatting';
+    import { formatCompactNumber, formatCompactCurrency } from '$lib/utils/compactNumberFormatting';
     import { calculateAIWorkforcePercentage } from '$lib/game/macro/macroIndicators';
     import MetricTooltip from '$lib/components/MetricTooltip.svelte';
 
@@ -45,7 +46,7 @@
                             Global Population
                             <MetricTooltip text="Total human population worldwide. Population growth affects economic demand and market size." />
                         </div>
-                        <div class="text-lg font-semibold">{(macro.globalPopulation / 1_000_000_000).toFixed(2)}B</div>
+                        <div class="text-lg font-semibold">{formatCompactNumber(macro.globalPopulation)}</div>
                     </div>
                     <div>
                         <div class="text-sm text-gray-400 flex items-center">
@@ -59,7 +60,7 @@
                             Global AI Population
                             <MetricTooltip text="Total number of AI entities worldwide across all tiers. AI population growth reflects technological advancement and adoption." />
                         </div>
-                        <div class="text-lg font-semibold">{(macro.globalAIPopulation.total / 1_000_000).toFixed(2)}M</div>
+                        <div class="text-lg font-semibold">{formatCompactNumber(macro.globalAIPopulation.total)}</div>
                     </div>
                     <div>
                         <div class="text-sm text-gray-400 flex items-center">
@@ -208,7 +209,7 @@
                             height={ECONOMIC_INDICATOR_CHART_HEIGHT}
                             animate={false}
                             showLegend={false}
-                            yAxisFormat={(v) => `$${v.toFixed(1)}T`}
+                            yAxisFormat={(v) => formatCompactCurrency(v * 1e12)}
                         />
                     </div>
 

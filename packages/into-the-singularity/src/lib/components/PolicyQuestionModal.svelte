@@ -1,6 +1,7 @@
 <script lang="ts">
     import type { PendingPolicyQuestion } from '$lib/game/types';
     import { formatGameDate } from '$lib/stores/gameState';
+    import { formatCompactCurrency } from '$lib/utils/compactNumberFormatting';
 
     let {
         pendingQuestion = null,
@@ -59,11 +60,6 @@
         lobbyDollars < 0 ? 'Must be non-negative' : null
     );
 
-    function formatLobbyAmount(n: number): string {
-        if (n >= 1_000_000) return `$${(n / 1_000_000).toFixed(1)}M`;
-        if (n >= 1_000) return `$${(n / 1_000).toFixed(0)}K`;
-        return `$${n.toLocaleString()}`;
-    }
 
     function handleSubmit() {
         if (!pendingQuestion || !selectedVote) return;
@@ -149,9 +145,9 @@
                         <div>
                             <div class="flex justify-between mb-2">
                                 <label for="lobby-dollars" class="block text-sm text-gray-400">
-                                    Lobby amount (optional, max {maxLobby >= 1e6 ? `${(maxLobby / 1e6).toFixed(1)}M` : maxLobby.toLocaleString()})
+                                    Lobby amount (optional, max {formatCompactCurrency(maxLobby)})
                                 </label>
-                                <span class="text-sm font-medium tabular-nums text-white">{formatLobbyAmount(lobbyDollars)}</span>
+                                <span class="text-sm font-medium tabular-nums text-white">{formatCompactCurrency(lobbyDollars)}</span>
                             </div>
                             <input
                                 id="lobby-dollars"

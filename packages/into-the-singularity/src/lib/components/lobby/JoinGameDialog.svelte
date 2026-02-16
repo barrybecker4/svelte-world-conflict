@@ -3,6 +3,7 @@
     import { Modal } from 'shared-ui';
     import type { PlayerSetup, Industry, Location, StartingTier } from '$lib/game/types';
     import { INDUSTRIES, LOCATIONS, STARTING_TIERS } from '$lib/game/constants';
+    import { formatCompactCurrency } from '$lib/utils/compactNumberFormatting';
 
     interface Props {
         isOpen?: boolean;
@@ -57,12 +58,6 @@
         }
     });
 
-    function formatCurrency(amount: number): string {
-        if (amount >= 1_000_000) {
-            return `$${(amount / 1_000_000).toFixed(1)}M`;
-        }
-        return `$${(amount / 1_000).toFixed(0)}K`;
-    }
 
     function handleSubmit() {
         error = null;
@@ -154,7 +149,7 @@
                 <select id="tier" bind:value={selectedTier} class="select">
                     {#each tiers as { key, name, capitalRange, employeeRange }}
                         <option value={key}>
-                            {name} ({formatCurrency(capitalRange[0])}-{formatCurrency(capitalRange[1])}, {employeeRange[0]}-{employeeRange[1]} employees)
+                            {name} ({formatCompactCurrency(capitalRange[0])}-{formatCompactCurrency(capitalRange[1])}, {employeeRange[0]}-{employeeRange[1]} employees)
                         </option>
                     {/each}
                 </select>
