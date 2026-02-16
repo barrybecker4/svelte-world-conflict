@@ -16,8 +16,10 @@
     import PlayerSetupForm from './PlayerSetupForm.svelte';
     import GameSettingsForm from './GameSettingsForm.svelte';
     import PlayerSlotsManager from './PlayerSlotsManager.svelte';
+    import PolicyImagesModal from './PolicyImagesModal.svelte';
     import { AudioButton, SoundTestModal } from 'shared-ui';
     import { audioSystem, SOUNDS, SOUND_ICONS } from '$lib/client/audio';
+    import { POLICY_QUESTIONS } from '$lib/game/policy/policyQuestions';
 
     interface Props {
         onclose?: () => void;
@@ -27,6 +29,9 @@
     let { onclose, ongameCreated }: Props = $props();
 
     let showSoundTestModal = $state(false);
+    let showPolicyImagesModal = $state(false);
+
+    const policyIds = $derived(POLICY_QUESTIONS.map((q) => q.id));
 
     function formatSoundName(key: string): string {
         return key
@@ -187,19 +192,6 @@
     <div class="config-container">
         <header>
             <h1>New Game Configuration</h1>
-            <div class="header-audio">
-                <AudioButton audioSystem={audioSystem} />
-                {#if import.meta.env.DEV}
-                    <button
-                        type="button"
-                        class="test-sounds-btn"
-                        onclick={() => (showSoundTestModal = true)}
-                        title="Test all game sounds"
-                    >
-                        Test Sounds
-                    </button>
-                {/if}
-            </div>
         </header>
 
         <div class="content">
@@ -228,6 +220,31 @@
                 onUpdateDifficulty={updateDifficulty}
                 onRemoveSlot={removeSlot}
             />
+
+            <section class="media-section">
+                <h2>Media</h2>
+                <div class="media-buttons">
+                    <AudioButton audioSystem={audioSystem} />
+                    {#if import.meta.env.DEV}
+                        <button
+                            type="button"
+                            class="media-btn"
+                            onclick={() => (showSoundTestModal = true)}
+                            title="Test all game sounds"
+                        >
+                            Test Sounds
+                        </button>
+                    {/if}
+                    <button
+                        type="button"
+                        class="media-btn"
+                        onclick={() => (showPolicyImagesModal = true)}
+                        title="Preview all policy decision images at full resolution"
+                    >
+                        Policy images
+                    </button>
+                </div>
+            </section>
         </div>
 
         <footer>
@@ -251,6 +268,14 @@
         onclose={() => (showSoundTestModal = false)}
         {soundList}
         onPlaySound={handlePlaySound}
+    />
+{/if}
+
+{#if showPolicyImagesModal}
+    <PolicyImagesModal
+        isOpen={showPolicyImagesModal}
+        policyIds={policyIds}
+        onclose={() => (showPolicyImagesModal = false)}
     />
 {/if}
 
@@ -287,15 +312,6 @@
         gap: 0.5rem;
         padding: 0.75rem 1rem;
         border-bottom: 1px solid #374151;
-        position: relative;
-    }
-
-    .header-audio {
-        position: absolute;
-        right: 1rem;
-        display: flex;
-        align-items: center;
-        gap: 0.5rem;
     }
 
     h1 {
@@ -350,7 +366,26 @@
         cursor: not-allowed;
     }
 
-    .test-sounds-btn {
+    .media-section {
+        margin-bottom: 0.75rem;
+    }
+
+    .media-section h2 {
+        margin: 0 0 0.5rem;
+        font-size: 0.85rem;
+        color: #9ca3af;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+    }
+
+    .media-buttons {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+
+    .media-btn {
         padding: 0.35rem 0.6rem;
         font-size: 0.8rem;
         background: #374151;
@@ -360,7 +395,7 @@
         cursor: pointer;
     }
 
-    .test-sounds-btn:hover {
+    .media-btn:hover {
         background: #4b5563;
     }
 
