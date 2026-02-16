@@ -4,6 +4,7 @@ import type { Industry } from '../types/core';
 import type { MacroState } from '../types/macro';
 import type { PolicyQuestion, PolicyEffectDescriptor } from '../types/policy';
 import { INDUSTRIES } from '../constants';
+import { getMaxGdpGrowthCap } from '../macro/macroIndicators';
 
 const INDUSTRY_KEYS = Object.keys(INDUSTRIES) as Industry[];
 
@@ -80,13 +81,17 @@ function applyEffect(macro: MacroState, effect: PolicyEffectDescriptor): void {
             effectiveValue = value * 100;
         }
         const newValue = type === 'macro_absolute' ? effectiveValue : current + effectiveValue;
-        macroRecord[macroField] = clampField(macroField, newValue);
+        macroRecord[macroField] = clampField(macro, macroField, newValue);
     }
 }
 
-function clampField(field: string, value: number): number {
-    // Clamp rates to reasonable ranges
-    if (field === 'gdpGrowthRate' || field === 'inflationRate' || field === 'interestRate') {
+function clampField(macro: MacroState, field: string, value: number): number {
+    // GDP growth rate: dynamic cap (10% -> 100%+ with AI/milestones); floor allows black-swan contractions
+    if (field === 'gdpGrowthRate') {
+        return clamp(value, -0.05, getMaxGdpGrowthCap(macro));
+    }
+    // Clamp other rates to reasonable ranges
+    if (field === 'inflationRate' || field === 'interestRate') {
         return clamp(value, -0.2, 0.2);
     }
     if (field === 'unemploymentRate') {

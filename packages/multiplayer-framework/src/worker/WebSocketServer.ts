@@ -25,12 +25,16 @@ export interface WebSocketServerEnv {
  * WebSocket Server Durable Object
  * Manages WebSocket connections and game state for a specific game
  */
+/** Log notify at most every N to reduce heap churn on long-lived DO */
+const NOTIFY_LOG_EVERY_N = 60;
+
 export class WebSocketServer {
   private state: DurableObjectState;
   private env: WebSocketServerEnv;
   private sessionManager: SessionManager;
   private gameStateStore: GameStateStore;
   private readonly gameRecordStorageKey = 'gameRecord';
+  private notifyCount = 0;
 
   constructor(state: DurableObjectState, env: WebSocketServerEnv) {
     this.state = state;
@@ -164,10 +168,13 @@ export class WebSocketServer {
       const allSessions = this.sessionManager.getAllSessionCount();
       const gameSessions = this.sessionManager.getGameSessions(gameId);
 
-      const payloadSizeKB = Math.round(new TextEncoder().encode(JSON.stringify(message)).length / 1024);
-      console.log(
-        `[DO] Notify ${gameId.substring(0, 12)}: type=${message.type} sessions=${gameSessions.length}/${allSessions} size=${payloadSizeKB}KB`
-      );
+      this.notifyCount++;
+      if (this.notifyCount % NOTIFY_LOG_EVERY_N === 0) {
+        const payloadSizeKB = Math.round(new TextEncoder().encode(JSON.stringify(message)).length / 1024);
+        console.log(
+          `[DO] Notify ${gameId.substring(0, 12)}: type=${message.type} sessions=${gameSessions.length}/${allSessions} size=${payloadSizeKB}KB (every ${NOTIFY_LOG_EVERY_N})`
+        );
+      }
 
       const sentCount = this.sessionManager.broadcastToGame(gameId, message);
 

@@ -127,7 +127,8 @@ export function updateGlobalAIPopulation(macro: MacroState, gameYear: number): v
         executive: Math.floor(10_000 * growthFactor * Math.max(0, yearsSince2024 - 13) / 10),
     };
 
-    // Update AI productivity gain
+    // Update AI productivity gain. Post-AGI, allow up to 200% (singularity-era productivity)
+    const productivityCap = macro.achievedMilestones.includes('agi') ? 2.0 : 1.0;
     const aiPerHuman = aiPop.total / macro.laborForce;
-    macro.aiProductivityGain = Math.min(1.0, aiPerHuman * 0.1); // Max 100% productivity gain
+    macro.aiProductivityGain = Math.min(productivityCap, aiPerHuman * 0.1);
 }

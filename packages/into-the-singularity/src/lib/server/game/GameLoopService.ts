@@ -182,8 +182,7 @@ async function persistTickState(
 ): Promise<void> {
     try {
         await storage.saveGame(game, game.lastUpdateAt || 0);
-        const updated = await storage.getGame(gameId);
-        if (updated) game.lastUpdateAt = updated.lastUpdateAt;
+        // lastUpdateAt is already set by saveGame from the DO PUT response; avoid extra GET /state
     } catch (error) {
         if (error instanceof Error && error.name === 'VersionConflictError') {
             logger.debug(`[GameLoopService] Version conflict for ${gameId}, will retry on next tick`);
