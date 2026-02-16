@@ -219,28 +219,25 @@
     // Time period selector for share price chart
     let timePeriod = $state<TimePeriod>('month');
 
-    // Pie chart data for Daily Cost Breakdown
+    // Pie chart data for Daily Cost Breakdown - always show all 7 categories in fixed order so the chart does not jump
     const costBreakdownData = $derived.by(() => {
         if (!selectedCompany) return { labels: [], data: [], colors: [] };
-        
+
         const costs = selectedCompany.dailyCosts;
         const costItems = [
-            { label: 'Payroll', value: costs.payroll, color: '#3b82f6' }, // blue
-            { label: 'AI Services', value: costs.aiServices, color: '#10b981' }, // green
-            { label: 'Infrastructure', value: costs.infrastructure, color: '#f59e0b' }, // amber
-            { label: 'Debt Service', value: costs.debtService, color: '#ef4444' }, // red
-            { label: 'R&D Spending', value: costs.rdSpend, color: '#8b5cf6' }, // purple
-            { label: 'Marketing', value: costs.marketingSpend, color: '#ec4899' }, // pink
-            { label: 'Lobbying', value: costs.lobbyingSpend, color: '#06b6d4' } // cyan
+            { label: 'Payroll', value: costs.payroll, color: '#3b82f6' },
+            { label: 'AI Services', value: costs.aiServices, color: '#10b981' },
+            { label: 'Infrastructure', value: costs.infrastructure, color: '#f59e0b' },
+            { label: 'Debt Service', value: costs.debtService, color: '#ef4444' },
+            { label: 'R&D Spending', value: costs.rdSpend, color: '#8b5cf6' },
+            { label: 'Marketing', value: costs.marketingSpend, color: '#ec4899' },
+            { label: 'Lobbying', value: costs.lobbyingSpend, color: '#06b6d4' }
         ];
 
-        // Filter out zero values and prepare data
-        const filtered = costItems.filter(item => item.value > 0);
-        
         return {
-            labels: filtered.map(item => item.label),
-            data: filtered.map(item => item.value),
-            colors: filtered.map(item => item.color)
+            labels: costItems.map((item) => item.label),
+            data: costItems.map((item) => item.value),
+            colors: costItems.map((item) => item.color)
         };
     });
 

@@ -200,24 +200,24 @@
   
   <div class="legend">
     {#each labels as label, index}
-      {#if data[index] > 0}
-        {@const percentage = total > 0 ? ((data[index] / total) * 100).toFixed(1) : '0.0'}
-        {@const formattedValue = valueFormat ? valueFormat(data[index]) : data[index].toLocaleString()}
-        <div
-          class="legend-item"
-          class:highlighted={hoveredIndex === index}
-          class:dimmed={hoveredIndex !== null && hoveredIndex !== index}
-          onmouseenter={() => handleLegendHover(index)}
-          onmouseleave={handleLegendLeave}
-          role="button"
-          tabindex="0"
-          onkeydown={(e) => e.key === 'Enter' && handleLegendHover(index)}
-        >
-          <span class="legend-color" style="background-color: {colors[index]}"></span>
-          <span class="legend-label">{label}</span>
-          <span class="legend-value">{formattedValue} ({percentage}%)</span>
-        </div>
-      {/if}
+      {@const value = data[index] ?? 0}
+      {@const percentage = total > 0 ? ((value / total) * 100).toFixed(1) : '0.0'}
+      {@const formattedValue = valueFormat ? valueFormat(value) : value.toLocaleString()}
+      <div
+        class="legend-item"
+        class:highlighted={hoveredIndex === index}
+        class:dimmed={hoveredIndex !== null && hoveredIndex !== index}
+        class:zero={value === 0}
+        onmouseenter={() => handleLegendHover(index)}
+        onmouseleave={handleLegendLeave}
+        role="button"
+        tabindex="0"
+        onkeydown={(e) => e.key === 'Enter' && handleLegendHover(index)}
+      >
+        <span class="legend-color" style="background-color: {colors[index]}"></span>
+        <span class="legend-label">{label}</span>
+        <span class="legend-value">{formattedValue} ({percentage}%)</span>
+      </div>
     {/each}
   </div>
 </div>
@@ -271,6 +271,10 @@
 
   .legend-item.dimmed {
     opacity: 0.4;
+  }
+
+  .legend-item.zero {
+    opacity: 0.6;
   }
 
   .legend-color {
