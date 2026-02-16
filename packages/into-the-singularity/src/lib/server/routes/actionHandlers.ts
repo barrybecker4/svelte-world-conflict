@@ -3,9 +3,11 @@
  * Extracted from API route for maintainability.
  */
 
+import { v4 as uuidv4 } from 'uuid';
 import { deserializeGameState } from '$lib/game/gameStateDeserializer';
 import { calculatePortfolioValue, executeImmediateAssetTrade } from '$lib/game/investments';
 import { recordPolicyVote } from '$lib/game/policy/policyQueue';
+import { appendEvent } from '$lib/game/utils/eventLogUtils';
 import { applyGameEndChecks } from '$lib/server/game/gameEndChecks';
 import type { Company, GameRecord, WeeklyBudget, InvestmentOrder } from '$lib/game/types';
 
@@ -81,6 +83,18 @@ function declareCompanyBankrupt(
         game.gameState!.companies
     );
     company.netWorth = company.cash + portfolioValue - company.totalDebt;
+
+    const state = game.gameState!;
+    if (!state.eventLog) state.eventLog = [];
+    appendEvent(state, {
+        id: uuidv4(),
+        type: 'company_bankrupt',
+        timestamp: new Date(state.currentDate),
+        title: 'Company Bankrupt',
+        description: `${company.name} has gone bankrupt.`,
+        companyId: company.id,
+        companyName: company.name
+    });
 }
 
 /**

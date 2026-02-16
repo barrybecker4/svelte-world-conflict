@@ -2,10 +2,12 @@
  * Handles daily company updates (financials, valuation, metrics)
  */
 
+import { v4 as uuidv4 } from 'uuid';
 import type { GameState, Company, BankruptcyCause, DailyCosts } from '$lib/game/types';
 import { calculateDailyRevenue, calculateDailyCosts, calculateValuation } from '$lib/game/formulas';
 import { calculatePortfolioValue } from '$lib/game/investments';
 import { CorporateCalculator } from '$lib/game/CorporateCalculator';
+import { appendEvent } from '$lib/game/utils/eventLogUtils';
 
 /**
  * Update a single company for one day
@@ -68,7 +70,15 @@ export function updateCompany(company: Company, state: GameState): void {
         
         // Determine and record the cause of bankruptcy
         company.bankruptcyCause = determineBankruptcyCause(company, state, prev, rawValuation, dailyRevenue, dailyCosts);
-        
+        appendEvent(state, {
+            id: uuidv4(),
+            type: 'company_bankrupt',
+            timestamp: new Date(state.currentDate),
+            title: 'Company Bankrupt',
+            description: `${company.name} has gone bankrupt.`,
+            companyId: company.id,
+            companyName: company.name
+        });
         return; // Stop all updates for bankrupt companies
     }
     
@@ -97,6 +107,15 @@ export function updateCompany(company: Company, state: GameState): void {
             description: `Your company's stock price fell below $${SHARE_PRICE_BANKRUPTCY_THRESHOLD.toFixed(3)}, triggering automatic delisting and bankruptcy.`,
             details: {}
         };
+        appendEvent(state, {
+            id: uuidv4(),
+            type: 'company_bankrupt',
+            timestamp: new Date(state.currentDate),
+            title: 'Company Bankrupt',
+            description: `${company.name} has gone bankrupt.`,
+            companyId: company.id,
+            companyName: company.name
+        });
         if (state.timeControl?.removePlayerVote) {
             state.timeControl.removePlayerVote(company.founderId);
         }

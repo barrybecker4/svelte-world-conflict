@@ -7,11 +7,13 @@ export interface PeriodicChecksState {
     policyQuestionsPrompted: Set<string>;
     previousCompanyStatus: 'active' | 'bankrupt' | 'acquired' | null;
     seenSharePriceWarningIds: Set<string>;
+    seenBankruptcyEventIds: Set<string>;
 }
 
 export interface PeriodicChecksResult {
     blackSwanEvent: ActiveEvent | null;
     bankruptCompany: Company | null;
+    otherPlayerBankruptEvent: GameEvent | null;
     stockPriceWarningEvent: GameEvent | null;
     showPolicyModal: boolean;
     lastEventCount: number;
@@ -47,6 +49,7 @@ export function runPeriodicGameChecks(
     const result: PeriodicChecksResult = {
         blackSwanEvent: null,
         bankruptCompany: null,
+        otherPlayerBankruptEvent: null,
         stockPriceWarningEvent: null,
         showPolicyModal: false,
         lastEventCount: state.lastEventCount,
@@ -89,6 +92,21 @@ export function runPeriodicGameChecks(
     if (unseenWarning) {
         state.seenSharePriceWarningIds.add(unseenWarning.id);
         result.stockPriceWarningEvent = unseenWarning;
+    }
+
+    const unseenOtherBankruptcy = eventLog.find(
+        (e: GameEvent) =>
+            e.type === 'company_bankrupt' &&
+            e.companyId != null &&
+            e.companyId !== company.id &&
+            !state.seenBankruptcyEventIds.has(e.id)
+    );
+    if (unseenOtherBankruptcy) {
+        state.seenBankruptcyEventIds.add(unseenOtherBankruptcy.id);
+        const thatCompany = gameStateData.companies?.get?.(unseenOtherBankruptcy.companyId!);
+        if (thatCompany?.status === 'bankrupt') {
+            result.otherPlayerBankruptEvent = unseenOtherBankruptcy;
+        }
     }
 
     const pending = gameStateData.macro.pendingPolicyQuestions;

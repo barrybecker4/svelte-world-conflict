@@ -10,6 +10,7 @@ export const GEOPOLITICAL_EVENTS: BlackSwanEvent[] = [
         duration: { type: 'years', count: 2 },
         assetsAffected: ['stock_index'],
         primaryEffects: [
+            { type: 'population_change', absolute: -0.02, description: '2% of humanity lost to war' },
             { type: 'stock_change', factor: 0.75, description: 'Stock markets drop 25%' },
             { type: 'asset_price_change', target: 'gold', factor: 1.10, description: 'Gold rises 10% as safe haven' },
             { type: 'inflation_change', absolute: 0.04, description: 'Inflation increases 4%' },

@@ -399,7 +399,7 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
         requirements: [],
         effectsYes: [
             { macroField: 'gdpGrowthRate', type: 'macro_delta', value: 0.01, description: 'Faster biotech progress' },
-            { macroField: 'globalPopulation', type: 'macro_delta', value: 0.01, description: 'Helps populate other planets' },
+            { macroField: 'populationGrowthRateMultiplier', type: 'macro_delta', value: 0.01, description: 'Helps populate other planets' },
             { macroField: 'politicalStability', type: 'macro_delta', value: -0.01, description: 'Many religious groups upset by the prospect' },
             { macroField: 'techProgressMultiplier_biotech', type: 'macro_delta', value: 0.02, description: 'Faster biotech progress' },
         ],
@@ -636,7 +636,7 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
         baseProbability: 0.5,
         requirements: [],
         effectsYes: [
-            { macroField: 'globalPopulation', type: 'macro_delta', value: 0.01, description: 'Important for human diversification' },
+            { macroField: 'populationGrowthRateMultiplier', type: 'macro_delta', value: 0.01, description: 'Important for human diversification' },
             { macroField: 'politicalStability', type: 'macro_delta', value: -0.01, description: 'Ethical concerns' },
         ],
         effectsNo: [
@@ -750,7 +750,7 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
         baseProbability: 0.55,
         requirements: [{ decisionId: 'genetic_capabilities', value: 'yes' }],
         effectsYes: [
-            { macroField: 'globalPopulation', type: 'macro_delta', value: 0.005, description: 'Faster colonization' },
+            { macroField: 'populationGrowthRateMultiplier', type: 'macro_delta', value: 0.005, description: 'Faster colonization' },
             { macroField: 'lifeExpectancy', type: 'macro_delta', value: 1, description: 'Space-adapted humans' },
         ],
         effectsNo: [

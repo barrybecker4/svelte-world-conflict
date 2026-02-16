@@ -39,6 +39,8 @@
                 return 'bg-cyan-500';
             case 'share_price_warning':
                 return 'bg-amber-500';
+            case 'company_bankrupt':
+                return 'bg-red-600';
             default:
                 return 'bg-gray-500';
         }

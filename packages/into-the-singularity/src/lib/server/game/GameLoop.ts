@@ -15,6 +15,7 @@ import { v4 as uuidv4 } from 'uuid';
 import { recordSnapshot, updateAssetPrices } from './MacroHistoryManager';
 import { updateCompany } from './CompanyUpdater';
 import { processWeeklyUpdates } from './WeeklyUpdateProcessor';
+import { updateGlobalPopulation } from '$lib/game/macro/macroPopulation';
 import { processCompanyEvents, generatePeriodicEvents } from './EventGenerator';
 import { queuePolicyQuestionsForMilestone, resolvePendingPolicyQuestionsByRealtimeDeadline } from '$lib/game/policy/policyQueue';
 import { formatEmployeeCount } from '$lib/game/utils/companyUtils';
@@ -198,6 +199,7 @@ export class GameLoop {
         const dayOfWeek = this.state.currentDate.getDay();
         if (dayOfWeek === 0) { // Sunday = start of week
             processWeeklyUpdates(this.state);
+            updateGlobalPopulation(this.state.macro, this.state.currentDate);
         }
 
         // 9. Check for yearly boundary

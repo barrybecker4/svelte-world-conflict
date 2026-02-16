@@ -54,6 +54,7 @@ function createInitialMacroState(config: GameConfiguration): MacroState {
 
         // Social
         globalPopulation: 8_000_000_000,
+        populationGrowthRateMultiplier: 1.0,
         lifeExpectancy: 75,
         ubiAmount: 0,
         politicalStability: 0.8,
