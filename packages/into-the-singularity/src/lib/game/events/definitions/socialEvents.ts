@@ -9,6 +9,7 @@ export const SOCIAL_EVENTS: BlackSwanEvent[] = [
         severity: 4,
         duration: { type: 'years', count: 1 },
         primaryEffects: [
+            { type: 'population_change', absolute: -0.03, description: '3% of humanity lost to pandemic' },
             { type: 'gdp_change', absolute: -0.08, description: 'GDP growth drops 8%' },
             { type: 'industry_tam_multiply', target: 'biotech', factor: 1.4, description: 'Biotech industry TAM increases 40%' },
             { type: 'ai_adoption_change', absolute: 0.20, description: 'AI adoption increases 20%' },

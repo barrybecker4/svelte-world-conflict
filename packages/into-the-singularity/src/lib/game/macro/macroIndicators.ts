@@ -50,6 +50,17 @@ export function getMaxGdpGrowthCap(macro: MacroState): number {
 }
 
 /**
+ * Max allowed unemployment rate. Scales with AI workforce share so that 50% is the cap
+ * early game and up to 95% is possible when AI does most or all jobs (singularity era).
+ */
+export function getMaxUnemploymentCap(macro: MacroState): number {
+    const baseCap = 0.50; // 50% when human workforce dominates
+    const aiWorkforcePct = calculateAIWorkforcePercentage(macro);
+    const capFromAI = aiWorkforcePct * 0.45; // up to 45% when workforce is 100% AI -> max 95%
+    return Math.min(1.0, baseCap + capFromAI);
+}
+
+/**
  * Update effective interest rate based on lagged history
  * Interest rate changes take 12-18 months to fully impact the economy
  */
@@ -285,7 +296,7 @@ export function updateUnemployment(macro: MacroState, gameState: GameState): voi
     // Store previous rate before updating
     macro.previousUnemploymentRate = macro.unemploymentRate;
     
-    macro.unemploymentRate = Math.max(0.02, Math.min(0.50,
+    macro.unemploymentRate = Math.max(0.02, Math.min(getMaxUnemploymentCap(macro),
         baseUnemployment + aiImpact + growthImpact
     ));
     

@@ -1,0 +1,117 @@
+import { describe, it, expect, beforeEach } from 'vitest';
+import {
+    getMaxUnemploymentCap,
+    updateUnemployment,
+    calculateAIWorkforcePercentage
+} from '../macroIndicators';
+import type { MacroState, GameState } from '../../types';
+
+function minimalMacro(overrides: Partial<MacroState> = {}): MacroState {
+    return {
+        laborForce: 160_000_000,
+        globalAIPopulation: {
+            total: 0,
+            byTier: { assistant: 0, worker: 0, manager: 0, executive: 0 }
+        },
+        achievedMilestones: [],
+        unemploymentRate: 0.05,
+        previousUnemploymentRate: 0.05,
+        unemploymentHistory: [0.05],
+        gdpGrowthRate: 0.025,
+        ...overrides
+    } as unknown as MacroState;
+}
+
+function minimalGameState(macro: MacroState): GameState {
+    return {
+        macro,
+        config: {} as GameState['config'],
+        companies: new Map(),
+        events: [],
+        eventLog: [],
+        proposals: new Map(),
+        alliances: [],
+        techMilestones: [],
+        currentDate: new Date(),
+        tickCount: 0,
+        timeControl: {} as GameState['timeControl'],
+        macroHistory: []
+    };
+}
+
+describe('getMaxUnemploymentCap', () => {
+    it('returns 0.50 when AI workforce share is zero', () => {
+        const macro = minimalMacro({ globalAIPopulation: { total: 0, byTier: { assistant: 0, worker: 0, manager: 0, executive: 0 } } });
+        expect(calculateAIWorkforcePercentage(macro)).toBe(0);
+        expect(getMaxUnemploymentCap(macro)).toBe(0.5);
+    });
+
+    it('returns up to 0.95 when AI workforce dominates', () => {
+        const macro = minimalMacro({
+            laborForce: 1_000_000,
+            globalAIPopulation: {
+                total: 50_000_000,
+                byTier: { assistant: 0, worker: 50_000_000, manager: 0, executive: 0 }
+            }
+        });
+        const pct = calculateAIWorkforcePercentage(macro);
+        expect(pct).toBeGreaterThan(0.9);
+        const cap = getMaxUnemploymentCap(macro);
+        expect(cap).toBeGreaterThanOrEqual(0.9);
+        expect(cap).toBeLessThanOrEqual(1);
+    });
+
+    it('caps at 1.0 when AI workforce is 100%', () => {
+        const macro = minimalMacro({
+            laborForce: 1,
+            globalAIPopulation: {
+                total: 1_000_000_000,
+                byTier: { assistant: 0, worker: 1_000_000_000, manager: 0, executive: 0 }
+            }
+        });
+        expect(getMaxUnemploymentCap(macro)).toBeLessThanOrEqual(1);
+    });
+});
+
+describe('updateUnemployment', () => {
+    it('clamps unemployment to 50% when AI share is low and raw value would exceed', () => {
+        const macro = minimalMacro({
+            unemploymentRate: 0.05,
+            previousUnemploymentRate: 0.05,
+            unemploymentHistory: [0.05],
+            gdpGrowthRate: -0.2,
+            globalAIPopulation: { total: 0, byTier: { assistant: 0, worker: 0, manager: 0, executive: 0 } }
+        });
+        const gameState = minimalGameState(macro);
+        updateUnemployment(macro, gameState);
+        expect(macro.unemploymentRate).toBeLessThanOrEqual(0.5);
+    });
+
+    it('allows unemployment above 50% when AI workforce share is high', () => {
+        const macro = minimalMacro({
+            laborForce: 1_000_000,
+            globalAIPopulation: {
+                total: 1_000_000_000,
+                byTier: { assistant: 0, worker: 1_000_000_000, manager: 0, executive: 0 }
+            },
+            unemploymentRate: 0.05,
+            previousUnemploymentRate: 0.05,
+            unemploymentHistory: [0.05],
+            gdpGrowthRate: -0.05
+        });
+        const gameState = minimalGameState(macro);
+        updateUnemployment(macro, gameState);
+        expect(getMaxUnemploymentCap(macro)).toBeGreaterThan(0.5);
+        expect(macro.unemploymentRate).toBeGreaterThan(0.5);
+    });
+
+    it('keeps unemployment at least at floor 0.02', () => {
+        const macro = minimalMacro({
+            gdpGrowthRate: 0.2,
+            globalAIPopulation: { total: 0, byTier: { assistant: 0, worker: 0, manager: 0, executive: 0 } }
+        });
+        const gameState = minimalGameState(macro);
+        updateUnemployment(macro, gameState);
+        expect(macro.unemploymentRate).toBeGreaterThanOrEqual(0.02);
+    });
+});

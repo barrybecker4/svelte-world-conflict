@@ -83,15 +83,18 @@ export function runPeriodicGameChecks(
     result.previousCompanyStatus = currentStatus;
 
     const eventLog = gameStateData.eventLog ?? [];
+    const SHARE_PRICE_WARNING_THRESHOLD = 0.99;
     const unseenWarning = eventLog.find(
         (e: GameEvent) =>
             e.type === 'share_price_warning' &&
             e.companyId === company.id &&
             !state.seenSharePriceWarningIds.has(e.id)
     );
-    if (unseenWarning) {
+    if (unseenWarning && company.sharePrice < SHARE_PRICE_WARNING_THRESHOLD) {
         state.seenSharePriceWarningIds.add(unseenWarning.id);
         result.stockPriceWarningEvent = unseenWarning;
+    } else if (unseenWarning) {
+        state.seenSharePriceWarningIds.add(unseenWarning.id);
     }
 
     const unseenOtherBankruptcy = eventLog.find(
