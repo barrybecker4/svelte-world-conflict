@@ -129,14 +129,20 @@ export function calculateAggregateWealth(macro: MacroState): number {
 export function updateGDPGrowth(macro: MacroState): void {
     // GDP growth influenced by:
     // - AI productivity gains (positive)
+    // - Technology bias: milestones and game years (positive, more tech -> higher trend growth)
     // - Unemployment (negative, scaled by human workforce percentage)
     // - Interest rates (negative, using lagged effective rate)
     // - Wealth effect (positive when wealth increases, negative when wealth decreases)
     // - Base growth rate
 
     const baseGrowth = 0.02; // 2% base
-    const aiBoost = macro.aiProductivityGain * 0.25; // Stronger link: AI workforce drives higher growth
+    const aiBoost = macro.aiProductivityGain * 0.45; // AI workforce drives higher growth
+    const techBiasFromMilestones = (macro.achievedMilestones?.length ?? 0) * 0.003; // 0.3% per milestone
+    const techBiasFromYears = (macro.yearsElapsed ?? 0) * 0.002; // 0.2% per game year
+    const techBias = techBiasFromMilestones + techBiasFromYears;
     const maxGrowthCap = getMaxGdpGrowthCap(macro);
+    const rawTechFloor = -0.05 + (macro.achievedMilestones?.length ?? 0) * 0.005 + (macro.yearsElapsed ?? 0) * 0.002;
+    const minGrowthFloor = Math.max(-0.05, Math.min(0.01, rawTechFloor));
 
     // Unemployment impact scaled by human workforce percentage
     const humanWorkforcePct = 1 - calculateAIWorkforcePercentage(macro);
@@ -172,8 +178,8 @@ export function updateGDPGrowth(macro: MacroState): void {
     macro.previousAggregateWealth = currentWealth;
     macro.aggregateWealth = currentWealth;
 
-    macro.gdpGrowthRate = Math.max(-0.05, Math.min(maxGrowthCap,
-        baseGrowth + aiBoost + unemploymentPenalty + rateImpact + wealthEffect
+    macro.gdpGrowthRate = Math.max(minGrowthFloor, Math.min(maxGrowthCap,
+        baseGrowth + aiBoost + techBias + unemploymentPenalty + rateImpact + wealthEffect
     ));
 
     // Update global GDP (grows exponentially with tech advancement)

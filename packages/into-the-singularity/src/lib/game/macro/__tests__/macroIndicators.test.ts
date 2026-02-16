@@ -2,9 +2,43 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import {
     getMaxUnemploymentCap,
     updateUnemployment,
-    calculateAIWorkforcePercentage
+    calculateAIWorkforcePercentage,
+    updateGDPGrowth
 } from '../macroIndicators';
 import type { MacroState, GameState } from '../../types';
+
+const BASE_ASSET_PRICES = {
+    stockIndex: 100,
+    bondIndex: 100,
+    gold: 100,
+    bitcoin: 100,
+    realEstate: 100
+};
+
+function macroForGDP(overrides: Partial<MacroState> = {}): MacroState {
+    return {
+        laborForce: 160_000_000,
+        globalAIPopulation: {
+            total: 0,
+            byTier: { assistant: 0, worker: 0, manager: 0, executive: 0 }
+        },
+        achievedMilestones: [],
+        yearsElapsed: 0,
+        unemploymentRate: 0.05,
+        previousUnemploymentRate: 0.05,
+        unemploymentHistory: [0.05],
+        gdpGrowthRate: 0.025,
+        effectiveInterestRate: 0.03,
+        interestRateHistory: [0.03],
+        previousAggregateWealth: 0,
+        aggregateWealth: 0,
+        wealthChangeRate: 0,
+        assetPrices: { ...BASE_ASSET_PRICES },
+        globalGdp: 100_000_000_000_000,
+        aiProductivityGain: 0,
+        ...overrides
+    } as unknown as MacroState;
+}
 
 function minimalMacro(overrides: Partial<MacroState> = {}): MacroState {
     return {
@@ -113,5 +147,35 @@ describe('updateUnemployment', () => {
         const gameState = minimalGameState(macro);
         updateUnemployment(macro, gameState);
         expect(macro.unemploymentRate).toBeGreaterThanOrEqual(0.02);
+    });
+});
+
+describe('updateGDPGrowth', () => {
+    it('yields higher gdpGrowthRate with milestones and AI gain than with none', () => {
+        const baseline = macroForGDP();
+        updateGDPGrowth(baseline);
+        const rateWithNoTech = baseline.gdpGrowthRate;
+
+        const withTech = macroForGDP({
+            achievedMilestones: ['fusion', 'ai_workers_viable', 'advanced_batteries'],
+            yearsElapsed: 5,
+            aiProductivityGain: 0.04
+        });
+        updateGDPGrowth(withTech);
+        expect(withTech.gdpGrowthRate).toBeGreaterThan(rateWithNoTech);
+    });
+
+    it('increases globalGdp meaningfully over multiple quarters with tech bias', () => {
+        const macro = macroForGDP({
+            achievedMilestones: ['fusion', 'ai_workers_viable'],
+            yearsElapsed: 3,
+            aiProductivityGain: 0.03
+        });
+        const initialGdp = macro.globalGdp ?? 100_000_000_000_000;
+        for (let q = 0; q < 8; q++) {
+            macro.previousAggregateWealth = macro.aggregateWealth ?? 0;
+            updateGDPGrowth(macro);
+        }
+        expect(macro.globalGdp).toBeGreaterThan(initialGdp * 1.05);
     });
 });
