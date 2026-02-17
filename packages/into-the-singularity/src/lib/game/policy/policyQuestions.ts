@@ -7,7 +7,7 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
     {
         id: 'ai_own_property',
         milestoneId: 'ai_workers_viable',
-        questionText: 'Should agents be able to own property?',
+        questionText: 'Should AI agents be able to own property?',
         baseProbability: 0.5,
         requirements: [],
         effectsYes: [
