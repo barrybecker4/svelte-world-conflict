@@ -64,11 +64,11 @@ export class CorporateCalculator {
      */
     static calculateAIProductivityMultiplier(company: Company, macro: MacroState): number {
         const gameYear = new Date().getFullYear() + macro.yearsElapsed;
-        
+
         // Base multiplier increases over time: +2% per year from 2024
         const yearsSince2024 = Math.max(0, gameYear - 2024);
         let baseMultiplier = 1.0 + (yearsSince2024 * 0.02); // 1.0 in 2024, 1.2 in 2030, 1.5 in 2040
-        
+
         // Tech milestone bonuses (unlocked or licensed)
         let techBonus = 0;
         if (CorporateCalculator.hasEffectiveMilestone(company, 'ai_workers_viable')) {
@@ -83,7 +83,7 @@ export class CorporateCalculator {
         if (CorporateCalculator.hasEffectiveMilestone(company, 'agi')) {
             techBonus += 0.3;
         }
-        
+
         // Global tech progress also helps
         if (macro.achievedMilestones.includes('ai_workers_viable')) {
             techBonus += 0.05;
@@ -91,7 +91,7 @@ export class CorporateCalculator {
         if (macro.achievedMilestones.includes('agi')) {
             techBonus += 0.1;
         }
-        
+
         // Early game penalty: AI is less effective in early years
         let earlyGamePenalty = 1.0;
         if (gameYear < 2027) {
@@ -99,13 +99,13 @@ export class CorporateCalculator {
             earlyGamePenalty = 0.7 + ((gameYear - 2024) / 3) * 0.2; // 0.7 in 2024, 0.9 in 2026
         } else if (gameYear < 2030) {
             // 2027-2029: Gradual improvement to parity
-            earlyGamePenalty = 0.9 + ((gameYear - 2027) / 3) * 0.1; // 0.9 in 2027, 1.0 in 2030
+            earlyGamePenalty = 0.9 + ((gameYear - 2027) / 3) * 0.2; // 0.9 in 2027, 1.1 in 2030
         }
-        
+
         const finalMultiplier = (baseMultiplier + techBonus) * earlyGamePenalty;
-        
-        // Cap between 0.5x and 2.5x
-        return Math.max(0.5, Math.min(2.5, finalMultiplier));
+
+        // Cap between 0.5x and 3.5x
+        return Math.max(0.5, Math.min(3.5, finalMultiplier));
     }
 
     /**
@@ -115,10 +115,10 @@ export class CorporateCalculator {
     static calculateEffectiveAICostPerHumanEquivalent(company: Company, macro: MacroState): number {
         const gameYear = new Date().getFullYear() + macro.yearsElapsed;
         const productivityMultiplier = this.calculateAIProductivityMultiplier(company, macro);
-        
+
         // Use worker tier as baseline (most common)
         const baseAICost = getAIMonthlyCost('worker', gameYear);
-        
+
         // Effective cost = actual cost / productivity multiplier
         // If 1 AI = 1.5 humans, then effective cost per human = cost / 1.5
         return baseAICost / productivityMultiplier;
