@@ -71,13 +71,14 @@ export function stopGameLoop(gameId: string): void {
 }
 
 /**
- * Process a single tick for a game
- * Returns true if state changed
+ * Process a single tick for a game.
+ * Returns the (possibly updated) game record so callers don't need a second storage.getGame() call.
+ * Returns null if the game was not found or already completed.
  */
-export async function processGameTick(gameId: string, storage: GameStorage): Promise<boolean> {
+export async function processGameTick(gameId: string, storage: GameStorage): Promise<GameRecord | null> {
     const game = await storage.getGame(gameId);
     if (!game || !game.gameState || game.status === 'COMPLETED') {
-        return false;
+        return null;
     }
 
     const gameState = deserializeGameState(game.gameState);
@@ -111,7 +112,7 @@ export async function processGameTick(gameId: string, storage: GameStorage): Pro
 
     // Throttled and no days to process - skip save, leave lastTickAt unchanged
     if (effectiveElapsedMs === 0 && daysToProcess === 0) {
-        return false;
+        return game;
     }
 
     if (daysToProcess > 0) {
@@ -134,7 +135,7 @@ export async function processGameTick(gameId: string, storage: GameStorage): Pro
         activeLoops.delete(gameId);
     }
 
-    return stateChanged;
+    return game;
 }
 
 function getOrCreateActiveLoop(
@@ -209,7 +210,7 @@ export async function processAllTicks(storage: GameStorage): Promise<void> {
 
     for (const gameId of gameIds) {
         try {
-            await processGameTick(gameId, storage);
+            await processGameTick(gameId, storage); // return value intentionally ignored here
         } catch (error) {
             logger.error(`[GameLoopService] Error processing tick for ${gameId}:`, error);
             // Remove from active loops on error

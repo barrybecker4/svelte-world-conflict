@@ -116,8 +116,13 @@ export class GameStorage {
      * @param expectedLastUpdateAt Optional timestamp for optimistic locking (prevents lost updates)
      */
     async saveGame(game: GameRecord, expectedLastUpdateAt?: number): Promise<void> {
-        const existingGame = await this.getGame(game.gameId);
-        const previousStatus = existingGame?.status;
+        // Only load the existing record when we need to detect a COMPLETED transition (for stats).
+        // Avoid loading the full game state on every tick save — it is large and creates heap pressure.
+        let previousStatus: string | undefined;
+        if (game.status === 'COMPLETED') {
+            const existingGame = await this.getGame(game.gameId);
+            previousStatus = existingGame?.status;
+        }
 
         // PENDING games: write to KV only
         if (game.status === 'PENDING') {
