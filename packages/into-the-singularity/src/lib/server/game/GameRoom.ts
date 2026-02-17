@@ -13,7 +13,7 @@ import { WebSocketNotifications } from '../websocket/WebSocketNotifications';
 import { logger } from 'multiplayer-framework/shared';
 import { processTimeControl } from './TimeControlProcessor';
 import { applyGameEndChecks, getCurrentGameYear } from './gameEndChecks';
-import { hasUnvotedPendingPolicy } from '$lib/game/policy/policyQueue';
+import { getActiveHumanPlayerIds, hasUnvotedPendingPolicy } from '$lib/game/policy/policyQueue';
 import { hasPendingProposalsInvolvingHumans } from '$lib/game/proposals/proposals';
 
 export interface GameRoomEnv {
@@ -234,15 +234,18 @@ export class GameRoom {
         this.accumulatedDays += daysThisTick;
 
         const humanIds = humanPlayerIds ?? new Set<string>();
+        const activeHumanIds = getActiveHumanPlayerIds(gameState, humanIds);
+        this.gameLoop!.resolvePolicyVoteTimeouts(now, activeHumanIds);
+        const stateAfterPolicy = this.gameLoop!.getState();
         const shouldPauseTime =
-            hasUnvotedPendingPolicy(gameState.macro, humanIds) ||
-            hasPendingProposalsInvolvingHumans(gameState, this.gameRecord!.players);
+            hasUnvotedPendingPolicy(stateAfterPolicy.macro, activeHumanIds) ||
+            hasPendingProposalsInvolvingHumans(stateAfterPolicy, this.gameRecord!.players);
         const daysToProcess = shouldPauseTime ? 0 : Math.floor(this.accumulatedDays);
         this.accumulatedDays -= daysToProcess;
 
         let stateChanged = false;
         if (daysToProcess > 0) {
-            stateChanged = this.processDaysWithEndYearCheck(daysToProcess, humanPlayerIds);
+            stateChanged = this.processDaysWithEndYearCheck(daysToProcess, activeHumanIds);
         }
 
         const currentState = this.gameLoop!.getState();

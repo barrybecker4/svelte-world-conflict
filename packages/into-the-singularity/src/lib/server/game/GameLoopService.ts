@@ -10,7 +10,7 @@ import { WebSocketNotifications } from '../websocket/WebSocketNotifications';
 import { deserializeGameState } from '$lib/game/gameStateDeserializer';
 import { logger } from 'multiplayer-framework/shared';
 import { processTimeControl } from './TimeControlProcessor';
-import { hasUnvotedPendingPolicy } from '$lib/game/policy/policyQueue';
+import { getActiveHumanPlayerIds, hasUnvotedPendingPolicy } from '$lib/game/policy/policyQueue';
 import { hasPendingProposalsInvolvingHumans } from '$lib/game/proposals/proposals';
 import { applyGameEndChecks, getCurrentGameYear } from './gameEndChecks';
 
@@ -98,12 +98,14 @@ export async function processGameTick(gameId: string, storage: GameStorage): Pro
     active.accumulatedDays += daysThisTick;
 
     const humanIds = humanPlayerIds ?? new Set<string>();
-    let stateChanged = active.loop.resolvePolicyVoteTimeouts(now, humanIds);
-
     const state = active.loop.getState();
+    const activeHumanIds = getActiveHumanPlayerIds(state, humanIds);
+    let stateChanged = active.loop.resolvePolicyVoteTimeouts(now, activeHumanIds);
+
+    const stateAfter = active.loop.getState();
     const shouldPauseTime =
-        hasUnvotedPendingPolicy(state.macro, humanIds) ||
-        hasPendingProposalsInvolvingHumans(state, game.players);
+        hasUnvotedPendingPolicy(stateAfter.macro, activeHumanIds) ||
+        hasPendingProposalsInvolvingHumans(stateAfter, game.players);
     const daysToProcess = shouldPauseTime ? 0 : Math.floor(active.accumulatedDays);
     active.accumulatedDays -= daysToProcess;
 
@@ -114,7 +116,7 @@ export async function processGameTick(gameId: string, storage: GameStorage): Pro
 
     if (daysToProcess > 0) {
         stateChanged = true;
-        processDaysWithEndYearCheck(active.loop, gameState, daysToProcess, humanPlayerIds);
+        processDaysWithEndYearCheck(active.loop, gameState, daysToProcess, activeHumanIds);
         logger.debug(`[GameLoopService] Processed ${daysToProcess} day(s) for game ${gameId}`);
     }
 

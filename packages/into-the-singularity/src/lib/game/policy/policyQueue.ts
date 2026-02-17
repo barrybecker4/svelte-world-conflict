@@ -11,6 +11,20 @@ import { appendEvent } from '../utils/eventLogUtils';
 import { logger } from 'multiplayer-framework/shared';
 
 /**
+ * Human players who can vote on policy (have an active company). Used so policy resolves
+ * when all active humans have voted; bankrupt humans are excluded.
+ */
+export function getActiveHumanPlayerIds(state: GameState, humanPlayerIds: Set<string>): Set<string> {
+    const active = new Set<string>();
+    for (const company of state.companies.values()) {
+        if (company.status === 'active' && humanPlayerIds.has(company.founderId)) {
+            active.add(company.founderId);
+        }
+    }
+    return active;
+}
+
+/**
  * Queue policy questions for a newly achieved milestone
  * @param nowMs Real time (Unix ms) for vote deadline
  */
