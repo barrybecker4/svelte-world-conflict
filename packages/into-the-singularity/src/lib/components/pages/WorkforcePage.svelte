@@ -27,36 +27,16 @@
                 <div>
                     <div class="text-sm text-gray-400 flex items-center">
                         Total Count
-                        <MetricTooltip text="Total number of human employees working for the company. Human employees require salaries and have morale levels that affect productivity." />
+                        <MetricTooltip text="Total number of human employees working for the company. Human employees require salaries." />
                     </div>
                     <div class="text-lg font-semibold">{formatEmployeeCount(company.humanEmployees)}</div>
                 </div>
                 <div>
                     <div class="text-sm text-gray-400 flex items-center">
                         Average Salary
-                        <MetricTooltip text="The average annual salary paid to human employees. Higher salaries can improve morale and productivity but increase costs." />
+                        <MetricTooltip text="The average annual salary paid to human employees. Higher salaries increase costs." />
                     </div>
                     <div class="text-lg font-semibold"><CurrencyAmount value={formatCurrency(company.humanWorkforce.averageSalary)} /></div>
-                </div>
-                <div>
-                    <div class="text-sm text-gray-400 flex items-center">
-                        Morale
-                        <MetricTooltip text="Employee morale on a scale of 0-100. Higher morale improves productivity and reduces attrition. Morale is affected by salaries, working conditions, and company performance." />
-                    </div>
-                    <div class="text-lg font-semibold">{company.humanWorkforce.morale.toFixed(1)}/100</div>
-                    <div class="w-full bg-gray-700 rounded-full h-2 mt-2">
-                        <div
-                            class="bg-green-500 h-2 rounded-full"
-                            style="width: {company.humanWorkforce.morale}%"
-                        ></div>
-                    </div>
-                </div>
-                <div>
-                    <div class="text-sm text-gray-400 flex items-center">
-                        Productivity
-                        <MetricTooltip text="The productivity level of human employees as a percentage. Higher productivity means employees generate more value per hour worked. Affected by morale and working conditions." />
-                    </div>
-                    <div class="text-lg font-semibold">{(company.humanWorkforce.productivity * 100).toFixed(0)}%</div>
                 </div>
                 <div>
                     <div class="text-sm text-gray-400 flex items-center">
@@ -78,13 +58,6 @@
                         <MetricTooltip text="Total annual cost of human employee salaries. Calculated as daily payroll multiplied by 365." />
                     </div>
                     <div class="text-lg font-semibold"><CurrencyAmount value={formatCurrency(company.dailyCosts.payroll * 365)} /></div>
-                </div>
-                <div>
-                    <div class="text-sm text-gray-400 flex items-center">
-                        Attrition Rate
-                        <MetricTooltip text="The annual percentage of employees who leave the company. Higher attrition increases hiring costs and can disrupt operations. Affected by morale and company performance." />
-                    </div>
-                    <div class="text-lg font-semibold">{(company.humanWorkforce.attritionRate * 100).toFixed(2)}%</div>
                 </div>
             </div>
         </div>

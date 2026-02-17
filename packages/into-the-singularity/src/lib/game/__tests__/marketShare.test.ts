@@ -44,10 +44,7 @@ function makeCompany(overrides: Partial<Company> & { industry: Industry }): Comp
         aiEmployees: { assistants: 0, workers: 0, managers: 0, executives: 0 },
         humanWorkforce: {
             count: 10,
-            averageSalary: 100_000,
-            morale: 70,
-            productivity: 1,
-            attritionRate: 0.02
+            averageSalary: 100_000
         },
         weeklyBudget: {
             rdPercent: 20,

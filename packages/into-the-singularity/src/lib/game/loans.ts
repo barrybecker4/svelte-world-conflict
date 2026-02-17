@@ -70,11 +70,7 @@ export function calculateCreditAvailability(company: Company, macro: MacroState)
 /**
  * Calculate wage negotiation outcome
  */
-export function calculateWageNegotiation(
-    currentWage: number,
-    macro: MacroState,
-    workerMorale: number
-): WageOutcome {
+export function calculateWageNegotiation(currentWage: number, macro: MacroState): WageOutcome {
     if (macro.monetaryStandard === 'fiat') {
         const expectedRaise = macro.inflationRate + 0.02; // Inflation + 2%
         return {
@@ -84,13 +80,13 @@ export function calculateWageNegotiation(
     } else {
         // Workers accept nominal cuts because purchasing power is stable
         const expectedCut = macro.btcDeflationRate * 0.8;
-        const resistance = (100 - workerMorale) / 100;
+        const resistance = 0.3; // Moderate resistance to nominal cuts
         const actualCut = expectedCut * (1 - resistance * 0.5);
 
         return {
             newWage: currentWage * (1 - actualCut),
-            difficulty: workerMorale > 70 ? 'easy' : 'hard',
-            attritionRisk: resistance > 0.5 ? 'high' : 'low',
+            difficulty: 'normal',
+            attritionRisk: 'low',
         };
     }
 }

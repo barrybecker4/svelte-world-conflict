@@ -6,9 +6,6 @@ import type { TradableAsset } from './events';
 export interface HumanWorkforce {
     count: number;
     averageSalary: number;
-    morale: number;                        // 0-100
-    productivity: number;                  // 0.5 - 2.0 multiplier
-    attritionRate: number;
 }
 
 export interface AIEmployeeCounts {

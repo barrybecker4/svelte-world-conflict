@@ -331,12 +331,9 @@
                 <div>
                     <div class="text-sm text-gray-400 flex items-center">
                         Human Employees
-                        <MetricTooltip text="Total number of human employees working for the company. Human employees require salaries and have morale levels that affect productivity." />
+                        <MetricTooltip text="Total number of human employees working for the company. Human employees require salaries." />
                     </div>
                     <div class="text-lg font-semibold">{formatEmployeeCount(selectedCompany.humanEmployees)}</div>
-                    <div class="text-xs text-gray-500 mt-1">
-                        Morale: {selectedCompany.humanWorkforce.morale.toFixed(1)}/100
-                    </div>
                 </div>
                 <div>
                     <div class="text-sm text-gray-400 flex items-center">
