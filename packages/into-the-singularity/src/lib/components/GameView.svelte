@@ -128,6 +128,32 @@
         return winnerPlayer?.name ?? null;
     });
 
+    let gameOverWinnerDiagnostic = $state<string | null>(null);
+    $effect(() => {
+        if (gameStatus !== 'COMPLETED' || !gameWinnerCompanyId || gameOverWinnerName) {
+            gameOverWinnerDiagnostic = null;
+            return;
+        }
+        const companies = gameStateData?.companies;
+        const companyIds = companies
+            ? companies instanceof Map
+                ? Array.from(companies.keys())
+                : Object.keys(companies as Record<string, unknown>)
+            : [];
+        const diag = {
+            gameWinnerCompanyId,
+            gameWinnerCompanyName: gameWinnerCompanyName ?? undefined,
+            hasGameStateData: !!gameStateData,
+            companyIds,
+            players: players.map((p) => ({ playerId: p.playerId, companyId: p.companyId, name: p.name }))
+        };
+        gameOverWinnerDiagnostic = 'See console (search for "[GameView] Winner name missing")';
+        logger.warn(
+            '[GameView] Winner name missing for game-over dialog. Fix the code path so server sends winnerCompanyName or client has winner in companies/players.',
+            diag
+        );
+    });
+
     let awayPlayerId = $derived(macro?.awayPlayerId ?? null);
     let awayPlayerName = $derived(macro?.awayPlayerName ?? null);
     let bootVotes = $derived(macro?.bootVotes ?? new Set<string>());
@@ -298,7 +324,7 @@
 
     function handleGameUpdate(
         gameStateDataUpdate: GameStateData,
-        gameRecord?: { status?: string; winnerCompanyId?: string; endReason?: string }
+        gameRecord?: { status?: string; winnerCompanyId?: string; winnerCompanyName?: string; endReason?: string }
     ) {
         if (gameRecord) updateGameEndFromRecord(gameEndSetters, gameRecord);
         const prevState = get(gameState);
@@ -668,6 +694,7 @@
             onClose={() => { playClick(); gameOverDismissed = true; }}
             winnerName={gameOverWinnerName}
             isTie={gameEndReason === 'tie'}
+            diagnosticMessage={gameOverWinnerDiagnostic}
         />
     </div>
 {:else}
