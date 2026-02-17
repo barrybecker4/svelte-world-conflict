@@ -1,8 +1,16 @@
 <script lang="ts">
     import type { ActiveEvent } from '$lib/game/types';
     import { formatGameDate } from '$lib/stores/gameState';
+    import { getBlackSwanEventImagePath } from '$lib/game/events/eventImages';
 
     let { event = null, onClose = () => {} }: { event?: ActiveEvent | null, onClose?: () => void } = $props();
+
+    let eventImageLoadFailed = $state(false);
+
+    $effect(() => {
+        const id = event?.id;
+        if (id != null) eventImageLoadFailed = false;
+    });
 
     function getSeverityColor(severity: number): string {
         switch (severity) {
@@ -43,7 +51,7 @@
             tabindex="0"
         >
             <div class="flex items-center justify-between mb-4">
-                <h2 id="black-swan-title" class="text-2xl font-bold text-red-400">⚠️ Black Swan Event</h2>
+                <h2 id="black-swan-title" class="text-2xl font-bold text-red-400">{event.name}</h2>
                 <button
                     onclick={onClose}
                     class="text-gray-400 hover:text-white text-2xl"
@@ -53,8 +61,17 @@
             </div>
 
             <div class="space-y-4">
+                {#if !eventImageLoadFailed}
+                    <div class="w-full max-h-56 rounded-lg overflow-hidden bg-gray-700">
+                        <img
+                            src={getBlackSwanEventImagePath(event.id)}
+                            alt={event.description}
+                            class="w-full max-h-56 object-cover"
+                            onerror={() => (eventImageLoadFailed = true)}
+                        />
+                    </div>
+                {/if}
                 <div>
-                    <h3 class="text-xl font-semibold mb-2">{event.name}</h3>
                     <p class="text-gray-300">{event.description}</p>
                 </div>
 
@@ -74,7 +91,7 @@
                 {#if event.appliedEffects && event.appliedEffects.length > 0}
                     <div>
                         <h4 class="text-sm font-semibold text-gray-400 mb-2">Effects:</h4>
-                        <ul class="list-disc list-inside space-y-1 text-gray-300">
+                        <ul class="list-disc list-inside space-y-1 text-sm text-gray-300">
                             {#each event.appliedEffects as effect}
                                 <li>{effect.description}</li>
                             {/each}
