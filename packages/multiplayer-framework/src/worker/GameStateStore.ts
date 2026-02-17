@@ -108,7 +108,7 @@ export class GameStateStore {
     }
 
     const body = JSON.stringify({ gameRecord });
-    const sizeKB = Math.round(new TextEncoder().encode(body).length / 1024);
+    const sizeKB = Math.round(body.length / 1024);
     this.requestCount++;
     if (this.requestCount % STATE_LOG_EVERY_N === 0) {
       console.log(`[DO] /state GET full size=${sizeKB}KB (logged every ${STATE_LOG_EVERY_N})`);
@@ -131,17 +131,19 @@ export class GameStateStore {
       });
     }
 
-    const existing = await this.storage.get<any>(this.storageKey);
+    // Use meta-only read for optimistic locking to avoid loading the full game record into
+    // V8 heap on every PUT (which happens every tick). The metaKey stores only { lastUpdateAt }.
+    const existingMeta = await this.storage.get<{ lastUpdateAt: number }>(this.metaKey);
     const expected = body.expectedLastUpdateAt;
 
-    if (expected !== undefined && existing?.lastUpdateAt !== undefined) {
+    if (expected !== undefined && existingMeta?.lastUpdateAt !== undefined) {
       // Same optimistic-lock semantics as the app uses: reject if stored version is newer.
-      if (existing.lastUpdateAt > expected) {
+      if (existingMeta.lastUpdateAt > expected) {
         return new Response(
           JSON.stringify({
             error: 'Version conflict',
             expectedLastUpdateAt: expected,
-            actualLastUpdateAt: existing.lastUpdateAt
+            actualLastUpdateAt: existingMeta.lastUpdateAt
           }),
           {
             status: 409,
@@ -152,10 +154,10 @@ export class GameStateStore {
     }
 
     // lastUpdateAt handling:
-    // - If this is the first time we store the record, preserve an existing lastUpdateAt (migration from KV)
+    // - If no meta exists this is the first write; preserve an existing lastUpdateAt (migration from KV)
     // - If the record already exists, bump lastUpdateAt to "now" for monotonic updates
     const now = Date.now();
-    const isFirstWrite = !existing;
+    const isFirstWrite = !existingMeta;
     const preserved = typeof body.gameRecord.lastUpdateAt === 'number' ? body.gameRecord.lastUpdateAt : undefined;
     const lastUpdateAt = isFirstWrite && preserved ? preserved : now;
     body.gameRecord.lastUpdateAt = lastUpdateAt;

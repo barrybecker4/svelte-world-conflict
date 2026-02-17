@@ -8,6 +8,7 @@
     import { getHistoryForPeriod, type TimePeriod } from '$lib/game/macro/macroHistory';
     import { formatCurrency as formatCurrencyUtil } from '$lib/utils/currencyFormatting';
     import { formatBitcoinAmount } from '$lib/game/currencyDisplay';
+    import { formatCompactNumber } from '$lib/utils/compactNumberFormatting';
     import MetricTooltip from '$lib/components/MetricTooltip.svelte';
     import CurrencyAmount from '$lib/components/CurrencyAmount.svelte';
     import BuyAssetModal from '$lib/components/modals/BuyAssetModal.svelte';
@@ -156,7 +157,7 @@
                         Stock Index
                         <MetricTooltip text="Number of stock index shares owned by your company. The value below shows the total market value of these holdings." />
                     </div>
-                    <div class="text-lg font-semibold">{company.portfolio.stock_index.toFixed(2)} shares</div>
+                    <div class="text-lg font-semibold">{formatCompactNumber(company.portfolio.stock_index)} shares</div>
                     <div class="text-xs text-gray-500"><CurrencyAmount value={formatCurrency(company.portfolio.stock_index * macro.assetPrices.stockIndex)} /></div>
                 </div>
                 <div>
@@ -164,7 +165,7 @@
                         Bond Index
                         <MetricTooltip text="Number of bond index shares owned by your company. The value below shows the total market value of these holdings." />
                     </div>
-                    <div class="text-lg font-semibold">{company.portfolio.bond_index.toFixed(2)} shares</div>
+                    <div class="text-lg font-semibold">{formatCompactNumber(company.portfolio.bond_index)} shares</div>
                     <div class="text-xs text-gray-500"><CurrencyAmount value={formatCurrency(company.portfolio.bond_index * macro.assetPrices.bondIndex)} /></div>
                 </div>
                 <div>
@@ -172,7 +173,7 @@
                         Gold
                         <MetricTooltip text="Amount of gold (in ounces) owned by your company. The value below shows the total market value of these holdings." />
                     </div>
-                    <div class="text-lg font-semibold">{company.portfolio.gold.toFixed(2)} oz</div>
+                    <div class="text-lg font-semibold">{formatCompactNumber(company.portfolio.gold)} oz</div>
                     <div class="text-xs text-gray-500"><CurrencyAmount value={formatCurrency(company.portfolio.gold * macro.assetPrices.gold)} /></div>
                 </div>
                 <div>
@@ -188,7 +189,7 @@
                         Real Estate
                         <MetricTooltip text="Number of real estate units owned by your company. The value below shows the total market value of these holdings." />
                     </div>
-                    <div class="text-lg font-semibold">{company.portfolio.real_estate.toFixed(2)} units</div>
+                    <div class="text-lg font-semibold">{formatCompactNumber(company.portfolio.real_estate)} units</div>
                     <div class="text-xs text-gray-500"><CurrencyAmount value={formatCurrency(company.portfolio.real_estate * macro.assetPrices.realEstate)} /></div>
                 </div>
             </div>

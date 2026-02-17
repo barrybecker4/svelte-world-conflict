@@ -21,10 +21,10 @@ export const POST: RequestHandler = async ({ params, platform }) => {
         }
 
         const storage = GameStorage.create(validPlatform);
-        const stateChanged = await processGameTick(gameId, storage);
-
-        // Fetch latest state so clients can update UI even if WebSocket notifications aren't working
-        const updatedGame = await storage.getGame(gameId);
+        // processGameTick returns the (possibly updated) game record directly, avoiding a second
+        // storage.getGame() call that would load the full game state into memory again.
+        const updatedGame = await processGameTick(gameId, storage);
+        const stateChanged = updatedGame !== null;
         const updatedState = updatedGame?.gameState;
 
         // Ensure gameState is deserialized before serializing for response
