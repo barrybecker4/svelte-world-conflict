@@ -36,14 +36,14 @@ export function generateAIBudget(
     const weeklyCosts = company.dailyCosts.total * 7;
     const discretionary = weeklyRevenue - weeklyCosts;
 
-    // AI decision making
+    // AI decision making: set five buckets first, reserve = leftover
     const budget: WeeklyBudget = {
         rdPercent: decideRDPercent(context),
         marketingPercent: decideMarketingPercent(context),
         lobbyingPercent: decideLobbyingPercent(context),
         engineeringPercent: 5,
         manufacturingPercent: 5,
-        reservePercent: 10,
+        reservePercent: 0,
         aiPayrollPercent: 0,
         hiringPlan: decideHiringPlan(context),
         investmentOrders: decideInvestments(context),
@@ -51,19 +51,22 @@ export function generateAIBudget(
         loanRepayment: decideLoanRepayment(context),
     };
 
-    // Normalize percentages to sum to 100
-    const total = budget.rdPercent + budget.marketingPercent + budget.lobbyingPercent + 
-                  budget.engineeringPercent + budget.manufacturingPercent + 
-                  budget.reservePercent;
-    if (total > 100) {
-        const scale = 100 / total;
+    let sumFive =
+        budget.rdPercent +
+        budget.marketingPercent +
+        budget.lobbyingPercent +
+        budget.engineeringPercent +
+        budget.manufacturingPercent;
+    if (sumFive > 100) {
+        const scale = 100 / sumFive;
         budget.rdPercent *= scale;
         budget.marketingPercent *= scale;
         budget.lobbyingPercent *= scale;
         budget.engineeringPercent *= scale;
         budget.manufacturingPercent *= scale;
-        budget.reservePercent *= scale;
+        sumFive = 100;
     }
+    budget.reservePercent = Math.max(0, 100 - sumFive);
 
     return budget;
 }
