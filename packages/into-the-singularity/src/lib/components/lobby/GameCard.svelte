@@ -11,7 +11,13 @@
 
     const playerCount = $derived(game.players?.length || 0);
     const maxPlayers = $derived(game.maxPlayers || game.pendingConfiguration?.playerSlots?.length || 0);
-    const openSlots = $derived(game.pendingConfiguration?.playerSlots?.filter((s: any) => s.type === 'Open') || []);
+    const openSlots = $derived(
+        (game.pendingConfiguration?.playerSlots ?? []).filter((s: any) => {
+            if (s.type !== 'Open') return false;
+            const filled = game.players?.some((p: any) => p.slotIndex === s.slotIndex);
+            return !filled;
+        })
+    );
 
     function handleJoinSlot(slotIndex: number) {
         if (!onjoin) {
