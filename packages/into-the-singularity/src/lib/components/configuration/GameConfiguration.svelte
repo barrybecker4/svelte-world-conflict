@@ -17,9 +17,11 @@
     import GameSettingsForm from './GameSettingsForm.svelte';
     import PlayerSlotsManager from './PlayerSlotsManager.svelte';
     import PolicyImagesModal from './PolicyImagesModal.svelte';
+    import EventImagesModal from './EventImagesModal.svelte';
     import { AudioButton, SoundTestModal } from 'shared-ui';
     import { audioSystem, SOUNDS, SOUND_ICONS } from '$lib/client/audio';
     import { POLICY_QUESTIONS } from '$lib/game/policy/policyQuestions';
+    import { BLACK_SWAN_EVENTS } from '$lib/game/events/eventCatalog';
 
     interface Props {
         onclose?: () => void;
@@ -30,8 +32,10 @@
 
     let showSoundTestModal = $state(false);
     let showPolicyImagesModal = $state(false);
+    let showEventImagesModal = $state(false);
 
     const policyIds = $derived(POLICY_QUESTIONS.map((q) => q.id));
+    const eventIds = $derived(BLACK_SWAN_EVENTS.map((e) => e.id));
 
     function formatSoundName(key: string): string {
         return key
@@ -243,6 +247,14 @@
                     >
                         Policy images
                     </button>
+                    <button
+                        type="button"
+                        class="media-btn"
+                        onclick={() => (showEventImagesModal = true)}
+                        title="Preview all Black Swan event images at full resolution"
+                    >
+                        Event images
+                    </button>
                 </div>
             </section>
         </div>
@@ -276,6 +288,14 @@
         isOpen={showPolicyImagesModal}
         policyIds={policyIds}
         onclose={() => (showPolicyImagesModal = false)}
+    />
+{/if}
+
+{#if showEventImagesModal}
+    <EventImagesModal
+        isOpen={showEventImagesModal}
+        eventIds={eventIds}
+        onclose={() => (showEventImagesModal = false)}
     />
 {/if}
 
