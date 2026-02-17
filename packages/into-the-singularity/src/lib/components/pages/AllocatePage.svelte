@@ -11,8 +11,8 @@
     import CurrencyAmount from '$lib/components/CurrencyAmount.svelte';
     import DiscretionarySpendingSection from './DiscretionarySpendingSection.svelte';
     import BudgetSlider from './BudgetSlider.svelte';
-    import { BASE_ANNUAL_SALARY } from '$lib/game/constants/gameConstants';
-    import { LOCATIONS } from '$lib/game/constants';
+import { getEffectiveHumanSalary } from '$lib/game/formulas';
+import { WEEKS_PER_YEAR } from '$lib/game/constants/gameConstants';
     import { formatEmployeeCount } from '$lib/game/utils/companyUtils';
 
     let company = $derived($currentCompany);
@@ -115,11 +115,10 @@
         const humanPayroll = totalPayrollBudget * (1 - budget.aiPayrollPercent / 100);
         const aiPayroll = totalPayrollBudget * (budget.aiPayrollPercent / 100);
         
-        // Calculate headcount
-        const location = LOCATIONS[company.location];
-        const baseSalary = BASE_ANNUAL_SALARY * location.costMultiplier;
-        const weeklySalary = baseSalary / 52;
-        
+        // Calculate headcount (effective salary includes inflation and scarcity)
+        const effectiveAnnualSalary = getEffectiveHumanSalary(company, macro);
+        const weeklySalary = effectiveAnnualSalary / WEEKS_PER_YEAR;
+
         const humanCount = humanPayroll > 0 ? Math.floor(humanPayroll / weeklySalary) : 0;
         
         // For AI, use effective cost per human-equivalent (effectiveAICost is monthly)
