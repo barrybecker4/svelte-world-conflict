@@ -80,8 +80,9 @@ export const REST_OF_MARKET_COMPETITIVENESS = 100;
 /**
  * Broadcast payload limits (WebSocket worker has ~128MB heap).
  * Trim history in live updates to avoid worker OOM; clients get full state from GET /state.
+ * Must be large enough for "last 5 years" chart: ~52 weekly (recent year) + ~48 monthly (years 2-5) = ~100 entries.
  */
-export const BROADCAST_MACRO_HISTORY_ENTRIES = 30;
+export const BROADCAST_MACRO_HISTORY_ENTRIES = 130;
 export const BROADCAST_EVENT_LOG_ENTRIES = 50;
 
 /** Theoretical Bitcoin supply cap (21M). Mined gradually; some lost; after ~2028 lost ~= mined. */
@@ -94,3 +95,15 @@ export const BTC_AVAILABLE_SUPPLY = 18_700_000;
  * Game companies compete for the remaining (1 - EXTERNAL_BTC_HOLDING_FRACTION).
  */
 export const EXTERNAL_BTC_HOLDING_FRACTION = 0.75;
+
+/** When allocable supply is exhausted, buy executes at current price times this multiplier. */
+export const BTC_SUPPLY_SHOCK_PRICE_MULTIPLIER = 2;
+
+/** Minimum quantity (coins) for a trade to have material impact on price. */
+export const LARGE_BTC_TRADE_THRESHOLD = 5_000;
+
+/** Price impact per 5k coins (e.g. 0.009 = 0.9% per 10k). Applied when quantity >= threshold. */
+export const BTC_LARGE_TRADE_IMPACT_PER_10K = 0.009;
+
+/** Max price impact per single trade (cap at ±15%). */
+export const BTC_MAX_TRADE_IMPACT = 0.15;

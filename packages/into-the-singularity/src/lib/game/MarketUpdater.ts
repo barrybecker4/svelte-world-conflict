@@ -98,6 +98,18 @@ const SCARCITY_PREMIUM_CAP = 0.08; // Max 8% annual
 /** AI agents prefer Bitcoin (digital, L2) over gold/stablecoins. Scale by AI workforce share. */
 const AI_DEMAND_PREMIUM_CAP = 0.08; // Max ~8% annual when AI is 100% of workforce
 
+const BTC_SCARCITY_THRESHOLD = 0.35;
+const BTC_SCARCITY_STRENGTH = 0.5;
+
+/**
+ * Annual return premium from utilization scarcity. Exported for testing.
+ * Price rises smoothly as game companies buy up allocable supply.
+ */
+export function getBtcScarcityUtilizationPremium(utilization: number): number {
+    const excessUtil = Math.max(0, (utilization - BTC_SCARCITY_THRESHOLD) / (1 - BTC_SCARCITY_THRESHOLD));
+    return BTC_SCARCITY_STRENGTH * excessUtil * excessUtil;
+}
+
 /** Fat-tail: gold/bitcoin can have rare large moves. */
 const TAIL_EVENT_PROBABILITY = 0.001; // 0.1% per day
 const TAIL_EVENT_MAGNITUDE = 3; // 3x normal shock
@@ -363,16 +375,16 @@ function calculateBitcoinReturnAdjustment(macro: MacroState, currentPrice: numbe
         }
     }
 
-    // Short-squeeze: when game companies hold a large share of available supply, buying pressure drives price up
+    // Supply-demand scarcity: price rises smoothly as game companies buy up allocable supply
     const maxGameHoldings = supply * (1 - EXTERNAL_BTC_HOLDING_FRACTION);
     const utilization = maxGameHoldings > 0 ? (macro.companyBtcHoldings ?? 0) / maxGameHoldings : 0;
-    const squeezePremium = utilization > 0.65 ? Math.min(0.15, (utilization - 0.65) * 0.5) : 0;
+    const scarcityUtilizationPremium = getBtcScarcityUtilizationPremium(utilization);
 
     return Math.max(
         -0.15,
         Math.min(
-            0.25,
-            hybrid + adoptionComponent + halvingBoost + scarcityPremium + aiDemandPremium + btcMeanReversion + wealthShareAnchor + squeezePremium
+            0.5,
+            hybrid + adoptionComponent + halvingBoost + scarcityPremium + aiDemandPremium + btcMeanReversion + wealthShareAnchor + scarcityUtilizationPremium
         )
     );
 }

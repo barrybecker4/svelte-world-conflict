@@ -1,7 +1,13 @@
 import { describe, it, expect } from 'vitest';
 import type { Company, MacroState } from '$lib/game/types';
 import { createEmptyPortfolio, executeImmediateAssetTrade } from '$lib/game/investments';
-import { EXTERNAL_BTC_HOLDING_FRACTION, BTC_AVAILABLE_SUPPLY } from '$lib/game/constants/gameConstants';
+import {
+    EXTERNAL_BTC_HOLDING_FRACTION,
+    BTC_AVAILABLE_SUPPLY,
+    BTC_SUPPLY_SHOCK_PRICE_MULTIPLIER,
+    LARGE_BTC_TRADE_THRESHOLD,
+    BTC_LARGE_TRADE_IMPACT_PER_10K,
+} from '$lib/game/constants/gameConstants';
 
 function makeCompany(overrides: Partial<Company>): Company {
     const portfolio = createEmptyPortfolio();
@@ -53,7 +59,7 @@ function makeMacro(overrides: Partial<MacroState>): MacroState {
 }
 
 describe('investments - Bitcoin supply cap', () => {
-    it('rejects buy when supply exhausted', () => {
+    it('succeeds at supply shock price when allocable supply exhausted', () => {
         const supply = BTC_AVAILABLE_SUPPLY;
         const maxGameHoldings = supply * (1 - EXTERNAL_BTC_HOLDING_FRACTION);
         const company = makeCompany({
@@ -71,10 +77,16 @@ describe('investments - Bitcoin supply cap', () => {
             [otherCompany.id, otherCompany],
         ]);
         const macro = makeMacro({ btcCirculatingSupply: supply });
+        const basePrice = macro.assetPrices.bitcoin;
+        const shockPrice = basePrice * BTC_SUPPLY_SHOCK_PRICE_MULTIPLIER;
+        const buyAmount = 1e9;
+        const expectedQty = buyAmount / shockPrice;
+        const initialCash = company.cash;
 
-        const result = executeImmediateAssetTrade(company, 'buy', 'bitcoin', 1e9, macro, companies);
-        expect(result.success).toBe(false);
-        expect(result.error).toContain('No Bitcoin available');
+        const result = executeImmediateAssetTrade(company, 'buy', 'bitcoin', buyAmount, macro, companies);
+        expect(result.success).toBe(true);
+        expect(company.portfolio.bitcoin).toBe(expectedQty);
+        expect(company.cash).toBe(initialCash - buyAmount);
     });
 
     it('partial fill when available supply less than requested', () => {
@@ -117,5 +129,55 @@ describe('investments - Bitcoin supply cap', () => {
         expect(result.success).toBe(true);
         expect(company.portfolio.bitcoin).toBe(expectedQty);
         expect(company.cash).toBe(1e15 - buyAmount);
+    });
+});
+
+describe('investments - large Bitcoin trade price impact', () => {
+    it('large buy pushes price up', () => {
+        const btcPrice = 50_000;
+        const company = makeCompany({ cash: 1e15 });
+        const companies = new Map<string, Company>([[company.id, company]]);
+        const macro = makeMacro({ assetPrices: { stockIndex: 100, bondIndex: 100, gold: 2000, bitcoin: btcPrice, realEstate: 300_000 } });
+
+        // Buy 15,000 BTC at 50k = $750M. 15k >= 10k threshold; impact = 1.5 * 0.5% = 0.75%
+        const buyAmount = LARGE_BTC_TRADE_THRESHOLD * 1.5 * btcPrice;
+        const result = executeImmediateAssetTrade(company, 'buy', 'bitcoin', buyAmount, macro, companies);
+
+        expect(result.success).toBe(true);
+        expect(macro.assetPrices.bitcoin).toBeGreaterThan(btcPrice);
+        const expectedImpact = 1.5 * BTC_LARGE_TRADE_IMPACT_PER_10K;
+        expect(macro.assetPrices.bitcoin).toBeCloseTo(btcPrice * (1 + expectedImpact), 0);
+    });
+
+    it('large sell pushes price down', () => {
+        const btcPrice = 50_000;
+        const company = makeCompany({
+            cash: 0,
+            portfolio: { ...createEmptyPortfolio(), bitcoin: 20_000 },
+        });
+        const companies = new Map<string, Company>([[company.id, company]]);
+        const macro = makeMacro({ assetPrices: { stockIndex: 100, bondIndex: 100, gold: 2000, bitcoin: btcPrice, realEstate: 300_000 } });
+
+        // Sell 12,000 BTC. 12k >= 10k; impact = 1.2 * 0.5% = 0.6%
+        const sellQuantity = 12_000;
+        const result = executeImmediateAssetTrade(company, 'sell', 'bitcoin', sellQuantity, macro, companies);
+
+        expect(result.success).toBe(true);
+        expect(macro.assetPrices.bitcoin).toBeLessThan(btcPrice);
+        const expectedImpact = 1.2 * BTC_LARGE_TRADE_IMPACT_PER_10K;
+        expect(macro.assetPrices.bitcoin).toBeCloseTo(btcPrice * (1 - expectedImpact), 0);
+    });
+
+    it('small trade does not move price', () => {
+        const btcPrice = 50_000;
+        const company = makeCompany({ cash: 1e15 });
+        const companies = new Map<string, Company>([[company.id, company]]);
+        const macro = makeMacro({ assetPrices: { stockIndex: 100, bondIndex: 100, gold: 2000, bitcoin: btcPrice, realEstate: 300_000 } });
+
+        // Buy 5,000 BTC (= $250M) - below 10k threshold
+        const buyAmount = 5_000 * btcPrice;
+        executeImmediateAssetTrade(company, 'buy', 'bitcoin', buyAmount, macro, companies);
+
+        expect(macro.assetPrices.bitcoin).toBe(btcPrice);
     });
 });

@@ -3,7 +3,14 @@
 import type { Company, MacroState, InvestmentOrder, Portfolio } from './types';
 import type { TradableAsset } from './types/events';
 import { getCompanyByFounderId } from './utils/companyUtils';
-import { EXTERNAL_BTC_HOLDING_FRACTION, BTC_AVAILABLE_SUPPLY } from './constants/gameConstants';
+import {
+    EXTERNAL_BTC_HOLDING_FRACTION,
+    BTC_AVAILABLE_SUPPLY,
+    BTC_SUPPLY_SHOCK_PRICE_MULTIPLIER,
+    LARGE_BTC_TRADE_THRESHOLD,
+    BTC_LARGE_TRADE_IMPACT_PER_10K,
+    BTC_MAX_TRADE_IMPACT,
+} from './constants/gameConstants';
 
 const TRADABLE_ASSET_STRINGS: TradableAsset[] = [
     'stock_index',
@@ -149,9 +156,11 @@ function executeMarketOrder(
         if (typeof order.asset === 'string' && order.asset === 'bitcoin') {
             const available = getAvailableBitcoinSupply(macro, companies);
             if (available <= 0) {
-                return { success: false, error: 'No Bitcoin available at current supply levels.' };
+                price = price * BTC_SUPPLY_SHOCK_PRICE_MULTIPLIER;
+                quantity = order.amount / price;
+            } else {
+                quantity = Math.min(quantity, available);
             }
-            quantity = Math.min(quantity, available);
         }
 
         if (company.cash < quantity * price) {
@@ -188,6 +197,25 @@ function executeMarketOrder(
         }
 
         company.cash += saleValue;
+    }
+
+    // Large Bitcoin trades move the price
+    if (
+        typeof order.asset === 'string' &&
+        order.asset === 'bitcoin' &&
+        quantity >= LARGE_BTC_TRADE_THRESHOLD
+    ) {
+        const impactPer10k = BTC_LARGE_TRADE_IMPACT_PER_10K;
+        const rawImpact = (quantity / LARGE_BTC_TRADE_THRESHOLD) * impactPer10k;
+        const clampedImpact = Math.min(rawImpact, BTC_MAX_TRADE_IMPACT);
+        const currentBtcPrice = macro.assetPrices.bitcoin ?? 0;
+        if (currentBtcPrice > 0) {
+            if (order.side === 'buy') {
+                macro.assetPrices.bitcoin = currentBtcPrice * (1 + clampedImpact);
+            } else {
+                macro.assetPrices.bitcoin = Math.max(0.01, currentBtcPrice * (1 - clampedImpact));
+            }
+        }
     }
 
     return { success: true, executedPrice: price, quantity };
