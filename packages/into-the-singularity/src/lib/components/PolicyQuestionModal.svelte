@@ -114,11 +114,11 @@
 
             <div class="space-y-4">
                 {#if !policyImageLoadFailed}
-                    <div class="w-full max-h-56 rounded-lg overflow-hidden bg-gray-700">
+                    <div class="w-full max-h-80 rounded-lg overflow-hidden bg-gray-700">
                         <img
                             src={getPolicyImagePath(pendingQuestion.question.id)}
                             alt={pendingQuestion.question.consequenceYes || pendingQuestion.question.questionText}
-                            class="w-full max-h-56 object-cover"
+                            class="w-full h-80 object-cover object-center"
                             onerror={() => (policyImageLoadFailed = true)}
                         />
                     </div>
