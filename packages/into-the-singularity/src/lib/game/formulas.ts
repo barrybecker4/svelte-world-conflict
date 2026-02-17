@@ -81,6 +81,28 @@ export function calculateDailyRevenue(
 }
 
 /**
+ * Effective annual salary per human employee (base, inflation, scarcity/unemployment).
+ * Single source of truth for payroll cost and displayed average salary.
+ */
+export function getEffectiveHumanSalary(company: Company, macro: MacroState): number {
+    const location = LOCATIONS[company.location];
+    let salary = BASE_ANNUAL_SALARY * location.costMultiplier;
+
+    if (macro.monetaryStandard === 'fiat') {
+        salary *= 1 + macro.cumulativeInflation;
+    } else {
+        salary *= Math.pow(1 - macro.btcDeflationRate, macro.yearsOnBtcStandard);
+    }
+
+    const baseMultiplier = 1 - macro.unemploymentRate * 0.3;
+    const scarcityBonus = macro.unemploymentRate < 0.05 ? (0.05 - macro.unemploymentRate) * 2 : 0;
+    const effectiveMultiplier = Math.max(0.7, baseMultiplier + scarcityBonus);
+    salary *= effectiveMultiplier;
+
+    return salary;
+}
+
+/**
  * Calculate daily costs for a company
  * Full formula with payroll, AI services, infrastructure, debt, discretionary spending
  */
@@ -89,20 +111,7 @@ export function calculateDailyCosts(company: Company, macro: MacroState): DailyC
     const gameYear = new Date().getFullYear() + macro.yearsElapsed;
 
     // === PAYROLL (Human) ===
-    // Calculate human payroll based on current human employees
-    const baseAnnualSalary = BASE_ANNUAL_SALARY * location.costMultiplier;
-    let humanPayroll = company.humanEmployees * baseAnnualSalary;
-
-    if (macro.monetaryStandard === 'fiat') {
-        humanPayroll *= (1 + macro.cumulativeInflation);
-    } else {
-        // Bitcoin standard: nominal wages decline
-        humanPayroll *= Math.pow(1 - macro.btcDeflationRate, macro.yearsOnBtcStandard);
-    }
-
-    // High unemployment = wage pressure down
-    const unemploymentDiscount = 1 - (macro.unemploymentRate * 0.3);
-    humanPayroll *= Math.max(0.7, unemploymentDiscount);
+    const humanPayroll = company.humanEmployees * getEffectiveHumanSalary(company, macro);
 
     // === AI SERVICES ===
     // Calculate AI costs based on current AI employees

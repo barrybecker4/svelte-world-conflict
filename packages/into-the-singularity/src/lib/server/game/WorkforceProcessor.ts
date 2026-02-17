@@ -4,8 +4,9 @@
 
 import type { GameState, Company } from '$lib/game/types';
 import { CorporateCalculator } from '$lib/game/CorporateCalculator';
+import { getEffectiveHumanSalary } from '$lib/game/formulas';
 import { LOCATIONS, getAIMonthlyCost } from '$lib/game/constants';
-import { BASE_ANNUAL_SALARY, DAYS_PER_WEEK, WEEKS_PER_YEAR } from '$lib/game/constants/gameConstants';
+import { DAYS_PER_WEEK, WEEKS_PER_YEAR, LABOR_AVAILABLE_TO_GAME_SHARE } from '$lib/game/constants/gameConstants';
 import { getCurrentGameYear } from './gameEndChecks';
 
 export interface AITierCounts {
@@ -19,9 +20,19 @@ export interface AITierCounts {
  * Process workforce changes (automatic based on AI payroll percentage)
  */
 export function processWorkforceChanges(company: Company, state: GameState): void {
-    const location = LOCATIONS[company.location];
-    const baseSalary = BASE_ANNUAL_SALARY * location.costMultiplier;
     const gameYear = getCurrentGameYear(state);
+    const effectiveAnnualSalary = getEffectiveHumanSalary(company, state.macro);
+    const weeklySalary = effectiveAnnualSalary / WEEKS_PER_YEAR;
+
+    const laborAvailableToGame = Math.floor(state.macro.laborForce * LABOR_AVAILABLE_TO_GAME_SHARE);
+    let totalHumanEmployedByGame = 0;
+    for (const c of state.companies.values()) {
+        if (c.status === 'active') totalHumanEmployedByGame += c.humanEmployees;
+    }
+    const availableForCompany = Math.max(
+        0,
+        laborAvailableToGame - totalHumanEmployedByGame + company.humanEmployees
+    );
 
     const aiPayrollPercent = company.weeklyBudget.aiPayrollPercent ?? 0;
     const payrollCategories = company.weeklyBudget.engineeringPercent + company.weeklyBudget.manufacturingPercent;
@@ -33,8 +44,8 @@ export function processWorkforceChanges(company: Company, state: GameState): voi
     const humanPayrollBudget = totalPayrollBudget * (1 - aiPayrollPercent / 100);
     const aiPayrollBudget = totalPayrollBudget * (aiPayrollPercent / 100);
 
-    const weeklySalary = baseSalary / WEEKS_PER_YEAR;
-    const targetHumanCount = humanPayrollBudget > 0 ? Math.floor(humanPayrollBudget / weeklySalary) : 0;
+    let targetHumanCount = humanPayrollBudget > 0 ? Math.floor(humanPayrollBudget / weeklySalary) : 0;
+    targetHumanCount = Math.min(targetHumanCount, availableForCompany);
 
     const effectiveAICost = CorporateCalculator.calculateEffectiveAICostPerHumanEquivalent(company, state.macro);
     const weeklyAICost = effectiveAICost * 12 / WEEKS_PER_YEAR; // Monthly to weekly
@@ -72,6 +83,8 @@ export function processWorkforceChanges(company: Company, state: GameState): voi
     };
 
     applyAIEmployeeChanges(company, aiChanges, gameYear);
+
+    company.humanWorkforce.averageSalary = getEffectiveHumanSalary(company, state.macro);
 }
 
 function clampChange(change: number, max: number): number {

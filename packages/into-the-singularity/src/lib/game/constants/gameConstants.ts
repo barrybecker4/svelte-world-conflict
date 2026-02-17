@@ -15,6 +15,9 @@ export const SHARES_OUTSTANDING = 1_000_000;
 /** Base annual salary multiplier */
 export const BASE_ANNUAL_SALARY = 100_000;
 
+/** Fraction of global labor force available to game companies; the rest is employed by non-participating economy. */
+export const LABOR_AVAILABLE_TO_GAME_SHARE = 0.2;
+
 /** Infrastructure cost per employee per year */
 export const INFRASTRUCTURE_PER_EMPLOYEE = 10_000;
 
