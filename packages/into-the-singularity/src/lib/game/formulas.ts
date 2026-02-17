@@ -129,29 +129,36 @@ export function calculateDailyCosts(company: Company, macro: MacroState): DailyC
     const effectiveRate = macro.interestRate + creditSpread;
     const annualDebtService = company.totalDebt * effectiveRate;
 
-    // === DISCRETIONARY (from weekly budget, /7 for daily) ===
+    // === DISCRETIONARY (from weekly budget, all six categories; /7 for daily) ===
     const weeklyDiscretionary = CorporateCalculator.calculateDiscretionaryBudget(company);
+    const wb = company.weeklyBudget;
+    const totalDiscretionaryPercent =
+        wb.rdPercent +
+        wb.marketingPercent +
+        wb.lobbyingPercent +
+        wb.engineeringPercent +
+        wb.manufacturingPercent +
+        wb.reservePercent;
+    const discretionaryDailyCost =
+        weeklyDiscretionary * (totalDiscretionaryPercent / 100) / DAYS_PER_WEEK;
 
     const costs: DailyCosts = {
         payroll: humanPayroll / DAYS_PER_YEAR,
         aiServices: aiDailyCosts,
         infrastructure: infrastructure / DAYS_PER_YEAR,
         debtService: annualDebtService / DAYS_PER_YEAR,
-        rdSpend: weeklyDiscretionary * (company.weeklyBudget.rdPercent / 100) / DAYS_PER_WEEK,
-        marketingSpend: weeklyDiscretionary * (company.weeklyBudget.marketingPercent / 100) / DAYS_PER_WEEK,
-        lobbyingSpend: weeklyDiscretionary * (company.weeklyBudget.lobbyingPercent / 100) / DAYS_PER_WEEK,
+        rdSpend: weeklyDiscretionary * (wb.rdPercent / 100) / DAYS_PER_WEEK,
+        marketingSpend: weeklyDiscretionary * (wb.marketingPercent / 100) / DAYS_PER_WEEK,
+        lobbyingSpend: weeklyDiscretionary * (wb.lobbyingPercent / 100) / DAYS_PER_WEEK,
         total: 0,
     };
 
-    // Calculate total
     costs.total =
         costs.payroll +
         costs.aiServices +
         costs.infrastructure +
         costs.debtService +
-        costs.rdSpend +
-        costs.marketingSpend +
-        costs.lobbyingSpend;
+        discretionaryDailyCost;
 
     return costs;
 }

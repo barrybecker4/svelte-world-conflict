@@ -442,17 +442,27 @@ The worker logs payload and response sizes to help diagnose memory pressure (e.g
 
 If the worker hits OOM, check these logs before the crash to see which operations had the largest payloads.
 
+**Local dev (wrangler dev):** The worker runs in a single Node process. The root script `dev:websocket` sets `NODE_OPTIONS=--max-old-space-size=3072` so the process has a 3GB heap and is less likely to hit "JavaScript heap out of memory" after long runs. Verbose per-connection and per-message logging is disabled by default to reduce heap churn; set `DEBUG_WEBSOCKET=1` when needed (e.g. `DEBUG_WEBSOCKET=1 npm run dev:websocket`).
+
 ## Development
 
 ### Local Development
 
 ```bash
-# Terminal 1: Start the WebSocket worker
+# Terminal 1: Start the WebSocket worker (3GB heap; minimal logging)
 npm run dev:websocket
 
 # Terminal 2: Start your game
 npm run dev
 ```
+
+**Restarting the worker:** `wrangler dev` often hangs at "Shutting down local server..." on Ctrl‑C and may not exit even after multiple Ctrl‑C (known workers-sdk issue). To restart: open **another terminal**, then from the repo root run:
+
+```bash
+npm run dev:websocket:restart
+```
+
+That kills the stuck worker and starts a new one. You can then close the terminal that was stuck.
 
 ### Testing
 

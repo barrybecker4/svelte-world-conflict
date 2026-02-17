@@ -62,9 +62,12 @@ import { WEEKS_PER_YEAR } from '$lib/game/constants/gameConstants';
             // 3. User hasn't modified the budget yet (hasUserModified is false)
             // 4. We didn't just submit (justSubmitted prevents overwriting with stale company.weeklyBudget)
             if (lastCompanyId === null || lastCompanyId !== currentCompanyId || (!hasUserModified && !justSubmitted)) {
-                budget = { 
-                    ...company.weeklyBudget,
-                    aiPayrollPercent: company.weeklyBudget.aiPayrollPercent ?? 0 // Default to 0 for backward compatibility
+                const wb = company.weeklyBudget;
+                const sumFive = wb.rdPercent + wb.marketingPercent + wb.lobbyingPercent + wb.engineeringPercent + wb.manufacturingPercent;
+                budget = {
+                    ...wb,
+                    reservePercent: Math.max(0, 100 - sumFive),
+                    aiPayrollPercent: wb.aiPayrollPercent ?? 0
                 };
                 lastCompanyId = currentCompanyId;
                 hasUserModified = false;
@@ -78,9 +81,11 @@ import { WEEKS_PER_YEAR } from '$lib/game/constants/gameConstants';
             : CorporateCalculator.calculateDiscretionaryBudget(company))
         : 0);
 
-    let totalPercent = $derived(budget.rdPercent + budget.marketingPercent + budget.lobbyingPercent + 
-        budget.engineeringPercent + budget.manufacturingPercent + 
-        budget.reservePercent);
+    // Sum of the five allocation buckets only; reserve is derived as leftover
+    let allocatedPercent = $derived(budget.rdPercent + budget.marketingPercent + budget.lobbyingPercent +
+        budget.engineeringPercent + budget.manufacturingPercent);
+
+    let reservePercent = $derived(Math.max(0, 100 - allocatedPercent));
 
     function onBudgetChange() {
         hasUserModified = true;
@@ -89,14 +94,13 @@ import { WEEKS_PER_YEAR } from '$lib/game/constants/gameConstants';
     }
 
     function normalizePercentages() {
-        if (totalPercent > 100) {
-            const scale = 100 / totalPercent;
+        if (allocatedPercent > 100) {
+            const scale = 100 / allocatedPercent;
             budget.rdPercent *= scale;
             budget.marketingPercent *= scale;
             budget.lobbyingPercent *= scale;
             budget.engineeringPercent *= scale;
             budget.manufacturingPercent *= scale;
-            budget.reservePercent *= scale;
         }
     }
 
@@ -138,6 +142,8 @@ import { WEEKS_PER_YEAR } from '$lib/game/constants/gameConstants';
     async function submitBudget() {
         if (!company || !gameId || !playerId) return;
 
+        budget.reservePercent = Math.max(0, 100 - allocatedPercent);
+
         isSubmitting = true;
         try {
             const response = await fetch(`/api/game/${gameId}/action`, {
@@ -151,7 +157,9 @@ import { WEEKS_PER_YEAR } from '$lib/game/constants/gameConstants';
             });
 
             if (!response.ok) {
-                throw new Error('Failed to update budget');
+                const body = await response.json().catch(() => ({})) as { error?: string; code?: string };
+                const message = body?.error ?? `Request failed (${response.status})`;
+                throw new Error(message);
             }
 
             // Keep showing our submitted values until server pushes update (avoids slider flicker)
@@ -164,7 +172,8 @@ import { WEEKS_PER_YEAR } from '$lib/game/constants/gameConstants';
             }, 5000);
         } catch (error) {
             logger.error('Error submitting budget:', error);
-            alert('Failed to update budget. Please try again.');
+            const message = error instanceof Error ? error.message : 'Failed to update budget. Please try again.';
+            alert(message);
         } finally {
             isSubmitting = false;
         }
@@ -178,7 +187,8 @@ import { WEEKS_PER_YEAR } from '$lib/game/constants/gameConstants';
         <DiscretionarySpendingSection
             {budget}
             {discretionaryBudget}
-            {totalPercent}
+            allocatedPercent={allocatedPercent}
+            reservePercent={reservePercent}
             {formatCurrency}
             {normalizePercentages}
             industry={company.industry}
@@ -277,10 +287,15 @@ import { WEEKS_PER_YEAR } from '$lib/game/constants/gameConstants';
         </div>
 
         <!-- Submit Button -->
+        {#if company.status !== 'active'}
+            <div class="rounded bg-amber-900/30 border border-amber-700/50 text-amber-200 px-4 py-3 text-sm">
+                Your company is no longer active (e.g. bankrupt). Budget cannot be updated.
+            </div>
+        {/if}
         <div class="flex justify-end">
             <button
                 onclick={submitBudget}
-                disabled={isSubmitting || totalPercent > 100}
+                disabled={isSubmitting || allocatedPercent > 100 || company.status !== 'active'}
                 class="flex items-center gap-2 px-6 py-2 rounded font-medium transition-colors
                     {showSuccess
                         ? 'bg-green-600 text-white cursor-default'

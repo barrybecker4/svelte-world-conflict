@@ -78,8 +78,11 @@ async function handleDurableObjectRequest(request: Request, env: WorkerEnv): Pro
     const cfDatacenter = cfInfo.colo || 'unknown';
     const cfCountry = cfInfo.country || 'unknown';
 
-    // Reduced logging to prevent memory accumulation
-    if (url.pathname === '/websocket') {
+    const verbose =
+      typeof process !== 'undefined' &&
+      typeof (process as NodeJS.Process).env !== 'undefined' &&
+      (process as NodeJS.Process).env?.DEBUG_WEBSOCKET === '1';
+    if (verbose && url.pathname === '/websocket') {
       console.log(`[Worker] ${request.method} ${url.pathname} game=${gameId.substring(0, 12)}`);
     }
 
