@@ -102,7 +102,7 @@
         >
             <div class="flex items-center justify-between mb-4">
                 <h2 id="policy-question-title" class="text-xl font-bold text-cyan-400">
-                    Policy Decision
+                    {pendingQuestion.question.questionText}
                 </h2>
                 <button
                     onclick={handleClose}
@@ -123,7 +123,6 @@
                         />
                     </div>
                 {/if}
-                <p class="text-gray-200 text-lg">{pendingQuestion.question.questionText}</p>
 
                 {#if pendingQuestion.question.consequenceYes || pendingQuestion.question.consequenceNo}
                     <div class="text-sm text-gray-400 space-y-1">
