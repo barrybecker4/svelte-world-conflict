@@ -38,7 +38,7 @@ function makeCompany(overrides: Partial<Company>): Company {
         brandStrength: 50,
         humanEmployees: 10,
         aiEmployees: { assistants: 0, workers: 0, managers: 0, executives: 0 },
-        humanWorkforce: { count: 10, averageSalary: 100_000, morale: 70, productivity: 1, attritionRate: 0.02 },
+        humanWorkforce: { count: 10, averageSalary: 100_000 },
         weeklyBudget: { rdPercent: 20, marketingPercent: 15, lobbyingPercent: 5, engineeringPercent: 0, manufacturingPercent: 0, reservePercent: 0, aiPayrollPercent: 0, hiringPlan: { humans: 0, aiAssistants: 0, aiWorkers: 0, aiManagers: 0, aiExecutives: 0 }, investmentOrders: [], loanRequest: 0, loanRepayment: 0 },
         weeklyBudgetRemaining: 100_000,
         portfolio,

@@ -85,9 +85,6 @@ export function createCompany(
         humanWorkforce: {
             count: startingEmployees,
             averageSalary: baseAnnualSalary,
-            morale: 70,
-            productivity: 1.0,
-            attritionRate: 0.02,
         },
 
         // Budget & Investments

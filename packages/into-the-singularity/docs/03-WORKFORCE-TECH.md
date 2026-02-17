@@ -4,7 +4,7 @@
 
 ### 8.1 Human Employees
 
-Human workforce state (count, morale, productivity, attrition) is on **`Company`** and **`HumanWorkforce`** in **`src/lib/game/types/company.ts`**. Morale and attrition logic: **`src/lib/server/game/WorkforceProcessor.ts`** and any morale formulas in **`src/lib/game/formulas.ts`**.
+Human workforce state (count, average salary) is on **`Company`** and **`HumanWorkforce`** in **`src/lib/game/types/company.ts`**. Count and salary updates: **`src/lib/server/game/WorkforceProcessor.ts`**.
 
 ### 8.2 AI Employee Tiers
 
