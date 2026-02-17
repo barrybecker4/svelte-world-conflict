@@ -62,11 +62,11 @@
 
             <div class="space-y-4">
                 {#if !eventImageLoadFailed}
-                    <div class="w-full max-h-56 rounded-lg overflow-hidden bg-gray-700">
+                    <div class="w-full max-h-80 rounded-lg overflow-hidden bg-gray-700">
                         <img
                             src={getBlackSwanEventImagePath(event.id)}
                             alt={event.description}
-                            class="w-full max-h-56 object-cover"
+                            class="w-full max-h-80 object-contain"
                             onerror={() => (eventImageLoadFailed = true)}
                         />
                     </div>

@@ -19,7 +19,7 @@
     onclose={onclose}
 >
     <div class="event-images-container">
-        <p class="description">Black Swan event images shown in the game dialog. Add files to static/events/ named by event id (e.g. pandemic.jpg).</p>
+        <p class="description">Black Swan event images shown in the game dialog. Add files to static/events/ named by event id (e.g. pandemic.jpg). Use images without text overlays—the dialog already shows title and description.</p>
         <div class="image-list">
             {#each eventIds as eventId}
                 <div class="image-card">
