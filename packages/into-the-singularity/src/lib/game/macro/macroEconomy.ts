@@ -25,6 +25,13 @@ import {
 export function updateMacroEconomy(macro: MacroState, gameState: GameState): void {
     const currentDate = gameState.currentDate;
 
+    // Aggregate BTC held by all game companies (used for supply cap and short-squeeze logic)
+    let totalBtc = 0;
+    for (const company of gameState.companies.values()) {
+        totalBtc += company.portfolio?.bitcoin ?? 0;
+    }
+    macro.companyBtcHoldings = totalBtc;
+
     // Initialize last update dates if not set
     if (!macro.lastGdpUpdate) macro.lastGdpUpdate = new Date(currentDate);
     if (!macro.lastInflationUpdate) macro.lastInflationUpdate = new Date(currentDate);

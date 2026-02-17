@@ -80,3 +80,14 @@ export const REST_OF_MARKET_COMPETITIVENESS = 100;
  */
 export const BROADCAST_MACRO_HISTORY_ENTRIES = 30;
 export const BROADCAST_EVENT_LOG_ENTRIES = 50;
+
+/** Theoretical Bitcoin supply cap (21M). Mined gradually; some lost; after ~2028 lost ~= mined. */
+export const BTC_MAX_SUPPLY = 21_000_000;
+
+/** Available supply for game dynamics. Safe approximation: ~18.7M (accounts for unmined + lost). */
+export const BTC_AVAILABLE_SUPPLY = 18_700_000;
+
+/** Fraction of circulating supply held by external market (retail, institutions, hodlers).
+ * Game companies compete for the remaining (1 - EXTERNAL_BTC_HOLDING_FRACTION).
+ */
+export const EXTERNAL_BTC_HOLDING_FRACTION = 0.75;

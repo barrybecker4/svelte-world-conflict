@@ -1,11 +1,11 @@
 // Currency display system - dual currency (fiat/Bitcoin) formatting
 
 import type { MacroState } from './types';
+import { BTC_AVAILABLE_SUPPLY } from './constants/gameConstants';
 
 export type CurrencyMode = 'fiat' | 'bitcoin';
 
 const MAX_SIGNIFICANT_DIGITS = 5;
-const DEFAULT_BTC_SUPPLY = 18_700_000;
 const DEFAULT_GLOBAL_GDP = 100_000_000_000_000;
 const FALLBACK_BTC_PRICE = 100_000;
 
@@ -73,7 +73,7 @@ export class CurrencyDisplay {
             if (macro?.btcCirculatingSupply != null && macro.btcCirculatingSupply > 0) {
                 btcAmount = Math.min(btcAmount, macro.btcCirculatingSupply);
             } else {
-                btcAmount = Math.min(btcAmount, DEFAULT_BTC_SUPPLY);
+                btcAmount = Math.min(btcAmount, BTC_AVAILABLE_SUPPLY);
             }
             return this.formatBTC(btcAmount);
         }
@@ -89,7 +89,7 @@ export class CurrencyDisplay {
             if (macro?.btcCirculatingSupply != null && macro.btcCirculatingSupply > 0) {
                 btcAmount = Math.min(btcAmount, macro.btcCirculatingSupply);
             } else {
-                btcAmount = Math.min(btcAmount, DEFAULT_BTC_SUPPLY);
+                btcAmount = Math.min(btcAmount, BTC_AVAILABLE_SUPPLY);
             }
         }
         const btc = this.formatBTC(btcAmount);

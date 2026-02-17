@@ -3,6 +3,7 @@
 import type { Company, MacroState, InvestmentOrder, Portfolio } from './types';
 import type { TradableAsset } from './types/events';
 import { getCompanyByFounderId } from './utils/companyUtils';
+import { EXTERNAL_BTC_HOLDING_FRACTION, BTC_AVAILABLE_SUPPLY } from './constants/gameConstants';
 
 const TRADABLE_ASSET_STRINGS: TradableAsset[] = [
     'stock_index',
@@ -26,6 +27,27 @@ const ASSET_PRICE_KEYS: Record<TradableAsset, string> = {
 
 function getAssetPrice(asset: TradableAsset, macro: MacroState): number {
     return macro.assetPrices[ASSET_PRICE_KEYS[asset]] ?? 0;
+}
+
+/**
+ * Total BTC held by all companies. Used for supply cap enforcement.
+ */
+function getTotalBitcoinHeld(companies: Map<string, Company>): number {
+    let total = 0;
+    for (const c of companies.values()) {
+        total += c.portfolio?.bitcoin ?? 0;
+    }
+    return total;
+}
+
+/**
+ * Available BTC for game companies to buy (supply minus external holdings minus current game holdings).
+ */
+function getAvailableBitcoinSupply(macro: MacroState, companies: Map<string, Company>): number {
+    const supply = macro.btcCirculatingSupply ?? BTC_AVAILABLE_SUPPLY;
+    const maxGameHoldings = supply * (1 - EXTERNAL_BTC_HOLDING_FRACTION);
+    const totalHeld = getTotalBitcoinHeld(companies);
+    return Math.max(0, maxGameHoldings - totalHeld);
 }
 
 /**
@@ -123,11 +145,21 @@ function executeMarketOrder(
         // Buy: amount is dollar amount
         quantity = order.amount / price;
 
-        if (company.cash < order.amount) {
+        // Bitcoin supply cap: game companies compete for a fraction of circulating supply
+        if (typeof order.asset === 'string' && order.asset === 'bitcoin') {
+            const available = getAvailableBitcoinSupply(macro, companies);
+            if (available <= 0) {
+                return { success: false, error: 'No Bitcoin available at current supply levels.' };
+            }
+            quantity = Math.min(quantity, available);
+        }
+
+        if (company.cash < quantity * price) {
             return { success: false, error: 'Insufficient cash' };
         }
 
-        company.cash -= order.amount;
+        const spendAmount = quantity * price;
+        company.cash -= spendAmount;
 
         // Add to portfolio
         if (typeof order.asset === 'string') {
