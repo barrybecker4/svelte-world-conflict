@@ -6,9 +6,11 @@
         onClose: () => void;
         winnerName: string | null;
         isTie: boolean;
+        /** When set, winner name could not be resolved; shown so the bug can be fixed at the source. */
+        diagnosticMessage?: string | null;
     }
 
-    let { isOpen, onClose, winnerName, isTie }: Props = $props();
+    let { isOpen, onClose, winnerName, isTie, diagnosticMessage = null }: Props = $props();
 
     const message = $derived(
         isTie
@@ -29,6 +31,9 @@
 >
     <div class="game-over-content" data-testid="game-over-result">
         <p class="result-text">{message}</p>
+        {#if diagnosticMessage}
+            <p class="diagnostic" data-testid="game-over-diagnostic">Diagnostic (fix at source): {diagnosticMessage}</p>
+        {/if}
     </div>
 </Modal>
 
@@ -47,5 +52,16 @@
         margin: 0;
         line-height: 1.5;
         color: #e2e8f0;
+    }
+
+    .diagnostic {
+        font-size: 0.75rem;
+        margin: 0.75rem 0 0;
+        padding: 0.5rem;
+        border-radius: 4px;
+        background: rgba(251, 191, 36, 0.15);
+        color: #fcd34d;
+        word-break: break-all;
+        text-align: left;
     }
 </style>
