@@ -66,7 +66,7 @@
                         <img
                             src={getBlackSwanEventImagePath(event.id)}
                             alt={event.description}
-                            class="w-full max-h-80 object-contain"
+                            class="w-full h-80 object-cover object-center"
                             onerror={() => (eventImageLoadFailed = true)}
                         />
                     </div>
