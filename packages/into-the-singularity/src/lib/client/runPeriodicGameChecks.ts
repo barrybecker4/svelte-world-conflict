@@ -106,8 +106,10 @@ export function runPeriodicGameChecks(
     );
     if (unseenOtherBankruptcy) {
         state.seenBankruptcyEventIds.add(unseenOtherBankruptcy.id);
+        // Show notification based on the event alone so human player bankruptcies are always
+        // notified (company may not be in our companies map or status can lag on broadcast).
         const thatCompany = gameStateData.companies?.get?.(unseenOtherBankruptcy.companyId!);
-        if (thatCompany?.status === 'bankrupt') {
+        if (thatCompany == null || thatCompany.status === 'bankrupt') {
             result.otherPlayerBankruptEvent = unseenOtherBankruptcy;
         }
     }
