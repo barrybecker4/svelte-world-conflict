@@ -4,6 +4,7 @@ import type { MacroState, GameState } from '../types';
 import type { GlobalAIPopulation } from '../types/macro';
 import { updateCreditLine } from '../loans';
 import { BLACK_SWAN_EVENTS } from '../events/eventCatalog';
+import { BTC_AVAILABLE_SUPPLY } from '../constants/gameConstants';
 
 /**
  * Calculate the percentage of productive workforce that is AI
@@ -135,10 +136,10 @@ export function updateGDPGrowth(macro: MacroState): void {
     // - Wealth effect (positive when wealth increases, negative when wealth decreases)
     // - Base growth rate
 
-    const baseGrowth = 0.02; // 2% base
+    const baseGrowth = 0.025; // 2.5% base (increased for technological advancement bias)
     const aiBoost = macro.aiProductivityGain * 0.45; // AI workforce drives higher growth
-    const techBiasFromMilestones = (macro.achievedMilestones?.length ?? 0) * 0.003; // 0.3% per milestone
-    const techBiasFromYears = (macro.yearsElapsed ?? 0) * 0.002; // 0.2% per game year
+    const techBiasFromMilestones = (macro.achievedMilestones?.length ?? 0) * 0.004; // 0.4% per milestone
+    const techBiasFromYears = (macro.yearsElapsed ?? 0) * 0.0025; // 0.25% per game year
     const techBias = techBiasFromMilestones + techBiasFromYears;
     const maxGrowthCap = getMaxGdpGrowthCap(macro);
     const rawTechFloor = -0.05 + (macro.achievedMilestones?.length ?? 0) * 0.005 + (macro.yearsElapsed ?? 0) * 0.002;
@@ -405,7 +406,7 @@ const BTC_SUPPLY_DECAY_RATE = 0.005; // 0.5% per year
  * Call annually from macroEconomy
  */
 export function decayBtcCirculatingSupply(macro: MacroState): void {
-    const supply = macro.btcCirculatingSupply ?? 19_500_000;
+    const supply = macro.btcCirculatingSupply ?? BTC_AVAILABLE_SUPPLY;
     macro.btcCirculatingSupply = Math.max(10_000_000, supply * (1 - BTC_SUPPLY_DECAY_RATE));
 }
 

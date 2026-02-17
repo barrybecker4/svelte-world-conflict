@@ -7,6 +7,7 @@ import type { GameState, GameStateData, GameEvent, ActiveEvent, PendingCascade, 
 import { TimeControlImpl } from './TimeControl';
 import { objectToMap, deserializeDate } from './utils/serializationUtils';
 import { CompanyDeserializer } from './utils/CompanyDeserializer';
+import { BTC_AVAILABLE_SUPPLY } from './constants/gameConstants';
 
 const TECH_CATEGORIES = ['ai', 'robotics', 'energy', 'biotech', 'neurotech', 'quantum', 'space', 'economic'] as const;
 
@@ -86,7 +87,7 @@ function deserializeMacroState(macro: SerializedGameState['macro']): MacroState 
             : undefined,
         lastBtcSupplyDecay: m.lastBtcSupplyDecay ? deserializeDate(m.lastBtcSupplyDecay as string | Date) : undefined,
         globalGdp: typeof m.globalGdp === 'number' ? m.globalGdp : 100_000_000_000_000,
-        btcCirculatingSupply: typeof m.btcCirculatingSupply === 'number' ? m.btcCirculatingSupply : 19_500_000,
+        btcCirculatingSupply: typeof m.btcCirculatingSupply === 'number' ? m.btcCirculatingSupply : BTC_AVAILABLE_SUPPLY,
         policyDecisions,
         pendingPolicyQuestions,
         techProgressMultiplier: normalizeTechProgressMultiplier(m.techProgressMultiplier),

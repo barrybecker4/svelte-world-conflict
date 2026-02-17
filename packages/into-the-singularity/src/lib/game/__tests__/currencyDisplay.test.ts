@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { CurrencyDisplay, formatBitcoinAmount } from '../currencyDisplay';
 import type { MacroState } from '../types';
+import { BTC_AVAILABLE_SUPPLY } from '../constants/gameConstants';
 
 describe('CurrencyDisplay', () => {
     let macro: MacroState;
@@ -133,12 +134,12 @@ describe('CurrencyDisplay', () => {
             const macroWithSupply: MacroState = {
                 ...macro,
                 globalGdp: 100_000_000_000_000,
-                btcCirculatingSupply: 18_700_000,
+                btcCirculatingSupply: BTC_AVAILABLE_SUPPLY,
                 assetPrices: { ...macro.assetPrices, bitcoin: 100_000 }
             };
             const price = display.getBtcPrice(macroWithSupply);
             const globalWealth = 100_000_000_000_000 * 4;
-            const supplyConsistent = globalWealth / 18_700_000;
+            const supplyConsistent = globalWealth / BTC_AVAILABLE_SUPPLY;
             expect(price).toBeGreaterThanOrEqual(supplyConsistent);
             expect(price).toBeGreaterThanOrEqual(100_000);
         });
@@ -159,7 +160,7 @@ describe('CurrencyDisplay', () => {
     describe('BTC display cap at supply', () => {
         it('should cap displayed BTC at btcCirculatingSupply when macro is provided', () => {
             const display = new CurrencyDisplay('bitcoin');
-            const supply = 18_700_000;
+            const supply = BTC_AVAILABLE_SUPPLY;
             const macroWithSupply: MacroState = {
                 ...macro,
                 globalGdp: 100_000_000_000_000,
@@ -179,7 +180,7 @@ describe('CurrencyDisplay', () => {
             expect(displayedBtc).toBeLessThanOrEqual(supply + 1);
         });
 
-        it('should cap at DEFAULT_BTC_SUPPLY when macro has no btcCirculatingSupply', () => {
+        it('should cap at BTC_AVAILABLE_SUPPLY when macro has no btcCirculatingSupply', () => {
             const display = new CurrencyDisplay('bitcoin');
             const btcPrice = 1;
             const hugeFiat = 1e20;
@@ -188,7 +189,7 @@ describe('CurrencyDisplay', () => {
             const match = result.match(/₿([\d,]+)/);
             expect(match).not.toBeNull();
             const displayedBtc = parseFloat((match![1] ?? '').replace(/,/g, ''));
-            expect(displayedBtc).toBeLessThanOrEqual(20_000_000);
+            expect(displayedBtc).toBeLessThanOrEqual(BTC_AVAILABLE_SUPPLY + 1);
         });
     });
 

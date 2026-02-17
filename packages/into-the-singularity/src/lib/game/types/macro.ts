@@ -62,6 +62,8 @@ export interface MacroState {
     bitcoinAdoption: number;
     /** Circulating BTC supply (e.g. 19.5e6). Decays slowly to model lost coins. */
     btcCirculatingSupply: number;
+    /** Total BTC held by all game companies. Derived each tick, used for supply cap and squeeze logic. */
+    companyBtcHoldings?: number;
     btcDeflationRate: number;
     cumulativeInflation: number;
     yearsOnBtcStandard: number;

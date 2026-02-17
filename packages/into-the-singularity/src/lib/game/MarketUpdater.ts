@@ -4,6 +4,7 @@ import type { MacroState } from './types';
 import { BLACK_SWAN_EVENTS } from './events/eventCatalog';
 import type { TradableAsset } from './types/events';
 import { calculateAIWorkforcePercentage } from './macro/macroIndicators';
+import { EXTERNAL_BTC_HOLDING_FRACTION, BTC_AVAILABLE_SUPPLY } from './constants/gameConstants';
 
 export type { TradableAsset };
 
@@ -352,7 +353,7 @@ function calculateBitcoinReturnAdjustment(macro: MacroState, currentPrice: numbe
     // Wealth-share anchor: adoption% of global wealth should be in BTC; fixed/shrinking supply => price rises
     let wealthShareAnchor = 0;
     const globalWealth = (macro.globalGdp ?? 100_000_000_000_000) * 4;
-    const supply = macro.btcCirculatingSupply ?? 19_500_000;
+    const supply = macro.btcCirculatingSupply ?? BTC_AVAILABLE_SUPPLY;
     if (adoptionFactor > 0.001 && supply > 0) {
         const targetMarketCap = globalWealth * adoptionFactor;
         const targetPrice = targetMarketCap / supply;
@@ -362,11 +363,16 @@ function calculateBitcoinReturnAdjustment(macro: MacroState, currentPrice: numbe
         }
     }
 
+    // Short-squeeze: when game companies hold a large share of available supply, buying pressure drives price up
+    const maxGameHoldings = supply * (1 - EXTERNAL_BTC_HOLDING_FRACTION);
+    const utilization = maxGameHoldings > 0 ? (macro.companyBtcHoldings ?? 0) / maxGameHoldings : 0;
+    const squeezePremium = utilization > 0.65 ? Math.min(0.15, (utilization - 0.65) * 0.5) : 0;
+
     return Math.max(
         -0.15,
         Math.min(
             0.25,
-            hybrid + adoptionComponent + halvingBoost + scarcityPremium + aiDemandPremium + btcMeanReversion + wealthShareAnchor
+            hybrid + adoptionComponent + halvingBoost + scarcityPremium + aiDemandPremium + btcMeanReversion + wealthShareAnchor + squeezePremium
         )
     );
 }

@@ -7,6 +7,7 @@ import { createCompany } from './companyInit';
 import { getRandomAISetup } from './aiSetup';
 import { BLACK_SWAN_EVENTS } from './events/eventCatalog';
 import { TECH_CATEGORIES } from './techTree/techTree';
+import { BTC_AVAILABLE_SUPPLY } from './constants/gameConstants';
 
 /**
  * Create initial macro state with default values
@@ -37,7 +38,7 @@ function createInitialMacroState(config: GameConfiguration): MacroState {
         monetaryStandard: 'fiat',
         fiatConfidence: 95,
         bitcoinAdoption: 1,
-        btcCirculatingSupply: 19_500_000, // ~19.5M BTC circulating, decays for lost coins
+        btcCirculatingSupply: BTC_AVAILABLE_SUPPLY, // Unmined + lost ~balance after ~2028
         btcDeflationRate: 0,
         cumulativeInflation: 0,
         yearsOnBtcStandard: 0,
