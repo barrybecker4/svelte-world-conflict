@@ -10,6 +10,7 @@ import { applyRDToPatents } from '$lib/game/patents/patents';
 import { processInvestmentOrders } from '$lib/game/investments';
 import { updateCreditLine } from '$lib/game/loans';
 import { RD_BASE_COST_PER_PATENT } from '$lib/game/constants/gameConstants';
+import { cleanupExpiredProposals, pruneOldProposals } from '$lib/game/proposals/proposals';
 
 /**
  * Process weekly updates for all active companies
@@ -74,6 +75,10 @@ export function processWeeklyUpdates(state: GameState): void {
 
     // 11. Redistribute market share by industry (quality, brand, growth, floor 0.01%, cap)
     CorporateCalculator.redistributeMarketShareByIndustry(state.companies, state.macro);
+
+    // 12. Prune proposals to prevent unbounded memory growth in long games
+    cleanupExpiredProposals(state);
+    pruneOldProposals(state);
 }
 
 /**

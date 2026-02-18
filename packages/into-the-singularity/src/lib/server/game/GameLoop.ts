@@ -17,7 +17,7 @@ import { updateCompany } from './CompanyUpdater';
 import { processWeeklyUpdates } from './WeeklyUpdateProcessor';
 import { updateGlobalPopulation } from '$lib/game/macro/macroPopulation';
 import { processCompanyEvents, generatePeriodicEvents } from './EventGenerator';
-import { queuePolicyQuestionsForMilestone, resolvePendingPolicyQuestionsByRealtimeDeadline } from '$lib/game/policy/policyQueue';
+import { queuePolicyQuestionsForMilestone, resolvePendingPolicyQuestionsByRealtimeDeadline, prunePolicyDecisions } from '$lib/game/policy/policyQueue';
 import { formatEmployeeCount } from '$lib/game/utils/companyUtils';
 
 export class GameLoop {
@@ -233,6 +233,7 @@ export class GameLoop {
         // Update macro years elapsed
         this.state.macro.yearsElapsed++;
         decayStructuralRegimeShifts(this.state.macro);
+        prunePolicyDecisions(this.state.macro);
 
         // Store each company's valuation at the start of the year
         for (const company of this.state.companies.values()) {

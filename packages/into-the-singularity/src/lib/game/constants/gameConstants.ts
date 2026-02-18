@@ -53,6 +53,12 @@ export const BRAND_DECAY_PER_MONTH = 0.5;
 /** Proposal expiration days */
 export const PROPOSAL_EXPIRATION_DAYS = 7;
 
+/** Remove resolved/expired proposals older than this (reduces memory in long games) */
+export const PROPOSAL_PRUNE_DAYS = 90;
+
+/** Maximum policy decisions to retain (prevents unbounded growth in long games) */
+export const MAX_POLICY_DECISIONS = 100;
+
 /** Policy vote timeout in real time (ms). Time is paused until this expires or all vote. */
 export const POLICY_VOTE_TIMEOUT_MS = 60 * 1000;
 
@@ -81,11 +87,9 @@ export const MARKET_SHARE_SMOOTHING_ALPHA = 0.15;
 export const REST_OF_MARKET_COMPETITIVENESS = 100;
 
 /**
- * Broadcast payload limits (WebSocket worker has ~128MB heap).
- * Trim history in live updates to avoid worker OOM; clients get full state from GET /state.
- * Must be large enough for "last 5 years" chart: ~52 weekly (recent year) + ~48 monthly (years 2-5) = ~100 entries.
+ * Broadcast payload limits (WebSocket worker). Event log trimmed; macro history sent in full
+ * so "Last 5 Years" chart does not flicker between tick and WebSocket updates.
  */
-export const BROADCAST_MACRO_HISTORY_ENTRIES = 130;
 export const BROADCAST_EVENT_LOG_ENTRIES = 50;
 
 /** Theoretical Bitcoin supply cap (21M). Mined gradually; some lost; after ~2028 lost ~= mined. */
@@ -99,14 +103,23 @@ export const BTC_AVAILABLE_SUPPLY = 18_700_000;
  */
 export const EXTERNAL_BTC_HOLDING_FRACTION = 0.75;
 
-/** When allocable supply is exhausted, buy executes at current price times this multiplier. */
-export const BTC_SUPPLY_SHOCK_PRICE_MULTIPLIER = 2;
+/** When allocable supply is exhausted, price escalates. Base multiplier at utilization=1 (e.g. 10x). */
+export const BTC_SCARCITY_BASE_MULTIPLIER = 10;
+
+/** Scarcity price exponent: multiplier = base * (totalHeld/maxGameHoldings)^exponent. */
+export const BTC_SCARCITY_EXPONENT = 2;
 
 /** Minimum quantity (coins) for a trade to have material impact on price. */
-export const LARGE_BTC_TRADE_THRESHOLD = 5_000;
+export const LARGE_BTC_TRADE_THRESHOLD = 1_000;
 
-/** Price impact per 5k coins (e.g. 0.009 = 0.9% per 10k). Applied when quantity >= threshold. */
-export const BTC_LARGE_TRADE_IMPACT_PER_10K = 0.009;
+/** Price impact per each LARGE_BTC_TRADE_THRESHOLD-sized chunk. Applied when quantity >= threshold. */
+export const BTC_TRADE_IMPACT_PER_THRESHOLD = 0.02;
 
-/** Max price impact per single trade (cap at ±15%). */
-export const BTC_MAX_TRADE_IMPACT = 0.15;
+/** Max price impact per single trade (cap at ±25%). */
+export const BTC_MAX_TRADE_IMPACT = 0.25;
+
+/** Utilization above which price impact is boosted (0.5 = 50% of allocable supply held). */
+export const BTC_UTILIZATION_IMPACT_BOOST_THRESHOLD = 0.5;
+
+/** When utilization > threshold, impact multiplied by 1 + (utilization - threshold) * this. */
+export const BTC_UTILIZATION_IMPACT_BOOST_STRENGTH = 2;

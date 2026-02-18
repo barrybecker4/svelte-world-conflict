@@ -6,7 +6,7 @@ import { v4 as uuidv4 } from 'uuid';
 import type { Proposal, ProposalType, ProposalTerms, GameState } from '../types';
 import { addDays } from '../utils/dateUtils';
 import { executeProposal } from './proposalExecution';
-import { PROPOSAL_EXPIRATION_DAYS } from '../constants/gameConstants';
+import { PROPOSAL_EXPIRATION_DAYS, PROPOSAL_PRUNE_DAYS } from '../constants/gameConstants';
 import { DealValidator } from './DealValidator';
 
 /**
@@ -134,14 +134,33 @@ export function hasPendingProposalsInvolvingHumans(
     return false;
 }
 
+const RESOLVED_STATUSES = new Set(['accepted', 'declined', 'expired', 'countered']);
+
 /**
- * Clean up expired proposals
+ * Mark pending proposals that have passed their expiry as expired.
  */
 export function cleanupExpiredProposals(gameState: GameState): void {
     const now = new Date(gameState.currentDate);
-    for (const [id, proposal] of gameState.proposals) {
+    for (const [, proposal] of gameState.proposals) {
         if (proposal.status === 'pending' && now > proposal.expiresAt) {
             proposal.status = 'expired';
+        }
+    }
+}
+
+/**
+ * Remove old resolved/expired proposals from the Map to prevent unbounded memory growth.
+ * Keeps pending proposals and recently resolved ones. Called from game loop weekly.
+ */
+export function pruneOldProposals(gameState: GameState): void {
+    const now = new Date(gameState.currentDate);
+    const cutoff = addDays(now, -PROPOSAL_PRUNE_DAYS);
+    for (const [id, proposal] of gameState.proposals) {
+        if (RESOLVED_STATUSES.has(proposal.status)) {
+            const created = proposal.createdAt instanceof Date ? proposal.createdAt : new Date(proposal.createdAt);
+            if (created < cutoff) {
+                gameState.proposals.delete(id);
+            }
         }
     }
 }
