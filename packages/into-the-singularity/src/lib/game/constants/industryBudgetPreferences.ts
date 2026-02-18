@@ -12,6 +12,50 @@ export interface IndustryBudgetPreference {
     engineeringMin?: number;
     engineeringOptimal?: [number, number];
     lobbyingMax?: number;
+    /** Below this marketing %, brand decay applies (default 2) */
+    marketingOutlierBelow?: number;
+    /** Below this (engineering + manufacturing) %, quality decay applies (default 4) */
+    engMfgOutlierBelow?: number;
+    /** Manufacturing efficiency reaches 0.9 at this % (default 5). Below: interpolate from 0.3 at 0%. */
+    manufacturingAdequatePercent?: number;
+    /** Engineering efficiency reaches 0.9 at this % (default 7). Below: interpolate from 0.4 at 0%. */
+    engineeringAdequatePercent?: number;
+}
+
+const DEFAULT_MARKETING_OUTLIER_BELOW = 2;
+const DEFAULT_ENG_MFG_OUTLIER_BELOW = 4;
+const DEFAULT_MANUFACTURING_ADEQUATE_PERCENT = 5;
+const DEFAULT_ENGINEERING_ADEQUATE_PERCENT = 7;
+
+export function getMarketingOutlierBelow(prefs: IndustryBudgetPreference): number {
+    return prefs.marketingOutlierBelow ?? DEFAULT_MARKETING_OUTLIER_BELOW;
+}
+export function getEngMfgOutlierBelow(prefs: IndustryBudgetPreference): number {
+    return prefs.engMfgOutlierBelow ?? DEFAULT_ENG_MFG_OUTLIER_BELOW;
+}
+export function getManufacturingAdequatePercent(prefs: IndustryBudgetPreference): number {
+    return prefs.manufacturingAdequatePercent ?? DEFAULT_MANUFACTURING_ADEQUATE_PERCENT;
+}
+export function getEngineeringAdequatePercent(prefs: IndustryBudgetPreference): number {
+    return prefs.engineeringAdequatePercent ?? DEFAULT_ENGINEERING_ADEQUATE_PERCENT;
+}
+
+export function getManufacturingEfficiencyMultiplier(industry: Industry, manufacturingPercent: number): number {
+    const prefs = INDUSTRY_BUDGET_PREFERENCES[industry];
+    const adequate = getManufacturingAdequatePercent(prefs);
+    if (manufacturingPercent < adequate) {
+        return 0.3 + (manufacturingPercent / adequate) * 0.6;
+    }
+    return 0.9 + ((manufacturingPercent - adequate) / (100 - adequate)) * 0.2;
+}
+
+export function getEngineeringEfficiencyMultiplier(industry: Industry, engineeringPercent: number): number {
+    const prefs = INDUSTRY_BUDGET_PREFERENCES[industry];
+    const adequate = getEngineeringAdequatePercent(prefs);
+    if (engineeringPercent < adequate) {
+        return 0.4 + (engineeringPercent / adequate) * 0.5;
+    }
+    return 0.9 + ((engineeringPercent - adequate) / (100 - adequate)) * 0.15;
 }
 
 export const INDUSTRY_BUDGET_PREFERENCES: Record<Industry, IndustryBudgetPreference> = {
@@ -66,6 +110,8 @@ export const INDUSTRY_BUDGET_PREFERENCES: Record<Industry, IndustryBudgetPrefere
         manufacturingOptimal: [20, 45],
         engineeringOptimal: [15, 35],
         lobbyingMax: 10,
+        manufacturingAdequatePercent: 8,
+        engineeringAdequatePercent: 10,
     },
     consumer_tech: {
         rdMin: 5,
@@ -84,6 +130,7 @@ export const INDUSTRY_BUDGET_PREFERENCES: Record<Industry, IndustryBudgetPrefere
         manufacturingOptimal: [15, 40],
         engineeringOptimal: [15, 35],
         lobbyingMax: 20,
+        marketingOutlierBelow: 1,
     },
 };
 

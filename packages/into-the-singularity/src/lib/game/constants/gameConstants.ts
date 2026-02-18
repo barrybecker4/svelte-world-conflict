@@ -9,6 +9,9 @@ export const DAYS_PER_WEEK = 7;
 /** Weeks in a year */
 export const WEEKS_PER_YEAR = 52;
 
+/** Weeks per month (for decay conversion) */
+export const WEEKS_PER_MONTH = WEEKS_PER_YEAR / 12;
+
 /** Shares outstanding for valuation calculation */
 export const SHARES_OUTSTANDING = 1_000_000;
 

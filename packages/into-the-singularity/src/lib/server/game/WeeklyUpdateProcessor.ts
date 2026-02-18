@@ -9,8 +9,18 @@ import { applyRDInvestment } from '$lib/game/techTree/techTree';
 import { applyRDToPatents } from '$lib/game/patents/patents';
 import { processInvestmentOrders } from '$lib/game/investments';
 import { updateCreditLine } from '$lib/game/loans';
-import { RD_BASE_COST_PER_PATENT } from '$lib/game/constants/gameConstants';
+import {
+    RD_BASE_COST_PER_PATENT,
+    BRAND_DECAY_PER_MONTH,
+    QUALITY_DECAY_PER_MONTH,
+    WEEKS_PER_MONTH,
+} from '$lib/game/constants/gameConstants';
 import { cleanupExpiredProposals, pruneOldProposals } from '$lib/game/proposals/proposals';
+import {
+    INDUSTRY_BUDGET_PREFERENCES,
+    getMarketingOutlierBelow,
+    getEngMfgOutlierBelow,
+} from '$lib/game/constants/industryBudgetPreferences';
 
 /**
  * Process weekly updates for all active companies
@@ -38,6 +48,10 @@ export function processWeeklyUpdates(state: GameState): void {
         if (weeklyMarketing > 0) {
             CorporateCalculator.updateBrandStrength(company, weeklyMarketing);
         }
+        const brandDecay = getWeeklyBrandDecay(company);
+        if (brandDecay > 0) {
+            company.brandStrength = Math.max(0, company.brandStrength - brandDecay);
+        }
 
         // 4. Apply lobbying spending
         const weeklyLobbying = calculateWeeklySpending(company, 'lobbying');
@@ -55,6 +69,10 @@ export function processWeeklyUpdates(state: GameState): void {
         const weeklyManufacturing = calculateWeeklySpending(company, 'manufacturing');
         if (weeklyManufacturing > 0) {
             applyManufacturingEffects(company, weeklyManufacturing);
+        }
+        const qualityDecay = getWeeklyQualityDecay(company);
+        if (qualityDecay > 0) {
+            company.productQuality = Math.max(0, company.productQuality - qualityDecay);
         }
 
         // 7. Process investment orders
@@ -79,6 +97,21 @@ export function processWeeklyUpdates(state: GameState): void {
     // 12. Prune proposals to prevent unbounded memory growth in long games
     cleanupExpiredProposals(state);
     pruneOldProposals(state);
+}
+
+export function getWeeklyBrandDecay(company: Company): number {
+    const prefs = INDUSTRY_BUDGET_PREFERENCES[company.industry];
+    if (company.weeklyBudget.marketingPercent >= getMarketingOutlierBelow(prefs)) return 0;
+    const base = BRAND_DECAY_PER_MONTH / WEEKS_PER_MONTH;
+    const qualityDecayMultiplier = 1 + (1 - company.productQuality / 100) * 0.5;
+    return base * qualityDecayMultiplier;
+}
+
+export function getWeeklyQualityDecay(company: Company): number {
+    const prefs = INDUSTRY_BUDGET_PREFERENCES[company.industry];
+    const engMfgSum = company.weeklyBudget.engineeringPercent + company.weeklyBudget.manufacturingPercent;
+    if (engMfgSum >= getEngMfgOutlierBelow(prefs)) return 0;
+    return QUALITY_DECAY_PER_MONTH / WEEKS_PER_MONTH;
 }
 
 /**

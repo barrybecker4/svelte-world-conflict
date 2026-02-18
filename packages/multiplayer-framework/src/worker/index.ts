@@ -133,17 +133,20 @@ async function getGameIdFromRequest(request: Request): Promise<string> {
   const url = new URL(request.url);
   let gameId = url.searchParams.get('gameId');
 
-  // For POST requests (notifications), get gameId from body
+  // For POST requests (notifications), get gameId from body when not gzip (body is opaque bytes)
   if (!gameId && request.method === 'POST' && url.pathname === '/notify') {
-    try {
-      // Clone the request to read the body without consuming the original
-      const clonedRequest = request.clone();
-      const body = await clonedRequest.json() as NotificationBody;
-      gameId = body.gameId ?? null;
-      // Reduced logging
-    } catch (error) {
-      console.error('[Worker] Error reading gameId from notification body:', error);
-      // Don't throw - just use default
+    const encoding = request.headers.get('Content-Encoding');
+    if (encoding !== 'gzip' && encoding !== 'br') {
+      try {
+        const clonedRequest = request.clone();
+        const text = await clonedRequest.text();
+        if (text.length > 0) {
+          const body = JSON.parse(text) as NotificationBody;
+          gameId = body.gameId ?? null;
+        }
+      } catch {
+        // Invalid JSON or empty body; fall back to default below
+      }
     }
   }
 

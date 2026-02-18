@@ -38,7 +38,7 @@ async function notifyClients<TMessage extends BaseMessage>(
 ): Promise<void> {
     let bodySizeKB = 0;
     try {
-        const url = `${WORKER_URL}/notify`;
+        const url = `${WORKER_URL}/notify?gameId=${encodeURIComponent(gameId)}`;
         const payload: NotificationPayload<TMessage> = {
             gameId,
             message
