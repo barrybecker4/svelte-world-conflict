@@ -323,6 +323,15 @@
         text-shadow: 0 0 8px rgba(96, 165, 250, 0.5);
     }
 
+    .card-content :global(a) {
+        color: #60a5fa;
+        text-decoration: underline;
+    }
+
+    .card-content :global(a:hover) {
+        color: #93c5fd;
+    }
+
     .card-body {
         display: flex;
         gap: 1.5rem;

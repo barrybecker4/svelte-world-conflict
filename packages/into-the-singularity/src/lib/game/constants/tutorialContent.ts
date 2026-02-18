@@ -7,7 +7,8 @@ export const TUTORIAL_CARDS: TutorialCard[] = [
         content: [
             'Build a company that can thrive in a rapidly accelerating world.',
             'Balance <b>growth</b>, <b>research</b>, and <b>risk</b> as markets and events unfold.',
-            'Win by maximizing your outcomes by the end condition for the scenario.'
+            'Win by maximizing your outcomes by the end condition for the scenario.',
+            'For more background about the game\'s premise, watch <a href="https://www.youtube.com/watch?v=H1pc_Jbfdjo" target="_blank" rel="noopener noreferrer">this video</a>.'
         ]
     },
     {
