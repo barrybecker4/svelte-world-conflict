@@ -1,5 +1,23 @@
 import type { BlackSwanEvent } from '../../types';
 
+/** Cascade-only: triggered by financial_crisis or sovereign_debt_crisis. Not in base probability roll. */
+const INFLATION_SPIKE_EVENT: BlackSwanEvent = {
+    id: 'inflation_spike',
+    name: 'Inflation Spike',
+    description: 'Loss of confidence in fiat currency drives a temporary surge in inflation.',
+    baseProbability: 0,
+    severity: 3,
+    duration: { type: 'months', count: 6 },
+    assetsAffected: ['bond_index'],
+    primaryEffects: [
+        { type: 'inflation_change', absolute: 0.04, description: 'Inflation increases 4%' },
+        { type: 'fiat_confidence_change', absolute: -5, description: 'Fiat confidence drops 5 points' },
+        { type: 'market_sentiment_change', absolute: -15, description: 'Market sentiment drops 15 points' },
+    ],
+    secondaryEffects: [],
+    cascadeTriggers: [],
+};
+
 export const FINANCIAL_EVENTS: BlackSwanEvent[] = [
     {
         id: 'flash_crash',
@@ -51,14 +69,22 @@ export const FINANCIAL_EVENTS: BlackSwanEvent[] = [
                 effect: { type: 'bitcoin_adoption_change', absolute: 10, description: 'Bitcoin adoption increases 10%' },
                 description: 'Crisis in traditional finance drives flight to Bitcoin',
             },
+            {
+                probability: 0.45,
+                effect: { type: 'inflation_change', absolute: 0.03, description: 'Inflation increases 3%' },
+                description: 'Temporary high inflation from loss of currency confidence',
+            },
         ],
-        cascadeTriggers: [{ targetEvent: 'sovereign_debt_crisis', probability: 0.4, delay: { type: 'months', count: 6 } }],
+        cascadeTriggers: [
+            { targetEvent: 'sovereign_debt_crisis', probability: 0.4, delay: { type: 'months', count: 6 } },
+            { targetEvent: 'inflation_spike', probability: 0.3, delay: { type: 'months', count: 3 } },
+        ],
     },
     {
         id: 'sovereign_debt_crisis',
         name: 'Sovereign Debt Crisis',
         description: 'Major nations default on sovereign debt, shaking global financial markets.',
-        baseProbability: 0.015,
+        baseProbability: 0.014,
         severity: 4,
         duration: { type: 'years', count: 1 },
         assetsAffected: ['stock_index', 'bond_index'],
@@ -81,11 +107,19 @@ export const FINANCIAL_EVENTS: BlackSwanEvent[] = [
                 description: 'Long-term sovereign risk repricing',
             },
         ],
-        secondaryEffects: [],
+        secondaryEffects: [
+            {
+                probability: 0.55,
+                effect: { type: 'inflation_change', absolute: 0.04, description: 'Inflation increases 4%' },
+                description: 'Temporary high inflation from sovereign debt monetization fears',
+            },
+        ],
         cascadeTriggers: [
+            { targetEvent: 'inflation_spike', probability: 0.35, delay: { type: 'months', count: 2 } },
             { targetEvent: 'civil_unrest', probability: 0.3, delay: { type: 'months', count: 3 } },
             { targetEvent: 'authoritarian_rise', probability: 0.25, delay: { type: 'months', count: 6 } },
             { targetEvent: 'major_war', probability: 0.2, delay: { type: 'months', count: 9 } },
         ],
     },
+    INFLATION_SPIKE_EVENT,
 ];

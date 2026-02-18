@@ -42,6 +42,12 @@ describe('formatCompactNumber', () => {
         expect(formatCompactNumber(2.5e15)).toBe('2.50Q');
     });
 
+    it('formats pentillions with P suffix and 2 decimals', () => {
+        expect(formatCompactNumber(1e18)).toBe('1.00P');
+        expect(formatCompactNumber(2.5e18)).toBe('2.50P');
+        expect(formatCompactNumber(1000e18)).toBe('1,000P');
+    });
+
     it('formats values in the next tier when they cross the boundary', () => {
         expect(formatCompactNumber(1234e9)).toBe('1.23T');
     });

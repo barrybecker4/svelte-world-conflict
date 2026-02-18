@@ -1,11 +1,16 @@
 /**
- * Format a number for display with M, B, T, Q suffixes.
+ * Format a number for display with M, B, T, Q, P suffixes.
  * Uses 2 decimal places when scaled value is in [1, 1000); comma-style for scaled >= 1000.
  * Tier is determined from the raw value so e.g. 1234e9 stays as 1,234B not 1.23T.
  */
 export function formatCompactNumber(value: number | null | undefined): string {
     if (value == null || isNaN(value) || value < 0) return '0';
     const v = value;
+    if (v >= 1e18) {
+        const p = v / 1e18;
+        const s = p >= 1000 ? p.toLocaleString(undefined, { maximumFractionDigits: 0 }) : p.toFixed(2);
+        return `${s}P`;
+    }
     if (v >= 1e15) {
         const q = v / 1e15;
         const s = q >= 1000 ? q.toLocaleString(undefined, { maximumFractionDigits: 0 }) : q.toFixed(2);

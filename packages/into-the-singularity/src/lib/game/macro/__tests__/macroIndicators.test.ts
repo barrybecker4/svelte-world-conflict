@@ -3,7 +3,8 @@ import {
     getMaxUnemploymentCap,
     updateUnemployment,
     calculateAIWorkforcePercentage,
-    updateGDPGrowth
+    updateGDPGrowth,
+    updateBitcoinAdoption
 } from '../macroIndicators';
 import type { MacroState, GameState } from '../../types';
 
@@ -177,5 +178,43 @@ describe('updateGDPGrowth', () => {
             updateGDPGrowth(macro);
         }
         expect(macro.globalGdp).toBeGreaterThan(initialGdp * 1.05);
+    });
+});
+
+describe('updateBitcoinAdoption', () => {
+    const supply = 18_700_000;
+    const maxGameHoldings = supply * 0.25;
+
+    it('increases adoption more when company BTC holdings are high', () => {
+        const steps = 200;
+        const initialAdoption = 20;
+
+        const macroZero = minimalMacro({
+            bitcoinAdoption: initialAdoption,
+            btcCirculatingSupply: supply,
+            companyBtcHoldings: 0,
+            fiatConfidence: 60,
+            activeEvents: []
+        }) as MacroState;
+        const gameStateZero = minimalGameState(macroZero);
+        for (let i = 0; i < steps; i++) {
+            updateBitcoinAdoption(macroZero, gameStateZero);
+        }
+        const adoptionAfterZero = macroZero.bitcoinAdoption;
+
+        const macroHigh = minimalMacro({
+            bitcoinAdoption: initialAdoption,
+            btcCirculatingSupply: supply,
+            companyBtcHoldings: 0.5 * maxGameHoldings,
+            fiatConfidence: 60,
+            activeEvents: []
+        }) as MacroState;
+        const gameStateHigh = minimalGameState(macroHigh);
+        for (let i = 0; i < steps; i++) {
+            updateBitcoinAdoption(macroHigh, gameStateHigh);
+        }
+        const adoptionAfterHigh = macroHigh.bitcoinAdoption;
+
+        expect(adoptionAfterHigh).toBeGreaterThan(adoptionAfterZero);
     });
 });
