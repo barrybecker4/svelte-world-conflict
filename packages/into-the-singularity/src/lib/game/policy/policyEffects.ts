@@ -105,6 +105,9 @@ function clampField(macro: MacroState, field: string, value: number): number {
     if (field === 'fearIndex') {
         return clamp(value, 0, 100);
     }
+    if (field === 'bitcoinAdoption') {
+        return clamp(value, 0, 100);
+    }
     if (field === 'energyCostMultiplier') {
         return clamp(value, 0.01, 2);
     }
