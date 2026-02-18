@@ -8,6 +8,8 @@ import {
     BTC_AVAILABLE_SUPPLY,
     BTC_SCARCITY_BASE_MULTIPLIER,
     BTC_SCARCITY_EXPONENT,
+    BTC_SCARCITY_CRITICAL_UTILIZATION,
+    BTC_SCARCITY_CRITICAL_MULTIPLIER,
     LARGE_BTC_TRADE_THRESHOLD,
     BTC_TRADE_IMPACT_PER_THRESHOLD,
     BTC_MAX_TRADE_IMPACT,
@@ -167,16 +169,19 @@ function executeMarketOrder(
         // Buy: amount is dollar amount
         quantity = order.amount / price;
 
-        // Bitcoin: partial fills when scarce; price escalates dramatically as supply is reduced
+        // Bitcoin: apply scarcity pricing for every buy so price rises sharply as utilization increases
         if (typeof order.asset === 'string' && order.asset === 'bitcoin') {
             const { available, maxGameHoldings, totalHeld } = getBtcSupplyInfo(macro, companies);
-            if (available <= 0) {
-                const utilization = maxGameHoldings > 0 ? totalHeld / maxGameHoldings : 1;
-                const scarcityMultiplier =
-                    BTC_SCARCITY_BASE_MULTIPLIER * Math.pow(Math.max(1, utilization), BTC_SCARCITY_EXPONENT);
-                price = price * scarcityMultiplier;
-                quantity = order.amount / price;
-            } else {
+            const utilization = maxGameHoldings > 0 ? Math.min(1, totalHeld / maxGameHoldings) : 0;
+            const scarcityMultiplier = Math.max(
+                1,
+                BTC_SCARCITY_BASE_MULTIPLIER * Math.pow(utilization, BTC_SCARCITY_EXPONENT)
+            );
+            const criticalMultiplier =
+                utilization >= BTC_SCARCITY_CRITICAL_UTILIZATION ? BTC_SCARCITY_CRITICAL_MULTIPLIER : 1;
+            price = price * scarcityMultiplier * criticalMultiplier;
+            quantity = order.amount / price;
+            if (available > 0) {
                 quantity = Math.min(quantity, available);
             }
         }

@@ -4,7 +4,7 @@ import type { MacroState, GameState } from '../types';
 import type { GlobalAIPopulation } from '../types/macro';
 import { updateCreditLine } from '../loans';
 import { BLACK_SWAN_EVENTS } from '../events/eventCatalog';
-import { BTC_AVAILABLE_SUPPLY } from '../constants/gameConstants';
+import { BTC_AVAILABLE_SUPPLY, EXTERNAL_BTC_HOLDING_FRACTION } from '../constants/gameConstants';
 
 /**
  * Calculate the percentage of productive workforce that is AI
@@ -216,10 +216,14 @@ export function updateInflation(macro: MacroState): void {
         // As AI becomes majority of workforce, wage pressure diminishes (e.g., 80% AI → 20% wage pressure impact)
         const wagePressureComponent = wagePressure * 0.3;
         
+        // Low fiat confidence raises inflation (loss of confidence in currency)
+        const fiatConfidenceImpact =
+            macro.fiatConfidence < 50 ? (50 - Math.max(0, macro.fiatConfidence)) * 0.001 : 0;
+
         // Add small random monthly fluctuation (-0.5% to +0.5%)
         const randomChange = (Math.random() - 0.5) * 0.01;
         macro.inflationRate = Math.max(0.02, Math.min(0.08,
-            baseInflation + growthAdjustment + wagePressureComponent + randomChange
+            baseInflation + growthAdjustment + wagePressureComponent + fiatConfidenceImpact + randomChange
         ));
     } else if (macro.monetaryStandard === 'bitcoin') {
         // Bitcoin: 5-15% deflation (purchasing power gain)
@@ -410,26 +414,35 @@ export function decayBtcCirculatingSupply(macro: MacroState): void {
     macro.btcCirculatingSupply = Math.max(10_000_000, supply * (1 - BTC_SUPPLY_DECAY_RATE));
 }
 
+const BTC_ADOPTION_UTILIZATION_THRESHOLD = 0.25;
+const BTC_ADOPTION_UTILIZATION_DAILY_K = 0.02;
+
 /**
  * Update Bitcoin adoption
- * Slowly increases with a slight upward bias; minor random daily variation
+ * Slowly increases with a slight upward bias; minor random daily variation.
+ * Tied to game actions: corporate BTC holdings (utilization) boost adoption (corporate adoption drives mainstream).
  */
 export function updateBitcoinAdoption(macro: MacroState, gameState: GameState): void {
-    // Base slow growth: ~0.1% per month (very slow)
-    const baseMonthlyGrowth = 0.001 / 30; // Daily growth
+    const supply = macro.btcCirculatingSupply ?? BTC_AVAILABLE_SUPPLY;
+    const maxGameHoldings = supply * (1 - EXTERNAL_BTC_HOLDING_FRACTION);
+    const utilization = maxGameHoldings > 0
+        ? Math.min(1, (macro.companyBtcHoldings ?? 0) / maxGameHoldings)
+        : 0;
 
-    // Accelerate if fiat confidence is low or if there are active events
+    const baseMonthlyGrowth = 0.001 / 30;
     let growthMultiplier = 1.0;
     if (macro.fiatConfidence < 50) {
-        growthMultiplier *= 2; // Double growth if fiat confidence is low
+        growthMultiplier *= 2;
     }
     if (macro.activeEvents && macro.activeEvents.length > 0) {
-        // Events can accelerate adoption
         growthMultiplier *= 1.5;
     }
 
-    const dailyGrowth = baseMonthlyGrowth * growthMultiplier;
-    // Minor random variation with slight upward bias: (Math.random() - 0.4) => expected +0.1 * scale
+    let dailyGrowth = baseMonthlyGrowth * growthMultiplier;
+    if (utilization > BTC_ADOPTION_UTILIZATION_THRESHOLD) {
+        dailyGrowth += BTC_ADOPTION_UTILIZATION_DAILY_K * (utilization - BTC_ADOPTION_UTILIZATION_THRESHOLD);
+    }
+
     const randomDelta = (Math.random() - 0.4) * 0.015;
     macro.bitcoinAdoption = Math.max(
         0,

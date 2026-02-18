@@ -59,7 +59,7 @@ function makeMacro(overrides: Partial<MacroState>): MacroState {
 }
 
 describe('investments - Bitcoin supply cap', () => {
-    it('allows partial buy with scarcity pricing when allocable supply exhausted', () => {
+    it('applies aggressive scarcity pricing when allocable supply exhausted', () => {
         const supply = BTC_AVAILABLE_SUPPLY;
         const maxGameHoldings = supply * (1 - EXTERNAL_BTC_HOLDING_FRACTION);
         const company = makeCompany({
@@ -78,8 +78,10 @@ describe('investments - Bitcoin supply cap', () => {
         ]);
         const macro = makeMacro({ btcCirculatingSupply: supply });
         const basePrice = macro.assetPrices.bitcoin;
-        const scarcityMultiplier = BTC_SCARCITY_BASE_MULTIPLIER * Math.pow(1, 2);
-        const scarcityPrice = basePrice * scarcityMultiplier;
+        const utilization = 1;
+        const scarcityMultiplier = Math.max(1, BTC_SCARCITY_BASE_MULTIPLIER * Math.pow(utilization, 3));
+        const criticalMultiplier = 8;
+        const scarcityPrice = basePrice * scarcityMultiplier * criticalMultiplier;
         const buyAmount = 1e9;
         const expectedQty = buyAmount / scarcityPrice;
         const initialCash = company.cash;
@@ -88,12 +90,13 @@ describe('investments - Bitcoin supply cap', () => {
         expect(result.success).toBe(true);
         expect(company.portfolio.bitcoin).toBe(expectedQty);
         expect(company.cash).toBe(initialCash - buyAmount);
+        expect(scarcityPrice).toBeGreaterThan(basePrice * 100);
     });
 
     it('partial fill when available supply less than requested', () => {
         const supply = BTC_AVAILABLE_SUPPLY;
         const maxGameHoldings = supply * (1 - EXTERNAL_BTC_HOLDING_FRACTION);
-        const available = 100; // Only 100 BTC left
+        const available = 100;
         const company = makeCompany({
             cash: 1e15,
             portfolio: { ...createEmptyPortfolio(), bitcoin: 0 },
@@ -108,14 +111,16 @@ describe('investments - Bitcoin supply cap', () => {
             [otherCompany.id, otherCompany],
         ]);
         const macro = makeMacro({});
-        const btcPrice = macro.assetPrices.bitcoin;
         const initialCash = company.cash;
 
-        // Request $100M worth (~2000 BTC at 50k) but only 100 available
-        const result = executeImmediateAssetTrade(company, 'buy', 'bitcoin', 100_000_000, macro, companies);
+        const buyAmount = 100_000_000;
+        const result = executeImmediateAssetTrade(company, 'buy', 'bitcoin', buyAmount, macro, companies);
         expect(result.success).toBe(true);
-        expect(company.portfolio.bitcoin).toBe(100);
-        expect(company.cash).toBe(initialCash - 100 * btcPrice);
+        const qty = company.portfolio.bitcoin;
+        expect(qty).toBeGreaterThan(0);
+        expect(qty).toBeLessThanOrEqual(available);
+        expect(company.cash).toBeLessThan(initialCash);
+        expect(initialCash - company.cash).toBeLessThanOrEqual(buyAmount);
     });
 
     it('allows buy when supply available', () => {

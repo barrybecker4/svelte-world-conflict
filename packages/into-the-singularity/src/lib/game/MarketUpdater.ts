@@ -98,16 +98,25 @@ const SCARCITY_PREMIUM_CAP = 0.08; // Max 8% annual
 /** AI agents prefer Bitcoin (digital, L2) over gold/stablecoins. Scale by AI workforce share. */
 const AI_DEMAND_PREMIUM_CAP = 0.08; // Max ~8% annual when AI is 100% of workforce
 
-const BTC_SCARCITY_THRESHOLD = 0.35;
-const BTC_SCARCITY_STRENGTH = 0.5;
+/** Utilization (share of allocable BTC held by game companies) above which daily return premium kicks in. */
+const BTC_SCARCITY_THRESHOLD = 0.2;
+/** Max contribution of the base quadratic scarcity term at 100% utilization (annual return premium). */
+const BTC_SCARCITY_STRENGTH = 0.85;
+/** Utilization above which an extra steep term is added so price rises faster as supply nears exhaustion. */
+const BTC_SCARCITY_HIGH_UTIL = 0.8;
 
 /**
  * Annual return premium from utilization scarcity. Exported for testing.
- * Price rises smoothly as game companies buy up allocable supply.
+ * Price rises smoothly as game companies buy up allocable supply; steeper above 80% utilization.
  */
 export function getBtcScarcityUtilizationPremium(utilization: number): number {
     const excessUtil = Math.max(0, (utilization - BTC_SCARCITY_THRESHOLD) / (1 - BTC_SCARCITY_THRESHOLD));
-    return BTC_SCARCITY_STRENGTH * excessUtil * excessUtil;
+    let premium = BTC_SCARCITY_STRENGTH * excessUtil * excessUtil;
+    if (utilization > BTC_SCARCITY_HIGH_UTIL) {
+        const highExcess = (utilization - BTC_SCARCITY_HIGH_UTIL) / (1 - BTC_SCARCITY_HIGH_UTIL);
+        premium += 0.4 * highExcess * highExcess;
+    }
+    return Math.min(1, premium);
 }
 
 /** Fat-tail: gold/bitcoin can have rare large moves. */
