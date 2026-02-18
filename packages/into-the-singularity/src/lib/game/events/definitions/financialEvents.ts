@@ -47,9 +47,9 @@ export const FINANCIAL_EVENTS: BlackSwanEvent[] = [
         ],
         secondaryEffects: [
             {
-                probability: 0.3,
+                probability: 0.4,
                 effect: { type: 'bitcoin_adoption_change', absolute: 10, description: 'Bitcoin adoption increases 10%' },
-                description: 'Crisis drives flight to Bitcoin',
+                description: 'Crisis in traditional finance drives flight to Bitcoin',
             },
         ],
         cascadeTriggers: [{ targetEvent: 'sovereign_debt_crisis', probability: 0.4, delay: { type: 'months', count: 6 } }],

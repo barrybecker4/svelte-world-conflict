@@ -31,7 +31,13 @@ export const SOCIAL_EVENTS: BlackSwanEvent[] = [
             { type: 'gdp_change', absolute: -0.02, description: 'GDP growth drops 2%' },
             { type: 'political_stability_change', absolute: -30, description: 'Political stability drops 30 points' },
         ],
-        secondaryEffects: [],
+        secondaryEffects: [
+            {
+                probability: 0.3,
+                effect: { type: 'bitcoin_adoption_change', absolute: 5, description: 'Bitcoin adoption increases 5% as hedge' },
+                description: 'Flight to censorship-resistant money',
+            },
+        ],
         cascadeTriggers: [],
     },
     {
@@ -44,7 +50,13 @@ export const SOCIAL_EVENTS: BlackSwanEvent[] = [
         primaryEffects: [
             { type: 'political_stability_change', absolute: -40, description: 'Political stability drops 40 points' },
         ],
-        secondaryEffects: [],
+        secondaryEffects: [
+            {
+                probability: 0.25,
+                effect: { type: 'bitcoin_adoption_change', absolute: 4, description: 'Bitcoin adoption increases 4% as hedge' },
+                description: 'Flight to neutral store of value',
+            },
+        ],
         cascadeTriggers: [],
     },
     {

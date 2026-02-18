@@ -14,6 +14,7 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
             { macroField: 'gdpGrowthRate', type: 'macro_delta', value: 0.01, description: 'Faster economic activity ramp-up' },
             { macroField: 'politicalStability', type: 'macro_delta', value: -0.03, description: 'More volatile economic activity' },
             { macroField: 'techProgressMultiplier_ai', type: 'macro_delta', value: 0.05, description: 'Faster tech development' },
+            { macroField: 'bitcoinAdoption', type: 'macro_delta', value: 10, description: 'AI can self-custody bitcoin more easily' },
         ],
         effectsNo: [
             { macroField: 'gdpGrowthRate', type: 'macro_delta', value: -0.005, description: 'Slower growth of AI' },
@@ -255,6 +256,7 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
         effectsYes: [
             { macroField: 'gdpGrowthRate', type: 'macro_delta', value: 0.01, description: 'Faster robot integration' },
             { macroField: 'politicalStability', type: 'macro_delta', value: -0.01, description: 'Human dissatisfaction' },
+            { macroField: 'bitcoinAdoption', type: 'macro_delta', value: 2, description: 'Robot economic integration boosts adoption' },
         ],
         effectsNo: [
             { macroField: 'politicalStability', type: 'macro_delta', value: -0.02, description: 'Robot dissatisfaction and protest' },
@@ -472,6 +474,7 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
         effectsYes: [
             { macroField: 'lifeExpectancy', type: 'macro_delta', value: 5, description: 'Path toward longevity escape velocity' },
             { macroField: 'politicalStability', type: 'macro_delta', value: -0.02, description: 'Social and economic consequences' },
+            { macroField: 'bitcoinAdoption', type: 'macro_delta', value: 2, description: 'Longer-lived people have lower time preference' },
         ],
         effectsNo: [
             { macroField: 'lifeExpectancy', type: 'macro_delta', value: 0.5, description: 'Rate of increase slows' },
@@ -488,6 +491,7 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
         effectsYes: [
             { macroField: 'lifeExpectancy', type: 'macro_delta', value: 5, description: 'More old people' },
             { macroField: 'politicalStability', type: 'macro_delta', value: -0.02, description: 'Overpopulation concerns' },
+            { macroField: 'bitcoinAdoption', type: 'macro_delta', value: 2, description: 'Broader population with longer time horizons' },
         ],
         effectsNo: [
             { macroField: 'politicalStability', type: 'macro_delta', value: -0.03, description: 'Inequality as wealthy accumulate' },

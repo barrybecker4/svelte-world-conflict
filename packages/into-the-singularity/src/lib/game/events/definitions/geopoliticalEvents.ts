@@ -34,6 +34,11 @@ export const GEOPOLITICAL_EVENTS: BlackSwanEvent[] = [
                 effect: { type: 'fear_index_change', absolute: 30, description: 'Fear index increases additional 30 points' },
                 description: 'War escalates further',
             },
+            {
+                probability: 0.4,
+                effect: { type: 'bitcoin_adoption_change', absolute: 8, description: 'Bitcoin adoption increases 8% as hedge' },
+                description: 'Flight to bitcoin as store of value',
+            },
         ],
         cascadeTriggers: [{ targetEvent: 'nuclear_war_limited', probability: 0.1, delay: { type: 'months', count: 5 } }],
     },
@@ -49,7 +54,13 @@ export const GEOPOLITICAL_EVENTS: BlackSwanEvent[] = [
             { type: 'asset_price_change', target: 'gold', factor: 1.05, description: 'Gold rises 5% as safe haven' },
             { type: 'fear_index_change', absolute: 50, description: 'Fear index increases 50 points' },
         ],
-        secondaryEffects: [],
+        secondaryEffects: [
+            {
+                probability: 0.2,
+                effect: { type: 'bitcoin_adoption_change', absolute: 4, description: 'Bitcoin adoption increases 4% as hedge' },
+                description: 'Flight to alternative stores of value',
+            },
+        ],
         cascadeTriggers: [],
     },
     {
@@ -65,7 +76,13 @@ export const GEOPOLITICAL_EVENTS: BlackSwanEvent[] = [
             { type: 'market_sentiment_change', absolute: -25, description: 'Market sentiment drops 25 points' },
             { type: 'fear_index_change', absolute: 30, description: 'Fear index increases 30 points' },
         ],
-        secondaryEffects: [],
+        secondaryEffects: [
+            {
+                probability: 0.3,
+                effect: { type: 'bitcoin_adoption_change', absolute: -6, description: 'Bitcoin adoption decreases 6% due to security concerns' },
+                description: 'Crypto infrastructure seen as vulnerable',
+            },
+        ],
         cascadeTriggers: [],
     },
     {

@@ -412,12 +412,12 @@ export function decayBtcCirculatingSupply(macro: MacroState): void {
 
 /**
  * Update Bitcoin adoption
- * Slowly increases, monotonically, but can accelerate with macro events
+ * Slowly increases with a slight upward bias; minor random daily variation
  */
 export function updateBitcoinAdoption(macro: MacroState, gameState: GameState): void {
     // Base slow growth: ~0.1% per month (very slow)
     const baseMonthlyGrowth = 0.001 / 30; // Daily growth
-    
+
     // Accelerate if fiat confidence is low or if there are active events
     let growthMultiplier = 1.0;
     if (macro.fiatConfidence < 50) {
@@ -427,10 +427,14 @@ export function updateBitcoinAdoption(macro: MacroState, gameState: GameState): 
         // Events can accelerate adoption
         growthMultiplier *= 1.5;
     }
-    
-    // Ensure it's monotonically increasing (never decreases)
+
     const dailyGrowth = baseMonthlyGrowth * growthMultiplier;
-    macro.bitcoinAdoption = Math.min(100, macro.bitcoinAdoption + dailyGrowth);
+    // Minor random variation with slight upward bias: (Math.random() - 0.4) => expected +0.1 * scale
+    const randomDelta = (Math.random() - 0.4) * 0.015;
+    macro.bitcoinAdoption = Math.max(
+        0,
+        Math.min(100, macro.bitcoinAdoption + dailyGrowth + randomDelta)
+    );
 }
 
 /**

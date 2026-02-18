@@ -332,8 +332,8 @@ function getHalvingCycleBoost(gameYear: number): number {
     return BASE_HALVING_BOOST * Math.max(0, cyclePhase) * diminishingFactor;
 }
 
-/** Wealth-share anchor: pull BTC price toward adoption-implied target. Max ±5% annual. */
-const WEALTH_SHARE_ANCHOR_STRENGTH = 0.03;
+/** Wealth-share anchor: pull BTC price toward adoption-implied target. Max ~7.5% annual. */
+const WEALTH_SHARE_ANCHOR_STRENGTH = 0.045;
 
 function calculateBitcoinReturnAdjustment(macro: MacroState, currentPrice: number, gameYear: number): number {
     const adoptionFactor = macro.bitcoinAdoption / 100;
@@ -350,11 +350,13 @@ function calculateBitcoinReturnAdjustment(macro: MacroState, currentPrice: numbe
               ? 0.3
               : 0.5;
     const hybrid = goldLike * goldWeight + techLike * (1 - goldWeight);
-    const adoptionComponent = adoptionFactor * 0.08;
+    const adoptionComponent = adoptionFactor * 0.10;
     const halvingBoost = getHalvingCycleBoost(gameYear);
     const yearsForScarcity = macro.yearsElapsed + macro.yearsOnBtcStandard;
     const scarcityPremium =
         Math.min(SCARCITY_PREMIUM_CAP, 0.01 * Math.sqrt(yearsForScarcity)) * (0.5 + adoptionFactor * 0.5);
+    // Adoption scarcity: fixed supply, more demand as adoption grows
+    const adoptionScarcityPremium = adoptionFactor * adoptionFactor * 0.06;
     const aiWorkforcePct = calculateAIWorkforcePercentage(macro);
     const aiDemandPremium = Math.pow(aiWorkforcePct, 0.7) * AI_DEMAND_PREMIUM_CAP;
     const btcBaseline = 100000;
@@ -384,7 +386,7 @@ function calculateBitcoinReturnAdjustment(macro: MacroState, currentPrice: numbe
         -0.15,
         Math.min(
             0.5,
-            hybrid + adoptionComponent + halvingBoost + scarcityPremium + aiDemandPremium + btcMeanReversion + wealthShareAnchor + scarcityUtilizationPremium
+            hybrid + adoptionComponent + halvingBoost + scarcityPremium + adoptionScarcityPremium + aiDemandPremium + btcMeanReversion + wealthShareAnchor + scarcityUtilizationPremium
         )
     );
 }
