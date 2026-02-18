@@ -31,7 +31,7 @@ export function areAllCompaniesBankrupt(
 
 /**
  * Among non-bankrupt companies, returns the one with highest netWorth.
- * If exactly one has the max, returns { winnerCompanyId }. If multiple are tied at max, returns { tie: true }.
+ * If multiple are tied at max, breaks tie deterministically by company id (lexicographic) so there is always one winner.
  * If none (all bankrupt), returns { tie: true }.
  */
 export function getWinnerByNetWorth(
@@ -43,7 +43,8 @@ export function getWinnerByNetWorth(
     const maxWorth = Math.max(...nonBankrupt.map((c) => c.netWorth ?? 0));
     const atMax = nonBankrupt.filter((c) => (c.netWorth ?? 0) === maxWorth);
     if (atMax.length === 1) return { winnerCompanyId: atMax[0].id };
-    return { tie: true };
+    atMax.sort((a, b) => a.id.localeCompare(b.id));
+    return { winnerCompanyId: atMax[0].id };
 }
 
 /**
@@ -100,6 +101,11 @@ export function applyGameEndChecks(gameRecord: GameRecord, currentState: GameSta
         }
     }
 
+    const endYear = endCondition?.type === 'endYear' ? endCondition.year : null;
+    const gameYear = getCurrentGameYear(currentState);
+    if (endYear != null && gameYear < endYear) {
+        return false;
+    }
     const winnerCompanyId = getSingleNonBankruptCompanyId(currentState.companies);
     if (winnerCompanyId !== null) {
         gameRecord.status = 'COMPLETED';
