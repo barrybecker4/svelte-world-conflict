@@ -18,8 +18,11 @@ export const BASE_ANNUAL_SALARY = 100_000;
 /** Fraction of global labor force available to game companies; the rest is employed by non-participating economy. */
 export const LABOR_AVAILABLE_TO_GAME_SHARE = 0.2;
 
-/** Infrastructure cost per employee per year */
-export const INFRASTRUCTURE_PER_EMPLOYEE = 10_000;
+/** Infrastructure as fraction of human payroll (office, benefits, etc.). e.g. 0.30 = 30%. */
+export const HUMAN_INFRASTRUCTURE_PERCENT = 0.30;
+
+/** Infrastructure as fraction of AI services cost (hosting, APIs). e.g. 0.05 = 5%. */
+export const AI_INFRASTRUCTURE_PERCENT = 0.05;
 
 /** Maximum macro history days (5 years) */
 export const MAX_HISTORY_DAYS = 1825;

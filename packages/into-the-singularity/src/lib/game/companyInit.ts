@@ -4,7 +4,7 @@ import { v4 as uuidv4 } from 'uuid';
 import type { Company, PlayerSetup, GameConfiguration } from './types';
 import { STARTING_TIERS, LOCATIONS } from './constants';
 import { createEmptyPortfolio } from './investments';
-import { BASE_ANNUAL_SALARY, INFRASTRUCTURE_PER_EMPLOYEE, DAYS_PER_YEAR } from './constants/gameConstants';
+import { BASE_ANNUAL_SALARY, HUMAN_INFRASTRUCTURE_PERCENT, DAYS_PER_YEAR } from './constants/gameConstants';
 import { getPatentsForIndustry } from './patents/patents';
 
 /**
@@ -34,7 +34,8 @@ export function createCompany(
     const dailyCosts = {
         payroll: (startingEmployees * baseAnnualSalary) / DAYS_PER_YEAR,
         aiServices: 0,
-        infrastructure: (startingEmployees * INFRASTRUCTURE_PER_EMPLOYEE * location.costMultiplier) / DAYS_PER_YEAR,
+        infrastructure:
+            (startingEmployees * baseAnnualSalary * HUMAN_INFRASTRUCTURE_PERCENT) / DAYS_PER_YEAR,
         debtService: 0,
         rdSpend: 0,
         marketingSpend: 0,
