@@ -5,6 +5,7 @@
     import type { TradableAsset } from '$lib/game/types/events';
     import { getAssetName } from '$lib/game/MarketUpdater';
     import { formatBitcoinAmount } from '$lib/game/currencyDisplay';
+    import { formatCompactNumber } from '$lib/utils/compactNumberFormatting';
     import { logger } from 'multiplayer-framework/shared';
 
     const TRADABLE_ASSETS: TradableAsset[] = [
@@ -136,7 +137,7 @@
 
     function formatQuantity(asset: TradableAsset, q: number): string {
         if (asset === 'bitcoin') return formatBitcoinAmount(q);
-        return q.toFixed(4);
+        return formatCompactNumber(q);
     }
 
     const step = $derived(
@@ -186,10 +187,13 @@
 
                 {#if selectedAsset && holdings > 0}
                     <div>
-                        <label for="sell-quantity" class="text-sm text-gray-400 block mb-2">Quantity to sell</label>
+                        <label for="sell-quantity" class="text-sm text-gray-400 flex justify-between mb-2">
+                            <span>Quantity to sell</span>
+                            <span class="text-white">{formatQuantity(selectedAsset, quantityToSell)}</span>
+                        </label>
                         <input
                             id="sell-quantity"
-                            type="number"
+                            type="range"
                             min="0"
                             max={holdings}
                             step={step}
@@ -199,9 +203,12 @@
                                 quantityToSell = Number.isFinite(v) ? Math.max(0, Math.min(holdings, v)) : 0;
                                 error = null;
                             }}
-                            class="w-full rounded bg-gray-800 border border-gray-600 px-3 py-2 text-white"
+                            class="w-full accent-blue-500"
                         />
-                        <p class="text-xs text-gray-500 mt-1">Max: {formatQuantity(selectedAsset, holdings)}</p>
+                        <div class="flex justify-between text-xs text-gray-500 mt-1">
+                            <span>0</span>
+                            <span>Max: {formatQuantity(selectedAsset, holdings)}</span>
+                        </div>
                     </div>
 
                     {#if quantityToSell > 0 && price > 0}
