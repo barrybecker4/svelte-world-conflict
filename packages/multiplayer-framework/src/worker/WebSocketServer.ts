@@ -145,7 +145,18 @@ export class WebSocketServer {
     const corsHeaders = getCorsHeaders('POST, OPTIONS');
 
     try {
-      const body = await request.json() as NotificationPayload;
+      let bodyText: string;
+      if (request.headers.get('Content-Encoding') === 'gzip') {
+        const buffer = await request.arrayBuffer();
+        const stream = new DecompressionStream('gzip');
+        const writer = stream.writable.getWriter();
+        writer.write(buffer);
+        writer.close();
+        bodyText = await new Response(stream.readable).text();
+      } else {
+        bodyText = await request.text();
+      }
+      const body = JSON.parse(bodyText) as NotificationPayload;
       const { gameId, message } = body;
 
       if (!gameId || !message) {

@@ -3,6 +3,7 @@
  * Handles sending notifications to connected clients via the WebSocket worker
  */
 
+import { gzipSync } from 'zlib';
 import type { GameStateData, GameRecord } from '$lib/game/types';
 import type { BaseMessage, GameUpdateMessage, NotificationPayload, LobbyUpdateMessage } from 'multiplayer-framework/shared';
 import { logger, getWorkerHttpUrl, isLocalDevelopment, getLobbyGameId } from 'multiplayer-framework/shared';
@@ -51,10 +52,11 @@ async function notifyClients<TMessage extends BaseMessage>(
             logger.warn(`Large notification payload for game ${gameId}: ${bodySizeKB}KB`);
         }
 
+        const compressed = gzipSync(Buffer.from(body, 'utf8'));
         const response = await fetch(url, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body,
+            headers: { 'Content-Type': 'application/json', 'Content-Encoding': 'gzip' },
+            body: compressed,
             signal: AbortSignal.timeout(NOTIFICATION_TIMEOUT_MS)
         });
 

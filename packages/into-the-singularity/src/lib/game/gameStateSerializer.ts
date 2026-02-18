@@ -59,13 +59,55 @@ export function serializeGameState(gameState: GameState, humanPlayerIds?: Set<Pl
 }
 
 /**
+ * Strip fields from the serialized macro state that are only needed server-side
+ * (simulation tracking arrays, lag expectations, wealth accumulators, etc.).
+ * Clients never read these, so omitting them reduces broadcast payload size.
+ */
+function stripServerOnlyMacroFields(macro: GameStateData['macro']): GameStateData['macro'] {
+    const {
+        // Periodic update timestamps
+        lastGdpUpdate: _lastGdpUpdate,
+        lastInflationUpdate: _lastInflationUpdate,
+        lastUnemploymentUpdate: _lastUnemploymentUpdate,
+        lastInterestRateUpdate: _lastInterestRateUpdate,
+        lastBitcoinAdoptionUpdate: _lastBitcoinAdoptionUpdate,
+        lastBtcSupplyDecay: _lastBtcSupplyDecay,
+        // History arrays
+        interestRateHistory: _interestRateHistory,
+        unemploymentHistory: _unemploymentHistory,
+        stockIndexHistory: _stockIndexHistory,
+        // Lag/expectation scalars
+        effectiveInterestRate: _effectiveInterestRate,
+        marketStress: _marketStress,
+        expectedInflation: _expectedInflation,
+        expectedInterestRate: _expectedInterestRate,
+        previousUnemploymentRate: _previousUnemploymentRate,
+        // Wealth tracking
+        aggregateWealth: _aggregateWealth,
+        previousAggregateWealth: _previousAggregateWealth,
+        wealthChangeRate: _wealthChangeRate,
+        // Volatility internals
+        goldVolatilityClusterRemaining: _goldVolatilityClusterRemaining,
+        bitcoinVolatilityClusterRemaining: _bitcoinVolatilityClusterRemaining,
+        bubbleRiskIndex: _bubbleRiskIndex,
+        postBurstRecoveryDays: _postBurstRecoveryDays,
+        // Derived field (recomputed each tick server-side)
+        companyBtcHoldings: _companyBtcHoldings,
+        ...clientMacro
+    } = macro;
+    return clientMacro as GameStateData['macro'];
+}
+
+/**
  * Serialize game state for WebSocket broadcast.
  * Event log is trimmed to limit payload size. Macro history is sent in full so the
  * "Last 5 Years" chart does not flicker when alternating between tick (full) and
  * WebSocket (previously trimmed) updates. With weekly recording, 5 years ≈ 260 entries.
+ * Server-only macro fields are stripped to reduce payload size.
  */
 export function serializeGameStateForBroadcast(gameState: GameState, humanPlayerIds?: Set<PlayerId>): GameStateData {
     const full = serializeGameState(gameState, humanPlayerIds);
     const eventLog = full.eventLog.slice(-BROADCAST_EVENT_LOG_ENTRIES);
-    return { ...full, eventLog };
+    const macro = stripServerOnlyMacroFields(full.macro);
+    return { ...full, macro, eventLog };
 }
