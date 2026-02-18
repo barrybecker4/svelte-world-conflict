@@ -4,9 +4,9 @@ import { createEmptyPortfolio, executeImmediateAssetTrade } from '$lib/game/inve
 import {
     EXTERNAL_BTC_HOLDING_FRACTION,
     BTC_AVAILABLE_SUPPLY,
-    BTC_SUPPLY_SHOCK_PRICE_MULTIPLIER,
+    BTC_SCARCITY_BASE_MULTIPLIER,
     LARGE_BTC_TRADE_THRESHOLD,
-    BTC_LARGE_TRADE_IMPACT_PER_10K,
+    BTC_TRADE_IMPACT_PER_THRESHOLD,
 } from '$lib/game/constants/gameConstants';
 
 function makeCompany(overrides: Partial<Company>): Company {
@@ -59,7 +59,7 @@ function makeMacro(overrides: Partial<MacroState>): MacroState {
 }
 
 describe('investments - Bitcoin supply cap', () => {
-    it('succeeds at supply shock price when allocable supply exhausted', () => {
+    it('allows partial buy with scarcity pricing when allocable supply exhausted', () => {
         const supply = BTC_AVAILABLE_SUPPLY;
         const maxGameHoldings = supply * (1 - EXTERNAL_BTC_HOLDING_FRACTION);
         const company = makeCompany({
@@ -78,9 +78,10 @@ describe('investments - Bitcoin supply cap', () => {
         ]);
         const macro = makeMacro({ btcCirculatingSupply: supply });
         const basePrice = macro.assetPrices.bitcoin;
-        const shockPrice = basePrice * BTC_SUPPLY_SHOCK_PRICE_MULTIPLIER;
+        const scarcityMultiplier = BTC_SCARCITY_BASE_MULTIPLIER * Math.pow(1, 2);
+        const scarcityPrice = basePrice * scarcityMultiplier;
         const buyAmount = 1e9;
-        const expectedQty = buyAmount / shockPrice;
+        const expectedQty = buyAmount / scarcityPrice;
         const initialCash = company.cash;
 
         const result = executeImmediateAssetTrade(company, 'buy', 'bitcoin', buyAmount, macro, companies);
@@ -139,13 +140,13 @@ describe('investments - large Bitcoin trade price impact', () => {
         const companies = new Map<string, Company>([[company.id, company]]);
         const macro = makeMacro({ assetPrices: { stockIndex: 100, bondIndex: 100, gold: 2000, bitcoin: btcPrice, realEstate: 300_000 } });
 
-        // Buy 15,000 BTC at 50k = $750M. 15k >= 10k threshold; impact = 1.5 * 0.5% = 0.75%
+        // Buy 1.5 * threshold BTC; impact = 1.5 * BTC_TRADE_IMPACT_PER_THRESHOLD
         const buyAmount = LARGE_BTC_TRADE_THRESHOLD * 1.5 * btcPrice;
         const result = executeImmediateAssetTrade(company, 'buy', 'bitcoin', buyAmount, macro, companies);
 
         expect(result.success).toBe(true);
         expect(macro.assetPrices.bitcoin).toBeGreaterThan(btcPrice);
-        const expectedImpact = 1.5 * BTC_LARGE_TRADE_IMPACT_PER_10K;
+        const expectedImpact = 1.5 * BTC_TRADE_IMPACT_PER_THRESHOLD;
         expect(macro.assetPrices.bitcoin).toBeCloseTo(btcPrice * (1 + expectedImpact), 0);
     });
 
@@ -158,13 +159,13 @@ describe('investments - large Bitcoin trade price impact', () => {
         const companies = new Map<string, Company>([[company.id, company]]);
         const macro = makeMacro({ assetPrices: { stockIndex: 100, bondIndex: 100, gold: 2000, bitcoin: btcPrice, realEstate: 300_000 } });
 
-        // Sell 12,000 BTC. 12k >= 10k; impact = 1.2 * 0.5% = 0.6%
+        // Sell 12,000 BTC; impact = (12k/threshold) * BTC_TRADE_IMPACT_PER_THRESHOLD = 12 * 0.02 = 24%
         const sellQuantity = 12_000;
         const result = executeImmediateAssetTrade(company, 'sell', 'bitcoin', sellQuantity, macro, companies);
 
         expect(result.success).toBe(true);
         expect(macro.assetPrices.bitcoin).toBeLessThan(btcPrice);
-        const expectedImpact = 1.2 * BTC_LARGE_TRADE_IMPACT_PER_10K;
+        const expectedImpact = (sellQuantity / LARGE_BTC_TRADE_THRESHOLD) * BTC_TRADE_IMPACT_PER_THRESHOLD;
         expect(macro.assetPrices.bitcoin).toBeCloseTo(btcPrice * (1 - expectedImpact), 0);
     });
 
@@ -174,8 +175,8 @@ describe('investments - large Bitcoin trade price impact', () => {
         const companies = new Map<string, Company>([[company.id, company]]);
         const macro = makeMacro({ assetPrices: { stockIndex: 100, bondIndex: 100, gold: 2000, bitcoin: btcPrice, realEstate: 300_000 } });
 
-        // Buy 5,000 BTC (= $250M) - below 10k threshold
-        const buyAmount = 5_000 * btcPrice;
+        // Buy 500 BTC (= $25M) - below LARGE_BTC_TRADE_THRESHOLD
+        const buyAmount = 500 * btcPrice;
         executeImmediateAssetTrade(company, 'buy', 'bitcoin', buyAmount, macro, companies);
 
         expect(macro.assetPrices.bitcoin).toBe(btcPrice);

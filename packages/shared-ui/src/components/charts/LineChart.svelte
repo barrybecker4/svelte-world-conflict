@@ -52,7 +52,7 @@
   let canvas: HTMLCanvasElement;
   let chart: Chart | null = null;
   let hoveredDatasetIndex: number | null = $state(null);
-  
+
   // Track previous values to avoid unnecessary updates (and Chart.js churn)
   let prevLabels: string[] = [];
   let prevDatasets: Dataset[] = [];
@@ -66,7 +66,7 @@
   function toPlainValues() {
     // Convert labels to plain strings
     const plainLabels = labels.map(l => String(l));
-    
+
     // Convert datasets to completely plain objects with plain arrays
     const plainDatasets = datasets.map((ds) => ({
       label: String(ds.label),
@@ -97,7 +97,7 @@
     const plain = toPlainValues();
     const plainTitle = plain.title;
     const plainLabels = plain.labels;
-    
+
     // Create Chart.js dataset format from plain values
     const plainDatasets = plain.datasets.map((ds, index) => {
       const isHighlighted = plain.hoveredIndex === null || plain.hoveredIndex === index;
@@ -154,7 +154,10 @@
               size: 9
             },
             maxRotation: 45,
-            minRotation: 45
+            minRotation: 5,
+            maxTicksLimit: 10,
+            autoSkipPadding: 4,
+            sampleSize: 100
           }
         },
         y: {
@@ -208,6 +211,17 @@
     createChart();
   }
 
+  function updateChartDataInPlace(plain: ReturnType<typeof toPlainValues>) {
+    if (!chart) return;
+    chart.data.labels = plain.labels;
+    for (let i = 0; i < plain.datasets.length; i++) {
+      if (chart.data.datasets[i]) {
+        chart.data.datasets[i].data = plain.datasets[i].data;
+      }
+    }
+    chart.update('none');
+  }
+
   function handleLegendHover(index: number) {
     hoveredDatasetIndex = index;
     // Trigger chart recreation with new highlight state
@@ -245,8 +259,8 @@
 
     // Compare plain values (safe from reactive proxy recursion)
     // Fast path: check lengths first to avoid expensive JSON.stringify when possible
-    const labelsChanged = plain.labels.length !== prevLabels.length 
-                         ? true 
+    const labelsChanged = plain.labels.length !== prevLabels.length
+                         ? true
                          : JSON.stringify(plain.labels) !== JSON.stringify(prevLabels);
     const datasetsChanged = plain.datasets.length !== prevDatasets.length
                            ? true
@@ -271,12 +285,26 @@
     }
 
     if (needsUpdate) {
-      // Completely destroy and recreate synchronously to avoid Chart.js recursion
-      // This is safer than trying to update in place with reactive data
-      chart.destroy();
-      chart = null;
-      createChart();
-      // Store plain values, not reactive ones
+      const labelsAndStructureSame =
+        !labelsChanged &&
+        !titleChanged &&
+        !animateChanged &&
+        !tensionChanged &&
+        !hoverChanged &&
+        plain.labels.length === prevLabels.length &&
+        plain.datasets.length === prevDatasets.length;
+
+      if (labelsAndStructureSame && datasetsChanged) {
+        // Only data values changed (e.g. latest price tick) - update in place to avoid
+        // destroy/recreate flicker and x-axis tick recalculation
+        updateChartDataInPlace(plain);
+        prevDatasets = JSON.parse(JSON.stringify(plain.datasets));
+      } else {
+        chart.destroy();
+        chart = null;
+        createChart();
+      }
+
       prevLabels = [...plain.labels];
       prevDatasets = JSON.parse(JSON.stringify(plain.datasets));
       prevTitle = plain.title;
@@ -292,7 +320,7 @@
   <div class="chart-wrapper">
     <canvas bind:this={canvas}></canvas>
   </div>
-  
+
   {#if showLegend}
     <div class="legend">
       {#each datasets as dataset, index}

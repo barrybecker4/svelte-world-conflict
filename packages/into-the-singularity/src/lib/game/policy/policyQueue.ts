@@ -6,7 +6,7 @@ import type { PendingPolicyQuestion, PolicyDecision } from '../types/policy';
 import { getPolicyQuestionsForMilestone } from './policyQuestions';
 import { calculateEffectiveProbability } from './lobbyProbability';
 import { applyPolicyDecisionEffects } from './policyEffects';
-import { POLICY_VOTE_TIMEOUT_MS } from '../constants/gameConstants';
+import { POLICY_VOTE_TIMEOUT_MS, MAX_POLICY_DECISIONS } from '../constants/gameConstants';
 import { appendEvent } from '../utils/eventLogUtils';
 import { logger } from 'multiplayer-framework/shared';
 
@@ -168,6 +168,20 @@ export function resolvePendingPolicyQuestionsByRealtimeDeadline(
     macro.pendingPolicyQuestions = macro.pendingPolicyQuestions.filter((pq) => !pq.resolved);
 
     return anyResolved;
+}
+
+/**
+ * Cap policy decisions to prevent unbounded memory growth in long games.
+ * Keeps the most recent decisions (Map maintains insertion order).
+ */
+export function prunePolicyDecisions(macro: { policyDecisions: Map<string, PolicyDecision> }): void {
+    const map = macro.policyDecisions;
+    if (!map || map.size <= MAX_POLICY_DECISIONS) return;
+    const toDelete = map.size - MAX_POLICY_DECISIONS;
+    const keys = Array.from(map.keys());
+    for (let i = 0; i < toDelete; i++) {
+        map.delete(keys[i]);
+    }
 }
 
 /**

@@ -6,7 +6,7 @@
 import type { GameState, GameStateData, PlayerId } from './types';
 import { mapToObject } from './utils/serializationUtils';
 import { getPublicCompaniesInfo } from './playerVisibility';
-import { BROADCAST_MACRO_HISTORY_ENTRIES, BROADCAST_EVENT_LOG_ENTRIES } from './constants/gameConstants';
+import { BROADCAST_EVENT_LOG_ENTRIES } from './constants/gameConstants';
 
 /**
  * Serialize game state for transmission
@@ -59,12 +59,13 @@ export function serializeGameState(gameState: GameState, humanPlayerIds?: Set<Pl
 }
 
 /**
- * Serialize game state for WebSocket broadcast with trimmed history.
- * Keeps worker heap under the ~128MB limit; clients get full state from GET /state on load.
+ * Serialize game state for WebSocket broadcast.
+ * Event log is trimmed to limit payload size. Macro history is sent in full so the
+ * "Last 5 Years" chart does not flicker when alternating between tick (full) and
+ * WebSocket (previously trimmed) updates. With weekly recording, 5 years ≈ 260 entries.
  */
 export function serializeGameStateForBroadcast(gameState: GameState, humanPlayerIds?: Set<PlayerId>): GameStateData {
     const full = serializeGameState(gameState, humanPlayerIds);
-    const macroHistory = full.macroHistory.slice(-BROADCAST_MACRO_HISTORY_ENTRIES);
     const eventLog = full.eventLog.slice(-BROADCAST_EVENT_LOG_ENTRIES);
-    return { ...full, macroHistory, eventLog };
+    return { ...full, eventLog };
 }

@@ -6,10 +6,13 @@ import { getCompanyByFounderId } from './utils/companyUtils';
 import {
     EXTERNAL_BTC_HOLDING_FRACTION,
     BTC_AVAILABLE_SUPPLY,
-    BTC_SUPPLY_SHOCK_PRICE_MULTIPLIER,
+    BTC_SCARCITY_BASE_MULTIPLIER,
+    BTC_SCARCITY_EXPONENT,
     LARGE_BTC_TRADE_THRESHOLD,
-    BTC_LARGE_TRADE_IMPACT_PER_10K,
+    BTC_TRADE_IMPACT_PER_THRESHOLD,
     BTC_MAX_TRADE_IMPACT,
+    BTC_UTILIZATION_IMPACT_BOOST_THRESHOLD,
+    BTC_UTILIZATION_IMPACT_BOOST_STRENGTH,
 } from './constants/gameConstants';
 
 const TRADABLE_ASSET_STRINGS: TradableAsset[] = [
@@ -51,10 +54,22 @@ function getTotalBitcoinHeld(companies: Map<string, Company>): number {
  * Available BTC for game companies to buy (supply minus external holdings minus current game holdings).
  */
 function getAvailableBitcoinSupply(macro: MacroState, companies: Map<string, Company>): number {
+    const { available } = getBtcSupplyInfo(macro, companies);
+    return available;
+}
+
+/**
+ * BTC supply info for scarcity and utilization calculations.
+ */
+function getBtcSupplyInfo(
+    macro: MacroState,
+    companies: Map<string, Company>
+): { available: number; maxGameHoldings: number; totalHeld: number } {
     const supply = macro.btcCirculatingSupply ?? BTC_AVAILABLE_SUPPLY;
     const maxGameHoldings = supply * (1 - EXTERNAL_BTC_HOLDING_FRACTION);
     const totalHeld = getTotalBitcoinHeld(companies);
-    return Math.max(0, maxGameHoldings - totalHeld);
+    const available = Math.max(0, maxGameHoldings - totalHeld);
+    return { available, maxGameHoldings, totalHeld };
 }
 
 /**
@@ -152,11 +167,14 @@ function executeMarketOrder(
         // Buy: amount is dollar amount
         quantity = order.amount / price;
 
-        // Bitcoin supply cap: game companies compete for a fraction of circulating supply
+        // Bitcoin: partial fills when scarce; price escalates dramatically as supply is reduced
         if (typeof order.asset === 'string' && order.asset === 'bitcoin') {
-            const available = getAvailableBitcoinSupply(macro, companies);
+            const { available, maxGameHoldings, totalHeld } = getBtcSupplyInfo(macro, companies);
             if (available <= 0) {
-                price = price * BTC_SUPPLY_SHOCK_PRICE_MULTIPLIER;
+                const utilization = maxGameHoldings > 0 ? totalHeld / maxGameHoldings : 1;
+                const scarcityMultiplier =
+                    BTC_SCARCITY_BASE_MULTIPLIER * Math.pow(Math.max(1, utilization), BTC_SCARCITY_EXPONENT);
+                price = price * scarcityMultiplier;
                 quantity = order.amount / price;
             } else {
                 quantity = Math.min(quantity, available);
@@ -199,14 +217,23 @@ function executeMarketOrder(
         company.cash += saleValue;
     }
 
-    // Large Bitcoin trades move the price
+    // Large Bitcoin trades move the price; impact scales with utilization (thin market = stronger impact)
     if (
         typeof order.asset === 'string' &&
         order.asset === 'bitcoin' &&
         quantity >= LARGE_BTC_TRADE_THRESHOLD
     ) {
-        const impactPer10k = BTC_LARGE_TRADE_IMPACT_PER_10K;
-        const rawImpact = (quantity / LARGE_BTC_TRADE_THRESHOLD) * impactPer10k;
+        const { maxGameHoldings } = getBtcSupplyInfo(macro, companies);
+        const totalHeldNow = getTotalBitcoinHeld(companies);
+        const preTradeTotalHeld = order.side === 'buy' ? totalHeldNow - quantity : totalHeldNow + quantity;
+        const utilization =
+            maxGameHoldings > 0 ? Math.min(2, preTradeTotalHeld / maxGameHoldings) : 0;
+        const utilizationBoost =
+            utilization > BTC_UTILIZATION_IMPACT_BOOST_THRESHOLD
+                ? 1 + (utilization - BTC_UTILIZATION_IMPACT_BOOST_THRESHOLD) * BTC_UTILIZATION_IMPACT_BOOST_STRENGTH
+                : 1;
+        const rawImpact =
+            (quantity / LARGE_BTC_TRADE_THRESHOLD) * BTC_TRADE_IMPACT_PER_THRESHOLD * utilizationBoost;
         const clampedImpact = Math.min(rawImpact, BTC_MAX_TRADE_IMPACT);
         const currentBtcPrice = macro.assetPrices.bitcoin ?? 0;
         if (currentBtcPrice > 0) {
