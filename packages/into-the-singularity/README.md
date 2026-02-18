@@ -8,13 +8,13 @@ A multiplayer grand strategy economic simulation where players navigate their co
 
 ## Document Index
 
-| Document | Contents |
-|----------|----------|
-| [01-OVERVIEW.md](./01-OVERVIEW.md) | Game concept, configuration, time system, company setup |
-| [02-ECONOMIC-MODEL.md](./02-ECONOMIC-MODEL.md) | Revenue, costs, valuation, Bitcoin standard economics |
-| [03-WORKFORCE-TECH.md](./03-WORKFORCE-TECH.md) | Human employees, AI tiers, tech tree milestones |
-| [04-POLITICS-EVENTS.md](./04-POLITICS-EVENTS.md) | Political system, black swan events, player interactions |
-| [05-VICTORY-UI-ARCH.md](./05-VICTORY-UI-ARCH.md) | Scoring, UI specs, technical architecture |
+| Document                                            | Contents |
+|-----------------------------------------------------|----------|
+| [01-OVERVIEW.md](docs/01-OVERVIEW.md)               | Game concept, configuration, time system, company setup |
+| [02-ECONOMIC-MODEL.md](docs/02-ECONOMIC-MODEL.md)   | Revenue, costs, valuation, Bitcoin standard economics |
+| [03-WORKFORCE-TECH.md](docs/03-WORKFORCE-TECH.md)   | Human employees, AI tiers, tech tree milestones |
+| [04-POLITICS-EVENTS.md](docs/04-POLITICS-EVENTS.md) | Political system, black swan events, player interactions |
+| [05-VICTORY-UI-ARCH.md](docs/05-VICTORY-UI-ARCH.md) | Scoring, UI specs, technical architecture |
 
 ---
 
