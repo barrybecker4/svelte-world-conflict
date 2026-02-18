@@ -4,7 +4,13 @@
 import type { Company, MacroState, DailyCosts } from './types';
 import { INDUSTRIES, LOCATIONS } from './constants';
 import { CorporateCalculator } from './CorporateCalculator';
-import { DAYS_PER_YEAR, BASE_ANNUAL_SALARY, INFRASTRUCTURE_PER_EMPLOYEE, DAYS_PER_WEEK } from './constants/gameConstants';
+import {
+    DAYS_PER_YEAR,
+    BASE_ANNUAL_SALARY,
+    HUMAN_INFRASTRUCTURE_PERCENT,
+    AI_INFRASTRUCTURE_PERCENT,
+    DAYS_PER_WEEK,
+} from './constants/gameConstants';
 import { getMilestone } from './techTree/techTreeMilestones';
 import { getPatent, isPatentId } from './patents/patents';
 
@@ -119,10 +125,11 @@ export function calculateDailyCosts(company: Company, macro: MacroState): DailyC
     const aiMonthlyCosts = CorporateCalculator.calculateAICosts(company.aiEmployees, macro);
     const aiDailyCosts = aiMonthlyCosts / 30;
 
-    // === INFRASTRUCTURE ===
-    const infraPerEmployee = 10_000 * location.costMultiplier;
-    const totalHeadcount = CorporateCalculator.calculateTotalHeadcount(company);
-    const infrastructure = totalHeadcount * infraPerEmployee;
+    // === INFRASTRUCTURE (percent of employee cost: human = office/benefits, AI = hosting/APIs) ===
+    const humanInfraAnnual = humanPayroll * HUMAN_INFRASTRUCTURE_PERCENT;
+    const aiAnnualCost = aiMonthlyCosts * 12;
+    const aiInfraAnnual = aiAnnualCost * AI_INFRASTRUCTURE_PERCENT;
+    const infrastructure = (humanInfraAnnual + aiInfraAnnual) / DAYS_PER_YEAR;
 
     // === DEBT SERVICE ===
     const creditSpread = 0.02; // 2% default spread
@@ -145,7 +152,7 @@ export function calculateDailyCosts(company: Company, macro: MacroState): DailyC
     const costs: DailyCosts = {
         payroll: humanPayroll / DAYS_PER_YEAR,
         aiServices: aiDailyCosts,
-        infrastructure: infrastructure / DAYS_PER_YEAR,
+        infrastructure,
         debtService: annualDebtService / DAYS_PER_YEAR,
         rdSpend: weeklyDiscretionary * (wb.rdPercent / 100) / DAYS_PER_WEEK,
         marketingSpend: weeklyDiscretionary * (wb.marketingPercent / 100) / DAYS_PER_WEEK,
