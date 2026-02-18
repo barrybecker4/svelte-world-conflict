@@ -78,10 +78,14 @@ async function handleDurableObjectRequest(request: Request, env: WorkerEnv): Pro
     const cfDatacenter = cfInfo.colo || 'unknown';
     const cfCountry = cfInfo.country || 'unknown';
 
+    const proc = (globalThis as Record<string, unknown>).process as
+      | { env?: Record<string, string | undefined> }
+      | undefined;
     const verbose =
-      typeof process !== 'undefined' &&
-      typeof (process as NodeJS.Process).env !== 'undefined' &&
-      (process as NodeJS.Process).env?.DEBUG_WEBSOCKET === '1';
+      typeof proc !== 'undefined' &&
+      proc != null &&
+      typeof proc.env !== 'undefined' &&
+      proc.env?.DEBUG_WEBSOCKET === '1';
     if (verbose && url.pathname === '/websocket') {
       console.log(`[Worker] ${request.method} ${url.pathname} game=${gameId.substring(0, 12)}`);
     }
