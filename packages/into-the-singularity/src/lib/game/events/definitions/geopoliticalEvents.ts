@@ -36,7 +36,7 @@ export const GEOPOLITICAL_EVENTS: BlackSwanEvent[] = [
             },
             {
                 probability: 0.4,
-                effect: { type: 'bitcoin_adoption_change', absolute: 8, description: 'Bitcoin adoption increases 8% as hedge' },
+                effect: { type: 'bitcoin_adoption_change', absolute: 6, description: 'Bitcoin adoption increases 6% as hedge' },
                 description: 'Flight to bitcoin as store of value',
             },
         ],

@@ -192,6 +192,18 @@ describe('Worker index', () => {
             // Should fall back to default
             expect(mockDurableObjectNamespace.idFromName).toHaveBeenCalledWith('default');
         });
+
+        it('should use default when POST /notify has gzip body and no query gameId', async () => {
+            const request = new Request('https://example.com/notify', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Content-Encoding': 'gzip' },
+                body: new Uint8Array([0x1f, 0x8b]) // gzip magic bytes, not valid JSON
+            });
+
+            await worker.fetch(request, env, {} as ExecutionContext);
+
+            expect(mockDurableObjectNamespace.idFromName).toHaveBeenCalledWith('default');
+        });
     });
 
     describe('Location hint handling', () => {

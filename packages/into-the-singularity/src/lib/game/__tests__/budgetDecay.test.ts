@@ -1,0 +1,155 @@
+import { describe, it, expect } from 'vitest';
+import type { Company, Industry } from '$lib/game/types';
+import {
+    getManufacturingEfficiencyMultiplier,
+    getEngineeringEfficiencyMultiplier,
+    INDUSTRY_BUDGET_PREFERENCES,
+    getMarketingOutlierBelow,
+    getEngMfgOutlierBelow,
+    getManufacturingAdequatePercent,
+    getEngineeringAdequatePercent,
+} from '$lib/game/constants/industryBudgetPreferences';
+import { getWeeklyBrandDecay, getWeeklyQualityDecay } from '$lib/server/game/WeeklyUpdateProcessor';
+import { BRAND_DECAY_PER_MONTH, QUALITY_DECAY_PER_MONTH, WEEKS_PER_MONTH } from '$lib/game/constants/gameConstants';
+
+function makeCompanyForDecay(overrides: {
+    industry?: Industry;
+    marketingPercent?: number;
+    engineeringPercent?: number;
+    manufacturingPercent?: number;
+    productQuality?: number;
+    brandStrength?: number;
+}): Company {
+    const wb = {
+        rdPercent: 20,
+        marketingPercent: overrides.marketingPercent ?? 15,
+        lobbyingPercent: 5,
+        engineeringPercent: overrides.engineeringPercent ?? 5,
+        manufacturingPercent: overrides.manufacturingPercent ?? 5,
+        reservePercent: 0,
+        aiPayrollPercent: 0,
+        hiringPlan: { humans: 0, aiAssistants: 0, aiWorkers: 0, aiManagers: 0, aiExecutives: 0 },
+        investmentOrders: [],
+        loanRequest: 0,
+        loanRepayment: 0,
+    };
+    return {
+        id: 'c1',
+        name: 'Test',
+        founderId: 'p1',
+        industry: overrides.industry ?? 'ai_ml',
+        location: 'san_francisco',
+        status: 'active',
+        cash: 0,
+        creditLine: 0,
+        creditUsed: 0,
+        totalDebt: 0,
+        dailyRevenue: 0,
+        dailyCosts: { payroll: 0, aiServices: 0, infrastructure: 0, debtService: 0, rdSpend: 0, marketingSpend: 0, lobbyingSpend: 0, total: 0 },
+        weeklyRevenue: 0,
+        trailingAnnualRevenue: 0,
+        revenueGrowthRate: 0,
+        valuation: 0,
+        valuationAtStartOfYear: 0,
+        sharesOutstanding: 0,
+        sharePrice: 0,
+        profitMargin: 0,
+        netWorth: 0,
+        marketShare: 0,
+        productQuality: overrides.productQuality ?? 50,
+        brandStrength: overrides.brandStrength ?? 50,
+        humanEmployees: 0,
+        aiEmployees: { assistants: 0, workers: 0, managers: 0, executives: 0 },
+        humanWorkforce: { count: 0, averageSalary: 0 },
+        weeklyBudget: wb,
+        weeklyBudgetRemaining: 0,
+        portfolio: { stock_index: 0, bond_index: 0, gold: 0, bitcoin: 0, real_estate: 0, player_companies: new Map() },
+        techState: { cumulativeRDSpend: 0, rdEfficiency: 1, milestoneProgress: new Map(), unlockedMilestones: [], firstMoverBonuses: new Map(), rdFocus: null, unlockedPatents: [], patentProgress: new Map() },
+        humanityMetrics: { techAcceleration: 0, jobsCreatedNet: 0, ubiContributions: 0, openResearch: 0, crisisMitigation: 0, survivalBonus: 0, massLayoffs: 0, workerExploitation: 0, excessiveLobbying: 0, crisisProfiteering: 0 },
+        timeVote: 1,
+    } as Company;
+}
+
+describe('Budget allocation consequences - efficiency curves', () => {
+    it('manufacturing efficiency is 0.3 at 0% for default industry', () => {
+        expect(getManufacturingEfficiencyMultiplier('ai_ml', 0)).toBe(0.3);
+    });
+
+    it('manufacturing efficiency is 0.9 at adequate percent (default 5%) for ai_ml', () => {
+        const adequate = getManufacturingAdequatePercent(INDUSTRY_BUDGET_PREFERENCES.ai_ml);
+        expect(adequate).toBe(5);
+        expect(getManufacturingEfficiencyMultiplier('ai_ml', 5)).toBeCloseTo(0.9, 10);
+    });
+
+    it('manufacturing efficiency above adequate scales to 1.1 at 100%', () => {
+        const eff = getManufacturingEfficiencyMultiplier('ai_ml', 100);
+        expect(eff).toBeCloseTo(1.1, 10);
+    });
+
+    it('engineering efficiency is 0.4 at 0% for default industry', () => {
+        expect(getEngineeringEfficiencyMultiplier('ai_ml', 0)).toBe(0.4);
+    });
+
+    it('engineering efficiency is 0.9 at adequate percent (default 7%) for ai_ml', () => {
+        const adequate = getEngineeringAdequatePercent(INDUSTRY_BUDGET_PREFERENCES.ai_ml);
+        expect(adequate).toBe(7);
+        expect(getEngineeringEfficiencyMultiplier('ai_ml', 7)).toBeCloseTo(0.9, 10);
+    });
+
+    it('engineering efficiency above adequate scales to 1.05 at 100%', () => {
+        const eff = getEngineeringEfficiencyMultiplier('ai_ml', 100);
+        expect(eff).toBeCloseTo(1.05, 10);
+    });
+
+    it('semiconductors uses higher adequate thresholds', () => {
+        expect(getManufacturingAdequatePercent(INDUSTRY_BUDGET_PREFERENCES.semiconductors)).toBe(8);
+        expect(getEngineeringAdequatePercent(INDUSTRY_BUDGET_PREFERENCES.semiconductors)).toBe(10);
+        expect(getManufacturingEfficiencyMultiplier('semiconductors', 0)).toBe(0.3);
+        expect(getManufacturingEfficiencyMultiplier('semiconductors', 8)).toBeCloseTo(0.9, 10);
+        expect(getEngineeringEfficiencyMultiplier('semiconductors', 10)).toBeCloseTo(0.9, 10);
+    });
+});
+
+describe('Budget allocation consequences - brand decay', () => {
+    it('returns positive decay when marketing below industry outlier threshold', () => {
+        const company = makeCompanyForDecay({ marketingPercent: 1, productQuality: 50 });
+        expect(getMarketingOutlierBelow(INDUSTRY_BUDGET_PREFERENCES.ai_ml)).toBe(2);
+        expect(getWeeklyBrandDecay(company)).toBeGreaterThan(0);
+    });
+
+    it('returns zero decay when marketing at or above outlier threshold', () => {
+        const company = makeCompanyForDecay({ marketingPercent: 2 });
+        expect(getWeeklyBrandDecay(company)).toBe(0);
+        const companyAbove = makeCompanyForDecay({ marketingPercent: 5 });
+        expect(getWeeklyBrandDecay(companyAbove)).toBe(0);
+    });
+
+    it('brand decay amount increases when product quality is low', () => {
+        const companyLowQuality = makeCompanyForDecay({ marketingPercent: 0, productQuality: 0 });
+        const companyHighQuality = makeCompanyForDecay({ marketingPercent: 0, productQuality: 100 });
+        const decayLow = getWeeklyBrandDecay(companyLowQuality);
+        const decayHigh = getWeeklyBrandDecay(companyHighQuality);
+        expect(decayLow).toBeGreaterThan(decayHigh);
+        expect(decayHigh).toBeCloseTo(BRAND_DECAY_PER_MONTH / WEEKS_PER_MONTH, 10);
+    });
+});
+
+describe('Budget allocation consequences - quality decay', () => {
+    it('returns positive decay when eng+mfg below industry outlier threshold', () => {
+        const company = makeCompanyForDecay({ engineeringPercent: 1, manufacturingPercent: 1 });
+        expect(getEngMfgOutlierBelow(INDUSTRY_BUDGET_PREFERENCES.ai_ml)).toBe(4);
+        expect(getWeeklyQualityDecay(company)).toBeGreaterThan(0);
+    });
+
+    it('returns zero decay when eng+mfg at or above outlier threshold', () => {
+        const company = makeCompanyForDecay({ engineeringPercent: 2, manufacturingPercent: 2 });
+        expect(getWeeklyQualityDecay(company)).toBe(0);
+        const companyAbove = makeCompanyForDecay({ engineeringPercent: 5, manufacturingPercent: 5 });
+        expect(getWeeklyQualityDecay(companyAbove)).toBe(0);
+    });
+
+    it('quality decay equals QUALITY_DECAY_PER_MONTH / WEEKS_PER_MONTH when below threshold', () => {
+        const company = makeCompanyForDecay({ engineeringPercent: 0, manufacturingPercent: 0 });
+        expect(getWeeklyQualityDecay(company)).toBeCloseTo(QUALITY_DECAY_PER_MONTH / WEEKS_PER_MONTH, 10);
+    });
+});
