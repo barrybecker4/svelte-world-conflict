@@ -59,7 +59,7 @@ Adapt:   Adjust strategy for next week
 
 Time is driven by a configurable rate (game-days per real second). Human players vote via a slider; the actual rate is the mean of human votes. AI players do not affect time. When all humans set the slider to 0, time stops.
 
-**Implementation:** **`src/lib/game/TimeControl.ts`** (rate calculation, player votes), **`src/lib/game/types/game.ts`** (`TimeControl` interface). Budget allocations take effect at the start of each game-week; see weekly processing in **`src/lib/server/game/WeeklyUpdateProcessor.ts`** and **`src/lib/server/game/GameLoop.ts`**.
+**Implementation:** **`src/lib/game/time/TimeControl.ts`** (rate calculation, player votes), **`src/lib/game/types/game.ts`** (`TimeControl` interface). Budget allocations take effect at the start of each game-week; see weekly processing in **`src/lib/server/game/WeeklyUpdateProcessor.ts`** and **`src/lib/server/game/GameLoop.ts`**.
 
 ---
 
@@ -67,15 +67,15 @@ Time is driven by a configurable rate (game-days per real second). Human players
 
 ### 4.1 Industries
 
-Industry enum, display names, base TAM, margins, tech-tree starts, volatility, and regulatory exposure are the single source of truth in **`src/lib/game/constants.ts`** (`Industry` type re-exported from **`src/lib/game/types/core.ts`**, `INDUSTRIES` and `IndustryConfig` in `constants.ts`).
+Industry enum, display names, base TAM, margins, tech-tree starts, volatility, and regulatory exposure are the single source of truth in **`src/lib/game/constants`** (`Industry` type re-exported from **`src/lib/game/types/core.ts`**, `INDUSTRIES` and `IndustryConfig` in `constants.ts`).
 
 ### 4.2 Locations
 
-Location enum and config (cost/talent/revenue multipliers, tax rate, regulatory friction, industry bonuses) are in **`src/lib/game/constants.ts`** (`Location` in **`src/lib/game/types/core.ts`**, `LOCATIONS` and `LocationConfig` in `constants.ts`).
+Location enum and config (cost/talent/revenue multipliers, tax rate, regulatory friction, industry bonuses) are in **`src/lib/game/constants`** (`Location` in **`src/lib/game/types/core.ts`**, `LOCATIONS` and `LocationConfig` in `constants.ts`).
 
 ### 4.3 Starting Tiers
 
-Capital range, employee range, and credit limit per tier are in **`src/lib/game/constants.ts`** (`STARTING_TIERS`, `StartingTierConfig`). Used at company creation in **`src/lib/game/companyInit.ts`**.
+Capital range, employee range, and credit limit per tier are in **`src/lib/game/constants`** (`STARTING_TIERS`, `StartingTierConfig`). Used at company creation in **`src/lib/game/company/companyInit.ts`**.
 
 ### 4.4 Industry Pivot
 

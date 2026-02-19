@@ -1,11 +1,11 @@
 // Company initialization and creation
 
 import { v4 as uuidv4 } from 'uuid';
-import type { Company, PlayerSetup, GameConfiguration } from './types';
-import { STARTING_TIERS, LOCATIONS } from './constants';
-import { createEmptyPortfolio } from './investments';
-import { BASE_ANNUAL_SALARY, HUMAN_INFRASTRUCTURE_PERCENT, DAYS_PER_YEAR } from './constants/gameConstants';
-import { getPatentsForIndustry } from './patents/patents';
+import type { Company, PlayerSetup, GameConfiguration } from '$lib/game/types';
+import { STARTING_TIERS, LOCATIONS } from '$lib/game/constants';
+import { createEmptyPortfolio } from '$lib/game/market/investments';
+import { BASE_ANNUAL_SALARY, HUMAN_INFRASTRUCTURE_PERCENT, DAYS_PER_YEAR } from '$lib/game/constants/gameConstants';
+import { getPatentsForIndustry } from '$lib/game/patents/patents';
 
 /**
  * Create a new company from player setup

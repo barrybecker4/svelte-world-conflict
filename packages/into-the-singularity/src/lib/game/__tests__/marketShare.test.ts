@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import type { Company, Industry, MacroState } from '$lib/game/types';
-import { CorporateCalculator } from '$lib/game/CorporateCalculator';
-import { createEmptyPortfolio } from '$lib/game/investments';
+import { CorporateCalculator } from '$lib/game/company/CorporateCalculator';
+import { createEmptyPortfolio } from '$lib/game/market/investments';
 import { MARKET_SHARE_FLOOR_PERCENT, MARKET_SHARE_BASE_CAP_PERCENT } from '$lib/game/constants/gameConstants';
 
 function makeCompany(overrides: Partial<Company> & { industry: Industry }): Company {

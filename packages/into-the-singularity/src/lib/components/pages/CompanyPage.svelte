@@ -5,7 +5,7 @@
     import { page } from '$app/stores';
     import { loadGameCreator } from '$lib/client/stores/clientStorage';
     import type { Company, GameState, MacroState, PlayerRecord } from '$lib/game/types';
-    import type { CurrencyMode } from '$lib/game/currencyDisplay';
+    import type { CurrencyMode } from '$lib/game/utils/currencyDisplay';
     import { formatCurrency as formatCurrencyUtil, formatSharePrice as formatSharePriceUtil } from '$lib/utils/currencyFormatting';
     import MetricTooltip from '$lib/components/MetricTooltip.svelte';
     import CurrencyAmount from '$lib/components/CurrencyAmount.svelte';

@@ -1,8 +1,8 @@
 // Corporate metrics calculator - encapsulates all company-related calculations
 
-import type { Company, MacroState, Industry, AIEmployeeCounts } from './types';
-import { INDUSTRIES, LOCATIONS, getAIMonthlyCost } from './constants';
-import { calculateBudgetAllocationEfficiency as calcBudgetEfficiency } from './constants/industryBudgetPreferences';
+import type { Company, MacroState, Industry, AIEmployeeCounts } from '$lib/game/types';
+import { INDUSTRIES, LOCATIONS, getAIMonthlyCost } from '$lib/game/constants';
+import { calculateBudgetAllocationEfficiency as calcBudgetEfficiency } from '$lib/game/constants/industryBudgetPreferences';
 import {
     DAYS_PER_YEAR,
     DAYS_PER_WEEK,
@@ -13,7 +13,7 @@ import {
     MARKET_SHARE_CAP_REDUCTION_BY_REGULATION,
     MARKET_SHARE_SMOOTHING_ALPHA,
     REST_OF_MARKET_COMPETITIVENESS
-} from './constants/gameConstants';
+} from '$lib/game/constants/gameConstants';
 
 export class CorporateCalculator {
     /**

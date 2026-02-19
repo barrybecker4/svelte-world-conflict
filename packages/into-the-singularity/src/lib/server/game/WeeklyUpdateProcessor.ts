@@ -3,12 +3,12 @@
  */
 
 import type { GameState, Company } from '$lib/game/types';
-import { CorporateCalculator } from '$lib/game/CorporateCalculator';
+import { CorporateCalculator } from '$lib/game/company/CorporateCalculator';
 import { processWorkforceChanges } from './WorkforceProcessor';
 import { applyRDInvestment } from '$lib/game/techTree/techTree';
 import { applyRDToPatents } from '$lib/game/patents/patents';
-import { processInvestmentOrders } from '$lib/game/investments';
-import { updateCreditLine } from '$lib/game/loans';
+import { processInvestmentOrders } from '$lib/game/market/investments';
+import { updateCreditLine } from '$lib/game/market/loans';
 import {
     RD_BASE_COST_PER_PATENT,
     BRAND_DECAY_PER_MONTH,

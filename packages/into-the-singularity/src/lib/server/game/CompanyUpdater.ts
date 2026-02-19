@@ -4,9 +4,9 @@
 
 import { v4 as uuidv4 } from 'uuid';
 import type { GameState, Company, BankruptcyCause, DailyCosts } from '$lib/game/types';
-import { calculateDailyRevenue, calculateDailyCosts, calculateValuation } from '$lib/game/formulas';
-import { calculatePortfolioValue } from '$lib/game/investments';
-import { CorporateCalculator } from '$lib/game/CorporateCalculator';
+import { calculateDailyRevenue, calculateDailyCosts, calculateValuation } from '$lib/game/company/formulas';
+import { calculatePortfolioValue } from '$lib/game/market/investments';
+import { CorporateCalculator } from '$lib/game/company/CorporateCalculator';
 import { appendEvent } from '$lib/game/utils/eventLogUtils';
 
 /**

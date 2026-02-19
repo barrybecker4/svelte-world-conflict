@@ -2,7 +2,7 @@
     import { Modal, Button } from 'shared-ui';
     import CashAmountSlider from '$lib/components/CashAmountSlider.svelte';
     import type { GameState, Company, Proposal, ProposalType, ProposalTerms, MacroState } from '$lib/game/types';
-    import { calculateValuation, suggestedLicensableValue, suggestedBusinessUnitValue } from '$lib/game/formulas';
+    import { calculateValuation, suggestedLicensableValue, suggestedBusinessUnitValue } from '$lib/game/company/formulas';
     import { PROPOSAL_TYPE_LABELS } from '$lib/game/constants/dealConstants';
     import { INDUSTRIES } from '$lib/game/constants';
     import { TECH_MILESTONES } from '$lib/game/techTree/techTreeMilestones';

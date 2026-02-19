@@ -10,7 +10,7 @@ import { logger } from 'multiplayer-framework/shared';
 import { GameStorage, VersionConflictError } from '$lib/server/storage/GameStorage';
 import { handleApiError, requirePlatform } from '$lib/server/api-utils';
 import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifications';
-import { deserializeGameState } from '$lib/game/gameStateDeserializer';
+import { deserializeGameState } from '$lib/game/state/gameStateDeserializer';
 
 interface PlayerEventRequest {
     type: 'disconnect' | 'reconnect' | 'idle';

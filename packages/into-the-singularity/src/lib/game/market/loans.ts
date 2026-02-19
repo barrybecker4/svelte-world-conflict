@@ -1,6 +1,6 @@
 // Loan and credit calculations under different monetary standards
 
-import type { Company, MacroState } from './types';
+import type { Company, MacroState } from '$lib/game/types';
 
 export interface LoanAnalysis {
     nominalRate: number;

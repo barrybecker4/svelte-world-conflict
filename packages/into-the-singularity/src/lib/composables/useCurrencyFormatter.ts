@@ -1,5 +1,5 @@
 // Composable for currency formatting that's reactive to mode changes
-import { CurrencyDisplay } from '$lib/game/currencyDisplay';
+import { CurrencyDisplay } from '$lib/game/utils/currencyDisplay';
 import type { MacroState } from '$lib/game/types';
 import { currencyMode } from '$lib/stores/currencyDisplay';
 import { get } from 'svelte/store';

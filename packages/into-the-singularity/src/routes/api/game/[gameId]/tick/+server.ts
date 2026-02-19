@@ -9,7 +9,7 @@ import { GameStorage } from '$lib/server/storage/GameStorage';
 import { processGameTick } from '$lib/server/game/GameLoopService';
 import { getWinnerCompanyName } from '$lib/server/game/getWinnerCompanyName';
 import type { GameStateData } from '$lib/game/types';
-import { deserializeGameState } from '$lib/game/gameStateDeserializer';
+import { deserializeGameState } from '$lib/game/state/gameStateDeserializer';
 
 export const POST: RequestHandler = async ({ params, platform }) => {
     try {

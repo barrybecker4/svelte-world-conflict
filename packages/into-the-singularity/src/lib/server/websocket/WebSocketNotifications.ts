@@ -9,7 +9,7 @@ import type { BaseMessage, GameUpdateMessage, NotificationPayload, LobbyUpdateMe
 import { logger, getWorkerHttpUrl, isLocalDevelopment, getLobbyGameId } from 'multiplayer-framework/shared';
 import { isConnectionError } from '../networkUtils';
 import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
-import { serializeGameState, serializeGameStateForBroadcast } from '$lib/game/gameStateSerializer';
+import { serializeGameState, serializeGameStateForBroadcast } from '$lib/game/state/gameStateSerializer';
 import { getWinnerCompanyName } from '$lib/server/game/getWinnerCompanyName';
 
 function shouldUseLocalWorker(): boolean {

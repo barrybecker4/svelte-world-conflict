@@ -1,9 +1,9 @@
 <script lang="ts">
     import { currentCompany, macroState, formatGameDate } from '$lib/stores/gameState';
     import { currencyMode } from '$lib/stores/currencyDisplay';
-    import { calculateLoanCost, calculateCreditAvailability } from '$lib/game/loans';
+    import { calculateLoanCost, calculateCreditAvailability } from '$lib/game/market/loans';
     import { formatCurrency as formatCurrencyUtil, formatSharePrice as formatSharePriceUtil, formatLargeCurrency } from '$lib/utils/currencyFormatting';
-    import { formatBitcoinAmount } from '$lib/game/currencyDisplay';
+    import { formatBitcoinAmount } from '$lib/game/utils/currencyDisplay';
     import MetricTooltip from '$lib/components/MetricTooltip.svelte';
     import CurrencyAmount from '$lib/components/CurrencyAmount.svelte';
 

@@ -6,7 +6,7 @@ The game uses a **policy-question** system tied to tech milestones rather than a
 
 **Macro political/regulatory state:** **`src/lib/game/types/macro.ts`** (`politicalStability`, `regulatoryEnvironment`).  
 **Policy questions (catalog, effects, resolution):** **`src/lib/game/policy/policyQuestions.ts`**, **`src/lib/game/policy/policyEffects.ts`**, **`src/lib/game/policy/policyQueue.ts`**.  
-**Lobbying and regulatory effects:** **`src/lib/game/formulas.ts`** and budget application (lobbying spend) in **`src/lib/server/game/WeeklyUpdateProcessor.ts`** or **`src/lib/game/constants/industryBudgetPreferences.ts`**.
+**Lobbying and regulatory effects:** **`src/lib/game/company/formulas.ts`** and budget application (lobbying spend) in **`src/lib/server/game/WeeklyUpdateProcessor.ts`** or **`src/lib/game/constants/industryBudgetPreferences.ts`**.
 
 ---
 
@@ -52,4 +52,4 @@ Acquisition and deal execution: **`src/lib/game/proposals/proposalExecution.ts`*
 
 ### 12.4 Player Information Visibility
 
-What is public vs hidden (company name, valuation, revenue, employees, cash, debt, budget, portfolio, etc.) is defined in **`src/lib/game/playerVisibility.ts`** and **`src/lib/game/types/company.ts`** (`PublicCompanyInfo`).
+What is public vs hidden (company name, valuation, revenue, employees, cash, debt, budget, portfolio, etc.) is defined in **`src/lib/game/company/playerVisibility.ts`** and **`src/lib/game/types/company.ts`** (`PublicCompanyInfo`).

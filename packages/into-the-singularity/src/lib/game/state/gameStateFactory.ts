@@ -1,13 +1,13 @@
 // Factory for creating initial game state
 
 import { v4 as uuidv4 } from 'uuid';
-import type { GameState, GameConfiguration, PlayerSetup, MacroState, PlayerSlot, PlayerRecord } from './types';
-import { TimeControlImpl } from './TimeControl';
-import { createCompany } from './companyInit';
-import { getRandomAISetup } from './aiSetup';
-import { BLACK_SWAN_EVENTS } from './events/eventCatalog';
-import { TECH_CATEGORIES } from './techTree/techTree';
-import { BTC_AVAILABLE_SUPPLY } from './constants/gameConstants';
+import type { GameState, GameConfiguration, PlayerSetup, MacroState, PlayerSlot, PlayerRecord } from '$lib/game/types';
+import { TimeControlImpl } from '$lib/game/time/TimeControl';
+import { createCompany } from '$lib/game/company/companyInit';
+import { getRandomAISetup } from '$lib/game/ai/aiSetup';
+import { BLACK_SWAN_EVENTS } from '$lib/game/events/eventCatalog';
+import { TECH_CATEGORIES } from '$lib/game/techTree/techTree';
+import { BTC_AVAILABLE_SUPPLY } from '$lib/game/constants/gameConstants';
 
 /**
  * Create initial macro state with default values
@@ -193,14 +193,14 @@ export function createInitialGameStateFromSlots(
     for (const player of players) {
         if (player.slotIndex !== undefined) {
             let setup = playerSetups.get(player.slotIndex);
-            
+
             // For AI players, create random setup if not provided
             if (player.isAI && !setup) {
                 const aiSlot = playerSlots.find(s => s.slotIndex === player.slotIndex && s.type === 'AI');
                 const companyName = player.name || aiSlot?.name || `AI Company ${player.slotIndex + 1}`;
                 setup = getRandomAISetup(companyName);
             }
-            
+
             if (setup) {
                 const company = createCompany(setup, config, player.playerId);
                 companies.set(company.id, company);

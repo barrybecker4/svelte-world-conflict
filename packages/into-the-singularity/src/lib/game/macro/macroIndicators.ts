@@ -2,7 +2,7 @@
 
 import type { MacroState, GameState } from '../types';
 import type { GlobalAIPopulation } from '../types/macro';
-import { updateCreditLine } from '../loans';
+import { updateCreditLine } from '$lib/game/market/loans';
 import { BLACK_SWAN_EVENTS } from '../events/eventCatalog';
 import { BTC_AVAILABLE_SUPPLY, EXTERNAL_BTC_HOLDING_FRACTION } from '../constants/gameConstants';
 

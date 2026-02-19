@@ -1,8 +1,8 @@
 <script lang="ts">
     import { currentCompany, macroState } from '$lib/stores/gameState';
     import { currencyMode } from '$lib/stores/currencyDisplay';
-    import { CorporateCalculator } from '$lib/game/CorporateCalculator';
-    import { calculateLoanCost } from '$lib/game/loans';
+import { CorporateCalculator } from '$lib/game/company/CorporateCalculator';
+import { calculateLoanCost } from '$lib/game/market/loans';
     import { page } from '$app/stores';
     import { loadGameCreator } from '$lib/client/stores/clientStorage';
     import type { WeeklyBudget } from '$lib/game/types';
@@ -11,7 +11,7 @@
     import CurrencyAmount from '$lib/components/CurrencyAmount.svelte';
     import DiscretionarySpendingSection from './DiscretionarySpendingSection.svelte';
     import BudgetSlider from './BudgetSlider.svelte';
-import { getEffectiveHumanSalary } from '$lib/game/formulas';
+import { getEffectiveHumanSalary } from '$lib/game/company/formulas';
 import { WEEKS_PER_YEAR } from '$lib/game/constants/gameConstants';
     import { formatEmployeeCount } from '$lib/game/utils/companyUtils';
 

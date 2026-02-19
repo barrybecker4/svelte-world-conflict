@@ -3,8 +3,8 @@
  */
 
 import type { GameState, Company } from '$lib/game/types';
-import { CorporateCalculator } from '$lib/game/CorporateCalculator';
-import { getEffectiveHumanSalary } from '$lib/game/formulas';
+import { CorporateCalculator } from '$lib/game/company/CorporateCalculator';
+import { getEffectiveHumanSalary } from '$lib/game/company/formulas';
 import { LOCATIONS, getAIMonthlyCost } from '$lib/game/constants';
 import { DAYS_PER_WEEK, WEEKS_PER_YEAR, LABOR_AVAILABLE_TO_GAME_SHARE } from '$lib/game/constants/gameConstants';
 import { getCurrentGameYear } from './gameEndChecks';

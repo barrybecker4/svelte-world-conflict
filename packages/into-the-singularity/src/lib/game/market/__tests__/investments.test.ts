@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { Company, MacroState } from '$lib/game/types';
-import { createEmptyPortfolio, executeImmediateAssetTrade } from '$lib/game/investments';
+import { createEmptyPortfolio, executeImmediateAssetTrade } from '../investments';
 import {
     EXTERNAL_BTC_HOLDING_FRACTION,
     BTC_AVAILABLE_SUPPLY,

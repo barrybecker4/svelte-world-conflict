@@ -1,6 +1,6 @@
 // Time control system for game speed management
 
-import type { PlayerId, TimeControl } from './types';
+import type { PlayerId, TimeControl } from '$lib/game/types';
 
 export class TimeControlImpl implements TimeControl {
     baseRate: number;
@@ -57,4 +57,3 @@ export class TimeControlImpl implements TimeControl {
         return actualRate * elapsedSeconds;
     }
 }
-

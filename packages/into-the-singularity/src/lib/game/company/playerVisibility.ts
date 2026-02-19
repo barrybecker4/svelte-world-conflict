@@ -2,7 +2,7 @@
  * Player visibility rules - determines what information is public vs private
  */
 
-import type { Company, PublicCompanyInfo, GameState, Alliance } from './types';
+import type { Company, PublicCompanyInfo, GameState, Alliance } from '$lib/game/types';
 
 /**
  * Get public information about a company

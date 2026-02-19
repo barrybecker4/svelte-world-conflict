@@ -4,7 +4,7 @@
  */
 
 import type { GameState, GameEvent } from '$lib/game/types';
-import { updateMarketPrices, decayStructuralRegimeShifts } from '$lib/game/MarketUpdater';
+import { updateMarketPrices, decayStructuralRegimeShifts } from '$lib/game/market/MarketUpdater';
 import { updateMacroEconomy, updateGlobalAIPopulation } from '$lib/game/macro/macroEconomy';
 import { advanceGlobalTech, getMilestone } from '$lib/game/techTree/techTree';
 import { processBlackSwanEvents } from '$lib/game/events/EventProcessor';

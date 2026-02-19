@@ -1,22 +1,22 @@
 // Revenue and cost calculation formulas
 // Phase 2: Full implementation with all multipliers
 
-import type { Company, MacroState, DailyCosts } from './types';
-import { INDUSTRIES, LOCATIONS } from './constants';
-import { CorporateCalculator } from './CorporateCalculator';
+import type { Company, MacroState, DailyCosts } from '$lib/game/types';
+import { INDUSTRIES, LOCATIONS } from '$lib/game/constants';
+import { CorporateCalculator } from '$lib/game/company/CorporateCalculator';
 import {
     DAYS_PER_YEAR,
     BASE_ANNUAL_SALARY,
     HUMAN_INFRASTRUCTURE_PERCENT,
     AI_INFRASTRUCTURE_PERCENT,
     DAYS_PER_WEEK,
-} from './constants/gameConstants';
-import { getMilestone } from './techTree/techTreeMilestones';
-import { getPatent, isPatentId } from './patents/patents';
+} from '$lib/game/constants/gameConstants';
+import { getMilestone } from '$lib/game/techTree/techTreeMilestones';
+import { getPatent, isPatentId } from '$lib/game/patents/patents';
 import {
     getManufacturingEfficiencyMultiplier,
     getEngineeringEfficiencyMultiplier,
-} from './constants/industryBudgetPreferences';
+} from '$lib/game/constants/industryBudgetPreferences';
 
 /**
  * Calculate daily revenue for a company

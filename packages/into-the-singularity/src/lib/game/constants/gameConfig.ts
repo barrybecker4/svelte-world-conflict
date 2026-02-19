@@ -1,6 +1,6 @@
 // Game constants: Industries, Locations, Starting Tiers, AI Tiers
 
-import type { Industry, Location, StartingTier } from './types';
+import type { Industry, Location, StartingTier } from '$lib/game/types';
 
 export interface IndustryConfig {
     name: string;
@@ -14,7 +14,7 @@ export interface IndustryConfig {
 export interface LocationConfig {
     name: string;
     costMultiplier: number;                // 0.7 - 1.4
-    talentMultiplier: number;              // 0.8 - 1.3
+    talentMultiplier: number;               // 0.8 - 1.3
     revenueMultiplier: number;             // 0.9 - 1.1
     taxRate: number;                       // 0.0 - 0.4
     regulatoryFriction: number;            // 0.0 - 1.0

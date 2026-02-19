@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { CurrencyDisplay, formatBitcoinAmount } from '../currencyDisplay';
-import type { MacroState } from '../types';
-import { BTC_AVAILABLE_SUPPLY } from '../constants/gameConstants';
+import type { MacroState } from '$lib/game/types';
+import { BTC_AVAILABLE_SUPPLY } from '$lib/game/constants/gameConstants';
 
 describe('CurrencyDisplay', () => {
     let macro: MacroState;

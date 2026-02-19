@@ -1,5 +1,5 @@
-import type { Industry, Location, PlayerSetup, StartingTier } from './types';
-import { INDUSTRIES, LOCATIONS, STARTING_TIERS } from './constants';
+import type { Industry, Location, PlayerSetup, StartingTier } from '$lib/game/types';
+import { INDUSTRIES, LOCATIONS, STARTING_TIERS } from '$lib/game/constants';
 
 const INDUSTRY_OPTIONS: Industry[] = Object.keys(INDUSTRIES) as Industry[];
 const LOCATION_OPTIONS: Location[] = Object.keys(LOCATIONS) as Location[];

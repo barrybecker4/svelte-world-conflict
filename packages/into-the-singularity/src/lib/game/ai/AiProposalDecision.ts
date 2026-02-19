@@ -5,7 +5,7 @@
  */
 
 import type { GameState, Proposal, ProposalTerms, Company, AiDifficulty } from '../types';
-import { calculateValuation, suggestedLicensableValue, suggestedBusinessUnitValue } from '../formulas';
+import { calculateValuation, suggestedLicensableValue, suggestedBusinessUnitValue } from '$lib/game/company/formulas';
 
 const THRESHOLDS: Record<AiDifficulty, number> = {
     easy: 0.6,
