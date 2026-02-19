@@ -149,12 +149,13 @@ export function resolvePendingPolicyQuestionsByRealtimeDeadline(
 
         const consequence =
             outcome === 'yes' ? pq.question.consequenceYes : pq.question.consequenceNo;
+        const resultLabel = outcome.toUpperCase();
         appendEvent(state, {
             id: uuidv4(),
             type: 'policy_resolved',
             timestamp: new Date(state.currentDate),
-            title: 'Policy Decision Resolved',
-            description: `${pq.question.questionText} Result: ${outcome.toUpperCase()}. ${consequence || ''}`,
+            title: `${pq.question.questionText} ${resultLabel}`,
+            description: consequence ?? '',
             data: {
                 questionId: pq.question.id,
                 questionText: pq.question.questionText,

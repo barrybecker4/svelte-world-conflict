@@ -91,12 +91,15 @@ export class GameLoop {
 
         // Check for interest rate change and log event
         if (Math.abs(this.state.macro.interestRate - previousInterestRate) > 0.001) {
+            const oldPct = (previousInterestRate * 100).toFixed(2);
+            const newPct = (this.state.macro.interestRate * 100).toFixed(2);
+            const isIncrease = this.state.macro.interestRate > previousInterestRate;
             appendEvent(this.state, {
                 id: uuidv4(),
                 type: 'fed_rate_change',
                 timestamp: new Date(this.state.currentDate),
-                title: 'Federal Reserve Changes Interest Rate',
-                description: `Interest rate changed from ${(previousInterestRate * 100).toFixed(2)}% to ${(this.state.macro.interestRate * 100).toFixed(2)}%`,
+                title: `Federal Reserve changes interest rate from ${oldPct}% to ${newPct}%`,
+                description: isIncrease ? 'This makes borrowing more restrictive.' : 'This makes borrowing more accommodative.',
                 data: { oldRate: previousInterestRate, newRate: this.state.macro.interestRate }
             });
         }
@@ -139,13 +142,19 @@ export class GameLoop {
         advanceGlobalTech(this.state.macro, this.state.currentDate);
         const newMilestones = this.state.macro.achievedMilestones.filter(m => !previousMilestones.includes(m));
         for (const milestone of newMilestones) {
-            const label = getMilestone(milestone)?.name ?? milestone;
+            const m = getMilestone(milestone);
+            const title = m?.name ?? milestone;
+            const baseDesc = m?.description ?? `Global tech milestone "${title}" has been achieved.`;
+            const ramifications = m?.effects?.length
+                ? ' Ramifications: may unlock new capabilities, expand addressable markets, or shift macro conditions.'
+                : '';
+            const description = baseDesc + ramifications;
             appendEvent(this.state, {
                 id: uuidv4(),
                 type: 'tech_unlock',
                 timestamp: new Date(this.state.currentDate),
-                title: 'Technology Milestone Unlocked',
-                description: `Global tech milestone "${label}" has been achieved`,
+                title,
+                description,
                 data: { milestone }
             });
             // Queue policy questions for the new milestone
