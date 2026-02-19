@@ -201,7 +201,7 @@ function applyBalancePenalty(budget: {
     return ((maxDiscretionary - 70) / 100) * 0.44;
 }
 
-const SEVERE_PENALTY_PER_PERCENT_BELOW = 0.04;
+const SEVERE_PENALTY_PER_PERCENT_BELOW = 0.06;
 const BONUS_THRESHOLD_BOOST = 0.03;
 
 function applyGuidancePenalties(
@@ -277,5 +277,5 @@ export function calculateBudgetAllocationEfficiency(
     efficiency -= applyLobbyingPenalty(lobbyingPercent, prefs);
     efficiency -= applyBalancePenalty({ ...budget, lobbyingPercent });
     efficiency += applyGuidanceBonuses(budget, prefs);
-    return Math.max(0.5, Math.min(1.3, efficiency));
+    return Math.max(0.35, Math.min(1.3, efficiency));
 }

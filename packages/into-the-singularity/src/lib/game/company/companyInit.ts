@@ -14,7 +14,13 @@ import type {
 import { STARTING_TIERS, LOCATIONS } from '$lib/game/constants';
 import { INDUSTRY_BUDGET_PREFERENCES, getMinAdvisable } from '$lib/game/constants/industryBudgetPreferences';
 import { createEmptyPortfolio } from '$lib/game/market/investments';
-import { BASE_ANNUAL_SALARY, HUMAN_INFRASTRUCTURE_PERCENT, DAYS_PER_YEAR } from '$lib/game/constants/gameConstants';
+import {
+    BASE_ANNUAL_SALARY,
+    HUMAN_INFRASTRUCTURE_PERCENT,
+    DAYS_PER_YEAR,
+    INITIAL_PRODUCT_QUALITY,
+    INITIAL_BRAND_STRENGTH
+} from '$lib/game/constants/gameConstants';
 import { getPatentsForIndustry } from '$lib/game/patents/patents';
 
 export function buildInitialDailyCosts(startingEmployees: number, baseAnnualSalary: number): DailyCosts {
@@ -127,8 +133,8 @@ export function createCompany(setup: PlayerSetup, config: GameConfiguration, fou
         profitMargin: 0,
         netWorth: startingCapital + valuation,
         marketShare: 0.01,
-        productQuality: 50,
-        brandStrength: 50,
+        productQuality: INITIAL_PRODUCT_QUALITY,
+        brandStrength: INITIAL_BRAND_STRENGTH,
         humanEmployees: startingEmployees,
         aiEmployees: {
             assistants: 0,

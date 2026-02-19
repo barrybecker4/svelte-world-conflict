@@ -192,10 +192,13 @@ describe('Budget allocation consequences - quality decay', () => {
         expect(getWeeklyQualityDecay(companyAbove)).toBe(0);
     });
 
-    it('quality decay equals (QUALITY_DECAY_PER_MONTH * multiplier) / WEEKS_PER_MONTH when below threshold', () => {
+    it('quality decay scales with how far below threshold (0 eng+0 mfg gives base * mult * scale)', () => {
         const company = makeCompanyForDecay({ engineeringPercent: 0, manufacturingPercent: 0 });
+        const threshold = getEngMfgOutlierBelow(INDUSTRY_BUDGET_PREFERENCES.ai_ml);
+        const belowThresholdScale = 1 + (threshold - 0) / Math.max(1, threshold);
         const expected =
-            (QUALITY_DECAY_PER_MONTH * QUALITY_DECAY_MULTIPLIER_WHEN_LOW_ENG_MFG) / WEEKS_PER_MONTH;
+            (QUALITY_DECAY_PER_MONTH * QUALITY_DECAY_MULTIPLIER_WHEN_LOW_ENG_MFG * belowThresholdScale) /
+            WEEKS_PER_MONTH;
         expect(getWeeklyQualityDecay(company)).toBeCloseTo(expected, 10);
     });
 });
@@ -235,7 +238,7 @@ describe('Budget allocation consequences - multi-week impact', () => {
 });
 
 describe('Budget allocation consequences - budget efficiency range', () => {
-    it('very bad allocation yields efficiency at floor 0.5 or above, and below 1.0', () => {
+    it('very bad allocation yields efficiency at floor 0.35 or above, and below 1.0', () => {
         const veryBadBudget = {
             rdPercent: 0,
             marketingPercent: 0,
@@ -245,7 +248,7 @@ describe('Budget allocation consequences - budget efficiency range', () => {
             lobbyingPercent: 25
         };
         const efficiency = calculateBudgetAllocationEfficiency(veryBadBudget, 'ai_ml');
-        expect(efficiency).toBeGreaterThanOrEqual(0.5);
+        expect(efficiency).toBeGreaterThanOrEqual(0.35);
         expect(efficiency).toBeLessThan(1.3);
     });
 
@@ -260,7 +263,7 @@ describe('Budget allocation consequences - budget efficiency range', () => {
         };
         const efficiency = calculateBudgetAllocationEfficiency(belowPenaltyBudget, 'ai_ml');
         expect(efficiency).toBeLessThan(1.0);
-        expect(efficiency).toBeGreaterThanOrEqual(0.5);
+        expect(efficiency).toBeGreaterThanOrEqual(0.35);
     });
 
     it('allocation above bonus threshold yields efficiency boost', () => {
