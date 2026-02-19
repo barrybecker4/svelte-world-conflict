@@ -1,8 +1,8 @@
 // Investment order processing and portfolio management
 
-import type { Company, MacroState, InvestmentOrder, Portfolio } from './types';
-import type { TradableAsset } from './types/events';
-import { getCompanyByFounderId } from './utils/companyUtils';
+import type { Company, MacroState, InvestmentOrder, Portfolio } from '$lib/game/types';
+import type { TradableAsset } from '$lib/game/types/events';
+import { getCompanyByFounderId } from '$lib/game/utils/companyUtils';
 import {
     EXTERNAL_BTC_HOLDING_FRACTION,
     BTC_AVAILABLE_SUPPLY,
@@ -15,7 +15,7 @@ import {
     BTC_MAX_TRADE_IMPACT,
     BTC_UTILIZATION_IMPACT_BOOST_THRESHOLD,
     BTC_UTILIZATION_IMPACT_BOOST_STRENGTH,
-} from './constants/gameConstants';
+} from '$lib/game/constants/gameConstants';
 
 const TRADABLE_ASSET_STRINGS: TradableAsset[] = [
     'stock_index',

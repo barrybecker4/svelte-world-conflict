@@ -39,7 +39,7 @@ Re-export index: **`src/lib/game/types/index.ts`**.
 
 ## 16. Game Loop
 
-The main simulation loop runs on the server: **`src/lib/server/game/GameLoop.ts`** (`GameLoop`, `processDayTick`). Each tick: events, macro economy, markets, company updates, AI decisions, weekly/yearly processing, date advance, game-end check. Time rate and days to process: **`src/lib/game/TimeControl.ts`**. Company update: **`src/lib/server/game/CompanyUpdater.ts`**. Weekly processing: **`src/lib/server/game/WeeklyUpdateProcessor.ts`**. Macro and market updates: **`src/lib/game/macro/macroEconomy.ts`**, **`src/lib/game/MarketUpdater.ts`**. Event generation and policy: **`src/lib/server/game/EventGenerator.ts`**, **`src/lib/game/policy/policyQueue.ts`**.
+The main simulation loop runs on the server: **`src/lib/server/game/GameLoop.ts`** (`GameLoop`, `processDayTick`). Each tick: events, macro economy, markets, company updates, AI decisions, weekly/yearly processing, date advance, game-end check. Time rate and days to process: **`src/lib/game/time/TimeControl.ts`**. Company update: **`src/lib/server/game/CompanyUpdater.ts`**. Weekly processing: **`src/lib/server/game/WeeklyUpdateProcessor.ts`**. Macro and market updates: **`src/lib/game/macro/macroEconomy.ts`**, **`src/lib/game/market/MarketUpdater.ts`**. Event generation and policy: **`src/lib/server/game/EventGenerator.ts`**, **`src/lib/game/policy/policyQueue.ts`**.
 
 ---
 

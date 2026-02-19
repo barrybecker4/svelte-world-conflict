@@ -3,8 +3,8 @@
  */
 
 import type { AiDifficulty, GameRecord, PlayerRecord, PlayerSetup, PlayerSlot } from '$lib/game/types';
-import { getRandomAISetup } from '$lib/game/aiSetup';
-import { createInitialGameStateFromSlots } from '$lib/game/gameStateFactory';
+import { getRandomAISetup } from '$lib/game/ai/aiSetup';
+import { createInitialGameStateFromSlots } from '$lib/game/state/gameStateFactory';
 import { generatePlayerId } from '$lib/server/api-utils';
 import { findDuplicatePlayerName, type PlayerLike } from 'multiplayer-framework/shared';
 

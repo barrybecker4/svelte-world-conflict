@@ -8,11 +8,11 @@ Human workforce state (count, average salary) is on **`Company`** and **`HumanWo
 
 ### 8.2 AI Employee Tiers
 
-AI tier types (`AITier`), config (name, availableFrom, matureFrom, cost, humanEquivalent, reliability, capabilities), and cost-over-time formula are in **`src/lib/game/constants.ts`** (`AI_TIERS`, `AITierConfig`, `getAIMonthlyCost`). **`src/lib/game/types/company.ts`** has `AIEmployeeCounts` and company-level AI counts.
+AI tier types (`AITier`), config (name, availableFrom, matureFrom, cost, humanEquivalent, reliability, capabilities), and cost-over-time formula are in **`src/lib/game/constants/gameConfig.ts`** (`AI_TIERS`, `AITierConfig`, `getAIMonthlyCost`). **`src/lib/game/types/company.ts`** has `AIEmployeeCounts` and company-level AI counts.
 
 ### 8.3 Workforce Productivity
 
-Productivity aggregation (humans + AI by tier, reliability, equivalents) is in **`src/lib/game/formulas.ts`** and **`src/lib/server/game/WorkforceProcessor.ts`**. **`src/lib/game/CorporateCalculator.ts`** uses workforce and costs for company updates.
+Productivity aggregation (humans + AI by tier, reliability, equivalents) is in **`src/lib/game/company/formulas.ts`** and **`src/lib/server/game/WorkforceProcessor.ts`**. **`src/lib/game/company/CorporateCalculator.ts`** uses workforce and costs for company updates.
 
 ### 8.4 Global AI Population
 
@@ -32,7 +32,7 @@ The full list of milestones (AI, robotics, energy, biotech, neurotech, quantum, 
 
 ### 9.3 Player R&D Investment
 
-Company tech state (cumulative R&D, efficiency, milestone progress, unlocked milestones, first-mover bonuses, R&D focus) is in **`src/lib/game/types/company.ts`** (`CompanyTechState`). R&D application and patent unlocks: **`src/lib/game/patents/patents.ts`**, **`src/lib/game/companyInit.ts`**, and **`src/lib/server/game/WeeklyUpdateProcessor.ts`** or equivalent. Industry-specific patent sequences: **`src/lib/game/patents/patents.ts`** (`PATENTS_BY_INDUSTRY`, `getPatentsForIndustry`).
+Company tech state (cumulative R&D, efficiency, milestone progress, unlocked milestones, first-mover bonuses, R&D focus) is in **`src/lib/game/types/company.ts`** (`CompanyTechState`). R&D application and patent unlocks: **`src/lib/game/patents/patents.ts`**, **`src/lib/game/company/companyInit.ts`**, and **`src/lib/server/game/WeeklyUpdateProcessor.ts`** or equivalent. Industry-specific patent sequences: **`src/lib/game/patents/patents.ts`** (`PATENTS_BY_INDUSTRY`, `getPatentsForIndustry`).
 
 ### 9.4 Global Tech Advancement
 

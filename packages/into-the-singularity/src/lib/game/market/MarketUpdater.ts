@@ -1,10 +1,10 @@
 // Market price simulation and updates
 
-import type { MacroState } from './types';
-import { BLACK_SWAN_EVENTS } from './events/eventCatalog';
-import type { TradableAsset } from './types/events';
-import { calculateAIWorkforcePercentage } from './macro/macroIndicators';
-import { EXTERNAL_BTC_HOLDING_FRACTION, BTC_AVAILABLE_SUPPLY } from './constants/gameConstants';
+import type { MacroState } from '$lib/game/types';
+import { BLACK_SWAN_EVENTS } from '$lib/game/events/eventCatalog';
+import type { TradableAsset } from '$lib/game/types/events';
+import { calculateAIWorkforcePercentage } from '$lib/game/macro/macroIndicators';
+import { EXTERNAL_BTC_HOLDING_FRACTION, BTC_AVAILABLE_SUPPLY } from '$lib/game/constants/gameConstants';
 
 export type { TradableAsset };
 

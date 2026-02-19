@@ -6,8 +6,8 @@
 import type { DurableObjectState } from '@cloudflare/workers-types';
 import type { GameRecord } from '$lib/game/types';
 import { GameLoop } from './GameLoop';
-import { deserializeGameState } from '$lib/game/gameStateDeserializer';
-import { serializeGameState } from '$lib/game/gameStateSerializer';
+import { deserializeGameState } from '$lib/game/state/gameStateDeserializer';
+import { serializeGameState } from '$lib/game/state/gameStateSerializer';
 import { GameStorage, VersionConflictError } from '../storage/GameStorage';
 import { WebSocketNotifications } from '../websocket/WebSocketNotifications';
 import { logger } from 'multiplayer-framework/shared';

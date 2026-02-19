@@ -4,8 +4,8 @@
  */
 
 import { v4 as uuidv4 } from 'uuid';
-import { deserializeGameState } from '$lib/game/gameStateDeserializer';
-import { calculatePortfolioValue, executeImmediateAssetTrade } from '$lib/game/investments';
+import { deserializeGameState } from '$lib/game/state/gameStateDeserializer';
+import { calculatePortfolioValue, executeImmediateAssetTrade } from '$lib/game/market/investments';
 import { recordPolicyVote } from '$lib/game/policy/policyQueue';
 import { appendEvent } from '$lib/game/utils/eventLogUtils';
 import { applyGameEndChecks } from '$lib/server/game/gameEndChecks';

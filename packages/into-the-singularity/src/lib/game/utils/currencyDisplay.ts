@@ -1,7 +1,7 @@
 // Currency display system - dual currency (fiat/Bitcoin) formatting
 
-import type { MacroState } from './types';
-import { BTC_AVAILABLE_SUPPLY } from './constants/gameConstants';
+import type { MacroState } from '$lib/game/types';
+import { BTC_AVAILABLE_SUPPLY } from '$lib/game/constants/gameConstants';
 
 export type CurrencyMode = 'fiat' | 'bitcoin';
 

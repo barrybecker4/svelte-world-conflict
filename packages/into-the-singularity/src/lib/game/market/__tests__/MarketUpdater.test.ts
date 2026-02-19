@@ -4,7 +4,7 @@ import {
     getStockRecoveryDailyReturn,
     applyStockExpectedReturnFloor,
     getAssetName
-} from '$lib/game/MarketUpdater';
+} from '../MarketUpdater';
 import type { MacroState, ActiveEvent } from '$lib/game/types';
 
 function makeMacro(overrides: Partial<MacroState> = {}): MacroState {

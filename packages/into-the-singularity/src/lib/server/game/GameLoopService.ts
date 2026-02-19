@@ -7,7 +7,7 @@ import type { GameState, GameRecord } from '$lib/game/types';
 import { GameLoop } from './GameLoop';
 import { GameStorage } from '../storage/GameStorage';
 import { WebSocketNotifications } from '../websocket/WebSocketNotifications';
-import { deserializeGameState } from '$lib/game/gameStateDeserializer';
+import { deserializeGameState } from '$lib/game/state/gameStateDeserializer';
 import { logger } from 'multiplayer-framework/shared';
 import { processTimeControl } from './TimeControlProcessor';
 import { getActiveHumanPlayerIds, hasUnvotedPendingPolicy } from '$lib/game/policy/policyQueue';

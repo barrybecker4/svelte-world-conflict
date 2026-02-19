@@ -3,8 +3,8 @@
     import CurrencyAmount from '$lib/components/CurrencyAmount.svelte';
     import type { Company, MacroState } from '$lib/game/types';
     import type { TradableAsset } from '$lib/game/types/events';
-    import { getAssetName } from '$lib/game/MarketUpdater';
-    import { formatBitcoinAmount } from '$lib/game/currencyDisplay';
+import { getAssetName } from '$lib/game/market/MarketUpdater';
+import { formatBitcoinAmount } from '$lib/game/utils/currencyDisplay';
     import { formatCompactNumber } from '$lib/utils/compactNumberFormatting';
     import { logger } from 'multiplayer-framework/shared';
 

@@ -1,7 +1,7 @@
 // AI decision heuristics
 
 import type { Company, WeeklyBudget, GameState, AiDifficulty } from '../types';
-import { calculateCreditAvailability } from '../loans';
+import { calculateCreditAvailability } from '$lib/game/market/loans';
 import {
     getWeeklyFinancials,
     isInHiringDistress,

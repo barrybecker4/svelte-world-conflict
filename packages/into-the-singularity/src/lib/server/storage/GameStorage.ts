@@ -9,8 +9,8 @@ import { KVStorageAdapter } from 'multiplayer-framework/server';
 import type { GameRecord, PlayerRecord, GameState, GameStateData } from '$lib/game/types';
 import { logger } from 'multiplayer-framework/shared';
 import { isConnectionError } from '../networkUtils';
-import { deserializeGameState } from '$lib/game/gameStateDeserializer';
-import { serializeGameState } from '$lib/game/gameStateSerializer';
+import { deserializeGameState } from '$lib/game/state/gameStateDeserializer';
+import { serializeGameState } from '$lib/game/state/gameStateSerializer';
 import { WebSocketWorkerGameRecordStore } from './WebSocketWorkerGameRecordStore';
 import { GameStatsService } from './GameStatsService';
 

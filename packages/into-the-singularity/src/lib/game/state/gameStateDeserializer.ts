@@ -4,10 +4,10 @@
  */
 
 import type { GameState, GameStateData, GameEvent, ActiveEvent, PendingCascade, MacroHistoryEntry, Company, Proposal, BlackSwanEvent, PendingPolicyQuestion, PolicyDecision, MacroState } from '$lib/game/types';
-import { TimeControlImpl } from './TimeControl';
-import { objectToMap, deserializeDate } from './utils/serializationUtils';
-import { CompanyDeserializer } from './utils/CompanyDeserializer';
-import { BTC_AVAILABLE_SUPPLY } from './constants/gameConstants';
+import { TimeControlImpl } from '$lib/game/time/TimeControl';
+import { objectToMap, deserializeDate } from '$lib/game/utils/serializationUtils';
+import { CompanyDeserializer } from '$lib/game/utils/CompanyDeserializer';
+import { BTC_AVAILABLE_SUPPLY } from '$lib/game/constants/gameConstants';
 
 const TECH_CATEGORIES = ['ai', 'robotics', 'energy', 'biotech', 'neurotech', 'quantum', 'space', 'economic'] as const;
 

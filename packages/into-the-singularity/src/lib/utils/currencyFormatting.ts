@@ -1,6 +1,6 @@
-import { CurrencyDisplay } from '$lib/game/currencyDisplay';
+import { CurrencyDisplay } from '$lib/game/utils/currencyDisplay';
 import type { MacroState } from '$lib/game/types';
-import type { CurrencyMode } from '$lib/game/currencyDisplay';
+import type { CurrencyMode } from '$lib/game/utils/currencyDisplay';
 import { formatCompactCurrency, formatCompactNumber } from '$lib/utils/compactNumberFormatting';
 
 /**

@@ -3,10 +3,10 @@
  * Converts Maps and Dates to JSON-serializable formats
  */
 
-import type { GameState, GameStateData, PlayerId } from './types';
-import { mapToObject } from './utils/serializationUtils';
-import { getPublicCompaniesInfo } from './playerVisibility';
-import { BROADCAST_EVENT_LOG_ENTRIES } from './constants/gameConstants';
+import type { GameState, GameStateData, PlayerId } from '$lib/game/types';
+import { mapToObject } from '$lib/game/utils/serializationUtils';
+import { getPublicCompaniesInfo } from '$lib/game/company/playerVisibility';
+import { BROADCAST_EVENT_LOG_ENTRIES } from '$lib/game/constants/gameConstants';
 
 /**
  * Serialize game state for transmission

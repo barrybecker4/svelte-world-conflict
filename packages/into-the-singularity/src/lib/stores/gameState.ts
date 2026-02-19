@@ -2,7 +2,7 @@
 
 import { writable, get, type Writable } from 'svelte/store';
 import type { GameState, Company, MacroState, GameStateData } from '$lib/game/types';
-import { deserializeGameState } from '$lib/game/gameStateDeserializer';
+import { deserializeGameState } from '$lib/game/state/gameStateDeserializer';
 
 // Main game state store
 export const gameState: Writable<GameState | null> = writable(null);

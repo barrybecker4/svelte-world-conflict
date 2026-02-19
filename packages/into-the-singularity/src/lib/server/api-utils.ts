@@ -6,7 +6,7 @@ import { v4 as uuidv4 } from 'uuid';
 import { logger } from 'multiplayer-framework/shared';
 import type { GameConfiguration, PlayerSetup, GameState, GameStateData } from '$lib/game/types';
 import { END_YEAR_OPTIONS } from '$lib/game/constants';
-import { serializeGameState } from '$lib/game/gameStateSerializer';
+import { serializeGameState } from '$lib/game/state/gameStateSerializer';
 import { generateShortGameId } from 'shared-ui';
 import { isTimeoutError } from './networkUtils';
 
