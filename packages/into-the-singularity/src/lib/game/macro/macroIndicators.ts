@@ -3,7 +3,7 @@
 import type { MacroState, GameState } from '../types';
 import type { GlobalAIPopulation } from '../types/macro';
 import { updateCreditLine } from '$lib/game/market/loans';
-import { BTC_AVAILABLE_SUPPLY, EXTERNAL_BTC_HOLDING_FRACTION } from '../constants/gameConstants';
+import { updateBitcoinAdoption as updateBitcoinAdoptionFromBitcoin, decayBtcCirculatingSupply as decayBtcCirculatingSupplyFromBitcoin } from '$lib/game/market/bitcoin';
 import {
     calculateTechBias,
     calculateWealthChangeRate,
@@ -11,6 +11,9 @@ import {
     calculateFundamentalSentiment,
     sumFiatConfidenceFromEvents
 } from './macroIndicatorsCalculations';
+
+export const updateBitcoinAdoption = updateBitcoinAdoptionFromBitcoin;
+export const decayBtcCirculatingSupply = decayBtcCirculatingSupplyFromBitcoin;
 
 /**
  * Calculate the percentage of productive workforce that is AI
@@ -335,49 +338,6 @@ export function updateMarketSentiment(macro: MacroState): void {
         randomChange;
 
     macro.marketSentiment = Math.max(0, Math.min(1, newSentiment));
-}
-
-/** Annual decay rate for BTC circulating supply (lost keys, etc.) */
-const BTC_SUPPLY_DECAY_RATE = 0.005; // 0.5% per year
-
-/**
- * Decay circulating BTC supply to model lost coins
- * Call annually from macroEconomy
- */
-export function decayBtcCirculatingSupply(macro: MacroState): void {
-    const supply = macro.btcCirculatingSupply ?? BTC_AVAILABLE_SUPPLY;
-    macro.btcCirculatingSupply = Math.max(10_000_000, supply * (1 - BTC_SUPPLY_DECAY_RATE));
-}
-
-const BTC_ADOPTION_UTILIZATION_THRESHOLD = 0.25;
-const BTC_ADOPTION_UTILIZATION_DAILY_K = 0.02;
-
-/**
- * Update Bitcoin adoption
- * Slowly increases with a slight upward bias; minor random daily variation.
- * Tied to game actions: corporate BTC holdings (utilization) boost adoption (corporate adoption drives mainstream).
- */
-export function updateBitcoinAdoption(macro: MacroState, gameState: GameState): void {
-    const supply = macro.btcCirculatingSupply ?? BTC_AVAILABLE_SUPPLY;
-    const maxGameHoldings = supply * (1 - EXTERNAL_BTC_HOLDING_FRACTION);
-    const utilization = maxGameHoldings > 0 ? Math.min(1, (macro.companyBtcHoldings ?? 0) / maxGameHoldings) : 0;
-
-    const baseMonthlyGrowth = 0.001 / 30;
-    let growthMultiplier = 1.0;
-    if (macro.fiatConfidence < 50) {
-        growthMultiplier *= 2;
-    }
-    if (macro.activeEvents && macro.activeEvents.length > 0) {
-        growthMultiplier *= 1.5;
-    }
-
-    let dailyGrowth = baseMonthlyGrowth * growthMultiplier;
-    if (utilization > BTC_ADOPTION_UTILIZATION_THRESHOLD) {
-        dailyGrowth += BTC_ADOPTION_UTILIZATION_DAILY_K * (utilization - BTC_ADOPTION_UTILIZATION_THRESHOLD);
-    }
-
-    const randomDelta = (Math.random() - 0.4) * 0.015;
-    macro.bitcoinAdoption = Math.max(0, Math.min(100, macro.bitcoinAdoption + dailyGrowth + randomDelta));
 }
 
 /**

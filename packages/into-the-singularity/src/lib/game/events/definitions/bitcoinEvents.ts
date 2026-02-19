@@ -35,7 +35,7 @@ export const BITCOIN_EVENTS: BlackSwanEvent[] = [
         id: 'exchange_hack',
         name: 'Major Exchange Hack',
         description: 'A major cryptocurrency exchange is hacked, shaking confidence.',
-        baseProbability: 0.04,
+        baseProbability: 0.03,
         severity: 2,
         duration: { type: 'weeks', count: 2 },
         primaryEffects: [
