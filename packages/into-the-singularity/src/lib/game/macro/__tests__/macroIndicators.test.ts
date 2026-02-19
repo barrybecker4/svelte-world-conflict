@@ -3,6 +3,7 @@ import {
     getMaxUnemploymentCap,
     getMaxGdpGrowthCap,
     updateUnemployment,
+    updateInterestRates,
     calculateAIWorkforcePercentage,
     calculateAggregateWealth,
     updateGDPGrowth,
@@ -341,6 +342,17 @@ describe('checkMonetaryStandardTransition', () => {
         expect(macro.monetaryStandard).toBe('bitcoin');
     });
 
+    it('transitions to bitcoin when adoption >= 99 regardless of fiat confidence', () => {
+        const macro = minimalMacro({
+            monetaryStandard: 'transitional',
+            bitcoinAdoption: 100,
+            fiatConfidence: 49.3
+        }) as MacroState;
+        const gameState = minimalGameState(macro);
+        checkMonetaryStandardTransition(macro, gameState);
+        expect(macro.monetaryStandard).toBe('bitcoin');
+    });
+
     it('resets yearsOnBtcStandard when transitioning to bitcoin', () => {
         const macro = minimalMacro({
             monetaryStandard: 'fiat',
@@ -352,5 +364,18 @@ describe('checkMonetaryStandardTransition', () => {
         checkMonetaryStandardTransition(macro, gameState);
         expect(macro.monetaryStandard).toBe('bitcoin');
         expect(macro.yearsOnBtcStandard).toBe(0);
+    });
+});
+
+describe('updateInterestRates', () => {
+    it('sets interest rate to 0 under bitcoin standard', () => {
+        const macro = minimalMacro({
+            monetaryStandard: 'bitcoin',
+            interestRate: 0.15,
+            btcDeflationRate: 0.1,
+            inflationRate: -0.1
+        }) as MacroState;
+        updateInterestRates(macro);
+        expect(macro.interestRate).toBe(0);
     });
 });

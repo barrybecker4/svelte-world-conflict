@@ -6,6 +6,7 @@ import { formatCompactCurrency, formatCompactNumber } from '$lib/utils/compactNu
 /**
  * Format share price with higher precision for sub-dollar amounts.
  * Uses 4 decimals for values under $0.01 to make penny stocks visible.
+ * When macro.monetaryStandard === 'bitcoin', always formats as BTC.
  */
 export function formatSharePrice(
     amount: number | null | undefined,
@@ -13,7 +14,10 @@ export function formatSharePrice(
     mode: CurrencyMode
 ): string {
     if (amount == null || isNaN(amount)) {
-        return '$0.00';
+        return macro?.monetaryStandard === 'bitcoin' ? '₿0' : '$0.00';
+    }
+    if (macro?.monetaryStandard === 'bitcoin') {
+        return formatCurrency(amount, macro, 'bitcoin');
     }
     if (amount >= 1) {
         return formatCurrency(amount, macro, mode);
@@ -26,16 +30,19 @@ export function formatSharePrice(
 
 /**
  * Format very large amounts (e.g. global GDP) in compact form: $4.88B, $100.50T, $1.25Q.
- * When macro and mode are provided and mode is 'bitcoin', displays in BTC (e.g. ₿1.25B).
+ * When macro.monetaryStandard === 'bitcoin' or mode is 'bitcoin', displays in BTC (e.g. ₿1.25B).
  */
 export function formatLargeCurrency(
     amount: number | null | undefined,
     macro?: MacroState | null,
     mode?: CurrencyMode
 ): string {
-    if (amount == null || isNaN(amount) || amount < 0) return mode === 'bitcoin' ? '₿0' : '$0';
-    if (macro != null && mode === 'bitcoin') {
-        const currencyDisplay = new CurrencyDisplay(mode);
+    if (amount == null || isNaN(amount) || amount < 0) {
+        return macro?.monetaryStandard === 'bitcoin' || mode === 'bitcoin' ? '₿0' : '$0';
+    }
+    const useBtc = macro?.monetaryStandard === 'bitcoin' || (macro != null && mode === 'bitcoin');
+    if (useBtc && macro != null) {
+        const currencyDisplay = new CurrencyDisplay('bitcoin');
         const btcPrice = currencyDisplay.getBtcPrice(macro);
         if (btcPrice <= 0) return '₿0';
         let btcAmount = amount / btcPrice;
@@ -48,8 +55,8 @@ export function formatLargeCurrency(
 }
 
 /**
- * Format currency amount based on mode and macro state
- * This is a pure function that can be used in reactive statements
+ * Format currency amount based on mode and macro state.
+ * When macro.monetaryStandard === 'bitcoin', always formats as BTC (ignores mode).
  */
 export function formatCurrency(
     amount: number | null | undefined,
@@ -57,10 +64,11 @@ export function formatCurrency(
     mode: CurrencyMode
 ): string {
     if (amount == null || isNaN(amount)) {
-        return '$0.00';
+        return macro?.monetaryStandard === 'bitcoin' ? '₿0' : '$0.00';
     }
     if (!macro) return `$${amount.toFixed(2)}`;
-    const currencyDisplay = new CurrencyDisplay(mode);
+    const effectiveMode = macro.monetaryStandard === 'bitcoin' ? 'bitcoin' : mode;
+    const currencyDisplay = new CurrencyDisplay(effectiveMode);
     const btcPrice = currencyDisplay.getBtcPrice(macro);
     return currencyDisplay.format(amount, btcPrice, macro);
 }

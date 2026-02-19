@@ -30,6 +30,12 @@ export const AI_INFRASTRUCTURE_PERCENT = 0.05;
 /** Maximum macro history days (5 years) */
 export const MAX_HISTORY_DAYS = 1825;
 
+/** Hard cap on macro history array length to avoid worker OOM in long games */
+export const MAX_MACRO_HISTORY_ENTRIES = 500;
+
+/** Max macro history entries sent in WebSocket broadcast (reduces payload and client memory) */
+export const BROADCAST_MACRO_HISTORY_ENTRIES = 400;
+
 /** Granularity thresholds for macro history sampling */
 export const RECENT_YEAR_DAYS = 365; // Most recent year uses weekly granularity
 export const WEEKLY_GRANULARITY_DAYS = 7; // Record weekly for most recent year

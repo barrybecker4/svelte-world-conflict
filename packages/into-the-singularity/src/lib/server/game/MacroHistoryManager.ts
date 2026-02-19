@@ -3,7 +3,7 @@
  */
 
 import type { GameState, MacroHistorySnapshot } from '$lib/game/types';
-import { MAX_HISTORY_DAYS } from '$lib/game/constants/gameConstants';
+import { MAX_HISTORY_DAYS, MAX_MACRO_HISTORY_ENTRIES } from '$lib/game/constants/gameConstants';
 import {
     createMacroSnapshotFromGameState,
     hasSignificantChanges,
@@ -37,10 +37,10 @@ export function recordSnapshot(state: GameState): void {
         }
     }
 
-    // Limit history to last 5 years (approximately 1825 days)
-    // With granularity sampling, this should result in ~100 entries instead of 1825
-    if (state.macroHistory.length > MAX_HISTORY_DAYS) {
-        state.macroHistory = state.macroHistory.slice(-MAX_HISTORY_DAYS);
+    // Cap by both days and entry count to avoid worker OOM in long/fast games
+    const maxEntries = Math.min(MAX_HISTORY_DAYS, MAX_MACRO_HISTORY_ENTRIES);
+    if (state.macroHistory.length > maxEntries) {
+        state.macroHistory = state.macroHistory.slice(-maxEntries);
     }
 }
 

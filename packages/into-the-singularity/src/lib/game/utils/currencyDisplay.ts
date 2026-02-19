@@ -77,15 +77,15 @@ export class CurrencyDisplay {
     }
 
     /**
-     * Format amount in selected currency
+     * Format amount in selected currency.
+     * When macro.monetaryStandard === 'bitcoin', always returns BTC-only (no USD).
      */
     format(amountInFiat: number | null | undefined, btcPrice: number, macro?: MacroState | null): string {
         if (amountInFiat == null || isNaN(amountInFiat)) {
-            return '$0.00';
+            return macro?.monetaryStandard === 'bitcoin' ? '₿0' : '$0.00';
         }
-        if (this.mode === 'fiat') {
-            return this.formatUSD(amountInFiat);
-        } else {
+        const useBtcOnly = macro?.monetaryStandard === 'bitcoin';
+        if (useBtcOnly || this.mode === 'bitcoin') {
             let btcAmount = amountInFiat / btcPrice;
             if (macro?.btcCirculatingSupply != null && macro.btcCirculatingSupply > 0) {
                 btcAmount = Math.min(btcAmount, macro.btcCirculatingSupply);
@@ -94,13 +94,18 @@ export class CurrencyDisplay {
             }
             return this.formatBTC(btcAmount);
         }
+        return this.formatUSD(amountInFiat);
     }
 
     /**
-     * Format with both currencies shown
+     * Format with both currencies shown.
+     * When macro.monetaryStandard === 'bitcoin', returns BTC-only (no dual currency).
      */
     formatDual(amountInFiat: number | null | undefined, btcPrice: number, macro?: MacroState | null): string {
-        const usd = this.formatUSD(amountInFiat);
+        if (macro?.monetaryStandard === 'bitcoin') {
+            return this.format(amountInFiat, btcPrice, macro);
+        }
+        const usd = this.formatUSD(amountInFiat ?? 0);
         let btcAmount = amountInFiat != null && !isNaN(amountInFiat) ? amountInFiat / btcPrice : 0;
         if (this.mode === 'bitcoin') {
             if (macro?.btcCirculatingSupply != null && macro.btcCirculatingSupply > 0) {

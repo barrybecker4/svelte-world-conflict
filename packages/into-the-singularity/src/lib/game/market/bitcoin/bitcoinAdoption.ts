@@ -7,6 +7,9 @@ import { getBtcSupplyInfo } from './bitcoinTrading';
 /** Annual decay rate for BTC circulating supply (lost keys, etc.) */
 const BTC_SUPPLY_DECAY_RATE = 0.005; // 0.5% per year
 
+/** use 0.01 or higher during testing, but probably 0.001 is more realistic */
+const MONTHLY_BASE_ADOPTION_RATE = 0.01
+
 /**
  * Decay circulating BTC supply to model lost coins.
  * Call annually from macroEconomy.
@@ -28,7 +31,7 @@ export function updateBitcoinAdoption(macro: MacroState, gameState: GameState): 
     const { maxGameHoldings, totalHeld } = getBtcSupplyInfo(macro, gameState.companies);
     const utilization = maxGameHoldings > 0 ? Math.min(1, totalHeld / maxGameHoldings) : 0;
 
-    const baseMonthlyGrowth = 0.001 / 30;
+    const baseMonthlyGrowth = MONTHLY_BASE_ADOPTION_RATE / 30;
     let growthMultiplier = 1.0;
     if (macro.fiatConfidence < 50) {
         growthMultiplier *= 2;

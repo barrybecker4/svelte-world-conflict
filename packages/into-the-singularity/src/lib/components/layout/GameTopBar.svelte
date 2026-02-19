@@ -76,18 +76,24 @@
                 <div class="text-sm text-gray-400">Net Worth</div>
                 <div class="text-lg font-semibold"><CurrencyAmount value={formatCurrency(company?.netWorth || 0)} /></div>
             </div>
-            <div>
-                <button
-                    onclick={() => {
-                        playClick?.();
-                        toggleCurrencyMode();
-                    }}
-                    class="px-3 py-1 bg-gray-700 hover:bg-gray-600 rounded text-sm font-medium transition-colors"
-                    title="Toggle currency display"
-                >
-                    {currencyMode === 'fiat' ? '$ USD' : '₿ BTC'}
-                </button>
-            </div>
+            {#if macro?.monetaryStandard !== 'bitcoin'}
+                <div>
+                    <button
+                        onclick={() => {
+                            playClick?.();
+                            toggleCurrencyMode();
+                        }}
+                        class="px-3 py-1 bg-gray-700 hover:bg-gray-600 rounded text-sm font-medium transition-colors"
+                        title="Toggle currency display"
+                    >
+                        {currencyMode === 'fiat' ? '$ USD' : '₿ BTC'}
+                    </button>
+                </div>
+            {:else}
+                <div class="px-3 py-1 text-sm text-gray-400" title="Bitcoin standard: all values in BTC">
+                    ₿
+                </div>
+            {/if}
             {#if pendingPolicyQuestion && !showPolicyModal}
                 <button
                     onclick={() => {

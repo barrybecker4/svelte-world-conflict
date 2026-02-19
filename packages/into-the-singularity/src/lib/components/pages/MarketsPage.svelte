@@ -7,7 +7,7 @@
     import type { Dataset } from 'shared-ui';
     import { getHistoryForPeriod, type TimePeriod } from '$lib/game/macro/macroHistory';
     import { formatCurrency as formatCurrencyUtil } from '$lib/utils/currencyFormatting';
-    import { formatBitcoinAmount } from '$lib/game/utils/currencyDisplay';
+    import { formatBitcoinAmount, CurrencyDisplay } from '$lib/game/utils/currencyDisplay';
     import { formatCompactNumber } from '$lib/utils/compactNumberFormatting';
     import MetricTooltip from '$lib/components/MetricTooltip.svelte';
     import CurrencyAmount from '$lib/components/CurrencyAmount.svelte';
@@ -115,6 +115,14 @@
             color: CHART_COLORS.realEstate
         }] as Dataset[]
     });
+
+    const isBitcoinStandard = $derived(macro?.monetaryStandard === 'bitcoin');
+    const btcPrice = $derived(macro ? new CurrencyDisplay('bitcoin').getBtcPrice(macro) : 0);
+    const liquidBitcoin = $derived(
+        isBitcoinStandard && macro && company
+            ? company.cash / (btcPrice || 1) + (company.portfolio?.bitcoin ?? 0)
+            : 0
+    );
 </script>
 
 {#if company && macro}
@@ -143,15 +151,25 @@
                 </div>
             </div>
             <div class="grid grid-cols-2 md:grid-cols-6 gap-4">
-                <!-- Cash: show in portfolio; could hide when macro.monetaryStandard === 'bitcoin' later -->
-                <div>
-                    <div class="text-sm text-gray-400 flex items-center">
-                        Cash
-                        <MetricTooltip text="Cash reserves available for operations and asset purchases." />
+                {#if isBitcoinStandard}
+                    <div>
+                        <div class="text-sm text-gray-400 flex items-center">
+                            Bitcoin
+                            <MetricTooltip text="Liquid bitcoin: cash reserves plus bitcoin holdings. Under bitcoin standard there is no separate fiat." />
+                        </div>
+                        <div class="text-lg font-semibold">{formatBitcoinAmount(liquidBitcoin)}</div>
+                        <div class="text-xs text-gray-500">—</div>
                     </div>
-                    <div class="text-lg font-semibold"><CurrencyAmount value={formatCurrency(company.cash)} /></div>
-                    <div class="text-xs text-gray-500">—</div>
-                </div>
+                {:else}
+                    <div>
+                        <div class="text-sm text-gray-400 flex items-center">
+                            Cash
+                            <MetricTooltip text="Cash reserves available for operations and asset purchases." />
+                        </div>
+                        <div class="text-lg font-semibold"><CurrencyAmount value={formatCurrency(company.cash)} /></div>
+                        <div class="text-xs text-gray-500">—</div>
+                    </div>
+                {/if}
                 <div>
                     <div class="text-sm text-gray-400 flex items-center">
                         Stock Index
@@ -176,14 +194,16 @@
                     <div class="text-lg font-semibold">{formatCompactNumber(company.portfolio.gold)} oz</div>
                     <div class="text-xs text-gray-500"><CurrencyAmount value={formatCurrency(company.portfolio.gold * macro.assetPrices.gold)} /></div>
                 </div>
-                <div>
-                    <div class="text-sm text-gray-400 flex items-center">
-                        Bitcoin
-                        <MetricTooltip text="Amount of Bitcoin owned by your company. The value below shows the total market value of these holdings." />
+                {#if !isBitcoinStandard}
+                    <div>
+                        <div class="text-sm text-gray-400 flex items-center">
+                            Bitcoin
+                            <MetricTooltip text="Amount of Bitcoin owned by your company. The value below shows the total market value of these holdings." />
+                        </div>
+                        <div class="text-lg font-semibold">{formatBitcoinAmount(company.portfolio.bitcoin)}</div>
+                        <div class="text-xs text-gray-500"><CurrencyAmount value={formatCurrency(company.portfolio.bitcoin * macro.assetPrices.bitcoin)} /></div>
                     </div>
-                    <div class="text-lg font-semibold">{formatBitcoinAmount(company.portfolio.bitcoin)}</div>
-                    <div class="text-xs text-gray-500"><CurrencyAmount value={formatCurrency(company.portfolio.bitcoin * macro.assetPrices.bitcoin)} /></div>
-                </div>
+                {/if}
                 <div>
                     <div class="text-sm text-gray-400 flex items-center">
                         Real Estate
@@ -223,9 +243,17 @@
                 <div>
                     <div class="text-sm text-gray-400 flex items-center">
                         Bitcoin
-                        <MetricTooltip text="Current market price of Bitcoin. Bitcoin is a decentralized digital currency with a fixed supply, making it a deflationary asset." />
+                        <MetricTooltip text={isBitcoinStandard
+                            ? "Under bitcoin standard the unit of account is fixed: 1 BTC = 1 BTC."
+                            : "Current market price of Bitcoin. Bitcoin is a decentralized digital currency with a fixed supply, making it a deflationary asset."} />
                     </div>
-                    <div class="text-lg font-semibold"><CurrencyAmount value={formatCurrency(macro.assetPrices.bitcoin)} /></div>
+                    <div class="text-lg font-semibold">
+                        {#if isBitcoinStandard}
+                            <CurrencyAmount value="₿1" />
+                        {:else}
+                            <CurrencyAmount value={formatCurrency(macro.assetPrices.bitcoin)} />
+                        {/if}
+                    </div>
                 </div>
                 <div>
                     <div class="text-sm text-gray-400 flex items-center">
@@ -304,18 +332,20 @@
                         />
                     </div>
 
-                    <!-- Bitcoin -->
-                    <div class="flex flex-col" style="min-height: {MARKET_TIME_SERIES_CHART_HEIGHT_PX}px">
-                        <LineChart
-                            title="Bitcoin"
-                            labels={bitcoinChartData.labels}
-                            datasets={bitcoinChartData.datasets}
-                            height={MARKET_TIME_SERIES_CHART_HEIGHT_PX + 'px'}
-                            animate={false}
-                            showLegend={false}
-                            yAxisFormat={(v) => formatCurrency(v)}
-                        />
-                    </div>
+                    {#if !isBitcoinStandard}
+                        <!-- Bitcoin price chart: under bitcoin standard 1 BTC = 1 BTC, so no chart -->
+                        <div class="flex flex-col" style="min-height: {MARKET_TIME_SERIES_CHART_HEIGHT_PX}px">
+                            <LineChart
+                                title="Bitcoin"
+                                labels={bitcoinChartData.labels}
+                                datasets={bitcoinChartData.datasets}
+                                height={MARKET_TIME_SERIES_CHART_HEIGHT_PX + 'px'}
+                                animate={false}
+                                showLegend={false}
+                                yAxisFormat={(v) => formatCurrency(v)}
+                            />
+                        </div>
+                    {/if}
 
                     <!-- Real Estate -->
                     <div class="flex flex-col" style="min-height: {MARKET_TIME_SERIES_CHART_HEIGHT_PX}px">
