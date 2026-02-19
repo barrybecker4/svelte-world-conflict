@@ -53,6 +53,8 @@ export interface MacroState {
 
     // Markets
     assetPrices: Record<string, number>;
+    /** Initial stock index at game start; used for depressed-stock recovery baseline. */
+    initialStockIndex?: number;
     marketSentiment: number;
     fearIndex: number;
 
