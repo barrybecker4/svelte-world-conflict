@@ -9,5 +9,5 @@ declare module 'svelte' {
 }
 
 declare module 'svelte/store' {
-    export function get<T>(store: { subscribe: (run: (value: T) => void) => (() => void) }): T;
+    export function get<T>(store: { subscribe: (run: (value: T) => void) => () => void }): T;
 }

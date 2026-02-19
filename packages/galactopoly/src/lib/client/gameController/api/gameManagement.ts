@@ -38,22 +38,20 @@ export async function createGame(data: {
 /**
  * Get list of open games
  */
-export async function getOpenGames(): Promise<Array<{
-    gameId: string;
-    creator: string;
-    playerCount: number;
-    maxPlayers: number;
-    createdAt: number;
-    gameType: string;
-    pendingConfiguration?: any;
-    players: Array<{ slotIndex: number; name: string }>;
-}>> {
+export async function getOpenGames(): Promise<
+    Array<{
+        gameId: string;
+        creator: string;
+        playerCount: number;
+        maxPlayers: number;
+        createdAt: number;
+        gameType: string;
+        pendingConfiguration?: any;
+        players: Array<{ slotIndex: number; name: string }>;
+    }>
+> {
     const { GameApiClient } = await import('../GameApiClient');
-    return GameApiClient.makeApiRequest(
-        '/api/games/open',
-        undefined,
-        'Failed to get open games'
-    );
+    return GameApiClient.makeApiRequest('/api/games/open', undefined, 'Failed to get open games');
 }
 
 /**

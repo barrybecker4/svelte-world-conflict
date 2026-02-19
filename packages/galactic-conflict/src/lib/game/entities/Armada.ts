@@ -19,7 +19,7 @@ export function createArmada(
 ): Armada {
     const distance = getDistanceBetweenPositions(sourcePlanet.position, destinationPlanet.position);
     const travelTimeMs = (distance / armadaSpeed) * 60 * 1000; // Convert minutes to ms
-    
+
     return {
         id: uuidv4(),
         ownerId,
@@ -27,7 +27,7 @@ export function createArmada(
         sourcePlanetId: sourcePlanet.id,
         destinationPlanetId: destinationPlanet.id,
         departureTime: currentTime,
-        arrivalTime: currentTime + travelTimeMs,
+        arrivalTime: currentTime + travelTimeMs
     };
 }
 
@@ -42,14 +42,14 @@ export function getArmadaCurrentPosition(
 ): Position {
     const totalTime = armada.arrivalTime - armada.departureTime;
     const elapsedTime = currentTime - armada.departureTime;
-    
+
     // Clamp progress between 0 and 1
     const progress = Math.max(0, Math.min(1, elapsedTime / totalTime));
-    
+
     // Linear interpolation between source and destination
     const x = sourcePlanet.position.x + (destinationPlanet.position.x - sourcePlanet.position.x) * progress;
     const y = sourcePlanet.position.y + (destinationPlanet.position.y - sourcePlanet.position.y) * progress;
-    
+
     return { x, y };
 }
 
@@ -79,11 +79,7 @@ export function getRemainingTravelTime(armada: Armada, currentTime: number = Dat
 /**
  * Calculate total travel time for an armada
  */
-export function calculateTravelTime(
-    sourcePlanet: Planet,
-    destinationPlanet: Planet,
-    armadaSpeed: number
-): number {
+export function calculateTravelTime(sourcePlanet: Planet, destinationPlanet: Planet, armadaSpeed: number): number {
     const distance = getDistanceBetweenPositions(sourcePlanet.position, destinationPlanet.position);
     return (distance / armadaSpeed) * 60 * 1000; // Convert minutes to ms
 }

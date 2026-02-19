@@ -58,4 +58,3 @@ npx playwright test --trace on
 ```bash
 npx playwright test --headed --slow-mo=1000
 ```
-

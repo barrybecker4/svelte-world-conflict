@@ -17,7 +17,9 @@ export const GET: RequestHandler = async ({ params, platform }) => {
 
         if (!platform?.env?.GALACTOPOLY_KV) {
             return json(
-                { error: 'GALACTOPOLY_KV is not available. In local dev, run `npm run dev:wrangler` from packages/galactopoly.' },
+                {
+                    error: 'GALACTOPOLY_KV is not available. In local dev, run `npm run dev:wrangler` from packages/galactopoly.'
+                },
                 { status: 500 }
             );
         }
@@ -49,10 +51,7 @@ export const GET: RequestHandler = async ({ params, platform }) => {
         if (game.status === 'ACTIVE') {
             if (!game.gameState) {
                 logger.error(`[GET /game/${gameId}] ACTIVE game has no gameState!`);
-                return json(
-                    { error: 'Game state is missing' },
-                    { status: 500 }
-                );
+                return json({ error: 'Game state is missing' }, { status: 500 });
             }
             return json({
                 gameId: game.gameId,
@@ -64,10 +63,7 @@ export const GET: RequestHandler = async ({ params, platform }) => {
         // For COMPLETED games
         if (!game.gameState) {
             logger.error(`[GET /game/${gameId}] COMPLETED game has no gameState!`);
-            return json(
-                { error: 'Game state is missing' },
-                { status: 500 }
-            );
+            return json({ error: 'Game state is missing' }, { status: 500 });
         }
         return json({
             gameId: game.gameId,
@@ -76,10 +72,6 @@ export const GET: RequestHandler = async ({ params, platform }) => {
         });
     } catch (error) {
         logger.error('Error getting Galactopoly game:', error);
-        return json(
-            { error: error instanceof Error ? error.message : 'Failed to get game' },
-            { status: 500 }
-        );
+        return json({ error: error instanceof Error ? error.message : 'Failed to get game' }, { status: 500 });
     }
 };
-

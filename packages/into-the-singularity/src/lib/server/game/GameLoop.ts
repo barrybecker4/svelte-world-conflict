@@ -17,7 +17,11 @@ import { updateCompany } from './CompanyUpdater';
 import { processWeeklyUpdates } from './WeeklyUpdateProcessor';
 import { updateGlobalPopulation } from '$lib/game/macro/macroPopulation';
 import { processCompanyEvents, generatePeriodicEvents } from './EventGenerator';
-import { queuePolicyQuestionsForMilestone, resolvePendingPolicyQuestionsByRealtimeDeadline, prunePolicyDecisions } from '$lib/game/policy/policyQueue';
+import {
+    queuePolicyQuestionsForMilestone,
+    resolvePendingPolicyQuestionsByRealtimeDeadline,
+    prunePolicyDecisions
+} from '$lib/game/policy/policyQueue';
 import { formatEmployeeCount } from '$lib/game/utils/companyUtils';
 
 export class GameLoop {
@@ -71,7 +75,7 @@ export class GameLoop {
         this.ensurePolicyState();
         const hasHumans = humanPlayerIds && humanPlayerIds.size > 0;
         if (hasHumans) {
-            const unvoted = this.state.macro.pendingPolicyQuestions.find((pq) => {
+            const unvoted = this.state.macro.pendingPolicyQuestions.find(pq => {
                 if (pq.resolved) return false;
                 for (const pid of humanPlayerIds!) {
                     const voted = pq.votes instanceof Map ? pq.votes.has(pid) : pid in (pq.votes || {});
@@ -80,7 +84,9 @@ export class GameLoop {
                 return false;
             });
             if (unvoted) {
-                logger.debug(`[GameLoop] Pausing game time - pending policy question "${unvoted.question.id}" awaits votes`);
+                logger.debug(
+                    `[GameLoop] Pausing game time - pending policy question "${unvoted.question.id}" awaits votes`
+                );
                 return;
             }
         }
@@ -99,7 +105,9 @@ export class GameLoop {
                 type: 'fed_rate_change',
                 timestamp: new Date(this.state.currentDate),
                 title: `Federal Reserve changes interest rate from ${oldPct}% to ${newPct}%`,
-                description: isIncrease ? 'This makes borrowing more restrictive.' : 'This makes borrowing more accommodative.',
+                description: isIncrease
+                    ? 'This makes borrowing more restrictive.'
+                    : 'This makes borrowing more accommodative.',
                 data: { oldRate: previousInterestRate, newRate: this.state.macro.interestRate }
             });
         }
@@ -133,7 +141,7 @@ export class GameLoop {
         }
 
         // If a humanity wipeout or nuclear war extinction event triggers, mark game as ended.
-        if (newBlackSwanEvents.some((e) => e.id === 'humanity_wipeout' || e.id === 'nuclear_war_extinction')) {
+        if (newBlackSwanEvents.some(e => e.id === 'humanity_wipeout' || e.id === 'nuclear_war_extinction')) {
             this.state.macro.singularityReached = true;
         }
 
@@ -159,12 +167,7 @@ export class GameLoop {
             });
             // Queue policy questions for the new milestone
             this.ensurePolicyState();
-            queuePolicyQuestionsForMilestone(
-                this.state.macro,
-                milestone,
-                this.state.currentDate,
-                Date.now()
-            );
+            queuePolicyQuestionsForMilestone(this.state.macro, milestone, this.state.currentDate, Date.now());
             logger.debug(`[GameLoop] Milestone "${milestone}" achieved`);
         }
 
@@ -206,7 +209,8 @@ export class GameLoop {
 
         // 8. Check for weekly boundary
         const dayOfWeek = this.state.currentDate.getDay();
-        if (dayOfWeek === 0) { // Sunday = start of week
+        if (dayOfWeek === 0) {
+            // Sunday = start of week
             processWeeklyUpdates(this.state);
             updateGlobalPopulation(this.state.macro, this.state.currentDate);
         }
@@ -294,13 +298,17 @@ export class GameLoop {
             const parts: string[] = [];
             if (humanJoined > 0 || humanLeft > 0) {
                 const humanParts: string[] = [];
-                if (humanJoined > 0) humanParts.push(`${formatEmployeeCount(humanJoined)} human employee${humanJoined === 1 ? '' : 's'} joined`);
+                if (humanJoined > 0)
+                    humanParts.push(
+                        `${formatEmployeeCount(humanJoined)} human employee${humanJoined === 1 ? '' : 's'} joined`
+                    );
                 if (humanLeft > 0) humanParts.push(`${formatEmployeeCount(humanLeft)} left`);
                 parts.push(humanParts.join(', '));
             }
             if (aiJoined > 0 || aiLeft > 0) {
                 const aiParts: string[] = [];
-                if (aiJoined > 0) aiParts.push(`${formatEmployeeCount(aiJoined)} AI employee${aiJoined === 1 ? '' : 's'} joined`);
+                if (aiJoined > 0)
+                    aiParts.push(`${formatEmployeeCount(aiJoined)} AI employee${aiJoined === 1 ? '' : 's'} joined`);
                 if (aiLeft > 0) aiParts.push(`${formatEmployeeCount(aiLeft)} left`);
                 parts.push(aiParts.join(', '));
             }
@@ -346,11 +354,7 @@ export class GameLoop {
      */
     resolvePolicyVoteTimeouts(nowMs: number, humanPlayerIds: Set<string>): boolean {
         this.ensurePolicyState();
-        return resolvePendingPolicyQuestionsByRealtimeDeadline(
-            this.state,
-            humanPlayerIds,
-            nowMs
-        );
+        return resolvePendingPolicyQuestionsByRealtimeDeadline(this.state, humanPlayerIds, nowMs);
     }
 
     /**

@@ -11,17 +11,10 @@ export function cloneState(state: GameStateData): GameStateData {
 /**
  * Add one recruited soldier to the animation state (for playback).
  */
-export function addRecruitedSoldierToState(
-    state: GameStateData,
-    regionIndex: number,
-    getNextId: () => number
-): void {
+export function addRecruitedSoldierToState(state: GameStateData, regionIndex: number, getNextId: () => number): void {
     if (!state.soldiersByRegion) state.soldiersByRegion = {};
     if (!state.soldiersByRegion[regionIndex]) state.soldiersByRegion[regionIndex] = [];
-    state.soldiersByRegion[regionIndex] = [
-        ...state.soldiersByRegion[regionIndex],
-        { i: getNextId() }
-    ];
+    state.soldiersByRegion[regionIndex] = [...state.soldiersByRegion[regionIndex], { i: getNextId() }];
 }
 
 /**
@@ -66,11 +59,7 @@ export function transferSoldiers(
 /**
  * Apply a move to the animation state so subsequent animations start from correct positions.
  */
-export function applyMoveToState(
-    state: GameStateData,
-    move: DetectedMove,
-    getNextId: () => number
-): GameStateData {
+export function applyMoveToState(state: GameStateData, move: DetectedMove, getNextId: () => number): GameStateData {
     const newState = cloneState(state);
 
     if (move.type === 'failed_attack') {

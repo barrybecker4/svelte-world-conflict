@@ -202,7 +202,11 @@ export class TurnManager implements ITurnManager {
         if (isNewTurn) {
             const players = get(this.players);
             const newPlayer = players.find(p => p.slotIndex === newPlayerSlotIndex);
-            logger.debug('Turn transition:', { previousSlot: this.previousSlotIndex, newSlot: newPlayerSlotIndex, newPlayerName: newPlayer?.name });
+            logger.debug('Turn transition:', {
+                previousSlot: this.previousSlotIndex,
+                newSlot: newPlayerSlotIndex,
+                newPlayerName: newPlayer?.name
+            });
         }
     }
 

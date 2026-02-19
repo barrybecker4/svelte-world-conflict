@@ -38,7 +38,7 @@ describe('AiTurnProcessor', () => {
         gameState.putPlayerInJail(0);
 
         // Avoid network during tests (WebSocket notifier uses fetch)
-        globalThis.fetch = vi.fn(async () => ({ ok: true, status: 200, statusText: 'OK' } as any));
+        globalThis.fetch = vi.fn(async () => ({ ok: true, status: 200, statusText: 'OK' }) as any);
 
         vi.spyOn(DiceRoller, 'roll').mockReturnValue({
             die1: 1,
@@ -78,7 +78,7 @@ describe('AiTurnProcessor', () => {
         const startPos = gameState.getPlayerPosition(0);
 
         // Avoid network during tests (WebSocket notifier uses fetch)
-        globalThis.fetch = vi.fn(async () => ({ ok: true, status: 200, statusText: 'OK' } as any));
+        globalThis.fetch = vi.fn(async () => ({ ok: true, status: 200, statusText: 'OK' }) as any);
 
         vi.spyOn(DiceRoller, 'roll').mockReturnValue({
             die1: 3,
@@ -114,7 +114,7 @@ describe('AiTurnProcessor', () => {
             const gameState = GalactopolyGameStateFactory.createInitialState('game-3', slots, settings, 'seed-3');
             gameState.currentPlayerSlot = 0;
 
-            globalThis.fetch = vi.fn(async () => ({ ok: true, status: 200, statusText: 'OK' } as any));
+            globalThis.fetch = vi.fn(async () => ({ ok: true, status: 200, statusText: 'OK' }) as any);
 
             vi.spyOn(DiceRoller, 'roll').mockReturnValue({
                 die1: 2,
@@ -155,7 +155,7 @@ describe('AiTurnProcessor', () => {
             gameState.currentPlayerSlot = 0;
             gameState.state.doublesCount = 2;
 
-            globalThis.fetch = vi.fn(async () => ({ ok: true, status: 200, statusText: 'OK' } as any));
+            globalThis.fetch = vi.fn(async () => ({ ok: true, status: 200, statusText: 'OK' }) as any);
 
             vi.spyOn(DiceRoller, 'roll').mockReturnValue({
                 die1: 3,
@@ -172,9 +172,9 @@ describe('AiTurnProcessor', () => {
             expect(result.success).toBe(true);
             expect(result.gameState.isPlayerInJail(0)).toBe(true);
             expect(result.gameState.getPlayerPosition(0)).toBe(0);
-            expect(result.actions.some(a => a.message?.includes('three doubles') || a.message?.includes('Prison'))).toBe(true);
+            expect(
+                result.actions.some(a => a.message?.includes('three doubles') || a.message?.includes('Prison'))
+            ).toBe(true);
         });
     });
 });
-
-

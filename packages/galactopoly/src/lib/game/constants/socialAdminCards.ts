@@ -68,7 +68,7 @@ export const SOCIAL_ADMIN_CARDS: Card[] = [
     {
         id: 9,
         type: 'social-admin',
-        title: 'Doctor\'s Fee',
+        title: "Doctor's Fee",
         description: 'Pay 50 credits.',
         action: { type: 'money', value: -50 }
     },

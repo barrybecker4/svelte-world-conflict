@@ -24,6 +24,7 @@ A real-time multiplayer space strategy game built with SvelteKit, using the [mul
 ### Event Processing
 
 Game events (armada arrivals, battles, resource ticks) are processed automatically by client-side polling that calls the server API every 2 seconds. This ensures:
+
 - Events are processed server-side for all active games
 - Works reliably without requiring cron triggers or external services
 - Simple and maintainable approach
@@ -46,7 +47,7 @@ cd packages/galactic-conflict
 npm run dev:websocket
 
 # Terminal 2: Start the game
-cd packages/galactic-conflict  
+cd packages/galactic-conflict
 npm run dev
 ```
 
@@ -66,12 +67,14 @@ Open [http://localhost:5173](http://localhost:5173)
 **Important**: Cron triggers only work when using `wrangler pages dev` or in production. They do not work with `vite dev`.
 
 **Option 1: Build and serve with wrangler** (supports cron triggers):
+
 ```bash
 npm run build
 npm run preview
 ```
 
 **Option 2: For development without cron triggers** (faster iteration):
+
 ```bash
 npm run dev
 ```
@@ -81,12 +84,14 @@ npm run dev
 ## Game Mechanics
 
 ### Planets
+
 - Each planet has a volume (5-100) that determines:
-  - Visual radius (cube root of volume)
-  - Resource production (volume resources per minute)
+    - Visual radius (cube root of volume)
+    - Resource production (volume resources per minute)
 - Planets can be owned by players or neutral
 
 ### Armadas
+
 - Groups of spaceships sent from one planet to another
 - Travel at configurable speed (10-1000 units per minute)
 - Arrival time depends on distance between planets
@@ -94,30 +99,35 @@ npm run dev
 - Attack: arrive at enemy/neutral planet → battle
 
 ### Battles
+
 - Risk-style dice combat
 - Multiple players can fight at the same planet
 - Multi-player resolution: all players gang up on weakest until eliminated
 - Battle continues until one player remains
 
 ### Resources
+
 - Planets generate resources every minute
 - Resources can be spent to build ships at owned planets
 - Ship cost is configurable
 
 ### Victory Conditions
+
 - Game ends when time expires or one player remains
 - Winner is determined by:
-  1. Most planets owned
-  2. Tiebreaker: most ships
-  3. Tiebreaker: most resources
+    1. Most planets owned
+    2. Tiebreaker: most ships
+    3. Tiebreaker: most resources
 
 ### Player Elimination
+
 - A player is eliminated when they have no planets AND no ships
 - Players with in-transit armadas can still win by conquering a planet
 
 ## Configuration
 
 Game settings are configurable:
+
 - Number of planets: 5-100
 - Game duration: 1-60 minutes
 - Armada speed: 10-1000 units/minute

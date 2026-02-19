@@ -39,12 +39,8 @@ export class PlayerManager {
      * Get total ships for a player (on planets + in armadas)
      */
     getTotalShips(slotIndex: number, planets: Planet[], armadas: Armada[]): number {
-        const planetShips = planets
-            .filter(p => p.ownerId === slotIndex)
-            .reduce((sum, p) => sum + p.ships, 0);
-        const armadaShips = armadas
-            .filter(a => a.ownerId === slotIndex)
-            .reduce((sum, a) => sum + a.ships, 0);
+        const planetShips = planets.filter(p => p.ownerId === slotIndex).reduce((sum, p) => sum + p.ships, 0);
+        const armadaShips = armadas.filter(a => a.ownerId === slotIndex).reduce((sum, a) => sum + a.ships, 0);
         return planetShips + armadaShips;
     }
 

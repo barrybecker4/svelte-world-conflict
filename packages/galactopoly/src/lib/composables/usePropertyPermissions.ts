@@ -47,9 +47,8 @@ function getSpaceportUtilityPermissions(
     costs: PropertyCosts
 ): PropertyPermissions {
     const canMortgage = !ownership.isMortgaged;
-    const canUnmortgage = ownership.isMortgaged &&
-        state.getPlayerCredits(playerSlotIndex) >= costs.unmortgageCost;
-    
+    const canUnmortgage = ownership.isMortgaged && state.getPlayerCredits(playerSlotIndex) >= costs.unmortgageCost;
+
     return {
         canBuildColony: false,
         canBuildCity: false,
@@ -71,11 +70,11 @@ function canSellOrMortgageProperty(
 ): boolean {
     const { colonies, cities } = ownership.buildingCount;
     const hasNoBuildingsOnThisProperty = colonies === 0 && cities === 0;
-    
+
     if (!hasNoBuildingsOnThisProperty || ownership.isMortgaged) {
         return false;
     }
-    
+
     const hasSolarSystemImprovements = hasImprovementsInSolarSystemSet(state, playerSlotIndex, property);
     return !hasSolarSystemImprovements;
 }
@@ -94,12 +93,12 @@ function getRegularPropertyPermissions(
     const p = property as unknown as { color?: string };
     const { colonies, cities } = ownership.buildingCount;
     const playerCredits = state.getPlayerCredits(playerSlotIndex);
-    
+
     if (!p.color) {
         logger.warn('Regular property missing color in permissions check', { propertyId: property.id });
         return getNoActionPermissions(ownership);
     }
-    
+
     const hasMonopoly = RentCalculator.hasColorMonopoly(state, p.color, playerSlotIndex);
 
     const canBuildColony = cities === 0 && colonies < 4 && hasMonopoly && playerCredits >= costs.colonyCost;
@@ -172,7 +171,7 @@ function hasImprovementsInSolarSystemSet(
 
     // Get all properties of this color
     const allPropsOfColor = state.state.properties.filter(p => p.color === color);
-    
+
     // Check if all properties in the set are unmortgaged
     const allUnmortgaged = allPropsOfColor.every(prop => !state.isPropertyMortgaged(prop.id));
     if (!allUnmortgaged) {

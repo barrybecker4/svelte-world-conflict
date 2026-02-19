@@ -26,13 +26,10 @@ export function createVictoryHandler(bag: VictoryHandlerBag) {
         const uniqueSlots = [...new Set(slotsWithReplay)];
         setHasShownVictoryModal(true);
         if (uniqueSlots.length > 0) {
-            Promise.all(uniqueSlots.map((slot) => waitAnim(slot, 10000)))
+            Promise.all(uniqueSlots.map(slot => waitAnim(slot, 10000)))
                 .then(() => setShowVictoryModal(true))
-                .catch((err) => {
-                    logger.warn(
-                        '[GalactopolyGame] Failed waiting for animation before showing victory:',
-                        err
-                    );
+                .catch(err => {
+                    logger.warn('[GalactopolyGame] Failed waiting for animation before showing victory:', err);
                     setShowVictoryModal(true);
                 });
         } else {
@@ -51,16 +48,11 @@ export interface EliminationHandlerBag {
 }
 
 function getBankruptcyMessage(events: PlayerEvent[], slotIndex: number): string | null {
-    const bankruptcyEvent = events.find(
-        (e) => e.playerSlotIndex === slotIndex && e.eventType === 'bankrupt'
-    );
+    const bankruptcyEvent = events.find(e => e.playerSlotIndex === slotIndex && e.eventType === 'bankrupt');
     return bankruptcyEvent?.message ?? null;
 }
 
-function showEliminationDialog(
-    bag: EliminationHandlerBag,
-    player: { slotIndex: number; name: string; token: string }
-) {
+function showEliminationDialog(bag: EliminationHandlerBag, player: { slotIndex: number; name: string; token: string }) {
     bag.setEliminatedPlayer(player);
     bag.setBankruptcyMessage(getBankruptcyMessage(bag.getPlayerEvents(), player.slotIndex));
     bag.setShowEliminationDialog(true);
@@ -71,10 +63,7 @@ function showEliminationDialog(
  * optionally after waiting for movement animation.
  */
 export function createEliminationHandler(bag: EliminationHandlerBag) {
-    return (
-        player: { slotIndex: number; name: string; token: string },
-        state: GalactopolyGameStateData | null
-    ) => {
+    return (player: { slotIndex: number; name: string; token: string }, state: GalactopolyGameStateData | null) => {
         const hasMovementReplayForPlayer =
             (state?.recentMovementReplays?.length ?? 0) > 0 &&
             state!.recentMovementReplays!.some(
@@ -84,11 +73,8 @@ export function createEliminationHandler(bag: EliminationHandlerBag) {
         if (hasMovementReplayForPlayer) {
             bag.waitForPlayerAnimations(player.slotIndex, 10000)
                 .then(() => showEliminationDialog(bag, player))
-                .catch((err) => {
-                    logger.warn(
-                        '[GalactopolyGame] Failed waiting for animation before showing bankruptcy:',
-                        err
-                    );
+                .catch(err => {
+                    logger.warn('[GalactopolyGame] Failed waiting for animation before showing bankruptcy:', err);
                     showEliminationDialog(bag, player);
                 });
         } else {

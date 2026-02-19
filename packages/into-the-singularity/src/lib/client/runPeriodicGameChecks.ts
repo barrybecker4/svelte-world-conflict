@@ -30,8 +30,8 @@ function getFirstUnvotedPendingQuestion(
     pending: PendingPolicyQuestion[] | undefined,
     playerId: string | null
 ): PendingPolicyQuestion | undefined {
-    const unresolved = pending?.filter((pq) => !pq.resolved) ?? [];
-    return unresolved.find((pq) => !hasPlayerVoted(pq, playerId));
+    const unresolved = pending?.filter(pq => !pq.resolved) ?? [];
+    return unresolved.find(pq => !hasPlayerVoted(pq, playerId));
 }
 
 /**
@@ -86,9 +86,7 @@ export function runPeriodicGameChecks(
     const SHARE_PRICE_WARNING_THRESHOLD = 0.99;
     const unseenWarning = eventLog.find(
         (e: GameEvent) =>
-            e.type === 'share_price_warning' &&
-            e.companyId === company.id &&
-            !state.seenSharePriceWarningIds.has(e.id)
+            e.type === 'share_price_warning' && e.companyId === company.id && !state.seenSharePriceWarningIds.has(e.id)
     );
     if (unseenWarning && company.sharePrice < SHARE_PRICE_WARNING_THRESHOLD) {
         state.seenSharePriceWarningIds.add(unseenWarning.id);
@@ -116,7 +114,7 @@ export function runPeriodicGameChecks(
 
     const pending = gameStateData.macro.pendingPolicyQuestions;
     const firstUnvoted = getFirstUnvotedPendingQuestion(pending, playerId);
-    const unresolvedCount = pending?.filter((pq) => !pq.resolved).length ?? 0;
+    const unresolvedCount = pending?.filter(pq => !pq.resolved).length ?? 0;
 
     if (pending?.length || shouldLogPolicy) {
         result.lastPolicyDebugLog = now;
@@ -127,7 +125,13 @@ export function runPeriodicGameChecks(
         );
     }
 
-    if (pending?.length && playerId && company.status === 'active' && firstUnvoted && !state.policyQuestionsPrompted.has(firstUnvoted.question.id)) {
+    if (
+        pending?.length &&
+        playerId &&
+        company.status === 'active' &&
+        firstUnvoted &&
+        !state.policyQuestionsPrompted.has(firstUnvoted.question.id)
+    ) {
         state.policyQuestionsPrompted.add(firstUnvoted.question.id);
         result.showPolicyModal = true;
         logger.info(`[runPeriodicGameChecks] Opening policy modal for question "${firstUnvoted.question.id}"`);

@@ -44,12 +44,12 @@ export class RentCalculator {
         if (property.type === 'spaceport') {
             return this.calculateSpaceportRent(state, propertyId, ownerSlot);
         }
-        
+
         // Handle utilities
         if (property.type === 'utility') {
             return this.calculateUtilityRent(state, propertyId, ownerSlot, diceRoll || 7);
         }
-        
+
         // Handle regular properties
         const regularProperty = property as Property;
 
@@ -78,25 +78,17 @@ export class RentCalculator {
     /**
      * Check if player owns all properties of a color
      */
-    static hasColorMonopoly(
-        state: GalactopolyGameState,
-        color: string,
-        ownerSlot: number
-    ): boolean {
+    static hasColorMonopoly(state: GalactopolyGameState, color: string, ownerSlot: number): boolean {
         const playerProps = state.getPlayerProperties(ownerSlot);
         const allPropsOfColor = state.state.properties.filter(p => p.color === color);
-        
+
         return allPropsOfColor.every(prop => playerProps.includes(prop.id));
     }
 
     /**
      * Calculate spaceport rent
      */
-    static calculateSpaceportRent(
-        state: GalactopolyGameState,
-        propertyId: number,
-        ownerSlot: number
-    ): number {
+    static calculateSpaceportRent(state: GalactopolyGameState, propertyId: number, ownerSlot: number): number {
         const spaceport = SPACEPORT_PROPERTIES.find(sp => sp.id === propertyId);
         if (!spaceport) {
             return 0;
@@ -126,4 +118,3 @@ export class RentCalculator {
         return diceRoll * multiplier;
     }
 }
-

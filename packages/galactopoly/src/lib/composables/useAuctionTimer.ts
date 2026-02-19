@@ -58,9 +58,7 @@ export async function playWarningSound(
 /**
  * Handle auction expiration - play sound and end auction
  */
-export async function handleAuctionExpiration(
-    onEndAuction?: () => Promise<void>
-): Promise<void> {
+export async function handleAuctionExpiration(onEndAuction?: () => Promise<void>): Promise<void> {
     // Play out of time sound
     try {
         await audioSystem.playSound(SOUNDS.OUT_OF_TIME);

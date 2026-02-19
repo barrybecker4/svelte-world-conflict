@@ -18,8 +18,8 @@ import { GALACTOPOLY_CONSTANTS } from './gameConstants';
  * etc.
  */
 export const MOVEMENT_ORDER: number[] = [
-    10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0, 31, 32, 33, 34, 35, 36, 37, 38, 39,
-    20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 11, 12, 13, 14, 15, 16, 17, 18, 19
+    10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0, 31, 32, 33, 34, 35, 36, 37, 38, 39, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30,
+    11, 12, 13, 14, 15, 16, 17, 18, 19
 ];
 
 /**
@@ -57,7 +57,7 @@ export function logicalToPhysical(logicalPosition: number): number {
 export function moveFromPhysical(currentPhysicalPosition: number, spaces: number): number {
     const logicalPos = physicalToLogical(currentPhysicalPosition);
     const boardSize = GALACTOPOLY_CONSTANTS.BOARD_SIZE;
-    const newLogicalPos = ((logicalPos + spaces) % boardSize + boardSize) % boardSize;
+    const newLogicalPos = (((logicalPos + spaces) % boardSize) + boardSize) % boardSize;
     return logicalToPhysical(newLogicalPos);
 }
 
@@ -70,10 +70,14 @@ export function moveFromPhysical(currentPhysicalPosition: number, spaces: number
  */
 export function calculateSpacesBetween(fromPhysicalPosition: number, toPhysicalPosition: number): number {
     const boardSize = GALACTOPOLY_CONSTANTS.BOARD_SIZE;
-    
+
     // Validate positions
-    if (fromPhysicalPosition < 0 || fromPhysicalPosition >= boardSize ||
-        toPhysicalPosition < 0 || toPhysicalPosition >= boardSize) {
+    if (
+        fromPhysicalPosition < 0 ||
+        fromPhysicalPosition >= boardSize ||
+        toPhysicalPosition < 0 ||
+        toPhysicalPosition >= boardSize
+    ) {
         return -1;
     }
 

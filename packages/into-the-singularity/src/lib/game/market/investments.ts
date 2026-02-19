@@ -14,16 +14,10 @@ import {
     BTC_TRADE_IMPACT_PER_THRESHOLD,
     BTC_MAX_TRADE_IMPACT,
     BTC_UTILIZATION_IMPACT_BOOST_THRESHOLD,
-    BTC_UTILIZATION_IMPACT_BOOST_STRENGTH,
+    BTC_UTILIZATION_IMPACT_BOOST_STRENGTH
 } from '$lib/game/constants/gameConstants';
 
-const TRADABLE_ASSET_STRINGS: TradableAsset[] = [
-    'stock_index',
-    'bond_index',
-    'gold',
-    'bitcoin',
-    'real_estate',
-];
+const TRADABLE_ASSET_STRINGS: TradableAsset[] = ['stock_index', 'bond_index', 'gold', 'bitcoin', 'real_estate'];
 
 function isTradableAsset(asset: string): asset is TradableAsset {
     return TRADABLE_ASSET_STRINGS.includes(asset as TradableAsset);
@@ -34,7 +28,7 @@ const ASSET_PRICE_KEYS: Record<TradableAsset, string> = {
     bond_index: 'bondIndex',
     gold: 'gold',
     bitcoin: 'bitcoin',
-    real_estate: 'realEstate',
+    real_estate: 'realEstate'
 };
 
 function getAssetPrice(asset: TradableAsset, macro: MacroState): number {
@@ -84,14 +78,18 @@ export function createEmptyPortfolio(): Portfolio {
         gold: 0,
         bitcoin: 0,
         real_estate: 0,
-        player_companies: new Map(),
+        player_companies: new Map()
     };
 }
 
 /**
  * Calculate total portfolio value
  */
-export function calculatePortfolioValue(portfolio: Portfolio, macro: MacroState, companies: Map<string, Company>): number {
+export function calculatePortfolioValue(
+    portfolio: Portfolio,
+    macro: MacroState,
+    companies: Map<string, Company>
+): number {
     let total = 0;
 
     // Standard assets
@@ -223,22 +221,16 @@ function executeMarketOrder(
     }
 
     // Large Bitcoin trades move the price; impact scales with utilization (thin market = stronger impact)
-    if (
-        typeof order.asset === 'string' &&
-        order.asset === 'bitcoin' &&
-        quantity >= LARGE_BTC_TRADE_THRESHOLD
-    ) {
+    if (typeof order.asset === 'string' && order.asset === 'bitcoin' && quantity >= LARGE_BTC_TRADE_THRESHOLD) {
         const { maxGameHoldings } = getBtcSupplyInfo(macro, companies);
         const totalHeldNow = getTotalBitcoinHeld(companies);
         const preTradeTotalHeld = order.side === 'buy' ? totalHeldNow - quantity : totalHeldNow + quantity;
-        const utilization =
-            maxGameHoldings > 0 ? Math.min(2, preTradeTotalHeld / maxGameHoldings) : 0;
+        const utilization = maxGameHoldings > 0 ? Math.min(2, preTradeTotalHeld / maxGameHoldings) : 0;
         const utilizationBoost =
             utilization > BTC_UTILIZATION_IMPACT_BOOST_THRESHOLD
                 ? 1 + (utilization - BTC_UTILIZATION_IMPACT_BOOST_THRESHOLD) * BTC_UTILIZATION_IMPACT_BOOST_STRENGTH
                 : 1;
-        const rawImpact =
-            (quantity / LARGE_BTC_TRADE_THRESHOLD) * BTC_TRADE_IMPACT_PER_THRESHOLD * utilizationBoost;
+        const rawImpact = (quantity / LARGE_BTC_TRADE_THRESHOLD) * BTC_TRADE_IMPACT_PER_THRESHOLD * utilizationBoost;
         const clampedImpact = Math.min(rawImpact, BTC_MAX_TRADE_IMPACT);
         const currentBtcPrice = macro.assetPrices.bitcoin ?? 0;
         if (currentBtcPrice > 0) {
@@ -256,11 +248,7 @@ function executeMarketOrder(
 /**
  * Check if a limit order should execute
  */
-function shouldExecuteLimitOrder(
-    order: InvestmentOrder,
-    macro: MacroState,
-    companies: Map<string, Company>
-): boolean {
+function shouldExecuteLimitOrder(order: InvestmentOrder, macro: MacroState, companies: Map<string, Company>): boolean {
     let currentPrice = 0;
 
     if (typeof order.asset === 'string') {
@@ -286,11 +274,7 @@ function shouldExecuteLimitOrder(
  * Process investment orders for a company
  * Called weekly when budget is applied
  */
-export function processInvestmentOrders(
-    company: Company,
-    macro: MacroState,
-    companies: Map<string, Company>
-): void {
+export function processInvestmentOrders(company: Company, macro: MacroState, companies: Map<string, Company>): void {
     // Initialize portfolio if needed
     if (!company.portfolio || typeof company.portfolio !== 'object') {
         company.portfolio = createEmptyPortfolio();

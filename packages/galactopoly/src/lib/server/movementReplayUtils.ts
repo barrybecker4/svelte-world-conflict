@@ -89,10 +89,7 @@ export function createGoToPrisonReplays(
 /**
  * Adds movement replays to game state (with 10-item limit)
  */
-export function addReplayToState(
-    gameState: { state: GalactopolyGameStateData },
-    replays: MovementReplay[]
-): void {
+export function addReplayToState(gameState: { state: GalactopolyGameStateData }, replays: MovementReplay[]): void {
     if (!gameState.state.recentMovementReplays) {
         gameState.state.recentMovementReplays = [];
     }

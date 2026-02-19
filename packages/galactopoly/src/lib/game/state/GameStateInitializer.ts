@@ -53,4 +53,3 @@ export function initializeRNG(state: GalactopolyGameStateData): RandomNumberGene
         return new RandomNumberGenerator(state.rngSeed);
     }
 }
-

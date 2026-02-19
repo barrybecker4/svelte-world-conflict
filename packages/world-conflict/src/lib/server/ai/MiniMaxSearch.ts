@@ -147,12 +147,7 @@ function evaluateTerminal(
  * Backpropagate value from child to parent.
  * Nice (forPlayer): on ties, prefer EndTurn / safer move.
  */
-function minMaxReturnFromChild(
-    node: Node | null,
-    child: Node,
-    forPlayer: Player,
-    humanSlots: number[]
-): Node | null {
+function minMaxReturnFromChild(node: Node | null, child: Node, forPlayer: Player, humanSlots: number[]): Node | null {
     if (node) {
         const activePlayer = node.state.activePlayer();
         const maximizingNode = activePlayer && activePlayer.slotIndex === forPlayer.slotIndex;

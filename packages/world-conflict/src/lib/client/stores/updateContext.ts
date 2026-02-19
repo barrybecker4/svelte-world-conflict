@@ -22,7 +22,7 @@ export function getUpdateContext(
 ): UpdateContext {
     const playerChanged = !!(currentState && updatedState.currentPlayerSlot !== currentState.currentPlayerSlot);
     const turnNumberIncreased = !!(currentState && updatedState.turnNumber > currentState.turnNumber);
-    const isNewTurn = (playerChanged || turnNumberIncreased) || !currentState;
+    const isNewTurn = playerChanged || turnNumberIncreased || !currentState;
     const previousPlayerSlot = currentState?.currentPlayerSlot;
     const isOtherPlayerMove = previousPlayerSlot !== undefined && previousPlayerSlot !== playerSlotIndex;
     const isNowMyTurn = cleanState.currentPlayerSlot === playerSlotIndex;
@@ -30,11 +30,9 @@ export function getUpdateContext(
     const hasTurnMovesToReplay = !!(cleanState.turnMoves && cleanState.turnMoves.length > 0);
     const turnMovesFromOtherPlayer =
         hasTurnMovesToReplay && previousPlayerSlot !== undefined && previousPlayerSlot !== playerSlotIndex;
-    const replayAfterOurEndTurn =
-        previousPlayerSlot === playerSlotIndex && isNewTurn;
+    const replayAfterOurEndTurn = previousPlayerSlot === playerSlotIndex && isNewTurn;
     const willReplayTurn =
-        (isOtherPlayerMove || turnMovesFromOtherPlayer || replayAfterOurEndTurn) &&
-        previousPlayerSlot !== undefined;
+        (isOtherPlayerMove || turnMovesFromOtherPlayer || replayAfterOurEndTurn) && previousPlayerSlot !== undefined;
 
     const eliminatedInNewState = PlayerEliminationService.checkForEliminations(cleanState);
     const eliminatedInOldState = new Set(
@@ -66,9 +64,7 @@ export function findIntermediateAiSlots(
     newState: GameStateData
 ): number[] {
     const players = oldState.players || newState.players || [];
-    const eliminatedSlots = new Set(
-        newState.endResult ? [] : PlayerEliminationService.checkForEliminations(newState)
-    );
+    const eliminatedSlots = new Set(newState.endResult ? [] : PlayerEliminationService.checkForEliminations(newState));
     if (newState.endResult) {
         const activeFromOld = players
             .filter(p => !PlayerEliminationService.checkForEliminations(oldState).includes(p.slotIndex))

@@ -76,7 +76,13 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             gameStatePayload.turnMoves = replayData.turnMoves;
         }
 
-        const response: { success: boolean; gameState: unknown; message: string; turnTransition: boolean; gameStateAfterHuman?: unknown } = {
+        const response: {
+            success: boolean;
+            gameState: unknown;
+            message: string;
+            turnTransition: boolean;
+            gameStateAfterHuman?: unknown;
+        } = {
             success: true,
             gameState: gameStatePayload,
             message: 'Turn ended successfully',

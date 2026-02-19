@@ -30,10 +30,7 @@ function minimalGameState(overrides: Partial<GameState> = {}): GameState {
     } as unknown as GameState;
 }
 
-function activeEvent(
-    id: string,
-    endDate: Date | null
-): ActiveEvent {
+function activeEvent(id: string, endDate: Date | null): ActiveEvent {
     return {
         id,
         name: id,
@@ -54,10 +51,7 @@ describe('cleanupExpiredEvents', () => {
             currentDate: now,
             macro: {
                 ...minimalGameState().macro,
-                activeEvents: [
-                    activeEvent('expired_event', past),
-                    activeEvent('still_active', future)
-                ],
+                activeEvents: [activeEvent('expired_event', past), activeEvent('still_active', future)],
                 stockIndexEventFactors: { expired_event: 0.8, still_active: 0.9 }
             } as unknown as MacroState
         });
@@ -93,10 +87,7 @@ describe('cleanupExpiredEvents', () => {
             currentDate: now,
             macro: {
                 ...minimalGameState().macro,
-                activeEvents: [
-                    activeEvent('expired_event', past),
-                    activeEvent('still_active', new Date('2031-01-01'))
-                ],
+                activeEvents: [activeEvent('expired_event', past), activeEvent('still_active', new Date('2031-01-01'))],
                 stockIndexEventFactors: { expired_event: 0.7, still_active: 0.85 }
             } as unknown as MacroState
         });
@@ -112,9 +103,7 @@ describe('cleanupExpiredEvents', () => {
             currentDate: now,
             macro: {
                 ...minimalGameState().macro,
-                activeEvents: [
-                    activeEvent('future_event', new Date('2031-01-01'))
-                ],
+                activeEvents: [activeEvent('future_event', new Date('2031-01-01'))],
                 stockIndexEventFactors: { future_event: 0.9 }
             } as unknown as MacroState
         });

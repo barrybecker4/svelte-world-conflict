@@ -21,7 +21,7 @@ vi.mock('$lib/client/stores/playerEventStore', () => ({
     addEvent: vi.fn()
 }));
 
-vi.mock('multiplayer-framework/shared', async (importOriginal) => {
+vi.mock('multiplayer-framework/shared', async importOriginal => {
     const actual = await importOriginal<typeof import('multiplayer-framework/shared')>();
     return { ...actual, logger: { warn: vi.fn() } };
 });

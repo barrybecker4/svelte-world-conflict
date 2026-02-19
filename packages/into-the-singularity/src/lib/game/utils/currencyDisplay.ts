@@ -11,10 +11,7 @@ const FALLBACK_BTC_PRICE = 100_000;
 
 function toMaxSignificantDigits(value: number): number {
     if (value === 0 || !Number.isFinite(value)) return value;
-    const magnitude = Math.pow(
-        10,
-        Math.floor(Math.log10(Math.abs(value))) - MAX_SIGNIFICANT_DIGITS + 1
-    );
+    const magnitude = Math.pow(10, Math.floor(Math.log10(Math.abs(value))) - MAX_SIGNIFICANT_DIGITS + 1);
     return Math.round(value / magnitude) * magnitude;
 }
 

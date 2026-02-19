@@ -67,10 +67,7 @@ export function getPropertyName(propertyId: number): string {
  * Check if a property is part of a completed set (all properties in set owned by same player and unmortgaged)
  * Returns true if the property is in a completed set, false otherwise
  */
-export function isPropertyInCompletedSet(
-    gameState: GalactopolyGameStateData,
-    propertyId: number
-): boolean {
+export function isPropertyInCompletedSet(gameState: GalactopolyGameStateData, propertyId: number): boolean {
     // Convert to GalactopolyGameState for easier access to methods
     const state = GalactopolyGameState.fromJSON(gameState);
 
@@ -94,10 +91,7 @@ export function isPropertyInCompletedSet(
  * Get tradable properties for a player (unmortgaged, no buildings)
  * Returns array of property IDs that can be traded
  */
-export function getTradableProperties(
-    gameState: GalactopolyGameStateData,
-    playerSlotIndex: number
-): number[] {
+export function getTradableProperties(gameState: GalactopolyGameStateData, playerSlotIndex: number): number[] {
     const state = GalactopolyGameState.fromJSON(gameState);
     const owned = state.getPlayerProperties(playerSlotIndex);
 
@@ -134,7 +128,7 @@ export function getPropertyTypeInfo(propertyId: number | undefined): {
     const isSpaceport = SPACEPORT_PROPERTIES.some(sp => sp.id === propertyId);
     const isUtility = UTILITY_PROPERTIES.some(u => u.id === propertyId);
     const isRegularProperty = !!property && !isSpaceport && !isUtility;
-    const propertyColor = isSpaceport ? 'spaceport' : isUtility ? 'utility' : ((property as any)?.color || 'light-blue');
+    const propertyColor = isSpaceport ? 'spaceport' : isUtility ? 'utility' : (property as any)?.color || 'light-blue';
 
     return {
         isSpaceport,
@@ -146,16 +140,16 @@ export function getPropertyTypeInfo(propertyId: number | undefined): {
 
 /** Hex colors for property/solar system/spaceport/utility for use in log messages */
 const PROPERTY_COLOR_HEX: Record<string, string> = {
-    'brown': '#8b4513',
+    brown: '#8b4513',
     'light-blue': '#87ceeb',
-    'purple': '#9370db',
-    'orange': '#ff8c00',
-    'red': '#dc143c',
-    'yellow': '#ffd700',
-    'green': '#228b22',
-    'blue': '#4169e1',
-    'spaceport': '#90ee90',
-    'utility': '#b7abfa'
+    purple: '#9370db',
+    orange: '#ff8c00',
+    red: '#dc143c',
+    yellow: '#ffd700',
+    green: '#228b22',
+    blue: '#4169e1',
+    spaceport: '#90ee90',
+    utility: '#b7abfa'
 };
 
 /**

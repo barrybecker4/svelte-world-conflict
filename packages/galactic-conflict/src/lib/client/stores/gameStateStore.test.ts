@@ -5,13 +5,7 @@
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { get } from 'svelte/store';
-import type {
-    GalacticGameStateData,
-    Planet,
-    Armada,
-    Player,
-    Position,
-} from '$lib/game/entities/gameTypes';
+import type { GalacticGameStateData, Planet, Armada, Player, Position } from '$lib/game/entities/gameTypes';
 import {
     gameState,
     selectedPlanetId,
@@ -28,7 +22,7 @@ import {
     isGameComplete,
     selectedPlanet,
     updateGameState,
-    clearGameStores,
+    clearGameStores
 } from './gameStateStore';
 
 /**
@@ -38,7 +32,7 @@ function createMockPosition(overrides?: Partial<Position>): Position {
     return {
         x: 100,
         y: 200,
-        ...overrides,
+        ...overrides
     };
 }
 
@@ -51,7 +45,7 @@ function createMockPlayer(overrides?: Partial<Player>): Player {
         name: 'Test Player',
         color: '#ff0000',
         isAI: false,
-        ...overrides,
+        ...overrides
     };
 }
 
@@ -67,7 +61,7 @@ function createMockPlanet(overrides?: Partial<Planet>): Planet {
         ownerId: 0,
         ships: 10,
         resources: 100,
-        ...overrides,
+        ...overrides
     };
 }
 
@@ -84,7 +78,7 @@ function createMockArmada(overrides?: Partial<Armada>): Armada {
         destinationPlanetId: 2,
         departureTime: now - 1000,
         arrivalTime: now + 5000,
-        ...overrides,
+        ...overrides
     };
 }
 
@@ -111,7 +105,7 @@ function createMockGameState(overrides?: Partial<GalacticGameStateData>): Galact
         recentPlayerEliminationEvents: [],
         eliminatedPlayers: [],
         lastUpdateTime: now,
-        ...overrides,
+        ...overrides
     };
 }
 
@@ -241,7 +235,7 @@ describe('gameStateStore', () => {
                 const player1 = createMockPlayer({ slotIndex: 0, name: 'Player 1' });
                 const player2 = createMockPlayer({ slotIndex: 1, name: 'Player 2' });
                 const state = createMockGameState({
-                    players: [player1, player2],
+                    players: [player1, player2]
                 });
 
                 gameState.set(state);
@@ -253,7 +247,7 @@ describe('gameStateStore', () => {
             it('should return null when player not found', () => {
                 const player1 = createMockPlayer({ slotIndex: 0 });
                 const state = createMockGameState({
-                    players: [player1],
+                    players: [player1]
                 });
 
                 gameState.set(state);
@@ -281,7 +275,7 @@ describe('gameStateStore', () => {
                 const planet2 = createMockPlanet({ id: 2, ownerId: 0 });
                 const planet3 = createMockPlanet({ id: 3, ownerId: 1 });
                 const state = createMockGameState({
-                    planets: [planet1, planet2, planet3],
+                    planets: [planet1, planet2, planet3]
                 });
 
                 gameState.set(state);
@@ -297,7 +291,7 @@ describe('gameStateStore', () => {
             it('should return empty array when player owns no planets', () => {
                 const planet1 = createMockPlanet({ id: 1, ownerId: 1 });
                 const state = createMockGameState({
-                    planets: [planet1],
+                    planets: [planet1]
                 });
 
                 gameState.set(state);
@@ -310,7 +304,7 @@ describe('gameStateStore', () => {
                 const planet1 = createMockPlanet({ id: 1, ownerId: 0 });
                 const planet2 = createMockPlanet({ id: 2, ownerId: null });
                 const state = createMockGameState({
-                    planets: [planet1, planet2],
+                    planets: [planet1, planet2]
                 });
 
                 gameState.set(state);
@@ -340,7 +334,7 @@ describe('gameStateStore', () => {
                 const planet2 = createMockPlanet({ id: 2, ownerId: 0, ships: 20 });
                 const planet3 = createMockPlanet({ id: 3, ownerId: 1, ships: 30 });
                 const state = createMockGameState({
-                    planets: [planet1, planet2, planet3],
+                    planets: [planet1, planet2, planet3]
                 });
 
                 gameState.set(state);
@@ -355,7 +349,7 @@ describe('gameStateStore', () => {
                 const armada3 = createMockArmada({ id: 'a3', ownerId: 1, ships: 15 });
                 const state = createMockGameState({
                     planets: [], // No planets to isolate armada ships
-                    armadas: [armada1, armada2, armada3],
+                    armadas: [armada1, armada2, armada3]
                 });
 
                 gameState.set(state);
@@ -369,7 +363,7 @@ describe('gameStateStore', () => {
                 const armada1 = createMockArmada({ id: 'a1', ownerId: 0, ships: 5 });
                 const state = createMockGameState({
                     planets: [planet1],
-                    armadas: [armada1],
+                    armadas: [armada1]
                 });
 
                 gameState.set(state);
@@ -381,7 +375,7 @@ describe('gameStateStore', () => {
             it('should return 0 when player has no ships', () => {
                 const planet1 = createMockPlanet({ id: 1, ownerId: 1, ships: 10 });
                 const state = createMockGameState({
-                    planets: [planet1],
+                    planets: [planet1]
                 });
 
                 gameState.set(state);
@@ -409,7 +403,7 @@ describe('gameStateStore', () => {
                 const planet2 = createMockPlanet({ id: 2, ownerId: 0, resources: 75 });
                 const planet3 = createMockPlanet({ id: 3, ownerId: 1, resources: 100 });
                 const state = createMockGameState({
-                    planets: [planet1, planet2, planet3],
+                    planets: [planet1, planet2, planet3]
                 });
 
                 gameState.set(state);
@@ -421,7 +415,7 @@ describe('gameStateStore', () => {
             it('should return 0 when player owns no planets', () => {
                 const planet1 = createMockPlanet({ id: 1, ownerId: 1, resources: 100 });
                 const state = createMockGameState({
-                    planets: [planet1],
+                    planets: [planet1]
                 });
 
                 gameState.set(state);
@@ -434,7 +428,7 @@ describe('gameStateStore', () => {
                 const planet1 = createMockPlanet({ id: 1, ownerId: 0, resources: 50 });
                 const planet2 = createMockPlanet({ id: 2, ownerId: null, resources: 100 });
                 const state = createMockGameState({
-                    planets: [planet1, planet2],
+                    planets: [planet1, planet2]
                 });
 
                 gameState.set(state);
@@ -462,7 +456,7 @@ describe('gameStateStore', () => {
                 const armada2 = createMockArmada({ id: 'a2', ownerId: 0 });
                 const armada3 = createMockArmada({ id: 'a3', ownerId: 1 });
                 const state = createMockGameState({
-                    armadas: [armada1, armada2, armada3],
+                    armadas: [armada1, armada2, armada3]
                 });
 
                 gameState.set(state);
@@ -478,7 +472,7 @@ describe('gameStateStore', () => {
             it('should return empty array when player has no armadas', () => {
                 const armada1 = createMockArmada({ id: 'a1', ownerId: 1 });
                 const state = createMockGameState({
-                    armadas: [armada1],
+                    armadas: [armada1]
                 });
 
                 gameState.set(state);
@@ -507,7 +501,7 @@ describe('gameStateStore', () => {
                 const durationMinutes = 30;
                 const state = createMockGameState({
                     startTime,
-                    durationMinutes,
+                    durationMinutes
                 });
 
                 vi.setSystemTime(now);
@@ -523,7 +517,7 @@ describe('gameStateStore', () => {
                 const durationMinutes = 30;
                 const state = createMockGameState({
                     startTime,
-                    durationMinutes,
+                    durationMinutes
                 });
 
                 vi.setSystemTime(now);
@@ -538,7 +532,7 @@ describe('gameStateStore', () => {
                 const durationMinutes = 30;
                 const state = createMockGameState({
                     startTime,
-                    durationMinutes,
+                    durationMinutes
                 });
 
                 vi.setSystemTime(now);
@@ -561,7 +555,7 @@ describe('gameStateStore', () => {
 
             it('should return true when status is COMPLETED', () => {
                 const state = createMockGameState({
-                    status: 'COMPLETED',
+                    status: 'COMPLETED'
                 });
 
                 gameState.set(state);
@@ -570,7 +564,7 @@ describe('gameStateStore', () => {
 
             it('should return false when status is ACTIVE', () => {
                 const state = createMockGameState({
-                    status: 'ACTIVE',
+                    status: 'ACTIVE'
                 });
 
                 gameState.set(state);
@@ -579,7 +573,7 @@ describe('gameStateStore', () => {
 
             it('should return false when status is PENDING', () => {
                 const state = createMockGameState({
-                    status: 'PENDING',
+                    status: 'PENDING'
                 });
 
                 gameState.set(state);
@@ -604,7 +598,7 @@ describe('gameStateStore', () => {
                 const planet1 = createMockPlanet({ id: 1, name: 'Planet 1' });
                 const planet2 = createMockPlanet({ id: 2, name: 'Planet 2' });
                 const state = createMockGameState({
-                    planets: [planet1, planet2],
+                    planets: [planet1, planet2]
                 });
 
                 gameState.set(state);
@@ -616,7 +610,7 @@ describe('gameStateStore', () => {
             it('should return null when planet not found', () => {
                 const planet1 = createMockPlanet({ id: 1 });
                 const state = createMockGameState({
-                    planets: [planet1],
+                    planets: [planet1]
                 });
 
                 gameState.set(state);
@@ -704,7 +698,7 @@ describe('gameStateStore', () => {
             const state = createMockGameState({
                 players: [player1, player2],
                 planets: [planet1, planet2],
-                armadas: [armada1],
+                armadas: [armada1]
             });
 
             updateGameState(state);
@@ -737,7 +731,7 @@ describe('gameStateStore', () => {
 
             const state = createMockGameState({
                 players: [player1, player2],
-                planets: [planet1, planet2],
+                planets: [planet1, planet2]
             });
 
             gameState.set(state);
@@ -759,7 +753,7 @@ describe('gameStateStore', () => {
             const planet1 = createMockPlanet({ id: 1, name: 'Planet 1' });
             const planet2 = createMockPlanet({ id: 2, name: 'Planet 2' });
             const state = createMockGameState({
-                planets: [planet1, planet2],
+                planets: [planet1, planet2]
             });
 
             gameState.set(state);
@@ -778,4 +772,3 @@ describe('gameStateStore', () => {
         });
     });
 });
-

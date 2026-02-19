@@ -52,10 +52,8 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             throw err;
         }
 
-        WebSocketNotifications.gameUpdate(game).catch((err) => {
-            if (
-                !(err instanceof Error && (err.name === 'AbortError' || err.message.includes('fetch failed')))
-            ) {
+        WebSocketNotifications.gameUpdate(game).catch(err => {
+            if (!(err instanceof Error && (err.name === 'AbortError' || err.message.includes('fetch failed')))) {
                 logger.error(`Unexpected error in notification for game ${gameId}:`, err);
             }
         });

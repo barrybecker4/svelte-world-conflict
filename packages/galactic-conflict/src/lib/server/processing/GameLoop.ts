@@ -32,7 +32,11 @@ const EVENT_PROCESSING_TIME_BUFFER_MS = 100;
  * This is the source of truth - armadas contain their arrival time
  * @returns true if any armadas were processed
  */
-function processArrivedArmadas(gameState: GalacticGameState, battleManager: BattleManager, currentTime: number): boolean {
+function processArrivedArmadas(
+    gameState: GalacticGameState,
+    battleManager: BattleManager,
+    currentTime: number
+): boolean {
     const armadas = gameState.armadas;
     const arrivedArmadas: string[] = [];
 
@@ -42,8 +46,8 @@ function processArrivedArmadas(gameState: GalacticGameState, battleManager: Batt
         if (armada.departureTime > currentTime) {
             logger.warn(
                 `[GameLoop] Skipping armada ${armada.id} with future departure time: ` +
-                `departureTime=${new Date(armada.departureTime).toISOString()}, ` +
-                `currentTime=${new Date(currentTime).toISOString()}`
+                    `departureTime=${new Date(armada.departureTime).toISOString()}, ` +
+                    `currentTime=${new Date(currentTime).toISOString()}`
             );
             continue;
         }
@@ -53,10 +57,10 @@ function processArrivedArmadas(gameState: GalacticGameState, battleManager: Batt
         if (timeInTransit < MIN_ARMADA_TRAVEL_TIME_MS) {
             logger.debug(
                 `[GameLoop] Skipping armada ${armada.id} - not enough time in transit: ` +
-                `${timeInTransit}ms < ${MIN_ARMADA_TRAVEL_TIME_MS}ms ` +
-                `(departureTime=${new Date(armada.departureTime).toISOString()}, ` +
-                `arrivalTime=${new Date(armada.arrivalTime).toISOString()}, ` +
-                `currentTime=${new Date(currentTime).toISOString()})`
+                    `${timeInTransit}ms < ${MIN_ARMADA_TRAVEL_TIME_MS}ms ` +
+                    `(departureTime=${new Date(armada.departureTime).toISOString()}, ` +
+                    `arrivalTime=${new Date(armada.arrivalTime).toISOString()}, ` +
+                    `currentTime=${new Date(currentTime).toISOString()})`
             );
             continue;
         }
@@ -73,11 +77,11 @@ function processArrivedArmadas(gameState: GalacticGameState, battleManager: Batt
         if (armada) {
             logger.info(
                 `[GameLoop] Processing arrived armada ${armadaId}: ` +
-                `${armada.ships} ships from planet ${armada.sourcePlanetId} to ${armada.destinationPlanetId}, ` +
-                `departureTime=${new Date(armada.departureTime).toISOString()}, ` +
-                `arrivalTime=${new Date(armada.arrivalTime).toISOString()}, ` +
-                `currentTime=${new Date(currentTime).toISOString()}, ` +
-                `timeInTransit=${currentTime - armada.departureTime}ms`
+                    `${armada.ships} ships from planet ${armada.sourcePlanetId} to ${armada.destinationPlanetId}, ` +
+                    `departureTime=${new Date(armada.departureTime).toISOString()}, ` +
+                    `arrivalTime=${new Date(armada.arrivalTime).toISOString()}, ` +
+                    `currentTime=${new Date(currentTime).toISOString()}, ` +
+                    `timeInTransit=${currentTime - armada.departureTime}ms`
             );
         }
         battleManager.handleArmadaArrival(armadaId);
@@ -187,7 +191,9 @@ function processEvents(gameState: GalacticGameState, battleManager: BattleManage
         // Remove event from queue before processing
         gameState.popNextEvent();
 
-        logger.debug(`[GameLoop] Processing ${event.type} event scheduled for ${new Date(event.scheduledTime).toISOString()} (current: ${new Date(currentTime).toISOString()})`);
+        logger.debug(
+            `[GameLoop] Processing ${event.type} event scheduled for ${new Date(event.scheduledTime).toISOString()} (current: ${new Date(currentTime).toISOString()})`
+        );
         processEvent(gameState, event, currentTime);
         eventsProcessed = true;
 
@@ -227,10 +233,10 @@ export function processGameState(gameState: GalacticGameState, currentTime?: num
 
         logger.debug(
             `[GameLoop] Using calculated currentTime: ` +
-            `lastUpdateTime=${new Date(gameState.state.lastUpdateTime).toISOString()}, ` +
-            `baselineTime=${new Date(baselineTime).toISOString()}, ` +
-            `now=${new Date(now).toISOString()}, ` +
-            `currentTime=${new Date(currentTime).toISOString()}`
+                `lastUpdateTime=${new Date(gameState.state.lastUpdateTime).toISOString()}, ` +
+                `baselineTime=${new Date(baselineTime).toISOString()}, ` +
+                `now=${new Date(now).toISOString()}, ` +
+                `currentTime=${new Date(currentTime).toISOString()}`
         );
     }
 
@@ -245,4 +251,3 @@ export function processGameState(gameState: GalacticGameState, currentTime?: num
 
     return gameState;
 }
-

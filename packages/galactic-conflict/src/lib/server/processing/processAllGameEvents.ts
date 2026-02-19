@@ -17,9 +17,7 @@ export interface ProcessAllGamesResult {
  * @param platform - App.Platform with KV bindings
  * @returns Result with counts of games processed, events processed, and errors
  */
-export async function processAllGameEvents(
-    platform: App.Platform
-): Promise<ProcessAllGamesResult> {
+export async function processAllGameEvents(platform: App.Platform): Promise<ProcessAllGamesResult> {
     const startTime = Date.now();
     let gamesProcessed = 0;
     let eventsProcessed = 0;
@@ -27,17 +25,17 @@ export async function processAllGameEvents(
 
     try {
         const gameStorage = GameStorage.create(platform);
-        
+
         // Get all active games
         const activeGames = await gameStorage.listGames('ACTIVE');
-        
+
         // Log game IDs for debugging
         const gameIds = activeGames.map(g => g.gameId).join(', ');
         logger.info(`[EventProcessing] Processing events for ${activeGames.length} active games: ${gameIds}`);
 
         // Process events for each game in parallel
         const results = await Promise.allSettled(
-            activeGames.map(async (game) => {
+            activeGames.map(async game => {
                 try {
                     const hadEvents = await processGameEvents(game.gameId, gameStorage, platform);
                     gamesProcessed++;
@@ -61,7 +59,9 @@ export async function processAllGameEvents(
         });
 
         const duration = Date.now() - startTime;
-        logger.info(`[EventProcessing] Complete: ${gamesProcessed} games processed, ${eventsProcessed} had events, ${errors} errors, ${duration}ms`);
+        logger.info(
+            `[EventProcessing] Complete: ${gamesProcessed} games processed, ${eventsProcessed} had events, ${errors} errors, ${duration}ms`
+        );
 
         return { gamesProcessed, eventsProcessed, errors };
     } catch (error) {
@@ -69,4 +69,3 @@ export async function processAllGameEvents(
         return { gamesProcessed, eventsProcessed, errors };
     }
 }
-

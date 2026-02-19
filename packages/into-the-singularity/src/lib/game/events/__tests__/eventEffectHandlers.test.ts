@@ -15,13 +15,21 @@ import type { MacroState } from '$lib/game/types';
 import type { Industry } from '$lib/game/types';
 
 const INDUSTRIES: Industry[] = [
-    'ai_ml', 'robotics', 'biotech', 'energy', 'finance', 'semiconductors',
-    'consumer_tech', 'defense'
+    'ai_ml',
+    'robotics',
+    'biotech',
+    'energy',
+    'finance',
+    'semiconductors',
+    'consumer_tech',
+    'defense'
 ];
 
 function minimalMacro(overrides: Partial<MacroState> = {}): MacroState {
     const reg: Record<Industry, number> = {} as Record<Industry, number>;
-    INDUSTRIES.forEach(ind => { reg[ind] = 0.5; });
+    INDUSTRIES.forEach(ind => {
+        reg[ind] = 0.5;
+    });
     return {
         assetPrices: { stockIndex: 100, bondIndex: 100, gold: 100, bitcoin: 100, realEstate: 100 },
         gdpGrowthRate: 0.02,
@@ -137,19 +145,13 @@ describe('eventEffectHandlers - structural_regime_shift', () => {
 describe('eventEffectHandlers - tech_milestone_unlock', () => {
     it('adds to achievedMilestones when prerequisites met', () => {
         const macro = minimalMacro({ achievedMilestones: [] });
-        applyTechMilestoneUnlock(
-            { type: 'tech_milestone_unlock', target: 'advanced_llms', description: '' },
-            macro
-        );
+        applyTechMilestoneUnlock({ type: 'tech_milestone_unlock', target: 'advanced_llms', description: '' }, macro);
         expect(macro.achievedMilestones).toContain('advanced_llms');
     });
 
     it('does not add when already unlocked', () => {
         const macro = minimalMacro({ achievedMilestones: ['advanced_llms'] });
-        applyTechMilestoneUnlock(
-            { type: 'tech_milestone_unlock', target: 'advanced_llms', description: '' },
-            macro
-        );
+        applyTechMilestoneUnlock({ type: 'tech_milestone_unlock', target: 'advanced_llms', description: '' }, macro);
         expect(macro.achievedMilestones.filter(m => m === 'advanced_llms').length).toBe(1);
     });
 
@@ -186,10 +188,7 @@ describe('eventEffectHandlers - fail-fast', () => {
     it('applyAssetPriceChange throws when target missing', () => {
         const macro = minimalMacro();
         expect(() =>
-            applyAssetPriceChange(
-                { type: 'asset_price_change', factor: 1.1, description: '' },
-                macro
-            )
+            applyAssetPriceChange({ type: 'asset_price_change', factor: 1.1, description: '' }, macro)
         ).toThrow('asset_price_change requires a valid target');
     });
 
@@ -206,20 +205,14 @@ describe('eventEffectHandlers - fail-fast', () => {
     it('applyEventEffect throws for unknown asset target', () => {
         const macro = minimalMacro();
         expect(() =>
-            applyEventEffect(
-                { type: 'asset_price_change', target: 'bad_target', factor: 1, description: '' },
-                macro
-            )
+            applyEventEffect({ type: 'asset_price_change', target: 'bad_target', factor: 1, description: '' }, macro)
         ).toThrow('asset_price_change requires a valid target');
     });
 
     it('applyEventEffect throws for unknown milestone id', () => {
         const macro = minimalMacro();
         expect(() =>
-            applyEventEffect(
-                { type: 'tech_milestone_unlock', target: 'not_a_milestone_xyz', description: '' },
-                macro
-            )
+            applyEventEffect({ type: 'tech_milestone_unlock', target: 'not_a_milestone_xyz', description: '' }, macro)
         ).toThrow('unknown milestone id');
     });
 });

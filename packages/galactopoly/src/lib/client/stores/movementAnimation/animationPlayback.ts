@@ -97,7 +97,9 @@ export async function playMovementAnimation(replayId: string): Promise<void> {
 
     const { replay } = state;
 
-    logger.debug(`[MovementAnimation] Starting animation for player ${replay.playerSlotIndex}, isDiagonal: ${replay.isDiagonal}, from ${replay.fromPosition} to ${replay.toPosition}`);
+    logger.debug(
+        `[MovementAnimation] Starting animation for player ${replay.playerSlotIndex}, isDiagonal: ${replay.isDiagonal}, from ${replay.fromPosition} to ${replay.toPosition}`
+    );
 
     try {
         // Phase 1: Dice rolling animation
@@ -132,15 +134,25 @@ function validateSpaces(spaces: number, replay: any): void {
     // Allow negative spaces for backwards movement, but ensure absolute value is within bounds
     const absSpaces = Math.abs(spaces);
     if (absSpaces === 0 || absSpaces > GALACTOPOLY_CONSTANTS.BOARD_SIZE) {
-        throw new Error(`[MovementAnimation] Invalid spaces value: ${spaces} (expected -${GALACTOPOLY_CONSTANTS.BOARD_SIZE} to -1 or 1-${GALACTOPOLY_CONSTANTS.BOARD_SIZE}). Replay: ${JSON.stringify(replay)}`);
+        throw new Error(
+            `[MovementAnimation] Invalid spaces value: ${spaces} (expected -${GALACTOPOLY_CONSTANTS.BOARD_SIZE} to -1 or 1-${GALACTOPOLY_CONSTANTS.BOARD_SIZE}). Replay: ${JSON.stringify(replay)}`
+        );
     }
 }
 
 /**
  * Animate a single step in stepwise movement
  */
-async function animateStep(replayId: string, stepNumber: number, totalSteps: number, physicalPosition: number, logicalPosition: number): Promise<boolean> {
-    logger.debug(`[MovementAnimation] Step ${stepNumber}/${totalSteps}: moving to position ${physicalPosition} (logical: ${logicalPosition})`);
+async function animateStep(
+    replayId: string,
+    stepNumber: number,
+    totalSteps: number,
+    physicalPosition: number,
+    logicalPosition: number
+): Promise<boolean> {
+    logger.debug(
+        `[MovementAnimation] Step ${stepNumber}/${totalSteps}: moving to position ${physicalPosition} (logical: ${logicalPosition})`
+    );
 
     // Update current position in animation state
     updateMovementAnimation(replayId, state => {
@@ -187,7 +199,9 @@ async function animateStepwiseMovement(replayId: string): Promise<void> {
     const absSpaces = Math.abs(spaces);
     const direction = isBackward ? 'backward' : 'forward';
 
-    logger.debug(`[MovementAnimation] Starting stepwise movement: ${absSpaces} spaces ${direction} from ${replay.fromPosition} to ${replay.toPosition}`);
+    logger.debug(
+        `[MovementAnimation] Starting stepwise movement: ${absSpaces} spaces ${direction} from ${replay.fromPosition} to ${replay.toPosition}`
+    );
 
     // Start from the logical position of the starting physical position
     let currentLogicalPosition = physicalToLogical(replay.fromPosition);
@@ -195,7 +209,8 @@ async function animateStepwiseMovement(replayId: string): Promise<void> {
     for (let i = 0; i < absSpaces; i++) {
         if (isBackward) {
             // Move backward in logical space (clockwise on the board)
-            currentLogicalPosition = (currentLogicalPosition - 1 + GALACTOPOLY_CONSTANTS.BOARD_SIZE) % GALACTOPOLY_CONSTANTS.BOARD_SIZE;
+            currentLogicalPosition =
+                (currentLogicalPosition - 1 + GALACTOPOLY_CONSTANTS.BOARD_SIZE) % GALACTOPOLY_CONSTANTS.BOARD_SIZE;
         } else {
             // Move forward in logical space (counterclockwise on the board)
             currentLogicalPosition = (currentLogicalPosition + 1) % GALACTOPOLY_CONSTANTS.BOARD_SIZE;
@@ -205,7 +220,13 @@ async function animateStepwiseMovement(replayId: string): Promise<void> {
         const currentPhysicalPosition = logicalToPhysical(currentLogicalPosition);
 
         // Animate this step
-        const shouldContinue = await animateStep(replayId, i + 1, absSpaces, currentPhysicalPosition, currentLogicalPosition);
+        const shouldContinue = await animateStep(
+            replayId,
+            i + 1,
+            absSpaces,
+            currentPhysicalPosition,
+            currentLogicalPosition
+        );
         if (!shouldContinue) {
             return;
         }
@@ -250,4 +271,3 @@ async function animateDiagonalMovement(replayId: string): Promise<void> {
     // Wait a bit more for the final transition
     await delay(200);
 }
-

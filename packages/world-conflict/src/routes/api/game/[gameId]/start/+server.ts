@@ -49,7 +49,6 @@ export const POST: RequestHandler = async ({ params, platform }) => {
             game.worldConflictState?.moveTimeLimit ||
             GAME_CONSTANTS.STANDARD_HUMAN_TIME_LIMIT;
 
-
         // Initialize World Conflict game state with properly constructed regions
         const gameState = GameState.createInitialState(
             gameId,

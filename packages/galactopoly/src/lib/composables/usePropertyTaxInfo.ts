@@ -52,14 +52,12 @@ export function usePropertyTaxInfo(
     }
 
     const taxWithColonies = propertyType.isRegularProperty
-        ? ((property as unknown as { rentWithColony: number[] })?.rentWithColony || [])
+        ? (property as unknown as { rentWithColony: number[] })?.rentWithColony || []
         : [];
     const taxWithCity = propertyType.isRegularProperty
-        ? ((property as unknown as { rentWithCity: number })?.rentWithCity || 0)
+        ? (property as unknown as { rentWithCity: number })?.rentWithCity || 0
         : 0;
-    const spaceportTaxSchedule = propertyId
-        ? (SPACEPORT_PROPERTIES.find(x => x.id === propertyId)?.rent || [])
-        : [];
+    const spaceportTaxSchedule = propertyId ? SPACEPORT_PROPERTIES.find(x => x.id === propertyId)?.rent || [] : [];
 
     return {
         baseTax,

@@ -41,8 +41,8 @@ export default defineConfig({
             url: 'http://localhost:5173',
             reuseExistingServer: !process.env.CI,
             timeout: 120 * 1000,
-            stdout: 'pipe',  // to see output
-            stderr: 'pipe'   // to see errors
+            stdout: 'pipe', // to see output
+            stderr: 'pipe' // to see errors
         },
         {
             // Use npx to run wrangler (works regardless of where it's installed)

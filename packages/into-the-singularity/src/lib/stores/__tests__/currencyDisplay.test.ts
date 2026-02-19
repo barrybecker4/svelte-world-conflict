@@ -26,7 +26,7 @@ describe('currencyDisplay store', () => {
     it('should set currency mode directly', () => {
         setCurrencyMode('bitcoin');
         expect(get(currencyMode)).toBe('bitcoin');
-        
+
         setCurrencyMode('fiat');
         expect(get(currencyMode)).toBe('fiat');
     });
@@ -50,4 +50,3 @@ describe('currencyDisplay store', () => {
         expect(values).toContain('bitcoin');
     });
 });
-

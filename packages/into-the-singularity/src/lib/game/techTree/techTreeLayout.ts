@@ -5,9 +5,7 @@ import type { TechMilestone, TechCategory } from './techTreeMilestones';
 /**
  * Calculate milestone dependency levels
  */
-function calculateMilestoneLevels(
-    milestones: TechMilestone[]
-): Map<string, number> {
+function calculateMilestoneLevels(milestones: TechMilestone[]): Map<string, number> {
     const milestoneMap = new Map<string, TechMilestone>();
     for (const m of milestones) milestoneMap.set(m.id, m);
 
@@ -15,7 +13,7 @@ function calculateMilestoneLevels(
     const visiting = new Set<string>();
 
     const validPrereqsFor = (m: TechMilestone): string[] =>
-        m.prerequisites.filter((p) => p !== m.id && milestoneMap.has(p));
+        m.prerequisites.filter(p => p !== m.id && milestoneMap.has(p));
 
     const getLevel = (id: string): number => {
         const cached = levelMemo.get(id);
@@ -58,7 +56,7 @@ function positionMilestones(
     for (const m of milestones) milestoneMap.set(m.id, m);
 
     const validPrereqsFor = (m: TechMilestone): string[] =>
-        m.prerequisites.filter((p) => p !== m.id && milestoneMap.has(p));
+        m.prerequisites.filter(p => p !== m.id && milestoneMap.has(p));
 
     // Group milestones by level
     const levelGroups: TechMilestone[][] = [];
@@ -70,7 +68,7 @@ function positionMilestones(
 
     // Layout constants
     const levelSpacing = 300; // Horizontal spacing between levels (columns)
-    const nodeSpacing = 180;  // Vertical spacing between nodes within a level
+    const nodeSpacing = 180; // Vertical spacing between nodes within a level
     const paddingX = 150;
     const paddingY = 150;
 
@@ -89,11 +87,9 @@ function positionMilestones(
         const levelMilestones = levelGroups[level] ?? [];
         const x = paddingX + level * levelSpacing;
 
-        const withBarycenter = levelMilestones.map((m) => {
+        const withBarycenter = levelMilestones.map(m => {
             const prereqs = validPrereqsFor(m);
-            const ys = prereqs
-                .map((p) => placed.get(p)?.y)
-                .filter((y): y is number => typeof y === 'number');
+            const ys = prereqs.map(p => placed.get(p)?.y).filter((y): y is number => typeof y === 'number');
             const barycenter = ys.length ? ys.reduce((acc, y) => acc + y, 0) / ys.length : null;
             return { m, barycenter };
         });

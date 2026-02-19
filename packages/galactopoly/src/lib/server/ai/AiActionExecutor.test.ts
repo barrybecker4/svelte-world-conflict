@@ -46,7 +46,7 @@ describe('AiActionExecutor', () => {
         gameStorage = createFakeGameStorage(gameState.toJSON());
 
         // Mock WebSocket notifications
-        globalThis.fetch = vi.fn(async () => ({ ok: true, status: 200, statusText: 'OK' } as any));
+        globalThis.fetch = vi.fn(async () => ({ ok: true, status: 200, statusText: 'OK' }) as any);
     });
 
     describe('persistAndNotify', () => {
@@ -203,12 +203,7 @@ describe('AiActionExecutor', () => {
             const playerName = 'AI 1';
             const actions: AiAction[] = [];
 
-            const result = AiActionExecutor.handleGoToPrisonSpace(
-                gameState,
-                playerSlot,
-                playerName,
-                actions
-            );
+            const result = AiActionExecutor.handleGoToPrisonSpace(gameState, playerSlot, playerName, actions);
 
             expect(gameState.isPlayerInJail(playerSlot)).toBe(true);
             expect(gameState.getPlayerPosition(playerSlot)).toBe(0);
@@ -530,13 +525,7 @@ describe('AiActionExecutor', () => {
             const actions: AiAction[] = [];
             gameState.subtractCredits(playerSlot, gameState.getPlayerCredits(playerSlot) - 50);
 
-            const result = AiActionExecutor.liquidateAssets(
-                gameState,
-                playerSlot,
-                100,
-                actions,
-                'AI 1'
-            );
+            const result = AiActionExecutor.liquidateAssets(gameState, playerSlot, 100, actions, 'AI 1');
 
             expect(typeof result).toBe('number');
             expect(result).toBe(0);
@@ -547,13 +536,7 @@ describe('AiActionExecutor', () => {
             gameState.addCredits(playerSlot, 5000);
             const actions: AiAction[] = [];
 
-            const result = AiActionExecutor.liquidateAssets(
-                gameState,
-                playerSlot,
-                0,
-                actions,
-                'AI 1'
-            );
+            const result = AiActionExecutor.liquidateAssets(gameState, playerSlot, 0, actions, 'AI 1');
 
             expect(typeof result).toBe('number');
             expect(result).toBe(0);
@@ -561,4 +544,3 @@ describe('AiActionExecutor', () => {
         });
     });
 });
-

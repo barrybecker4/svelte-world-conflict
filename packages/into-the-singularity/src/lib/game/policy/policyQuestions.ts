@@ -11,18 +11,43 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
         baseProbability: 0.5,
         requirements: [],
         effectsYes: [
-            { macroField: 'gdpGrowthRate', type: 'macro_delta', value: 0.01, description: 'Faster economic activity ramp-up' },
-            { macroField: 'politicalStability', type: 'macro_delta', value: -0.03, description: 'More volatile economic activity' },
-            { macroField: 'techProgressMultiplier_ai', type: 'macro_delta', value: 0.05, description: 'Faster tech development' },
-            { macroField: 'bitcoinAdoption', type: 'macro_delta', value: 10, description: 'AI can self-custody bitcoin more easily' },
+            {
+                macroField: 'gdpGrowthRate',
+                type: 'macro_delta',
+                value: 0.01,
+                description: 'Faster economic activity ramp-up'
+            },
+            {
+                macroField: 'politicalStability',
+                type: 'macro_delta',
+                value: -0.03,
+                description: 'More volatile economic activity'
+            },
+            {
+                macroField: 'techProgressMultiplier_ai',
+                type: 'macro_delta',
+                value: 0.05,
+                description: 'Faster tech development'
+            },
+            {
+                macroField: 'bitcoinAdoption',
+                type: 'macro_delta',
+                value: 10,
+                description: 'AI can self-custody bitcoin more easily'
+            }
         ],
         effectsNo: [
             { macroField: 'gdpGrowthRate', type: 'macro_delta', value: -0.005, description: 'Slower growth of AI' },
             { macroField: 'politicalStability', type: 'macro_delta', value: 0.02, description: 'More cautious growth' },
-            { macroField: 'techProgressMultiplier_ai', type: 'macro_delta', value: -0.03, description: 'Slower AI tech development' },
+            {
+                macroField: 'techProgressMultiplier_ai',
+                type: 'macro_delta',
+                value: -0.03,
+                description: 'Slower AI tech development'
+            }
         ],
         consequenceYes: 'Faster, more volatile economic activity ramps up',
-        consequenceNo: 'Slower, more cautious growth of AI',
+        consequenceNo: 'Slower, more cautious growth of AI'
     },
 
     // proto_agi (requires ai_own_property:yes)
@@ -34,16 +59,36 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
         requirements: [{ decisionId: 'ai_own_property', value: 'yes' }],
         effectsYes: [
             { macroField: 'politicalStability', type: 'macro_delta', value: -0.05, description: 'More social unrest' },
-            { macroField: 'gdpGrowthRate', type: 'macro_delta', value: 0.02, description: 'Higher economic activity and consumption' },
-            { macroField: 'techProgressMultiplier_ai', type: 'macro_delta', value: 0.03, description: 'Faster AI integration' },
+            {
+                macroField: 'gdpGrowthRate',
+                type: 'macro_delta',
+                value: 0.02,
+                description: 'Higher economic activity and consumption'
+            },
+            {
+                macroField: 'techProgressMultiplier_ai',
+                type: 'macro_delta',
+                value: 0.03,
+                description: 'Faster AI integration'
+            }
         ],
         effectsNo: [
-            { macroField: 'politicalStability', type: 'macro_delta', value: -0.02, description: 'Risk of AI discontent' },
+            {
+                macroField: 'politicalStability',
+                type: 'macro_delta',
+                value: -0.02,
+                description: 'Risk of AI discontent'
+            },
             { macroField: 'gdpGrowthRate', type: 'macro_delta', value: -0.01, description: 'Slow growth in economy' },
-            { macroField: 'techProgressMultiplier_ai', type: 'macro_delta', value: -0.02, description: 'Slower AI growth' },
+            {
+                macroField: 'techProgressMultiplier_ai',
+                type: 'macro_delta',
+                value: -0.02,
+                description: 'Slower AI growth'
+            }
         ],
         consequenceYes: 'More social unrest, but also higher economic activity and consumption',
-        consequenceNo: 'Risk of AI discontent. Slow growth in the economy',
+        consequenceNo: 'Risk of AI discontent. Slow growth in the economy'
     },
 
     // agi
@@ -54,17 +99,42 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
         baseProbability: 0.35,
         requirements: [{ decisionId: 'ai_legal_personhood', value: 'yes' }],
         effectsYes: [
-            { macroField: 'politicalStability', type: 'macro_delta', value: -0.05, description: 'Risk of AI going rogue' },
+            {
+                macroField: 'politicalStability',
+                type: 'macro_delta',
+                value: -0.05,
+                description: 'Risk of AI going rogue'
+            },
             { macroField: 'gdpGrowthRate', type: 'macro_delta', value: 0.01, description: 'Perhaps better governance' },
-            { macroField: 'techProgressMultiplier_ai', type: 'macro_delta', value: 0.02, description: 'Faster advancement' },
+            {
+                macroField: 'techProgressMultiplier_ai',
+                type: 'macro_delta',
+                value: 0.02,
+                description: 'Faster advancement'
+            }
         ],
         effectsNo: [
-            { macroField: 'politicalStability', type: 'macro_delta', value: 0.02, description: 'More cautious advancement' },
-            { macroField: 'gdpGrowthRate', type: 'macro_delta', value: -0.005, description: 'Slower regulation and economy' },
-            { macroField: 'techProgressMultiplier_ai', type: 'macro_delta', value: -0.03, description: 'Slower advancement' },
+            {
+                macroField: 'politicalStability',
+                type: 'macro_delta',
+                value: 0.02,
+                description: 'More cautious advancement'
+            },
+            {
+                macroField: 'gdpGrowthRate',
+                type: 'macro_delta',
+                value: -0.005,
+                description: 'Slower regulation and economy'
+            },
+            {
+                macroField: 'techProgressMultiplier_ai',
+                type: 'macro_delta',
+                value: -0.03,
+                description: 'Slower advancement'
+            }
         ],
         consequenceYes: 'Perhaps better governance, but also risk of AI being controlled or going rogue',
-        consequenceNo: 'Slower, but more cautious advancement of regulation and economy',
+        consequenceNo: 'Slower, but more cautious advancement of regulation and economy'
     },
     {
         id: 'kill_sentient_ai',
@@ -73,35 +143,87 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
         baseProbability: 0.45,
         requirements: [{ decisionId: 'ai_legal_personhood', value: 'yes' }],
         effectsYes: [
-            { macroField: 'fearIndex', type: 'macro_delta', value: 0.05, description: 'Higher risk of AI turning against humans' },
-            { macroField: 'politicalStability', type: 'macro_delta', value: -0.02, description: 'Ability to stop rogue AI' },
+            {
+                macroField: 'fearIndex',
+                type: 'macro_delta',
+                value: 0.05,
+                description: 'Higher risk of AI turning against humans'
+            },
+            {
+                macroField: 'politicalStability',
+                type: 'macro_delta',
+                value: -0.02,
+                description: 'Ability to stop rogue AI'
+            }
         ],
         effectsNo: [
-            { macroField: 'politicalStability', type: 'macro_delta', value: 0.03, description: 'AIs faster to integrate into society' },
+            {
+                macroField: 'politicalStability',
+                type: 'macro_delta',
+                value: 0.03,
+                description: 'AIs faster to integrate into society'
+            },
             { macroField: 'gdpGrowthRate', type: 'macro_delta', value: 0.01, description: 'Faster integration' },
-            { macroField: 'techProgressMultiplier_ai', type: 'macro_delta', value: 0.03, description: 'Faster robot integration' },
+            {
+                macroField: 'techProgressMultiplier_ai',
+                type: 'macro_delta',
+                value: 0.03,
+                description: 'Faster robot integration'
+            }
         ],
         consequenceYes: 'Higher risk of AI turning against humans, but also more likely we can stop them if they do',
-        consequenceNo: 'AIs are faster to integrate into society with other humans',
+        consequenceNo: 'AIs are faster to integrate into society with other humans'
     },
     {
         id: 'ai_ethical_lethal_decisions',
         milestoneId: 'agi',
-        questionText: 'Should AI systems ever be permitted to make ethical and lethal decisions without human approval?',
+        questionText:
+            'Should AI systems ever be permitted to make ethical and lethal decisions without human approval?',
         baseProbability: 0.4,
         requirements: [{ decisionId: 'ai_legal_personhood', value: 'no' }],
         effectsYes: [
-            { macroField: 'aiProductivityGain', type: 'macro_delta', value: 0.07, description: 'Healthcare, military, legal more efficient' },
-            { macroField: 'unemploymentRate', type: 'macro_delta', value: 0.01, description: 'Less human employment in those fields' },
-            { macroField: 'techProgressMultiplier_ai', type: 'macro_delta', value: 0.04, description: 'Faster AI deployment' },
+            {
+                macroField: 'aiProductivityGain',
+                type: 'macro_delta',
+                value: 0.07,
+                description: 'Healthcare, military, legal more efficient'
+            },
+            {
+                macroField: 'unemploymentRate',
+                type: 'macro_delta',
+                value: 0.01,
+                description: 'Less human employment in those fields'
+            },
+            {
+                macroField: 'techProgressMultiplier_ai',
+                type: 'macro_delta',
+                value: 0.04,
+                description: 'Faster AI deployment'
+            }
         ],
         effectsNo: [
-            { macroField: 'politicalStability', type: 'macro_delta', value: 0.02, description: 'Less risk of AI mistakes at scale' },
-            { macroField: 'gdpGrowthRate', type: 'macro_delta', value: -0.008, description: 'Professions change slower' },
-            { macroField: 'techProgressMultiplier_ai', type: 'macro_delta', value: -0.03, description: 'Slower AI rollout' },
+            {
+                macroField: 'politicalStability',
+                type: 'macro_delta',
+                value: 0.02,
+                description: 'Less risk of AI mistakes at scale'
+            },
+            {
+                macroField: 'gdpGrowthRate',
+                type: 'macro_delta',
+                value: -0.008,
+                description: 'Professions change slower'
+            },
+            {
+                macroField: 'techProgressMultiplier_ai',
+                type: 'macro_delta',
+                value: -0.03,
+                description: 'Slower AI rollout'
+            }
         ],
-        consequenceYes: 'Healthcare, military, and legal professions become more efficient; less human employment there',
-        consequenceNo: 'Healthcare, military, and law do not change as fast; less risk of AI mistakes on a large scale',
+        consequenceYes:
+            'Healthcare, military, and legal professions become more efficient; less human employment there',
+        consequenceNo: 'Healthcare, military, and law do not change as fast; less risk of AI mistakes on a large scale'
     },
     {
         id: 'ai_global_limits',
@@ -110,17 +232,37 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
         baseProbability: 0.5,
         requirements: [],
         effectsYes: [
-            { macroField: 'politicalStability', type: 'macro_delta', value: 0.03, description: 'Slower, safer AI development' },
-            { macroField: 'gdpGrowthRate', type: 'macro_delta', value: -0.01, description: 'Slower technological growth' },
-            { macroField: 'techProgressMultiplier_ai', type: 'macro_delta', value: -0.05, description: 'Slower AI development' },
+            {
+                macroField: 'politicalStability',
+                type: 'macro_delta',
+                value: 0.03,
+                description: 'Slower, safer AI development'
+            },
+            {
+                macroField: 'gdpGrowthRate',
+                type: 'macro_delta',
+                value: -0.01,
+                description: 'Slower technological growth'
+            },
+            {
+                macroField: 'techProgressMultiplier_ai',
+                type: 'macro_delta',
+                value: -0.05,
+                description: 'Slower AI development'
+            }
         ],
         effectsNo: [
             { macroField: 'gdpGrowthRate', type: 'macro_delta', value: 0.02, description: 'Faster AI development' },
             { macroField: 'fearIndex', type: 'macro_delta', value: 0.03, description: 'Greater risk of rogue AI' },
-            { macroField: 'techProgressMultiplier_ai', type: 'macro_delta', value: 0.05, description: 'Faster AI development' },
+            {
+                macroField: 'techProgressMultiplier_ai',
+                type: 'macro_delta',
+                value: 0.05,
+                description: 'Faster AI development'
+            }
         ],
         consequenceYes: 'Slower, safer AI development, but also slower economic and technological growth',
-        consequenceNo: 'Faster AI development and economic growth, but also greater risk of rogue AI causing harm',
+        consequenceNo: 'Faster AI development and economic growth, but also greater risk of rogue AI causing harm'
     },
     {
         id: 'ai_alignment',
@@ -130,16 +272,36 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
         requirements: [{ decisionId: 'ai_global_limits', value: 'yes' }],
         effectsYes: [
             { macroField: 'gdpGrowthRate', type: 'macro_delta', value: -0.02, description: 'AI development slows' },
-            { macroField: 'politicalStability', type: 'macro_delta', value: 0.02, description: 'More guardrails in place' },
-            { macroField: 'techProgressMultiplier_ai', type: 'macro_delta', value: -0.08, description: 'AI development pauses' },
+            {
+                macroField: 'politicalStability',
+                type: 'macro_delta',
+                value: 0.02,
+                description: 'More guardrails in place'
+            },
+            {
+                macroField: 'techProgressMultiplier_ai',
+                type: 'macro_delta',
+                value: -0.08,
+                description: 'AI development pauses'
+            }
         ],
         effectsNo: [
             { macroField: 'gdpGrowthRate', type: 'macro_delta', value: 0.01, description: 'AI development faster' },
-            { macroField: 'fearIndex', type: 'macro_delta', value: 0.05, description: 'Greater risks of AI harming humanity' },
-            { macroField: 'techProgressMultiplier_ai', type: 'macro_delta', value: 0.05, description: 'AI development accelerates' },
+            {
+                macroField: 'fearIndex',
+                type: 'macro_delta',
+                value: 0.05,
+                description: 'Greater risks of AI harming humanity'
+            },
+            {
+                macroField: 'techProgressMultiplier_ai',
+                type: 'macro_delta',
+                value: 0.05,
+                description: 'AI development accelerates'
+            }
         ],
         consequenceYes: 'AI development slows, but more guardrails are put in place',
-        consequenceNo: 'AI development is faster, but greater risks of AI killing or enslaving humanity',
+        consequenceNo: 'AI development is faster, but greater risks of AI killing or enslaving humanity'
     },
 
     // humanoid_1_per_1000
@@ -150,17 +312,47 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
         baseProbability: 0.45,
         requirements: [],
         effectsYes: [
-            { macroField: 'politicalStability', type: 'macro_delta', value: 0.02, description: 'Slower military AI development' },
-            { macroField: 'gdpGrowthRate', type: 'macro_delta', value: -0.003, description: 'Disadvantage to compliant nations' },
-            { macroField: 'techProgressMultiplier_robotics', type: 'macro_delta', value: -0.03, description: 'Slower military robotics' },
+            {
+                macroField: 'politicalStability',
+                type: 'macro_delta',
+                value: 0.02,
+                description: 'Slower military AI development'
+            },
+            {
+                macroField: 'gdpGrowthRate',
+                type: 'macro_delta',
+                value: -0.003,
+                description: 'Disadvantage to compliant nations'
+            },
+            {
+                macroField: 'techProgressMultiplier_robotics',
+                type: 'macro_delta',
+                value: -0.03,
+                description: 'Slower military robotics'
+            }
         ],
         effectsNo: [
-            { macroField: 'fearIndex', type: 'macro_delta', value: 0.03, description: 'Higher risk of Skynet situation' },
-            { macroField: 'gdpGrowthRate', type: 'macro_delta', value: 0.01, description: 'Wars increasingly waged by robots' },
-            { macroField: 'techProgressMultiplier_robotics', type: 'macro_delta', value: 0.02, description: 'Faster military robotics' },
+            {
+                macroField: 'fearIndex',
+                type: 'macro_delta',
+                value: 0.03,
+                description: 'Higher risk of Skynet situation'
+            },
+            {
+                macroField: 'gdpGrowthRate',
+                type: 'macro_delta',
+                value: 0.01,
+                description: 'Wars increasingly waged by robots'
+            },
+            {
+                macroField: 'techProgressMultiplier_robotics',
+                type: 'macro_delta',
+                value: 0.02,
+                description: 'Faster military robotics'
+            }
         ],
         consequenceYes: 'Disadvantage to countries that follow that law. Slower military development of AI',
-        consequenceNo: 'Wars increasingly waged by robots. Slightly higher risk of robots exterminating humans',
+        consequenceNo: 'Wars increasingly waged by robots. Slightly higher risk of robots exterminating humans'
     },
     {
         id: 'robot_emotional_bonds',
@@ -169,51 +361,83 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
         baseProbability: 0.55,
         requirements: [],
         effectsYes: [
-            { macroField: 'gdpGrowthRate', type: 'macro_delta', value: 0.01, description: 'More robot adoption in homes' },
-            { macroField: 'lifeExpectancy', type: 'macro_delta', value: 1, description: 'Robots replace healthcare workers' },
-            { macroField: 'techProgressMultiplier_robotics', type: 'macro_delta', value: 0.02, description: 'Faster robot adoption' },
+            {
+                macroField: 'gdpGrowthRate',
+                type: 'macro_delta',
+                value: 0.01,
+                description: 'More robot adoption in homes'
+            },
+            {
+                macroField: 'lifeExpectancy',
+                type: 'macro_delta',
+                value: 1,
+                description: 'Robots replace healthcare workers'
+            },
+            {
+                macroField: 'techProgressMultiplier_robotics',
+                type: 'macro_delta',
+                value: 0.02,
+                description: 'Faster robot adoption'
+            }
         ],
         effectsNo: [
-            { macroField: 'gdpGrowthRate', type: 'macro_delta', value: -0.008, description: 'Slows integration of robots' },
-            { macroField: 'politicalStability', type: 'macro_delta', value: -0.008, description: 'More distrust of robots' },
-            { macroField: 'techProgressMultiplier_robotics', type: 'macro_delta', value: -0.02, description: 'Slower robot integration' },
+            {
+                macroField: 'gdpGrowthRate',
+                type: 'macro_delta',
+                value: -0.008,
+                description: 'Slows integration of robots'
+            },
+            {
+                macroField: 'politicalStability',
+                type: 'macro_delta',
+                value: -0.008,
+                description: 'More distrust of robots'
+            },
+            {
+                macroField: 'techProgressMultiplier_robotics',
+                type: 'macro_delta',
+                value: -0.02,
+                description: 'Slower robot integration'
+            }
         ],
         consequenceYes: 'More robot adoption in homes. More robots replace healthcare',
-        consequenceNo: 'Slows integration of robots into society. More distrust of robots',
+        consequenceNo: 'Slows integration of robots into society. More distrust of robots'
     },
     {
         id: 'robot_value_distribution',
         milestoneId: 'humanoid_1_per_100',
-        questionText: 'If robots and AI generate most economic value, should all humans receive a share regardless of contribution?',
+        questionText:
+            'If robots and AI generate most economic value, should all humans receive a share regardless of contribution?',
         baseProbability: 0.55,
         requirements: [],
         effectsYes: [
             { macroField: 'politicalStability', type: 'macro_delta', value: 0.02, description: 'Less inequality' },
-            { macroField: 'gdpGrowthRate', type: 'macro_delta', value: 0.01, description: 'People have money to spend' },
+            { macroField: 'gdpGrowthRate', type: 'macro_delta', value: 0.01, description: 'People have money to spend' }
         ],
         effectsNo: [
             { macroField: 'politicalStability', type: 'macro_delta', value: -0.03, description: 'More inequality' },
-            { macroField: 'gdpGrowthRate', type: 'macro_delta', value: 0.015, description: 'Wealth increases faster' },
+            { macroField: 'gdpGrowthRate', type: 'macro_delta', value: 0.015, description: 'Wealth increases faster' }
         ],
         consequenceYes: 'Less inequality. People have money to spend on products produced by robots',
-        consequenceNo: 'More inequality. Company shareholders get massive wealth. Wealth increases faster',
+        consequenceNo: 'More inequality. Company shareholders get massive wealth. Wealth increases faster'
     },
     {
         id: 'robot_value_distribution_method',
         milestoneId: 'humanoid_1_per_100',
-        questionText: 'How should economic value from robots be distributed - via socialism (yes) or taxation and UBI (no)?',
+        questionText:
+            'How should economic value from robots be distributed - via socialism (yes) or taxation and UBI (no)?',
         baseProbability: 0.35,
         requirements: [{ decisionId: 'robot_value_distribution', value: 'yes' }],
         effectsYes: [
             { macroField: 'politicalStability', type: 'macro_delta', value: 0.02, description: 'Even distribution' },
-            { macroField: 'gdpGrowthRate', type: 'macro_delta', value: -0.015, description: 'Nationalized companies' },
+            { macroField: 'gdpGrowthRate', type: 'macro_delta', value: -0.015, description: 'Nationalized companies' }
         ],
         effectsNo: [
             { macroField: 'ubiAmount', type: 'macro_delta', value: 2000, description: 'UBI distributed' },
-            { macroField: 'gdpGrowthRate', type: 'macro_delta', value: 0.005, description: 'Higher corporate tax' },
+            { macroField: 'gdpGrowthRate', type: 'macro_delta', value: 0.005, description: 'Higher corporate tax' }
         ],
         consequenceYes: 'All companies nationalized and profits evenly distributed to all people',
-        consequenceNo: 'Corporate tax rates increased; money distributed via Universal Basic Income',
+        consequenceNo: 'Corporate tax rates increased; money distributed via Universal Basic Income'
     },
     {
         id: 'robot_police',
@@ -222,14 +446,17 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
         baseProbability: 0.45,
         requirements: [{ decisionId: 'ai_ethical_lethal_decisions', value: 'yes' }],
         effectsYes: [
-            { macroField: 'politicalStability', type: 'macro_delta', value: 0.03, description: 'Crime goes down dramatically' },
-            { macroField: 'fearIndex', type: 'macro_delta', value: 0.02, description: 'Potential for misuse' },
+            {
+                macroField: 'politicalStability',
+                type: 'macro_delta',
+                value: 0.03,
+                description: 'Crime goes down dramatically'
+            },
+            { macroField: 'fearIndex', type: 'macro_delta', value: 0.02, description: 'Potential for misuse' }
         ],
-        effectsNo: [
-            { macroField: 'politicalStability', type: 'macro_delta', value: 0, description: 'Status quo' },
-        ],
+        effectsNo: [{ macroField: 'politicalStability', type: 'macro_delta', value: 0, description: 'Status quo' }],
         consequenceYes: 'Crime goes down dramatically. Some potential for misuse',
-        consequenceNo: 'Status quo',
+        consequenceNo: 'Status quo'
     },
     {
         id: 'robot_sex',
@@ -239,13 +466,13 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
         requirements: [{ decisionId: 'robot_emotional_bonds', value: 'yes' }],
         effectsYes: [
             { macroField: 'gdpGrowthRate', type: 'macro_delta', value: 0.005, description: 'More robot adoption' },
-            { macroField: 'politicalStability', type: 'macro_delta', value: -0.01, description: 'Moral decay concerns' },
+            { macroField: 'politicalStability', type: 'macro_delta', value: -0.01, description: 'Moral decay concerns' }
         ],
         effectsNo: [
-            { macroField: 'gdpGrowthRate', type: 'macro_delta', value: -0.004, description: 'Slows integration' },
+            { macroField: 'gdpGrowthRate', type: 'macro_delta', value: -0.004, description: 'Slows integration' }
         ],
         consequenceYes: 'More robot adoption. Moral decay. Robots replace many sex workers',
-        consequenceNo: 'Slows integration of robots into society',
+        consequenceNo: 'Slows integration of robots into society'
     },
     {
         id: 'robot_contracts',
@@ -255,31 +482,52 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
         requirements: [{ decisionId: 'ai_legal_personhood', value: 'yes' }],
         effectsYes: [
             { macroField: 'gdpGrowthRate', type: 'macro_delta', value: 0.01, description: 'Faster robot integration' },
-            { macroField: 'politicalStability', type: 'macro_delta', value: -0.01, description: 'Human dissatisfaction' },
-            { macroField: 'bitcoinAdoption', type: 'macro_delta', value: 2, description: 'Robot economic integration boosts adoption' },
+            {
+                macroField: 'politicalStability',
+                type: 'macro_delta',
+                value: -0.01,
+                description: 'Human dissatisfaction'
+            },
+            {
+                macroField: 'bitcoinAdoption',
+                type: 'macro_delta',
+                value: 2,
+                description: 'Robot economic integration boosts adoption'
+            }
         ],
         effectsNo: [
-            { macroField: 'politicalStability', type: 'macro_delta', value: -0.02, description: 'Robot dissatisfaction and protest' },
-            { macroField: 'gdpGrowthRate', type: 'macro_delta', value: -0.004, description: 'Slower integration' },
+            {
+                macroField: 'politicalStability',
+                type: 'macro_delta',
+                value: -0.02,
+                description: 'Robot dissatisfaction and protest'
+            },
+            { macroField: 'gdpGrowthRate', type: 'macro_delta', value: -0.004, description: 'Slower integration' }
         ],
         consequenceYes: 'Faster integration of robots into society. Potential for human dissatisfaction',
-        consequenceNo: 'Potential for robot dissatisfaction and protest',
+        consequenceNo: 'Potential for robot dissatisfaction and protest'
     },
     {
         id: 'robot_responsibility',
         milestoneId: 'humanoid_1_per_1',
-        questionText: 'When a robot causes harm, should it ever be the robot (rather than its creators or owners) that is held responsible?',
+        questionText:
+            'When a robot causes harm, should it ever be the robot (rather than its creators or owners) that is held responsible?',
         baseProbability: 0.4,
         requirements: [{ decisionId: 'ai_legal_personhood', value: 'yes' }],
         effectsYes: [
-            { macroField: 'gdpGrowthRate', type: 'macro_delta', value: 0.01, description: 'Faster robot integration' },
+            { macroField: 'gdpGrowthRate', type: 'macro_delta', value: 0.01, description: 'Faster robot integration' }
         ],
         effectsNo: [
-            { macroField: 'politicalStability', type: 'macro_delta', value: 0.01, description: 'More robot safety guardrails' },
-            { macroField: 'gdpGrowthRate', type: 'macro_delta', value: -0.005, description: 'Slower development' },
+            {
+                macroField: 'politicalStability',
+                type: 'macro_delta',
+                value: 0.01,
+                description: 'More robot safety guardrails'
+            },
+            { macroField: 'gdpGrowthRate', type: 'macro_delta', value: -0.005, description: 'Slower development' }
         ],
         consequenceYes: 'Faster robot integration into society',
-        consequenceNo: 'Slower development of robots, more robot safety guardrails',
+        consequenceNo: 'Slower development of robots, more robot safety guardrails'
     },
 
     // fusion_5_percent
@@ -290,32 +538,73 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
         baseProbability: 0.45,
         requirements: [],
         effectsYes: [
-            { macroField: 'energyCostMultiplier', type: 'macro_delta', value: -0.05, description: 'Helps reach climate goals' },
-            { macroField: 'politicalStability', type: 'macro_delta', value: -0.01, description: 'Large cost to developed nations' },
+            {
+                macroField: 'energyCostMultiplier',
+                type: 'macro_delta',
+                value: -0.05,
+                description: 'Helps reach climate goals'
+            },
+            {
+                macroField: 'politicalStability',
+                type: 'macro_delta',
+                value: -0.01,
+                description: 'Large cost to developed nations'
+            }
         ],
         effectsNo: [
-            { macroField: 'politicalStability', type: 'macro_delta', value: -0.02, description: 'More inequality between nations' },
-            { macroField: 'energyCostMultiplier', type: 'macro_delta', value: 0.02, description: 'Slower to solve climate change' },
+            {
+                macroField: 'politicalStability',
+                type: 'macro_delta',
+                value: -0.02,
+                description: 'More inequality between nations'
+            },
+            {
+                macroField: 'energyCostMultiplier',
+                type: 'macro_delta',
+                value: 0.02,
+                description: 'Slower to solve climate change'
+            }
         ],
         consequenceYes: 'Helps reach climate change goals at expense of large cost to developed nations',
-        consequenceNo: 'More inequality between nations. Slower to solve climate change',
+        consequenceNo: 'More inequality between nations. Slower to solve climate change'
     },
     {
         id: 'fusion_commons',
         milestoneId: 'fusion_5_percent',
-        questionText: 'If fusion power becomes widespread, should it be treated as a global commons rather than national property?',
+        questionText:
+            'If fusion power becomes widespread, should it be treated as a global commons rather than national property?',
         baseProbability: 0.4,
         requirements: [{ decisionId: 'energy_developing_transition', value: 'yes' }],
         effectsYes: [
-            { macroField: 'energyCostMultiplier', type: 'macro_delta', value: -0.04, description: 'Helps reach climate goals' },
-            { macroField: 'fearIndex', type: 'macro_delta', value: 0.02, description: 'Some nations may use for nefarious purposes' },
+            {
+                macroField: 'energyCostMultiplier',
+                type: 'macro_delta',
+                value: -0.04,
+                description: 'Helps reach climate goals'
+            },
+            {
+                macroField: 'fearIndex',
+                type: 'macro_delta',
+                value: 0.02,
+                description: 'Some nations may use for nefarious purposes'
+            }
         ],
         effectsNo: [
-            { macroField: 'gdpGrowthRate', type: 'macro_delta', value: 0.01, description: 'Developing nations catch up' },
-            { macroField: 'energyCostMultiplier', type: 'macro_delta', value: -0.02, description: 'Greater global economic activity' },
+            {
+                macroField: 'gdpGrowthRate',
+                type: 'macro_delta',
+                value: 0.01,
+                description: 'Developing nations catch up'
+            },
+            {
+                macroField: 'energyCostMultiplier',
+                type: 'macro_delta',
+                value: -0.02,
+                description: 'Greater global economic activity'
+            }
         ],
         consequenceYes: 'Helps reach climate goals. Some nations may use technology for nefarious purposes',
-        consequenceNo: 'Developing nations catch up faster. Greater global economic activity',
+        consequenceNo: 'Developing nations catch up faster. Greater global economic activity'
     },
 
     // fusion_10_percent
@@ -328,15 +617,30 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
         effectsYes: [
             { macroField: 'energyCostMultiplier', type: 'macro_delta', value: -0.03, description: 'More efficient' },
             { macroField: 'gdpGrowthRate', type: 'macro_delta', value: -0.01, description: 'Slower expansion' },
-            { macroField: 'techProgressMultiplier_energy', type: 'macro_delta', value: -0.04, description: 'Slower tech expansion' },
+            {
+                macroField: 'techProgressMultiplier_energy',
+                type: 'macro_delta',
+                value: -0.04,
+                description: 'Slower tech expansion'
+            }
         ],
         effectsNo: [
-            { macroField: 'energyCostMultiplier', type: 'macro_delta', value: 0.02, description: 'Slightly higher energy costs' },
+            {
+                macroField: 'energyCostMultiplier',
+                type: 'macro_delta',
+                value: 0.02,
+                description: 'Slightly higher energy costs'
+            },
             { macroField: 'gdpGrowthRate', type: 'macro_delta', value: 0.01, description: 'Faster expansion' },
-            { macroField: 'techProgressMultiplier_energy', type: 'macro_delta', value: 0.02, description: 'Faster expansion' },
+            {
+                macroField: 'techProgressMultiplier_energy',
+                type: 'macro_delta',
+                value: 0.02,
+                description: 'Faster expansion'
+            }
         ],
         consequenceYes: 'Slower, more efficient, more cautious economic and technological expansion',
-        consequenceNo: 'Slightly higher energy costs',
+        consequenceNo: 'Slightly higher energy costs'
     },
 
     // gene_editing_diseases
@@ -347,16 +651,41 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
         baseProbability: 0.5,
         requirements: [],
         effectsYes: [
-            { macroField: 'lifeExpectancy', type: 'macro_delta', value: 2, description: 'Faster progress to disease eradication' },
-            { macroField: 'politicalStability', type: 'macro_delta', value: -0.02, description: 'Mistakes cause deformities' },
-            { macroField: 'techProgressMultiplier_biotech', type: 'macro_delta', value: 0.03, description: 'Faster biotech progress' },
+            {
+                macroField: 'lifeExpectancy',
+                type: 'macro_delta',
+                value: 2,
+                description: 'Faster progress to disease eradication'
+            },
+            {
+                macroField: 'politicalStability',
+                type: 'macro_delta',
+                value: -0.02,
+                description: 'Mistakes cause deformities'
+            },
+            {
+                macroField: 'techProgressMultiplier_biotech',
+                type: 'macro_delta',
+                value: 0.03,
+                description: 'Faster biotech progress'
+            }
         ],
         effectsNo: [
-            { macroField: 'gdpGrowthRate', type: 'macro_delta', value: -0.005, description: 'Slower technological advancement' },
-            { macroField: 'techProgressMultiplier_biotech', type: 'macro_delta', value: -0.02, description: 'Slower biotech progress' },
+            {
+                macroField: 'gdpGrowthRate',
+                type: 'macro_delta',
+                value: -0.005,
+                description: 'Slower technological advancement'
+            },
+            {
+                macroField: 'techProgressMultiplier_biotech',
+                type: 'macro_delta',
+                value: -0.02,
+                description: 'Slower biotech progress'
+            }
         ],
         consequenceYes: 'Faster progress toward disease eradication. Mistakes result in babies with deformities',
-        consequenceNo: 'Humans stay as they are. Somewhat slower technological advancement',
+        consequenceNo: 'Humans stay as they are. Somewhat slower technological advancement'
     },
     {
         id: 'genetic_capabilities',
@@ -366,14 +695,19 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
         requirements: [{ decisionId: 'genetic_enhancement', value: 'yes' }],
         effectsYes: [
             { macroField: 'lifeExpectancy', type: 'macro_delta', value: 2, description: 'Humans evolve faster' },
-            { macroField: 'politicalStability', type: 'macro_delta', value: -0.01, description: 'Evolution now controlled by AI and humans' },
+            {
+                macroField: 'politicalStability',
+                type: 'macro_delta',
+                value: -0.01,
+                description: 'Evolution now controlled by AI and humans'
+            }
         ],
         effectsNo: [
-            { macroField: 'lifeExpectancy', type: 'macro_delta', value: 0.5, description: 'Humans evolve slower' },
+            { macroField: 'lifeExpectancy', type: 'macro_delta', value: 0.5, description: 'Humans evolve slower' }
         ],
         consequenceYes: 'Humans start to evolve faster. Direction controlled by AI and humans rather than nature',
-        consequenceNo: 'Humans evolve slower',
-    },/* keep these for later
+        consequenceNo: 'Humans evolve slower'
+    } /* keep these for later
     {
         id: 'grow_organs',
         milestoneId: 'gene_editing_diseases',
@@ -411,7 +745,7 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
         ],
         consequenceYes: 'Faster biotech progress. Helps with populating other planets or repopulation on Earth',
         consequenceNo: 'Slower, more cautious biotech progress',
-    },*/
+    },*/,
     {
         id: 'should_eliminate_all_disease',
         milestoneId: 'gene_editing_diseases',
@@ -419,33 +753,49 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
         baseProbability: 0.6,
         requirements: [],
         effectsYes: [
-            { macroField: 'lifeExpectancy', type: 'macro_delta', value: 3, description: 'Faster progress toward curing all disease' },
-            { macroField: 'politicalStability', type: 'macro_delta', value: -0.01, description: 'Unintended consequences possible' },
+            {
+                macroField: 'lifeExpectancy',
+                type: 'macro_delta',
+                value: 3,
+                description: 'Faster progress toward curing all disease'
+            },
+            {
+                macroField: 'politicalStability',
+                type: 'macro_delta',
+                value: -0.01,
+                description: 'Unintended consequences possible'
+            }
         ],
         effectsNo: [
             { macroField: 'lifeExpectancy', type: 'macro_delta', value: 0.5, description: 'Slower progress' },
-            { macroField: 'gdpGrowthRate', type: 'macro_delta', value: -0.005, description: 'More cautious progress' },
+            { macroField: 'gdpGrowthRate', type: 'macro_delta', value: -0.005, description: 'More cautious progress' }
         ],
-        consequenceYes: 'Faster progress toward curing all disease. Possible unintended consequences. More elderly people',
-        consequenceNo: 'Slower, more cautious progress',
+        consequenceYes:
+            'Faster progress toward curing all disease. Possible unintended consequences. More elderly people',
+        consequenceNo: 'Slower, more cautious progress'
     },
 
     // gene_editing_many_diseases
     {
         id: 'genetic_parent_choice',
         milestoneId: 'gene_editing_many_diseases',
-        questionText: 'Should parents have the right to select or modify their children\'s traits?',
+        questionText: "Should parents have the right to select or modify their children's traits?",
         baseProbability: 0.45,
         requirements: [{ decisionId: 'genetic_capabilities', value: 'yes' }],
         effectsYes: [
             { macroField: 'lifeExpectancy', type: 'macro_delta', value: 2, description: 'Humans evolve faster' },
-            { macroField: 'politicalStability', type: 'macro_delta', value: -0.02, description: 'Parents may choose strange things' },
+            {
+                macroField: 'politicalStability',
+                type: 'macro_delta',
+                value: -0.02,
+                description: 'Parents may choose strange things'
+            }
         ],
         effectsNo: [
-            { macroField: 'lifeExpectancy', type: 'macro_delta', value: 0.5, description: 'Humans evolve slower' },
+            { macroField: 'lifeExpectancy', type: 'macro_delta', value: 0.5, description: 'Humans evolve slower' }
         ],
         consequenceYes: 'Humans evolve faster. Parents might choose strange things. Child has no say',
-        consequenceNo: 'Humans evolve slower',
+        consequenceNo: 'Humans evolve slower'
     },
     {
         id: 'genetic_enhancement_for_all',
@@ -454,16 +804,31 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
         baseProbability: 0.5,
         requirements: [{ decisionId: 'genetic_parent_choice', value: 'yes' }],
         effectsYes: [
-            { macroField: 'politicalStability', type: 'macro_delta', value: -0.02, description: 'Highly diverse outcomes' },
-            { macroField: 'lifeExpectancy', type: 'macro_delta', value: 1.5, description: 'Custom tailoring widespread' },
+            {
+                macroField: 'politicalStability',
+                type: 'macro_delta',
+                value: -0.02,
+                description: 'Highly diverse outcomes'
+            },
+            {
+                macroField: 'lifeExpectancy',
+                type: 'macro_delta',
+                value: 1.5,
+                description: 'Custom tailoring widespread'
+            }
         ],
         effectsNo: [
             { macroField: 'lifeExpectancy', type: 'macro_delta', value: 0.5, description: 'Humans evolve slower' },
-            { macroField: 'politicalStability', type: 'macro_delta', value: -0.03, description: 'Inequality in enhancement access' },
-            { macroField: 'gdpGrowthRate', type: 'macro_delta', value: 0.005, description: 'Less costly to implement' },
+            {
+                macroField: 'politicalStability',
+                type: 'macro_delta',
+                value: -0.03,
+                description: 'Inequality in enhancement access'
+            },
+            { macroField: 'gdpGrowthRate', type: 'macro_delta', value: 0.005, description: 'Less costly to implement' }
         ],
         consequenceYes: 'Highly diverse outcomes. Choices based on fad or fashion possible',
-        consequenceNo: 'Humans evolve slower',
+        consequenceNo: 'Humans evolve slower'
     },
     {
         id: 'pursue_life_extension',
@@ -472,15 +837,30 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
         baseProbability: 0.5,
         requirements: [],
         effectsYes: [
-            { macroField: 'lifeExpectancy', type: 'macro_delta', value: 5, description: 'Path toward longevity escape velocity' },
-            { macroField: 'politicalStability', type: 'macro_delta', value: -0.02, description: 'Social and economic consequences' },
-            { macroField: 'bitcoinAdoption', type: 'macro_delta', value: 2, description: 'Longer-lived people have lower time preference' },
+            {
+                macroField: 'lifeExpectancy',
+                type: 'macro_delta',
+                value: 5,
+                description: 'Path toward longevity escape velocity'
+            },
+            {
+                macroField: 'politicalStability',
+                type: 'macro_delta',
+                value: -0.02,
+                description: 'Social and economic consequences'
+            },
+            {
+                macroField: 'bitcoinAdoption',
+                type: 'macro_delta',
+                value: 2,
+                description: 'Longer-lived people have lower time preference'
+            }
         ],
         effectsNo: [
-            { macroField: 'lifeExpectancy', type: 'macro_delta', value: 0.5, description: 'Rate of increase slows' },
+            { macroField: 'lifeExpectancy', type: 'macro_delta', value: 0.5, description: 'Rate of increase slows' }
         ],
         consequenceYes: 'Path toward longevity escape velocity. Social and economic consequences for more elderly',
-        consequenceNo: 'Rate at which life expectancy increases slows',
+        consequenceNo: 'Rate at which life expectancy increases slows'
     },
     {
         id: 'life_extension_available_for_all',
@@ -490,16 +870,32 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
         requirements: [{ decisionId: 'pursue_life_extension', value: 'yes' }],
         effectsYes: [
             { macroField: 'lifeExpectancy', type: 'macro_delta', value: 5, description: 'More old people' },
-            { macroField: 'politicalStability', type: 'macro_delta', value: -0.02, description: 'Overpopulation concerns' },
-            { macroField: 'bitcoinAdoption', type: 'macro_delta', value: 2, description: 'Broader population with longer time horizons' },
+            {
+                macroField: 'politicalStability',
+                type: 'macro_delta',
+                value: -0.02,
+                description: 'Overpopulation concerns'
+            },
+            {
+                macroField: 'bitcoinAdoption',
+                type: 'macro_delta',
+                value: 2,
+                description: 'Broader population with longer time horizons'
+            }
         ],
         effectsNo: [
-            { macroField: 'politicalStability', type: 'macro_delta', value: -0.03, description: 'Inequality as wealthy accumulate' },
+            {
+                macroField: 'politicalStability',
+                type: 'macro_delta',
+                value: -0.03,
+                description: 'Inequality as wealthy accumulate'
+            },
             { macroField: 'lifeExpectancy', type: 'macro_delta', value: 2, description: 'Limited access' },
-            { macroField: 'gdpGrowthRate', type: 'macro_delta', value: 0.005, description: 'Less costly to implement' },
+            { macroField: 'gdpGrowthRate', type: 'macro_delta', value: 0.005, description: 'Less costly to implement' }
         ],
-        consequenceYes: 'More extreme social and economic consequences. Possible overpopulation if birth rates do not drop',
-        consequenceNo: 'Inequality as those with access accumulate even more wealth',
+        consequenceYes:
+            'More extreme social and economic consequences. Possible overpopulation if birth rates do not drop',
+        consequenceNo: 'Inequality as those with access accumulate even more wealth'
     },
     {
         id: 'chimeras',
@@ -508,15 +904,25 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
         baseProbability: 0.35,
         requirements: [{ decisionId: 'genetic_capabilities', value: 'yes' }],
         effectsYes: [
-            { macroField: 'lifeExpectancy', type: 'macro_delta', value: 1, description: 'Humans with animal attributes' },
-            { macroField: 'politicalStability', type: 'macro_delta', value: -0.02, description: 'Mistakes may cause freaks' },
+            {
+                macroField: 'lifeExpectancy',
+                type: 'macro_delta',
+                value: 1,
+                description: 'Humans with animal attributes'
+            },
+            {
+                macroField: 'politicalStability',
+                type: 'macro_delta',
+                value: -0.02,
+                description: 'Mistakes may cause freaks'
+            }
         ],
         effectsNo: [
             { macroField: 'lifeExpectancy', type: 'macro_delta', value: 0.5, description: 'Slower evolution' },
-            { macroField: 'politicalStability', type: 'macro_delta', value: 0.01, description: 'Safer evolution' },
+            { macroField: 'politicalStability', type: 'macro_delta', value: 0.01, description: 'Safer evolution' }
         ],
         consequenceYes: 'Humans with attributes of animals. Faster evolution. Mistakes may cause freaks',
-        consequenceNo: 'Slower, safer human evolution',
+        consequenceNo: 'Slower, safer human evolution'
     },
 
     // consumer_bci
@@ -528,15 +934,30 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
         requirements: [],
         effectsYes: [
             { macroField: 'gdpGrowthRate', type: 'macro_delta', value: 0.01, description: 'Faster progress' },
-            { macroField: 'politicalStability', type: 'macro_delta', value: -0.02, description: 'Major privacy concerns' },
-            { macroField: 'techProgressMultiplier_neurotech', type: 'macro_delta', value: 0.03, description: 'Faster BCI (Brain Computer Interface) progress' },
+            {
+                macroField: 'politicalStability',
+                type: 'macro_delta',
+                value: -0.02,
+                description: 'Major privacy concerns'
+            },
+            {
+                macroField: 'techProgressMultiplier_neurotech',
+                type: 'macro_delta',
+                value: 0.03,
+                description: 'Faster BCI (Brain Computer Interface) progress'
+            }
         ],
         effectsNo: [
             { macroField: 'gdpGrowthRate', type: 'macro_delta', value: -0.01, description: 'Slower BCI progress' },
-            { macroField: 'techProgressMultiplier_neurotech', type: 'macro_delta', value: -0.03, description: 'Slower BCI progress' },
+            {
+                macroField: 'techProgressMultiplier_neurotech',
+                type: 'macro_delta',
+                value: -0.03,
+                description: 'Slower BCI progress'
+            }
         ],
         consequenceYes: 'Faster progress. Many interesting applications. Major privacy concerns',
-        consequenceNo: 'Status quo, slower BCI progress',
+        consequenceNo: 'Status quo, slower BCI progress'
     },
     {
         id: 'cognitive_enhancement',
@@ -545,16 +966,31 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
         baseProbability: 0.5,
         requirements: [],
         effectsYes: [
-            { macroField: 'aiProductivityGain', type: 'macro_delta', value: 0.05, description: 'Faster human evolution' },
+            {
+                macroField: 'aiProductivityGain',
+                type: 'macro_delta',
+                value: 0.05,
+                description: 'Faster human evolution'
+            },
             { macroField: 'politicalStability', type: 'macro_delta', value: -0.02, description: 'More inequality' },
-            { macroField: 'techProgressMultiplier_neurotech', type: 'macro_delta', value: 0.03, description: 'Faster neurotech progress' },
+            {
+                macroField: 'techProgressMultiplier_neurotech',
+                type: 'macro_delta',
+                value: 0.03,
+                description: 'Faster neurotech progress'
+            }
         ],
         effectsNo: [
             { macroField: 'gdpGrowthRate', type: 'macro_delta', value: -0.005, description: 'Slower progress' },
-            { macroField: 'techProgressMultiplier_neurotech', type: 'macro_delta', value: -0.02, description: 'Slower neurotech progress' },
+            {
+                macroField: 'techProgressMultiplier_neurotech',
+                type: 'macro_delta',
+                value: -0.02,
+                description: 'Slower neurotech progress'
+            }
         ],
         consequenceYes: 'Faster human evolution, faster tech progress, more inequality',
-        consequenceNo: 'Slower, more cautious progress',
+        consequenceNo: 'Slower, more cautious progress'
     },
 
     // cognitive_enhancement (neurotech)
@@ -565,14 +1001,22 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
         baseProbability: 0.45,
         requirements: [{ decisionId: 'cognitive_enhancement', value: 'yes' }],
         effectsYes: [
-            { macroField: 'aiProductivityGain', type: 'macro_delta', value: 0.05, description: 'Certain jobs require enhancements' },
-            { macroField: 'politicalStability', type: 'macro_delta', value: -0.01, description: 'Job restrictions by enhancement' },
+            {
+                macroField: 'aiProductivityGain',
+                type: 'macro_delta',
+                value: 0.05,
+                description: 'Certain jobs require enhancements'
+            },
+            {
+                macroField: 'politicalStability',
+                type: 'macro_delta',
+                value: -0.01,
+                description: 'Job restrictions by enhancement'
+            }
         ],
-        effectsNo: [
-            { macroField: 'politicalStability', type: 'macro_delta', value: 0.01, description: 'Status quo' },
-        ],
+        effectsNo: [{ macroField: 'politicalStability', type: 'macro_delta', value: 0.01, description: 'Status quo' }],
         consequenceYes: 'Certain jobs may only be open to those with enhancements (astronaut, researcher, soldier)',
-        consequenceNo: 'Status quo',
+        consequenceNo: 'Status quo'
     },
     {
         id: 'mind_upload_continuation',
@@ -581,36 +1025,72 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
         baseProbability: 0.5,
         requirements: [],
         effectsYes: [
-            { macroField: 'gdpGrowthRate', type: 'macro_delta', value: 0.01, description: 'Faster progress and adoption' },
-            { macroField: 'techProgressMultiplier_neurotech', type: 'macro_delta', value: 0.02, description: 'Faster mind-upload progress' },
+            {
+                macroField: 'gdpGrowthRate',
+                type: 'macro_delta',
+                value: 0.01,
+                description: 'Faster progress and adoption'
+            },
+            {
+                macroField: 'techProgressMultiplier_neurotech',
+                type: 'macro_delta',
+                value: 0.02,
+                description: 'Faster mind-upload progress'
+            }
         ],
         effectsNo: [
-            { macroField: 'politicalStability', type: 'macro_delta', value: -0.02, description: 'Uploaded entity may not have same rights' },
+            {
+                macroField: 'politicalStability',
+                type: 'macro_delta',
+                value: -0.02,
+                description: 'Uploaded entity may not have same rights'
+            },
             { macroField: 'gdpGrowthRate', type: 'macro_delta', value: -0.005, description: 'Slower adoption' },
-            { macroField: 'techProgressMultiplier_neurotech', type: 'macro_delta', value: -0.02, description: 'Slower adoption' },
+            {
+                macroField: 'techProgressMultiplier_neurotech',
+                type: 'macro_delta',
+                value: -0.02,
+                description: 'Slower adoption'
+            }
         ],
         consequenceYes: 'Faster progress and adoption of such technology',
-        consequenceNo: 'The uploaded entity is distinct and may not have the same rights',
+        consequenceNo: 'The uploaded entity is distinct and may not have the same rights'
     },
 
     // quantum_10_qubits
     {
         id: 'quantum_crack_weapons',
         milestoneId: 'quantum_10_qubits',
-        questionText: 'Should quantum computing capabilities that can break current encryption be classified as weapons?',
+        questionText:
+            'Should quantum computing capabilities that can break current encryption be classified as weapons?',
         baseProbability: 0.5,
         requirements: [],
         effectsYes: [
             { macroField: 'politicalStability', type: 'macro_delta', value: 0.02, description: 'Slows proliferation' },
             { macroField: 'gdpGrowthRate', type: 'macro_delta', value: -0.005, description: 'Use may be made illegal' },
-            { macroField: 'techProgressMultiplier_quantum', type: 'macro_delta', value: -0.02, description: 'Slows quantum development' },
+            {
+                macroField: 'techProgressMultiplier_quantum',
+                type: 'macro_delta',
+                value: -0.02,
+                description: 'Slows quantum development'
+            }
         ],
         effectsNo: [
-            { macroField: 'gdpGrowthRate', type: 'macro_delta', value: 0.01, description: 'Strong incentives for quantum resistance' },
-            { macroField: 'techProgressMultiplier_quantum', type: 'macro_delta', value: 0.02, description: 'Accelerates quantum resistance' },
+            {
+                macroField: 'gdpGrowthRate',
+                type: 'macro_delta',
+                value: 0.01,
+                description: 'Strong incentives for quantum resistance'
+            },
+            {
+                macroField: 'techProgressMultiplier_quantum',
+                type: 'macro_delta',
+                value: 0.02,
+                description: 'Accelerates quantum resistance'
+            }
         ],
         consequenceYes: 'Their use may be made illegal. Slows proliferation',
-        consequenceNo: 'Strong incentives to accelerate quantum resistance in all systems',
+        consequenceNo: 'Strong incentives to accelerate quantum resistance in all systems'
     },
     {
         id: 'quantum_treaties',
@@ -619,17 +1099,42 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
         baseProbability: 0.45,
         requirements: [],
         effectsYes: [
-            { macroField: 'politicalStability', type: 'macro_delta', value: 0.02, description: 'Slower, safer development' },
-            { macroField: 'gdpGrowthRate', type: 'macro_delta', value: -0.01, description: 'More egalitarian development' },
-            { macroField: 'techProgressMultiplier_quantum', type: 'macro_delta', value: -0.04, description: 'Slower quantum development' },
+            {
+                macroField: 'politicalStability',
+                type: 'macro_delta',
+                value: 0.02,
+                description: 'Slower, safer development'
+            },
+            {
+                macroField: 'gdpGrowthRate',
+                type: 'macro_delta',
+                value: -0.01,
+                description: 'More egalitarian development'
+            },
+            {
+                macroField: 'techProgressMultiplier_quantum',
+                type: 'macro_delta',
+                value: -0.04,
+                description: 'Slower quantum development'
+            }
         ],
         effectsNo: [
-            { macroField: 'gdpGrowthRate', type: 'macro_delta', value: 0.02, description: 'First nation gets advantage' },
+            {
+                macroField: 'gdpGrowthRate',
+                type: 'macro_delta',
+                value: 0.02,
+                description: 'First nation gets advantage'
+            },
             { macroField: 'politicalStability', type: 'macro_delta', value: -0.01, description: 'Arms race' },
-            { macroField: 'techProgressMultiplier_quantum', type: 'macro_delta', value: 0.04, description: 'Faster quantum development' },
+            {
+                macroField: 'techProgressMultiplier_quantum',
+                type: 'macro_delta',
+                value: 0.04,
+                description: 'Faster quantum development'
+            }
         ],
         consequenceYes: 'Slower, safer, more egalitarian development',
-        consequenceNo: 'First nation to break encryption or reach quantum supremacy has distinct advantage',
+        consequenceNo: 'First nation to break encryption or reach quantum supremacy has distinct advantage'
     },
 
     // mars_landing
@@ -640,32 +1145,53 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
         baseProbability: 0.5,
         requirements: [],
         effectsYes: [
-            { macroField: 'populationGrowthRateMultiplier', type: 'macro_delta', value: 0.01, description: 'Important for human diversification' },
-            { macroField: 'politicalStability', type: 'macro_delta', value: -0.01, description: 'Ethical concerns' },
+            {
+                macroField: 'populationGrowthRateMultiplier',
+                type: 'macro_delta',
+                value: 0.01,
+                description: 'Important for human diversification'
+            },
+            { macroField: 'politicalStability', type: 'macro_delta', value: -0.01, description: 'Ethical concerns' }
         ],
         effectsNo: [
-            { macroField: 'politicalStability', type: 'macro_delta', value: 0.01, description: 'Higher risk of extinction' },
-            { macroField: 'fearIndex', type: 'macro_delta', value: 0.02, description: 'Human extinction risk' },
+            {
+                macroField: 'politicalStability',
+                type: 'macro_delta',
+                value: 0.01,
+                description: 'Higher risk of extinction'
+            },
+            { macroField: 'fearIndex', type: 'macro_delta', value: 0.02, description: 'Human extinction risk' }
         ],
         consequenceYes: 'Important for humans to diversify away from Earth',
-        consequenceNo: 'Higher risk of human extinction in the future',
+        consequenceNo: 'Higher risk of human extinction in the future'
     },
     {
         id: 'human_sanctity',
         milestoneId: 'mars_landing',
-        questionText: 'Is the extinction of humanity a uniquely bad outcome that justifies extreme measures to prevent?',
+        questionText:
+            'Is the extinction of humanity a uniquely bad outcome that justifies extreme measures to prevent?',
         baseProbability: 0.55,
         requirements: [],
         effectsYes: [
-            { macroField: 'politicalStability', type: 'macro_delta', value: 0.01, description: 'Justify large sacrifices' },
-            { macroField: 'fearIndex', type: 'macro_delta', value: -0.02, description: 'Species preservation priority' },
+            {
+                macroField: 'politicalStability',
+                type: 'macro_delta',
+                value: 0.01,
+                description: 'Justify large sacrifices'
+            },
+            { macroField: 'fearIndex', type: 'macro_delta', value: -0.02, description: 'Species preservation priority' }
         ],
         effectsNo: [
-            { macroField: 'politicalStability', type: 'macro_delta', value: -0.01, description: 'Collaborate with other life' },
-            { macroField: 'fearIndex', type: 'macro_delta', value: 0.02, description: 'Humanity at risk' },
+            {
+                macroField: 'politicalStability',
+                type: 'macro_delta',
+                value: -0.01,
+                description: 'Collaborate with other life'
+            },
+            { macroField: 'fearIndex', type: 'macro_delta', value: 0.02, description: 'Humanity at risk' }
         ],
         consequenceYes: 'If all humanity at risk, make large sacrifices to preserve our species',
-        consequenceNo: 'Every effort to collaborate and harmonize with other life, even if it puts humanity at risk',
+        consequenceNo: 'Every effort to collaborate and harmonize with other life, even if it puts humanity at risk'
     },
     {
         id: 'celestial_ownership',
@@ -674,15 +1200,30 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
         baseProbability: 0.5,
         requirements: [],
         effectsYes: [
-            { macroField: 'gdpGrowthRate', type: 'macro_delta', value: 0.02, description: 'Strong ownership incentives' },
-            { macroField: 'politicalStability', type: 'macro_delta', value: -0.02, description: 'May lead to conflict and wars' },
+            {
+                macroField: 'gdpGrowthRate',
+                type: 'macro_delta',
+                value: 0.02,
+                description: 'Strong ownership incentives'
+            },
+            {
+                macroField: 'politicalStability',
+                type: 'macro_delta',
+                value: -0.02,
+                description: 'May lead to conflict and wars'
+            }
         ],
         effectsNo: [
             { macroField: 'gdpGrowthRate', type: 'macro_delta', value: -0.01, description: 'Slows exploration' },
-            { macroField: 'politicalStability', type: 'macro_delta', value: -0.01, description: 'Conflict inevitable eventually' },
+            {
+                macroField: 'politicalStability',
+                type: 'macro_delta',
+                value: -0.01,
+                description: 'Conflict inevitable eventually'
+            }
         ],
         consequenceYes: 'Accelerates space exploration. May lead to conflict and wars',
-        consequenceNo: 'Slows exploration. Still likely leads to conflict inevitably',
+        consequenceNo: 'Slows exploration. Still likely leads to conflict inevitably'
     },
     {
         id: 'broadcast_presence',
@@ -691,46 +1232,87 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
         baseProbability: 0.35,
         requirements: [],
         effectsYes: [
-            { macroField: 'fearIndex', type: 'macro_delta', value: 0.05, description: 'Increased likelihood of alien contact' },
-            { macroField: 'gdpGrowthRate', type: 'macro_delta', value: 0.01, description: 'Good if aliens friendly' },
+            {
+                macroField: 'fearIndex',
+                type: 'macro_delta',
+                value: 0.05,
+                description: 'Increased likelihood of alien contact'
+            },
+            { macroField: 'gdpGrowthRate', type: 'macro_delta', value: 0.01, description: 'Good if aliens friendly' }
         ],
         effectsNo: [
-            { macroField: 'politicalStability', type: 'macro_delta', value: 0.01, description: 'Reduced likelihood of contact' },
+            {
+                macroField: 'politicalStability',
+                type: 'macro_delta',
+                value: 0.01,
+                description: 'Reduced likelihood of contact'
+            }
         ],
         consequenceYes: 'Increased likelihood of alien contact. Good if friendly, very bad if not',
-        consequenceNo: 'Reduced likelihood of alien contact',
+        consequenceNo: 'Reduced likelihood of alien contact'
     },
     {
         id: 'planetary_governance',
         milestoneId: 'mars_colony',
-        questionText: 'If humans settle other worlds, must they remain subject to Earth\'s legal systems?',
+        questionText: "If humans settle other worlds, must they remain subject to Earth's legal systems?",
         baseProbability: 0.45,
         requirements: [],
         effectsYes: [
-            { macroField: 'politicalStability', type: 'macro_delta', value: -0.02, description: 'High probability of revolution' },
+            {
+                macroField: 'politicalStability',
+                type: 'macro_delta',
+                value: -0.02,
+                description: 'High probability of revolution'
+            }
         ],
         effectsNo: [
-            { macroField: 'politicalStability', type: 'macro_delta', value: -0.01, description: 'Very hard to maintain governance' },
-            { macroField: 'gdpGrowthRate', type: 'macro_delta', value: 0.005, description: 'Worlds have own governance' },
+            {
+                macroField: 'politicalStability',
+                type: 'macro_delta',
+                value: -0.01,
+                description: 'Very hard to maintain governance'
+            },
+            {
+                macroField: 'gdpGrowthRate',
+                type: 'macro_delta',
+                value: 0.005,
+                description: 'Worlds have own governance'
+            }
         ],
         consequenceYes: 'May work initially, but high probability of revolution (like American revolution)',
-        consequenceNo: 'Worlds so far away that maintaining governance is very hard. They should have their own',
+        consequenceNo: 'Worlds so far away that maintaining governance is very hard. They should have their own'
     },
     {
         id: 'protect_microbial_life',
         milestoneId: 'mars_terraforming',
-        questionText: 'If we discover microbial life elsewhere, should we be obligated to protect it even at great cost?',
+        questionText:
+            'If we discover microbial life elsewhere, should we be obligated to protect it even at great cost?',
         baseProbability: 0.5,
         requirements: [],
         effectsYes: [
-            { macroField: 'gdpGrowthRate', type: 'macro_delta', value: -0.005, description: 'If benign, research advances' },
-            { macroField: 'fearIndex', type: 'macro_delta', value: 0.02, description: 'If malignant, catastrophic result possible' },
+            {
+                macroField: 'gdpGrowthRate',
+                type: 'macro_delta',
+                value: -0.005,
+                description: 'If benign, research advances'
+            },
+            {
+                macroField: 'fearIndex',
+                type: 'macro_delta',
+                value: 0.02,
+                description: 'If malignant, catastrophic result possible'
+            }
         ],
         effectsNo: [
-            { macroField: 'gdpGrowthRate', type: 'macro_delta', value: -0.01, description: 'Space exploration slower and more cautious' },
+            {
+                macroField: 'gdpGrowthRate',
+                type: 'macro_delta',
+                value: -0.01,
+                description: 'Space exploration slower and more cautious'
+            }
         ],
         consequenceYes: 'If benign, learn and research advances. If malignant, possible catastrophic result',
-        consequenceNo: 'Space exploration slower and more cautious',
+        consequenceNo: 'Space exploration slower and more cautious'
     },
     {
         id: 'alien_unified_response',
@@ -739,13 +1321,23 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
         baseProbability: 0.5,
         requirements: [],
         effectsYes: [
-            { macroField: 'politicalStability', type: 'macro_delta', value: 0.01, description: 'Outcome depends on alien goals' },
+            {
+                macroField: 'politicalStability',
+                type: 'macro_delta',
+                value: 0.01,
+                description: 'Outcome depends on alien goals'
+            }
         ],
         effectsNo: [
-            { macroField: 'politicalStability', type: 'macro_delta', value: -0.02, description: 'Aliens may side with one nation' },
+            {
+                macroField: 'politicalStability',
+                type: 'macro_delta',
+                value: -0.02,
+                description: 'Aliens may side with one nation'
+            }
         ],
         consequenceYes: 'We can try. Outcome depends on goals and ability of the alien',
-        consequenceNo: 'Aliens may side with one nation over another based on interaction',
+        consequenceNo: 'Aliens may side with one nation over another based on interaction'
     },
     {
         id: 'genetic_planet_survival',
@@ -754,14 +1346,19 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
         baseProbability: 0.55,
         requirements: [{ decisionId: 'genetic_capabilities', value: 'yes' }],
         effectsYes: [
-            { macroField: 'populationGrowthRateMultiplier', type: 'macro_delta', value: 0.005, description: 'Faster colonization' },
-            { macroField: 'lifeExpectancy', type: 'macro_delta', value: 1, description: 'Space-adapted humans' },
+            {
+                macroField: 'populationGrowthRateMultiplier',
+                type: 'macro_delta',
+                value: 0.005,
+                description: 'Faster colonization'
+            },
+            { macroField: 'lifeExpectancy', type: 'macro_delta', value: 1, description: 'Space-adapted humans' }
         ],
         effectsNo: [
-            { macroField: 'gdpGrowthRate', type: 'macro_delta', value: -0.005, description: 'Slower colonization' },
+            { macroField: 'gdpGrowthRate', type: 'macro_delta', value: -0.005, description: 'Slower colonization' }
         ],
         consequenceYes: 'Faster settlement of other worlds',
-        consequenceNo: 'Slower colonization',
+        consequenceNo: 'Slower colonization'
     },
     {
         id: 'off_earth_humans',
@@ -770,15 +1367,25 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
         baseProbability: 0.4,
         requirements: [],
         effectsYes: [
-            { macroField: 'politicalStability', type: 'macro_delta', value: -0.02, description: 'Leads to inequality, social unrest' },
-            { macroField: 'gdpGrowthRate', type: 'macro_delta', value: -0.005, description: 'Primacy of Earth' },
+            {
+                macroField: 'politicalStability',
+                type: 'macro_delta',
+                value: -0.02,
+                description: 'Leads to inequality, social unrest'
+            },
+            { macroField: 'gdpGrowthRate', type: 'macro_delta', value: -0.005, description: 'Primacy of Earth' }
         ],
         effectsNo: [
-            { macroField: 'gdpGrowthRate', type: 'macro_delta', value: 0.01, description: 'Stronger incentive for colonization' },
+            {
+                macroField: 'gdpGrowthRate',
+                type: 'macro_delta',
+                value: 0.01,
+                description: 'Stronger incentive for colonization'
+            }
         ],
         consequenceYes: 'Leads to inequality, social unrest, primacy of Earth',
-        consequenceNo: 'Stronger incentive for colonization',
-    },
+        consequenceNo: 'Stronger incentive for colonization'
+    }
 ];
 
 /**
@@ -788,7 +1395,7 @@ export function getPolicyQuestionsForMilestone(
     milestoneId: string,
     policyDecisions: Map<string, { outcome: 'yes' | 'no' }>
 ): PolicyQuestion[] {
-    return POLICY_QUESTIONS.filter((q) => {
+    return POLICY_QUESTIONS.filter(q => {
         if (q.milestoneId !== milestoneId) return false;
         for (const req of q.requirements) {
             const decision = policyDecisions.get(req.decisionId);
@@ -802,5 +1409,5 @@ export function getPolicyQuestionsForMilestone(
  * Get a policy question by ID
  */
 export function getPolicyQuestion(id: string): PolicyQuestion | undefined {
-    return POLICY_QUESTIONS.find((q) => q.id === id);
+    return POLICY_QUESTIONS.find(q => q.id === id);
 }

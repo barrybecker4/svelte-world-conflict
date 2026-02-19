@@ -20,4 +20,3 @@ export function useCurrencyFormatter(macro: MacroState | null) {
         return currencyDisplay.format(amount, btcPrice, macro);
     };
 }
-

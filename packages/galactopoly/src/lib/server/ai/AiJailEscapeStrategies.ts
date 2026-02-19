@@ -53,7 +53,7 @@ export class AiJailEscapeStrategies {
         forcePayment: boolean = false
     ): boolean {
         // Pay on the turn before max (voluntary) or at/after max (forced)
-        const isLastTurn = jailTurns >= (GALACTOPOLY_CONSTANTS.MAX_JAIL_TURNS - 1);
+        const isLastTurn = jailTurns >= GALACTOPOLY_CONSTANTS.MAX_JAIL_TURNS - 1;
         const isForced = jailTurns >= GALACTOPOLY_CONSTANTS.MAX_JAIL_TURNS;
         if (!isLastTurn && !isForced && !forcePayment) return false;
 
@@ -75,7 +75,7 @@ export class AiJailEscapeStrategies {
                 playerName
             );
             canAffordFine = gameState.canAfford(playerSlot, GALACTOPOLY_CONSTANTS.JAIL_FINE);
-            
+
             // If still can't afford after liquidation, player goes bankrupt
             if (!canAffordFine) {
                 // Player has no assets to sell - they go bankrupt
@@ -110,13 +110,13 @@ export class AiJailEscapeStrategies {
     ): void {
         const jailStatusBefore = gameState.getJailStatus(playerSlot);
         const jailTurnsBefore = jailStatusBefore?.turns ?? 0;
-        
+
         gameState.incrementJailTurns(playerSlot);
         gameState.state.doublesCount = 0;
         gameState.state.hasRolled = true; // Turn consumed by jail attempt
 
         const jailStatus = gameState.getJailStatus(playerSlot);
-        
+
         // If we've now reached MAX_JAIL_TURNS (after incrementing), must pay or liquidate assets
         if (jailStatus && jailStatus.turns >= GALACTOPOLY_CONSTANTS.MAX_JAIL_TURNS) {
             // Try to escape with fine (which will liquidate assets if needed)
@@ -144,7 +144,12 @@ export class AiJailEscapeStrategies {
         rollStartPosition: number,
         roll: { die1: number; die2: number; total: number },
         actions: AiAction[]
-    ): Promise<{ newPosition: number; isDiagonal: boolean; passedHyperwarp: boolean; goToPrisonPosition: number | null }> {
+    ): Promise<{
+        newPosition: number;
+        isDiagonal: boolean;
+        passedHyperwarp: boolean;
+        goToPrisonPosition: number | null;
+    }> {
         let newPosition = rollStartPosition;
         let isDiagonal = false;
         let passedHyperwarp = false;
@@ -268,4 +273,3 @@ export class AiJailEscapeStrategies {
         };
     }
 }
-

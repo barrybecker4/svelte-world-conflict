@@ -21,7 +21,7 @@ interface CreateGameRequest {
 
 export const POST: RequestHandler = async ({ request, platform }) => {
     try {
-        const body = await request.json() as CreateGameRequest;
+        const body = (await request.json()) as CreateGameRequest;
         const { playerName, playerSlots = [], settings } = body;
 
         if (!playerName?.trim()) {
@@ -30,7 +30,7 @@ export const POST: RequestHandler = async ({ request, platform }) => {
 
         // After validation, we know playerName is defined
         const gameRecord = createGameRecord({ ...body, playerName: playerName.trim() });
-        
+
         await saveGame(gameRecord, platform!);
 
         // Notify lobby clients if game has open slots (PENDING status)
@@ -47,9 +47,7 @@ export const POST: RequestHandler = async ({ request, platform }) => {
         }
 
         // Find the creator player
-        const creatorPlayer = gameRecord.players.find(p => 
-            p.name === playerName.trim() && !p.isAI
-        );
+        const creatorPlayer = gameRecord.players.find(p => p.name === playerName.trim() && !p.isAI);
 
         if (!creatorPlayer) {
             throw new Error('Creator player not found in game record');
@@ -60,21 +58,15 @@ export const POST: RequestHandler = async ({ request, platform }) => {
             status: gameRecord.status,
             player: creatorPlayer,
             playerSlotIndex: creatorPlayer.slotIndex,
-            message: `Game created successfully as ${gameRecord.status}`,
+            message: `Game created successfully as ${gameRecord.status}`
         });
-
     } catch (error) {
         return handleApiError(error, 'creating game', { platform });
     }
 };
 
 function createGameRecord(body: CreateGameRequest & { playerName: string }): GameRecord {
-    const {
-        playerName,
-        gameType = 'MULTIPLAYER',
-        playerSlots = [],
-        settings = {},
-    } = body;
+    const { playerName, gameType = 'MULTIPLAYER', playerSlots = [], settings = {} } = body;
 
     const gameId = generateGameId();
 
@@ -83,11 +75,13 @@ function createGameRecord(body: CreateGameRequest & { playerName: string }): Gam
         neutralPlanetCount: settings.neutralPlanetCount ?? GALACTIC_CONSTANTS.DEFAULT_NEUTRAL_PLANET_COUNT,
         armadaSpeed: settings.armadaSpeed ?? GALACTIC_CONSTANTS.DEFAULT_ARMADA_SPEED,
         gameDuration: settings.gameDuration ?? GALACTIC_CONSTANTS.DEFAULT_GAME_DURATION_MINUTES,
-        stateBroadcastInterval: settings.stateBroadcastInterval ?? GALACTIC_CONSTANTS.DEFAULT_STATE_BROADCAST_INTERVAL_MS,
+        stateBroadcastInterval:
+            settings.stateBroadcastInterval ?? GALACTIC_CONSTANTS.DEFAULT_STATE_BROADCAST_INTERVAL_MS,
         aiDifficulty: settings.aiDifficulty,
         neutralShipsMin: settings.neutralShipsMin ?? GALACTIC_CONSTANTS.NEUTRAL_SHIPS_MIN,
-        neutralShipsMultiplierMax: settings.neutralShipsMultiplierMax ?? GALACTIC_CONSTANTS.NEUTRAL_SHIPS_MULTIPLIER_MAX,
-        productionRate: settings.productionRate ?? GALACTIC_CONSTANTS.DEFAULT_PRODUCTION_RATE,
+        neutralShipsMultiplierMax:
+            settings.neutralShipsMultiplierMax ?? GALACTIC_CONSTANTS.NEUTRAL_SHIPS_MULTIPLIER_MAX,
+        productionRate: settings.productionRate ?? GALACTIC_CONSTANTS.DEFAULT_PRODUCTION_RATE
     };
 
     const players: Player[] = [];
@@ -127,10 +121,13 @@ function createGameRecord(body: CreateGameRequest & { playerName: string }): Gam
         createdAt: Date.now(),
         lastUpdateAt: Date.now(),
         gameType: finalGameType,
-        pendingConfiguration: gameStatus === 'PENDING' ? {
-            playerSlots: playerSlots.length > 0 ? playerSlots : createDefaultSlots(players, true),
-            settings: gameSettings,
-        } : undefined,
+        pendingConfiguration:
+            gameStatus === 'PENDING'
+                ? {
+                      playerSlots: playerSlots.length > 0 ? playerSlots : createDefaultSlots(players, true),
+                      settings: gameSettings
+                  }
+                : undefined
     };
 }
 
@@ -140,7 +137,7 @@ function createDefaultSlots(players: Player[], includeOpenSlots: boolean = false
         type: p.isAI ? 'AI' : 'Set',
         name: p.name,
         personality: p.personality,
-        difficulty: p.difficulty,
+        difficulty: p.difficulty
     }));
 
     // Add open slots for multiplayer pending games
@@ -148,7 +145,7 @@ function createDefaultSlots(players: Player[], includeOpenSlots: boolean = false
         for (let i = slots.length; i < 2; i++) {
             slots.push({
                 slotIndex: i,
-                type: 'Open',
+                type: 'Open'
             });
         }
     }
@@ -196,13 +193,21 @@ function determineGameAttributes(
             let creatorAdded = false;
             for (const slot of activeSlots) {
                 if (slot.type === 'Set') {
-                    const name = !creatorAdded ? playerName.trim() : (slot.name || `Player ${slot.slotIndex + 1}`);
+                    const name = !creatorAdded ? playerName.trim() : slot.name || `Player ${slot.slotIndex + 1}`;
                     players.push(createPlayer(name, slot.slotIndex, false));
                     if (!creatorAdded) {
                         creatorAdded = true;
                     }
                 } else if (slot.type === 'AI') {
-                    players.push(createPlayer(slot.name || `AI ${slot.slotIndex + 1}`, slot.slotIndex, true, aiDifficulty, slot.difficulty || 'easy'));
+                    players.push(
+                        createPlayer(
+                            slot.name || `AI ${slot.slotIndex + 1}`,
+                            slot.slotIndex,
+                            true,
+                            aiDifficulty,
+                            slot.difficulty || 'easy'
+                        )
+                    );
                 }
                 // Skip 'Open' slots - they'll be filled when players join
             }
@@ -227,5 +232,7 @@ function determineGameAttributes(
 async function saveGame(gameRecord: GameRecord, platform: App.Platform): Promise<void> {
     const gameStorage = GameStorage.create(platform);
     await gameStorage.saveGame(gameRecord);
-    logger.info(`Created game: ${gameRecord.status} gameId: ${gameRecord.gameId} with ${gameRecord.players.length} players`);
+    logger.info(
+        `Created game: ${gameRecord.status} gameId: ${gameRecord.gameId} with ${gameRecord.players.length} players`
+    );
 }

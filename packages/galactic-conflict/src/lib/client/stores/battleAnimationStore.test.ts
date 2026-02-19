@@ -10,19 +10,19 @@ import { GALACTIC_CONSTANTS } from '$lib/game/constants/gameConstants';
 
 // Create mock function using vi.hoisted so it's available in the mock factory
 const { mockPlaySound } = vi.hoisted(() => ({
-    mockPlaySound: vi.fn(),
+    mockPlaySound: vi.fn()
 }));
 
 // Mock audio system
 vi.mock('$lib/client/audio', () => ({
     audioSystem: {
-        playSound: mockPlaySound,
+        playSound: mockPlaySound
     },
     SOUNDS: {
         BATTLE_ALARM: 'BATTLE_ALARM',
         SHIP_DESTROYED: 'SHIP_DESTROYED',
-        PLANET_CONQUERED: 'PLANET_CONQUERED',
-    },
+        PLANET_CONQUERED: 'PLANET_CONQUERED'
+    }
 }));
 
 // Import after mock is set up
@@ -31,7 +31,7 @@ import {
     queueBattleReplay,
     removeBattleAnimation,
     clearAllBattleAnimations,
-    processNewBattleReplays,
+    processNewBattleReplays
 } from './battleAnimationStore';
 
 /**
@@ -58,13 +58,13 @@ function createMockBattleReplay(overrides?: Partial<BattleReplay>): BattleReplay
                 attackerLosses: 0,
                 defenderLosses: 2,
                 attackerShipsAfter: 5,
-                defenderShipsAfter: 1,
-            },
+                defenderShipsAfter: 1
+            }
         ],
         winnerId: 0,
         winnerShipsRemaining: 5,
         timestamp: Date.now(),
-        ...overrides,
+        ...overrides
     };
 }
 
@@ -101,7 +101,7 @@ describe('battleAnimationStore', () => {
             expect(state?.outcomeMessage).toBeNull();
             expect(state?.preBattlePlanetState).toEqual({
                 ownerId: 1,
-                ships: 3,
+                ships: 3
             });
         });
 
@@ -118,7 +118,7 @@ describe('battleAnimationStore', () => {
         it('should handle neutral planet defender (defenderPlayerId = -1)', () => {
             const replay = createMockBattleReplay({
                 defenderPlayerId: -1,
-                defenderName: 'Neutral',
+                defenderName: 'Neutral'
             });
 
             queueBattleReplay(replay);
@@ -223,9 +223,9 @@ describe('battleAnimationStore', () => {
                         attackerLosses: 0,
                         defenderLosses: 1,
                         attackerShipsAfter: 5,
-                        defenderShipsAfter: 2,
-                    },
-                ],
+                        defenderShipsAfter: 2
+                    }
+                ]
             });
 
             queueBattleReplay(replay);
@@ -243,7 +243,7 @@ describe('battleAnimationStore', () => {
             expect(state?.currentRoundIndex).toBe(0);
             expect(state?.currentDiceRolls).toEqual({
                 attacker: [6, 5],
-                defender: [4, 3],
+                defender: [4, 3]
             });
 
             // Fast-forward through dice display delay
@@ -253,7 +253,7 @@ describe('battleAnimationStore', () => {
             state = get(battleAnimations).get(replay.id);
             expect(state?.lastRoundResult).toEqual({
                 attackerLost: 0,
-                defenderLost: 1,
+                defenderLost: 1
             });
             expect(state?.displayedAttackerShips).toBe(5);
             expect(state?.displayedDefenderShips).toBe(2);
@@ -269,7 +269,7 @@ describe('battleAnimationStore', () => {
             // The phase might be 'outcome' or 'done' depending on timing, but outcomeMessage should be set
             expect(state?.outcomeMessage).toBe('Attacker conquers Test Planet!');
             expect(state?.currentDiceRolls).toBeNull();
-            
+
             // Complete the outcome delay to see final state
             await vi.advanceTimersByTimeAsync(50);
             state = get(battleAnimations).get(replay.id);
@@ -286,26 +286,23 @@ describe('battleAnimationStore', () => {
                         attackerLosses: 1,
                         defenderLosses: 2,
                         attackerShipsAfter: 4,
-                        defenderShipsAfter: 1,
-                    },
-                ],
+                        defenderShipsAfter: 1
+                    }
+                ]
             });
 
             queueBattleReplay(replay);
 
             // Fast-forward through initial delay and dice display
             await vi.advanceTimersByTimeAsync(
-                600 / GALACTIC_CONSTANTS.BATTLE_REPLAY_SPEED +
-                    400 / GALACTIC_CONSTANTS.BATTLE_REPLAY_SPEED
+                600 / GALACTIC_CONSTANTS.BATTLE_REPLAY_SPEED + 400 / GALACTIC_CONSTANTS.BATTLE_REPLAY_SPEED
             );
 
             // Fast-forward through sound delays (3 sounds max, 80ms delay each)
             await vi.advanceTimersByTimeAsync(3 * 80);
 
             // Should have played destruction sounds (up to 3 for 3 total casualties)
-            const destructionCalls = mockPlaySound.mock.calls.filter(
-                call => call[0] === 'SHIP_DESTROYED'
-            );
+            const destructionCalls = mockPlaySound.mock.calls.filter(call => call[0] === 'SHIP_DESTROYED');
             expect(destructionCalls.length).toBeGreaterThan(0);
             expect(destructionCalls.length).toBeLessThanOrEqual(3);
         });
@@ -320,7 +317,7 @@ describe('battleAnimationStore', () => {
                         attackerLosses: 0,
                         defenderLosses: 1,
                         attackerShipsAfter: 5,
-                        defenderShipsAfter: 2,
+                        defenderShipsAfter: 2
                     },
                     {
                         roundNumber: 2,
@@ -329,9 +326,9 @@ describe('battleAnimationStore', () => {
                         attackerLosses: 0,
                         defenderLosses: 1,
                         attackerShipsAfter: 5,
-                        defenderShipsAfter: 1,
-                    },
-                ],
+                        defenderShipsAfter: 1
+                    }
+                ]
             });
 
             queueBattleReplay(replay);
@@ -360,7 +357,7 @@ describe('battleAnimationStore', () => {
         it('should show correct outcome message for attacker victory', async () => {
             const replay = createMockBattleReplay({
                 winnerId: 0,
-                winnerShipsRemaining: 3,
+                winnerShipsRemaining: 3
             });
 
             queueBattleReplay(replay);
@@ -381,7 +378,7 @@ describe('battleAnimationStore', () => {
         it('should show correct outcome message for defender victory', async () => {
             const replay = createMockBattleReplay({
                 winnerId: 1,
-                winnerShipsRemaining: 2,
+                winnerShipsRemaining: 2
             });
 
             queueBattleReplay(replay);
@@ -401,7 +398,7 @@ describe('battleAnimationStore', () => {
         it('should show correct outcome message for mutual destruction', async () => {
             const replay = createMockBattleReplay({
                 winnerId: null,
-                winnerShipsRemaining: 0,
+                winnerShipsRemaining: 0
             });
 
             queueBattleReplay(replay);
@@ -421,7 +418,7 @@ describe('battleAnimationStore', () => {
         it('should show default outcome message for unknown winner', async () => {
             const replay = createMockBattleReplay({
                 winnerId: 999, // Unknown winner
-                winnerShipsRemaining: 1,
+                winnerShipsRemaining: 1
             });
 
             queueBattleReplay(replay);
@@ -466,9 +463,9 @@ describe('battleAnimationStore', () => {
                         attackerLosses: 0,
                         defenderLosses: 1,
                         attackerShipsAfter: 5,
-                        defenderShipsAfter: 2,
-                    },
-                ],
+                        defenderShipsAfter: 2
+                    }
+                ]
             });
 
             queueBattleReplay(replay);
@@ -488,7 +485,7 @@ describe('battleAnimationStore', () => {
 
         it('should handle empty rounds array', async () => {
             const replay = createMockBattleReplay({
-                rounds: [],
+                rounds: []
             });
 
             queueBattleReplay(replay);
@@ -503,7 +500,7 @@ describe('battleAnimationStore', () => {
             let state = get(battleAnimations).get(replay.id);
             // The phase might be 'outcome' or 'done' depending on timing, but outcomeMessage should be set
             expect(state?.outcomeMessage).toBe('Attacker conquers Test Planet!');
-            
+
             // Complete the outcome delay to see final state
             await vi.advanceTimersByTimeAsync(50);
             state = get(battleAnimations).get(replay.id);
@@ -522,23 +519,20 @@ describe('battleAnimationStore', () => {
                         attackerLosses: 0,
                         defenderLosses: 0,
                         attackerShipsAfter: 5,
-                        defenderShipsAfter: 3,
-                    },
-                ],
+                        defenderShipsAfter: 3
+                    }
+                ]
             });
 
             queueBattleReplay(replay);
 
             // Fast-forward through initial delay and dice display
             await vi.advanceTimersByTimeAsync(
-                600 / GALACTIC_CONSTANTS.BATTLE_REPLAY_SPEED +
-                    400 / GALACTIC_CONSTANTS.BATTLE_REPLAY_SPEED
+                600 / GALACTIC_CONSTANTS.BATTLE_REPLAY_SPEED + 400 / GALACTIC_CONSTANTS.BATTLE_REPLAY_SPEED
             );
 
             // Should not play destruction sounds
-            const destructionCalls = mockPlaySound.mock.calls.filter(
-                call => call[0] === 'SHIP_DESTROYED'
-            );
+            const destructionCalls = mockPlaySound.mock.calls.filter(call => call[0] === 'SHIP_DESTROYED');
             expect(destructionCalls.length).toBe(0);
         });
 
@@ -552,26 +546,23 @@ describe('battleAnimationStore', () => {
                         attackerLosses: 2,
                         defenderLosses: 3, // 5 total casualties
                         attackerShipsAfter: 3,
-                        defenderShipsAfter: 0,
-                    },
-                ],
+                        defenderShipsAfter: 0
+                    }
+                ]
             });
 
             queueBattleReplay(replay);
 
             // Fast-forward through initial delay and dice display
             await vi.advanceTimersByTimeAsync(
-                600 / GALACTIC_CONSTANTS.BATTLE_REPLAY_SPEED +
-                    400 / GALACTIC_CONSTANTS.BATTLE_REPLAY_SPEED
+                600 / GALACTIC_CONSTANTS.BATTLE_REPLAY_SPEED + 400 / GALACTIC_CONSTANTS.BATTLE_REPLAY_SPEED
             );
 
             // Fast-forward through sound delays
             await vi.advanceTimersByTimeAsync(3 * 80);
 
             // Should only play up to 3 sounds
-            const destructionCalls = mockPlaySound.mock.calls.filter(
-                call => call[0] === 'SHIP_DESTROYED'
-            );
+            const destructionCalls = mockPlaySound.mock.calls.filter(call => call[0] === 'SHIP_DESTROYED');
             expect(destructionCalls.length).toBeLessThanOrEqual(3);
         });
 
@@ -579,7 +570,7 @@ describe('battleAnimationStore', () => {
             const replay = createMockBattleReplay({
                 defenderPlayerId: -1,
                 defenderName: 'Neutral',
-                winnerId: 0,
+                winnerId: 0
             });
 
             queueBattleReplay(replay);
@@ -597,4 +588,3 @@ describe('battleAnimationStore', () => {
         });
     });
 });
-

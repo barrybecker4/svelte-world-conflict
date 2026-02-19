@@ -24,13 +24,11 @@ export function useNegativeCreditsTimer(
     const NEGATIVE_CREDITS_TIMEOUT_MS = GALACTOPOLY_CONSTANTS.NEGATIVE_CREDITS_TIMEOUT_MS;
 
     // Check if current player has negative credits
-    const hasNegativeCredits = currentTurnSlotIndex === playerSlotIndex &&
-        (gameState.playerCredits?.[playerSlotIndex] || 0) < 0;
+    const hasNegativeCredits =
+        currentTurnSlotIndex === playerSlotIndex && (gameState.playerCredits?.[playerSlotIndex] || 0) < 0;
 
     // Get timer for negative credits
-    const negativeCreditsTimer = hasNegativeCredits
-        ? (gameState.negativeCreditsTimer?.[playerSlotIndex] || null)
-        : null;
+    const negativeCreditsTimer = hasNegativeCredits ? gameState.negativeCreditsTimer?.[playerSlotIndex] || null : null;
 
     return {
         hasNegativeCredits,

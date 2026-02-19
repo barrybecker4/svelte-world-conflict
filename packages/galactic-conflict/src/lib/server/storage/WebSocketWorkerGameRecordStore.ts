@@ -29,13 +29,15 @@ export class WebSocketWorkerGameRecordStore {
                 return null;
             }
 
-            const data = await res.json() as { gameRecord?: GameRecord };
+            const data = (await res.json()) as { gameRecord?: GameRecord };
             return data.gameRecord ?? null;
         } catch (error) {
             // Handle network errors (worker down, timeout, etc.)
             // Log but don't throw - return null to indicate game not found/available
             if (error instanceof Error && error.name === 'AbortError') {
-                logger.warn(`[WebSocketWorkerGameRecordStore] loadGame timeout for game ${gameId} (worker may be down)`);
+                logger.warn(
+                    `[WebSocketWorkerGameRecordStore] loadGame timeout for game ${gameId} (worker may be down)`
+                );
             } else {
                 logger.warn(`[WebSocketWorkerGameRecordStore] loadGame fetch failed for game ${gameId}:`, error);
             }
@@ -59,7 +61,7 @@ export class WebSocketWorkerGameRecordStore {
             });
 
             if (res.status === 409) {
-                const body = await res.json().catch(() => ({})) as {
+                const body = (await res.json().catch(() => ({}))) as {
                     expectedLastUpdateAt?: number;
                     actualLastUpdateAt?: number;
                 };
@@ -76,7 +78,7 @@ export class WebSocketWorkerGameRecordStore {
                 throw new Error(`[WebSocketWorkerGameRecordStore] saveGame failed (${res.status}): ${text}`);
             }
 
-            const data = await res.json() as { success?: boolean; lastUpdateAt?: number };
+            const data = (await res.json()) as { success?: boolean; lastUpdateAt?: number };
             if (!data.lastUpdateAt) {
                 throw new Error('[WebSocketWorkerGameRecordStore] saveGame did not return lastUpdateAt');
             }
@@ -87,14 +89,18 @@ export class WebSocketWorkerGameRecordStore {
         } catch (error) {
             // Handle network errors (worker down, timeout, etc.)
             if (error instanceof Error && error.name === 'AbortError') {
-                throw new Error(`[WebSocketWorkerGameRecordStore] saveGame timeout for game ${gameId} (worker may be down)`);
+                throw new Error(
+                    `[WebSocketWorkerGameRecordStore] saveGame timeout for game ${gameId} (worker may be down)`
+                );
             }
             // Re-throw version conflicts and other known errors
             if (error instanceof Error && (error as any).name === 'RemoteVersionConflict') {
                 throw error;
             }
             // Wrap other errors
-            throw new Error(`[WebSocketWorkerGameRecordStore] saveGame fetch failed for game ${gameId}: ${error instanceof Error ? error.message : String(error)}`);
+            throw new Error(
+                `[WebSocketWorkerGameRecordStore] saveGame fetch failed for game ${gameId}: ${error instanceof Error ? error.message : String(error)}`
+            );
         }
     }
 

@@ -3,11 +3,7 @@
  */
 
 import { test, expect } from './fixtures/base-test';
-import {
-    createGameWithSeed,
-    startGameFromWaitingRoom,
-    navigateToGame
-} from './helpers/game-setup';
+import { createGameWithSeed, startGameFromWaitingRoom, navigateToGame } from './helpers/game-setup';
 import { waitForGameLoad } from './helpers/game-actions';
 import { TEST_PLAYERS, GAME_SETTINGS, TIMEOUTS } from './fixtures/test-data';
 

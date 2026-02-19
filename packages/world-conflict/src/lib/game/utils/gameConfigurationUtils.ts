@@ -18,9 +18,7 @@ export function validateMaxTurns(value: number, fallback: number = defaultGameSe
 }
 
 export function validateTimeLimit(value: number, fallback: number = defaultGameSettings.timeLimit): number {
-    return GAME_CONSTANTS.TIME_LIMITS.includes(value as (typeof GAME_CONSTANTS.TIME_LIMITS)[number])
-        ? value
-        : fallback;
+    return GAME_CONSTANTS.TIME_LIMITS.includes(value as (typeof GAME_CONSTANTS.TIME_LIMITS)[number]) ? value : fallback;
 }
 
 export function validateMapSize(value: string, fallback: string = defaultGameSettings.mapSize): string {

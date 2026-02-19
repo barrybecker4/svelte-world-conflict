@@ -163,15 +163,8 @@ export class MoveReplayer {
 
             let stateAfterMove: GameStateData | undefined;
             if (move.type !== 'upgrade') {
-                stateAfterMove = applyMoveToStateImpl(currentAnimationState, move, () =>
-                    nextReplaySoldierId--
-                );
-                this.ensureConquestOrMovementApplied(
-                    stateAfterMove,
-                    move,
-                    currentAnimationState,
-                    finalState
-                );
+                stateAfterMove = applyMoveToStateImpl(currentAnimationState, move, () => nextReplaySoldierId--);
+                this.ensureConquestOrMovementApplied(stateAfterMove, move, currentAnimationState, finalState);
                 stripAnimationFlagsFromState(stateAfterMove);
             }
 
@@ -329,15 +322,8 @@ export class MoveReplayer {
 
             let stateAfterMove: GameStateData | undefined;
             if (move.type !== 'upgrade') {
-                stateAfterMove = applyMoveToStateImpl(currentAnimationState, move, () =>
-                    nextReplaySoldierId--
-                );
-                this.ensureConquestOrMovementApplied(
-                    stateAfterMove,
-                    move,
-                    currentAnimationState,
-                    finalState
-                );
+                stateAfterMove = applyMoveToStateImpl(currentAnimationState, move, () => nextReplaySoldierId--);
+                this.ensureConquestOrMovementApplied(stateAfterMove, move, currentAnimationState, finalState);
                 stripAnimationFlagsFromState(stateAfterMove);
             }
 
@@ -379,8 +365,7 @@ export class MoveReplayer {
         const targetCount = (stateAfterMove.soldiersByRegion?.[targetRegion] || []).length;
         if (targetCount >= soldierCount) return;
         const sourceRegion =
-            move.sourceRegion ??
-            this.inferSourceRegion(stateBeforeMove, finalState, targetRegion, move.newOwner);
+            move.sourceRegion ?? this.inferSourceRegion(stateBeforeMove, finalState, targetRegion, move.newOwner);
         if (sourceRegion === undefined || !stateAfterMove.soldiersByRegion) return;
         transferSoldiers(stateAfterMove, sourceRegion, targetRegion, soldierCount);
         if (move.type === 'conquest' && move.newOwner !== undefined) {
@@ -476,10 +461,8 @@ export class MoveReplayer {
         const newCount = (newState.soldiersByRegion?.[targetRegion] || []).length;
         const expectedOwner = wasConquest ? newOwner : newOwner;
         const sourceRegion =
-            moveData.sourceRegion ??
-            this.inferSourceRegion(previousState, newState, targetRegion, expectedOwner);
-        const soldierCount =
-            moveData.soldierCount ?? (newCount > oldCount ? newCount - oldCount : 0);
+            moveData.sourceRegion ?? this.inferSourceRegion(previousState, newState, targetRegion, expectedOwner);
+        const soldierCount = moveData.soldierCount ?? (newCount > oldCount ? newCount - oldCount : 0);
 
         const baseMove = {
             regionIndex: targetRegion,

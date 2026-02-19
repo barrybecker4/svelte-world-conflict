@@ -35,9 +35,14 @@ export class DecisionExecutor {
      */
     private executeSendArmada(player: Player, decision: AIDecision): void {
         // Check for undefined/null (not falsy, since 0 is a valid planet ID)
-        if (decision.sourcePlanetId === undefined || decision.sourcePlanetId === null ||
-            decision.destinationPlanetId === undefined || decision.destinationPlanetId === null ||
-            decision.shipCount === undefined || decision.shipCount === null) {
+        if (
+            decision.sourcePlanetId === undefined ||
+            decision.sourcePlanetId === null ||
+            decision.destinationPlanetId === undefined ||
+            decision.destinationPlanetId === null ||
+            decision.shipCount === undefined ||
+            decision.shipCount === null
+        ) {
             return;
         }
 
@@ -64,7 +69,9 @@ export class DecisionExecutor {
         this.gameState.setPlanetShips(sourcePlanet.id, sourcePlanet.ships - decision.shipCount);
         this.gameState.addArmada(armada);
 
-        logger.info(`[DecisionExecutor] AI ${player.name} sent ${decision.shipCount} ships from ${sourcePlanet.name} (${sourcePlanet.id}) to ${destPlanet.name} (${destPlanet.id})`);
+        logger.info(
+            `[DecisionExecutor] AI ${player.name} sent ${decision.shipCount} ships from ${sourcePlanet.name} (${sourcePlanet.id}) to ${destPlanet.name} (${destPlanet.id})`
+        );
     }
 
     /**
@@ -72,8 +79,12 @@ export class DecisionExecutor {
      */
     private executeBuildShips(player: Player, decision: AIDecision): void {
         // Check for undefined/null (not falsy, since 0 is a valid planet ID)
-        if (decision.sourcePlanetId === undefined || decision.sourcePlanetId === null ||
-            decision.shipCount === undefined || decision.shipCount === null) {
+        if (
+            decision.sourcePlanetId === undefined ||
+            decision.sourcePlanetId === null ||
+            decision.shipCount === undefined ||
+            decision.shipCount === null
+        ) {
             return;
         }
 
@@ -92,7 +103,8 @@ export class DecisionExecutor {
         this.gameState.spendPlayerResources(player.slotIndex, cost);
         this.gameState.addPlanetShips(planet.id, decision.shipCount);
 
-        logger.info(`[DecisionExecutor] AI ${player.name} built ${decision.shipCount} ships at ${planet.name} (${planet.id}) for ${cost} resources (remaining: ${this.gameState.getPlayerResources(player.slotIndex).toFixed(1)})`);
+        logger.info(
+            `[DecisionExecutor] AI ${player.name} built ${decision.shipCount} ships at ${planet.name} (${planet.id}) for ${cost} resources (remaining: ${this.gameState.getPlayerResources(player.slotIndex).toFixed(1)})`
+        );
     }
 }
-

@@ -17,7 +17,7 @@ describe('KVStorageAdapter', () => {
 
         adapter = new KVStorageAdapter(mockKV, 'test-kv');
         memoryAdapter = new KVStorageAdapter(undefined, 'memory-kv');
-        
+
         // Clear shared memory storage between tests by deleting all existing keys
         const keys = await memoryAdapter.list();
         for (const key of keys.keys) {
@@ -56,10 +56,10 @@ describe('KVStorageAdapter', () => {
             // Since hasWarnedAboutMemoryStorage is module-level and only warns once,
             // we test that the warning mechanism exists rather than testing it fires every time
             const consoleSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
-            
+
             // Create a new adapter - warning may or may not fire depending on previous tests
             const newAdapter = new KVStorageAdapter(undefined, 'test-warning-kv');
-            
+
             // The warning is only shown once globally, so we just verify the adapter was created
             expect(newAdapter).toBeDefined();
             consoleSpy.mockRestore();
@@ -145,7 +145,7 @@ describe('KVStorageAdapter', () => {
 
             // Should return the string as-is when JSON parse fails
             expect(result).toBe(invalidJson);
-            
+
             // Cleanup
             await memoryAdapter.delete('invalid-json');
         });
@@ -158,10 +158,7 @@ describe('KVStorageAdapter', () => {
 
             await adapter.put('test-key', testValue);
 
-            expect(mockKV.put).toHaveBeenCalledWith(
-                'test-key',
-                JSON.stringify(testValue)
-            );
+            expect(mockKV.put).toHaveBeenCalledWith('test-key', JSON.stringify(testValue));
         });
 
         it('should serialize complex objects to JSON', async () => {
@@ -170,10 +167,7 @@ describe('KVStorageAdapter', () => {
 
             await adapter.put('complex-key', complexValue);
 
-            expect(mockKV.put).toHaveBeenCalledWith(
-                'complex-key',
-                JSON.stringify(complexValue)
-            );
+            expect(mockKV.put).toHaveBeenCalledWith('complex-key', JSON.stringify(complexValue));
         });
 
         it('should store string values directly without double-serialization', async () => {
@@ -218,7 +212,7 @@ describe('KVStorageAdapter', () => {
             vi.mocked(mockKV.delete).mockRejectedValue(new Error('KV delete error'));
 
             const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-            
+
             // The delete method logs the error and then re-throws it
             await expect(adapter.delete('error-key')).rejects.toThrow('KV delete error');
             expect(consoleSpy).toHaveBeenCalledWith(
@@ -240,11 +234,7 @@ describe('KVStorageAdapter', () => {
     describe('list', () => {
         it('should list keys from KV namespace without prefix', async () => {
             const mockKeys = {
-                keys: [
-                    { name: 'key1' },
-                    { name: 'key2' },
-                    { name: 'key3' }
-                ]
+                keys: [{ name: 'key1' }, { name: 'key2' }, { name: 'key3' }]
             };
             vi.mocked(mockKV.list).mockResolvedValue(mockKeys);
 
@@ -256,10 +246,7 @@ describe('KVStorageAdapter', () => {
 
         it('should list keys from KV namespace with prefix', async () => {
             const mockKeys = {
-                keys: [
-                    { name: 'prefix-key1' },
-                    { name: 'prefix-key2' }
-                ]
+                keys: [{ name: 'prefix-key1' }, { name: 'prefix-key2' }]
             };
             vi.mocked(mockKV.list).mockResolvedValue(mockKeys);
 
@@ -295,7 +282,7 @@ describe('KVStorageAdapter', () => {
                 `${uniquePrefix}key2`,
                 `${uniquePrefix}other-key`
             ]);
-            
+
             // Cleanup
             for (const key of result.keys) {
                 await memoryAdapter.delete(key.name);
@@ -351,7 +338,7 @@ describe('KVStorageAdapter', () => {
             // and greater than or equal to our test keys
             expect(info.keyCount).toBeDefined();
             expect(info.keyCount!).toBeGreaterThanOrEqual(2);
-            
+
             // Cleanup
             await memoryAdapter.delete(`${uniquePrefix}key1`);
             await memoryAdapter.delete(`${uniquePrefix}key2`);

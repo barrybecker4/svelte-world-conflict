@@ -172,9 +172,23 @@ function makeMacro(regulatoryOverrides?: Partial<Record<Industry, number>>): Mac
 
 describe('CorporateCalculator.computeCompetitivenessScore', () => {
     it('returns equal score for equal inputs', () => {
-        const a = makeCompany({ industry: 'ai_ml', productQuality: 50, brandStrength: 50, revenueGrowthRate: 0, profitMargin: 0 });
-        const b = makeCompany({ industry: 'ai_ml', productQuality: 50, brandStrength: 50, revenueGrowthRate: 0, profitMargin: 0 });
-        expect(CorporateCalculator.computeCompetitivenessScore(a)).toBe(CorporateCalculator.computeCompetitivenessScore(b));
+        const a = makeCompany({
+            industry: 'ai_ml',
+            productQuality: 50,
+            brandStrength: 50,
+            revenueGrowthRate: 0,
+            profitMargin: 0
+        });
+        const b = makeCompany({
+            industry: 'ai_ml',
+            productQuality: 50,
+            brandStrength: 50,
+            revenueGrowthRate: 0,
+            profitMargin: 0
+        });
+        expect(CorporateCalculator.computeCompetitivenessScore(a)).toBe(
+            CorporateCalculator.computeCompetitivenessScore(b)
+        );
         expect(CorporateCalculator.computeCompetitivenessScore(a, makeMacro())).toBe(
             CorporateCalculator.computeCompetitivenessScore(b, makeMacro())
         );

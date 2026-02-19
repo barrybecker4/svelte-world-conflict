@@ -83,10 +83,10 @@ describe('movementAnimationStore', () => {
         });
 
         it('should accept valid replay with spaces = 0 (for diagonal movement)', () => {
-            const replay = createMockReplay({ 
-                spaces: 0, 
+            const replay = createMockReplay({
+                spaces: 0,
                 toPosition: 0, // Prison
-                isDiagonal: true 
+                isDiagonal: true
             });
             expect(() => queueMovementReplay(replay)).not.toThrow();
         });
@@ -101,14 +101,14 @@ describe('movementAnimationStore', () => {
         it('should skip already processed replay', () => {
             const replay = createMockReplay();
             queueMovementReplay(replay);
-            
+
             // Clear the store to verify it was added
             const firstCall = get(movementAnimations);
             expect(firstCall.has(replay.id)).toBe(true);
 
             // Try to queue again
             queueMovementReplay(replay);
-            
+
             // Should still only have one entry
             const secondCall = get(movementAnimations);
             expect(secondCall.size).toBe(1);
@@ -118,10 +118,10 @@ describe('movementAnimationStore', () => {
         it('should allow different replays with same positions', () => {
             const replay1 = createMockReplay({ id: 'replay-1' });
             const replay2 = createMockReplay({ id: 'replay-2', fromPosition: 10, toPosition: 15 });
-            
+
             queueMovementReplay(replay1);
             queueMovementReplay(replay2);
-            
+
             const animations = get(movementAnimations);
             expect(animations.size).toBe(2);
             expect(animations.has('replay-1')).toBe(true);
@@ -138,13 +138,13 @@ describe('movementAnimationStore', () => {
                 spaces: 5,
                 diceRoll: { die1: 3, die2: 4, total: 7 }
             });
-            
+
             queueMovementReplay(replay);
-            
+
             // Check immediately - before any timers advance
             const animations = get(movementAnimations);
             const state = animations.get(replay.id);
-            
+
             expect(state).toBeDefined();
             expect(state?.replay).toEqual(replay);
             // Phase may have started transitioning, but initial setup should be correct
@@ -153,13 +153,13 @@ describe('movementAnimationStore', () => {
         });
 
         it('should set currentPosition to fromPosition initially', () => {
-            const replay = createMockReplay({ 
-                fromPosition: 5, 
+            const replay = createMockReplay({
+                fromPosition: 5,
                 toPosition: 10,
                 diceRoll: { die1: 2, die2: 3, total: 5 }
             });
             queueMovementReplay(replay);
-            
+
             // Check immediately before animation progresses
             const animations = get(movementAnimations);
             const state = animations.get(replay.id);
@@ -173,27 +173,27 @@ describe('movementAnimationStore', () => {
         it('should queue second replay when player has active animation', async () => {
             const replay1 = createMockReplay({ id: 'replay-1', playerSlotIndex: 0 });
             const replay2 = createMockReplay({ id: 'replay-2', playerSlotIndex: 0 });
-            
+
             queueMovementReplay(replay1);
-            
+
             // First replay should be active
             let animations = get(movementAnimations);
             expect(animations.has('replay-1')).toBe(true);
-            
+
             // Queue second replay immediately
             queueMovementReplay(replay2);
-            
+
             // Both should be in the store
             animations = get(movementAnimations);
             expect(animations.has('replay-1')).toBe(true);
             expect(animations.has('replay-2')).toBe(true);
-            
+
             // Fast-forward to complete first animation
             vi.advanceTimersByTime(2000); // Dice roll + movement
-            
+
             // Wait for cleanup
             await vi.runAllTimersAsync();
-            
+
             // First should be removed, second should start
             animations = get(movementAnimations);
             // Note: The exact timing depends on the animation completion
@@ -203,11 +203,11 @@ describe('movementAnimationStore', () => {
             const replay1 = createMockReplay({ id: 'replay-1', playerSlotIndex: 0 });
             const replay2 = createMockReplay({ id: 'replay-2', playerSlotIndex: 0 });
             const replay3 = createMockReplay({ id: 'replay-3', playerSlotIndex: 0 });
-            
+
             queueMovementReplay(replay1);
             queueMovementReplay(replay2);
             queueMovementReplay(replay3);
-            
+
             // All should be queued
             const animations = get(movementAnimations);
             expect(animations.has('replay-1')).toBe(true);
@@ -218,10 +218,10 @@ describe('movementAnimationStore', () => {
         it('should allow simultaneous animations for different players', () => {
             const replay1 = createMockReplay({ id: 'replay-1', playerSlotIndex: 0 });
             const replay2 = createMockReplay({ id: 'replay-2', playerSlotIndex: 1 });
-            
+
             queueMovementReplay(replay1);
             queueMovementReplay(replay2);
-            
+
             // Both should start immediately (different players)
             const animations = get(movementAnimations);
             expect(animations.has('replay-1')).toBe(true);
@@ -235,18 +235,18 @@ describe('movementAnimationStore', () => {
                 id: 'test-replay',
                 diceRoll: { die1: 3, die2: 4, total: 7 }
             });
-            
+
             queueMovementReplay(replay);
-            
+
             // Initially in dice-rolling phase
             let animations = get(movementAnimations);
             let state = animations.get('test-replay');
             expect(state?.phase).toBe('dice-rolling');
-            
+
             // Fast-forward past dice roll (1000ms)
             vi.advanceTimersByTime(1000);
             await vi.runAllTimersAsync();
-            
+
             // Should be in moving phase
             animations = get(movementAnimations);
             state = animations.get('test-replay');
@@ -259,13 +259,13 @@ describe('movementAnimationStore', () => {
                 id: 'test-replay',
                 diceRoll: undefined
             });
-            
+
             queueMovementReplay(replay);
-            
+
             // Fast-forward
             vi.advanceTimersByTime(100);
             await vi.runAllTimersAsync();
-            
+
             // Should move directly to moving phase (no dice roll delay)
         });
     });
@@ -282,17 +282,17 @@ describe('movementAnimationStore', () => {
                 spaces: 3,
                 isDiagonal: false
             });
-            
+
             queueMovementReplay(replay);
-            
+
             // Fast-forward past dice roll
             vi.advanceTimersByTime(1000);
             await vi.runAllTimersAsync();
-            
+
             // Fast-forward through movement steps (3 steps * 300ms = 900ms)
             vi.advanceTimersByTime(1000);
             await vi.runAllTimersAsync();
-            
+
             // Verify final position
             const animations = get(movementAnimations);
             const state = animations.get('position-test');
@@ -310,15 +310,15 @@ describe('movementAnimationStore', () => {
                 spaces: 2,
                 isDiagonal: false
             });
-            
+
             // Calculate expected end position
             const startLogical = physicalToLogical(19);
             const endLogical = (startLogical + 2) % GALACTOPOLY_CONSTANTS.BOARD_SIZE;
             const expectedEndPhysical = logicalToPhysical(endLogical);
             replay.toPosition = expectedEndPhysical;
-            
+
             queueMovementReplay(replay);
-            
+
             // Fast-forward through animation
             vi.advanceTimersByTime(2000);
             await vi.runAllTimersAsync();
@@ -333,21 +333,21 @@ describe('movementAnimationStore', () => {
                 isDiagonal: true,
                 diceRoll: { die1: 3, die2: 4, total: 7 }
             });
-            
+
             queueMovementReplay(replay);
-            
+
             // Fast-forward past dice roll (1000ms)
             vi.advanceTimersByTime(1000);
             await vi.runAllTimersAsync();
-            
+
             // Diagonal movement should complete in 1000ms
             vi.advanceTimersByTime(1000);
             await vi.runAllTimersAsync();
-            
+
             // Wait a bit more for cleanup delay (500ms)
             vi.advanceTimersByTime(600);
             await vi.runAllTimersAsync();
-            
+
             // After cleanup, animation is removed, so we check during animation
             // Check before cleanup
             vi.advanceTimersByTime(500);
@@ -364,12 +364,12 @@ describe('movementAnimationStore', () => {
         it('should remove animation from store', () => {
             const replay = createMockReplay({ id: 'remove-test' });
             queueMovementReplay(replay);
-            
+
             let animations = get(movementAnimations);
             expect(animations.has('remove-test')).toBe(true);
-            
+
             removeMovementAnimation('remove-test');
-            
+
             animations = get(movementAnimations);
             expect(animations.has('remove-test')).toBe(false);
         });
@@ -381,18 +381,18 @@ describe('movementAnimationStore', () => {
         it('should trigger next queued replay when removing active animation', async () => {
             const replay1 = createMockReplay({ id: 'replay-1', playerSlotIndex: 0 });
             const replay2 = createMockReplay({ id: 'replay-2', playerSlotIndex: 0 });
-            
+
             queueMovementReplay(replay1);
             queueMovementReplay(replay2);
-            
+
             // Both should be in store
             let animations = get(movementAnimations);
             expect(animations.has('replay-1')).toBe(true);
             expect(animations.has('replay-2')).toBe(true);
-            
+
             // Remove first (active) animation
             removeMovementAnimation('replay-1');
-            
+
             // First should be removed
             animations = get(movementAnimations);
             expect(animations.has('replay-1')).toBe(false);
@@ -405,15 +405,15 @@ describe('movementAnimationStore', () => {
         it('should clear all animations and reset state', () => {
             const replay1 = createMockReplay({ id: 'replay-1', playerSlotIndex: 0 });
             const replay2 = createMockReplay({ id: 'replay-2', playerSlotIndex: 1 });
-            
+
             queueMovementReplay(replay1);
             queueMovementReplay(replay2);
-            
+
             let animations = get(movementAnimations);
             expect(animations.size).toBe(2);
-            
+
             clearAllMovementAnimations();
-            
+
             animations = get(movementAnimations);
             expect(animations.size).toBe(0);
         });
@@ -421,12 +421,12 @@ describe('movementAnimationStore', () => {
         it('should allow new replays after clearing', () => {
             const replay1 = createMockReplay({ id: 'replay-1' });
             queueMovementReplay(replay1);
-            
+
             clearAllMovementAnimations();
-            
+
             // Should be able to queue same replay again after clearing
             queueMovementReplay(replay1);
-            
+
             const animations = get(movementAnimations);
             expect(animations.has('replay-1')).toBe(true);
         });
@@ -439,9 +439,9 @@ describe('movementAnimationStore', () => {
                 createMockReplay({ id: 'replay-2' }),
                 createMockReplay({ id: 'replay-3' })
             ];
-            
+
             processNewMovementReplays(replays);
-            
+
             const animations = get(movementAnimations);
             expect(animations.size).toBe(3);
             expect(animations.has('replay-1')).toBe(true);
@@ -451,13 +451,13 @@ describe('movementAnimationStore', () => {
 
         it('should skip already processed replays', () => {
             const replay = createMockReplay({ id: 'replay-1' });
-            
+
             processNewMovementReplays([replay]);
             const firstCall = get(movementAnimations).size;
-            
+
             processNewMovementReplays([replay]);
             const secondCall = get(movementAnimations).size;
-            
+
             expect(firstCall).toBe(1);
             expect(secondCall).toBe(1); // Should not add duplicate
         });
@@ -465,7 +465,7 @@ describe('movementAnimationStore', () => {
         it('should throw error if replay validation fails', () => {
             // Use an invalid spaces value that exceeds board size
             const invalidReplay = createMockReplay({ spaces: GALACTOPOLY_CONSTANTS.BOARD_SIZE + 1 });
-            
+
             expect(() => processNewMovementReplays([invalidReplay])).toThrow();
         });
     });
@@ -478,9 +478,9 @@ describe('movementAnimationStore', () => {
                 fromPosition: 10,
                 diceRoll: { die1: 3, die2: 4, total: 7 }
             });
-            
+
             queueMovementReplay(replay);
-            
+
             // Check immediately - position may have started moving but should be valid
             const position = getAnimatedPosition(0);
             expect(position).not.toBeNull();
@@ -498,13 +498,13 @@ describe('movementAnimationStore', () => {
                 id: 'done-test',
                 playerSlotIndex: 0
             });
-            
+
             queueMovementReplay(replay);
-            
+
             // Fast-forward to completion
             vi.advanceTimersByTime(5000);
             await vi.runAllTimersAsync();
-            
+
             // After cleanup, should return null
             const position = getAnimatedPosition(0);
             // Note: After cleanup, animation is removed, so null is expected
@@ -515,7 +515,7 @@ describe('movementAnimationStore', () => {
         it('should return true when player has active animation', () => {
             const replay = createMockReplay({ playerSlotIndex: 0 });
             queueMovementReplay(replay);
-            
+
             expect(isPlayerAnimating(0)).toBe(true);
         });
 
@@ -526,18 +526,18 @@ describe('movementAnimationStore', () => {
         it('should return false for different player', () => {
             const replay = createMockReplay({ playerSlotIndex: 0 });
             queueMovementReplay(replay);
-            
+
             expect(isPlayerAnimating(1)).toBe(false);
         });
 
         it('should return false when animation is in done phase', async () => {
             const replay = createMockReplay({ playerSlotIndex: 0 });
             queueMovementReplay(replay);
-            
+
             // Fast-forward to completion
             vi.advanceTimersByTime(5000);
             await vi.runAllTimersAsync();
-            
+
             // After cleanup, should return false
             expect(isPlayerAnimating(0)).toBe(false);
         });
@@ -549,9 +549,9 @@ describe('movementAnimationStore', () => {
                 playerSlotIndex: 0,
                 diceRoll: { die1: 3, die2: 4, total: 7 }
             });
-            
+
             queueMovementReplay(replay);
-            
+
             expect(isPlayerInDiceRollingPhase(0)).toBe(true);
         });
 
@@ -564,9 +564,9 @@ describe('movementAnimationStore', () => {
                 playerSlotIndex: 0,
                 diceRoll: { die1: 3, die2: 4, total: 7 }
             });
-            
+
             queueMovementReplay(replay);
-            
+
             expect(isPlayerInDiceRollingPhase(1)).toBe(false);
         });
     });
@@ -585,13 +585,13 @@ describe('movementAnimationStore', () => {
                 fromPosition: 10,
                 diceRoll: { die1: 3, die2: 4, total: 7 }
             });
-            
+
             queueMovementReplay(replay);
-            
+
             const store = getAnimatedPositionReactive(0);
             let callCount = 0;
-            
-            const unsubscribe = store.subscribe((position) => {
+
+            const unsubscribe = store.subscribe(position => {
                 callCount++;
                 if (callCount === 1) {
                     // Position may have started moving, but should be valid
@@ -600,11 +600,11 @@ describe('movementAnimationStore', () => {
                     expect(position).toBeLessThan(GALACTOPOLY_CONSTANTS.BOARD_SIZE);
                 }
             });
-            
+
             // Advance timers to allow any async updates
             vi.advanceTimersByTime(0);
             await vi.runAllTimersAsync();
-            
+
             unsubscribe();
         });
     });
@@ -618,7 +618,7 @@ describe('movementAnimationStore', () => {
                 toPosition: 0, // Prison
                 isDiagonal: true
             });
-            
+
             expect(() => queueMovementReplay(replay)).not.toThrow();
         });
 
@@ -627,10 +627,10 @@ describe('movementAnimationStore', () => {
                 fromPosition: 10,
                 spaces: GALACTOPOLY_CONSTANTS.BOARD_SIZE
             });
-            
+
             // Calculate expected end position (should be same as start)
             replay.toPosition = 10;
-            
+
             expect(() => queueMovementReplay(replay)).not.toThrow();
         });
 
@@ -640,9 +640,8 @@ describe('movementAnimationStore', () => {
                 toPosition: 0,
                 spaces: 1
             });
-            
+
             expect(() => queueMovementReplay(replay)).not.toThrow();
         });
     });
 });
-

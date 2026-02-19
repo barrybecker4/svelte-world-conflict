@@ -1,7 +1,7 @@
 /**
  * Base Audio System for synthesized game sounds
  * Uses Web Audio API to generate sounds procedurally (no audio files needed)
- * 
+ *
  * This base class provides the core audio engine functionality.
  * Game-specific audio systems can extend or compose with this class.
  */
@@ -21,11 +21,7 @@ export class BaseAudioSystem {
     /**
      * Creates an ADSR buffer for note-based sounds
      */
-    createNoteBuffer(
-        frequencies: Note[],
-        volume: number,
-        length: number
-    ): AudioBuffer | null {
+    createNoteBuffer(frequencies: Note[], volume: number, length: number): AudioBuffer | null {
         if (!this.audioContext) return null;
 
         const sampleRate = this.audioContext.sampleRate;
@@ -78,12 +74,7 @@ export class BaseAudioSystem {
     /**
      * Creates a sliding pitch buffer for death/combat/whoosh sounds
      */
-    createSlidingBuffer(
-        startFreq: number,
-        endFreq: number,
-        volume: number,
-        length: number
-    ): AudioBuffer | null {
+    createSlidingBuffer(startFreq: number, endFreq: number, volume: number, length: number): AudioBuffer | null {
         if (!this.audioContext) return null;
 
         const sampleRate = this.audioContext.sampleRate;
@@ -156,7 +147,10 @@ export class BaseAudioSystem {
         if (typeof window === 'undefined') return;
         try {
             if (!this.audioContext) {
-                this.audioContext = new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
+                this.audioContext = new (
+                    window.AudioContext ||
+                    (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
+                )();
             }
             if (this.audioContext.state === 'suspended') {
                 this.audioContext.resume();
@@ -193,7 +187,10 @@ export class BaseAudioSystem {
 
         try {
             if (!this.audioContext) {
-                this.audioContext = new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
+                this.audioContext = new (
+                    window.AudioContext ||
+                    (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
+                )();
             }
 
             this.addUnlockListener();

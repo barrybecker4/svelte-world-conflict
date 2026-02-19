@@ -101,7 +101,7 @@ describe('MarketUpdater - Stock index recovery', () => {
 describe('MarketUpdater - Stock expected return floor', () => {
     it('floors expected return at inflation + 1% when no total-collapse event', () => {
         const macro = makeMacro({ inflationRate: 0.03, activeEvents: [] }) as MacroState;
-        const rawReturn = -0.20;
+        const rawReturn = -0.2;
         const result = applyStockExpectedReturnFloor(rawReturn, macro);
         expect(result).toBe(0.04); // 0.03 + 0.01
     });
@@ -121,16 +121,16 @@ describe('MarketUpdater - Stock expected return floor', () => {
                 } as ActiveEvent
             ]
         }) as MacroState;
-        const rawReturn = -0.20;
+        const rawReturn = -0.2;
         const result = applyStockExpectedReturnFloor(rawReturn, macro);
-        expect(result).toBe(-0.20);
+        expect(result).toBe(-0.2);
     });
 
     it('leaves expected return unchanged when already above floor', () => {
         const macro = makeMacro({ inflationRate: 0.02, activeEvents: [] }) as MacroState;
-        const rawReturn = 0.10;
+        const rawReturn = 0.1;
         const result = applyStockExpectedReturnFloor(rawReturn, macro);
-        expect(result).toBe(0.10);
+        expect(result).toBe(0.1);
     });
 });
 

@@ -178,7 +178,11 @@ export async function processAiTurns(
                     // Also send AI actions separately for other actions
                     const nonBankruptActions = aiResult.actions.filter(a => a.type !== 'bankrupt');
                     if (nonBankruptActions.length > 0) {
-                        await WebSocketNotifications.notifyAiAction(gameId, currentGameState.toJSON(), nonBankruptActions);
+                        await WebSocketNotifications.notifyAiAction(
+                            gameId,
+                            currentGameState.toJSON(),
+                            nonBankruptActions
+                        );
                     }
                 } else {
                     await WebSocketNotifications.notifyAiAction(gameId, currentGameState.toJSON(), aiResult.actions);
@@ -189,7 +193,9 @@ export async function processAiTurns(
 
             // Verify the AI turn is complete before advancing
             if (!currentGameState.state.hasRolled) {
-                logger.warn(`AI turn completed but hasRolled is false for player ${currentPlayer.slotIndex}, setting it now`);
+                logger.warn(
+                    `AI turn completed but hasRolled is false for player ${currentPlayer.slotIndex}, setting it now`
+                );
                 currentGameState.state.hasRolled = true;
             }
 
@@ -197,15 +203,15 @@ export async function processAiTurns(
             // Filter replays by current player and timestamp to only count replays from this turn
             const allReplays = currentGameState.state.recentMovementReplays || [];
             const currentPlayerReplays = allReplays.filter(
-                replay => 
-                    replay.playerSlotIndex === currentPlayer.slotIndex &&
-                    replay.timestamp >= turnStartTimestamp
+                replay => replay.playerSlotIndex === currentPlayer.slotIndex && replay.timestamp >= turnStartTimestamp
             );
-            
+
             // Calculate precise animation duration proportional to movement distance
             const animationDelay = calculateExpectedAnimationDuration(currentPlayerReplays);
 
-            logger.debug(`${logPrefix} AI player ${currentPlayer.slotIndex} has ${currentPlayerReplays.length} movement replays, calculated animation delay: ${animationDelay}ms`);
+            logger.debug(
+                `${logPrefix} AI player ${currentPlayer.slotIndex} has ${currentPlayerReplays.length} movement replays, calculated animation delay: ${animationDelay}ms`
+            );
 
             // Advance turn after AI completes (and after notifying)
             TurnManager.advanceTurn(currentGameState);
@@ -238,4 +244,3 @@ export async function processAiTurns(
 
     return { gameState: currentGameState, aiActions };
 }
-

@@ -5,7 +5,13 @@ import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { TradeManager } from '$lib/game/mechanics/TradeManager';
 import { getPropertyName } from '$lib/game/mechanics/propertyUtils';
-import { validateAndLoadGame, saveGameState, notifyGameUpdate, createPlayerEvent, handleApiError } from '$lib/server/api-utils';
+import {
+    validateAndLoadGame,
+    saveGameState,
+    notifyGameUpdate,
+    createPlayerEvent,
+    handleApiError
+} from '$lib/server/api-utils';
 import { formatPlayerNameForLog } from '$lib/utils/logMessageUtils';
 import { formatCredits } from '$lib/utils/formatUtils';
 
@@ -51,15 +57,19 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         if (result.tradeOffer) {
             const initiator = gameState.getPlayerBySlot(result.tradeOffer.initiatorSlot);
             const recipient = gameState.getPlayerBySlot(result.tradeOffer.recipientSlot);
-            
+
             if (initiator && recipient) {
-                const initiatorProps = result.tradeOffer.initiatorProperties.map(getPropertyName).join(', ') || 'nothing';
-                const recipientProps = result.tradeOffer.recipientProperties.map(getPropertyName).join(', ') || 'nothing';
-                const initiatorMoneyStr = result.tradeOffer.initiatorMoney > 0 ? formatCredits(result.tradeOffer.initiatorMoney) : '';
-                const recipientMoneyStr = result.tradeOffer.recipientMoney > 0 ? formatCredits(result.tradeOffer.recipientMoney) : '';
-                
+                const initiatorProps =
+                    result.tradeOffer.initiatorProperties.map(getPropertyName).join(', ') || 'nothing';
+                const recipientProps =
+                    result.tradeOffer.recipientProperties.map(getPropertyName).join(', ') || 'nothing';
+                const initiatorMoneyStr =
+                    result.tradeOffer.initiatorMoney > 0 ? formatCredits(result.tradeOffer.initiatorMoney) : '';
+                const recipientMoneyStr =
+                    result.tradeOffer.recipientMoney > 0 ? formatCredits(result.tradeOffer.recipientMoney) : '';
+
                 const message = `${formatPlayerNameForLog(initiator.name, initiator.slotIndex)} negotiates: ${initiatorProps}${result.tradeOffer.initiatorMoney > 0 ? ` and ${initiatorMoneyStr}` : ''} for ${formatPlayerNameForLog(recipient.name, recipient.slotIndex)}'s ${recipientProps}${result.tradeOffer.recipientMoney > 0 ? ` and ${recipientMoneyStr}` : ''}`;
-                
+
                 const playerEvent = createPlayerEvent(
                     playerSlot,
                     initiator.name,
@@ -69,12 +79,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
                 );
 
                 // Broadcast via WebSocket
-                await notifyGameUpdate(
-                    gameId!,
-                    game.gameState,
-                    'trade-negotiate',
-                    [playerEvent]
-                );
+                await notifyGameUpdate(gameId!, game.gameState, 'trade-negotiate', [playerEvent]);
             }
         }
 
@@ -87,4 +92,3 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         return handleApiError(error, 'negotiating trade');
     }
 };
-

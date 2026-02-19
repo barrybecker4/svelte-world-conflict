@@ -122,16 +122,16 @@ export class GalactopolyGameState {
 
     movePlayer(slotIndex: number, spaces: number): number {
         const currentPos = this.getPlayerPosition(slotIndex);
-        
+
         // Check if passed Hyperwarp (position 10) when moving clockwise
         if (wouldPassHyperwarp(currentPos, spaces)) {
             // Player passed Hyperwarp, collect Hyperwarp amount
             this.addCredits(slotIndex, this.state.settings.hyperwarpPassingAmount);
         }
-        
+
         // Use movement order mapping to calculate new position
         const newPos = moveFromPhysical(currentPos, spaces);
-        
+
         this.setPlayerPosition(slotIndex, newPos);
         return newPos;
     }
@@ -247,11 +247,14 @@ export class GalactopolyGameState {
         return this.state.pendingTrades ?? [];
     }
 
-    getTradeOffer(initiatorSlot: number, recipientSlot: number): import('../entities/gameTypes').TradeOffer | undefined {
+    getTradeOffer(
+        initiatorSlot: number,
+        recipientSlot: number
+    ): import('../entities/gameTypes').TradeOffer | undefined {
         if (!this.state.pendingTrades) return undefined;
-        
+
         return this.state.pendingTrades.find(
-            trade => 
+            trade =>
                 (trade.initiatorSlot === initiatorSlot && trade.recipientSlot === recipientSlot) ||
                 (trade.initiatorSlot === recipientSlot && trade.recipientSlot === initiatorSlot)
         );
@@ -259,7 +262,7 @@ export class GalactopolyGameState {
 
     getPlayerTrades(playerSlot: number): import('../entities/gameTypes').TradeOffer[] {
         if (!this.state.pendingTrades) return [];
-        
+
         return this.state.pendingTrades.filter(
             trade => trade.initiatorSlot === playerSlot || trade.recipientSlot === playerSlot
         );
@@ -370,7 +373,7 @@ export class GalactopolyGameState {
     shouldAutoBankrupt(playerSlot: number, timeoutMs: number): boolean {
         const timer = this.getNegativeCreditsTimer(playerSlot);
         if (!timer) return false;
-        
+
         const elapsed = Date.now() - timer;
         return elapsed >= timeoutMs;
     }

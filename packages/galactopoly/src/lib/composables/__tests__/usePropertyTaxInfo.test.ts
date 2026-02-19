@@ -1,15 +1,11 @@
 import { describe, it, expect, vi } from 'vitest';
 import { usePropertyTaxInfo } from '../usePropertyTaxInfo';
 import { createTestGameState, createMonopolyScenario } from '$lib/game/mechanics/__tests__/testHelpers';
-import {
-    propertyTypeSpaceport,
-    propertyTypeUtility,
-    propertyTypeRegular
-} from './composableFixtures';
+import { propertyTypeSpaceport, propertyTypeUtility, propertyTypeRegular } from './composableFixtures';
 import { PROPERTIES } from '$lib/game/constants/properties';
 import { SPACEPORT_PROPERTIES, UTILITY_PROPERTIES } from '$lib/game/constants/boardLayout';
 
-vi.mock('multiplayer-framework/shared', async (importOriginal) => {
+vi.mock('multiplayer-framework/shared', async importOriginal => {
     const actual = await importOriginal<typeof import('multiplayer-framework/shared')>();
     return { ...actual, logger: { warn: vi.fn() } };
 });
@@ -27,13 +23,7 @@ describe('usePropertyTaxInfo', () => {
             const state = createTestGameState();
             const gameState = state.toJSON();
 
-            const result = usePropertyTaxInfo(
-                null,
-                1,
-                propertyTypeRegular(),
-                gameState,
-                0
-            );
+            const result = usePropertyTaxInfo(null, 1, propertyTypeRegular(), gameState, 0);
 
             expect(result).toEqual(defaultEmpty);
         });
@@ -41,13 +31,7 @@ describe('usePropertyTaxInfo', () => {
         it('returns default zeros when gameState is null', () => {
             const property = PROPERTIES[0];
 
-            const result = usePropertyTaxInfo(
-                property,
-                property.id,
-                propertyTypeRegular(),
-                null,
-                0
-            );
+            const result = usePropertyTaxInfo(property, property.id, propertyTypeRegular(), null, 0);
 
             expect(result).toEqual(defaultEmpty);
         });
@@ -57,13 +41,7 @@ describe('usePropertyTaxInfo', () => {
             const gameState = state.toJSON();
             const property = PROPERTIES[0];
 
-            const result = usePropertyTaxInfo(
-                property,
-                undefined,
-                propertyTypeRegular(),
-                gameState,
-                0
-            );
+            const result = usePropertyTaxInfo(property, undefined, propertyTypeRegular(), gameState, 0);
 
             expect(result).toEqual(defaultEmpty);
         });
@@ -73,13 +51,7 @@ describe('usePropertyTaxInfo', () => {
             const gameState = state.toJSON();
             const property = PROPERTIES[0];
 
-            const result = usePropertyTaxInfo(
-                property,
-                property.id,
-                propertyTypeRegular(),
-                gameState,
-                null
-            );
+            const result = usePropertyTaxInfo(property, property.id, propertyTypeRegular(), gameState, null);
 
             expect(result).toEqual(defaultEmpty);
         });
@@ -92,13 +64,7 @@ describe('usePropertyTaxInfo', () => {
             const gameState = state.toJSON();
             const prop = SPACEPORT_PROPERTIES[0];
 
-            const result = usePropertyTaxInfo(
-                prop,
-                prop.id,
-                propertyTypeSpaceport(),
-                gameState,
-                0
-            );
+            const result = usePropertyTaxInfo(prop, prop.id, propertyTypeSpaceport(), gameState, 0);
 
             expect(result.baseTax).toBe(prop.rent[0]);
             expect(result.spaceportTaxSchedule).toEqual(prop.rent);
@@ -114,13 +80,7 @@ describe('usePropertyTaxInfo', () => {
             const gameState = state.toJSON();
             const prop = UTILITY_PROPERTIES[0];
 
-            const result = usePropertyTaxInfo(
-                prop,
-                prop.id,
-                propertyTypeUtility(),
-                gameState,
-                0
-            );
+            const result = usePropertyTaxInfo(prop, prop.id, propertyTypeUtility(), gameState, 0);
 
             expect(result.baseTax).toBe(28);
             expect(result.taxWithColonies).toEqual([]);
@@ -135,13 +95,7 @@ describe('usePropertyTaxInfo', () => {
             const gameState = state.toJSON();
             const property = PROPERTIES.find(p => p.id === 1)!;
 
-            const result = usePropertyTaxInfo(
-                property,
-                property.id,
-                propertyTypeRegular(),
-                gameState,
-                0
-            );
+            const result = usePropertyTaxInfo(property, property.id, propertyTypeRegular(), gameState, 0);
 
             expect(result.baseTax).toBe(property.baseRent);
             expect(result.taxWithColonies).toEqual(property.rentWithColony);
@@ -154,13 +108,7 @@ describe('usePropertyTaxInfo', () => {
             createMonopolyScenario(state, 0, property.color);
             const gameState = state.toJSON();
 
-            const result = usePropertyTaxInfo(
-                property,
-                property.id,
-                propertyTypeRegular(),
-                gameState,
-                0
-            );
+            const result = usePropertyTaxInfo(property, property.id, propertyTypeRegular(), gameState, 0);
 
             expect(result.baseTax).toBe(property.baseRent * 2);
             expect(result.taxWithColonies).toEqual(property.rentWithColony);

@@ -7,9 +7,20 @@ import { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
 import { JailManager } from '$lib/game/mechanics/JailManager';
 import { LandingHandler } from '$lib/game/mechanics/LandingHandler';
 import { wouldPassHyperwarp } from '$lib/game/constants/movementOrder';
-import { validateAndLoadGame, saveGameState, notifyGameUpdate, createPlayerEvent, handleApiError } from '$lib/server/api-utils';
+import {
+    validateAndLoadGame,
+    saveGameState,
+    notifyGameUpdate,
+    createPlayerEvent,
+    handleApiError
+} from '$lib/server/api-utils';
 import { formatPlayerNameForLog } from '$lib/utils/logMessageUtils';
-import { createMovementReplay, createGoToPrisonReplays, addReplayToState, type DiceRoll } from '$lib/server/movementReplayUtils';
+import {
+    createMovementReplay,
+    createGoToPrisonReplays,
+    addReplayToState,
+    type DiceRoll
+} from '$lib/server/movementReplayUtils';
 import { processAutomaticLandingActions } from '$lib/server/landingActionUtils';
 
 /**
@@ -19,7 +30,12 @@ function executeJailAction(
     gameState: GalactopolyGameState,
     playerSlot: number,
     action: 'pay' | 'use-card' | 'roll-doubles'
-): { result: ReturnType<typeof JailManager.payToGetOut | typeof JailManager.useGetOutOfJailCard | typeof JailManager.rollDoubles>; error?: Response } {
+): {
+    result: ReturnType<
+        typeof JailManager.payToGetOut | typeof JailManager.useGetOutOfJailCard | typeof JailManager.rollDoubles
+    >;
+    error?: Response;
+} {
     let result;
     if (action === 'pay') {
         result = JailManager.payToGetOut(gameState, playerSlot);
@@ -30,7 +46,10 @@ function executeJailAction(
     } else if (action === 'roll-doubles') {
         result = JailManager.rollDoubles(gameState, playerSlot);
     } else {
-        return { result: { success: false, error: 'Invalid jail action' }, error: json({ error: 'Invalid jail action' }, { status: 400 }) };
+        return {
+            result: { success: false, error: 'Invalid jail action' },
+            error: json({ error: 'Invalid jail action' }, { status: 400 })
+        };
     }
 
     // For roll-doubles, even if they didn't roll doubles, it's still a valid action
@@ -61,18 +80,12 @@ function handlePostJailGoToPrison(
     gameState.putPlayerInJail(playerSlot);
     gameState.state.hasRolled = true;
     gameState.state.doublesCount = 0;
-    
+
     const prisonPosition = 0;
     gameState.setPlayerPosition(playerSlot, prisonPosition);
-    
-    const movementReplays = createGoToPrisonReplays(
-        gameId,
-        playerSlot,
-        oldPosition,
-        landedPosition,
-        roll
-    );
-    
+
+    const movementReplays = createGoToPrisonReplays(gameId, playerSlot, oldPosition, landedPosition, roll);
+
     return {
         landingAction: {
             type: 'go-to-jail',
@@ -101,20 +114,12 @@ function handlePostJailNormalLanding(
 } {
     const landingAction = LandingHandler.handleLanding(gameState, playerSlot, newPosition, roll.total);
     landingAction.passedHyperwarp = passedHyperwarp;
-    
+
     // When rolling doubles to get out of jail, turn ends immediately after moving
     gameState.state.hasRolled = true;
-    
-    const movementReplay = createMovementReplay(
-        gameId,
-        playerSlot,
-        oldPosition,
-        newPosition,
-        roll.total,
-        false,
-        roll
-    );
-    
+
+    const movementReplay = createMovementReplay(gameId, playerSlot, oldPosition, newPosition, roll.total, false, roll);
+
     return {
         landingAction,
         movementReplays: [movementReplay],
@@ -138,37 +143,21 @@ function handlePostJailMovement(
     const oldPosition = gameState.getPlayerPosition(playerSlot);
     const passedHyperwarp = wouldPassHyperwarp(oldPosition, roll.total);
     const newPosition = gameState.movePlayer(playerSlot, roll.total);
-    
+
     const space = gameState.getBoardSpaceAtPosition(newPosition);
     if (space?.type === 'go-to-prison') {
-        return handlePostJailGoToPrison(
-            gameState,
-            playerSlot,
-            oldPosition,
-            newPosition,
-            gameId,
-            roll,
-            passedHyperwarp
-        );
+        return handlePostJailGoToPrison(gameState, playerSlot, oldPosition, newPosition, gameId, roll, passedHyperwarp);
     }
-    
-    return handlePostJailNormalLanding(
-        gameState,
-        playerSlot,
-        oldPosition,
-        newPosition,
-        gameId,
-        roll,
-        passedHyperwarp
-    );
+
+    return handlePostJailNormalLanding(gameState, playerSlot, oldPosition, newPosition, gameId, roll, passedHyperwarp);
 }
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {
         const { gameId } = params;
-        const body = (await request.json()) as { 
-            playerId: string; 
-            action: 'pay' | 'use-card' | 'roll-doubles' 
+        const body = (await request.json()) as {
+            playerId: string;
+            action: 'pay' | 'use-card' | 'roll-doubles';
         };
 
         // Validate and load game
@@ -198,12 +187,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
 
         if (!stillInJail && jailResult.result.roll) {
             // Player got out of jail and has a roll - move them immediately
-            const movementResult = handlePostJailMovement(
-                gameState,
-                playerSlot,
-                jailResult.result.roll,
-                gameId!
-            );
+            const movementResult = handlePostJailMovement(gameState, playerSlot, jailResult.result.roll, gameId!);
             landingAction = movementResult.landingAction;
             movementReplays = movementResult.movementReplays;
             passedHyperwarp = movementResult.passedHyperwarp;
@@ -221,11 +205,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             addReplayToState(gameState, movementReplays);
 
             // Process tax and lottery actions automatically
-            const processedAction = processAutomaticLandingActions(
-                gameState,
-                playerSlot,
-                landingAction
-            );
+            const processedAction = processAutomaticLandingActions(gameState, playerSlot, landingAction);
             additionalPlayerEvent = processedAction?.playerEvent;
         }
 
@@ -233,29 +213,34 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         await saveGameState(game, gameState, gameStorage);
 
         // Create main player event
-        const rollResult = jailResult.result as { isDoubles?: boolean; forcedPayment?: boolean; roll?: { total: number } };
+        const rollResult = jailResult.result as {
+            isDoubles?: boolean;
+            forcedPayment?: boolean;
+            roll?: { total: number };
+        };
         const jailRollMessage =
             rollResult.forcedPayment && rollResult.roll
                 ? `${formatPlayerNameForLog(player.name, playerSlot)} failed to roll doubles on third try. They pay $50 and move ${rollResult.roll.total}`
                 : success
-                    ? `${formatPlayerNameForLog(player.name, playerSlot)} rolls doubles and gets out of jail`
-                    : `${formatPlayerNameForLog(player.name, playerSlot)} attempts to roll doubles`;
+                  ? `${formatPlayerNameForLog(player.name, playerSlot)} rolls doubles and gets out of jail`
+                  : `${formatPlayerNameForLog(player.name, playerSlot)} attempts to roll doubles`;
         const playerEvent = player
             ? createPlayerEvent(
-                playerSlot,
-                player.name,
-                player.token,
-                'jail-action',
-                body.action === 'pay'
-                    ? `${formatPlayerNameForLog(player.name, playerSlot)} pays 50 credits to get out of jail`
-                    : body.action === 'use-card'
-                      ? `${formatPlayerNameForLog(player.name, playerSlot)} uses a Get Out of Jail Free card`
-                      : jailRollMessage
-            )
+                  playerSlot,
+                  player.name,
+                  player.token,
+                  'jail-action',
+                  body.action === 'pay'
+                      ? `${formatPlayerNameForLog(player.name, playerSlot)} pays 50 credits to get out of jail`
+                      : body.action === 'use-card'
+                        ? `${formatPlayerNameForLog(player.name, playerSlot)} uses a Get Out of Jail Free card`
+                        : jailRollMessage
+              )
             : undefined;
 
         // Collect all player events (order: try, outcome, sent back to prison if any, landing)
-        const tryActionLabel = body.action === 'pay' ? 'paying fine' : body.action === 'use-card' ? 'using card' : 'rolling dice';
+        const tryActionLabel =
+            body.action === 'pay' ? 'paying fine' : body.action === 'use-card' ? 'using card' : 'rolling dice';
         const playerEvents = [];
         if (player) {
             playerEvents.push(

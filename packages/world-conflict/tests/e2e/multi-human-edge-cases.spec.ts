@@ -315,14 +315,14 @@ test.describe('Multi-Human Player Advanced Edge Cases', () => {
 
             await waitForTurnStart(player2Page, TEST_PLAYERS.PLAYER2);
             console.log('🎲 Turn 3: Player 2 taking final turn');
-            
+
             // After P2 ends turn, the round completes and turnNumber becomes 3
             // Then checkGameEnd sees turnNumber=3 >= maxTurns=3 and ends the game
             await endTurn(player2Page);
 
             // Wait for game state to update with endResult
             console.log('⏳ Waiting for game to end at turn limit...');
-            
+
             // Wait for either game end or timeout - use Promise.race to avoid hanging
             const gameEndCheck = Promise.race([
                 // Wait for end turn button to become disabled (game ended)
@@ -346,25 +346,25 @@ test.describe('Multi-Human Player Advanced Edge Cases', () => {
             const turnDisplay = player1Page.getByTestId('turn-number');
             const turnText = await turnDisplay.textContent({ timeout: 2000 }).catch(() => '');
             const displayedTurn = parseInt(turnText?.match(/\d+/)?.[0] || '0');
-            
+
             const turnIndicator = player1Page.getByTestId('current-turn-player');
             const currentPlayer = await turnIndicator.textContent({ timeout: 2000 }).catch(() => '');
-            
+
             const endTurnButton = player1Page.getByRole('button', { name: /end turn/i });
             const endTurnDisabled = await endTurnButton.isDisabled({ timeout: 2000 }).catch(() => true);
             const endTurnVisible = await endTurnButton.isVisible({ timeout: 2000 }).catch(() => false);
-            
+
             const hasGameEndMessage = await player1Page
                 .locator('text=/game over|ended|complete|final/i')
                 .isVisible({ timeout: 2000 })
                 .catch(() => false);
-            
+
             console.log(`📊 Game State After P2's Final Turn:`);
             console.log(`  - Displayed Turn: ${displayedTurn}`);
             console.log(`  - Current Player: ${currentPlayer}`);
             console.log(`  - End Turn Button: visible=${endTurnVisible}, disabled=${endTurnDisabled}`);
             console.log(`  - Game Over Message: ${hasGameEndMessage}`);
-            
+
             // Try to get the actual game state from browser console (with timeout)
             let gameStateInfo: any = { available: false };
             try {
@@ -386,22 +386,22 @@ test.describe('Multi-Human Player Advanced Edge Cases', () => {
             } catch (error) {
                 gameStateInfo = { available: false, error: String(error) };
             }
-            
+
             console.log(`  - Internal State:`, JSON.stringify(gameStateInfo, null, 2));
-            
+
             // Game should have ended - check endResult in state (most reliable)
             const gameEnded = gameStateInfo.endResult !== null && gameStateInfo.endResult !== undefined;
-            
+
             if (!gameEnded) {
                 throw new Error(
                     `Game did not end at turn limit! Turn: ${displayedTurn}, Player: ${currentPlayer}, ` +
-                    `EndTurnEnabled: ${!endTurnDisabled}, endResult: ${gameStateInfo.endResult}, ` +
-                    `turnNumber: ${gameStateInfo.turnNumber}, maxTurns: ${gameStateInfo.maxTurns}`
+                        `EndTurnEnabled: ${!endTurnDisabled}, endResult: ${gameStateInfo.endResult}, ` +
+                        `turnNumber: ${gameStateInfo.turnNumber}, maxTurns: ${gameStateInfo.maxTurns}`
                 );
             }
-            
+
             console.log(`✅ Game ended successfully! endResult: ${gameStateInfo.endResult}`);
-            
+
             // Verify both players see game as ended
             // Check player2's game state
             let player2GameStateInfo: any = { available: false };
@@ -421,7 +421,7 @@ test.describe('Multi-Human Player Advanced Edge Cases', () => {
             } catch (error) {
                 player2GameStateInfo = { available: false, error: String(error) };
             }
-            
+
             // Verify player2 also sees the game as ended
             if (player2GameStateInfo.available && player2GameStateInfo.endResult) {
                 console.log(`✅ Player 2 also sees game as ended (endResult: ${player2GameStateInfo.endResult})`);
@@ -430,11 +430,13 @@ test.describe('Multi-Human Player Advanced Edge Cases', () => {
                 const endTurnButton2 = player2Page.getByRole('button', { name: /end turn/i });
                 const endTurnDisabled2 = await endTurnButton2.isDisabled({ timeout: 2000 }).catch(() => true);
                 const endTurnVisible2 = await endTurnButton2.isVisible({ timeout: 2000 }).catch(() => false);
-                
+
                 if (!endTurnVisible2 || endTurnDisabled2) {
                     console.log(`✅ Player 2's end turn button is ${endTurnVisible2 ? 'disabled' : 'hidden'}`);
                 } else {
-                    console.log(`⚠️  Player 2's end turn button is still enabled, but game state shows endResult: ${gameStateInfo.endResult}`);
+                    console.log(
+                        `⚠️  Player 2's end turn button is still enabled, but game state shows endResult: ${gameStateInfo.endResult}`
+                    );
                 }
             }
 

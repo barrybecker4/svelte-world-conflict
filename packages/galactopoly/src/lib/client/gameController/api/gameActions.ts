@@ -53,7 +53,12 @@ export async function endTurn(this: GameApiClient, playerId: string): Promise<an
 /**
  * Pay rent for a property
  */
-export async function payRent(this: GameApiClient, playerId: string, propertyId: number, diceRoll?: number): Promise<any> {
+export async function payRent(
+    this: GameApiClient,
+    playerId: string,
+    propertyId: number,
+    diceRoll?: number
+): Promise<any> {
     return this.makeRequest(
         '/pay-rent',
         {
@@ -68,7 +73,11 @@ export async function payRent(this: GameApiClient, playerId: string, propertyId:
 /**
  * Draw a card
  */
-export async function drawCard(this: GameApiClient, playerId: string, cardType: 'random-events' | 'social-admin'): Promise<any> {
+export async function drawCard(
+    this: GameApiClient,
+    playerId: string,
+    cardType: 'random-events' | 'social-admin'
+): Promise<any> {
     return this.makeRequest(
         '/draw-card',
         {
@@ -113,7 +122,11 @@ export async function executeCardAction(this: GameApiClient, playerId: string, c
 /**
  * Perform a jail action
  */
-export async function jailAction(this: GameApiClient, playerId: string, action: 'pay' | 'use-card' | 'roll-doubles'): Promise<any> {
+export async function jailAction(
+    this: GameApiClient,
+    playerId: string,
+    action: 'pay' | 'use-card' | 'roll-doubles'
+): Promise<any> {
     return this.makeRequest(
         '/jail-action',
         {

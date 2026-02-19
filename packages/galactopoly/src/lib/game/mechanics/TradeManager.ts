@@ -32,7 +32,7 @@ export class TradeManager {
         if (validationError) {
             return { success: false, error: validationError };
         }
-        
+
         // Check if there's already a pending trade between these players
         const existingTrade = this.getTradeOffer(state, initiatorSlot, recipientSlot);
         if (existingTrade) {
@@ -43,10 +43,10 @@ export class TradeManager {
             existingTrade.recipientMoney = recipientMoney;
             existingTrade.status = 'pending';
             existingTrade.lastUpdated = Date.now();
-            
+
             return { success: true, tradeOffer: existingTrade };
         }
-        
+
         // Create new trade offer
         const tradeOffer: TradeOffer = {
             id: `trade-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
@@ -60,16 +60,16 @@ export class TradeManager {
             createdAt: Date.now(),
             lastUpdated: Date.now()
         };
-        
+
         // Add to pending trades
         if (!state.state.pendingTrades) {
             state.state.pendingTrades = [];
         }
         state.state.pendingTrades.push(tradeOffer);
-        
+
         return { success: true, tradeOffer };
     }
-    
+
     /**
      * Get a trade offer between two players
      */
@@ -79,25 +79,25 @@ export class TradeManager {
         recipientSlot: number
     ): TradeOffer | undefined {
         if (!state.state.pendingTrades) return undefined;
-        
+
         return state.state.pendingTrades.find(
-            trade => 
+            trade =>
                 (trade.initiatorSlot === initiatorSlot && trade.recipientSlot === recipientSlot) ||
                 (trade.initiatorSlot === recipientSlot && trade.recipientSlot === initiatorSlot)
         );
     }
-    
+
     /**
      * Get all trade offers for a player (as initiator or recipient)
      */
     static getPlayerTrades(state: GalactopolyGameState, playerSlot: number): TradeOffer[] {
         if (!state.state.pendingTrades) return [];
-        
+
         return state.state.pendingTrades.filter(
             trade => trade.initiatorSlot === playerSlot || trade.recipientSlot === playerSlot
         );
     }
-    
+
     /**
      * Accept a trade offer
      */
@@ -109,19 +109,19 @@ export class TradeManager {
         if (!state.state.pendingTrades) {
             return { success: false, error: 'No pending trades' };
         }
-        
+
         const tradeIndex = state.state.pendingTrades.findIndex(t => t.id === tradeId);
         if (tradeIndex === -1) {
             return { success: false, error: 'Trade offer not found' };
         }
-        
+
         const trade = state.state.pendingTrades[tradeIndex];
-        
+
         // Validate accepting player is either initiator or recipient
         if (trade.initiatorSlot !== acceptingPlayerSlot && trade.recipientSlot !== acceptingPlayerSlot) {
             return { success: false, error: 'You are not part of this trade' };
         }
-        
+
         // Re-validate trade (properties might have been sold, mortgaged, etc. since offer was made)
         const validationError = TradeValidator.validateTradeForAcceptance(
             state,
@@ -135,36 +135,36 @@ export class TradeManager {
         if (validationError) {
             return { success: false, error: validationError };
         }
-        
+
         // Execute the trade
         // Transfer properties
         for (const propId of trade.initiatorProperties) {
             state.removeProperty(trade.initiatorSlot, propId);
             state.addProperty(trade.recipientSlot, propId);
         }
-        
+
         for (const propId of trade.recipientProperties) {
             state.removeProperty(trade.recipientSlot, propId);
             state.addProperty(trade.initiatorSlot, propId);
         }
-        
+
         // Transfer money
         if (trade.initiatorMoney > 0) {
             state.subtractCredits(trade.initiatorSlot, trade.initiatorMoney);
             state.addCredits(trade.recipientSlot, trade.initiatorMoney);
         }
-        
+
         if (trade.recipientMoney > 0) {
             state.subtractCredits(trade.recipientSlot, trade.recipientMoney);
             state.addCredits(trade.initiatorSlot, trade.recipientMoney);
         }
-        
+
         // Remove trade from pending trades
         state.state.pendingTrades.splice(tradeIndex, 1);
-        
+
         return { success: true };
     }
-    
+
     /**
      * Reject a trade offer
      */
@@ -176,14 +176,14 @@ export class TradeManager {
         if (!state.state.pendingTrades) {
             return { success: false, error: 'No pending trades' };
         }
-        
+
         const tradeIndex = state.state.pendingTrades.findIndex(t => t.id === tradeId);
         if (tradeIndex === -1) {
             return { success: false, error: 'Trade offer not found' };
         }
-        
+
         const trade = state.state.pendingTrades[tradeIndex];
-        
+
         // Validate rejecting player is either initiator or recipient
         if (trade.initiatorSlot !== rejectingPlayerSlot && trade.recipientSlot !== rejectingPlayerSlot) {
             return { success: false, error: 'You are not part of this trade' };
@@ -203,10 +203,10 @@ export class TradeManager {
         if (state.state.rejectedTradeOfferSignatures.length > maxRejected) {
             state.state.rejectedTradeOfferSignatures = state.state.rejectedTradeOfferSignatures.slice(-maxRejected);
         }
-        
+
         // Remove trade from pending trades
         state.state.pendingTrades.splice(tradeIndex, 1);
-        
+
         return { success: true };
     }
 
@@ -223,7 +223,7 @@ export class TradeManager {
         const b = [...recipientProperties].sort((x, y) => x - y).join(',');
         return `${initiatorSlot},${recipientSlot},${a},${b}`;
     }
-    
+
     /**
      * Negotiate (counter-offer) a trade
      * This creates a new offer with swapped roles
@@ -240,22 +240,22 @@ export class TradeManager {
         if (!state.state.pendingTrades) {
             return { success: false, error: 'No pending trades' };
         }
-        
+
         const tradeIndex = state.state.pendingTrades.findIndex(t => t.id === tradeId);
         if (tradeIndex === -1) {
             return { success: false, error: 'Trade offer not found' };
         }
-        
+
         const trade = state.state.pendingTrades[tradeIndex];
-        
+
         // Validate negotiating player is the recipient (only recipient can negotiate)
         if (trade.recipientSlot !== negotiatingPlayerSlot) {
             return { success: false, error: 'Only the recipient can negotiate a trade' };
         }
-        
+
         // Remove old trade
         state.state.pendingTrades.splice(tradeIndex, 1);
-        
+
         // Create new trade with swapped roles (old recipient becomes new initiator)
         return this.createTradeOffer(
             state,
@@ -267,7 +267,7 @@ export class TradeManager {
             newRecipientMoney // Money from new recipient
         );
     }
-    
+
     /**
      * Cancel a trade offer (only initiator can cancel)
      */
@@ -279,22 +279,22 @@ export class TradeManager {
         if (!state.state.pendingTrades) {
             return { success: false, error: 'No pending trades' };
         }
-        
+
         const tradeIndex = state.state.pendingTrades.findIndex(t => t.id === tradeId);
         if (tradeIndex === -1) {
             return { success: false, error: 'Trade offer not found' };
         }
-        
+
         const trade = state.state.pendingTrades[tradeIndex];
-        
+
         // Only initiator can cancel
         if (trade.initiatorSlot !== cancelingPlayerSlot) {
             return { success: false, error: 'Only the initiator can cancel a trade' };
         }
-        
+
         // Remove trade from pending trades
         state.state.pendingTrades.splice(tradeIndex, 1);
-        
+
         return { success: true };
     }
 }

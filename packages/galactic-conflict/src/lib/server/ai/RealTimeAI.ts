@@ -58,7 +58,6 @@ export class RealTimeAI {
         // Use currentTime if provided (for consistency with game state), otherwise fall back to Date.now()
         const now = currentTime ?? Date.now();
 
-
         for (const player of this.gameState.players) {
             if (!player.isAI) continue;
             if (this.gameState.isPlayerEliminated(player.slotIndex)) continue;
@@ -71,7 +70,7 @@ export class RealTimeAI {
             if (now - lastDecision < cooldown) continue;
 
             const playerDecisions = this.makeDecisions(player, difficulty);
-            
+
             // Execute all decisions (can be multiple: attack + build)
             let hasNonWaitDecision = false;
             for (const decision of playerDecisions) {
@@ -81,7 +80,7 @@ export class RealTimeAI {
                     this.decisionExecutor.executeDecision(player, decision);
                 }
             }
-            
+
             // Update cooldown only if we made at least one non-wait decision
             if (hasNonWaitDecision) {
                 this.gameState.setAILastDecisionTime(player.slotIndex, now);
@@ -210,7 +209,7 @@ export class RealTimeAI {
             type: 'send_armada',
             sourcePlanetId: source.id,
             destinationPlanetId: bestTarget.id,
-            shipCount: shipsToSend,
+            shipCount: shipsToSend
         };
     }
 

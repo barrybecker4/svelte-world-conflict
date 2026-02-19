@@ -1,10 +1,14 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import {
     getMaxUnemploymentCap,
+    getMaxGdpGrowthCap,
     updateUnemployment,
     calculateAIWorkforcePercentage,
+    calculateAggregateWealth,
     updateGDPGrowth,
-    updateBitcoinAdoption
+    updateBitcoinAdoption,
+    updateFiatConfidence,
+    checkMonetaryStandardTransition
 } from '../macroIndicators';
 import type { MacroState, GameState } from '../../types';
 
@@ -76,7 +80,9 @@ function minimalGameState(macro: MacroState): GameState {
 
 describe('getMaxUnemploymentCap', () => {
     it('returns 0.50 when AI workforce share is zero', () => {
-        const macro = minimalMacro({ globalAIPopulation: { total: 0, byTier: { assistant: 0, worker: 0, manager: 0, executive: 0 } } });
+        const macro = minimalMacro({
+            globalAIPopulation: { total: 0, byTier: { assistant: 0, worker: 0, manager: 0, executive: 0 } }
+        });
         expect(calculateAIWorkforcePercentage(macro)).toBe(0);
         expect(getMaxUnemploymentCap(macro)).toBe(0.5);
     });
@@ -216,5 +222,100 @@ describe('updateBitcoinAdoption', () => {
         const adoptionAfterHigh = macroHigh.bitcoinAdoption;
 
         expect(adoptionAfterHigh).toBeGreaterThan(adoptionAfterZero);
+    });
+});
+
+describe('calculateAggregateWealth', () => {
+    it('sums asset price contributions with household share weights', () => {
+        const macro = minimalMacro({
+            assetPrices: {
+                stockIndex: 100,
+                bondIndex: 100,
+                gold: 100,
+                bitcoin: 100,
+                realEstate: 100
+            }
+        }) as MacroState;
+        const wealth = calculateAggregateWealth(macro);
+        expect(wealth).toBeGreaterThan(0);
+        expect(wealth).toBe((100 * 0.5 + 100 * 0.3 + 100 * 0.8 + 100 * 0.2 + 100 * 0.2) * 1_000_000);
+    });
+});
+
+describe('getMaxGdpGrowthCap', () => {
+    it('returns 0.10 base when no AI workforce or milestones', () => {
+        const macro = minimalMacro({
+            globalAIPopulation: { total: 0, byTier: { assistant: 0, worker: 0, manager: 0, executive: 0 } },
+            achievedMilestones: []
+        });
+        expect(getMaxGdpGrowthCap(macro)).toBe(0.1);
+    });
+
+    it('increases with singularity milestones', () => {
+        const none = minimalMacro({ achievedMilestones: [] });
+        const withAgi = minimalMacro({ achievedMilestones: ['agi'] });
+        expect(getMaxGdpGrowthCap(withAgi)).toBeGreaterThan(getMaxGdpGrowthCap(none));
+    });
+});
+
+describe('updateFiatConfidence', () => {
+    it('applies event effects from appliedEffects once', () => {
+        const macro = minimalMacro({
+            bitcoinAdoption: 0,
+            monetaryStandard: 'bitcoin',
+            inflationRate: 0,
+            activeEvents: [
+                {
+                    id: 'test',
+                    name: 'Test',
+                    description: '',
+                    startDate: new Date(),
+                    endDate: null,
+                    severity: 1,
+                    appliedEffects: [{ type: 'fiat_confidence_change', absolute: -100, description: '' }]
+                }
+            ]
+        }) as MacroState;
+        const gameState = minimalGameState(macro);
+        gameState.currentDate = new Date();
+        updateFiatConfidence(macro, gameState);
+        expect(macro.fiatConfidence).toBeLessThanOrEqual(10);
+    });
+});
+
+describe('checkMonetaryStandardTransition', () => {
+    it('transitions to transitional when bitcoin adoption > 30 or fiat confidence < 60', () => {
+        const macro = minimalMacro({
+            monetaryStandard: 'fiat',
+            bitcoinAdoption: 35,
+            fiatConfidence: 70
+        }) as MacroState;
+        const gameState = minimalGameState(macro);
+        checkMonetaryStandardTransition(macro, gameState);
+        expect(macro.monetaryStandard).toBe('transitional');
+    });
+
+    it('transitions to bitcoin when adoption > 60 and fiat confidence < 40', () => {
+        const macro = minimalMacro({
+            monetaryStandard: 'fiat',
+            bitcoinAdoption: 65,
+            fiatConfidence: 35
+        }) as MacroState;
+        const gameState = minimalGameState(macro);
+        checkMonetaryStandardTransition(macro, gameState);
+        expect(macro.monetaryStandard).toBe('bitcoin');
+    });
+
+    it('resets yearsOnBtcStandard when transitioning to bitcoin', () => {
+        const macro = minimalMacro({
+            monetaryStandard: 'fiat',
+            yearsOnBtcStandard: 5,
+            bitcoinAdoption: 65,
+            fiatConfidence: 35
+        }) as MacroState;
+        const gameState = minimalGameState(macro);
+        checkMonetaryStandardTransition(macro, gameState);
+        expect(macro.monetaryStandard).toBe('bitcoin');
+        expect(macro.yearsOnBtcStandard).toBe(0);
     });
 });

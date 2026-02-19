@@ -5,11 +5,7 @@
  */
 
 import { test, expect } from './fixtures/base-test';
-import {
-    createGameWithSeed,
-    startGameFromWaitingRoom,
-    navigateToGame
-} from './helpers/game-setup';
+import { createGameWithSeed, startGameFromWaitingRoom, navigateToGame } from './helpers/game-setup';
 import { waitForGameLoad, getGameApi } from './helpers/game-actions';
 import { TEST_PLAYERS, GAME_SETTINGS } from './fixtures/test-data';
 
@@ -43,10 +39,7 @@ test.describe('Complete Game Tests', () => {
         expect(data.gameState?.players?.length).toBeGreaterThanOrEqual(2);
 
         if (data.gameState?.playerProperties) {
-            const totalOwned = Object.values(data.gameState.playerProperties).reduce(
-                (sum, ids) => sum + ids.length,
-                0
-            );
+            const totalOwned = Object.values(data.gameState.playerProperties).reduce((sum, ids) => sum + ids.length, 0);
             expect(totalOwned).toBeGreaterThan(0);
         }
 

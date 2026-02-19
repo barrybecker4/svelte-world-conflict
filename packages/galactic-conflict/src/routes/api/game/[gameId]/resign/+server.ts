@@ -11,7 +11,7 @@ import { logger } from 'multiplayer-framework/shared';
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {
         const { gameId } = params;
-        const body = await request.json() as { playerId?: number };
+        const body = (await request.json()) as { playerId?: number };
         const { playerId } = body;
 
         // Validate required fields
@@ -20,7 +20,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         }
 
         const gameStorage = GameStorage.create(platform!);
-        
+
         try {
             const { gameRecord, gameState, expectedLastUpdateAt } = await loadActiveGame(gameStorage, gameId);
 
@@ -52,18 +52,16 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             }
 
             // 4. Check if game should end (only one player remaining)
-            const activePlayers = gameState.players.filter(
-                p => !gameState.isPlayerEliminated(p.slotIndex)
-            );
+            const activePlayers = gameState.players.filter(p => !gameState.isPlayerEliminated(p.slotIndex));
 
             if (activePlayers.length <= 1 && !gameState.isGameComplete()) {
                 // Game ends - single player remaining or no players
                 gameState.state.status = 'COMPLETED';
-                gameState.endResult = activePlayers.length === 1
-                    ? activePlayers[0]
-                    : 'DRAWN_GAME';
+                gameState.endResult = activePlayers.length === 1 ? activePlayers[0] : 'DRAWN_GAME';
 
-                logger.debug(`Game ended after resignation: ${gameState.endResult === 'DRAWN_GAME' ? 'Draw' : `Winner: ${activePlayers[0].name}`}`);
+                logger.debug(
+                    `Game ended after resignation: ${gameState.endResult === 'DRAWN_GAME' ? 'Draw' : `Winner: ${activePlayers[0].name}`}`
+                );
             }
 
             // Save updated state and notify
@@ -74,7 +72,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             return json({
                 success: true,
                 message: `${player.name} has resigned from the game`,
-                gameEnded: gameState.isGameComplete(),
+                gameEnded: gameState.isGameComplete()
             });
         } catch (error) {
             // Handle specific errors from loadActiveGame
@@ -88,7 +86,6 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             }
             throw error;
         }
-
     } catch (error) {
         return handleApiError(error, 'resigning from game', { platform });
     }

@@ -21,7 +21,7 @@ export function getWinnerCompanyName(game: GameRecord): string | null {
         }
     }
 
-    const winnerPlayer = game.players?.find((p) => p.companyId === game.winnerCompanyId);
+    const winnerPlayer = game.players?.find(p => p.companyId === game.winnerCompanyId);
     if (winnerPlayer?.name) return (winnerPlayer.name as string).trim() || null;
 
     logWinnerNameDiagnostics(game);
@@ -41,7 +41,7 @@ function logWinnerNameDiagnostics(game: GameRecord): void {
             ? companies.get(game.winnerCompanyId!)
             : (companies as Record<string, { name?: string }>)[game.winnerCompanyId!]
         : undefined;
-    const playerEntries = (game.players ?? []).map((p) => ({
+    const playerEntries = (game.players ?? []).map(p => ({
         playerId: p.playerId,
         companyId: p.companyId,
         name: p.name

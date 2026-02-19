@@ -10,7 +10,8 @@ const meta = {
     parameters: {
         docs: {
             description: {
-                component: 'A floating text message component that displays text at a fixed position on the screen. The text automatically fades out after a specified duration. Useful for displaying game events like reinforcements, conquests, or eliminations.'
+                component:
+                    'A floating text message component that displays text at a fixed position on the screen. The text automatically fades out after a specified duration. Useful for displaying game events like reinforcements, conquests, or eliminations.'
             }
         },
         layout: 'fullscreen',

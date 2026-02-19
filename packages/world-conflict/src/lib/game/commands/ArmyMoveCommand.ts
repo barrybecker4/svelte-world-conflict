@@ -100,7 +100,15 @@ export class ArmyMoveCommand extends Command {
 
         const conqueredRegion = (wasEnemyRegion && toList.length === 0) || wasNeutralRegion;
         if (conqueredRegion) {
-            this.applyConquestEffects(state, fromList, toList, initialSourceCount, wasEnemyRegion, wasNeutralRegion, previousOwner);
+            this.applyConquestEffects(
+                state,
+                fromList,
+                toList,
+                initialSourceCount,
+                wasEnemyRegion,
+                wasNeutralRegion,
+                previousOwner
+            );
         }
 
         state.movesRemaining = Math.max(0, state.movesRemaining - 1);
@@ -121,7 +129,12 @@ export class ArmyMoveCommand extends Command {
             this.checkPlayerElimination(state, previousOwner);
         }
 
-        if ((wasEnemyRegion || wasNeutralRegion) && fromList.length > 0 && this.attackSequence && this.attackSequence.length > 0) {
+        if (
+            (wasEnemyRegion || wasNeutralRegion) &&
+            fromList.length > 0 &&
+            this.attackSequence &&
+            this.attackSequence.length > 0
+        ) {
             const stayedHomeCount = initialSourceCount - this.count;
             const survivingAttackersToMove = fromList.length - stayedHomeCount;
             const attackersToMove = Math.max(0, Math.min(survivingAttackersToMove, fromList.length));

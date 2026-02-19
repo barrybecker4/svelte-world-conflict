@@ -4,13 +4,7 @@
  */
 import { WebSocketClient } from 'multiplayer-framework/client';
 import type { BaseMessage } from 'multiplayer-framework/shared';
-import type { 
-    GameStateData, 
-    WeeklyBudget, 
-    InvestmentOrder, 
-    Proposal, 
-    ProposalTerms 
-} from '$lib/game/types';
+import type { GameStateData, WeeklyBudget, InvestmentOrder, Proposal, ProposalTerms } from '$lib/game/types';
 import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
 
 /**

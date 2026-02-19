@@ -3,7 +3,13 @@
  */
 
 import { test, expect } from './fixtures/base-test';
-import { createGameWithSeed, startGameFromWaitingRoom, skipInstructionsQuick, enterPlayerName, navigateToGame } from './helpers/game-setup';
+import {
+    createGameWithSeed,
+    startGameFromWaitingRoom,
+    skipInstructionsQuick,
+    enterPlayerName,
+    navigateToGame
+} from './helpers/game-setup';
 import { waitForGameLoad, selectPlanet, sendArmada, buildShips } from './helpers/game-actions';
 import { TEST_PLAYERS, GAME_SETTINGS, TIMEOUTS } from './fixtures/test-data';
 
@@ -33,7 +39,7 @@ test.describe('Galactic Conflict Game', () => {
     test('should create a new game via API', async ({ page }) => {
         // Use API approach for reliable testing
         await page.goto('/');
-        
+
         const gameResult = await createGameWithSeed(page, TEST_PLAYERS.PLAYER1, {
             playerSlots: [
                 { type: 'Set', name: TEST_PLAYERS.PLAYER1, slotIndex: 0 },
@@ -51,24 +57,24 @@ test.describe('Galactic Conflict Game', () => {
 
         // Navigate to game
         await navigateToGame(page, gameId);
-        
+
         // Should navigate to game or waiting room
         await expect(page.url()).toContain('/game/');
-        
+
         // Verify game interface or waiting room is visible
         const waitingRoom = page.getByTestId('waiting-room');
         const gameInterface = page.getByTestId('game-interface');
         const errorContainer = page.locator('.error-container');
-        
+
         const inWaitingRoom = await waitingRoom.isVisible({ timeout: 5000 }).catch(() => false);
         const inGame = await gameInterface.isVisible({ timeout: 5000 }).catch(() => false);
         const hasError = await errorContainer.isVisible({ timeout: 1000 }).catch(() => false);
-        
+
         if (hasError) {
             const errorText = await errorContainer.textContent();
             console.error('Page error:', errorText);
         }
-        
+
         expect(inWaitingRoom || inGame).toBe(true);
         console.log('Game created and navigated successfully');
     });
@@ -76,7 +82,7 @@ test.describe('Galactic Conflict Game', () => {
     test('should display galaxy map in active game', async ({ page }) => {
         // Use API approach for reliable testing
         await page.goto('/');
-        
+
         const gameResult = await createGameWithSeed(page, TEST_PLAYERS.PLAYER1, {
             playerSlots: [
                 { type: 'Set', name: TEST_PLAYERS.PLAYER1, slotIndex: 0 },
@@ -102,7 +108,7 @@ test.describe('Galactic Conflict Game', () => {
         // Verify galaxy map is visible
         const galaxyMap = page.getByTestId('galaxy-map');
         await expect(galaxyMap).toBeVisible();
-        
+
         console.log('Galaxy map displayed successfully');
     });
 });
@@ -148,7 +154,7 @@ test.describe('Game Mechanics', () => {
         // We can check if a planet has the 'selected' class
         const selectedPlanet = galaxyMap.locator('g.planet.selected');
         const isSelected = await selectedPlanet.isVisible({ timeout: 2000 }).catch(() => false);
-        
+
         // Planet selection should work (even if we can't verify the exact visual state)
         // The fact that selectPlanet didn't throw an error means it worked
         expect(true).toBe(true); // Test passes if we got here without errors

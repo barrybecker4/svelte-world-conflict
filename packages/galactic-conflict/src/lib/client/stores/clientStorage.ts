@@ -2,10 +2,7 @@
  * Galactic Conflict client storage
  * Uses a single key for the latest game (gc_creator); player name, config, and instructions use the framework.
  */
-import {
-    createClientStorage,
-    type GameCreatorInfo as BaseGameCreatorInfo
-} from 'multiplayer-framework/shared';
+import { createClientStorage, type GameCreatorInfo as BaseGameCreatorInfo } from 'multiplayer-framework/shared';
 import { logger } from 'multiplayer-framework/shared';
 import { GALACTIC_CONSTANTS } from '$lib/game/constants/gameConstants';
 import type { PlayerSlot } from '$lib/game/entities/gameTypes';
@@ -56,7 +53,7 @@ export function loadGameCreator(gameId: string): GameCreatorInfo | null {
         const { gameId: _g, ...data } = stored;
         return {
             ...data,
-            isCreator: 'isCreator' in data ? data.isCreator : false,
+            isCreator: 'isCreator' in data ? data.isCreator : false
         };
     } catch (error) {
         logger.error('Error loading game creator:', error);
@@ -142,9 +139,7 @@ function isValidConfiguration(config: any): config is GalacticGameConfiguration 
         if (
             !config.playerSlots.every(
                 (slot: any) =>
-                    typeof slot === 'object' &&
-                    typeof slot.slotIndex === 'number' &&
-                    typeof slot.type === 'string'
+                    typeof slot === 'object' && typeof slot.slotIndex === 'number' && typeof slot.type === 'string'
             )
         ) {
             return false;

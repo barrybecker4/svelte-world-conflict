@@ -19,10 +19,7 @@ function getPreferredPosition(
     const rawOverlayX = planet.position.x - overlayWidth / 2;
     const rawOverlayY = planet.position.y - overlayHeight - 22;
     const below = rawOverlayY < 10;
-    const x = Math.max(
-        10,
-        Math.min(rawOverlayX, GALACTIC_CONSTANTS.GALAXY_WIDTH - overlayWidth - 10)
-    );
+    const x = Math.max(10, Math.min(rawOverlayX, GALACTIC_CONSTANTS.GALAXY_WIDTH - overlayWidth - 10));
     const y = rawOverlayY < 10 ? planet.position.y + 40 : rawOverlayY;
     return { x, y, below };
 }
@@ -39,29 +36,13 @@ function rectsOverlap(
     padding: number
 ): boolean {
     const gap = padding;
-    return (
-        ax < bx + bw + gap &&
-        ax + aw + gap > bx &&
-        ay < by + bh + gap &&
-        ay + ah + gap > by
-    );
+    return ax < bx + bw + gap && ax + aw + gap > bx && ay < by + bh + gap && ay + ah + gap > by;
 }
 
-function clampToBounds(
-    x: number,
-    y: number,
-    overlayWidth: number,
-    overlayHeight: number
-): { x: number; y: number } {
+function clampToBounds(x: number, y: number, overlayWidth: number, overlayHeight: number): { x: number; y: number } {
     return {
-        x: Math.max(
-            10,
-            Math.min(x, GALACTIC_CONSTANTS.GALAXY_WIDTH - overlayWidth - 10)
-        ),
-        y: Math.max(
-            10,
-            Math.min(y, GALACTIC_CONSTANTS.GALAXY_HEIGHT - overlayHeight - 10)
-        )
+        x: Math.max(10, Math.min(x, GALACTIC_CONSTANTS.GALAXY_WIDTH - overlayWidth - 10)),
+        y: Math.max(10, Math.min(y, GALACTIC_CONSTANTS.GALAXY_HEIGHT - overlayHeight - 10))
     };
 }
 
@@ -107,29 +88,15 @@ export function computeBattleOverlayPositions(
         const step = overlayHeight + PADDING;
 
         while (iterations < MAX_NUDGE_ITERATIONS) {
-            const overlaps = placed.some(
-                p =>
-                    rectsOverlap(
-                        x,
-                        y,
-                        overlayWidth,
-                        overlayHeight,
-                        p.x,
-                        p.y,
-                        overlayWidth,
-                        overlayHeight,
-                        PADDING
-                    )
+            const overlaps = placed.some(p =>
+                rectsOverlap(x, y, overlayWidth, overlayHeight, p.x, p.y, overlayWidth, overlayHeight, PADDING)
             );
             if (!overlaps) break;
 
             if (iterations % 2 === 0) {
                 y = Math.max(10, y - step);
             } else if (iterations % 2 === 1) {
-                y = Math.min(
-                    GALACTIC_CONSTANTS.GALAXY_HEIGHT - overlayHeight - 10,
-                    y + step
-                );
+                y = Math.min(GALACTIC_CONSTANTS.GALAXY_HEIGHT - overlayHeight - 10, y + step);
             }
             const clamped = clampToBounds(x, y, overlayWidth, overlayHeight);
             x = clamped.x;
@@ -143,19 +110,18 @@ export function computeBattleOverlayPositions(
                 const tx = preferred.x + (i % 2 === 0 ? 1 : -1) * Math.ceil((i + 1) / 2) * hStep;
                 const ty = preferred.y;
                 const clamped = clampToBounds(tx, ty, overlayWidth, overlayHeight);
-                const noOverlap = !placed.some(
-                    p =>
-                        rectsOverlap(
-                            clamped.x,
-                            clamped.y,
-                            overlayWidth,
-                            overlayHeight,
-                            p.x,
-                            p.y,
-                            overlayWidth,
-                            overlayHeight,
-                            PADDING
-                        )
+                const noOverlap = !placed.some(p =>
+                    rectsOverlap(
+                        clamped.x,
+                        clamped.y,
+                        overlayWidth,
+                        overlayHeight,
+                        p.x,
+                        p.y,
+                        overlayWidth,
+                        overlayHeight,
+                        PADDING
+                    )
                 );
                 if (noOverlap) {
                     x = clamped.x;

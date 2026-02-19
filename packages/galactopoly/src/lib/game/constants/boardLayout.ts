@@ -15,16 +15,74 @@ import { PROPERTIES } from './properties';
 
 // Spaceport properties (not in main properties array, handled separately)
 export const SPACEPORT_PROPERTIES: SpacePort[] = [
-    { id: 23, type: 'spaceport', name: 'Alpha Spaceport', price: 200, rent: [25, 50, 100, 200], mortgageValue: 100, position: 5, completedSetValue: 600, twoOfThreeBonus: 200 },
-    { id: 28, type: 'spaceport', name: 'Delta Spaceport', price: 200, rent: [25, 50, 100, 200], mortgageValue: 100, position: 15, completedSetValue: 600, twoOfThreeBonus: 200 },
-    { id: 26, type: 'spaceport', name: 'Gamma Spaceport', price: 200, rent: [25, 50, 100, 200], mortgageValue: 100, position: 25, completedSetValue: 600, twoOfThreeBonus: 200 },
-    { id: 24, type: 'spaceport', name: 'Beta Spaceport', price: 200, rent: [25, 50, 100, 200], mortgageValue: 100, position: 35, completedSetValue: 600, twoOfThreeBonus: 200 }
+    {
+        id: 23,
+        type: 'spaceport',
+        name: 'Alpha Spaceport',
+        price: 200,
+        rent: [25, 50, 100, 200],
+        mortgageValue: 100,
+        position: 5,
+        completedSetValue: 600,
+        twoOfThreeBonus: 200
+    },
+    {
+        id: 28,
+        type: 'spaceport',
+        name: 'Delta Spaceport',
+        price: 200,
+        rent: [25, 50, 100, 200],
+        mortgageValue: 100,
+        position: 15,
+        completedSetValue: 600,
+        twoOfThreeBonus: 200
+    },
+    {
+        id: 26,
+        type: 'spaceport',
+        name: 'Gamma Spaceport',
+        price: 200,
+        rent: [25, 50, 100, 200],
+        mortgageValue: 100,
+        position: 25,
+        completedSetValue: 600,
+        twoOfThreeBonus: 200
+    },
+    {
+        id: 24,
+        type: 'spaceport',
+        name: 'Beta Spaceport',
+        price: 200,
+        rent: [25, 50, 100, 200],
+        mortgageValue: 100,
+        position: 35,
+        completedSetValue: 600,
+        twoOfThreeBonus: 200
+    }
 ];
 
 // Utility properties
 export const UTILITY_PROPERTIES: Utility[] = [
-    { id: 25, type: 'utility', name: 'Fusion Power Company', price: 150, mortgageValue: 75, position: 32, completedSetValue: 200, twoOfThreeBonus: 0 },
-    { id: 27, type: 'utility', name: 'Waste Disposal', price: 150, mortgageValue: 75, position: 28, completedSetValue: 200, twoOfThreeBonus: 0 }
+    {
+        id: 25,
+        type: 'utility',
+        name: 'Fusion Power Company',
+        price: 150,
+        mortgageValue: 75,
+        position: 32,
+        completedSetValue: 200,
+        twoOfThreeBonus: 0
+    },
+    {
+        id: 27,
+        type: 'utility',
+        name: 'Waste Disposal',
+        price: 150,
+        mortgageValue: 75,
+        position: 28,
+        completedSetValue: 200,
+        twoOfThreeBonus: 0
+    }
 ];
 
 export const BOARD_LAYOUT: BoardSpace[] = [

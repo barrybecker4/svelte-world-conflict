@@ -11,14 +11,19 @@ import type { PlayerSetup, GameRecord, PlayerRecord } from '$lib/game/types';
 import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifications';
 import type { PlayerLike } from 'multiplayer-framework/shared';
 import { logger, validatePlayerNameNotDuplicate } from 'multiplayer-framework/shared';
-import { convertSlotsToActive, ensurePlayerSetups, shouldAutoStartGame, initializeGameForStart } from '$lib/server/game/gameStartHelpers';
+import {
+    convertSlotsToActive,
+    ensurePlayerSetups,
+    shouldAutoStartGame,
+    initializeGameForStart
+} from '$lib/server/game/gameStartHelpers';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {
         const validPlatform = requirePlatform(platform);
 
         const { gameId } = params;
-        const body = await request.json() as {
+        const body = (await request.json()) as {
             playerName: string;
             playerSetup: PlayerSetup;
             slotIndex?: number;
@@ -70,7 +75,9 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             await WebSocketNotifications.playerJoined(gameId, game);
         }
 
-        logger.info(`Player ${player.playerId} joined game ${gameId} in slot ${slotIndex}${shouldStart ? ' - game started' : ''}`);
+        logger.info(
+            `Player ${player.playerId} joined game ${gameId} in slot ${slotIndex}${shouldStart ? ' - game started' : ''}`
+        );
 
         return json({
             gameId,
@@ -109,10 +116,7 @@ function validateJoinRequest(game: GameRecord, slotIndex: number, playerName: st
         throw new Error('Slot is already taken');
     }
 
-    const nameValidation = validatePlayerNameNotDuplicate(
-        playerName,
-        game.players as unknown as PlayerLike[]
-    );
+    const nameValidation = validatePlayerNameNotDuplicate(playerName, game.players as unknown as PlayerLike[]);
     if (!nameValidation.valid) {
         throw new Error(nameValidation.error);
     }
@@ -152,11 +156,7 @@ function addPlayerToGame(
 /**
  * Start game if ready (fail fast on errors)
  */
-async function startGameIfReady(
-    game: GameRecord,
-    gameId: string,
-    storage: GameStorage
-): Promise<void> {
+async function startGameIfReady(game: GameRecord, gameId: string, storage: GameStorage): Promise<void> {
     if (!game.pendingConfiguration) {
         throw new Error('Game configuration not found');
     }

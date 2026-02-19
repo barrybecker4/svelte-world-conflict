@@ -4,24 +4,25 @@ export const TECHNOLOGY_DISASTER_EVENTS: BlackSwanEvent[] = [
     {
         id: 'grey_goo',
         name: 'Grey Goo',
-        description: 'Self-replicating nanobots convert large regions into sludge, causing massive environmental and economic damage.',
+        description:
+            'Self-replicating nanobots convert large regions into sludge, causing massive environmental and economic damage.',
         baseProbability: 0.01,
         prerequisites: ['agi'],
         severity: 5,
         duration: { type: 'years', count: 2 },
         assetsAffected: ['stock_index', 'real_estate'],
         primaryEffects: [
-            { type: 'stock_change', factor: 0.70, description: 'Stock markets drop 30%' },
-            { type: 'gdp_change', absolute: -0.10, description: 'GDP growth drops 10%' },
+            { type: 'stock_change', factor: 0.7, description: 'Stock markets drop 30%' },
+            { type: 'gdp_change', absolute: -0.1, description: 'GDP growth drops 10%' },
             { type: 'population_change', absolute: -0.05, description: '5% of humanity lost to grey goo' },
             { type: 'market_sentiment_change', absolute: -50, description: 'Market sentiment drops 50 points' },
-            { type: 'fear_index_change', absolute: 70, description: 'Fear index increases 70 points' },
+            { type: 'fear_index_change', absolute: 70, description: 'Fear index increases 70 points' }
         ],
         secondaryEffects: [],
         cascadeTriggers: [
             { targetEvent: 'ai_revolt', probability: 0.3, delay: { type: 'months', count: 6 } },
-            { targetEvent: 'civil_unrest', probability: 0.4, delay: { type: 'months', count: 3 } },
-        ],
+            { targetEvent: 'civil_unrest', probability: 0.4, delay: { type: 'months', count: 3 } }
+        ]
     },
     {
         id: 'nuclear_meltdown',
@@ -35,15 +36,20 @@ export const TECHNOLOGY_DISASTER_EVENTS: BlackSwanEvent[] = [
             { type: 'stock_change', factor: 0.85, description: 'Stock markets drop 15%' },
             { type: 'gdp_change', absolute: -0.05, description: 'GDP growth drops 5%' },
             { type: 'population_change', absolute: -0.02, description: '2% of humanity lost to radiation' },
-            { type: 'industry_tam_multiply', target: 'energy', factor: 0.70, description: 'Energy industry TAM decreases 30%' },
+            {
+                type: 'industry_tam_multiply',
+                target: 'energy',
+                factor: 0.7,
+                description: 'Energy industry TAM decreases 30%'
+            },
             { type: 'market_sentiment_change', absolute: -40, description: 'Market sentiment drops 40 points' },
-            { type: 'fear_index_change', absolute: 60, description: 'Fear index increases 60 points' },
+            { type: 'fear_index_change', absolute: 60, description: 'Fear index increases 60 points' }
         ],
         secondaryEffects: [],
         cascadeTriggers: [
             { targetEvent: 'ai_revolt', probability: 0.2, delay: { type: 'months', count: 12 } },
-            { targetEvent: 'civil_unrest', probability: 0.35, delay: { type: 'months', count: 6 } },
-        ],
+            { targetEvent: 'civil_unrest', probability: 0.35, delay: { type: 'months', count: 6 } }
+        ]
     },
     {
         id: 'ai_takeover',
@@ -58,14 +64,14 @@ export const TECHNOLOGY_DISASTER_EVENTS: BlackSwanEvent[] = [
             { type: 'stock_change', factor: 0.75, description: 'Stock markets drop 25%' },
             { type: 'gdp_change', absolute: -0.08, description: 'GDP growth drops 8%' },
             { type: 'political_stability_change', absolute: -60, description: 'Political stability drops 60 points' },
-            { type: 'regulatory_change', absolute: -0.50, description: 'Regulatory environment decreases 50%' },
+            { type: 'regulatory_change', absolute: -0.5, description: 'Regulatory environment decreases 50%' },
             { type: 'market_sentiment_change', absolute: -55, description: 'Market sentiment drops 55 points' },
-            { type: 'fear_index_change', absolute: 75, description: 'Fear index increases 75 points' },
+            { type: 'fear_index_change', absolute: 75, description: 'Fear index increases 75 points' }
         ],
         secondaryEffects: [],
         cascadeTriggers: [
             { targetEvent: 'ai_revolt', probability: 0.5, delay: { type: 'months', count: 6 } },
-            { targetEvent: 'civil_unrest', probability: 0.45, delay: { type: 'months', count: 3 } },
-        ],
-    },
+            { targetEvent: 'civil_unrest', probability: 0.45, delay: { type: 'months', count: 3 } }
+        ]
+    }
 ];

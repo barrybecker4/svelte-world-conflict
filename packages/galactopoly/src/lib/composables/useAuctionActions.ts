@@ -31,7 +31,7 @@ export function useAuctionActions(
             callbacks.onError('');
             const apiClient = new GameApiClient(getGameId());
             const result = await apiClient.placeAuctionBid(getPlayerId(), amount);
-            
+
             if (result?.gameState) {
                 callbacks.onGameStateUpdate(result.gameState);
             }
@@ -50,7 +50,7 @@ export function useAuctionActions(
             callbacks.onError('');
             const apiClient = new GameApiClient(getGameId());
             const result = await apiClient.passOnAuction(getPlayerId());
-            
+
             if (result?.gameState) {
                 callbacks.onGameStateUpdate(result.gameState);
             }

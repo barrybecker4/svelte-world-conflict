@@ -8,9 +8,7 @@ import {
     buildInitialHumanityMetrics
 } from '$lib/game/company/companyInit';
 
-function makeSetup(
-    overrides: Partial<PlayerSetup> = {}
-): PlayerSetup {
+function makeSetup(overrides: Partial<PlayerSetup> = {}): PlayerSetup {
     return {
         companyName: 'Test Corp',
         industry: 'ai_ml',

@@ -4,7 +4,13 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { CardManager } from '$lib/game/mechanics/CardManager';
-import { validateAndLoadGame, saveGameState, notifyGameUpdate, createPlayerEvent, handleApiError } from '$lib/server/api-utils';
+import {
+    validateAndLoadGame,
+    saveGameState,
+    notifyGameUpdate,
+    createPlayerEvent,
+    handleApiError
+} from '$lib/server/api-utils';
 import { formatPlayerNameForLog } from '$lib/utils/logMessageUtils';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
@@ -30,7 +36,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             if (!result.success) {
                 return json({ error: result.error }, { status: 400 });
             }
-            
+
             // Handle timer for repairs actions (executed immediately)
             if (card.action.type === 'repairs') {
                 if (gameState.getPlayerCredits(playerSlot) < 0) {
@@ -49,21 +55,16 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         const player = gameState.getPlayerBySlot(playerSlot);
         const playerEvent = player
             ? createPlayerEvent(
-                playerSlot,
-                player.name,
-                player.token,
-                'draw-card',
-                `${formatPlayerNameForLog(player.name, playerSlot)} draws <strong>${card.title}</strong>: ${card.description}`
-            )
+                  playerSlot,
+                  player.name,
+                  player.token,
+                  'draw-card',
+                  `${formatPlayerNameForLog(player.name, playerSlot)} draws <strong>${card.title}</strong>: ${card.description}`
+              )
             : undefined;
 
         // Notify via WebSocket (state + event)
-        await notifyGameUpdate(
-            gameId!,
-            game.gameState,
-            'draw-card',
-            playerEvent ? [playerEvent] : undefined
-        );
+        await notifyGameUpdate(gameId!, game.gameState, 'draw-card', playerEvent ? [playerEvent] : undefined);
 
         return json({
             success: true,

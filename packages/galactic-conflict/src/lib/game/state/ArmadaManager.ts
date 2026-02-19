@@ -5,9 +5,7 @@
 import type { Armada } from '$lib/game/entities/gameTypes';
 
 export class ArmadaManager {
-    constructor(
-        private armadas: Armada[]
-    ) {}
+    constructor(private armadas: Armada[]) {}
 
     addArmada(armada: Armada): void {
         this.armadas.push(armada);

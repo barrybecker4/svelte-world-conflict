@@ -12,7 +12,7 @@ const ASSET_PRICE_KEYS: Record<TradableAsset, keyof MacroState['assetPrices']> =
     bond_index: 'bondIndex',
     gold: 'gold',
     bitcoin: 'bitcoin',
-    real_estate: 'realEstate',
+    real_estate: 'realEstate'
 };
 
 /**
@@ -33,7 +33,9 @@ export function applyStockChange(effect: EventEffect, macro: MacroState): void {
 export function applyAssetPriceChange(effect: EventEffect, macro: MacroState): void {
     const target = effect.target as TradableAsset | undefined;
     if (!target || !(target in ASSET_PRICE_KEYS)) {
-        throw new Error(`asset_price_change requires a valid target (one of ${Object.keys(ASSET_PRICE_KEYS).join(', ')}), got: ${String(target)}`);
+        throw new Error(
+            `asset_price_change requires a valid target (one of ${Object.keys(ASSET_PRICE_KEYS).join(', ')}), got: ${String(target)}`
+        );
     }
     const priceKey = ASSET_PRICE_KEYS[target];
     const current = macro.assetPrices[priceKey];
@@ -135,9 +137,10 @@ export function applyPoliticalStabilityChange(effect: EventEffect, macro: MacroS
  */
 export function applyRegulatoryChange(effect: EventEffect, macro: MacroState): void {
     for (const industry of Object.keys(macro.regulatoryEnvironment) as Industry[]) {
-        macro.regulatoryEnvironment[industry] = Math.max(0, Math.min(1,
-            macro.regulatoryEnvironment[industry] + (effect.absolute || 0)
-        ));
+        macro.regulatoryEnvironment[industry] = Math.max(
+            0,
+            Math.min(1, macro.regulatoryEnvironment[industry] + (effect.absolute || 0))
+        );
     }
 }
 
@@ -174,11 +177,7 @@ export function applyPopulationChange(effect: EventEffect, macro: MacroState): v
  * Adds long-term return modifiers that decay over time. Keyed by eventId.
  * Throws if structuralRegimeShift payload is missing (fail-fast).
  */
-export function applyStructuralRegimeShift(
-    effect: EventEffect,
-    macro: MacroState,
-    eventId: string
-): void {
+export function applyStructuralRegimeShift(effect: EventEffect, macro: MacroState, eventId: string): void {
     const payload = effect.structuralRegimeShift;
     if (!payload) {
         throw new Error(`structural_regime_shift effect for "${eventId}" is missing structuralRegimeShift payload`);
@@ -189,7 +188,7 @@ export function applyStructuralRegimeShift(
         decayRate: payload.decayRate,
         remainingYears: payload.durationYears,
         durationYears: payload.durationYears,
-        assetMultipliers: { ...payload.assetMultipliers },
+        assetMultipliers: { ...payload.assetMultipliers }
     };
 }
 
@@ -210,9 +209,7 @@ export function applyTechMilestoneUnlock(effect: EventEffect, macro: MacroState)
 
     if (macro.achievedMilestones.includes(milestoneId)) return;
 
-    const prereqsMet = milestone.prerequisites.every(
-        p => macro.achievedMilestones.includes(p)
-    );
+    const prereqsMet = milestone.prerequisites.every(p => macro.achievedMilestones.includes(p));
 
     if (prereqsMet) {
         macro.achievedMilestones.push(milestoneId);

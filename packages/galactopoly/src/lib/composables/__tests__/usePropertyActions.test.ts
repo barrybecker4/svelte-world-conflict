@@ -5,7 +5,7 @@ import type { GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
 
 const mockGameState = { gameId: 'g1', status: 'active' } as GalactopolyGameStateData;
 
-vi.mock('../utils/apiHelpers', async (importOriginal) => {
+vi.mock('../utils/apiHelpers', async importOriginal => {
     const actual = await importOriginal<typeof apiHelpers>();
     return {
         ...actual,
@@ -107,7 +107,7 @@ describe('usePropertyActions', () => {
 
     it('pendingBuildingActions prevents second handleBuildColony for same property while first is in flight', async () => {
         let resolveFirst: () => void;
-        const firstCallPromise = new Promise<void>((resolve) => {
+        const firstCallPromise = new Promise<void>(resolve => {
             resolveFirst = resolve;
         });
         vi.mocked(apiHelpers.handleGameStateApiCall).mockImplementation(

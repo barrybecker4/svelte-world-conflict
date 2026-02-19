@@ -9,45 +9,41 @@
  * @returns true if running locally, false if in production
  */
 export function isLocalDevelopment(urlOrHostname?: URL | string): boolean {
-  let hostname: string;
-  let port: string | undefined;
+    let hostname: string;
+    let port: string | undefined;
 
-  if (urlOrHostname instanceof URL) {
-    // Worker context - URL object provided
-    hostname = urlOrHostname.hostname;
-    port = urlOrHostname.port;
-  } else if (typeof urlOrHostname === 'string') {
-    // Hostname string provided
-    hostname = urlOrHostname;
-  } else if (typeof window !== 'undefined') {
-    // Browser context - use window.location
-    hostname = window.location.hostname;
-    port = window.location.port;
-  } else {
-    // No context available, assume production
-    return false;
-  }
+    if (urlOrHostname instanceof URL) {
+        // Worker context - URL object provided
+        hostname = urlOrHostname.hostname;
+        port = urlOrHostname.port;
+    } else if (typeof urlOrHostname === 'string') {
+        // Hostname string provided
+        hostname = urlOrHostname;
+    } else if (typeof window !== 'undefined') {
+        // Browser context - use window.location
+        hostname = window.location.hostname;
+        port = window.location.port;
+    } else {
+        // No context available, assume production
+        return false;
+    }
 
-  // Check for localhost/127.0.0.1 or local dev port (8787 for wrangler dev)
-  return (
-    hostname === 'localhost' ||
-    hostname === '127.0.0.1' ||
-    port === '8787'
-  );
+    // Check for localhost/127.0.0.1 or local dev port (8787 for wrangler dev)
+    return hostname === 'localhost' || hostname === '127.0.0.1' || port === '8787';
 }
 
 export interface WebSocketConfig {
-  /**
-   * Production WebSocket worker URL (without protocol)
-   * Example: 'my-websocket-worker.workers.dev'
-   */
-  workerUrl: string;
+    /**
+     * Production WebSocket worker URL (without protocol)
+     * Example: 'my-websocket-worker.workers.dev'
+     */
+    workerUrl: string;
 
-  /**
-   * Local development WebSocket host
-   * Default: 'localhost:8787'
-   */
-  localHost?: string;
+    /**
+     * Local development WebSocket host
+     * Default: 'localhost:8787'
+     */
+    localHost?: string;
 }
 
 /**
@@ -57,50 +53,49 @@ export interface WebSocketConfig {
  * @returns WebSocket URL (ws:// for local, wss:// for production)
  */
 export function buildWebSocketUrl(gameId: string, config: WebSocketConfig): string {
-  if (typeof window === 'undefined') {
-    console.warn('[buildWebSocketUrl] Window is undefined, returning empty string');
-    return '';
-  }
+    if (typeof window === 'undefined') {
+        console.warn('[buildWebSocketUrl] Window is undefined, returning empty string');
+        return '';
+    }
 
-  // Validate gameId
-  if (!gameId || gameId === 'null' || gameId === 'undefined') {
-    const error = `Invalid gameId for WebSocket connection: ${gameId}`;
-    console.error('[buildWebSocketUrl]', error);
-    throw new Error(error);
-  }
+    // Validate gameId
+    if (!gameId || gameId === 'null' || gameId === 'undefined') {
+        const error = `Invalid gameId for WebSocket connection: ${gameId}`;
+        console.error('[buildWebSocketUrl]', error);
+        throw new Error(error);
+    }
 
-  // Local dev is supported when a local worker is actually running.
-  // If the app is running on localhost but `localHost` is not provided,
-  // we should still connect to the configured production workerUrl.
-  const useLocalHost = isLocalDevelopment() && !!config.localHost;
+    // Local dev is supported when a local worker is actually running.
+    // If the app is running on localhost but `localHost` is not provided,
+    // we should still connect to the configured production workerUrl.
+    const useLocalHost = isLocalDevelopment() && !!config.localHost;
 
-  // Validate workerUrl for production
-  if (!useLocalHost && !config.workerUrl) {
-    const error = 'workerUrl is not defined in WebSocketConfig. Please set WEBSOCKET_WORKER_URL in websocket-config.ts';
-    console.error('[buildWebSocketUrl]', error, {config});
-    throw new Error(error);
-  }
+    // Validate workerUrl for production
+    if (!useLocalHost && !config.workerUrl) {
+        const error =
+            'workerUrl is not defined in WebSocketConfig. Please set WEBSOCKET_WORKER_URL in websocket-config.ts';
+        console.error('[buildWebSocketUrl]', error, { config });
+        throw new Error(error);
+    }
 
-  const host = useLocalHost
-    ? config.localHost!
-    : config.workerUrl.replace('https://', '').replace('http://', '');
+    const host = useLocalHost ? config.localHost! : config.workerUrl.replace('https://', '').replace('http://', '');
 
-  // In local dev the app often runs on http:, but the production worker requires wss:.
-  // Using ws: against an https worker host will fail and causes clients to miss game updates.
-  let protocol: 'ws:' | 'wss:';
-  if (useLocalHost) {
-    protocol = 'ws:';
-  } else if (config.workerUrl.startsWith('http://')) {
-    protocol = 'ws:';
-  } else {
-    // Default to secure websockets for production (covers https:// and protocol-less hostnames)
-    protocol = 'wss:';
-  }
+    // In local dev the app often runs on http:, but the production worker requires wss:.
+    // Using ws: against an https worker host will fail and causes clients to miss game updates.
+    let protocol: 'ws:' | 'wss:';
+    if (useLocalHost) {
+        protocol = 'ws:';
+    } else if (config.workerUrl.startsWith('http://')) {
+        protocol = 'ws:';
+    } else {
+        // Default to secure websockets for production (covers https:// and protocol-less hostnames)
+        protocol = 'wss:';
+    }
 
-  const url = `${protocol}//${host}/websocket?gameId=${encodeURIComponent(gameId)}`;
+    const url = `${protocol}//${host}/websocket?gameId=${encodeURIComponent(gameId)}`;
 
-  console.log('[buildWebSocketUrl] Built URL:', url);
-  return url;
+    console.log('[buildWebSocketUrl] Built URL:', url);
+    return url;
 }
 
 /**
@@ -110,16 +105,16 @@ export function buildWebSocketUrl(gameId: string, config: WebSocketConfig): stri
  * @returns HTTP URL for the worker
  */
 export function getWorkerHttpUrl(config: WebSocketConfig, isLocal: boolean = false): string {
-  if (isLocal) {
-    return `http://${config.localHost || 'localhost:8787'}`;
-  }
+    if (isLocal) {
+        return `http://${config.localHost || 'localhost:8787'}`;
+    }
 
-  // Ensure the worker URL has a protocol
-  const url = config.workerUrl;
-  if (url.startsWith('http://') || url.startsWith('https://')) {
-    return url;
-  }
-  return `https://${url}`;
+    // Ensure the worker URL has a protocol
+    const url = config.workerUrl;
+    if (url.startsWith('http://') || url.startsWith('https://')) {
+        return url;
+    }
+    return `https://${url}`;
 }
 
 /**
@@ -129,6 +124,6 @@ export function getWorkerHttpUrl(config: WebSocketConfig, isLocal: boolean = fal
  * @returns Notification endpoint URL
  */
 export function buildNotificationUrl(config: WebSocketConfig, isLocal: boolean = false): string {
-  const baseUrl = getWorkerHttpUrl(config, isLocal);
-  return `${baseUrl}/notify`;
+    const baseUrl = getWorkerHttpUrl(config, isLocal);
+    return `${baseUrl}/notify`;
 }

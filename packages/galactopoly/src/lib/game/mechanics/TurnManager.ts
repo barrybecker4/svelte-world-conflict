@@ -10,7 +10,7 @@ export class TurnManager {
      */
     static advanceTurn(state: GalactopolyGameState): void {
         const activePlayers = getActivePlayers(state);
-        
+
         if (activePlayers.length <= 1) {
             // Game over
             state.state.status = 'COMPLETED';
@@ -25,7 +25,7 @@ export class TurnManager {
         // Find current player index
         const currentIndex = activePlayers.findIndex(p => p.slotIndex === state.currentPlayerSlot);
         const nextIndex = (currentIndex + 1) % activePlayers.length;
-        
+
         state.currentPlayerSlot = activePlayers[nextIndex].slotIndex;
         state.state.turnNumber += 1;
         state.state.hasRolled = false;
@@ -78,7 +78,7 @@ export class TurnManager {
     static checkAndAutoBankrupt(state: GalactopolyGameState, timeoutMs: number): number[] {
         const bankruptedSlots: number[] = [];
         const activePlayers = getActivePlayers(state);
-        
+
         for (const player of activePlayers) {
             const playerSlot = player.slotIndex;
             if (state.getPlayerCredits(playerSlot) < 0 && state.shouldAutoBankrupt(playerSlot, timeoutMs)) {
@@ -89,7 +89,7 @@ export class TurnManager {
                 bankruptedSlots.push(playerSlot);
             }
         }
-        
+
         return bankruptedSlots;
     }
 
@@ -104,7 +104,7 @@ export class TurnManager {
         }
 
         const activePlayers = getActivePlayers(state);
-        
+
         if (activePlayers.length <= 1) {
             // Game over
             state.state.status = 'COMPLETED';
@@ -153,4 +153,3 @@ export class TurnManager {
         }
     }
 }
-

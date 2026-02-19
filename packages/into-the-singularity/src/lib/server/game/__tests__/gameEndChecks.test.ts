@@ -5,7 +5,7 @@ import {
     areAllCompaniesBankrupt,
     getWinnerByNetWorth,
     getSingleNonBankruptCompanyId,
-    applyGameEndChecks,
+    applyGameEndChecks
 } from '../gameEndChecks';
 
 function company(overrides: Partial<Company> & { id: string; status: Company['status'] }): Company {
@@ -23,7 +23,16 @@ function company(overrides: Partial<Company> & { id: string; status: Company['st
         creditUsed: 0,
         totalDebt: 0,
         dailyRevenue: 0,
-        dailyCosts: { payroll: 0, aiServices: 0, infrastructure: 0, debtService: 0, rdSpend: 0, marketingSpend: 0, lobbyingSpend: 0, total: 0 },
+        dailyCosts: {
+            payroll: 0,
+            aiServices: 0,
+            infrastructure: 0,
+            debtService: 0,
+            rdSpend: 0,
+            marketingSpend: 0,
+            lobbyingSpend: 0,
+            total: 0
+        },
         weeklyRevenue: 0,
         trailingAnnualRevenue: 0,
         revenueGrowthRate: 0,
@@ -50,13 +59,33 @@ function company(overrides: Partial<Company> & { id: string; status: Company['st
             hiringPlan: { humans: 0, aiAssistants: 0, aiWorkers: 0, aiManagers: 0, aiExecutives: 0 },
             investmentOrders: [],
             loanRequest: 0,
-            loanRepayment: 0,
+            loanRepayment: 0
         },
         weeklyBudgetRemaining: 0,
         portfolio: { stock_index: 0, bond_index: 0, gold: 0, bitcoin: 0, real_estate: 0, player_companies: new Map() },
-        techState: { cumulativeRDSpend: 0, rdEfficiency: 1, milestoneProgress: new Map(), unlockedMilestones: [], firstMoverBonuses: new Map(), rdFocus: null, unlockedPatents: [], patentProgress: new Map() },
-        humanityMetrics: { techAcceleration: 0, jobsCreatedNet: 0, ubiContributions: 0, openResearch: 0, crisisMitigation: 0, survivalBonus: 0, massLayoffs: 0, workerExploitation: 0, excessiveLobbying: 0, crisisProfiteering: 0 },
-        timeVote: 1,
+        techState: {
+            cumulativeRDSpend: 0,
+            rdEfficiency: 1,
+            milestoneProgress: new Map(),
+            unlockedMilestones: [],
+            firstMoverBonuses: new Map(),
+            rdFocus: null,
+            unlockedPatents: [],
+            patentProgress: new Map()
+        },
+        humanityMetrics: {
+            techAcceleration: 0,
+            jobsCreatedNet: 0,
+            ubiContributions: 0,
+            openResearch: 0,
+            crisisMitigation: 0,
+            survivalBonus: 0,
+            massLayoffs: 0,
+            workerExploitation: 0,
+            excessiveLobbying: 0,
+            crisisProfiteering: 0
+        },
+        timeVote: 1
     } as Company;
 }
 
@@ -68,7 +97,7 @@ function gameRecord(overrides: Partial<GameRecord> = {}): GameRecord {
         gameState: null,
         createdAt: 0,
         lastUpdateAt: 0,
-        ...overrides,
+        ...overrides
     };
 }
 
@@ -84,10 +113,16 @@ function gameState(overrides: Partial<GameState> = {}): GameState {
             startingTier: 'seed',
             startingCapitalRange: [0, 0],
             startingEmployeeRange: [0, 0],
-            initialAssetPrices: { stockIndex: 100, bondIndex: 100, goldPerOz: 2000, bitcoinPrice: 50000, realEstateIndex: 100 },
+            initialAssetPrices: {
+                stockIndex: 100,
+                bondIndex: 100,
+                goldPerOz: 2000,
+                bitcoinPrice: 50000,
+                realEstateIndex: 100
+            },
             blackSwanMultiplier: 1,
             wealthWeight: 0.7,
-            humanityWeight: 0.3,
+            humanityWeight: 0.3
         },
         macro: { singularityReached: false } as GameState['macro'],
         companies: new Map(),
@@ -100,7 +135,7 @@ function gameState(overrides: Partial<GameState> = {}): GameState {
         tickCount: 0,
         timeControl: {} as GameState['timeControl'],
         macroHistory: [],
-        ...overrides,
+        ...overrides
     } as GameState;
 }
 
@@ -128,7 +163,7 @@ describe('areAllCompaniesBankrupt', () => {
     it('returns true when every company is bankrupt (Map)', () => {
         const companies = new Map<string, Company>([
             ['a', company({ id: 'a', status: 'bankrupt' })],
-            ['b', company({ id: 'b', status: 'bankrupt' })],
+            ['b', company({ id: 'b', status: 'bankrupt' })]
         ]);
         expect(areAllCompaniesBankrupt(companies)).toBe(true);
     });
@@ -136,7 +171,7 @@ describe('areAllCompaniesBankrupt', () => {
     it('returns true when every company is bankrupt (Record)', () => {
         const companies: Record<string, Company> = {
             a: company({ id: 'a', status: 'bankrupt' }),
-            b: company({ id: 'b', status: 'bankrupt' }),
+            b: company({ id: 'b', status: 'bankrupt' })
         };
         expect(areAllCompaniesBankrupt(companies)).toBe(true);
     });
@@ -144,7 +179,7 @@ describe('areAllCompaniesBankrupt', () => {
     it('returns false when at least one company is active', () => {
         const companies = new Map<string, Company>([
             ['a', company({ id: 'a', status: 'bankrupt' })],
-            ['b', company({ id: 'b', status: 'active' })],
+            ['b', company({ id: 'b', status: 'active' })]
         ]);
         expect(areAllCompaniesBankrupt(companies)).toBe(false);
     });
@@ -152,7 +187,7 @@ describe('areAllCompaniesBankrupt', () => {
     it('returns false when at least one company is acquired', () => {
         const companies = new Map<string, Company>([
             ['a', company({ id: 'a', status: 'bankrupt' })],
-            ['b', company({ id: 'b', status: 'acquired' })],
+            ['b', company({ id: 'b', status: 'acquired' })]
         ]);
         expect(areAllCompaniesBankrupt(companies)).toBe(false);
     });
@@ -160,9 +195,7 @@ describe('areAllCompaniesBankrupt', () => {
 
 describe('getWinnerByNetWorth', () => {
     it('returns tie when all companies are bankrupt', () => {
-        const companies = new Map<string, Company>([
-            ['a', company({ id: 'a', status: 'bankrupt', netWorth: 0 })],
-        ]);
+        const companies = new Map<string, Company>([['a', company({ id: 'a', status: 'bankrupt', netWorth: 0 })]]);
         expect(getWinnerByNetWorth(companies)).toEqual({ tie: true });
     });
 
@@ -174,7 +207,7 @@ describe('getWinnerByNetWorth', () => {
         const companies = new Map<string, Company>([
             ['a', company({ id: 'a', status: 'active', netWorth: 100 })],
             ['b', company({ id: 'b', status: 'active', netWorth: 200 })],
-            ['c', company({ id: 'c', status: 'active', netWorth: 50 })],
+            ['c', company({ id: 'c', status: 'active', netWorth: 50 })]
         ]);
         expect(getWinnerByNetWorth(companies)).toEqual({ winnerCompanyId: 'b' });
     });
@@ -183,7 +216,7 @@ describe('getWinnerByNetWorth', () => {
         const companies = new Map<string, Company>([
             ['z', company({ id: 'z', status: 'active', netWorth: 100 })],
             ['a', company({ id: 'a', status: 'active', netWorth: 100 })],
-            ['m', company({ id: 'm', status: 'active', netWorth: 100 })],
+            ['m', company({ id: 'm', status: 'active', netWorth: 100 })]
         ]);
         expect(getWinnerByNetWorth(companies)).toEqual({ winnerCompanyId: 'a' });
     });
@@ -191,7 +224,7 @@ describe('getWinnerByNetWorth', () => {
     it('ignores bankrupt companies when computing max netWorth', () => {
         const companies = new Map<string, Company>([
             ['a', company({ id: 'a', status: 'bankrupt', netWorth: 999 })],
-            ['b', company({ id: 'b', status: 'active', netWorth: 50 })],
+            ['b', company({ id: 'b', status: 'active', netWorth: 50 })]
         ]);
         expect(getWinnerByNetWorth(companies)).toEqual({ winnerCompanyId: 'b' });
     });
@@ -206,7 +239,7 @@ describe('getWinnerByNetWorth', () => {
     it('works with Record<string, Company>', () => {
         const companies: Record<string, Company> = {
             x: company({ id: 'x', status: 'active', netWorth: 300 }),
-            y: company({ id: 'y', status: 'active', netWorth: 100 }),
+            y: company({ id: 'y', status: 'active', netWorth: 100 })
         };
         expect(getWinnerByNetWorth(companies)).toEqual({ winnerCompanyId: 'x' });
     });
@@ -221,7 +254,7 @@ describe('getSingleNonBankruptCompanyId', () => {
         const companies = new Map<string, Company>([
             ['a', company({ id: 'a', status: 'bankrupt' })],
             ['b', company({ id: 'b', status: 'active' })],
-            ['c', company({ id: 'c', status: 'bankrupt' })],
+            ['c', company({ id: 'c', status: 'bankrupt' })]
         ]);
         expect(getSingleNonBankruptCompanyId(companies)).toBe('b');
     });
@@ -229,22 +262,20 @@ describe('getSingleNonBankruptCompanyId', () => {
     it('returns null when two or more are non-bankrupt', () => {
         const companies = new Map<string, Company>([
             ['a', company({ id: 'a', status: 'active' })],
-            ['b', company({ id: 'b', status: 'active' })],
+            ['b', company({ id: 'b', status: 'active' })]
         ]);
         expect(getSingleNonBankruptCompanyId(companies)).toBe(null);
     });
 
     it('returns null when all are bankrupt', () => {
-        const companies = new Map<string, Company>([
-            ['a', company({ id: 'a', status: 'bankrupt' })],
-        ]);
+        const companies = new Map<string, Company>([['a', company({ id: 'a', status: 'bankrupt' })]]);
         expect(getSingleNonBankruptCompanyId(companies)).toBe(null);
     });
 
     it('treats acquired as non-bankrupt', () => {
         const companies = new Map<string, Company>([
             ['a', company({ id: 'a', status: 'bankrupt' })],
-            ['b', company({ id: 'b', status: 'acquired' })],
+            ['b', company({ id: 'b', status: 'acquired' })]
         ]);
         expect(getSingleNonBankruptCompanyId(companies)).toBe('b');
     });
@@ -252,14 +283,14 @@ describe('getSingleNonBankruptCompanyId', () => {
     it('returns null when one active and one acquired', () => {
         const companies = new Map<string, Company>([
             ['a', company({ id: 'a', status: 'active' })],
-            ['b', company({ id: 'b', status: 'acquired' })],
+            ['b', company({ id: 'b', status: 'acquired' })]
         ]);
         expect(getSingleNonBankruptCompanyId(companies)).toBe(null);
     });
 
     it('works with Record<string, Company>', () => {
         const companies: Record<string, Company> = {
-            sole: company({ id: 'sole', status: 'active' }),
+            sole: company({ id: 'sole', status: 'active' })
         };
         expect(getSingleNonBankruptCompanyId(companies)).toBe('sole');
     });
@@ -269,7 +300,7 @@ describe('applyGameEndChecks', () => {
     it('returns false and does not mutate when gameRecord.status is not ACTIVE', () => {
         const record = gameRecord({ status: 'COMPLETED', winnerCompanyId: 'x' });
         const state = gameState({
-            companies: new Map([['x', company({ id: 'x', status: 'active' })]]),
+            companies: new Map([['x', company({ id: 'x', status: 'active' })]])
         });
         const changed = applyGameEndChecks(record, state);
         expect(changed).toBe(false);
@@ -295,8 +326,8 @@ describe('applyGameEndChecks', () => {
         const state = gameState({
             companies: new Map([
                 ['a', company({ id: 'a', status: 'bankrupt' })],
-                ['b', company({ id: 'b', status: 'bankrupt' })],
-            ]),
+                ['b', company({ id: 'b', status: 'bankrupt' })]
+            ])
         });
         const changed = applyGameEndChecks(record, state);
         expect(changed).toBe(true);
@@ -310,14 +341,14 @@ describe('applyGameEndChecks', () => {
         const state = gameState({
             config: {
                 ...gameState().config,
-                endCondition: { type: 'endYear', year: 2040 },
+                endCondition: { type: 'endYear', year: 2040 }
             } as GameState['config'],
             currentDate: new Date('2040-06-01'),
             companies: new Map([
                 ['a', company({ id: 'a', status: 'active', netWorth: 100 })],
                 ['b', company({ id: 'b', status: 'active', netWorth: 500 })],
-                ['c', company({ id: 'c', status: 'active', netWorth: 200 })],
-            ]),
+                ['c', company({ id: 'c', status: 'active', netWorth: 200 })]
+            ])
         });
         const changed = applyGameEndChecks(record, state);
         expect(changed).toBe(true);
@@ -331,12 +362,10 @@ describe('applyGameEndChecks', () => {
         const state = gameState({
             config: {
                 ...gameState().config,
-                endCondition: { type: 'endYear', year: 2040 },
+                endCondition: { type: 'endYear', year: 2040 }
             } as GameState['config'],
             currentDate: new Date('2040-01-01'),
-            companies: new Map([
-                ['a', company({ id: 'a', status: 'bankrupt' })],
-            ]),
+            companies: new Map([['a', company({ id: 'a', status: 'bankrupt' })]])
         });
         const changed = applyGameEndChecks(record, state);
         expect(changed).toBe(true);
@@ -350,13 +379,13 @@ describe('applyGameEndChecks', () => {
         const state = gameState({
             config: {
                 ...gameState().config,
-                endCondition: { type: 'endYear', year: 2050 },
+                endCondition: { type: 'endYear', year: 2050 }
             } as GameState['config'],
             currentDate: new Date('2040-01-01'),
             companies: new Map([
                 ['a', company({ id: 'a', status: 'active' })],
-                ['b', company({ id: 'b', status: 'active' })],
-            ]),
+                ['b', company({ id: 'b', status: 'active' })]
+            ])
         });
         const changed = applyGameEndChecks(record, state);
         expect(changed).toBe(false);
@@ -369,8 +398,8 @@ describe('applyGameEndChecks', () => {
             config: { ...gameState().config, endCondition: { type: 'lastPlayerStanding' } } as GameState['config'],
             companies: new Map([
                 ['a', company({ id: 'a', status: 'bankrupt' })],
-                ['b', company({ id: 'b', status: 'active' })],
-            ]),
+                ['b', company({ id: 'b', status: 'active' })]
+            ])
         });
         const changed = applyGameEndChecks(record, state);
         expect(changed).toBe(true);
@@ -384,13 +413,13 @@ describe('applyGameEndChecks', () => {
         const state = gameState({
             config: {
                 ...gameState().config,
-                endCondition: { type: 'endYear', year: 2040 },
+                endCondition: { type: 'endYear', year: 2040 }
             } as GameState['config'],
             currentDate: new Date('2045-01-01'),
             companies: new Map([
                 ['a', company({ id: 'a', status: 'bankrupt' })],
-                ['b', company({ id: 'b', status: 'active', netWorth: 100 })],
-            ]),
+                ['b', company({ id: 'b', status: 'active', netWorth: 100 })]
+            ])
         });
         const changed = applyGameEndChecks(record, state);
         expect(changed).toBe(true);
@@ -403,8 +432,8 @@ describe('applyGameEndChecks', () => {
         const state = gameState({
             companies: new Map([
                 ['a', company({ id: 'a', status: 'active' })],
-                ['b', company({ id: 'b', status: 'active' })],
-            ]),
+                ['b', company({ id: 'b', status: 'active' })]
+            ])
         });
         const changed = applyGameEndChecks(record, state);
         expect(changed).toBe(false);
@@ -416,12 +445,10 @@ describe('applyGameEndChecks', () => {
         const state = gameState({
             config: {
                 ...gameState().config,
-                endCondition: { type: 'endYear', year: 2040 },
+                endCondition: { type: 'endYear', year: 2040 }
             } as GameState['config'],
             currentDate: '2040-07-01T12:00:00.000Z' as unknown as Date,
-            companies: new Map([
-                ['a', company({ id: 'a', status: 'active', netWorth: 100 })],
-            ]),
+            companies: new Map([['a', company({ id: 'a', status: 'active', netWorth: 100 })]])
         });
         const changed = applyGameEndChecks(record, state);
         expect(changed).toBe(true);
@@ -433,9 +460,7 @@ describe('applyGameEndChecks', () => {
         const record = gameRecord();
         const state = gameState({
             macro: { singularityReached: true } as GameState['macro'],
-            companies: new Map([
-                ['a', company({ id: 'a', status: 'bankrupt' })],
-            ]),
+            companies: new Map([['a', company({ id: 'a', status: 'bankrupt' })]])
         });
         const changed = applyGameEndChecks(record, state);
         expect(changed).toBe(true);
@@ -448,13 +473,13 @@ describe('applyGameEndChecks', () => {
         const state = gameState({
             config: {
                 ...gameState().config,
-                endCondition: { type: 'endYear', year: 2040 },
+                endCondition: { type: 'endYear', year: 2040 }
             } as GameState['config'],
             currentDate: new Date('2040-06-01'),
             companies: new Map([
                 ['a', company({ id: 'a', status: 'bankrupt' })],
-                ['b', company({ id: 'b', status: 'bankrupt' })],
-            ]),
+                ['b', company({ id: 'b', status: 'bankrupt' })]
+            ])
         });
         const changed = applyGameEndChecks(record, state);
         expect(changed).toBe(true);

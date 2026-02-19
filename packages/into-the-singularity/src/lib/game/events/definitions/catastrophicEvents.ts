@@ -13,12 +13,17 @@ export const CATASTROPHIC_EVENTS: BlackSwanEvent[] = [
             { type: 'stock_change', factor: 0.85, description: 'Stock markets drop 15%' },
             { type: 'gdp_change', absolute: -0.06, description: 'GDP growth drops 6%' },
             { type: 'population_change', absolute: -0.02, description: '2% of humanity lost to climate disasters' },
-            { type: 'industry_tam_multiply', target: 'energy', factor: 1.3, description: 'Energy industry TAM increases 30% (renewable push)' },
+            {
+                type: 'industry_tam_multiply',
+                target: 'energy',
+                factor: 1.3,
+                description: 'Energy industry TAM increases 30% (renewable push)'
+            },
             { type: 'market_sentiment_change', absolute: -30, description: 'Market sentiment drops 30 points' },
-            { type: 'fear_index_change', absolute: 50, description: 'Fear index increases 50 points' },
+            { type: 'fear_index_change', absolute: 50, description: 'Fear index increases 50 points' }
         ],
         secondaryEffects: [],
-        cascadeTriggers: [{ targetEvent: 'civil_unrest', probability: 0.3, delay: { type: 'months', count: 6 } }],
+        cascadeTriggers: [{ targetEvent: 'civil_unrest', probability: 0.3, delay: { type: 'months', count: 6 } }]
     },
     {
         id: 'asteroid_impact',
@@ -29,15 +34,20 @@ export const CATASTROPHIC_EVENTS: BlackSwanEvent[] = [
         duration: { type: 'years', count: 1 },
         assetsAffected: ['stock_index'],
         primaryEffects: [
-            { type: 'stock_change', factor: 0.60, description: 'Stock markets drop 40%' },
+            { type: 'stock_change', factor: 0.6, description: 'Stock markets drop 40%' },
             { type: 'gdp_change', absolute: -0.12, description: 'GDP growth drops 12%' },
             { type: 'population_change', absolute: -0.08, description: '8% of humanity lost to impact' },
-            { type: 'industry_tam_multiply', target: 'defense', factor: 1.6, description: 'Defense industry TAM increases 60% (planetary defense)' },
+            {
+                type: 'industry_tam_multiply',
+                target: 'defense',
+                factor: 1.6,
+                description: 'Defense industry TAM increases 60% (planetary defense)'
+            },
             { type: 'market_sentiment_change', absolute: -70, description: 'Market sentiment drops 70 points' },
-            { type: 'fear_index_change', absolute: 85, description: 'Fear index increases 85 points' },
+            { type: 'fear_index_change', absolute: 85, description: 'Fear index increases 85 points' }
         ],
         secondaryEffects: [],
-        cascadeTriggers: [{ targetEvent: 'major_war', probability: 0.2, delay: { type: 'months', count: 12 } }],
+        cascadeTriggers: [{ targetEvent: 'major_war', probability: 0.2, delay: { type: 'months', count: 12 } }]
     },
     {
         id: 'quantum_cryptography_break',
@@ -50,15 +60,24 @@ export const CATASTROPHIC_EVENTS: BlackSwanEvent[] = [
         assetsAffected: ['stock_index', 'bond_index'],
         primaryEffects: [
             { type: 'stock_change', factor: 0.75, description: 'Stock markets drop 25%' },
-            { type: 'stock_change', target: 'bond_index', factor: 0.80, description: 'Bond markets drop 20%' },
-            { type: 'industry_tam_multiply', target: 'finance', factor: 0.60, description: 'Finance industry TAM decreases 40%' },
+            { type: 'stock_change', target: 'bond_index', factor: 0.8, description: 'Bond markets drop 20%' },
+            {
+                type: 'industry_tam_multiply',
+                target: 'finance',
+                factor: 0.6,
+                description: 'Finance industry TAM decreases 40%'
+            },
             { type: 'fiat_confidence_change', absolute: -25, description: 'Fiat confidence drops 25 points' },
-            { type: 'bitcoin_adoption_change', absolute: 15, description: 'Bitcoin adoption increases 15% (quantum-resistant)' },
+            {
+                type: 'bitcoin_adoption_change',
+                absolute: 15,
+                description: 'Bitcoin adoption increases 15% (quantum-resistant)'
+            },
             { type: 'market_sentiment_change', absolute: -50, description: 'Market sentiment drops 50 points' },
-            { type: 'fear_index_change', absolute: 65, description: 'Fear index increases 65 points' },
+            { type: 'fear_index_change', absolute: 65, description: 'Fear index increases 65 points' }
         ],
         secondaryEffects: [],
-        cascadeTriggers: [{ targetEvent: 'financial_crisis', probability: 0.4, delay: { type: 'months', count: 3 } }],
+        cascadeTriggers: [{ targetEvent: 'financial_crisis', probability: 0.4, delay: { type: 'months', count: 3 } }]
     },
     {
         id: 'resource_depletion',
@@ -74,12 +93,12 @@ export const CATASTROPHIC_EVENTS: BlackSwanEvent[] = [
             { type: 'inflation_change', absolute: 0.05, description: 'Inflation increases 5%' },
             { type: 'energy_cost_change', factor: 1.5, description: 'Energy costs increase 50%' },
             { type: 'market_sentiment_change', absolute: -30, description: 'Market sentiment drops 30 points' },
-            { type: 'fear_index_change', absolute: 40, description: 'Fear index increases 40 points' },
+            { type: 'fear_index_change', absolute: 40, description: 'Fear index increases 40 points' }
         ],
         secondaryEffects: [],
         cascadeTriggers: [
             { targetEvent: 'major_war', probability: 0.2, delay: { type: 'months', count: 18 } },
-            { targetEvent: 'civil_unrest', probability: 0.35, delay: { type: 'months', count: 6 } },
-        ],
-    },
+            { targetEvent: 'civil_unrest', probability: 0.35, delay: { type: 'months', count: 6 } }
+        ]
+    }
 ];

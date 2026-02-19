@@ -1,10 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import {
-    createEmailService,
-    formatFeedbackEmail,
-    type EmailService,
-    type EmailOptions
-} from './emailService';
+import { createEmailService, formatFeedbackEmail, type EmailService, type EmailOptions } from './emailService';
 
 // Mock fetch globally
 const originalFetch = global.fetch;
@@ -97,7 +92,7 @@ describe('emailService', () => {
             expect(fetchCalls[0].url).toBe('https://api.resend.com/emails');
             expect(fetchCalls[0].options.method).toBe('POST');
             expect(fetchCalls[0].options.headers).toMatchObject({
-                'Authorization': 'Bearer test-resend-key',
+                Authorization: 'Bearer test-resend-key',
                 'Content-Type': 'application/json'
             });
 
@@ -205,7 +200,7 @@ describe('emailService', () => {
             expect(fetchCalls[0].url).toBe('https://api.example.com/send-email');
             expect(fetchCalls[0].options.method).toBe('POST');
             expect(fetchCalls[0].options.headers).toMatchObject({
-                'Authorization': 'Bearer test-api-key',
+                Authorization: 'Bearer test-api-key',
                 'Content-Type': 'application/json'
             });
 
@@ -351,11 +346,11 @@ describe('emailService', () => {
         it('should send test email via Resend if configured', async () => {
             // Restore real fetch for integration test
             global.fetch = originalFetch;
-            
+
             // Try to load env from .dev.vars or process.env
             const { getEnv } = await import('../envLoader');
             const env = await getEnv();
-            
+
             const resendApiKey = (process.env.RESEND_API_KEY || env.RESEND_API_KEY) as string | undefined;
             if (!resendApiKey) {
                 console.log('Skipping real email test - RESEND_API_KEY not set in .dev.vars or process.env');
@@ -364,10 +359,12 @@ describe('emailService', () => {
 
             const emailEnv = {
                 RESEND_API_KEY: resendApiKey,
-                FEEDBACK_FROM_EMAIL: (process.env.FEEDBACK_FROM_EMAIL || env.FEEDBACK_FROM_EMAIL || 'test@example.com') as string
+                FEEDBACK_FROM_EMAIL: (process.env.FEEDBACK_FROM_EMAIL ||
+                    env.FEEDBACK_FROM_EMAIL ||
+                    'test@example.com') as string
             };
             const service = createEmailService(emailEnv);
-            
+
             if (!service) {
                 console.log('Skipping real email test - email service not created');
                 return;
@@ -386,11 +383,11 @@ describe('emailService', () => {
         it('should send test email via generic endpoint if configured', async () => {
             // Restore real fetch for integration test
             global.fetch = originalFetch;
-            
+
             // Try to load env from .dev.vars or process.env
             const { getEnv } = await import('../envLoader');
             const env = await getEnv();
-            
+
             const emailEndpoint = (process.env.EMAIL_ENDPOINT || env.EMAIL_ENDPOINT) as string | undefined;
             if (!emailEndpoint) {
                 console.log('Skipping real email test - EMAIL_ENDPOINT not set in .dev.vars or process.env');
@@ -402,7 +399,7 @@ describe('emailService', () => {
                 EMAIL_API_KEY: (process.env.EMAIL_API_KEY || env.EMAIL_API_KEY) as string | undefined
             };
             const service = createEmailService(emailEnv);
-            
+
             if (!service) {
                 console.log('Skipping real email test - email service not created');
                 return;

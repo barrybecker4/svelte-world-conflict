@@ -80,15 +80,7 @@ describe('AiTradeProposal', () => {
                 tradeOffer: { id: 't1' }
             } as any);
             const result = AiTradeProposal.proposeTrade(gameState, 0, candidate);
-            expect(TradeManager.createTradeOffer).toHaveBeenCalledWith(
-                gameState,
-                0,
-                1,
-                [1],
-                [2],
-                0,
-                0
-            );
+            expect(TradeManager.createTradeOffer).toHaveBeenCalledWith(gameState, 0, 1, [1], [2], 0, 0);
             expect(result.success).toBe(true);
         });
     });

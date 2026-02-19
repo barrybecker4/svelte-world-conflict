@@ -13,7 +13,7 @@ import {
     createMockPlayer,
     createMockRegion,
     createMockTemple,
-    createMockGameStorage,
+    createMockGameStorage
 } from './AiTestUtils';
 
 // Mock WebSocketNotifications
@@ -404,10 +404,8 @@ describe('AiTurnProcessor', () => {
     });
 
     describe('Integration scenarios', () => {
-        it(
-            'should handle AI vs AI game',
-            async () => {
-                const aiPlayer1 = createMockPlayer({
+        it('should handle AI vs AI game', async () => {
+            const aiPlayer1 = createMockPlayer({
                 slotIndex: 0,
                 name: 'AI 1',
                 isAI: true,
@@ -456,9 +454,7 @@ describe('AiTurnProcessor', () => {
             expect(finalState).toBeDefined();
             // Both players are AI, so should hit MAX_AI_TURNS limit
             expect(finalState.turnNumber).toBeGreaterThan(1);
-            },
-            8000
-        );
+        }, 8000);
 
         it('should handle game with temples and building', async () => {
             const humanPlayer = createMockPlayer({

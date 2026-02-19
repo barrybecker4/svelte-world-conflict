@@ -58,5 +58,5 @@ export type SoundConfig = NoteSoundConfig | SlidingSoundConfig;
 export const VOLUME_LEVELS = {
     UI: 0.1,
     EFFECT: 0.2,
-    VICTORY: 0.6,
+    VICTORY: 0.6
 } as const;

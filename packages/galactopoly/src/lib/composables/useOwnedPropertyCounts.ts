@@ -24,16 +24,16 @@ export function useOwnedPropertyCounts(
 
     const ownedSpaceportCount = propertyType.isSpaceport
         ? SPACEPORT_PROPERTIES.filter(prop => {
-            const owner = state.getPropertyOwner(prop.id);
-            return owner === ownerSlot && !state.isPropertyMortgaged(prop.id);
-        }).length
+              const owner = state.getPropertyOwner(prop.id);
+              return owner === ownerSlot && !state.isPropertyMortgaged(prop.id);
+          }).length
         : 0;
 
     const ownedUtilityCount = propertyType.isUtility
         ? UTILITY_PROPERTIES.filter(prop => {
-            const owner = state.getPropertyOwner(prop.id);
-            return owner === ownerSlot && !state.isPropertyMortgaged(prop.id);
-        }).length
+              const owner = state.getPropertyOwner(prop.id);
+              return owner === ownerSlot && !state.isPropertyMortgaged(prop.id);
+          }).length
         : 0;
 
     return { ownedSpaceportCount, ownedUtilityCount };

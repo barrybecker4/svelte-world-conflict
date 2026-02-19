@@ -138,7 +138,7 @@ export const GALACTIC_CONSTANTS = {
     /** Marker for neutral/unowned */
     NEUTRAL_OWNER: null as null,
     /** Player ID used for neutral planet defenders in battles */
-    NEUTRAL_PLAYER_ID: -1,
+    NEUTRAL_PLAYER_ID: -1
 } as const;
 
 /** Color for neutral planets */
@@ -150,10 +150,10 @@ export const NEUTRAL_COLOR = '#6b7280';
 export const AI_DIFFICULTIES = {
     EASY: 'Easy',
     MEDIUM: 'Medium',
-    HARD: 'Hard',
+    HARD: 'Hard'
 } as const;
 
-export type AIDifficulty = typeof AI_DIFFICULTIES[keyof typeof AI_DIFFICULTIES];
+export type AIDifficulty = (typeof AI_DIFFICULTIES)[keyof typeof AI_DIFFICULTIES];
 
 /**
  * Game status values
@@ -161,7 +161,7 @@ export type AIDifficulty = typeof AI_DIFFICULTIES[keyof typeof AI_DIFFICULTIES];
 export const GAME_STATUS = {
     PENDING: 'PENDING',
     ACTIVE: 'ACTIVE',
-    COMPLETED: 'COMPLETED',
+    COMPLETED: 'COMPLETED'
 } as const;
 
-export type GameStatus = typeof GAME_STATUS[keyof typeof GAME_STATUS];
+export type GameStatus = (typeof GAME_STATUS)[keyof typeof GAME_STATUS];

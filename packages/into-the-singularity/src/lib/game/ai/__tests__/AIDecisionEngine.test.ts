@@ -9,8 +9,8 @@ describe('decideRDFocus', () => {
             industry: 'ai_ml',
             techState: {
                 ...minimalCompany({ id: 'x' }).techState,
-                unlockedMilestones: [],
-            },
+                unlockedMilestones: []
+            }
         });
         const macro = minimalMacro({ achievedMilestones: [] });
         expect(decideRDFocus(company, macro)).toBe('advanced_llms');
@@ -22,8 +22,8 @@ describe('decideRDFocus', () => {
             industry: 'ai_ml',
             techState: {
                 ...minimalCompany({ id: 'x' }).techState,
-                unlockedMilestones: ['advanced_llms'],
-            },
+                unlockedMilestones: ['advanced_llms']
+            }
         });
         const macro = minimalMacro({ achievedMilestones: [] });
         expect(decideRDFocus(company, macro)).toBe('ai_workers_viable');
@@ -35,8 +35,8 @@ describe('decideRDFocus', () => {
             industry: 'finance',
             techState: {
                 ...minimalCompany({ id: 'x' }).techState,
-                unlockedMilestones: ['digital_payments'],
-            },
+                unlockedMilestones: ['digital_payments']
+            }
         });
         const macro = minimalMacro({ achievedMilestones: [] });
         expect(decideRDFocus(company, macro)).toBe('agi');
@@ -48,8 +48,8 @@ describe('decideRDFocus', () => {
             industry: 'ai_ml',
             techState: {
                 ...minimalCompany({ id: 'x' }).techState,
-                unlockedMilestones: ['advanced_llms', 'ai_workers_viable', 'multimodal_agents', 'proto_agi'],
-            },
+                unlockedMilestones: ['advanced_llms', 'ai_workers_viable', 'multimodal_agents', 'proto_agi']
+            }
         });
         const macro = minimalMacro({ achievedMilestones: ['agi'] });
         expect(decideRDFocus(company, macro)).toBe(null);

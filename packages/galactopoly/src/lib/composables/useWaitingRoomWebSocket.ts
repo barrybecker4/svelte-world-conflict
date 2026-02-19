@@ -44,9 +44,11 @@ export function useWaitingRoomWebSocket(
     }
 
     function setupConnectionHandler(currentGameId: string): void {
-        wsClient!.onConnectionChange((connected) => {
+        wsClient!.onConnectionChange(connected => {
             isConnected.value = connected;
-            logger.debug(`[WaitingRoom] WebSocket connection state changed: ${connected ? 'connected' : 'disconnected'}`);
+            logger.debug(
+                `[WaitingRoom] WebSocket connection state changed: ${connected ? 'connected' : 'disconnected'}`
+            );
 
             if (connected && game.value?.status === 'ACTIVE') {
                 logger.debug('[WaitingRoom] Game already ACTIVE when WebSocket connected, triggering gameStarted');

@@ -19,9 +19,7 @@ export function processTimeControl(
     elapsedSeconds: number,
     players: PlayerRecord[]
 ): TimeControlResult {
-    const humanPlayerIds = new Set(
-        players.filter(p => !p.isAI).map(p => p.playerId)
-    );
+    const humanPlayerIds = new Set(players.filter(p => !p.isAI).map(p => p.playerId));
 
     const daysThisTick = gameState.timeControl.getDaysToProcess(elapsedSeconds, humanPlayerIds);
 

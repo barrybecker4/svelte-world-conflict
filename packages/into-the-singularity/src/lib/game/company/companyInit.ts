@@ -13,20 +13,12 @@ import type {
 } from '$lib/game/types';
 import { STARTING_TIERS, LOCATIONS } from '$lib/game/constants';
 import { createEmptyPortfolio } from '$lib/game/market/investments';
-import {
-    BASE_ANNUAL_SALARY,
-    HUMAN_INFRASTRUCTURE_PERCENT,
-    DAYS_PER_YEAR
-} from '$lib/game/constants/gameConstants';
+import { BASE_ANNUAL_SALARY, HUMAN_INFRASTRUCTURE_PERCENT, DAYS_PER_YEAR } from '$lib/game/constants/gameConstants';
 import { getPatentsForIndustry } from '$lib/game/patents/patents';
 
-export function buildInitialDailyCosts(
-    startingEmployees: number,
-    baseAnnualSalary: number
-): DailyCosts {
+export function buildInitialDailyCosts(startingEmployees: number, baseAnnualSalary: number): DailyCosts {
     const payroll = (startingEmployees * baseAnnualSalary) / DAYS_PER_YEAR;
-    const infrastructure =
-        (startingEmployees * baseAnnualSalary * HUMAN_INFRASTRUCTURE_PERCENT) / DAYS_PER_YEAR;
+    const infrastructure = (startingEmployees * baseAnnualSalary * HUMAN_INFRASTRUCTURE_PERCENT) / DAYS_PER_YEAR;
     return {
         payroll,
         aiServices: 0,
@@ -94,20 +86,13 @@ export function buildInitialHumanityMetrics(startingEmployees: number): Humanity
 /**
  * Create a new company from player setup
  */
-export function createCompany(
-    setup: PlayerSetup,
-    config: GameConfiguration,
-    founderId: string
-): Company {
+export function createCompany(setup: PlayerSetup, config: GameConfiguration, founderId: string): Company {
     const tier = STARTING_TIERS[setup.startingTier];
     const location = LOCATIONS[setup.location];
 
-    const startingCapital =
-        tier.capitalRange[0] +
-        Math.random() * (tier.capitalRange[1] - tier.capitalRange[0]);
+    const startingCapital = tier.capitalRange[0] + Math.random() * (tier.capitalRange[1] - tier.capitalRange[0]);
     const startingEmployees = Math.floor(
-        tier.employeeRange[0] +
-            Math.random() * (tier.employeeRange[1] - tier.employeeRange[0])
+        tier.employeeRange[0] + Math.random() * (tier.employeeRange[1] - tier.employeeRange[0])
     );
     const baseAnnualSalary = BASE_ANNUAL_SALARY * location.costMultiplier;
 

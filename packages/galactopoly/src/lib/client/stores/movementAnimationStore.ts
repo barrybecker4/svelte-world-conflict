@@ -5,7 +5,13 @@
 
 import { writable, get, type Writable } from 'svelte/store';
 import type { MovementReplay } from '$lib/game/entities/gameTypes';
-import { queueMovementReplay as queueReplay, clearQueueState, isReplayProcessed, handleNextQueuedReplay, isActiveAnimation } from './movementAnimation/queueManager';
+import {
+    queueMovementReplay as queueReplay,
+    clearQueueState,
+    isReplayProcessed,
+    handleNextQueuedReplay,
+    isActiveAnimation
+} from './movementAnimation/queueManager';
 import { logger } from 'multiplayer-framework/shared';
 
 /**
@@ -26,10 +32,7 @@ export const movementAnimations: Writable<Map<string, MovementAnimationState>> =
 /**
  * Helper function to update a movement animation state
  */
-export function updateMovementAnimation(
-    replayId: string,
-    updater: (state: MovementAnimationState) => void
-): void {
+export function updateMovementAnimation(replayId: string, updater: (state: MovementAnimationState) => void): void {
     movementAnimations.update(map => {
         const state = map.get(replayId);
         if (state) {

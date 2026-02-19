@@ -4,7 +4,7 @@
  * allowing any pending SSR requests to complete gracefully.
  */
 async function globalTeardown() {
-    await new Promise((resolve) => setTimeout(resolve, 500));
+    await new Promise(resolve => setTimeout(resolve, 500));
 }
 
 export default globalTeardown;

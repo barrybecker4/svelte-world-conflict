@@ -13,13 +13,13 @@ import {
     RD_BASE_COST_PER_PATENT,
     BRAND_DECAY_PER_MONTH,
     QUALITY_DECAY_PER_MONTH,
-    WEEKS_PER_MONTH,
+    WEEKS_PER_MONTH
 } from '$lib/game/constants/gameConstants';
 import { cleanupExpiredProposals, pruneOldProposals } from '$lib/game/proposals/proposals';
 import {
     INDUSTRY_BUDGET_PREFERENCES,
     getMarketingOutlierBelow,
-    getEngMfgOutlierBelow,
+    getEngMfgOutlierBelow
 } from '$lib/game/constants/industryBudgetPreferences';
 
 /**
@@ -117,15 +117,24 @@ export function getWeeklyQualityDecay(company: Company): number {
 /**
  * Calculate weekly spending for a category
  */
-function calculateWeeklySpending(company: Company, category: 'rd' | 'marketing' | 'lobbying' | 'engineering' | 'manufacturing'): number {
-    const discretionary = company.weeklyBudgetRemaining !== undefined 
-        ? company.weeklyBudgetRemaining 
-        : CorporateCalculator.calculateDiscretionaryBudget(company);
-    const percent = category === 'rd' ? company.weeklyBudget.rdPercent :
-                   category === 'marketing' ? company.weeklyBudget.marketingPercent :
-                   category === 'lobbying' ? company.weeklyBudget.lobbyingPercent :
-                   category === 'engineering' ? company.weeklyBudget.engineeringPercent :
-                   company.weeklyBudget.manufacturingPercent;
+function calculateWeeklySpending(
+    company: Company,
+    category: 'rd' | 'marketing' | 'lobbying' | 'engineering' | 'manufacturing'
+): number {
+    const discretionary =
+        company.weeklyBudgetRemaining !== undefined
+            ? company.weeklyBudgetRemaining
+            : CorporateCalculator.calculateDiscretionaryBudget(company);
+    const percent =
+        category === 'rd'
+            ? company.weeklyBudget.rdPercent
+            : category === 'marketing'
+              ? company.weeklyBudget.marketingPercent
+              : category === 'lobbying'
+                ? company.weeklyBudget.lobbyingPercent
+                : category === 'engineering'
+                  ? company.weeklyBudget.engineeringPercent
+                  : company.weeklyBudget.manufacturingPercent;
     return discretionary * (percent / 100);
 }
 
@@ -165,7 +174,7 @@ function applyManufacturingEffects(company: Company, manufacturingSpend: number)
     // Also contributes to product quality through better production processes
     const qualityIncrease = (manufacturingSpend / 1_000_000) * 0.5;
     company.productQuality = Math.min(100, company.productQuality + qualityIncrease);
-    
+
     // Manufacturing can also improve brand strength through quality reputation
     const brandIncrease = (manufacturingSpend / 1_000_000) * 0.3;
     company.brandStrength = Math.min(100, company.brandStrength + brandIncrease);

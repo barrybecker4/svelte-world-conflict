@@ -1,7 +1,7 @@
 /**
  * Client-side localStorage utilities with configurable prefix
  * Factory function creates game-specific storage helpers
- * 
+ *
  * No framework dependencies - works with any JavaScript environment that has localStorage
  */
 
@@ -38,16 +38,16 @@ export interface ClientStorage {
     // Player name
     loadPlayerName(): string | null;
     savePlayerName(name: string): void;
-    
+
     // Game creator info
     saveGameCreator(gameId: string, info: GameCreatorInfo): void;
     loadGameCreator(gameId: string): GameCreatorInfo | null;
     removeGameCreator(gameId: string): void;
-    
+
     // Game configuration
     saveGameConfiguration(config: GameConfiguration): void;
     loadGameConfiguration(): GameConfiguration | null;
-    
+
     // First-time instructions
     hasInstructionBeenShown(instructionKey: string): boolean;
     markInstructionAsShown(instructionKey: string): void;
@@ -67,7 +67,7 @@ function isLocalStorageAvailable(): boolean {
  */
 export function createClientStorage(options: ClientStorageOptions): ClientStorage {
     const { prefix } = options;
-    
+
     const PLAYER_NAME_KEY = `${prefix}player_name`;
     const GAME_PREFIX = `${prefix}game_`;
     const GAME_CONFIG_KEY = `${prefix}game_config`;

@@ -9,12 +9,12 @@ export const BITCOIN_EVENTS: BlackSwanEvent[] = [
         severity: 2,
         duration: { type: 'instant' },
         primaryEffects: [
-            { type: 'bitcoin_price_change', factor: 1.30, description: 'Bitcoin price increases 30%' },
+            { type: 'bitcoin_price_change', factor: 1.3, description: 'Bitcoin price increases 30%' },
             { type: 'bitcoin_adoption_change', absolute: 12, description: 'Bitcoin adoption increases 12%' },
-            { type: 'fiat_confidence_change', absolute: -8, description: 'Fiat confidence drops 8 points' },
+            { type: 'fiat_confidence_change', absolute: -8, description: 'Fiat confidence drops 8 points' }
         ],
         secondaryEffects: [],
-        cascadeTriggers: [],
+        cascadeTriggers: []
     },
     {
         id: 'nation_btc_legal_tender',
@@ -24,25 +24,25 @@ export const BITCOIN_EVENTS: BlackSwanEvent[] = [
         severity: 3,
         duration: { type: 'instant' },
         primaryEffects: [
-            { type: 'bitcoin_price_change', factor: 1.50, description: 'Bitcoin price increases 50%' },
+            { type: 'bitcoin_price_change', factor: 1.5, description: 'Bitcoin price increases 50%' },
             { type: 'bitcoin_adoption_change', absolute: 18, description: 'Bitcoin adoption increases 18%' },
-            { type: 'fiat_confidence_change', absolute: -15, description: 'Fiat confidence drops 15 points' },
+            { type: 'fiat_confidence_change', absolute: -15, description: 'Fiat confidence drops 15 points' }
         ],
         secondaryEffects: [],
-        cascadeTriggers: [],
+        cascadeTriggers: []
     },
     {
         id: 'exchange_hack',
         name: 'Major Exchange Hack',
         description: 'A major cryptocurrency exchange is hacked, shaking confidence.',
-        baseProbability: 0.07,
+        baseProbability: 0.04,
         severity: 2,
         duration: { type: 'weeks', count: 2 },
         primaryEffects: [
-            { type: 'bitcoin_price_change', factor: 0.80, description: 'Bitcoin price drops 20%' },
-            { type: 'bitcoin_adoption_change', absolute: -5, description: 'Bitcoin adoption decreases 5%' },
+            { type: 'bitcoin_price_change', factor: 0.8, description: 'Bitcoin price drops 20%' },
+            { type: 'bitcoin_adoption_change', absolute: -5, description: 'Bitcoin adoption decreases 5%' }
         ],
         secondaryEffects: [],
-        cascadeTriggers: [],
-    },
+        cascadeTriggers: []
+    }
 ];

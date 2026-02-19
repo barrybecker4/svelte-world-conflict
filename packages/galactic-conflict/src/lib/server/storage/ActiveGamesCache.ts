@@ -16,16 +16,13 @@ export interface ActiveGamesList {
 /**
  * Update the cached active games list when a game becomes active
  */
-export async function updateActiveGamesCache(
-    gameId: string,
-    storage: KVStorage
-): Promise<void> {
+export async function updateActiveGamesCache(gameId: string, storage: KVStorage): Promise<void> {
     try {
-        const currentList = await storage.get<ActiveGamesList>(ACTIVE_GAMES_KEY) || {
+        const currentList = (await storage.get<ActiveGamesList>(ACTIVE_GAMES_KEY)) || {
             gameIds: [],
             lastUpdated: Date.now()
         };
-        
+
         // Add game ID if not already in the list
         if (!currentList.gameIds.includes(gameId)) {
             currentList.gameIds.push(gameId);
@@ -41,17 +38,14 @@ export async function updateActiveGamesCache(
 /**
  * Remove a game from the cached active games list
  */
-export async function removeFromActiveGamesCache(
-    gameId: string,
-    storage: KVStorage
-): Promise<void> {
+export async function removeFromActiveGamesCache(gameId: string, storage: KVStorage): Promise<void> {
     try {
         const currentList = await storage.get<ActiveGamesList>(ACTIVE_GAMES_KEY);
         if (!currentList) return;
-        
+
         const originalLength = currentList.gameIds.length;
         currentList.gameIds = currentList.gameIds.filter(id => id !== gameId);
-        
+
         if (currentList.gameIds.length !== originalLength) {
             currentList.lastUpdated = Date.now();
             await storage.put(ACTIVE_GAMES_KEY, currentList);
@@ -65,19 +59,14 @@ export async function removeFromActiveGamesCache(
 /**
  * Get the cached active games list
  */
-export async function getActiveGamesCache(
-    storage: KVStorage
-): Promise<ActiveGamesList | null> {
+export async function getActiveGamesCache(storage: KVStorage): Promise<ActiveGamesList | null> {
     return await storage.get<ActiveGamesList>(ACTIVE_GAMES_KEY);
 }
 
 /**
  * Save the active games cache from a full scan
  */
-export async function saveActiveGamesCache(
-    gameIds: string[],
-    storage: KVStorage
-): Promise<void> {
+export async function saveActiveGamesCache(gameIds: string[], storage: KVStorage): Promise<void> {
     await storage.put(ACTIVE_GAMES_KEY, {
         gameIds,
         lastUpdated: Date.now()
@@ -89,24 +78,21 @@ export async function saveActiveGamesCache(
  * Rebuild the active games cache by performing a full KV scan
  * This should only be called when the cache is missing or suspected to be out of sync
  */
-export async function rebuildActiveGamesCache(
-    storage: KVStorage,
-    gameKeyPrefix: string
-): Promise<ActiveGamesList> {
+export async function rebuildActiveGamesCache(storage: KVStorage, gameKeyPrefix: string): Promise<ActiveGamesList> {
     logger.info('Rebuilding active games cache from full KV scan');
-    
+
     const result = await storage.list(gameKeyPrefix);
     const activeGameIds: string[] = [];
-    
+
     for (const key of result.keys) {
         const game = await storage.get<{ gameId: string; status: string }>(key.name);
         if (game && game.status === 'ACTIVE') {
             activeGameIds.push(game.gameId);
         }
     }
-    
+
     await saveActiveGamesCache(activeGameIds, storage);
-    
+
     return {
         gameIds: activeGameIds,
         lastUpdated: Date.now()

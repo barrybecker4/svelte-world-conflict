@@ -99,7 +99,12 @@ export function useGameConnection() {
 
         wsClient.onGameEnded((payload: unknown) => {
             if (payload && typeof payload === 'object' && 'status' in payload) {
-                const p = payload as { status?: string; winnerCompanyId?: string; winnerCompanyName?: string; endReason?: string };
+                const p = payload as {
+                    status?: string;
+                    winnerCompanyId?: string;
+                    winnerCompanyName?: string;
+                    endReason?: string;
+                };
                 const record = {
                     status: p.status,
                     winnerCompanyId: p.winnerCompanyId,
@@ -111,27 +116,32 @@ export function useGameConnection() {
             }
         });
 
-        wsClient.onGameUpdate((data: GameStateData, message?: { status?: string; winnerCompanyId?: string; winnerCompanyName?: string; endReason?: string }) => {
-            if (data) {
-                const record =
-                    message &&
-                    (message.status != null ||
-                        message.winnerCompanyId != null ||
-                        message.winnerCompanyName != null ||
-                        message.endReason != null)
-                        ? {
-                              status: message.status,
-                              winnerCompanyId: message.winnerCompanyId,
-                              winnerCompanyName: message.winnerCompanyName,
-                              endReason: message.endReason
-                          }
-                        : undefined;
-                onGameUpdate(data, record);
-                if (record?.status === 'COMPLETED') {
-                    stopTickPolling();
+        wsClient.onGameUpdate(
+            (
+                data: GameStateData,
+                message?: { status?: string; winnerCompanyId?: string; winnerCompanyName?: string; endReason?: string }
+            ) => {
+                if (data) {
+                    const record =
+                        message &&
+                        (message.status != null ||
+                            message.winnerCompanyId != null ||
+                            message.winnerCompanyName != null ||
+                            message.endReason != null)
+                            ? {
+                                  status: message.status,
+                                  winnerCompanyId: message.winnerCompanyId,
+                                  winnerCompanyName: message.winnerCompanyName,
+                                  endReason: message.endReason
+                              }
+                            : undefined;
+                    onGameUpdate(data, record);
+                    if (record?.status === 'COMPLETED') {
+                        stopTickPolling();
+                    }
                 }
             }
-        });
+        );
 
         wsClient.onConnected(() => {
             logger.info('[useGameConnection] WebSocket connected');
@@ -141,7 +151,7 @@ export function useGameConnection() {
             logger.warn('[useGameConnection] WebSocket disconnected');
         });
 
-        wsClient.onError((error) => {
+        wsClient.onError(error => {
             logger.error('[useGameConnection] WebSocket error:', error);
         });
 
@@ -185,11 +195,14 @@ export function useGameConnection() {
 
         startTickPolling(gameId, onGameUpdate);
 
-        wsClient.connect(gameId).then(() => {
-            logger.info(`[useGameConnection] WebSocket connected to game ${gameId}`);
-        }).catch((err) => {
-            logger.warn(`[useGameConnection] WebSocket connect failed (tick polling will continue):`, err);
-        });
+        wsClient
+            .connect(gameId)
+            .then(() => {
+                logger.info(`[useGameConnection] WebSocket connected to game ${gameId}`);
+            })
+            .catch(err => {
+                logger.warn(`[useGameConnection] WebSocket connect failed (tick polling will continue):`, err);
+            });
     }
 
     function disconnect(): void {

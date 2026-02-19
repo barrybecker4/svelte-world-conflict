@@ -1,15 +1,11 @@
 import { describe, it, expect, vi } from 'vitest';
 import { usePropertyPermissions, type PropertyCosts } from '../usePropertyPermissions';
 import { createTestGameState, createMonopolyScenario } from '$lib/game/mechanics/__tests__/testHelpers';
-import {
-    propertyTypeSpaceport,
-    propertyTypeRegular,
-    defaultPropertyCosts
-} from './composableFixtures';
+import { propertyTypeSpaceport, propertyTypeRegular, defaultPropertyCosts } from './composableFixtures';
 import { PROPERTIES } from '$lib/game/constants/properties';
 import { SPACEPORT_PROPERTIES } from '$lib/game/constants/boardLayout';
 
-vi.mock('multiplayer-framework/shared', async (importOriginal) => {
+vi.mock('multiplayer-framework/shared', async importOriginal => {
     const actual = await importOriginal<typeof import('multiplayer-framework/shared')>();
     return { ...actual, logger: { warn: vi.fn() } };
 });
@@ -54,15 +50,7 @@ describe('usePropertyPermissions', () => {
             const gameState = state.toJSON();
             const ownership = { buildingCount: { colonies: 0, cities: 0 }, isMortgaged: false };
 
-            const perms = usePropertyPermissions(
-                true,
-                null,
-                propertyTypeRegular(),
-                gameState,
-                0,
-                ownership,
-                costs
-            );
+            const perms = usePropertyPermissions(true, null, propertyTypeRegular(), gameState, 0, ownership, costs);
 
             expect(perms.canBuildColony).toBe(false);
             expect(perms.canBuildCity).toBe(false);
@@ -74,15 +62,7 @@ describe('usePropertyPermissions', () => {
             const property = PROPERTIES[0];
             const ownership = { buildingCount: { colonies: 0, cities: 0 }, isMortgaged: false };
 
-            const perms = usePropertyPermissions(
-                true,
-                property,
-                propertyTypeRegular(),
-                null,
-                0,
-                ownership,
-                costs
-            );
+            const perms = usePropertyPermissions(true, property, propertyTypeRegular(), null, 0, ownership, costs);
 
             expect(perms.canBuildColony).toBe(false);
             expect(perms.canMortgage).toBe(false);
@@ -145,15 +125,10 @@ describe('usePropertyPermissions', () => {
             const prop = SPACEPORT_PROPERTIES[0];
             const ownership = { buildingCount: { colonies: 0, cities: 0 }, isMortgaged: false };
 
-            const perms = usePropertyPermissions(
-                true,
-                prop,
-                propertyTypeSpaceport(),
-                gameState,
-                0,
-                ownership,
-                { ...costs, unmortgageCost: 110 }
-            );
+            const perms = usePropertyPermissions(true, prop, propertyTypeSpaceport(), gameState, 0, ownership, {
+                ...costs,
+                unmortgageCost: 110
+            });
 
             expect(perms.canMortgage).toBe(true);
             expect(perms.canUnmortgage).toBe(false);
@@ -168,15 +143,10 @@ describe('usePropertyPermissions', () => {
             const prop = SPACEPORT_PROPERTIES[0];
             const ownership = { buildingCount: { colonies: 0, cities: 0 }, isMortgaged: true };
 
-            const perms = usePropertyPermissions(
-                true,
-                prop,
-                propertyTypeSpaceport(),
-                gameState,
-                0,
-                ownership,
-                { ...costs, unmortgageCost: 110 }
-            );
+            const perms = usePropertyPermissions(true, prop, propertyTypeSpaceport(), gameState, 0, ownership, {
+                ...costs,
+                unmortgageCost: 110
+            });
 
             expect(perms.canMortgage).toBe(false);
             expect(perms.canUnmortgage).toBe(true);
@@ -190,15 +160,10 @@ describe('usePropertyPermissions', () => {
             const prop = SPACEPORT_PROPERTIES[0];
             const ownership = { buildingCount: { colonies: 0, cities: 0 }, isMortgaged: true };
 
-            const perms = usePropertyPermissions(
-                true,
-                prop,
-                propertyTypeSpaceport(),
-                gameState,
-                0,
-                ownership,
-                { ...costs, unmortgageCost: 110 }
-            );
+            const perms = usePropertyPermissions(true, prop, propertyTypeSpaceport(), gameState, 0, ownership, {
+                ...costs,
+                unmortgageCost: 110
+            });
 
             expect(perms.canUnmortgage).toBe(false);
         });
@@ -215,15 +180,7 @@ describe('usePropertyPermissions', () => {
                 isMortgaged: state.isPropertyMortgaged(property.id)
             };
 
-            const perms = usePropertyPermissions(
-                true,
-                property,
-                propertyTypeRegular(),
-                gameState,
-                0,
-                ownership,
-                costs
-            );
+            const perms = usePropertyPermissions(true, property, propertyTypeRegular(), gameState, 0, ownership, costs);
 
             expect(perms.canBuildColony).toBe(true);
             expect(perms.canBuildCity).toBe(false);
@@ -239,15 +196,7 @@ describe('usePropertyPermissions', () => {
                 isMortgaged: state.isPropertyMortgaged(property.id)
             };
 
-            const perms = usePropertyPermissions(
-                true,
-                property,
-                propertyTypeRegular(),
-                gameState,
-                0,
-                ownership,
-                costs
-            );
+            const perms = usePropertyPermissions(true, property, propertyTypeRegular(), gameState, 0, ownership, costs);
 
             expect(perms.canBuildColony).toBe(false);
         });
@@ -262,15 +211,10 @@ describe('usePropertyPermissions', () => {
                 isMortgaged: state.isPropertyMortgaged(property.id)
             };
 
-            const perms = usePropertyPermissions(
-                true,
-                property,
-                propertyTypeRegular(),
-                gameState,
-                0,
-                ownership,
-                { ...costs, colonyCost: 50 }
-            );
+            const perms = usePropertyPermissions(true, property, propertyTypeRegular(), gameState, 0, ownership, {
+                ...costs,
+                colonyCost: 50
+            });
 
             expect(perms.canBuildColony).toBe(false);
         });
@@ -286,15 +230,7 @@ describe('usePropertyPermissions', () => {
                 isMortgaged: state.isPropertyMortgaged(property.id)
             };
 
-            const perms = usePropertyPermissions(
-                true,
-                property,
-                propertyTypeRegular(),
-                gameState,
-                0,
-                ownership,
-                costs
-            );
+            const perms = usePropertyPermissions(true, property, propertyTypeRegular(), gameState, 0, ownership, costs);
 
             expect(perms.canBuildColony).toBe(false);
             expect(perms.canBuildCity).toBe(true);
@@ -311,15 +247,7 @@ describe('usePropertyPermissions', () => {
                 isMortgaged: state.isPropertyMortgaged(property.id)
             };
 
-            const perms = usePropertyPermissions(
-                true,
-                property,
-                propertyTypeRegular(),
-                gameState,
-                0,
-                ownership,
-                costs
-            );
+            const perms = usePropertyPermissions(true, property, propertyTypeRegular(), gameState, 0, ownership, costs);
 
             expect(perms.canSellBuilding).toBe(true);
         });
@@ -334,15 +262,7 @@ describe('usePropertyPermissions', () => {
                 isMortgaged: state.isPropertyMortgaged(property.id)
             };
 
-            const perms = usePropertyPermissions(
-                true,
-                property,
-                propertyTypeRegular(),
-                gameState,
-                0,
-                ownership,
-                costs
-            );
+            const perms = usePropertyPermissions(true, property, propertyTypeRegular(), gameState, 0, ownership, costs);
 
             expect(perms.canMortgage).toBe(true);
             expect(perms.canSellProperty).toBe(true);
@@ -359,15 +279,7 @@ describe('usePropertyPermissions', () => {
                 isMortgaged: state.isPropertyMortgaged(property.id)
             };
 
-            const perms = usePropertyPermissions(
-                true,
-                property,
-                propertyTypeRegular(),
-                gameState,
-                0,
-                ownership,
-                costs
-            );
+            const perms = usePropertyPermissions(true, property, propertyTypeRegular(), gameState, 0, ownership, costs);
 
             expect(perms.canMortgage).toBe(false);
             expect(perms.canSellProperty).toBe(false);
@@ -384,15 +296,7 @@ describe('usePropertyPermissions', () => {
                 isMortgaged: true
             };
 
-            const perms = usePropertyPermissions(
-                true,
-                property,
-                propertyTypeRegular(),
-                gameState,
-                0,
-                ownership,
-                costs
-            );
+            const perms = usePropertyPermissions(true, property, propertyTypeRegular(), gameState, 0, ownership, costs);
 
             expect(perms.canUnmortgage).toBe(true);
         });

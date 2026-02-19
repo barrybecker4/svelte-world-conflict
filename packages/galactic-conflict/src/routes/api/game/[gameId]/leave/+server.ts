@@ -48,10 +48,13 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             return await quitFromPendingGame(gameId, game, playerSlotIndex, player, playerId, gameStorage);
         } else {
             // For active games, use the resign endpoint
-            return json({ 
-                error: 'Use /resign endpoint for active games',
-                redirect: `/api/game/${gameId}/resign`
-            }, { status: 400 });
+            return json(
+                {
+                    error: 'Use /resign endpoint for active games',
+                    redirect: `/api/game/${gameId}/resign`
+                },
+                { status: 400 }
+            );
         }
     } catch (error) {
         return handleApiError(error, 'quitting game', { platform });
@@ -79,14 +82,14 @@ async function quitFromPendingGame(
     } else {
         // Remove this player from the game using the proper function that resets slot type
         const success = await gameStorage.removePlayerFromGame(gameId, playerSlotIndex);
-        
+
         if (!success) {
             return json({ error: 'Failed to remove player from game' }, { status: 500 });
         }
 
         // Reload the game to get the updated state with slot reset
         const updatedGame = await gameStorage.loadGame(gameId);
-        
+
         if (!updatedGame) {
             return json({ error: 'Game not found after removing player' }, { status: 404 });
         }

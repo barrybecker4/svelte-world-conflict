@@ -228,7 +228,7 @@ describe('movementOrder', () => {
                 { from: 10, to: 5, expected: 5 }, // Hyperwarp (logical 0) to position 5 (logical 5) = 5 spaces
                 { from: 0, to: 10, expected: 30 }, // Jail (logical 10) to Hyperwarp (logical 0) = 30 spaces (wrapping: 10 -> 11 -> ... -> 39 -> 0)
                 { from: 20, to: 30, expected: 10 }, // Position 20 (logical 20) to position 30 (logical 30) = 10 spaces
-                { from: 30, to: 10, expected: 10 }, // Position 30 (logical 30) to Hyperwarp (logical 0) = 10 spaces (wrapping)
+                { from: 30, to: 10, expected: 10 } // Position 30 (logical 30) to Hyperwarp (logical 0) = 10 spaces (wrapping)
             ];
 
             for (const testCase of testCases) {
@@ -320,11 +320,10 @@ describe('movementOrder', () => {
             const pos9 = 9;
             const spaces = calculateSpacesBetween(pos39, pos9);
             expect(spaces).toBe(2);
-            
+
             // Verify by moving that many spaces
             const result = moveFromPhysical(pos39, spaces);
             expect(result).toBe(pos9);
         });
     });
 });
-

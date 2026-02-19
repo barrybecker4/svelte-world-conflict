@@ -61,4 +61,3 @@ export function loadPlayerName(): string | null {
         throw new Error(`Failed to load player name: ${error instanceof Error ? error.message : String(error)}`);
     }
 }
-

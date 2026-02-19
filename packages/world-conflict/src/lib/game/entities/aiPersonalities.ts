@@ -27,12 +27,7 @@ export const AI_LEVELS = {
 
 export type AiLevel = (typeof AI_LEVELS)[keyof typeof AI_LEVELS];
 
-const AI_LEVEL_BY_VALUE: AiLevel[] = [
-    AI_LEVELS.NICE,
-    AI_LEVELS.RUDE,
-    AI_LEVELS.MEAN,
-    AI_LEVELS.EVIL
-];
+const AI_LEVEL_BY_VALUE: AiLevel[] = [AI_LEVELS.NICE, AI_LEVELS.RUDE, AI_LEVELS.MEAN, AI_LEVELS.EVIL];
 
 export function getAiLevelByValue(value: number): AiLevel {
     return AI_LEVEL_BY_VALUE[value] ?? AI_LEVELS.RUDE;

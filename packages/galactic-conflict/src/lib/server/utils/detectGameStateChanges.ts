@@ -28,7 +28,7 @@ export function captureGameStateBefore(gameState: GalacticGameState): GameStateS
         armadas: gameState.armadas.length,
         status: gameState.state.status,
         endResult: gameState.state.endResult,
-        lastUpdateTime: gameState.state.lastUpdateTime,
+        lastUpdateTime: gameState.state.lastUpdateTime
     };
 }
 
@@ -50,12 +50,14 @@ export function detectGameStateChanges(before: GameStateSnapshot, after: GameSta
     // - Status changed (game ended)
     // - endResult changed (game ended with winner determined)
     // - lastUpdateTime changed (events were processed, even if just resource ticks)
-    return after.replays > before.replays ||
-           after.reinforcements > before.reinforcements ||
-           after.conquests > before.conquests ||
-           after.eliminations > before.eliminations ||
-           after.armadas !== before.armadas ||
-           after.status !== before.status ||
-           compareEndResult(before.endResult, after.endResult) ||
-           after.lastUpdateTime !== before.lastUpdateTime;
+    return (
+        after.replays > before.replays ||
+        after.reinforcements > before.reinforcements ||
+        after.conquests > before.conquests ||
+        after.eliminations > before.eliminations ||
+        after.armadas !== before.armadas ||
+        after.status !== before.status ||
+        compareEndResult(before.endResult, after.endResult) ||
+        after.lastUpdateTime !== before.lastUpdateTime
+    );
 }

@@ -18,7 +18,8 @@ export const CHANCE_CARDS: Card[] = [
         id: 2,
         type: 'random-events',
         title: 'Quantum Leap',
-        description: 'Advance to the nearest Spaceport. If unowned, you may buy it. If owned, pay owner 10x the dice roll.',
+        description:
+            'Advance to the nearest Spaceport. If unowned, you may buy it. If owned, pay owner 10x the dice roll.',
         action: { type: 'move', moveToNearest: 'spaceport', value: 200 }
     },
     {
@@ -39,7 +40,8 @@ export const CHANCE_CARDS: Card[] = [
         id: 5,
         type: 'random-events',
         title: 'Solar Flare',
-        description: 'Advance to the nearest Utility. If unowned, you may buy it. If owned, pay owner 10x the dice roll.',
+        description:
+            'Advance to the nearest Utility. If unowned, you may buy it. If owned, pay owner 10x the dice roll.',
         action: { type: 'move', moveToNearest: 'utility', value: 200 }
     },
     {
@@ -63,7 +65,7 @@ export const CHANCE_CARDS: Card[] = [
         description: 'Advance to the nearest Spaceport.',
         action: { type: 'move', moveToNearest: 'spaceport', value: 200 }
     },
-    
+
     // Money/opportunity cards
     {
         id: 9,

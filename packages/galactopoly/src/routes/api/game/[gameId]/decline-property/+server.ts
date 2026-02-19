@@ -3,7 +3,13 @@
  */
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { validateAndLoadGame, saveGameState, notifyGameUpdate, createPlayerEvent, handleApiError } from '$lib/server/api-utils';
+import {
+    validateAndLoadGame,
+    saveGameState,
+    notifyGameUpdate,
+    createPlayerEvent,
+    handleApiError
+} from '$lib/server/api-utils';
 import { AuctionManager } from '$lib/game/mechanics/AuctionManager';
 import { AiAuctionStrategy } from '$lib/server/ai/AiAuctionStrategy';
 import { getPropertyName } from '$lib/game/mechanics/propertyUtils';
@@ -26,7 +32,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         if (!player) {
             return json({ error: 'Player not found' }, { status: 400 });
         }
-        
+
         const propertyName = getPropertyName(body.propertyId);
         const declineEvent = createPlayerEvent(
             playerSlot,
@@ -60,13 +66,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
 
         // Convert AI events to player events
         const aiEvents = aiResult.events.map(event =>
-            createPlayerEvent(
-                event.playerSlot,
-                event.playerName,
-                event.playerToken,
-                event.type as any,
-                event.message
-            )
+            createPlayerEvent(event.playerSlot, event.playerName, event.playerToken, event.type as any, event.message)
         );
 
         // Update game.gameState with latest state
@@ -88,16 +88,11 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
 
         // Broadcast events
         const allEvents = [declineEvent, auctionStartEvent, ...aiEvents];
-        await notifyGameUpdate(
-            gameId!,
-            game.gameState,
-            'auction-start',
-            allEvents
-        );
+        await notifyGameUpdate(gameId!, game.gameState, 'auction-start', allEvents);
 
-        return json({ 
-            success: true, 
-            gameState: game.gameState, 
+        return json({
+            success: true,
+            gameState: game.gameState,
             playerEvent: declineEvent,
             auction: gameState.state.activeAuction
         });

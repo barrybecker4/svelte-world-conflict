@@ -1,10 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import {
-    createMovementReplay,
-    createGoToPrisonReplays,
-    addReplayToState,
-    type DiceRoll
-} from './movementReplayUtils';
+import { createMovementReplay, createGoToPrisonReplays, addReplayToState, type DiceRoll } from './movementReplayUtils';
 import type { MovementReplay } from '$lib/game/entities/gameTypes';
 
 describe('movementReplayUtils', () => {
@@ -114,7 +109,16 @@ describe('movementReplayUtils', () => {
             addReplayToState(gameState, fiveNew);
             expect(gameState.state.recentMovementReplays).toHaveLength(10);
             expect(gameState.state.recentMovementReplays.map(r => r.id)).toEqual([
-                'r3', 'r4', 'r5', 'r6', 'r7', 'r8', 'r9', 'r10', 'r11', 'r12'
+                'r3',
+                'r4',
+                'r5',
+                'r6',
+                'r7',
+                'r8',
+                'r9',
+                'r10',
+                'r11',
+                'r12'
             ]);
         });
     });

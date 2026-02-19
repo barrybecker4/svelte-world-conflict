@@ -143,7 +143,7 @@ export class GameRoom {
         // Process time progression (process full days, keep remainder)
         const daysToProcess = Math.floor(this.accumulatedDays);
         this.accumulatedDays -= daysToProcess; // Keep fractional remainder
-        
+
         let stateChanged = false;
         if (daysToProcess > 0) {
             // Process each full day
@@ -158,13 +158,16 @@ export class GameRoom {
             await this.broadcastUpdate();
         }
 
-        return new Response(JSON.stringify({
-            message: 'Tick processed',
-            stateChanged,
-            currentDate: this.gameLoop.getState().currentDate.toISOString()
-        }), {
-            headers: { 'Content-Type': 'application/json' }
-        });
+        return new Response(
+            JSON.stringify({
+                message: 'Tick processed',
+                stateChanged,
+                currentDate: this.gameLoop.getState().currentDate.toISOString()
+            }),
+            {
+                headers: { 'Content-Type': 'application/json' }
+            }
+        );
     }
 
     /**
@@ -185,7 +188,10 @@ export class GameRoom {
         const humanPlayerIds = this.gameRecord
             ? new Set(this.gameRecord.players.filter(p => !p.isAI).map(p => p.playerId))
             : undefined;
-        const serialized = serializeGameState(state, humanPlayerIds && humanPlayerIds.size > 0 ? humanPlayerIds : undefined);
+        const serialized = serializeGameState(
+            state,
+            humanPlayerIds && humanPlayerIds.size > 0 ? humanPlayerIds : undefined
+        );
 
         return new Response(JSON.stringify(serialized), {
             headers: { 'Content-Type': 'application/json' }
@@ -261,10 +267,7 @@ export class GameRoom {
         await this.maybePeriodicSaveAndBroadcast(now, stateChanged);
     }
 
-    private processDaysWithEndYearCheck(
-        daysToProcess: number,
-        humanPlayerIds: Set<string> | undefined
-    ): boolean {
+    private processDaysWithEndYearCheck(daysToProcess: number, humanPlayerIds: Set<string> | undefined): boolean {
         const gameState = this.gameLoop!.getState();
         const endCondition = gameState.config?.endCondition;
         const endYear = endCondition?.type === 'endYear' ? endCondition.year : null;
@@ -293,7 +296,7 @@ export class GameRoom {
     }
 
     private async maybePeriodicSaveAndBroadcast(now: number, stateChanged: boolean): Promise<void> {
-        if (stateChanged && (now % 5000) < this.TICK_INTERVAL_MS) {
+        if (stateChanged && now % 5000 < this.TICK_INTERVAL_MS) {
             await this.saveGameState();
         }
         if (this.gameLoop!.shouldBroadcast()) {
@@ -332,7 +335,7 @@ export class GameRoom {
 
         // Use optimistic locking to prevent lost updates
         const expectedLastUpdateAt = this.gameRecord.lastUpdateAt || 0;
-        
+
         try {
             await this.gameStorage.saveGame(this.gameRecord, expectedLastUpdateAt);
             // lastUpdateAt is set by GameStorage.saveGame from the DO response (avoids GET full state)

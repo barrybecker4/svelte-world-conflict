@@ -35,9 +35,7 @@ function getEventReturnModifiers(asset: TradableAsset, macro: MacroState, curren
             // Severity 5: -0.02% daily (-7.3% annual) - major crisis
             // Severity 4: -0.015% daily (-5.48% annual) - significant crisis
             // Severity 3: -0.01% daily (-3.65% annual) - moderate crisis
-            const dailyPenalty = eventDef.severity === 5 ? -0.0002
-                : eventDef.severity === 4 ? -0.00015
-                : -0.0001;
+            const dailyPenalty = eventDef.severity === 5 ? -0.0002 : eventDef.severity === 4 ? -0.00015 : -0.0001;
             modifier += dailyPenalty;
         }
     }
@@ -56,33 +54,33 @@ const ASSET_CONFIGS: Record<TradableAsset, AssetConfig> = {
     stock_index: {
         name: 'Global Stock Index',
         volatility: 0.15, // Annual volatility
-        baseReturn: (macro) => macro.inflationRate + 0.06, // 6% above inflation
-        drivers: ['gdp_growth', 'interest_rates', 'sentiment', 'ai_productivity'],
+        baseReturn: macro => macro.inflationRate + 0.06, // 6% above inflation
+        drivers: ['gdp_growth', 'interest_rates', 'sentiment', 'ai_productivity']
     },
     bond_index: {
         name: 'Bond Index',
         volatility: 0.05, // Annual volatility
-        baseReturn: (macro) => macro.interestRate, // Yield matches fed rate
-        drivers: ['interest_rates', 'inflation', 'credit_risk'],
+        baseReturn: macro => macro.interestRate, // Yield matches fed rate
+        drivers: ['interest_rates', 'inflation', 'credit_risk']
     },
     gold: {
         name: 'Gold',
         volatility: 0.12, // Annual volatility
-        baseReturn: (macro) => macro.inflationRate + 0.01, // Slightly above inflation
-        drivers: ['inflation', 'fear', 'fiat_confidence', 'real_rates'],
+        baseReturn: macro => macro.inflationRate + 0.01, // Slightly above inflation
+        drivers: ['inflation', 'fear', 'fiat_confidence', 'real_rates']
     },
     bitcoin: {
         name: 'Bitcoin',
-        volatility: 0.60, // Annual volatility, decreases with adoption
-        baseReturn: (macro) => macro.inflationRate + 0.01, // Slightly above inflation; adoption adds further upside
-        drivers: ['adoption', 'fiat_confidence', 'regulatory', 'halving_cycle', 'ai_productivity'],
+        volatility: 0.6, // Annual volatility, decreases with adoption
+        baseReturn: macro => macro.inflationRate + 0.01, // Slightly above inflation; adoption adds further upside
+        drivers: ['adoption', 'fiat_confidence', 'regulatory', 'halving_cycle', 'ai_productivity']
     },
     real_estate: {
         name: 'Real Estate Index',
         volatility: 0.08, // Annual volatility
-        baseReturn: (macro) => macro.inflationRate + 0.02, // 2% above inflation
-        drivers: ['interest_rates', 'population', 'income_growth', 'btc_standard'],
-    },
+        baseReturn: macro => macro.inflationRate + 0.02, // 2% above inflation
+        drivers: ['interest_rates', 'population', 'income_growth', 'btc_standard']
+    }
 };
 
 // Track previous interest rate for bond price inverse correlation
@@ -137,11 +135,11 @@ const POST_BURST_MEAN_REVERSION = -0.02; // Extra drag for 30 days after burst
 const POST_BURST_DAYS = 30;
 
 /** Stock index below this fraction of inflation-adjusted baseline is "depressed" and gets recovery pull. */
-const STOCK_DEPRESSED_THRESHOLD = 0.20;
+const STOCK_DEPRESSED_THRESHOLD = 0.2;
 /** Max extra annual return from depressed-stock recovery when price is at zero relative to baseline. */
 const STOCK_RECOVERY_MAX_ANNUAL = 0.12;
 /** Apply post-burst drag only when stock index is above this fraction of baseline; skip when already depressed. */
-const STOCK_POST_BURST_DRAG_MIN_RATIO = 0.30;
+const STOCK_POST_BURST_DRAG_MIN_RATIO = 0.3;
 /** Active event IDs for which stock recovery is disabled (total collapse / extinction). */
 const TOTAL_COLLAPSE_EVENT_IDS = new Set(['nuclear_war_extinction', 'humanity_wipeout', 'nuclear_war_collapse']);
 
@@ -153,7 +151,7 @@ const MIN_STOCK_EXPECTED_ANNUAL_PREMIUM = 0.01;
  * Exported for unit tests.
  */
 export function applyStockExpectedReturnFloor(expectedReturn: number, macro: MacroState): number {
-    if (macro.activeEvents.some((e) => TOTAL_COLLAPSE_EVENT_IDS.has(e.id))) return expectedReturn;
+    if (macro.activeEvents.some(e => TOTAL_COLLAPSE_EVENT_IDS.has(e.id))) return expectedReturn;
     return Math.max(expectedReturn, macro.inflationRate + MIN_STOCK_EXPECTED_ANNUAL_PREMIUM);
 }
 
@@ -165,7 +163,7 @@ export function getStockRecoveryDailyReturn(macro: MacroState, currentPrice: num
     const baseline = (macro.initialStockIndex ?? 5000) * (1 + macro.cumulativeInflation);
     const priceRatio = baseline > 0 ? currentPrice / baseline : 0;
     if (priceRatio >= STOCK_DEPRESSED_THRESHOLD) return 0;
-    if (macro.activeEvents.some((e) => TOTAL_COLLAPSE_EVENT_IDS.has(e.id))) return 0;
+    if (macro.activeEvents.some(e => TOTAL_COLLAPSE_EVENT_IDS.has(e.id))) return 0;
     const recoveryAnnual = STOCK_RECOVERY_MAX_ANNUAL * (1 - priceRatio / STOCK_DEPRESSED_THRESHOLD);
     return recoveryAnnual / 365;
 }
@@ -179,7 +177,7 @@ function getAssetPriceKey(asset: TradableAsset): keyof MacroState['assetPrices']
         bond_index: 'bondIndex',
         gold: 'gold',
         bitcoin: 'bitcoin',
-        real_estate: 'realEstate',
+        real_estate: 'realEstate'
     };
     return mapping[asset];
 }
@@ -195,12 +193,19 @@ function normalRandom(): number {
 }
 
 const CORRELATION_KEYS = [
-    'stockBond', 'stockGold', 'stockBitcoin', 'stockRealEstate',
-    'bondGold', 'bondBitcoin', 'bondRealEstate', 'goldBitcoin',
-    'goldRealEstate', 'bitcoinRealEstate'
+    'stockBond',
+    'stockGold',
+    'stockBitcoin',
+    'stockRealEstate',
+    'bondGold',
+    'bondBitcoin',
+    'bondRealEstate',
+    'goldBitcoin',
+    'goldRealEstate',
+    'bitcoinRealEstate'
 ] as const;
 
-const BASELINE_CORRELATIONS: Record<typeof CORRELATION_KEYS[number], number> = {
+const BASELINE_CORRELATIONS: Record<(typeof CORRELATION_KEYS)[number], number> = {
     stockBond: -0.3,
     stockGold: -0.2,
     stockBitcoin: 0.4,
@@ -210,10 +215,10 @@ const BASELINE_CORRELATIONS: Record<typeof CORRELATION_KEYS[number], number> = {
     bondRealEstate: -0.4,
     goldBitcoin: 0.1,
     goldRealEstate: 0.0,
-    bitcoinRealEstate: 0.1,
+    bitcoinRealEstate: 0.1
 };
 
-const CRISIS_CORRELATIONS: Record<typeof CORRELATION_KEYS[number], number> = {
+const CRISIS_CORRELATIONS: Record<(typeof CORRELATION_KEYS)[number], number> = {
     stockBond: 0.5,
     stockGold: 0.3,
     stockBitcoin: 0.6,
@@ -223,7 +228,7 @@ const CRISIS_CORRELATIONS: Record<typeof CORRELATION_KEYS[number], number> = {
     bondRealEstate: 0.3,
     goldBitcoin: 0.4,
     goldRealEstate: 0.2,
-    bitcoinRealEstate: 0.3,
+    bitcoinRealEstate: 0.3
 };
 
 /**
@@ -234,10 +239,11 @@ const CRISIS_CORRELATIONS: Record<typeof CORRELATION_KEYS[number], number> = {
 function updateAssetCorrelations(macro: MacroState): void {
     const stress = macro.marketStress;
     const fear = macro.fearIndex / 100;
-    const combinedStress = Math.min(1.0, (stress * 0.6 + fear * 0.4));
+    const combinedStress = Math.min(1.0, stress * 0.6 + fear * 0.4);
 
     for (const key of CORRELATION_KEYS) {
-        const interpolated = BASELINE_CORRELATIONS[key] + (CRISIS_CORRELATIONS[key] - BASELINE_CORRELATIONS[key]) * combinedStress;
+        const interpolated =
+            BASELINE_CORRELATIONS[key] + (CRISIS_CORRELATIONS[key] - BASELINE_CORRELATIONS[key]) * combinedStress;
         macro.assetCorrelations[key] = Math.max(-1, Math.min(1, interpolated));
     }
 }
@@ -252,16 +258,16 @@ function getAssetCorrelation(asset1: TradableAsset, asset2: TradableAsset, macro
 
     // Map asset pairs to correlation keys
     const correlationMap: Record<string, keyof MacroState['assetCorrelations']> = {
-        'bond_index_stock_index': 'stockBond',
-        'gold_stock_index': 'stockGold',
-        'bitcoin_stock_index': 'stockBitcoin',
-        'real_estate_stock_index': 'stockRealEstate',
-        'bond_index_gold': 'bondGold',
-        'bitcoin_bond_index': 'bondBitcoin',
-        'bond_index_real_estate': 'bondRealEstate',
-        'bitcoin_gold': 'goldBitcoin',
-        'gold_real_estate': 'goldRealEstate',
-        'bitcoin_real_estate': 'bitcoinRealEstate',
+        bond_index_stock_index: 'stockBond',
+        gold_stock_index: 'stockGold',
+        bitcoin_stock_index: 'stockBitcoin',
+        real_estate_stock_index: 'stockRealEstate',
+        bond_index_gold: 'bondGold',
+        bitcoin_bond_index: 'bondBitcoin',
+        bond_index_real_estate: 'bondRealEstate',
+        bitcoin_gold: 'goldBitcoin',
+        gold_real_estate: 'goldRealEstate',
+        bitcoin_real_estate: 'bitcoinRealEstate'
     };
 
     const correlationKey = correlationMap[key];
@@ -301,8 +307,8 @@ function generateCorrelatedShock(
     // Generate correlated shock: Z = ρ * X + sqrt(1 - ρ²) * Y
     // where X is the normalized reference shock, Y is normalized independent component, ρ is correlation
     // Then scale by this asset's volatility
-    const correlatedShock = correlation * referenceShock +
-        Math.sqrt(Math.max(0, 1 - correlation * correlation)) * independentComponent;
+    const correlatedShock =
+        correlation * referenceShock + Math.sqrt(Math.max(0, 1 - correlation * correlation)) * independentComponent;
 
     return correlatedShock * volatility;
 }
@@ -332,26 +338,22 @@ function calculateStockReturnAdjustment(macro: MacroState): number {
 function calculateBondReturnAdjustment(macro: MacroState): number {
     const normalizedFear = macro.fearIndex / 100;
     const normalizedStability = macro.politicalStability / 100;
-    return (
-        -macro.inflationRate * 0.3 +
-        (1 - normalizedStability) * 0.01 +
-        -normalizedFear * 0.15
-    );
+    return -macro.inflationRate * 0.3 + (1 - normalizedStability) * 0.01 + -normalizedFear * 0.15;
 }
 
 function calculateGoldReturnAdjustment(macro: MacroState, currentPrice: number): number {
     const realRate = macro.interestRate - macro.inflationRate;
     const normalizedFear = macro.fearIndex / 100;
     const raw =
-        normalizedFear * 0.20 +
-        (1 - macro.fiatConfidence / 100) * 0.10 +
-        -realRate * 0.10 +
+        normalizedFear * 0.2 +
+        (1 - macro.fiatConfidence / 100) * 0.1 +
+        -realRate * 0.1 +
         (macro.fiatConfidence < 50 ? 0.05 : 0);
     const goldBaseline = 2800;
     const inflationAdjusted = goldBaseline * (1 + macro.cumulativeInflation);
     const priceRatio = currentPrice / inflationAdjusted;
     const meanReversion = priceRatio > 3 ? Math.max(-0.15, -0.05 * (priceRatio - 3)) : 0;
-    return Math.max(-0.10, Math.min(0.15, raw + meanReversion));
+    return Math.max(-0.1, Math.min(0.15, raw + meanReversion));
 }
 
 /**
@@ -370,7 +372,8 @@ function getHalvingCycleBoost(gameYear: number): number {
     const yearsSinceHalving = gameYear - lastHalvingYear;
     if (yearsSinceHalving > 4) return 0; // Beyond cycle
     // Peak boost in year 1-1.5, taper by year 3-4
-    const cyclePhase = yearsSinceHalving < 1.5 ? 0.8 + yearsSinceHalving * 0.2 : Math.max(0, 1.2 - yearsSinceHalving * 0.35);
+    const cyclePhase =
+        yearsSinceHalving < 1.5 ? 0.8 + yearsSinceHalving * 0.2 : Math.max(0, 1.2 - yearsSinceHalving * 0.35);
     const diminishingFactor = 1 / (1 + halvingIndex * 0.25);
     return BASE_HALVING_BOOST * Math.max(0, cyclePhase) * diminishingFactor;
 }
@@ -382,8 +385,7 @@ function calculateBitcoinReturnAdjustment(macro: MacroState, currentPrice: numbe
     const adoptionFactor = macro.bitcoinAdoption / 100;
     const btcRealRate = macro.interestRate - macro.inflationRate;
     const normalizedFear = macro.fearIndex / 100;
-    const goldLike =
-        normalizedFear * 0.15 + (1 - macro.fiatConfidence / 100) * 0.10 + -btcRealRate * 0.08;
+    const goldLike = normalizedFear * 0.15 + (1 - macro.fiatConfidence / 100) * 0.1 + -btcRealRate * 0.08;
     const techLike =
         macro.gdpGrowthRate * 0.25 + (macro.marketSentiment - 0.5) * 0.08 + macro.aiProductivityGain * 0.03;
     const goldWeight =
@@ -393,7 +395,7 @@ function calculateBitcoinReturnAdjustment(macro: MacroState, currentPrice: numbe
               ? 0.3
               : 0.5;
     const hybrid = goldLike * goldWeight + techLike * (1 - goldWeight);
-    const adoptionComponent = adoptionFactor * 0.10;
+    const adoptionComponent = adoptionFactor * 0.1;
     const halvingBoost = getHalvingCycleBoost(gameYear);
     const yearsForScarcity = macro.yearsElapsed + macro.yearsOnBtcStandard;
     const scarcityPremium =
@@ -405,7 +407,7 @@ function calculateBitcoinReturnAdjustment(macro: MacroState, currentPrice: numbe
     const btcBaseline = 100000;
     const btcInflationAdjusted = btcBaseline * (1 + macro.cumulativeInflation);
     const btcPriceRatio = currentPrice / btcInflationAdjusted;
-    const btcMeanReversion = btcPriceRatio > 5 ? Math.max(-0.20, -0.04 * (btcPriceRatio - 5)) : 0;
+    const btcMeanReversion = btcPriceRatio > 5 ? Math.max(-0.2, -0.04 * (btcPriceRatio - 5)) : 0;
 
     // Wealth-share anchor: adoption% of global wealth should be in BTC; fixed/shrinking supply => price rises
     let wealthShareAnchor = 0;
@@ -429,7 +431,15 @@ function calculateBitcoinReturnAdjustment(macro: MacroState, currentPrice: numbe
         -0.15,
         Math.min(
             0.5,
-            hybrid + adoptionComponent + halvingBoost + scarcityPremium + adoptionScarcityPremium + aiDemandPremium + btcMeanReversion + wealthShareAnchor + scarcityUtilizationPremium
+            hybrid +
+                adoptionComponent +
+                halvingBoost +
+                scarcityPremium +
+                adoptionScarcityPremium +
+                aiDemandPremium +
+                btcMeanReversion +
+                wealthShareAnchor +
+                scarcityUtilizationPremium
         )
     );
 }
@@ -491,8 +501,7 @@ function calculateExpectedReturn(
     gameDate: Date
 ): number {
     const config = ASSET_CONFIGS[asset];
-    const baseReturn =
-        typeof config.baseReturn === 'function' ? config.baseReturn(macro) : config.baseReturn;
+    const baseReturn = typeof config.baseReturn === 'function' ? config.baseReturn(macro) : config.baseReturn;
     let adjustment = 0;
     switch (asset) {
         case 'stock_index':
@@ -525,9 +534,7 @@ export function updateMarketPrices(macro: MacroState, currentDate?: Date): void 
     const assets: TradableAsset[] = ['stock_index', 'bond_index', 'gold', 'bitcoin', 'real_estate'];
 
     // Track interest rate change for bond price inverse correlation
-    const interestRateChange = previousInterestRate !== null
-        ? macro.interestRate - previousInterestRate
-        : 0;
+    const interestRateChange = previousInterestRate !== null ? macro.interestRate - previousInterestRate : 0;
     previousInterestRate = macro.interestRate;
 
     // Bond duration factor (average bond maturity in years)
@@ -540,15 +547,15 @@ export function updateMarketPrices(macro: MacroState, currentDate?: Date): void 
     const isCorrelationBreakdown = macro.fearIndex > 70 && macro.inflationRate > 0.06;
     // Normalize fearIndex to 0-1 for stress calculation
     const normalizedFear = macro.fearIndex / 100;
-    macro.marketStress = isCorrelationBreakdown ? Math.min(1.0, normalizedFear * 0.8 + (macro.inflationRate - 0.06) * 5) : 0;
+    macro.marketStress = isCorrelationBreakdown
+        ? Math.min(1.0, normalizedFear * 0.8 + (macro.inflationRate - 0.06) * 5)
+        : 0;
 
     // Update dynamic correlations based on current market stress
     updateAssetCorrelations(macro);
 
     // Calculate correlation breakdown shock if applicable (daily decimal, ~-7% to -18% annualized)
-    const correlationShock = isCorrelationBreakdown
-        ? -(0.0002 + Math.random() * 0.0003)
-        : 0;
+    const correlationShock = isCorrelationBreakdown ? -(0.0002 + Math.random() * 0.0003) : 0;
 
     // Generate reference shock for stocks (most liquid and influential asset)
     // Other assets will be correlated to this

@@ -1,10 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import {
-    serializeMinDuration,
-    deserializeMinDuration,
-    normalizeStats,
-    prepareStatsForStorage
-} from './statsHelpers';
+import { serializeMinDuration, deserializeMinDuration, normalizeStats, prepareStatsForStorage } from './statsHelpers';
 import type { DailyGameStats } from './types';
 
 function createMinimalStats(overrides: Partial<DailyGameStats> = {}): DailyGameStats {

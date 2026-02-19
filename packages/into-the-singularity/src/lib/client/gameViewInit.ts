@@ -41,10 +41,7 @@ export function resolveGameAndPlayerId(): ResolveGameAndPlayerIdResult {
 /**
  * Get requested time rate from game state for a player (for initial sync after load).
  */
-export function getRequestedTimeRateFromState(
-    gameStateData: GameState | null,
-    playerId: string | null
-): number {
+export function getRequestedTimeRateFromState(gameStateData: GameState | null, playerId: string | null): number {
     if (!gameStateData || !playerId) return 1;
     const vote = gameStateData.timeControl.playerVotes.get(playerId);
     return vote !== undefined ? vote : 1;

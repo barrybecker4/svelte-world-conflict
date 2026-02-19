@@ -11,10 +11,7 @@ import type { Player } from '../entities/gameTypes';
  * @param playerSlot The slot index of the player to exclude
  * @returns Array of other active players
  */
-export function getOtherActivePlayers(
-    state: GalactopolyGameState,
-    playerSlot: number
-): Player[] {
+export function getOtherActivePlayers(state: GalactopolyGameState, playerSlot: number): Player[] {
     return state.players.filter(
         p =>
             p.slotIndex !== playerSlot &&
@@ -32,21 +29,20 @@ export function getActivePlayers(state: GalactopolyGameState): Player[] {
     const activePlayers = state.players.filter(
         p => !state.isPlayerEliminated(p.slotIndex) && !state.isPlayerDisconnected(p.slotIndex)
     );
-    
+
     // If turn order is set, return players in that order (filtering out eliminated players)
     if (state.state.turnOrder && state.state.turnOrder.length > 0) {
         const turnOrder = state.state.turnOrder;
         const activeSlotSet = new Set(activePlayers.map(p => p.slotIndex));
-        
+
         // Filter turn order to only include active players, maintaining the order
         const activeTurnOrder = turnOrder.filter(slotIndex => activeSlotSet.has(slotIndex));
-        
+
         // Map to players in turn order
         const playerMap = new Map(activePlayers.map(p => [p.slotIndex, p]));
         return activeTurnOrder.map(slotIndex => playerMap.get(slotIndex)!).filter(Boolean);
     }
-    
+
     // No turn order set, return in slot order
     return activePlayers;
 }
-

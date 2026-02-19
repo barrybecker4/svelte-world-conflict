@@ -70,6 +70,5 @@ export const GALACTOPOLY_CONSTANTS = {
     STALE_GAME_TIMEOUT_MS: 30 * 60 * 1000, // 30 minutes
 
     // Negative credits timer - time before auto-bankruptcy (2 minutes)
-    NEGATIVE_CREDITS_TIMEOUT_MS: 120000, // 2 minutes
+    NEGATIVE_CREDITS_TIMEOUT_MS: 120000 // 2 minutes
 };
-

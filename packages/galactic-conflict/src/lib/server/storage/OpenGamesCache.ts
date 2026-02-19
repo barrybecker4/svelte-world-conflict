@@ -44,14 +44,11 @@ export function createGameInfo(game: GameRecord): OpenGamesList['games'][0] {
 /**
  * Update the cached open games list when a game is added or modified
  */
-export async function updateOpenGamesCache(
-    game: GameRecord,
-    storage: KVStorage
-): Promise<void> {
+export async function updateOpenGamesCache(game: GameRecord, storage: KVStorage): Promise<void> {
     if (game.status !== 'PENDING' || !game.pendingConfiguration?.playerSlots) {
         return;
     }
-    
+
     // Check if game has open slots that are actually available
     // A slot is available if it's marked as 'Open' AND no player has taken it
     const hasOpenSlots = game.pendingConfiguration.playerSlots.some(slot => {
@@ -63,22 +60,22 @@ export async function updateOpenGamesCache(
         await removeFromOpenGamesCache(game.gameId, storage);
         return;
     }
-    
+
     try {
-        const currentList = await storage.get<OpenGamesList>(OPEN_GAMES_KEY) || {
+        const currentList = (await storage.get<OpenGamesList>(OPEN_GAMES_KEY)) || {
             games: [],
             lastUpdated: Date.now()
         };
-        
+
         const gameInfo = createGameInfo(game);
-        
+
         const existingIndex = currentList.games.findIndex(g => g.gameId === game.gameId);
         if (existingIndex >= 0) {
             currentList.games[existingIndex] = gameInfo;
         } else {
             currentList.games.push(gameInfo);
         }
-        
+
         currentList.lastUpdated = Date.now();
         await storage.put(OPEN_GAMES_KEY, currentList);
     } catch (error) {
@@ -89,17 +86,14 @@ export async function updateOpenGamesCache(
 /**
  * Remove a game from the cached open games list
  */
-export async function removeFromOpenGamesCache(
-    gameId: string,
-    storage: KVStorage
-): Promise<void> {
+export async function removeFromOpenGamesCache(gameId: string, storage: KVStorage): Promise<void> {
     try {
         const currentList = await storage.get<OpenGamesList>(OPEN_GAMES_KEY);
         if (!currentList) return;
-        
+
         currentList.games = currentList.games.filter(g => g.gameId !== gameId);
         currentList.lastUpdated = Date.now();
-        
+
         await storage.put(OPEN_GAMES_KEY, currentList);
     } catch (error) {
         logger.warn(`Error removing game ${gameId} from open games cache:`, error);
@@ -109,19 +103,14 @@ export async function removeFromOpenGamesCache(
 /**
  * Get the cached open games list
  */
-export async function getOpenGamesCache(
-    storage: KVStorage
-): Promise<OpenGamesList | null> {
+export async function getOpenGamesCache(storage: KVStorage): Promise<OpenGamesList | null> {
     return await storage.get<OpenGamesList>(OPEN_GAMES_KEY);
 }
 
 /**
  * Save the open games cache
  */
-export async function saveOpenGamesCache(
-    games: GameRecord[],
-    storage: KVStorage
-): Promise<void> {
+export async function saveOpenGamesCache(games: GameRecord[], storage: KVStorage): Promise<void> {
     if (games.length === 0) {
         return;
     }

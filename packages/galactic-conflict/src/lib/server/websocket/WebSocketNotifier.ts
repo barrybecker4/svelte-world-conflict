@@ -72,7 +72,9 @@ class WebSocketNotifier {
     private async send(gameId: string, type: string, payload: Record<string, unknown>): Promise<void> {
         try {
             const workerUrl = this.getWorkerUrl();
-            logger.info(`[WebSocketNotifier] Sending ${type} for game ${gameId.substring(0, 12)} to ${workerUrl}/notify`);
+            logger.info(
+                `[WebSocketNotifier] Sending ${type} for game ${gameId.substring(0, 12)} to ${workerUrl}/notify`
+            );
 
             const body = JSON.stringify({
                 gameId,
@@ -91,21 +93,29 @@ class WebSocketNotifier {
 
             if (!response.ok) {
                 const errorText = await response.text();
-                logger.error(`[WebSocketNotifier] Worker error ${response.status} for ${type} game ${gameId.substring(0, 12)}: ${errorText}`);
+                logger.error(
+                    `[WebSocketNotifier] Worker error ${response.status} for ${type} game ${gameId.substring(0, 12)}: ${errorText}`
+                );
                 throw new Error(`WebSocket worker returned ${response.status}: ${errorText}`);
             }
 
-            const result = await response.json() as { success?: boolean; sentCount?: number };
-            
+            const result = (await response.json()) as { success?: boolean; sentCount?: number };
+
             if (result.sentCount === 0) {
-                logger.warn(`[WebSocketNotifier] No clients received ${type} for game ${gameId.substring(0, 12)} (no active connections)`);
+                logger.warn(
+                    `[WebSocketNotifier] No clients received ${type} for game ${gameId.substring(0, 12)} (no active connections)`
+                );
             } else {
-                logger.info(`[WebSocketNotifier] Sent ${type} to ${result.sentCount} client(s) for game ${gameId.substring(0, 12)}`);
+                logger.info(
+                    `[WebSocketNotifier] Sent ${type} to ${result.sentCount} client(s) for game ${gameId.substring(0, 12)}`
+                );
             }
         } catch (error) {
             // Log error but don't throw - notification failures shouldn't break game logic
             const errorMessage = error instanceof Error ? error.message : String(error);
-            logger.error(`[WebSocketNotifier] Failed to send ${type} for game ${gameId.substring(0, 12)}: ${errorMessage}`);
+            logger.error(
+                `[WebSocketNotifier] Failed to send ${type} for game ${gameId.substring(0, 12)}: ${errorMessage}`
+            );
             // Re-throw so callers can handle it if needed (e.g., retry logic)
             throw error;
         }
@@ -121,7 +131,7 @@ class WebSocketNotifier {
         // In dev mode (vite dev), use localhost. In production (Cloudflare Pages), use production URL
         // IMPORTANT: import.meta.env.DEV is false in production builds, even on Cloudflare Pages
         const isLocal = import.meta.env.DEV ?? false;
-        
+
         this.workerUrl = getWorkerHttpUrl(WEBSOCKET_CONFIG, isLocal);
         logger.debug(`[WebSocketNotifier] Using worker URL: ${this.workerUrl} (isLocal: ${isLocal})`);
         return this.workerUrl;
@@ -131,16 +141,10 @@ class WebSocketNotifier {
 const notifier = new WebSocketNotifier();
 
 export const WebSocketNotifications = {
-    gameUpdate: (gameId: string, gameState: GalacticGameStateData) =>
-        notifier.gameUpdate(gameId, gameState),
-    playerJoined: (gameId: string, player: Player) =>
-        notifier.playerJoined(gameId, player),
-    playerLeft: (gameId: string, playerId: string, game: any) =>
-        notifier.playerLeft(gameId, playerId, game),
-    gameStarted: (gameId: string, gameState: GalacticGameStateData) =>
-        notifier.gameStarted(gameId, gameState),
-    lobbyGameCreated: () =>
-        notifier.lobbyGameCreated(),
-    lobbyGameUpdated: () =>
-        notifier.lobbyGameUpdated()
+    gameUpdate: (gameId: string, gameState: GalacticGameStateData) => notifier.gameUpdate(gameId, gameState),
+    playerJoined: (gameId: string, player: Player) => notifier.playerJoined(gameId, player),
+    playerLeft: (gameId: string, playerId: string, game: any) => notifier.playerLeft(gameId, playerId, game),
+    gameStarted: (gameId: string, gameState: GalacticGameStateData) => notifier.gameStarted(gameId, gameState),
+    lobbyGameCreated: () => notifier.lobbyGameCreated(),
+    lobbyGameUpdated: () => notifier.lobbyGameUpdated()
 };

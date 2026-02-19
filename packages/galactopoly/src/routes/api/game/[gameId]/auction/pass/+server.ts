@@ -3,7 +3,13 @@
  */
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { validateAndLoadGame, saveGameState, notifyGameUpdate, createPlayerEvent, handleApiError } from '$lib/server/api-utils';
+import {
+    validateAndLoadGame,
+    saveGameState,
+    notifyGameUpdate,
+    createPlayerEvent,
+    handleApiError
+} from '$lib/server/api-utils';
 import { AuctionManager } from '$lib/game/mechanics/AuctionManager';
 import { formatPlayerNameForLog } from '$lib/utils/logMessageUtils';
 
@@ -56,22 +62,22 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             // Create events
             const passEvent = player
                 ? createPlayerEvent(
-                    playerSlot,
-                    player.name,
-                    player.token,
-                    'auction-pass',
-                    `${formatPlayerNameForLog(player.name, playerSlot)} passes on the auction`
-                )
+                      playerSlot,
+                      player.name,
+                      player.token,
+                      'auction-pass',
+                      `${formatPlayerNameForLog(player.name, playerSlot)} passes on the auction`
+                  )
                 : undefined;
 
             const endEvent = winner
                 ? createPlayerEvent(
-                    endResult.winnerSlot!,
-                    winner.name,
-                    winner.token,
-                    'auction-end',
-                    `${formatPlayerNameForLog(winner.name, endResult.winnerSlot!)} wins the auction for <strong>${endResult.winningBid || 0} credits</strong>`
-                )
+                      endResult.winnerSlot!,
+                      winner.name,
+                      winner.token,
+                      'auction-end',
+                      `${formatPlayerNameForLog(winner.name, endResult.winnerSlot!)} wins the auction for <strong>${endResult.winningBid || 0} credits</strong>`
+                  )
                 : undefined;
 
             // Broadcast events
@@ -82,8 +88,8 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
                 [passEvent, endEvent].filter(Boolean) as any[]
             );
 
-            return json({ 
-                success: true, 
+            return json({
+                success: true,
                 gameState: game.gameState,
                 playerEvent: passEvent,
                 auctionEnded: true,
@@ -101,24 +107,19 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         // Create pass event
         const passEvent = player
             ? createPlayerEvent(
-                playerSlot,
-                player.name,
-                player.token,
-                'auction-pass',
-                `${formatPlayerNameForLog(player.name, playerSlot)} passes on the auction`
-            )
+                  playerSlot,
+                  player.name,
+                  player.token,
+                  'auction-pass',
+                  `${formatPlayerNameForLog(player.name, playerSlot)} passes on the auction`
+              )
             : undefined;
 
         // Broadcast events
-        await notifyGameUpdate(
-            gameId!,
-            game.gameState,
-            'auction-pass',
-            passEvent ? [passEvent] : undefined
-        );
+        await notifyGameUpdate(gameId!, game.gameState, 'auction-pass', passEvent ? [passEvent] : undefined);
 
-        return json({ 
-            success: true, 
+        return json({
+            success: true,
             gameState: game.gameState,
             playerEvent: passEvent
         });

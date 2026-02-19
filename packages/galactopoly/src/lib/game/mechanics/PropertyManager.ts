@@ -3,7 +3,11 @@
  */
 import type { GalactopolyGameState } from '../state/GalactopolyGameState';
 import { GALACTOPOLY_CONSTANTS } from '../constants/gameConstants';
-import { getPropertyPrice as getPropertyPriceUtil, getMortgageValue as getMortgageValueUtil, getPropertyByAnyType } from './propertyUtils';
+import {
+    getPropertyPrice as getPropertyPriceUtil,
+    getMortgageValue as getMortgageValueUtil,
+    getPropertyByAnyType
+} from './propertyUtils';
 import { validateOwnership } from './validationHelpers';
 import { getPropertyById } from '../constants/properties';
 import { PropertyValidation } from './PropertyValidation';
@@ -170,7 +174,6 @@ export class PropertyManager {
         return getMortgageValueUtil(propertyId);
     }
 
-
     /**
      * Sell buildings (colonies/cities) for half price
      */
@@ -216,7 +219,7 @@ export class PropertyManager {
         if (cities > 0 && remainingCount > 0) {
             const citiesToSell = Math.min(cities, remainingCount);
             totalValue += citiesToSell * Math.floor(property.hotelCost / 2);
-            
+
             // Convert cities back to colonies
             for (let i = 0; i < citiesToSell; i++) {
                 if (building.type === 'city') {
@@ -231,10 +234,10 @@ export class PropertyManager {
         if (remainingCount > 0 && building.type === 'colony') {
             const coloniesToSell = Math.min(building.count, remainingCount);
             totalValue += coloniesToSell * Math.floor(property.houseCost / 2);
-            
+
             // Decrease colony count
             building.count -= coloniesToSell;
-            
+
             // Remove building entry if no colonies left
             if (building.count === 0) {
                 const index = buildings.findIndex(b => b.propertyId === propertyId);
@@ -304,8 +307,13 @@ export class PropertyManager {
         state: GalactopolyGameState,
         playerSlot: number,
         propertyId: number
-    ): { completed: boolean; setType?: 'planet' | 'spaceport' | 'utility'; color?: string; propertyIds: number[]; setName?: string } {
+    ): {
+        completed: boolean;
+        setType?: 'planet' | 'spaceport' | 'utility';
+        color?: string;
+        propertyIds: number[];
+        setName?: string;
+    } {
         return PropertySetManager.checkSetCompletion(state, playerSlot, propertyId);
     }
 }
-

@@ -86,73 +86,77 @@ export class TradeValidator {
         // Validate players exist and are not eliminated
         const initiator = state.getPlayerBySlot(initiatorSlot);
         const recipient = state.getPlayerBySlot(recipientSlot);
-        
+
         if (!initiator || !recipient) {
             return 'Invalid player';
         }
-        
+
         if (state.isPlayerEliminated(initiatorSlot) || state.isPlayerEliminated(recipientSlot)) {
             return 'Cannot trade with eliminated player';
         }
-        
+
         if (initiatorSlot === recipientSlot) {
             return 'Cannot trade with yourself';
         }
 
         // Validate initiator properties
         const initiatorOwnershipError = this.validatePropertyOwnership(
-            state, initiatorSlot, initiatorProperties, 'You'
+            state,
+            initiatorSlot,
+            initiatorProperties,
+            'You'
         );
         if (initiatorOwnershipError) {
             return initiatorOwnershipError;
         }
 
-        const initiatorBuildingsError = this.validateNoBuildings(
-            state, initiatorProperties, 'You'
-        );
+        const initiatorBuildingsError = this.validateNoBuildings(state, initiatorProperties, 'You');
         if (initiatorBuildingsError) {
             return initiatorBuildingsError;
         }
 
-        const initiatorMortgagedError = this.validateNotMortgaged(
-            state, initiatorProperties, 'You'
-        );
+        const initiatorMortgagedError = this.validateNotMortgaged(state, initiatorProperties, 'You');
         if (initiatorMortgagedError) {
             return initiatorMortgagedError;
         }
 
         // Validate recipient properties
         const recipientOwnershipError = this.validatePropertyOwnership(
-            state, recipientSlot, recipientProperties, 'Recipient'
+            state,
+            recipientSlot,
+            recipientProperties,
+            'Recipient'
         );
         if (recipientOwnershipError) {
             return recipientOwnershipError;
         }
 
-        const recipientBuildingsError = this.validateNoBuildings(
-            state, recipientProperties, 'Recipient'
-        );
+        const recipientBuildingsError = this.validateNoBuildings(state, recipientProperties, 'Recipient');
         if (recipientBuildingsError) {
             return recipientBuildingsError;
         }
 
-        const recipientMortgagedError = this.validateNotMortgaged(
-            state, recipientProperties, 'Recipient'
-        );
+        const recipientMortgagedError = this.validateNotMortgaged(state, recipientProperties, 'Recipient');
         if (recipientMortgagedError) {
             return recipientMortgagedError;
         }
 
         // Validate money
         const initiatorMoneyError = this.validateCanAfford(
-            state, initiatorSlot, initiatorMoney, 'Insufficient credits to make this offer'
+            state,
+            initiatorSlot,
+            initiatorMoney,
+            'Insufficient credits to make this offer'
         );
         if (initiatorMoneyError) {
             return initiatorMoneyError;
         }
 
         const recipientMoneyError = this.validateCanAfford(
-            state, recipientSlot, recipientMoney, 'Recipient cannot afford the money they are offering'
+            state,
+            recipientSlot,
+            recipientMoney,
+            'Recipient cannot afford the money they are offering'
         );
         if (recipientMoneyError) {
             return recipientMoneyError;
@@ -175,44 +179,48 @@ export class TradeValidator {
     ): string | null {
         // Validate initiator properties
         const initiatorOwnershipError = this.validatePropertyOwnership(
-            state, initiatorSlot, initiatorProperties, 'Initiator'
+            state,
+            initiatorSlot,
+            initiatorProperties,
+            'Initiator'
         );
         if (initiatorOwnershipError) {
-            return initiatorOwnershipError.replace('does not own all properties they are offering', 'no longer owns all offered properties');
+            return initiatorOwnershipError.replace(
+                'does not own all properties they are offering',
+                'no longer owns all offered properties'
+            );
         }
 
-        const initiatorBuildingsError = this.validateNoBuildings(
-            state, initiatorProperties, 'Initiator'
-        );
+        const initiatorBuildingsError = this.validateNoBuildings(state, initiatorProperties, 'Initiator');
         if (initiatorBuildingsError) {
             return 'Initiator has buildings on offered properties';
         }
 
-        const initiatorMortgagedError = this.validateNotMortgaged(
-            state, initiatorProperties, 'Initiator'
-        );
+        const initiatorMortgagedError = this.validateNotMortgaged(state, initiatorProperties, 'Initiator');
         if (initiatorMortgagedError) {
             return 'Initiator has mortgaged properties in trade';
         }
 
         // Validate recipient properties
         const recipientOwnershipError = this.validatePropertyOwnership(
-            state, recipientSlot, recipientProperties, 'Recipient'
+            state,
+            recipientSlot,
+            recipientProperties,
+            'Recipient'
         );
         if (recipientOwnershipError) {
-            return recipientOwnershipError.replace('does not own all properties they are offering', 'no longer owns all offered properties');
+            return recipientOwnershipError.replace(
+                'does not own all properties they are offering',
+                'no longer owns all offered properties'
+            );
         }
 
-        const recipientBuildingsError = this.validateNoBuildings(
-            state, recipientProperties, 'Recipient'
-        );
+        const recipientBuildingsError = this.validateNoBuildings(state, recipientProperties, 'Recipient');
         if (recipientBuildingsError) {
             return 'Recipient has buildings on offered properties';
         }
 
-        const recipientMortgagedError = this.validateNotMortgaged(
-            state, recipientProperties, 'Recipient'
-        );
+        const recipientMortgagedError = this.validateNotMortgaged(state, recipientProperties, 'Recipient');
         if (recipientMortgagedError) {
             return 'Recipient has mortgaged properties in trade';
         }

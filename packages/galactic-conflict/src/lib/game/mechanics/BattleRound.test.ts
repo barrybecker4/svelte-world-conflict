@@ -178,7 +178,7 @@ describe('BattleRound', () => {
                 { attackers: 2, defenders: 1, expectedAttackerDice: 2, expectedDefenderDice: 1 },
                 { attackers: 3, defenders: 2, expectedAttackerDice: 3, expectedDefenderDice: 2 },
                 { attackers: 5, defenders: 3, expectedAttackerDice: 3, expectedDefenderDice: 2 },
-                { attackers: 10, defenders: 10, expectedAttackerDice: 3, expectedDefenderDice: 2 },
+                { attackers: 10, defenders: 10, expectedAttackerDice: 3, expectedDefenderDice: 2 }
             ];
 
             for (const testCase of testCases) {

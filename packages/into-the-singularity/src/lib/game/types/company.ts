@@ -34,7 +34,7 @@ export interface Portfolio {
 
 export interface WeeklyBudget {
     // Discretionary spending (percentages)
-    rdPercent: number;                     // 0-100
+    rdPercent: number; // 0-100
     marketingPercent: number;
     lobbyingPercent: number;
     engineeringPercent: number;
@@ -43,10 +43,10 @@ export interface WeeklyBudget {
 
     // AI to Human workforce allocation (0-100%, separate from discretionary spending)
     // 0% = all human employees, 100% = all AI employees
-    aiPayrollPercent: number;              // 0-100
+    aiPayrollPercent: number; // 0-100
 
     hiringPlan: {
-        humans: number;                      // Positive = hire, negative = fire
+        humans: number; // Positive = hire, negative = fire
         aiAssistants: number;
         aiWorkers: number;
         aiManagers: number;
@@ -74,11 +74,11 @@ export interface DailyCosts {
 
 export interface CompanyTechState {
     cumulativeRDSpend: number;
-    rdEfficiency: number;                  // 0.5 - 2.0
+    rdEfficiency: number; // 0.5 - 2.0
     milestoneProgress: Map<string, number>; // Per-milestone progress
     unlockedMilestones: string[];
     firstMoverBonuses: Map<string, number>;
-    rdFocus: string | null;                // Current R&D target
+    rdFocus: string | null; // Current R&D target
     /** Licensor company id -> milestone/patent ids this company can use under license */
     licensedMilestones?: Map<string, string[]>;
     /** Industry patents unlocked via R&D (in sequence) */
@@ -121,7 +121,7 @@ export interface Company {
     industry: Industry;
     location: Location;
     status: 'active' | 'bankrupt' | 'acquired';
-    bankruptcyCause?: BankruptcyCause;  // Set when company goes bankrupt
+    bankruptcyCause?: BankruptcyCause; // Set when company goes bankrupt
 
     // Financials
     cash: number;
@@ -134,7 +134,7 @@ export interface Company {
     trailingAnnualRevenue: number;
     revenueGrowthRate: number;
     valuation: number;
-    valuationAtStartOfYear: number;  // Valuation at the start of the most recent year
+    valuationAtStartOfYear: number; // Valuation at the start of the most recent year
     sharesOutstanding: number;
     sharePrice: number;
     profitMargin: number;
@@ -152,7 +152,7 @@ export interface Company {
 
     // Budget & Investments
     weeklyBudget: WeeklyBudget;
-    weeklyBudgetRemaining: number;          // Tracks remaining budget for current week
+    weeklyBudgetRemaining: number; // Tracks remaining budget for current week
     portfolio: Portfolio;
 
     // Tech & Metrics
@@ -173,7 +173,7 @@ export interface PublicCompanyInfo {
     sharePrice: number;
     trailingAnnualRevenue: number;
     humanEmployees: number;
-    totalEmployees: number;                // human + AI
+    totalEmployees: number; // human + AI
     // Tech milestones (major unlocks only)
     majorMilestones: string[];
 }

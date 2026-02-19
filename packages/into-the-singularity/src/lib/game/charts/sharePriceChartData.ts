@@ -23,14 +23,13 @@ export function buildSharePriceChartData(params: SharePriceChartParams): SharePr
     const { historyData, selectedCompany } = params;
 
     if (historyData.length === 0) {
-        const startOfYearPrice = selectedCompany.valuationAtStartOfYear / (selectedCompany.sharesOutstanding || 1_000_000);
+        const startOfYearPrice =
+            selectedCompany.valuationAtStartOfYear / (selectedCompany.sharesOutstanding || 1_000_000);
         const currentPrice = selectedCompany.sharePrice;
         if (startOfYearPrice > 0 && currentPrice > 0) {
             return {
                 labels: ['Start of Year', 'Current'],
-                datasets: [
-                    { label: 'Share Price', data: [startOfYearPrice, currentPrice], color: '#3b82f6' }
-                ]
+                datasets: [{ label: 'Share Price', data: [startOfYearPrice, currentPrice], color: '#3b82f6' }]
             };
         }
         if (currentPrice > 0) {
@@ -62,11 +61,11 @@ export function buildSharePriceChartData(params: SharePriceChartParams): SharePr
 
     if (filteredPrices.length > 0) filteredPrices[filteredPrices.length - 1] = currentPrice;
 
-    const plainPrices = filteredPrices.map((p) => {
+    const plainPrices = filteredPrices.map(p => {
         const num = Number(p);
         return Number.isFinite(num) && num > 0 ? num : 0;
     });
-    const plainLabels = historyData.map((d) => String(d.label));
+    const plainLabels = historyData.map(d => String(d.label));
 
     return {
         labels: plainLabels,

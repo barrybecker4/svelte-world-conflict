@@ -25,7 +25,7 @@ describe('evaluateProposalForAI', () => {
             terms: { acquisitionPrice: 1_000_000 },
             status: 'pending' as const,
             createdAt: new Date(0),
-            expiresAt: new Date(0),
+            expiresAt: new Date(0)
         };
         expect(evaluateProposalForAI(proposal, state, 'missing-ai').response).toBe('decline');
     });
@@ -42,7 +42,7 @@ describe('evaluateProposalForAI', () => {
             terms: { acquisitionPrice: 1_000_000 },
             status: 'pending' as const,
             createdAt: new Date(0),
-            expiresAt: new Date(0),
+            expiresAt: new Date(0)
         };
         expect(evaluateProposalForAI(proposal, state, ai.id).response).toBe('decline');
     });
@@ -59,7 +59,7 @@ describe('evaluateProposalForAI', () => {
             terms: {},
             status: 'pending' as const,
             createdAt: new Date(0),
-            expiresAt: new Date(0),
+            expiresAt: new Date(0)
         };
         expect(evaluateProposalForAI(proposal, state, ai.id).response).toBe('accept');
     });
@@ -76,7 +76,7 @@ describe('evaluateProposalForAI', () => {
             terms: {},
             status: 'pending' as const,
             createdAt: new Date(0),
-            expiresAt: new Date(0),
+            expiresAt: new Date(0)
         };
         expect(evaluateProposalForAI(proposal, state, ai.id).response).toBe('accept');
     });

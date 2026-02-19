@@ -18,4 +18,3 @@ export function shuffleCards<T>(cards: T[], seed?: string): T[] {
     }
     return shuffled;
 }
-

@@ -87,11 +87,7 @@ export class AiBuildingStrategy {
             }
 
             // Determine which property to build on next
-            const targetPropertyId = this.selectNextPropertyToBuild(
-                propertyIds,
-                leadPropertyId,
-                gameState
-            );
+            const targetPropertyId = this.selectNextPropertyToBuild(propertyIds, leadPropertyId, gameState);
 
             if (!targetPropertyId) {
                 canBuildMore = false;
@@ -208,10 +204,7 @@ export class AiBuildingStrategy {
     /**
      * Get colony counts for all properties in a set
      */
-    private static getColonyCounts(
-        propertyIds: number[],
-        gameState: GalactopolyGameState
-    ): Map<number, number> {
+    private static getColonyCounts(propertyIds: number[], gameState: GalactopolyGameState): Map<number, number> {
         const counts = new Map<number, number>();
 
         for (const propId of propertyIds) {
@@ -264,10 +257,7 @@ export class AiBuildingStrategy {
         }
 
         // Medium AI: max($500, most expensive opponent property cost)
-        const mostExpensiveOpponentProperty = this.getMostExpensiveOpponentPropertyCost(
-            gameState,
-            playerSlot
-        );
+        const mostExpensiveOpponentProperty = this.getMostExpensiveOpponentPropertyCost(gameState, playerSlot);
         return Math.max(500, mostExpensiveOpponentProperty);
     }
 
@@ -275,10 +265,7 @@ export class AiBuildingStrategy {
      * Find the most expensive property owned by any opponent
      * Returns the cost (price) of that property
      */
-    private static getMostExpensiveOpponentPropertyCost(
-        gameState: GalactopolyGameState,
-        playerSlot: number
-    ): number {
+    private static getMostExpensiveOpponentPropertyCost(gameState: GalactopolyGameState, playerSlot: number): number {
         let maxCost = 0;
 
         // Check all players (opponents include both AI and human players)

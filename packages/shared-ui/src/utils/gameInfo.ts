@@ -7,35 +7,35 @@
  * This works by checking the pathname for game-specific routes
  */
 export function getGameName(): string {
-  if (typeof window === 'undefined') {
-    return 'Unknown';
-  }
+    if (typeof window === 'undefined') {
+        return 'Unknown';
+    }
 
-  const pathname = window.location.pathname.toLowerCase();
+    const pathname = window.location.pathname.toLowerCase();
 
-  if (pathname.includes('galactic-conflict') || pathname.includes('galacticconflict')) {
-    return 'Galactic Conflict';
-  }
-  if (pathname.includes('world-conflict') || pathname.includes('worldconflict')) {
-    return 'World Conflict';
-  }
-  if (pathname.includes('galactopoly')) {
-    return 'Galactopoly';
-  }
-  if (pathname.includes('into-the-singularity') || pathname.includes('intothesingularity')) {
-    return 'Into the Singularity';
-  }
+    if (pathname.includes('galactic-conflict') || pathname.includes('galacticconflict')) {
+        return 'Galactic Conflict';
+    }
+    if (pathname.includes('world-conflict') || pathname.includes('worldconflict')) {
+        return 'World Conflict';
+    }
+    if (pathname.includes('galactopoly')) {
+        return 'Galactopoly';
+    }
+    if (pathname.includes('into-the-singularity') || pathname.includes('intothesingularity')) {
+        return 'Into the Singularity';
+    }
 
-  // Fallback: try to get from document title
-  if (typeof document !== 'undefined' && document.title) {
-    const title = document.title.toLowerCase();
-    if (title.includes('galactic conflict')) return 'Galactic Conflict';
-    if (title.includes('world conflict')) return 'World Conflict';
-    if (title.includes('galactopoly')) return 'Galactopoly';
-    if (title.includes('singularity')) return 'Into the Singularity';
-  }
+    // Fallback: try to get from document title
+    if (typeof document !== 'undefined' && document.title) {
+        const title = document.title.toLowerCase();
+        if (title.includes('galactic conflict')) return 'Galactic Conflict';
+        if (title.includes('world conflict')) return 'World Conflict';
+        if (title.includes('galactopoly')) return 'Galactopoly';
+        if (title.includes('singularity')) return 'Into the Singularity';
+    }
 
-  return 'Unknown Game';
+    return 'Unknown Game';
 }
 
 /**
@@ -44,17 +44,17 @@ export function getGameName(): string {
  * Each game can define APP_VERSION in their vite.config.js
  */
 export function getGameVersion(): string {
-  // Check if version is injected at build time
-  if (typeof import.meta !== 'undefined' && (import.meta as any).env?.APP_VERSION) {
-    return (import.meta as any).env.APP_VERSION;
-  }
+    // Check if version is injected at build time
+    if (typeof import.meta !== 'undefined' && (import.meta as any).env?.APP_VERSION) {
+        return (import.meta as any).env.APP_VERSION;
+    }
 
-  // Fallback: try to get from a global variable if set
-  if (typeof window !== 'undefined' && (window as any).__APP_VERSION__) {
-    return (window as any).__APP_VERSION__;
-  }
+    // Fallback: try to get from a global variable if set
+    if (typeof window !== 'undefined' && (window as any).__APP_VERSION__) {
+        return (window as any).__APP_VERSION__;
+    }
 
-  return 'Unknown';
+    return 'Unknown';
 }
 
 /**
@@ -64,12 +64,12 @@ export function getGameVersion(): string {
 let explicitGameName: string | null = null;
 
 export function setGameName(name: string): void {
-  explicitGameName = name;
+    explicitGameName = name;
 }
 
 export function getGameNameWithOverride(): string {
-  if (explicitGameName) {
-    return explicitGameName;
-  }
-  return getGameName();
+    if (explicitGameName) {
+        return explicitGameName;
+    }
+    return getGameName();
 }

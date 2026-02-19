@@ -7,10 +7,7 @@ import { GameStorage } from '$lib/server/storage/GameStorage';
 import { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
 import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifier';
 import type { GameRecord, PlayerEventType, TokenType } from '$lib/game/entities/gameTypes';
-import {
-    VersionConflictError,
-    GAME_SERVER_UNREACHABLE_MESSAGE
-} from '$lib/server/storage/GameStateStoreClient';
+import { VersionConflictError, GAME_SERVER_UNREACHABLE_MESSAGE } from '$lib/server/storage/GameStateStoreClient';
 import { GameStatsService } from '$lib/server/storage/GameStatsService';
 import { generateShortGameId } from 'shared-ui';
 
@@ -50,7 +47,9 @@ export function handleApiError(error: unknown, operation: string, context?: Reco
 export function validatePlatform(platform: App.Platform | undefined): Response | null {
     if (!platform?.env?.GALACTOPOLY_KV) {
         return json(
-            { error: 'GALACTOPOLY_KV is not available. In local dev, run `npm run dev:wrangler` from packages/galactopoly.' },
+            {
+                error: 'GALACTOPOLY_KV is not available. In local dev, run `npm run dev:wrangler` from packages/galactopoly.'
+            },
             { status: 500 }
         );
     }
@@ -66,7 +65,10 @@ export async function validateAndLoadGame(
     platform: App.Platform | undefined,
     validateTurn: boolean = false,
     playerSlot?: number
-): Promise<{ error: Response } | { gameStorage: GameStorage; game: GameRecord; gameState: GalactopolyGameState; playerSlot: number }> {
+): Promise<
+    | { error: Response }
+    | { gameStorage: GameStorage; game: GameRecord; gameState: GalactopolyGameState; playerSlot: number }
+> {
     if (!gameId) {
         return { error: json({ error: 'Game ID is required' }, { status: 400 }) };
     }
@@ -116,12 +118,12 @@ export async function saveGameState(
     game.gameState = gameState.toJSON();
     game.status = gameState.state.status;
     const justCompleted = !wasCompleted && game.status === 'COMPLETED';
-    
+
     const expectedLastUpdateAt = game.lastUpdateAt;
     // lastUpdateAt is set by DO store on write (monotonic) and returned to us.
     const { lastUpdateAt } = await gameStorage.saveGameStrong(game, expectedLastUpdateAt);
     game.lastUpdateAt = lastUpdateAt;
-    
+
     // Record stats if game just completed
     if (justCompleted && platform) {
         try {

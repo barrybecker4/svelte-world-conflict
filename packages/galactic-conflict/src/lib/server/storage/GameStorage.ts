@@ -8,9 +8,19 @@ import { GameStatsService } from './GameStatsService';
 import { GALACTIC_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { logger } from 'multiplayer-framework/shared';
 import { deleteStaleGames } from './deleteStaleGames';
-import { getOpenGamesCache, saveOpenGamesCache, OPEN_GAMES_KEY, createGameInfo, type OpenGamesList } from './OpenGamesCache';
+import {
+    getOpenGamesCache,
+    saveOpenGamesCache,
+    OPEN_GAMES_KEY,
+    createGameInfo,
+    type OpenGamesList
+} from './OpenGamesCache';
 import { getActiveGamesCache, saveActiveGamesCache, removeFromActiveGamesCache } from './ActiveGamesCache';
-import { addPlayerToGame as addPlayerToGameOp, removePlayerFromGame as removePlayerFromGameOp, canGameStart as canGameStartOp } from './GameRecordOperations';
+import {
+    addPlayerToGame as addPlayerToGameOp,
+    removePlayerFromGame as removePlayerFromGameOp,
+    canGameStart as canGameStartOp
+} from './GameRecordOperations';
 import type { GameRecord } from './types';
 import { GameCacheCoordinator } from './GameCacheCoordinator';
 import { GameStatusHandler } from './GameStatusHandler';
@@ -19,7 +29,6 @@ import { WebSocketWorkerGameRecordStore } from './WebSocketWorkerGameRecordStore
 const GAME_KEY_PREFIX = 'gc_game:';
 
 export type { GameRecord };
-
 
 export class GameStorage {
     private storage: KVStorage;
@@ -32,7 +41,7 @@ export class GameStorage {
         this.storage = new KVStorage(platform);
         this.platform = platform;
         this.remoteStore = new WebSocketWorkerGameRecordStore();
-        
+
         // Initialize cache coordinator and status handler
         this.cacheCoordinator = new GameCacheCoordinator(this.storage);
         const statsService = this.getStatsService();
@@ -56,7 +65,7 @@ export class GameStorage {
     /**
      * Save a game record with optimistic locking
      * Throws VersionConflictError if the game was modified by another request
-     * 
+     *
      * Storage strategy:
      * - PENDING games: Stored in KV only
      * - ACTIVE/COMPLETED games: Stored in DO only (strongly consistent)
@@ -83,7 +92,7 @@ export class GameStorage {
                 throw new VersionConflictError(
                     game.gameId,
                     (error as any).expectedLastUpdateAt ?? expectedLastUpdateAt ?? 0,
-                    (error as any).actualLastUpdateAt ?? (existingGame?.lastUpdateAt ?? 0),
+                    (error as any).actualLastUpdateAt ?? existingGame?.lastUpdateAt ?? 0,
                     'Game was modified by another request. Please retry.'
                 );
             }
@@ -96,10 +105,9 @@ export class GameStorage {
         await this.statusHandler.handleStatusChange(game, existingGame?.status);
     }
 
-
     /**
      * Load a game record
-     * 
+     *
      * Storage strategy:
      * - Try DO first (for ACTIVE/COMPLETED games)
      * - If DO returns null, try KV (for PENDING games)
@@ -107,7 +115,7 @@ export class GameStorage {
      */
     async loadGame(gameId: string): Promise<GameRecord | null> {
         const key = `${GAME_KEY_PREFIX}${gameId}`;
-        
+
         // Try DO first (for ACTIVE/COMPLETED games)
         try {
             const remote = await this.remoteStore.loadGame(gameId);
@@ -133,12 +141,12 @@ export class GameStorage {
 
     /**
      * Delete a game record
-     * 
+     *
      * Deletes from both KV (for PENDING games) and DO (for ACTIVE/COMPLETED games)
      */
     async deleteGame(gameId: string): Promise<void> {
         const key = `${GAME_KEY_PREFIX}${gameId}`;
-        
+
         // Try to delete from DO (for ACTIVE/COMPLETED games)
         // Fail fast on errors - don't silently ignore
         try {
@@ -148,7 +156,7 @@ export class GameStorage {
             // But log the error for visibility
             logger.warn(`[GameStorage] DO delete failed for game ${gameId}, continuing with KV delete:`, error);
         }
-        
+
         // Delete from KV (for PENDING games, or as cleanup)
         await this.storage.delete(key);
         await this.cacheCoordinator.onGameDeleted(gameId);
@@ -197,9 +205,9 @@ export class GameStorage {
     private hasOpenSlots(game: GameRecord | OpenGamesList['games'][0]): boolean {
         const config = 'pendingConfiguration' in game ? game.pendingConfiguration : game.pendingConfiguration;
         if (!config?.playerSlots) return false;
-        
+
         const players = 'players' in game ? game.players : (game as OpenGamesList['games'][0]).players || [];
-        
+
         // Check if there's at least one slot that is:
         // 1. Marked as 'Open'
         // 2. Not already taken by a player
@@ -258,11 +266,13 @@ export class GameStorage {
                 const cacheLastUpdated = cachedList.lastUpdated || 0;
                 const timeSinceCacheUpdate = now - cacheLastUpdated;
                 const wasRecentlyAddedToCache = timeSinceCacheUpdate < KV_CONSISTENCY_GRACE_PERIOD_MS;
-                
+
                 // For recently cached games, trust the cache without KV validation
                 // This avoids KV eventual consistency issues where the game might not be readable yet
                 if (wasRecentlyAddedToCache) {
-                    logger.debug(`Game ${gameInfo.gameId} recently added to cache (${timeSinceCacheUpdate}ms ago), trusting cache without KV validation`);
+                    logger.debug(
+                        `Game ${gameInfo.gameId} recently added to cache (${timeSinceCacheUpdate}ms ago), trusting cache without KV validation`
+                    );
                     const cachedGameRecord = this.createGameRecordFromCache(gameInfo);
                     if (this.hasOpenSlots(cachedGameRecord)) {
                         validGames.push(cachedGameRecord);
@@ -270,12 +280,12 @@ export class GameStorage {
                     }
                     continue;
                 }
-                
+
                 // For older cached games, validate by loading from KV
                 // PENDING games are stored in KV, so we avoid DO /state calls here
                 // This reduces unnecessary network traffic for completed/deleted games
                 const actualGame = await this.loadGameFromKVOnly(gameInfo.gameId);
-                
+
                 if (!actualGame) {
                     logger.debug(`Game ${gameInfo.gameId} no longer exists in KV`);
                     continue;
@@ -325,10 +335,8 @@ export class GameStorage {
 
         for (const key of result.keys) {
             // Extract gameId from key name (key.name format: "gc_game:gameId")
-            const gameId = key.name.startsWith(GAME_KEY_PREFIX) 
-                ? key.name.substring(GAME_KEY_PREFIX.length)
-                : key.name;
-            
+            const gameId = key.name.startsWith(GAME_KEY_PREFIX) ? key.name.substring(GAME_KEY_PREFIX.length) : key.name;
+
             // Use loadGame to get the most up-to-date version (checks DO first, then KV)
             const game = await this.loadGame(gameId);
             if (game && game.status === 'PENDING' && game.pendingConfiguration?.playerSlots) {
@@ -383,7 +391,7 @@ export class GameStorage {
     async getActiveGames(): Promise<GameRecord[]> {
         try {
             const cachedList = await getActiveGamesCache(this.storage);
-            
+
             if (cachedList && cachedList.gameIds.length > 0) {
                 return await this.getActiveGamesFromCache(cachedList.gameIds);
             }
@@ -391,7 +399,6 @@ export class GameStorage {
             // Cache miss - fall back to full scan
             logger.info('Active games cache miss - performing full KV scan');
             return await this.getActiveGamesFromFullScan();
-            
         } catch (error) {
             logger.warn('Error reading cached active games list, falling back to full scan:', error);
             return await this.getActiveGamesFromFullScan();
@@ -403,7 +410,7 @@ export class GameStorage {
      */
     private async getActiveGamesFromCache(cachedGameIds: string[]): Promise<GameRecord[]> {
         const games: GameRecord[] = [];
-        
+
         for (const gameId of cachedGameIds) {
             const game = await this.loadGame(gameId);
             if (game && game.status === 'ACTIVE') {
@@ -414,7 +421,7 @@ export class GameStorage {
                 await removeFromActiveGamesCache(gameId, this.storage);
             }
         }
-        
+
         return games;
     }
 
@@ -462,7 +469,7 @@ export class GameStorage {
             return false;
         }
 
-        return await addPlayerToGameOp(game, player, slotIndex, (g) => this.saveGame(g));
+        return await addPlayerToGameOp(game, player, slotIndex, g => this.saveGame(g));
     }
 
     /**
@@ -475,7 +482,7 @@ export class GameStorage {
             return false;
         }
 
-        return await removePlayerFromGameOp(game, slotIndex, (g) => this.saveGame(g));
+        return await removePlayerFromGameOp(game, slotIndex, g => this.saveGame(g));
     }
 
     /**

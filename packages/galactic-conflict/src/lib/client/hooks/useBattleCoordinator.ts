@@ -1,13 +1,6 @@
-import type { 
-    GalacticGameStateData, 
-    Planet, 
-    PlayerEliminationEvent 
-} from '$lib/game/entities/gameTypes';
+import type { GalacticGameStateData, Planet, PlayerEliminationEvent } from '$lib/game/entities/gameTypes';
 import type { BattleAnimationState } from '$lib/client/stores/battleAnimationStore';
-import { 
-    battleAnimations, 
-    processNewBattleReplays 
-} from '$lib/client/stores/battleAnimationStore';
+import { battleAnimations, processNewBattleReplays } from '$lib/client/stores/battleAnimationStore';
 import { extractReplayIds, hasNewReplays } from '$lib/client/utils/eventProcessing';
 
 /**
@@ -24,10 +17,7 @@ export function useBattleCoordinator() {
     /**
      * Check if there's an active animation at a planet
      */
-    function hasAnimationAtPlanet(
-        planetId: number,
-        animations: Map<string, BattleAnimationState>
-    ): boolean {
+    function hasAnimationAtPlanet(planetId: number, animations: Map<string, BattleAnimationState>): boolean {
         for (const anim of animations.values()) {
             if (anim.replay.planetId === planetId) {
                 return true;
@@ -40,10 +30,7 @@ export function useBattleCoordinator() {
      * Get the display planet state (uses pre-battle state if animation is active)
      * This preserves suspense during battle animations
      */
-    function getDisplayPlanet(
-        planet: Planet,
-        animations: Map<string, BattleAnimationState>
-    ): Planet {
+    function getDisplayPlanet(planet: Planet, animations: Map<string, BattleAnimationState>): Planet {
         // Check if there's an active battle animation for this planet
         for (const anim of animations.values()) {
             if (anim.replay.planetId === planet.id && anim.preBattlePlanetState) {
@@ -57,7 +44,7 @@ export function useBattleCoordinator() {
                 return {
                     ...planet,
                     ownerId: anim.preBattlePlanetState.ownerId,
-                    ships: anim.preBattlePlanetState.ships,
+                    ships: anim.preBattlePlanetState.ships
                 };
             }
         }
@@ -79,11 +66,13 @@ export function useBattleCoordinator() {
             planetNames: replays.map(r => r.planetName),
             replayIds: currentReplayIds,
             lastReplayIds: lastReplayIds,
-            hasNewReplays: hasNew,
+            hasNewReplays: hasNew
         });
 
         if (replays.length > 0 && hasNew) {
-            console.log(`[BattleCoordinator] Processing ${replays.length} battle replays (${replays.length - lastReplayIds.length} new)`);
+            console.log(
+                `[BattleCoordinator] Processing ${replays.length} battle replays (${replays.length - lastReplayIds.length} new)`
+            );
             processNewBattleReplays(replays);
             lastReplayIds = currentReplayIds;
         } else if (replays.length === 0 && lastReplayIds.length > 0) {

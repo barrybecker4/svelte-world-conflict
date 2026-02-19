@@ -41,10 +41,7 @@ export class TutorialTips {
     /**
      * Get tooltips to display based on current game state
      */
-    getTooltips(
-        gameState: GalacticGameStateData | null,
-        currentPlayerId: number | null
-    ): TooltipData[] {
+    getTooltips(gameState: GalacticGameStateData | null, currentPlayerId: number | null): TooltipData[] {
         if (!gameState || currentPlayerId === null) {
             return [];
         }
@@ -67,7 +64,8 @@ export class TutorialTips {
 
         // First tooltip: Show at game start near player's homeworld
         // Show when resources are 0 or very small (< 1)
-        const shouldShowFirstTooltip = playerResources < 1 && this.shouldShowTooltip(INSTRUCTION_KEYS.DRAG_TO_SEND_ARMADA);
+        const shouldShowFirstTooltip =
+            playerResources < 1 && this.shouldShowTooltip(INSTRUCTION_KEYS.DRAG_TO_SEND_ARMADA);
         if (shouldShowFirstTooltip) {
             const homeworld = this.findPlayerHomeworld(gameState.planets, currentPlayerId);
             if (homeworld) {
@@ -86,8 +84,9 @@ export class TutorialTips {
         // The first tooltip is not showing if:
         //   1. It was dismissed/shown already, OR
         //   2. Resources >= 1 (so the condition playerResources < 1 is false)
-        const firstTooltipWasDismissed = hasInstructionBeenShown(INSTRUCTION_KEYS.DRAG_TO_SEND_ARMADA) || 
-                                         this.dismissedTooltips.has(INSTRUCTION_KEYS.DRAG_TO_SEND_ARMADA);
+        const firstTooltipWasDismissed =
+            hasInstructionBeenShown(INSTRUCTION_KEYS.DRAG_TO_SEND_ARMADA) ||
+            this.dismissedTooltips.has(INSTRUCTION_KEYS.DRAG_TO_SEND_ARMADA);
         const firstTooltipIsShowing = shouldShowFirstTooltip;
         // Show second tooltip if resources > 0 AND first tooltip is not showing
         if (
@@ -164,25 +163,25 @@ export class TutorialTips {
     /**
      * Calculate tooltip Y position to appear just above the planet
      * The tooltip has an arrow pointing down, so we position it so the arrow points to the top of the planet
-     * 
+     *
      * The Tooltip component uses: bottom = 100 - y, where y is percentage from top (0-100)
      * So we calculate where the arrow (bottom of tooltip) should be and convert to percentage from top
      */
     private getTooltipYAbovePlanet(planet: Planet): number {
         const planetY = planet.position.y;
         const planetRadius = getPlanetRadius(planet.volume);
-        
+
         // Calculate the planet's top edge in galaxy coordinates
         const planetTopY = planetY - planetRadius;
-        
+
         // Position tooltip arrow (bottom of tooltip) just above the planet's top
         // Add small offset to ensure tooltip doesn't overlap planet (about 10px for spacing)
         const offsetAbovePlanet = 10;
         const arrowY = planetTopY - offsetAbovePlanet;
-        
+
         // Ensure arrow doesn't go above the map
         const clampedArrowY = Math.max(0, arrowY);
-        
+
         // Convert to percentage from top (0-100)
         // This will be used by Tooltip component which sets bottom = 100 - y
         return this.galaxyToPercentY(clampedArrowY);

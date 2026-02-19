@@ -124,11 +124,13 @@ export async function getPlayerStats(page: Page): Promise<{
 /**
  * Get leaderboard data
  */
-export async function getLeaderboard(page: Page): Promise<Array<{
-    name: string;
-    planets: number;
-    ships: number;
-}>> {
+export async function getLeaderboard(page: Page): Promise<
+    Array<{
+        name: string;
+        planets: number;
+        ships: number;
+    }>
+> {
     const leaderboard = page.getByTestId('leaderboard');
     await expect(leaderboard).toBeVisible();
 
@@ -137,9 +139,18 @@ export async function getLeaderboard(page: Page): Promise<Array<{
     const results: Array<{ name: string; planets: number; ships: number }> = [];
 
     for (const entry of entries) {
-        const name = await entry.locator('[data-testid="player-name"]').textContent().catch(() => '');
-        const planets = await entry.locator('[data-testid="player-planets"]').textContent().catch(() => '0');
-        const ships = await entry.locator('[data-testid="player-ships"]').textContent().catch(() => '0');
+        const name = await entry
+            .locator('[data-testid="player-name"]')
+            .textContent()
+            .catch(() => '');
+        const planets = await entry
+            .locator('[data-testid="player-planets"]')
+            .textContent()
+            .catch(() => '0');
+        const ships = await entry
+            .locator('[data-testid="player-ships"]')
+            .textContent()
+            .catch(() => '0');
 
         results.push({
             name: name?.trim() || '',
@@ -165,9 +176,7 @@ export async function clickPlanet(page: Page, planetId: number) {
  */
 export async function waitForStateSync(pages: Page[]): Promise<void> {
     // Give time for WebSocket updates to propagate
-    await Promise.all(
-        pages.map(page => page.waitForTimeout(TIMEOUTS.STATE_SYNC))
-    );
+    await Promise.all(pages.map(page => page.waitForTimeout(TIMEOUTS.STATE_SYNC)));
 }
 
 /**
@@ -215,13 +224,11 @@ export async function selectPlanet(page: Page, planetId?: number) {
     // Find and click on a planet
     // Planets are rendered as <g> elements with class "planet" inside the SVG
     // We'll click on the first planet we find (or a specific one if planetId is provided)
-    const planetSelector = planetId !== undefined
-        ? `g.planet[data-planet-id="${planetId}"]`
-        : 'g.planet.owned'; // Click on first owned planet
+    const planetSelector = planetId !== undefined ? `g.planet[data-planet-id="${planetId}"]` : 'g.planet.owned'; // Click on first owned planet
 
     // Try to find and click the planet
     const planet = galaxyMap.locator(planetSelector).first();
-    
+
     // If specific planet not found, try clicking any owned planet
     if (planetId !== undefined && !(await planet.isVisible().catch(() => false))) {
         const anyPlanet = galaxyMap.locator('g.planet.owned').first();
@@ -360,8 +367,8 @@ export async function sendArmadaApi(
     const maxAttempts = 5;
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
         const response = await page.request.post(url, {
-            data: { playerId, sourcePlanetId, destinationPlanetId, shipCount }
-            , timeout: 10_000
+            data: { playerId, sourcePlanetId, destinationPlanetId, shipCount },
+            timeout: 10_000
         });
         const body = await response.json().catch(() => ({}));
         const result = { ok: response.ok(), status: response.status(), body };
@@ -378,7 +385,10 @@ export async function sendArmadaApi(
 
         // Validation error etc. (log once for debugging)
         const prefix = debugLabel ? `[sendArmadaApi:${debugLabel}]` : '[sendArmadaApi]';
-        const err = (result.body && (result.body.error || result.body.message)) ? (result.body.error || result.body.message) : JSON.stringify(result.body);
+        const err =
+            result.body && (result.body.error || result.body.message)
+                ? result.body.error || result.body.message
+                : JSON.stringify(result.body);
         console.log(
             `${prefix} failed: status=${result.status} playerId=${playerId} source=${sourcePlanetId} dest=${destinationPlanetId} ships=${shipCount} error=${err}`
         );
@@ -386,7 +396,9 @@ export async function sendArmadaApi(
     }
 
     if (debugLabel) {
-        console.log(`[sendArmadaApi:${debugLabel}] exhausted retries (playerId=${playerId} source=${sourcePlanetId} dest=${destinationPlanetId} ships=${shipCount})`);
+        console.log(
+            `[sendArmadaApi:${debugLabel}] exhausted retries (playerId=${playerId} source=${sourcePlanetId} dest=${destinationPlanetId} ships=${shipCount})`
+        );
     }
     return false;
 }
@@ -407,7 +419,7 @@ export async function sendArmada(
     // Get planet info from game state to validate
     const allPlanets = await getAllPlanets(page);
     const currentPlayerId = await getCurrentPlayerId(page);
-    
+
     // Find source planet info
     let sourcePlanetInfo: PlanetInfo | undefined;
     if (sourcePlanetId !== undefined) {
@@ -415,7 +427,7 @@ export async function sendArmada(
     } else {
         sourcePlanetInfo = allPlanets.find(p => p.isOwned && p.ships > 0);
     }
-    
+
     if (!sourcePlanetInfo || sourcePlanetInfo.ships <= 0) {
         console.log('Source planet not found, not owned, or has no ships');
         return false;
@@ -435,8 +447,10 @@ export async function sendArmada(
         return false;
     }
 
-    console.log(`[sendArmada] Starting - sourcePlanetId: ${sourcePlanetId}, destPlanetId: ${destPlanetId}, shipCount: ${shipCount}`);
-    
+    console.log(
+        `[sendArmada] Starting - sourcePlanetId: ${sourcePlanetId}, destPlanetId: ${destPlanetId}, shipCount: ${shipCount}`
+    );
+
     // Dismiss any open modals first
     await dismissAnyModals(page);
     await page.waitForTimeout(300);
@@ -454,12 +468,12 @@ export async function sendArmada(
     const allPlanetElements = galaxyMap.locator('g.planet');
     const planetCount = await allPlanetElements.count();
     console.log(`[sendArmada] Found ${planetCount} planets in DOM`);
-    
+
     if (planetCount === 0) {
         console.log('[sendArmada] ❌ No planets found in DOM');
         return false;
     }
-    
+
     let destPlanet: Locator | null = null;
     // Try to find a non-owned planet
     for (let i = 0; i < planetCount; i++) {
@@ -471,7 +485,7 @@ export async function sendArmada(
             break;
         }
     }
-    
+
     // Fallback: use second planet if available
     if (!destPlanet && planetCount > 1) {
         destPlanet = allPlanetElements.nth(1);
@@ -498,7 +512,7 @@ export async function sendArmada(
         // Get bounding boxes
         const sourceBox = await sourcePlanet.boundingBox();
         const destBox = await destPlanet.boundingBox();
-        
+
         if (!sourceBox || !destBox) {
             console.log('[sendArmada] ❌ Could not get planet bounding boxes');
             return false;
@@ -510,24 +524,26 @@ export async function sendArmada(
         const destX = destBox.x + destBox.width / 2;
         const destY = destBox.y + destBox.height / 2;
 
-        console.log(`[sendArmada] Dragging from (${sourceX.toFixed(0)}, ${sourceY.toFixed(0)}) to (${destX.toFixed(0)}, ${destY.toFixed(0)})`);
+        console.log(
+            `[sendArmada] Dragging from (${sourceX.toFixed(0)}, ${sourceY.toFixed(0)}) to (${destX.toFixed(0)}, ${destY.toFixed(0)})`
+        );
 
         // Use pointer API for more accurate simulation
         await page.mouse.move(sourceX, sourceY);
         await page.waitForTimeout(150);
-        
+
         // Press and hold
         await page.mouse.down();
         await page.waitForTimeout(300); // Wait for drag start detection
-        
+
         // Move to destination with steps
         await page.mouse.move(destX, destY, { steps: 20 });
         await page.waitForTimeout(200);
-        
+
         // Release
         await page.mouse.up();
         await page.waitForTimeout(1500); // Wait for modal to appear
-        
+
         console.log(`[sendArmada] ✓ Drag completed, waiting for modal...`);
     } catch (error) {
         console.log(`[sendArmada] ❌ Drag simulation failed: ${error}`);
@@ -537,10 +553,10 @@ export async function sendArmada(
     // Wait for send armada modal to appear
     const modal = page.locator('.modal-overlay').first();
     const sendButton = page.locator('button.send-btn').first();
-    
+
     // Check if modal appeared
     const modalVisible = await modal.isVisible({ timeout: 8000 }).catch(() => false);
-    
+
     if (!modalVisible) {
         console.log('[sendArmada] ❌ Modal did not appear after drag (timeout: 8s)');
         // Take a screenshot for debugging
@@ -557,7 +573,7 @@ export async function sendArmada(
     if (shipCount !== undefined && shipCount > 0) {
         const shipCountInput = page.locator('input[type="range"]').first();
         const inputVisible = await shipCountInput.isVisible({ timeout: 3000 }).catch(() => false);
-        
+
         if (inputVisible) {
             console.log(`[sendArmada] Setting ship count to ${shipCount}`);
             // For range slider, use evaluate to set value and trigger events
@@ -581,7 +597,7 @@ export async function sendArmada(
 
     // Wait for send button to be ready
     await page.waitForTimeout(500);
-    
+
     // Click send button
     const sendButtonVisible = await sendButton.isVisible({ timeout: 5000 }).catch(() => false);
     if (!sendButtonVisible) {
@@ -589,7 +605,7 @@ export async function sendArmada(
         await page.keyboard.press('Escape');
         return false;
     }
-    
+
     const isEnabled = await sendButton.isEnabled().catch(() => false);
     if (!isEnabled) {
         const buttonText = await sendButton.textContent().catch(() => 'unknown');
@@ -597,11 +613,11 @@ export async function sendArmada(
         await page.keyboard.press('Escape');
         return false;
     }
-    
+
     console.log(`[sendArmada] Clicking send button...`);
     await sendButton.click();
     await page.waitForTimeout(2000); // Wait for request to complete
-    
+
     // Check if modal closed (indicates success)
     const modalStillVisible = await modal.isVisible({ timeout: 1000 }).catch(() => false);
     if (!modalStillVisible) {
@@ -644,11 +660,10 @@ export async function sendMultipleArmadas(
 
     // Get all planets
     const allPlanets = await getAllPlanets(page);
-    
+
     // Filter target planets (not owned by current player)
-    const targetPlanets = allPlanets.filter(p => 
-        p.ownerId !== currentPlayerId && 
-        (options?.targetOwnedPlanets !== false || p.ownerId === null)
+    const targetPlanets = allPlanets.filter(
+        p => p.ownerId !== currentPlayerId && (options?.targetOwnedPlanets !== false || p.ownerId === null)
     );
 
     if (targetPlanets.length === 0) {
@@ -666,16 +681,13 @@ export async function sendMultipleArmadas(
     const batchSize = 3;
     for (let i = 0; i < armadasToSend; i += batchSize) {
         const batch: Promise<boolean>[] = [];
-        for (let j = 0; j < batchSize && (i + j) < armadasToSend; j++) {
+        for (let j = 0; j < batchSize && i + j < armadasToSend; j++) {
             const sourcePlanet = ownedPlanets[j % ownedPlanets.length];
             const targetPlanet = targetPlanets[i + j];
-            
+
             // Calculate ship count (use a portion of available ships)
             const availableShips = sourcePlanet.ships;
-            const shipCount = Math.min(
-                Math.max(minShips, Math.floor(availableShips * 0.3)),
-                maxShips
-            );
+            const shipCount = Math.min(Math.max(minShips, Math.floor(availableShips * 0.3)), maxShips);
 
             if (availableShips >= shipCount && targetPlanet) {
                 batch.push(
@@ -683,7 +695,9 @@ export async function sendMultipleArmadas(
                         .then(success => {
                             if (success) {
                                 successCount++;
-                                console.log(`Sent armada from planet ${sourcePlanet.id} to ${targetPlanet.id} with ${shipCount} ships`);
+                                console.log(
+                                    `Sent armada from planet ${sourcePlanet.id} to ${targetPlanet.id} with ${shipCount} ships`
+                                );
                             }
                             return success;
                         })
@@ -694,7 +708,7 @@ export async function sendMultipleArmadas(
 
         // Wait for batch to complete
         await Promise.all(batch);
-        
+
         // Small delay between batches
         if (i + batchSize < armadasToSend) {
             await page.waitForTimeout(500);
@@ -795,7 +809,7 @@ export async function buildShips(page: Page, planetId?: number, shipCount?: numb
 
     // Find an owned planet to build ships on
     const planet = galaxyMap.locator('g.planet.owned').first();
-    
+
     // Double-click to open build ships modal
     await planet.dblclick();
     await page.waitForTimeout(1000);
@@ -803,10 +817,10 @@ export async function buildShips(page: Page, planetId?: number, shipCount?: numb
     // Wait for build ships modal to appear
     const modal = page.locator('.modal-overlay').first();
     const modalVisible = await modal.isVisible({ timeout: 5000 }).catch(() => false);
-    
+
     if (modalVisible) {
         const buildButton = page.locator('button:has-text("Build"), button.build-btn').first();
-        
+
         // Set ship count if provided
         if (shipCount !== undefined) {
             const shipCountInput = page.locator('input[type="range"], input[type="number"]').first();
@@ -841,7 +855,7 @@ export async function buildShips(page: Page, planetId?: number, shipCount?: numb
  */
 export async function waitForArmadaArrival(page: Page, armadaId: string, maxWaitMs: number = 30000): Promise<void> {
     const startTime = Date.now();
-    
+
     while (Date.now() - startTime < maxWaitMs) {
         // Check if armada still exists in the game state
         const armadaExists = await page.evaluate(
@@ -881,4 +895,3 @@ export async function waitForPlayerTurn(page: Page, playerName: string, maxWaitM
         { timeout: maxWaitMs }
     );
 }
-

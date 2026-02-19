@@ -119,8 +119,7 @@ export class WebSocketWorkerGameRecordStore {
                     };
                     const err = new Error('Version conflict');
                     (err as any).name = 'RemoteVersionConflict';
-                    (err as any).expectedLastUpdateAt =
-                        conflictBody.expectedLastUpdateAt ?? expectedLastUpdateAt;
+                    (err as any).expectedLastUpdateAt = conflictBody.expectedLastUpdateAt ?? expectedLastUpdateAt;
                     (err as any).actualLastUpdateAt = conflictBody.actualLastUpdateAt;
                     throw err;
                 }

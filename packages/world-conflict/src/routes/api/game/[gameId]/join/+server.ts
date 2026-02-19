@@ -48,10 +48,7 @@ function validateJoinRequest(
     }
 
     // Check for duplicate player name using shared validation utility
-    const nameValidation = validatePlayerNameNotDuplicate(
-        playerName,
-        game.players as unknown as PlayerLike[]
-    );
+    const nameValidation = validatePlayerNameNotDuplicate(playerName, game.players as unknown as PlayerLike[]);
     if (!nameValidation.valid) {
         return {
             valid: false,

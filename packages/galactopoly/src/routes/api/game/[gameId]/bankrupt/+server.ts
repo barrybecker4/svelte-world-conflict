@@ -5,7 +5,13 @@ import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { logger } from 'multiplayer-framework/shared';
 import { TurnManager } from '$lib/game/mechanics/TurnManager';
-import { validateAndLoadGame, saveGameState, notifyGameUpdate, handleApiError, createPlayerEvent } from '$lib/server/api-utils';
+import {
+    validateAndLoadGame,
+    saveGameState,
+    notifyGameUpdate,
+    handleApiError,
+    createPlayerEvent
+} from '$lib/server/api-utils';
 import { formatPlayerNameForLog } from '$lib/utils/logMessageUtils';
 import { processAiTurns } from '$lib/server/ai/aiTurnProcessingUtils';
 
@@ -69,7 +75,12 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         }
 
         // Process AI turns if next player is AI
-        const { gameState: finalGameState, aiActions } = await processAiTurns(gameState, gameId!, gameStorage, '[bankrupt]');
+        const { gameState: finalGameState, aiActions } = await processAiTurns(
+            gameState,
+            gameId!,
+            gameStorage,
+            '[bankrupt]'
+        );
 
         // Check if game should end (e.g., only one AI player remains after all others bankrupted)
         TurnManager.checkAndEndGameIfNeeded(finalGameState);
@@ -82,7 +93,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
                 updatedGame.gameState = finalGameState.toJSON();
                 updatedGame.status = 'COMPLETED';
                 await gameStorage.saveGameStrong(updatedGame, updatedGame.lastUpdateAt);
-                
+
                 // Record stats for completed game
                 if (platform) {
                     try {

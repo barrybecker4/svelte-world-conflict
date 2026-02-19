@@ -1,20 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import { createPlayerEvent, handleApiError, validatePlatform } from './api-utils';
-import {
-    VersionConflictError,
-    GAME_SERVER_UNREACHABLE_MESSAGE
-} from '$lib/server/storage/GameStateStoreClient';
+import { VersionConflictError, GAME_SERVER_UNREACHABLE_MESSAGE } from '$lib/server/storage/GameStateStoreClient';
 
 describe('api-utils', () => {
     describe('createPlayerEvent', () => {
         it('returns object with id prefix pe-, timestamp, and all required fields', () => {
-            const event = createPlayerEvent(
-                1,
-                'Alice',
-                'rocket',
-                'pay-tax',
-                'Pays 100 credits'
-            );
+            const event = createPlayerEvent(1, 'Alice', 'rocket', 'pay-tax', 'Pays 100 credits');
             expect(event.id).toMatch(/^pe-\d+-[a-z0-9]+$/);
             expect(typeof event.timestamp).toBe('number');
             expect(event.playerSlotIndex).toBe(1);

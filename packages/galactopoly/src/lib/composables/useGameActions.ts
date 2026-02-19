@@ -28,15 +28,17 @@ export interface UseGameActionsReturn {
     handleEndTurn: () => Promise<void>;
     handleJailAction: (action: 'pay' | 'use-card' | 'roll-doubles') => Promise<void>;
     handleBankrupt: () => Promise<void>;
-    getPendingDiceResult: () => { gameState: GalactopolyGameStateData; landingAction?: LandingAction; passedHyperwarp?: boolean } | null;
+    getPendingDiceResult: () => {
+        gameState: GalactopolyGameStateData;
+        landingAction?: LandingAction;
+        passedHyperwarp?: boolean;
+    } | null;
 }
 
 /**
  * Process movement replays and wait for Svelte to process the update
  */
-async function processMovementReplays(
-    gameState: GalactopolyGameStateData | undefined
-): Promise<void> {
+async function processMovementReplays(gameState: GalactopolyGameStateData | undefined): Promise<void> {
     if (gameState?.recentMovementReplays && gameState.recentMovementReplays.length > 0) {
         processNewMovementReplays(gameState.recentMovementReplays);
         // Wait for Svelte to process the store update so reactive statements see it
@@ -56,7 +58,11 @@ export function useGameActions(
     callbacks: UseGameActionsCallbacks
 ): UseGameActionsReturn {
     const { playSound } = useAudio();
-    let pendingDiceResult: { gameState: GalactopolyGameStateData; landingAction?: LandingAction; passedHyperwarp?: boolean } | null = null;
+    let pendingDiceResult: {
+        gameState: GalactopolyGameStateData;
+        landingAction?: LandingAction;
+        passedHyperwarp?: boolean;
+    } | null = null;
     let isRolling = false;
 
     const handleRollDice = async (): Promise<void> => {
@@ -171,7 +177,7 @@ export function useGameActions(
             // Wait for piece movement animation to complete (if movement occurred)
             if (result.landingAction) {
                 await waitForPlayerAnimations(getPlayerSlotIndex(), 10000);
-                
+
                 // Handle landing action after animation completes
                 await callbacks.onLandingAction(result.landingAction, result.passedHyperwarp);
             }

@@ -11,5 +11,5 @@ export const INDUSTRY_MILESTONE_ORDER: Partial<Record<Industry, string[]>> = {
     finance: ['digital_payments'],
     semiconductors: ['advanced_chips', 'quantum_1000_qubits'],
     consumer_tech: ['mobile_apps'],
-    defense: ['defense_contracts'],
+    defense: ['defense_contracts']
 };

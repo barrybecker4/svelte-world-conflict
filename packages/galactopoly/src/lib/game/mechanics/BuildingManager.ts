@@ -171,12 +171,12 @@ export class BuildingManager {
 
         // Calculate sell value - sell city first if present
         let sellAmount = 0;
-        
+
         // Get buildings array directly from state to ensure we're modifying the actual state
         if (!state.state.buildings[playerSlot]) {
             return { success: false, error: 'No buildings found' };
         }
-        
+
         const buildings = state.state.buildings[playerSlot];
         const building = buildings.find(b => b.propertyId === propertyId);
 
@@ -211,4 +211,3 @@ export class BuildingManager {
         return { success: true, amount: sellAmount };
     }
 }
-

@@ -4,8 +4,21 @@
  */
 
 import { test, expect } from './fixtures/base-test';
-import { createGameWithSeed, startGameFromWaitingRoom, joinExistingGame, waitForAllGamesToLoad, navigateToGame } from './helpers/game-setup';
-import { waitForGameLoad, selectPlanet, sendArmada, buildShips, waitForStateSync, verifyAllConnected } from './helpers/game-actions';
+import {
+    createGameWithSeed,
+    startGameFromWaitingRoom,
+    joinExistingGame,
+    waitForAllGamesToLoad,
+    navigateToGame
+} from './helpers/game-setup';
+import {
+    waitForGameLoad,
+    selectPlanet,
+    sendArmada,
+    buildShips,
+    waitForStateSync,
+    verifyAllConnected
+} from './helpers/game-actions';
 import { TEST_PLAYERS, GAME_SETTINGS, TIMEOUTS } from './fixtures/test-data';
 import type { BrowserContext, Page } from '@playwright/test';
 

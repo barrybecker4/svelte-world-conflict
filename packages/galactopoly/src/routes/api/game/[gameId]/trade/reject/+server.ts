@@ -4,7 +4,13 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { TradeManager } from '$lib/game/mechanics/TradeManager';
-import { validateAndLoadGame, saveGameState, notifyGameUpdate, createPlayerEvent, handleApiError } from '$lib/server/api-utils';
+import {
+    validateAndLoadGame,
+    saveGameState,
+    notifyGameUpdate,
+    createPlayerEvent,
+    handleApiError
+} from '$lib/server/api-utils';
 import { formatPlayerNameForLog } from '$lib/utils/logMessageUtils';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
@@ -25,7 +31,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
 
         // Get trade before rejecting to create event
         const trade = gameState.getPendingTrades().find(t => t.id === body.tradeId);
-        
+
         // Reject trade
         const result = TradeManager.rejectTrade(gameState, body.tradeId, playerSlot);
         if (!result.success) {
@@ -40,10 +46,10 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             const rejectingPlayer = gameState.getPlayerBySlot(playerSlot);
             const otherPlayerSlot = trade.initiatorSlot === playerSlot ? trade.recipientSlot : trade.initiatorSlot;
             const otherPlayer = gameState.getPlayerBySlot(otherPlayerSlot);
-            
+
             if (rejectingPlayer && otherPlayer) {
                 const message = `${formatPlayerNameForLog(rejectingPlayer.name, playerSlot)} rejects the trade offer from ${formatPlayerNameForLog(otherPlayer.name, otherPlayerSlot)}`;
-                
+
                 const playerEvent = createPlayerEvent(
                     playerSlot,
                     rejectingPlayer.name,
@@ -53,12 +59,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
                 );
 
                 // Broadcast via WebSocket
-                await notifyGameUpdate(
-                    gameId!,
-                    game.gameState,
-                    'trade-reject',
-                    [playerEvent]
-                );
+                await notifyGameUpdate(gameId!, game.gameState, 'trade-reject', [playerEvent]);
             }
         }
 
@@ -70,4 +71,3 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         return handleApiError(error, 'rejecting trade');
     }
 };
-

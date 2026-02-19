@@ -6,8 +6,6 @@
 export function extractSvgContent(svgString: string): string {
     const match = svgString.match(/<svg[^>]*>(.*?)<\/svg>/s);
     if (!match) return svgString;
-    // Remove the white background rect 
-    return match[1]
-        .replace(/<rect[^>]*fill="#fff"[^>]*\/>/g, '');
+    // Remove the white background rect
+    return match[1].replace(/<rect[^>]*fill="#fff"[^>]*\/>/g, '');
 }
-

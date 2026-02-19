@@ -9,11 +9,7 @@ export class WebSocketNotifications {
     /**
      * Send a notification to the WebSocket worker
      */
-    private static async sendNotification(
-        gameId: string,
-        message: any,
-        errorContext: string
-    ): Promise<void> {
+    private static async sendNotification(gameId: string, message: any, errorContext: string): Promise<void> {
         try {
             const workerUrl = `${WEBSOCKET_CONFIG.workerUrl}/notify`;
 
@@ -111,4 +107,3 @@ export class WebSocketNotifications {
         await this.sendNotification(lobbyGameId, message, 'WebSocket lobbyGameCreated notification');
     }
 }
-

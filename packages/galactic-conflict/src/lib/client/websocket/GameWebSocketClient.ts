@@ -27,11 +27,11 @@ export class GameWebSocketClient {
 
     private setupEventHandlers(): void {
         // Game state updates - fully typed, no more `any` or manual casting!
-        this.client.onGameUpdate((gameState) => {
+        this.client.onGameUpdate(gameState => {
             console.log('[WebSocketClient] Received game update:', {
                 hasGameState: !!gameState,
                 recentBattleReplays: gameState?.recentBattleReplays?.length ?? 0,
-                armadas: gameState?.armadas?.length ?? 0,
+                armadas: gameState?.armadas?.length ?? 0
             });
             if (gameState) {
                 updateGameState(gameState);
@@ -39,7 +39,7 @@ export class GameWebSocketClient {
         });
 
         // Game started
-        this.client.onGameStarted((gameState) => {
+        this.client.onGameStarted(gameState => {
             logger.debug('Game started');
             if (gameState) {
                 updateGameState(gameState);
@@ -47,13 +47,13 @@ export class GameWebSocketClient {
         });
 
         // Player joined
-        this.client.onPlayerJoined((gameState) => {
+        this.client.onPlayerJoined(gameState => {
             logger.debug('Player joined');
             // gameState contains player info if needed
         });
 
         // Game ended
-        this.client.onGameEnded((gameState) => {
+        this.client.onGameEnded(gameState => {
             logger.debug('Game ended');
             if (gameState) {
                 updateGameState(gameState);
@@ -61,7 +61,7 @@ export class GameWebSocketClient {
         });
 
         // Error handling
-        this.client.onError((error) => {
+        this.client.onError(error => {
             logger.error('WebSocket error:', error);
         });
 
@@ -74,7 +74,7 @@ export class GameWebSocketClient {
         this.client.onDisconnected(() => {
             logger.warn('WebSocket disconnected');
             isConnected.set(false);
-            
+
             // Auto-reconnect logic for better resilience
             const gameId = this.gameId;
             if (gameId) {
@@ -93,12 +93,12 @@ export class GameWebSocketClient {
      */
     async connect(gameId: string): Promise<void> {
         this.gameId = gameId;
-        
+
         try {
-            // Setup event handlers BEFORE connecting to ensure we don't miss 
+            // Setup event handlers BEFORE connecting to ensure we don't miss
             // the 'connected' event, especially after a previous disconnect()
             this.setupEventHandlers();
-            
+
             await this.client.connect(gameId);
             this.client.startKeepAlive(30000);
         } catch (error) {

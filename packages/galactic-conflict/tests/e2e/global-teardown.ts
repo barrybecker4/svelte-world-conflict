@@ -5,7 +5,7 @@
  */
 async function globalTeardown() {
     // Allow pending requests to complete before Playwright kills servers
-    await new Promise((resolve) => setTimeout(resolve, 500));
+    await new Promise(resolve => setTimeout(resolve, 500));
 }
 
 export default globalTeardown;

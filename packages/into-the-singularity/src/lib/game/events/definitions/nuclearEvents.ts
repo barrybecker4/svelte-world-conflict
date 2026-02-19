@@ -4,25 +4,28 @@ export const NUCLEAR_EVENTS: BlackSwanEvent[] = [
     {
         id: 'nuclear_war_limited',
         name: 'Limited Nuclear War',
-        description: 'A limited nuclear exchange destroys major cities, killing 10% of humanity and devastating economies.',
+        description:
+            'A limited nuclear exchange destroys major cities, killing 10% of humanity and devastating economies.',
         baseProbability: 0.0,
         severity: 5,
         duration: { type: 'years', count: 3 },
         assetsAffected: ['stock_index', 'bond_index', 'real_estate'],
         primaryEffects: [
-            { type: 'population_change', absolute: -0.10, description: '10% of humanity destroyed' },
-            { type: 'stock_change', factor: 0.50, description: 'Stock markets drop 50%' },
-            { type: 'stock_change', target: 'bond_index', factor: 0.60, description: 'Bond markets drop 40%' },
+            { type: 'population_change', absolute: -0.1, description: '10% of humanity destroyed' },
+            { type: 'stock_change', factor: 0.5, description: 'Stock markets drop 50%' },
+            { type: 'stock_change', target: 'bond_index', factor: 0.6, description: 'Bond markets drop 40%' },
             { type: 'gdp_change', absolute: -0.15, description: 'GDP growth drops 15%' },
-            { type: 'unemployment_change', absolute: 0.10, description: 'Unemployment increases 10%' },
+            { type: 'unemployment_change', absolute: 0.1, description: 'Unemployment increases 10%' },
             { type: 'inflation_change', absolute: 0.08, description: 'Inflation increases 8%' },
             { type: 'fiat_confidence_change', absolute: -30, description: 'Fiat confidence drops 30 points' },
             { type: 'market_sentiment_change', absolute: -60, description: 'Market sentiment drops 60 points' },
             { type: 'fear_index_change', absolute: 85, description: 'Fear index increases 85 points' },
-            { type: 'political_stability_change', absolute: -50, description: 'Political stability drops 50 points' },
+            { type: 'political_stability_change', absolute: -50, description: 'Political stability drops 50 points' }
         ],
         secondaryEffects: [],
-        cascadeTriggers: [{ targetEvent: 'nuclear_war_collapse', probability: 0.4, delay: { type: 'months', count: 12 } }],
+        cascadeTriggers: [
+            { targetEvent: 'nuclear_war_collapse', probability: 0.4, delay: { type: 'months', count: 12 } }
+        ]
     },
     {
         id: 'nuclear_war_collapse',
@@ -33,19 +36,21 @@ export const NUCLEAR_EVENTS: BlackSwanEvent[] = [
         duration: { type: 'years', count: 5 },
         assetsAffected: ['stock_index', 'bond_index', 'real_estate'],
         primaryEffects: [
-            { type: 'population_change', absolute: -0.90, description: '90% of humanity destroyed' },
-            { type: 'stock_change', factor: 0.20, description: 'Stock markets drop 80%' },
-            { type: 'stock_change', target: 'bond_index', factor: 0.10, description: 'Bond markets drop 90%' },
-            { type: 'gdp_change', absolute: -0.50, description: 'GDP growth drops 50%' },
-            { type: 'unemployment_change', absolute: 0.50, description: 'Unemployment increases 50%' },
-            { type: 'inflation_change', absolute: 0.20, description: 'Inflation increases 20%' },
+            { type: 'population_change', absolute: -0.9, description: '90% of humanity destroyed' },
+            { type: 'stock_change', factor: 0.2, description: 'Stock markets drop 80%' },
+            { type: 'stock_change', target: 'bond_index', factor: 0.1, description: 'Bond markets drop 90%' },
+            { type: 'gdp_change', absolute: -0.5, description: 'GDP growth drops 50%' },
+            { type: 'unemployment_change', absolute: 0.5, description: 'Unemployment increases 50%' },
+            { type: 'inflation_change', absolute: 0.2, description: 'Inflation increases 20%' },
             { type: 'fiat_confidence_change', absolute: -80, description: 'Fiat confidence drops 80 points' },
             { type: 'market_sentiment_change', absolute: -90, description: 'Market sentiment drops 90 points' },
             { type: 'fear_index_change', absolute: 95, description: 'Fear index increases 95 points' },
-            { type: 'political_stability_change', absolute: -90, description: 'Political stability drops 90 points' },
+            { type: 'political_stability_change', absolute: -90, description: 'Political stability drops 90 points' }
         ],
         secondaryEffects: [],
-        cascadeTriggers: [{ targetEvent: 'nuclear_war_extinction', probability: 0.3, delay: { type: 'months', count: 6 } }],
+        cascadeTriggers: [
+            { targetEvent: 'nuclear_war_extinction', probability: 0.3, delay: { type: 'months', count: 6 } }
+        ]
     },
     {
         id: 'nuclear_war_extinction',
@@ -54,10 +59,8 @@ export const NUCLEAR_EVENTS: BlackSwanEvent[] = [
         baseProbability: 0.001,
         severity: 5,
         duration: { type: 'instant' },
-        primaryEffects: [
-            { type: 'population_change', absolute: -1.0, description: '100% of humanity destroyed' },
-        ],
+        primaryEffects: [{ type: 'population_change', absolute: -1.0, description: '100% of humanity destroyed' }],
         secondaryEffects: [],
-        cascadeTriggers: [],
-    },
+        cascadeTriggers: []
+    }
 ];

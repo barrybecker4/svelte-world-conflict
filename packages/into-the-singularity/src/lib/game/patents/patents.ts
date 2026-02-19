@@ -18,7 +18,7 @@ const AI_ML_PATENTS: Patent[] = [
         industry: 'ai_ml',
         description: 'Efficient attention-based neural architecture',
         strength: 2,
-        licenseeIndustries: ['robotics', 'consumer_tech', 'finance'],
+        licenseeIndustries: ['robotics', 'consumer_tech', 'finance']
     },
     {
         id: 'ai_ml_rl_control',
@@ -26,7 +26,7 @@ const AI_ML_PATENTS: Patent[] = [
         industry: 'ai_ml',
         description: 'RL algorithms for autonomous systems',
         strength: 3,
-        licenseeIndustries: ['robotics', 'defense', 'consumer_tech'],
+        licenseeIndustries: ['robotics', 'defense', 'consumer_tech']
     },
     {
         id: 'ai_ml_efficient_inference',
@@ -34,7 +34,7 @@ const AI_ML_PATENTS: Patent[] = [
         industry: 'ai_ml',
         description: 'Edge deployment and low-latency inference',
         strength: 2,
-        licenseeIndustries: ['semiconductors', 'consumer_tech', 'robotics'],
+        licenseeIndustries: ['semiconductors', 'consumer_tech', 'robotics']
     },
     {
         id: 'ai_ml_multimodal',
@@ -42,7 +42,7 @@ const AI_ML_PATENTS: Patent[] = [
         industry: 'ai_ml',
         description: 'Combining vision, language, and audio models',
         strength: 4,
-        licenseeIndustries: ['robotics', 'consumer_tech', 'biotech'],
+        licenseeIndustries: ['robotics', 'consumer_tech', 'biotech']
     },
     {
         id: 'ai_ml_agent_framework',
@@ -50,8 +50,8 @@ const AI_ML_PATENTS: Patent[] = [
         industry: 'ai_ml',
         description: 'Autonomous agent orchestration and tool use',
         strength: 5,
-        licenseeIndustries: ['finance', 'consumer_tech', 'defense'],
-    },
+        licenseeIndustries: ['finance', 'consumer_tech', 'defense']
+    }
 ];
 
 const ROBOTICS_PATENTS: Patent[] = [
@@ -61,7 +61,7 @@ const ROBOTICS_PATENTS: Patent[] = [
         industry: 'robotics',
         description: 'Fine motor control for assembly and handling',
         strength: 2,
-        licenseeIndustries: ['semiconductors', 'biotech', 'consumer_tech'],
+        licenseeIndustries: ['semiconductors', 'biotech', 'consumer_tech']
     },
     {
         id: 'robotics_navigation',
@@ -69,7 +69,7 @@ const ROBOTICS_PATENTS: Patent[] = [
         industry: 'robotics',
         description: 'SLAM and path planning for mobile robots',
         strength: 3,
-        licenseeIndustries: ['ai_ml', 'defense', 'consumer_tech'],
+        licenseeIndustries: ['ai_ml', 'defense', 'consumer_tech']
     },
     {
         id: 'robotics_sensors',
@@ -77,7 +77,7 @@ const ROBOTICS_PATENTS: Patent[] = [
         industry: 'robotics',
         description: 'Lidar, vision, and tactile sensor integration',
         strength: 2,
-        licenseeIndustries: ['ai_ml', 'defense', 'semiconductors'],
+        licenseeIndustries: ['ai_ml', 'defense', 'semiconductors']
     },
     {
         id: 'robotics_humanoid',
@@ -85,7 +85,7 @@ const ROBOTICS_PATENTS: Patent[] = [
         industry: 'robotics',
         description: 'Compact actuators for human-like motion',
         strength: 4,
-        licenseeIndustries: ['ai_ml', 'consumer_tech', 'defense'],
+        licenseeIndustries: ['ai_ml', 'consumer_tech', 'defense']
     },
     {
         id: 'robotics_safety',
@@ -93,8 +93,8 @@ const ROBOTICS_PATENTS: Patent[] = [
         industry: 'robotics',
         description: 'Collision detection and compliant control',
         strength: 3,
-        licenseeIndustries: ['ai_ml', 'consumer_tech', 'biotech'],
-    },
+        licenseeIndustries: ['ai_ml', 'consumer_tech', 'biotech']
+    }
 ];
 
 const BIOTECH_PATENTS: Patent[] = [
@@ -104,7 +104,7 @@ const BIOTECH_PATENTS: Patent[] = [
         industry: 'biotech',
         description: 'Efficient gene editing delivery vectors',
         strength: 3,
-        licenseeIndustries: ['ai_ml', 'energy'],
+        licenseeIndustries: ['ai_ml', 'energy']
     },
     {
         id: 'biotech_synthesis',
@@ -112,7 +112,7 @@ const BIOTECH_PATENTS: Patent[] = [
         industry: 'biotech',
         description: 'Metabolic pathway design and optimization',
         strength: 4,
-        licenseeIndustries: ['energy', 'consumer_tech'],
+        licenseeIndustries: ['energy', 'consumer_tech']
     },
     {
         id: 'biotech_imaging',
@@ -120,7 +120,7 @@ const BIOTECH_PATENTS: Patent[] = [
         industry: 'biotech',
         description: 'High-resolution cellular imaging',
         strength: 2,
-        licenseeIndustries: ['ai_ml', 'consumer_tech'],
+        licenseeIndustries: ['ai_ml', 'consumer_tech']
     },
     {
         id: 'biotech_therapeutics',
@@ -128,7 +128,7 @@ const BIOTECH_PATENTS: Patent[] = [
         industry: 'biotech',
         description: 'AI-assisted drug discovery pipeline',
         strength: 5,
-        licenseeIndustries: ['ai_ml', 'finance'],
+        licenseeIndustries: ['ai_ml', 'finance']
     },
     {
         id: 'biotech_diagnostics',
@@ -136,8 +136,8 @@ const BIOTECH_PATENTS: Patent[] = [
         industry: 'biotech',
         description: 'Point-of-care molecular testing',
         strength: 3,
-        licenseeIndustries: ['consumer_tech', 'ai_ml'],
-    },
+        licenseeIndustries: ['consumer_tech', 'ai_ml']
+    }
 ];
 
 const ENERGY_PATENTS: Patent[] = [
@@ -147,7 +147,7 @@ const ENERGY_PATENTS: Patent[] = [
         industry: 'energy',
         description: 'High-density solid-state storage',
         strength: 4,
-        licenseeIndustries: ['consumer_tech', 'robotics', 'defense'],
+        licenseeIndustries: ['consumer_tech', 'robotics', 'defense']
     },
     {
         id: 'energy_grid',
@@ -155,7 +155,7 @@ const ENERGY_PATENTS: Patent[] = [
         industry: 'energy',
         description: 'AI-driven load balancing and renewables integration',
         strength: 3,
-        licenseeIndustries: ['ai_ml', 'finance', 'semiconductors'],
+        licenseeIndustries: ['ai_ml', 'finance', 'semiconductors']
     },
     {
         id: 'energy_solar',
@@ -163,7 +163,7 @@ const ENERGY_PATENTS: Patent[] = [
         industry: 'energy',
         description: 'Perovskite and tandem cell technology',
         strength: 3,
-        licenseeIndustries: ['semiconductors', 'consumer_tech'],
+        licenseeIndustries: ['semiconductors', 'consumer_tech']
     },
     {
         id: 'energy_fusion',
@@ -171,7 +171,7 @@ const ENERGY_PATENTS: Patent[] = [
         industry: 'energy',
         description: 'Magnetic confinement techniques',
         strength: 5,
-        licenseeIndustries: ['defense', 'semiconductors'],
+        licenseeIndustries: ['defense', 'semiconductors']
     },
     {
         id: 'energy_hydrogen',
@@ -179,8 +179,8 @@ const ENERGY_PATENTS: Patent[] = [
         industry: 'energy',
         description: 'Electrolyzer efficiency and scale',
         strength: 3,
-        licenseeIndustries: ['biotech', 'defense'],
-    },
+        licenseeIndustries: ['biotech', 'defense']
+    }
 ];
 
 const FINANCE_PATENTS: Patent[] = [
@@ -190,7 +190,7 @@ const FINANCE_PATENTS: Patent[] = [
         industry: 'finance',
         description: 'Consensus and settlement protocols',
         strength: 3,
-        licenseeIndustries: ['ai_ml', 'consumer_tech', 'defense'],
+        licenseeIndustries: ['ai_ml', 'consumer_tech', 'defense']
     },
     {
         id: 'finance_risk',
@@ -198,7 +198,7 @@ const FINANCE_PATENTS: Patent[] = [
         industry: 'finance',
         description: 'Real-time portfolio and systemic risk',
         strength: 4,
-        licenseeIndustries: ['ai_ml', 'energy'],
+        licenseeIndustries: ['ai_ml', 'energy']
     },
     {
         id: 'finance_payments',
@@ -206,7 +206,7 @@ const FINANCE_PATENTS: Patent[] = [
         industry: 'finance',
         description: 'Cross-border settlement infrastructure',
         strength: 2,
-        licenseeIndustries: ['consumer_tech', 'ai_ml'],
+        licenseeIndustries: ['consumer_tech', 'ai_ml']
     },
     {
         id: 'finance_fraud',
@@ -214,7 +214,7 @@ const FINANCE_PATENTS: Patent[] = [
         industry: 'finance',
         description: 'Behavioral and network analysis',
         strength: 3,
-        licenseeIndustries: ['ai_ml', 'consumer_tech'],
+        licenseeIndustries: ['ai_ml', 'consumer_tech']
     },
     {
         id: 'finance_quant',
@@ -222,8 +222,8 @@ const FINANCE_PATENTS: Patent[] = [
         industry: 'finance',
         description: 'Algorithmic trading and execution',
         strength: 5,
-        licenseeIndustries: ['ai_ml', 'semiconductors'],
-    },
+        licenseeIndustries: ['ai_ml', 'semiconductors']
+    }
 ];
 
 const SEMICONDUCTORS_PATENTS: Patent[] = [
@@ -233,7 +233,7 @@ const SEMICONDUCTORS_PATENTS: Patent[] = [
         industry: 'semiconductors',
         description: 'Vertical chip integration',
         strength: 3,
-        licenseeIndustries: ['ai_ml', 'consumer_tech', 'defense'],
+        licenseeIndustries: ['ai_ml', 'consumer_tech', 'defense']
     },
     {
         id: 'semiconductors_euv',
@@ -241,7 +241,7 @@ const SEMICONDUCTORS_PATENTS: Patent[] = [
         industry: 'semiconductors',
         description: 'Extreme ultraviolet patterning',
         strength: 5,
-        licenseeIndustries: ['energy', 'defense', 'biotech'],
+        licenseeIndustries: ['energy', 'defense', 'biotech']
     },
     {
         id: 'semiconductors_packaging',
@@ -249,7 +249,7 @@ const SEMICONDUCTORS_PATENTS: Patent[] = [
         industry: 'semiconductors',
         description: 'Chiplet and heterogenous integration',
         strength: 4,
-        licenseeIndustries: ['ai_ml', 'consumer_tech', 'robotics'],
+        licenseeIndustries: ['ai_ml', 'consumer_tech', 'robotics']
     },
     {
         id: 'semiconductors_memory',
@@ -257,7 +257,7 @@ const SEMICONDUCTORS_PATENTS: Patent[] = [
         industry: 'semiconductors',
         description: 'MRAM and resistive memory',
         strength: 3,
-        licenseeIndustries: ['ai_ml', 'consumer_tech'],
+        licenseeIndustries: ['ai_ml', 'consumer_tech']
     },
     {
         id: 'semiconductors_power',
@@ -265,8 +265,8 @@ const SEMICONDUCTORS_PATENTS: Patent[] = [
         industry: 'semiconductors',
         description: 'Low-power design for edge AI',
         strength: 3,
-        licenseeIndustries: ['energy', 'consumer_tech', 'robotics'],
-    },
+        licenseeIndustries: ['energy', 'consumer_tech', 'robotics']
+    }
 ];
 
 const CONSUMER_TECH_PATENTS: Patent[] = [
@@ -276,7 +276,7 @@ const CONSUMER_TECH_PATENTS: Patent[] = [
         industry: 'consumer_tech',
         description: 'Personalization and accessibility',
         strength: 2,
-        licenseeIndustries: ['ai_ml', 'finance'],
+        licenseeIndustries: ['ai_ml', 'finance']
     },
     {
         id: 'consumer_iot',
@@ -284,7 +284,7 @@ const CONSUMER_TECH_PATENTS: Patent[] = [
         industry: 'consumer_tech',
         description: 'Low-power mesh networking',
         strength: 3,
-        licenseeIndustries: ['energy', 'robotics', 'semiconductors'],
+        licenseeIndustries: ['energy', 'robotics', 'semiconductors']
     },
     {
         id: 'consumer_ar',
@@ -292,7 +292,7 @@ const CONSUMER_TECH_PATENTS: Patent[] = [
         industry: 'consumer_tech',
         description: 'Real-time spatial computing',
         strength: 4,
-        licenseeIndustries: ['ai_ml', 'defense', 'semiconductors'],
+        licenseeIndustries: ['ai_ml', 'defense', 'semiconductors']
     },
     {
         id: 'consumer_privacy',
@@ -300,7 +300,7 @@ const CONSUMER_TECH_PATENTS: Patent[] = [
         industry: 'consumer_tech',
         description: 'On-device and federated learning',
         strength: 3,
-        licenseeIndustries: ['ai_ml', 'finance', 'biotech'],
+        licenseeIndustries: ['ai_ml', 'finance', 'biotech']
     },
     {
         id: 'consumer_content',
@@ -308,8 +308,8 @@ const CONSUMER_TECH_PATENTS: Patent[] = [
         industry: 'consumer_tech',
         description: 'Multimodal generation pipelines',
         strength: 4,
-        licenseeIndustries: ['ai_ml', 'finance'],
-    },
+        licenseeIndustries: ['ai_ml', 'finance']
+    }
 ];
 
 const DEFENSE_PATENTS: Patent[] = [
@@ -319,7 +319,7 @@ const DEFENSE_PATENTS: Patent[] = [
         industry: 'defense',
         description: 'Swarm and drone coordination',
         strength: 4,
-        licenseeIndustries: ['ai_ml', 'robotics'],
+        licenseeIndustries: ['ai_ml', 'robotics']
     },
     {
         id: 'defense_cyber',
@@ -327,7 +327,7 @@ const DEFENSE_PATENTS: Patent[] = [
         industry: 'defense',
         description: 'Hardened systems and intrusion detection',
         strength: 3,
-        licenseeIndustries: ['finance', 'consumer_tech', 'semiconductors'],
+        licenseeIndustries: ['finance', 'consumer_tech', 'semiconductors']
     },
     {
         id: 'defense_sensors',
@@ -335,7 +335,7 @@ const DEFENSE_PATENTS: Patent[] = [
         industry: 'defense',
         description: 'Long-range detection and tracking',
         strength: 4,
-        licenseeIndustries: ['robotics', 'energy', 'semiconductors'],
+        licenseeIndustries: ['robotics', 'energy', 'semiconductors']
     },
     {
         id: 'defense_materials',
@@ -343,7 +343,7 @@ const DEFENSE_PATENTS: Patent[] = [
         industry: 'defense',
         description: 'Stealth and structural composites',
         strength: 3,
-        licenseeIndustries: ['energy', 'consumer_tech'],
+        licenseeIndustries: ['energy', 'consumer_tech']
     },
     {
         id: 'defense_simulation',
@@ -351,8 +351,8 @@ const DEFENSE_PATENTS: Patent[] = [
         industry: 'defense',
         description: 'Large-scale scenario modeling',
         strength: 5,
-        licenseeIndustries: ['ai_ml', 'finance'],
-    },
+        licenseeIndustries: ['ai_ml', 'finance']
+    }
 ];
 
 export const PATENTS_BY_INDUSTRY: Record<Industry, Patent[]> = {
@@ -363,23 +363,26 @@ export const PATENTS_BY_INDUSTRY: Record<Industry, Patent[]> = {
     finance: FINANCE_PATENTS,
     semiconductors: SEMICONDUCTORS_PATENTS,
     consumer_tech: CONSUMER_TECH_PATENTS,
-    defense: DEFENSE_PATENTS,
+    defense: DEFENSE_PATENTS
 };
 
 const ALL_PATENTS: Patent[] = Object.values(PATENTS_BY_INDUSTRY).flat();
 
 export function getPatent(id: string): Patent | undefined {
-    return ALL_PATENTS.find((p) => p.id === id);
+    return ALL_PATENTS.find(p => p.id === id);
 }
 
 export function getPatentsForIndustry(industry: Industry): Patent[] {
     return PATENTS_BY_INDUSTRY[industry] ?? [];
 }
 
-export function getNextPatentForCompany(company: { industry: Industry; techState: { unlockedPatents: string[] } }): Patent | undefined {
+export function getNextPatentForCompany(company: {
+    industry: Industry;
+    techState: { unlockedPatents: string[] };
+}): Patent | undefined {
     const pool = getPatentsForIndustry(company.industry);
     const unlocked = new Set(company.techState.unlockedPatents ?? []);
-    return pool.find((p) => !unlocked.has(p.id));
+    return pool.find(p => !unlocked.has(p.id));
 }
 
 export function isPatentId(id: string): boolean {
@@ -391,7 +394,10 @@ export function isPatentId(id: string): boolean {
  * Unlocks at 100% progress.
  */
 export function applyRDToPatents(
-    company: { industry: Industry; techState: { unlockedPatents: string[]; patentProgress: Map<string, number>; rdEfficiency: number } },
+    company: {
+        industry: Industry;
+        techState: { unlockedPatents: string[]; patentProgress: Map<string, number>; rdEfficiency: number };
+    },
     rdSpend: number,
     costPerPatent: number
 ): void {

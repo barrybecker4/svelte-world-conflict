@@ -1,16 +1,9 @@
-import type {
-    ConquestEvent,
-    PlayerEliminationEvent,
-    BattleReplay
-} from '$lib/game/entities/gameTypes';
+import type { ConquestEvent, PlayerEliminationEvent, BattleReplay } from '$lib/game/entities/gameTypes';
 
 /**
  * Check if there are new replays that haven't been processed yet
  */
-export function hasNewReplays(
-    currentReplayIds: string[],
-    lastReplayIds: string[]
-): boolean {
+export function hasNewReplays(currentReplayIds: string[], lastReplayIds: string[]): boolean {
     return currentReplayIds.some(id => !lastReplayIds.includes(id));
 }
 
@@ -24,10 +17,7 @@ export function extractReplayIds(replays: BattleReplay[]): string[] {
 /**
  * Filter events that haven't been processed yet
  */
-export function filterUnprocessedEvents<T extends { id: string }>(
-    events: T[],
-    processedIds: Set<string>
-): T[] {
+export function filterUnprocessedEvents<T extends { id: string }>(events: T[], processedIds: Set<string>): T[] {
     return events.filter(event => !processedIds.has(event.id));
 }
 
@@ -40,24 +30,17 @@ export function shouldDelayEliminationEvent(
     battleReplays: BattleReplay[] | undefined
 ): boolean {
     // Check if there's an active battle animation at this planet
-    const hasActiveBattle = Array.from(activeAnimations.values()).some(
-        a => a.replay.planetId === event.planetId
-    );
-    
+    const hasActiveBattle = Array.from(activeAnimations.values()).some(a => a.replay.planetId === event.planetId);
+
     // Check if there's a battle replay at this planet
-    const hasBattleReplay = battleReplays?.some(
-        r => r.planetId === event.planetId
-    ) ?? false;
-    
+    const hasBattleReplay = battleReplays?.some(r => r.planetId === event.planetId) ?? false;
+
     return hasActiveBattle || hasBattleReplay;
 }
 
 /**
  * Check if there's a conquest event at a given planet
  */
-export function hasConquestEventAtPlanet(
-    conquestEvents: ConquestEvent[] | undefined,
-    planetId: number
-): boolean {
+export function hasConquestEventAtPlanet(conquestEvents: ConquestEvent[] | undefined, planetId: number): boolean {
     return conquestEvents?.some(e => e.planetId === planetId) ?? false;
 }

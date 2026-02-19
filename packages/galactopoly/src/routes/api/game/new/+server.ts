@@ -20,7 +20,9 @@ export const POST: RequestHandler = async ({ request, platform }) => {
     try {
         if (!platform?.env?.GALACTOPOLY_KV) {
             return json(
-                { error: 'GALACTOPOLY_KV is not available. In local dev, run `npm run dev:wrangler` from packages/galactopoly.' },
+                {
+                    error: 'GALACTOPOLY_KV is not available. In local dev, run `npm run dev:wrangler` from packages/galactopoly.'
+                },
                 { status: 500 }
             );
         }
@@ -38,7 +40,10 @@ export const POST: RequestHandler = async ({ request, platform }) => {
         }
 
         if (!playerSlots || playerSlots.length < GALACTOPOLY_CONSTANTS.MIN_PLAYERS) {
-            return json({ error: `At least ${GALACTOPOLY_CONSTANTS.MIN_PLAYERS} players are required` }, { status: 400 });
+            return json(
+                { error: `At least ${GALACTOPOLY_CONSTANTS.MIN_PLAYERS} players are required` },
+                { status: 400 }
+            );
         }
 
         const gameId = generateGameId();
@@ -49,18 +54,22 @@ export const POST: RequestHandler = async ({ request, platform }) => {
 
         for (const slot of playerSlots) {
             if (slot.type === 'Set') {
-                const name = !creatorAdded ? playerName.trim() : (slot.customName || slot.defaultName || `Player ${slot.slotIndex + 1}`);
+                const name = !creatorAdded
+                    ? playerName.trim()
+                    : slot.customName || slot.defaultName || `Player ${slot.slotIndex + 1}`;
                 players.push(createPlayer(name, slot.slotIndex, false));
                 if (!creatorAdded) {
                     creatorAdded = true;
                 }
             } else if (slot.type === 'AI') {
-                players.push(createPlayer(
-                    slot.name || slot.defaultName || `AI ${slot.slotIndex + 1}`,
-                    slot.slotIndex,
-                    true,
-                    slot.difficulty
-                ));
+                players.push(
+                    createPlayer(
+                        slot.name || slot.defaultName || `AI ${slot.slotIndex + 1}`,
+                        slot.slotIndex,
+                        true,
+                        slot.difficulty
+                    )
+                );
             }
         }
 
@@ -68,21 +77,20 @@ export const POST: RequestHandler = async ({ request, platform }) => {
         for (let i = 0; i < players.length; i++) {
             const duplicate = findDuplicatePlayerName(players[i].name, players.slice(0, i));
             if (duplicate) {
-                return json(
-                    { error: `Duplicate player name: "${players[i].name}" is already taken` },
-                    { status: 400 }
-                );
+                return json({ error: `Duplicate player name: "${players[i].name}" is already taken` }, { status: 400 });
             }
         }
 
         // Determine game status
         const hasOpenSlots = playerSlots.some(slot => slot.type === 'Open');
         const gameStatus = hasOpenSlots ? 'PENDING' : 'ACTIVE';
-        const gameType = hasOpenSlots ? 'MULTIPLAYER' : (players.some(p => p.isAI) ? 'AI' : 'MULTIPLAYER');
+        const gameType = hasOpenSlots ? 'MULTIPLAYER' : players.some(p => p.isAI) ? 'AI' : 'MULTIPLAYER';
 
         // Log settings for debugging
-        logger.info(`[new] Creating game with settings: randomTurnOrder=${settings.randomTurnOrder}, playerSlots.length=${playerSlots.length}`);
-        
+        logger.info(
+            `[new] Creating game with settings: randomTurnOrder=${settings.randomTurnOrder}, playerSlots.length=${playerSlots.length}`
+        );
+
         // Create game state if active
         let gameState;
         let gameStateObj;
@@ -113,36 +121,47 @@ export const POST: RequestHandler = async ({ request, platform }) => {
         const gameStorage = GameStorage.create(platform);
         if (gameRecord.status === 'ACTIVE' && gameRecord.gameState) {
             await gameStorage.saveGameStrong(gameRecord);
-            
+
             // Log turn order for debugging
             if (gameStateObj) {
-                logger.info(`[new] Game created. Turn order: ${JSON.stringify(gameStateObj.state.turnOrder)}, currentPlayerSlot: ${gameStateObj.state.currentPlayerSlot}, players: ${gameStateObj.state.players.map(p => `${p.name}(slot${p.slotIndex})`).join(', ')}`);
+                logger.info(
+                    `[new] Game created. Turn order: ${JSON.stringify(gameStateObj.state.turnOrder)}, currentPlayerSlot: ${gameStateObj.state.currentPlayerSlot}, players: ${gameStateObj.state.players.map(p => `${p.name}(slot${p.slotIndex})`).join(', ')}`
+                );
             }
-            
+
             // If the first player is an AI, process their turn automatically
             if (gameStateObj) {
                 const currentPlayer = gameStateObj.getCurrentPlayer();
                 if (currentPlayer?.isAI) {
                     logger.info(`[new] First player is AI (slot ${currentPlayer.slotIndex}), processing their turn`);
-                    const { gameState: updatedGameState } = await processAiTurns(gameStateObj, gameId, gameStorage, '[new]');
-                    
+                    const { gameState: updatedGameState } = await processAiTurns(
+                        gameStateObj,
+                        gameId,
+                        gameStorage,
+                        '[new]'
+                    );
+
                     // Update game record with the AI turn results
                     const updatedStateJson = updatedGameState.toJSON();
-                    logger.info(`[new] After AI turn. Turn order: ${JSON.stringify(updatedStateJson.turnOrder)}, currentPlayerSlot: ${updatedStateJson.currentPlayerSlot}`);
+                    logger.info(
+                        `[new] After AI turn. Turn order: ${JSON.stringify(updatedStateJson.turnOrder)}, currentPlayerSlot: ${updatedStateJson.currentPlayerSlot}`
+                    );
                     gameRecord.gameState = updatedStateJson;
                     gameState = updatedStateJson;
                     gameRecord.lastUpdateAt = Date.now();
                     await gameStorage.saveGameStrong(gameRecord);
-                    
-                    logger.info(`[new] AI turn processed. Movement replays: ${updatedStateJson.recentMovementReplays?.length || 0}, hasRolled: ${updatedStateJson.hasRolled}`);
-                    
+
+                    logger.info(
+                        `[new] AI turn processed. Movement replays: ${updatedStateJson.recentMovementReplays?.length || 0}, hasRolled: ${updatedStateJson.hasRolled}`
+                    );
+
                     // Notify clients that the game has started with the updated state (AI turn already processed)
                     // The processAiTurns function already sent notifyAiAction, but we also need notifyGameStarted
                     const { WebSocketNotifications } = await import('$lib/server/websocket/WebSocketNotifier');
                     await WebSocketNotifications.notifyGameStarted(gameId, gameRecord.gameState);
                 }
             }
-            
+
             // Record game started stats
             try {
                 const { GameStatsService } = await import('$lib/server/storage/GameStatsService');
@@ -172,9 +191,11 @@ export const POST: RequestHandler = async ({ request, platform }) => {
 
         // Verify turnOrder is in the response
         if (gameState && gameStateObj) {
-            logger.info(`[new] Returning response. Turn order in gameState: ${JSON.stringify(gameState.turnOrder)}, currentPlayerSlot: ${gameState.currentPlayerSlot}`);
+            logger.info(
+                `[new] Returning response. Turn order in gameState: ${JSON.stringify(gameState.turnOrder)}, currentPlayerSlot: ${gameState.currentPlayerSlot}`
+            );
         }
-        
+
         return json({
             gameId: gameRecord.gameId,
             player: creatorPlayer,
@@ -184,10 +205,6 @@ export const POST: RequestHandler = async ({ request, platform }) => {
         });
     } catch (error) {
         logger.error('Error creating Galactopoly game:', error);
-        return json(
-            { error: error instanceof Error ? error.message : 'Failed to create game' },
-            { status: 500 }
-        );
+        return json({ error: error instanceof Error ? error.message : 'Failed to create game' }, { status: 500 });
     }
 };
-

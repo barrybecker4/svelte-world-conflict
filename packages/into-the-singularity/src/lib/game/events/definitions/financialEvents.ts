@@ -12,10 +12,10 @@ const INFLATION_SPIKE_EVENT: BlackSwanEvent = {
     primaryEffects: [
         { type: 'inflation_change', absolute: 0.04, description: 'Inflation increases 4%' },
         { type: 'fiat_confidence_change', absolute: -5, description: 'Fiat confidence drops 5 points' },
-        { type: 'market_sentiment_change', absolute: -15, description: 'Market sentiment drops 15 points' },
+        { type: 'market_sentiment_change', absolute: -15, description: 'Market sentiment drops 15 points' }
     ],
     secondaryEffects: [],
-    cascadeTriggers: [],
+    cascadeTriggers: []
 };
 
 export const FINANCIAL_EVENTS: BlackSwanEvent[] = [
@@ -29,12 +29,17 @@ export const FINANCIAL_EVENTS: BlackSwanEvent[] = [
         assetsAffected: ['stock_index'],
         primaryEffects: [
             { type: 'stock_change', factor: 0.85, description: 'Stock markets drop 15%' },
-            { type: 'industry_tam_multiply', target: 'finance', factor: 0.90, description: 'Finance industry TAM decreases 10%' },
+            {
+                type: 'industry_tam_multiply',
+                target: 'finance',
+                factor: 0.9,
+                description: 'Finance industry TAM decreases 10%'
+            },
             { type: 'market_sentiment_change', absolute: -30, description: 'Market sentiment drops 30 points' },
-            { type: 'fear_index_change', absolute: 25, description: 'Fear index increases 25 points' },
+            { type: 'fear_index_change', absolute: 25, description: 'Fear index increases 25 points' }
         ],
         secondaryEffects: [],
-        cascadeTriggers: [{ targetEvent: 'financial_crisis', probability: 0.15, delay: { type: 'months', count: 1 } }],
+        cascadeTriggers: [{ targetEvent: 'financial_crisis', probability: 0.15, delay: { type: 'months', count: 1 } }]
     },
     {
         id: 'financial_crisis',
@@ -45,8 +50,13 @@ export const FINANCIAL_EVENTS: BlackSwanEvent[] = [
         duration: { type: 'years', count: 2 },
         assetsAffected: ['stock_index', 'bond_index'],
         primaryEffects: [
-            { type: 'stock_change', factor: 0.60, description: 'Stock markets drop 40%' },
-            { type: 'industry_tam_multiply', target: 'finance', factor: 0.65, description: 'Finance industry TAM decreases 35%' },
+            { type: 'stock_change', factor: 0.6, description: 'Stock markets drop 40%' },
+            {
+                type: 'industry_tam_multiply',
+                target: 'finance',
+                factor: 0.65,
+                description: 'Finance industry TAM decreases 35%'
+            },
             { type: 'gdp_change', absolute: -0.05, description: 'GDP growth drops 5%' },
             { type: 'unemployment_change', absolute: 0.04, description: 'Unemployment increases 4%' },
             { type: 'fiat_confidence_change', absolute: -15, description: 'Fiat confidence drops 15 points' },
@@ -58,27 +68,31 @@ export const FINANCIAL_EVENTS: BlackSwanEvent[] = [
                 structuralRegimeShift: {
                     durationYears: 5,
                     decayRate: 0.2,
-                    assetMultipliers: { stock_index: -0.02, bond_index: -0.015 },
+                    assetMultipliers: { stock_index: -0.02, bond_index: -0.015 }
                 },
-                description: 'Long-term risk aversion and capital market stress',
-            },
+                description: 'Long-term risk aversion and capital market stress'
+            }
         ],
         secondaryEffects: [
             {
                 probability: 0.4,
-                effect: { type: 'bitcoin_adoption_change', absolute: 10, description: 'Bitcoin adoption increases 10%' },
-                description: 'Crisis in traditional finance drives flight to Bitcoin',
+                effect: {
+                    type: 'bitcoin_adoption_change',
+                    absolute: 10,
+                    description: 'Bitcoin adoption increases 10%'
+                },
+                description: 'Crisis in traditional finance drives flight to Bitcoin'
             },
             {
                 probability: 0.45,
                 effect: { type: 'inflation_change', absolute: 0.03, description: 'Inflation increases 3%' },
-                description: 'Temporary high inflation from loss of currency confidence',
-            },
+                description: 'Temporary high inflation from loss of currency confidence'
+            }
         ],
         cascadeTriggers: [
             { targetEvent: 'sovereign_debt_crisis', probability: 0.4, delay: { type: 'months', count: 6 } },
-            { targetEvent: 'inflation_spike', probability: 0.3, delay: { type: 'months', count: 3 } },
-        ],
+            { targetEvent: 'inflation_spike', probability: 0.3, delay: { type: 'months', count: 3 } }
+        ]
     },
     {
         id: 'sovereign_debt_crisis',
@@ -89,9 +103,14 @@ export const FINANCIAL_EVENTS: BlackSwanEvent[] = [
         duration: { type: 'years', count: 1 },
         assetsAffected: ['stock_index', 'bond_index'],
         primaryEffects: [
-            { type: 'stock_change', target: 'bond_index', factor: 0.80, description: 'Bond markets drop 20%' },
-            { type: 'stock_change', factor: 0.90, description: 'Stock markets drop 10%' },
-            { type: 'industry_tam_multiply', target: 'finance', factor: 0.80, description: 'Finance industry TAM decreases 20%' },
+            { type: 'stock_change', target: 'bond_index', factor: 0.8, description: 'Bond markets drop 20%' },
+            { type: 'stock_change', factor: 0.9, description: 'Stock markets drop 10%' },
+            {
+                type: 'industry_tam_multiply',
+                target: 'finance',
+                factor: 0.8,
+                description: 'Finance industry TAM decreases 20%'
+            },
             { type: 'fiat_confidence_change', absolute: -20, description: 'Fiat confidence drops 20 points' },
             { type: 'bitcoin_adoption_change', absolute: 12, description: 'Bitcoin adoption increases 12%' },
             { type: 'market_sentiment_change', absolute: -40, description: 'Market sentiment drops 40 points' },
@@ -102,24 +121,24 @@ export const FINANCIAL_EVENTS: BlackSwanEvent[] = [
                 structuralRegimeShift: {
                     durationYears: 5,
                     decayRate: 0.2,
-                    assetMultipliers: { stock_index: -0.015, bond_index: -0.02 },
+                    assetMultipliers: { stock_index: -0.015, bond_index: -0.02 }
                 },
-                description: 'Long-term sovereign risk repricing',
-            },
+                description: 'Long-term sovereign risk repricing'
+            }
         ],
         secondaryEffects: [
             {
                 probability: 0.55,
                 effect: { type: 'inflation_change', absolute: 0.04, description: 'Inflation increases 4%' },
-                description: 'Temporary high inflation from sovereign debt monetization fears',
-            },
+                description: 'Temporary high inflation from sovereign debt monetization fears'
+            }
         ],
         cascadeTriggers: [
             { targetEvent: 'inflation_spike', probability: 0.35, delay: { type: 'months', count: 2 } },
             { targetEvent: 'civil_unrest', probability: 0.3, delay: { type: 'months', count: 3 } },
             { targetEvent: 'authoritarian_rise', probability: 0.25, delay: { type: 'months', count: 6 } },
-            { targetEvent: 'major_war', probability: 0.2, delay: { type: 'months', count: 9 } },
-        ],
+            { targetEvent: 'major_war', probability: 0.2, delay: { type: 'months', count: 9 } }
+        ]
     },
-    INFLATION_SPIKE_EVENT,
+    INFLATION_SPIKE_EVENT
 ];

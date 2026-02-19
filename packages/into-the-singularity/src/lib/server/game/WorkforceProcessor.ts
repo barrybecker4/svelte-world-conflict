@@ -29,16 +29,14 @@ export function processWorkforceChanges(company: Company, state: GameState): voi
     for (const c of state.companies.values()) {
         if (c.status === 'active') totalHumanEmployedByGame += c.humanEmployees;
     }
-    const availableForCompany = Math.max(
-        0,
-        laborAvailableToGame - totalHumanEmployedByGame + company.humanEmployees
-    );
+    const availableForCompany = Math.max(0, laborAvailableToGame - totalHumanEmployedByGame + company.humanEmployees);
 
     const aiPayrollPercent = company.weeklyBudget.aiPayrollPercent ?? 0;
     const payrollCategories = company.weeklyBudget.engineeringPercent + company.weeklyBudget.manufacturingPercent;
-    const discretionary = company.weeklyBudgetRemaining !== undefined
-        ? company.weeklyBudgetRemaining
-        : CorporateCalculator.calculateDiscretionaryBudget(company);
+    const discretionary =
+        company.weeklyBudgetRemaining !== undefined
+            ? company.weeklyBudgetRemaining
+            : CorporateCalculator.calculateDiscretionaryBudget(company);
     const totalPayrollBudget = discretionary * (payrollCategories / 100);
 
     const humanPayrollBudget = totalPayrollBudget * (1 - aiPayrollPercent / 100);
@@ -48,16 +46,11 @@ export function processWorkforceChanges(company: Company, state: GameState): voi
     targetHumanCount = Math.min(targetHumanCount, availableForCompany);
 
     const effectiveAICost = CorporateCalculator.calculateEffectiveAICostPerHumanEquivalent(company, state.macro);
-    const weeklyAICost = effectiveAICost * 12 / WEEKS_PER_YEAR; // Monthly to weekly
+    const weeklyAICost = (effectiveAICost * 12) / WEEKS_PER_YEAR; // Monthly to weekly
     const targetAIHumanEquivalent = aiPayrollBudget > 0 ? Math.floor(aiPayrollBudget / weeklyAICost) : 0;
 
-    const availableForHiring = company.cash +
-        Math.max(0, (company.creditLine ?? 0) - (company.creditUsed ?? 0));
-    const targetAICounts = distributeAITiers(
-        targetAIHumanEquivalent,
-        gameYear,
-        availableForHiring
-    );
+    const availableForHiring = company.cash + Math.max(0, (company.creditLine ?? 0) - (company.creditUsed ?? 0));
+    const targetAICounts = distributeAITiers(targetAIHumanEquivalent, gameYear, availableForHiring);
 
     const humanChange = targetHumanCount - company.humanEmployees;
     const maxWeeklyChange = Math.max(1, Math.floor(company.humanEmployees * 0.2));
@@ -65,16 +58,18 @@ export function processWorkforceChanges(company: Company, state: GameState): voi
 
     applyHumanEmployeeChanges(company, actualHumanChange, weeklySalary);
 
-    const currentAICount = company.aiEmployees.workers + company.aiEmployees.assistants +
-        company.aiEmployees.managers + company.aiEmployees.executives;
-    const targetAICount = targetAICounts.workers + targetAICounts.assistants +
-        targetAICounts.managers + targetAICounts.executives;
+    const currentAICount =
+        company.aiEmployees.workers +
+        company.aiEmployees.assistants +
+        company.aiEmployees.managers +
+        company.aiEmployees.executives;
+    const targetAICount =
+        targetAICounts.workers + targetAICounts.assistants + targetAICounts.managers + targetAICounts.executives;
     const aiGap = Math.max(0, targetAICount - currentAICount);
-    const maxAIChange =
-        Math.max(
-            Math.max(1, Math.floor(currentAICount * 0.2)),
-            Math.min(50, Math.max(5, Math.floor(aiGap * 0.30)))
-        );
+    const maxAIChange = Math.max(
+        Math.max(1, Math.floor(currentAICount * 0.2)),
+        Math.min(50, Math.max(5, Math.floor(aiGap * 0.3)))
+    );
     const aiChanges = {
         workers: clampChange(targetAICounts.workers - company.aiEmployees.workers, maxAIChange),
         assistants: clampChange(targetAICounts.assistants - company.aiEmployees.assistants, maxAIChange),
@@ -109,19 +104,14 @@ function applyHumanEmployeeChanges(company: Company, actualChange: number, weekl
     }
 }
 
-function applyAIEmployeeChanges(
-    company: Company,
-    changes: AITierCounts,
-    gameYear: number
-): void {
+function applyAIEmployeeChanges(company: Company, changes: AITierCounts, gameYear: number): void {
     const totalCost =
-        (changes.workers > 0 ? changes.workers * getAIMonthlyCost('worker', gameYear) / 4 : 0) +
-        (changes.assistants > 0 ? changes.assistants * getAIMonthlyCost('assistant', gameYear) / 4 : 0) +
-        (changes.managers > 0 ? changes.managers * getAIMonthlyCost('manager', gameYear) / 4 : 0) +
-        (changes.executives > 0 ? changes.executives * getAIMonthlyCost('executive', gameYear) / 4 : 0);
+        (changes.workers > 0 ? (changes.workers * getAIMonthlyCost('worker', gameYear)) / 4 : 0) +
+        (changes.assistants > 0 ? (changes.assistants * getAIMonthlyCost('assistant', gameYear)) / 4 : 0) +
+        (changes.managers > 0 ? (changes.managers * getAIMonthlyCost('manager', gameYear)) / 4 : 0) +
+        (changes.executives > 0 ? (changes.executives * getAIMonthlyCost('executive', gameYear)) / 4 : 0);
 
-    const availableCash = company.cash +
-        Math.max(0, (company.creditLine ?? 0) - (company.creditUsed ?? 0));
+    const availableCash = company.cash + Math.max(0, (company.creditLine ?? 0) - (company.creditUsed ?? 0));
     if (totalCost > availableCash && totalCost > 0) return;
 
     company.aiEmployees.workers = Math.max(0, company.aiEmployees.workers + changes.workers);
@@ -143,21 +133,17 @@ function applyAIEmployeeChanges(
 /** Tier shares of human-equivalents when multiple tiers available. Assistants and workers
  * are complementary (roles/privileges), not substitutes. */
 const TIER_SHARES = {
-    assistant: { base: 0.35, withManager: 0.30, withExecutive: 0.25 },
-    worker: { base: 0.65, withManager: 0.55, withExecutive: 0.50 },
+    assistant: { base: 0.35, withManager: 0.3, withExecutive: 0.25 },
+    worker: { base: 0.65, withManager: 0.55, withExecutive: 0.5 },
     manager: 0.15,
-    executive: 0.10
+    executive: 0.1
 };
 
 /**
  * Distribute AI human-equivalents across tiers. Assistants and workers are complementary
  * (roles/privileges), not substitutes: assistants support both humans and workers.
  */
-export function distributeAITiers(
-    totalHumanEquivalent: number,
-    gameYear: number,
-    availableCash: number
-): AITierCounts {
+export function distributeAITiers(totalHumanEquivalent: number, gameYear: number, availableCash: number): AITierCounts {
     const result: AITierCounts = { assistants: 0, workers: 0, managers: 0, executives: 0 };
     if (totalHumanEquivalent <= 0) return result;
 
@@ -181,13 +167,13 @@ export function distributeAITiers(
         const asstShare = executivesAvailable
             ? TIER_SHARES.assistant.withExecutive
             : managersAvailable
-                ? TIER_SHARES.assistant.withManager
-                : TIER_SHARES.assistant.base;
+              ? TIER_SHARES.assistant.withManager
+              : TIER_SHARES.assistant.base;
         const workerShare = executivesAvailable
             ? TIER_SHARES.worker.withExecutive
             : managersAvailable
-                ? TIER_SHARES.worker.withManager
-                : TIER_SHARES.worker.base;
+              ? TIER_SHARES.worker.withManager
+              : TIER_SHARES.worker.base;
         assistantEquiv = totalHumanEquivalent * asstShare;
         workerEquiv = totalHumanEquivalent * workerShare;
         managerEquiv = managersAvailable ? totalHumanEquivalent * TIER_SHARES.manager : 0;
@@ -198,37 +184,25 @@ export function distributeAITiers(
 
     if (assistantEquiv > 0) {
         const weeklyCost = getAIMonthlyCost('assistant', gameYear) / 4;
-        result.assistants = Math.min(
-            Math.floor(availableCash / weeklyCost),
-            Math.floor(assistantEquiv / 0.5)
-        );
+        result.assistants = Math.min(Math.floor(availableCash / weeklyCost), Math.floor(assistantEquiv / 0.5));
         availableCash -= result.assistants * weeklyCost;
     }
 
     if (workerEquiv > 0) {
         const weeklyCost = getAIMonthlyCost('worker', gameYear) / 4;
-        result.workers = Math.min(
-            Math.floor(availableCash / weeklyCost),
-            Math.floor(workerEquiv / 1.0)
-        );
+        result.workers = Math.min(Math.floor(availableCash / weeklyCost), Math.floor(workerEquiv / 1.0));
         availableCash -= result.workers * weeklyCost;
     }
 
     if (managerEquiv > 0) {
         const weeklyCost = getAIMonthlyCost('manager', gameYear) / 4;
-        result.managers = Math.min(
-            Math.floor(availableCash / weeklyCost),
-            Math.floor(managerEquiv / 3.0)
-        );
+        result.managers = Math.min(Math.floor(availableCash / weeklyCost), Math.floor(managerEquiv / 3.0));
         availableCash -= result.managers * weeklyCost;
     }
 
     if (executiveEquiv > 0) {
         const weeklyCost = getAIMonthlyCost('executive', gameYear) / 4;
-        result.executives = Math.min(
-            Math.floor(availableCash / weeklyCost),
-            Math.floor(executiveEquiv / 10.0)
-        );
+        result.executives = Math.min(Math.floor(availableCash / weeklyCost), Math.floor(executiveEquiv / 10.0));
     }
 
     return result;

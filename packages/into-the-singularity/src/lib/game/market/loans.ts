@@ -18,11 +18,7 @@ export interface WageOutcome {
 /**
  * Calculate loan cost analysis
  */
-export function calculateLoanCost(
-    loanAmount: number,
-    nominalInterestRate: number,
-    macro: MacroState
-): LoanAnalysis {
+export function calculateLoanCost(loanAmount: number, nominalInterestRate: number, macro: MacroState): LoanAnalysis {
     if (macro.monetaryStandard === 'fiat') {
         // Real cost = nominal rate - inflation
         const realCost = nominalInterestRate - macro.inflationRate;
@@ -30,7 +26,7 @@ export function calculateLoanCost(
             nominalRate: nominalInterestRate,
             realCost: realCost,
             attractive: realCost < 0.05, // Attractive if real cost < 5%
-            explanation: `Real cost: ${(realCost * 100).toFixed(1)}% (nominal ${(nominalInterestRate * 100).toFixed(1)}% - inflation ${(macro.inflationRate * 100).toFixed(1)}%)`,
+            explanation: `Real cost: ${(realCost * 100).toFixed(1)}% (nominal ${(nominalInterestRate * 100).toFixed(1)}% - inflation ${(macro.inflationRate * 100).toFixed(1)}%)`
         };
     } else {
         // Bitcoin standard: real cost = nominal rate + BTC appreciation
@@ -40,7 +36,7 @@ export function calculateLoanCost(
             nominalRate: nominalInterestRate,
             realCost: realCost,
             attractive: false, // Almost never attractive under Bitcoin standard
-            explanation: `Real cost: ${(realCost * 100).toFixed(1)}% (nominal ${(nominalInterestRate * 100).toFixed(1)}% + BTC appreciation ${(macro.btcDeflationRate * 100).toFixed(1)}%)`,
+            explanation: `Real cost: ${(realCost * 100).toFixed(1)}% (nominal ${(nominalInterestRate * 100).toFixed(1)}% + BTC appreciation ${(macro.btcDeflationRate * 100).toFixed(1)}%)`
         };
     }
 }
@@ -75,7 +71,7 @@ export function calculateWageNegotiation(currentWage: number, macro: MacroState)
         const expectedRaise = macro.inflationRate + 0.02; // Inflation + 2%
         return {
             newWage: currentWage * (1 + expectedRaise),
-            difficulty: 'normal',
+            difficulty: 'normal'
         };
     } else {
         // Workers accept nominal cuts because purchasing power is stable
@@ -86,7 +82,7 @@ export function calculateWageNegotiation(currentWage: number, macro: MacroState)
         return {
             newWage: currentWage * (1 - actualCut),
             difficulty: 'normal',
-            attritionRisk: 'low',
+            attritionRisk: 'low'
         };
     }
 }

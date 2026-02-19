@@ -36,18 +36,18 @@ export const POST: RequestHandler = async ({ params, platform }) => {
 
         // Remove open slots - filter them out before creating game state
         const activeSlots = pendingConfig.playerSlots.filter((s: any) => s.type !== 'Open');
-        
+
         // Count seated players: Set slots + AI slots + players who joined open slots
         let seatedPlayerCount = activeSlots.length; // Set and AI slots
         // Add players who joined open slots
         const openSlotIndices = new Set(
             pendingConfig.playerSlots
-                .map((s: any, idx: number) => s.type === 'Open' ? idx : -1)
+                .map((s: any, idx: number) => (s.type === 'Open' ? idx : -1))
                 .filter((idx: number) => idx !== -1)
         );
         const playersInOpenSlots = (game.players || []).filter((p: any) => openSlotIndices.has(p.slotIndex));
         seatedPlayerCount += playersInOpenSlots.length;
-        
+
         // Check minimum players requirement
         if (seatedPlayerCount < 2) {
             return json({ error: 'At least 2 players are required to start the game' }, { status: 400 });
@@ -75,16 +75,16 @@ export const POST: RequestHandler = async ({ params, platform }) => {
         if (currentPlayer?.isAI) {
             logger.info(`[start] First player is AI (slot ${currentPlayer.slotIndex}), processing their turn`);
             const { gameState: updatedGameState } = await processAiTurns(gameState, gameId, gameStorage, '[start]');
-            
+
             // Update game record with the AI turn results
             game.gameState = updatedGameState.toJSON();
             game.lastUpdateAt = Date.now();
             await gameStorage.saveGameStrong(game);
-            
+
             // Notify clients that the game has started with the updated state (AI turn already processed)
             // The processAiTurns function already sent notifyAiAction, but we also need notifyGameStarted
             await WebSocketNotifications.notifyGameStarted(gameId, game.gameState);
-            
+
             return json({
                 success: true,
                 gameState: game.gameState
@@ -100,10 +100,6 @@ export const POST: RequestHandler = async ({ params, platform }) => {
         });
     } catch (error) {
         logger.error('Error starting game:', error);
-        return json(
-            { error: error instanceof Error ? error.message : 'Failed to start game' },
-            { status: 500 }
-        );
+        return json({ error: error instanceof Error ? error.message : 'Failed to start game' }, { status: 500 });
     }
 };
-

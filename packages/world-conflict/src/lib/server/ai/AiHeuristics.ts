@@ -173,7 +173,7 @@ export function regionOpportunity(state: GameState, player: Player, regionIndex:
             const defendingSoldiers = state.soldierCount(neighborIdx);
             const opp = (attackingSoldiers / (defendingSoldiers + 0.01) - 0.9) * 0.5;
             const opportunityValue = clamp(opp, 0, 0.5) * regionFullValue(state, neighborIdx);
-            
+
             if (aiLevel === AI_LEVELS.NICE) {
                 return opportunityValue * 0.3;
             }

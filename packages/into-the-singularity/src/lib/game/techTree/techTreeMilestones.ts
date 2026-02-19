@@ -2,18 +2,17 @@
 
 import type { Company, MacroState } from '../types';
 
-export type TechCategory =
-    | 'ai'
-    | 'robotics'
-    | 'energy'
-    | 'biotech'
-    | 'neurotech'
-    | 'quantum'
-    | 'space'
-    | 'economic';
+export type TechCategory = 'ai' | 'robotics' | 'energy' | 'biotech' | 'neurotech' | 'quantum' | 'space' | 'economic';
 
 export const TECH_CATEGORIES: TechCategory[] = [
-    'ai', 'robotics', 'energy', 'biotech', 'neurotech', 'quantum', 'space', 'economic'
+    'ai',
+    'robotics',
+    'energy',
+    'biotech',
+    'neurotech',
+    'quantum',
+    'space',
+    'economic'
 ];
 
 export interface TechEffect {
@@ -32,8 +31,8 @@ export interface TechMilestone {
     description: string;
     prerequisites: string[];
     baseUnlockYear: number;
-    variance: number;                      // +/- years of randomness
-    globalProgress: number;                // 0-100
+    variance: number; // +/- years of randomness
+    globalProgress: number; // 0-100
     effects: TechEffect[];
 }
 
@@ -49,7 +48,7 @@ export const TECH_MILESTONES: TechMilestone[] = [
         baseUnlockYear: 2025,
         variance: 0,
         globalProgress: 100, // Already achieved
-        effects: [{ type: 'unlock_capability', capability: 'ai_assistants' }],
+        effects: [{ type: 'unlock_capability', capability: 'ai_assistants' }]
     },
     {
         id: 'ai_workers_viable',
@@ -62,8 +61,8 @@ export const TECH_MILESTONES: TechMilestone[] = [
         globalProgress: 0,
         effects: [
             { type: 'unlock_capability', capability: 'ai_workers' },
-            { type: 'tam_multiply', target: 'ai_ml', factor: 2 },
-        ],
+            { type: 'tam_multiply', target: 'ai_ml', factor: 2 }
+        ]
     },
     {
         id: 'multimodal_agents',
@@ -74,9 +73,7 @@ export const TECH_MILESTONES: TechMilestone[] = [
         baseUnlockYear: 2030,
         variance: 2,
         globalProgress: 0,
-        effects: [
-            { type: 'tam_multiply', target: 'robotics', factor: 1.5 },
-        ],
+        effects: [{ type: 'tam_multiply', target: 'robotics', factor: 1.5 }]
     },
     {
         id: 'proto_agi',
@@ -90,8 +87,8 @@ export const TECH_MILESTONES: TechMilestone[] = [
         effects: [
             { type: 'tam_multiply', target: 'ai_ml', factor: 3 },
             { type: 'macro_change', macroField: 'aiProductivityGain', macroValue: 0.1 },
-            { type: 'macro_change', macroField: 'marketSentiment', macroValue: 0.03 },
-        ],
+            { type: 'macro_change', macroField: 'marketSentiment', macroValue: 0.03 }
+        ]
     },
     {
         id: 'agi',
@@ -106,8 +103,8 @@ export const TECH_MILESTONES: TechMilestone[] = [
             { type: 'unlock_capability', capability: 'ai_managers' },
             { type: 'tam_multiply', target: 'ai_ml', factor: 5 },
             { type: 'macro_change', macroField: 'marketSentiment', macroValue: 0.05 },
-            { type: 'macro_change', macroField: 'bitcoinAdoption', macroValue: 5 },
-        ],
+            { type: 'macro_change', macroField: 'bitcoinAdoption', macroValue: 5 }
+        ]
     },
     {
         id: 'asi',
@@ -120,8 +117,8 @@ export const TECH_MILESTONES: TechMilestone[] = [
         globalProgress: 0,
         effects: [
             { type: 'unlock_capability', capability: 'ai_executives' },
-            { type: 'tam_multiply', target: 'ai_ml', factor: 10 },
-        ],
+            { type: 'tam_multiply', target: 'ai_ml', factor: 10 }
+        ]
     },
     {
         id: 'singularity',
@@ -132,7 +129,7 @@ export const TECH_MILESTONES: TechMilestone[] = [
         baseUnlockYear: 2048,
         variance: 7,
         globalProgress: 0,
-        effects: [{ type: 'macro_change', macroField: 'singularityReached', macroValue: 1 }],
+        effects: [{ type: 'macro_change', macroField: 'singularityReached', macroValue: 1 }]
     },
 
     // Robotics
@@ -145,7 +142,7 @@ export const TECH_MILESTONES: TechMilestone[] = [
         baseUnlockYear: 2027,
         variance: 2,
         globalProgress: 0,
-        effects: [],
+        effects: []
     },
     {
         id: 'humanoid_1_per_1000',
@@ -156,9 +153,7 @@ export const TECH_MILESTONES: TechMilestone[] = [
         baseUnlockYear: 2029,
         variance: 2,
         globalProgress: 0,
-        effects: [
-            { type: 'tam_multiply', target: 'robotics', factor: 3 },
-        ],
+        effects: [{ type: 'tam_multiply', target: 'robotics', factor: 3 }]
     },
     {
         id: 'humanoid_1_per_100',
@@ -169,9 +164,7 @@ export const TECH_MILESTONES: TechMilestone[] = [
         baseUnlockYear: 2033,
         variance: 2,
         globalProgress: 0,
-        effects: [
-            { type: 'tam_multiply', target: 'robotics', factor: 2 },
-        ],
+        effects: [{ type: 'tam_multiply', target: 'robotics', factor: 2 }]
     },
     {
         id: 'humanoid_1_per_10',
@@ -182,9 +175,7 @@ export const TECH_MILESTONES: TechMilestone[] = [
         baseUnlockYear: 2036,
         variance: 3,
         globalProgress: 0,
-        effects: [
-            { type: 'macro_change', macroField: 'unemploymentRate', macroValue: 0.4 },
-        ],
+        effects: [{ type: 'macro_change', macroField: 'unemploymentRate', macroValue: 0.4 }]
     },
     {
         id: 'humanoid_1_per_1',
@@ -195,9 +186,7 @@ export const TECH_MILESTONES: TechMilestone[] = [
         baseUnlockYear: 2039,
         variance: 3,
         globalProgress: 0,
-        effects: [
-            { type: 'macro_change', macroField: 'unemploymentRate', macroValue: 0.7 },
-        ],
+        effects: [{ type: 'macro_change', macroField: 'unemploymentRate', macroValue: 0.7 }]
     },
     {
         id: 'humanoid_10_per_1',
@@ -208,9 +197,7 @@ export const TECH_MILESTONES: TechMilestone[] = [
         baseUnlockYear: 2042,
         variance: 3,
         globalProgress: 0,
-        effects: [
-            { type: 'macro_change', macroField: 'unemploymentRate', macroValue: 0.95 },
-        ],
+        effects: [{ type: 'macro_change', macroField: 'unemploymentRate', macroValue: 0.95 }]
     },
     {
         id: 'humanoid_100_per_1',
@@ -221,9 +208,7 @@ export const TECH_MILESTONES: TechMilestone[] = [
         baseUnlockYear: 2045,
         variance: 3,
         globalProgress: 0,
-        effects: [
-            { type: 'macro_change', macroField: 'unemploymentRate', macroValue: 0.95 },
-        ],
+        effects: [{ type: 'macro_change', macroField: 'unemploymentRate', macroValue: 0.95 }]
     },
     {
         id: 'humanoid_1000_per_1',
@@ -234,9 +219,7 @@ export const TECH_MILESTONES: TechMilestone[] = [
         baseUnlockYear: 2047,
         variance: 3,
         globalProgress: 0,
-        effects: [
-            { type: 'macro_change', macroField: 'unemploymentRate', macroValue: 0.95 },
-        ],
+        effects: [{ type: 'macro_change', macroField: 'unemploymentRate', macroValue: 0.95 }]
     },
 
     // Energy
@@ -251,8 +234,8 @@ export const TECH_MILESTONES: TechMilestone[] = [
         globalProgress: 0,
         effects: [
             { type: 'tam_multiply', target: 'energy', factor: 1.5 },
-            { type: 'macro_change', macroField: 'marketSentiment', macroValue: 0.02 },
-        ],
+            { type: 'macro_change', macroField: 'marketSentiment', macroValue: 0.02 }
+        ]
     },
     {
         id: 'fusion_5_percent',
@@ -263,9 +246,7 @@ export const TECH_MILESTONES: TechMilestone[] = [
         baseUnlockYear: 2032,
         variance: 3,
         globalProgress: 0,
-        effects: [
-            { type: 'macro_change', macroField: 'energyCostMultiplier', macroValue: 0.9 },
-        ],
+        effects: [{ type: 'macro_change', macroField: 'energyCostMultiplier', macroValue: 0.9 }]
     },
     {
         id: 'fusion_10_percent',
@@ -276,9 +257,7 @@ export const TECH_MILESTONES: TechMilestone[] = [
         baseUnlockYear: 2035,
         variance: 3,
         globalProgress: 0,
-        effects: [
-            { type: 'macro_change', macroField: 'energyCostMultiplier', macroValue: 0.9 },
-        ],
+        effects: [{ type: 'macro_change', macroField: 'energyCostMultiplier', macroValue: 0.9 }]
     },
     {
         id: 'fusion_40_percent',
@@ -289,9 +268,7 @@ export const TECH_MILESTONES: TechMilestone[] = [
         baseUnlockYear: 2039,
         variance: 3,
         globalProgress: 0,
-        effects: [
-            { type: 'macro_change', macroField: 'energyCostMultiplier', macroValue: 0.5 },
-        ],
+        effects: [{ type: 'macro_change', macroField: 'energyCostMultiplier', macroValue: 0.5 }]
     },
     {
         id: 'energy_free',
@@ -304,8 +281,8 @@ export const TECH_MILESTONES: TechMilestone[] = [
         globalProgress: 0,
         effects: [
             { type: 'tam_collapse', target: 'energy' },
-            { type: 'macro_change', macroField: 'energyCostMultiplier', macroValue: 0.01 },
-        ],
+            { type: 'macro_change', macroField: 'energyCostMultiplier', macroValue: 0.01 }
+        ]
     },
 
     // Biotech
@@ -318,9 +295,7 @@ export const TECH_MILESTONES: TechMilestone[] = [
         baseUnlockYear: 2027,
         variance: 2,
         globalProgress: 0,
-        effects: [
-            { type: 'tam_multiply', target: 'biotech', factor: 1.3 },
-        ],
+        effects: [{ type: 'tam_multiply', target: 'biotech', factor: 1.3 }]
     },
     {
         id: 'gene_editing_many_diseases',
@@ -331,9 +306,7 @@ export const TECH_MILESTONES: TechMilestone[] = [
         baseUnlockYear: 2029,
         variance: 2,
         globalProgress: 0,
-        effects: [
-            { type: 'tam_multiply', target: 'biotech', factor: 1.3 },
-        ],
+        effects: [{ type: 'tam_multiply', target: 'biotech', factor: 1.3 }]
     },
     {
         id: 'cancer_cured',
@@ -344,9 +317,7 @@ export const TECH_MILESTONES: TechMilestone[] = [
         baseUnlockYear: 2031,
         variance: 3,
         globalProgress: 0,
-        effects: [
-            { type: 'macro_change', macroField: 'lifeExpectancy', macroValue: 85 },
-        ],
+        effects: [{ type: 'macro_change', macroField: 'lifeExpectancy', macroValue: 85 }]
     },
     {
         id: 'all_disease_cured',
@@ -357,9 +328,7 @@ export const TECH_MILESTONES: TechMilestone[] = [
         baseUnlockYear: 2035,
         variance: 3,
         globalProgress: 0,
-        effects: [
-            { type: 'macro_change', macroField: 'lifeExpectancy', macroValue: 95 },
-        ],
+        effects: [{ type: 'macro_change', macroField: 'lifeExpectancy', macroValue: 95 }]
     },
     {
         id: 'longevity_escape_velocity',
@@ -372,8 +341,8 @@ export const TECH_MILESTONES: TechMilestone[] = [
         globalProgress: 0,
         effects: [
             { type: 'tam_multiply', target: 'biotech', factor: 5 },
-            { type: 'macro_change', macroField: 'lifeExpectancy', macroValue: 150 },
-        ],
+            { type: 'macro_change', macroField: 'lifeExpectancy', macroValue: 150 }
+        ]
     },
     {
         id: 'aging_halted',
@@ -386,8 +355,8 @@ export const TECH_MILESTONES: TechMilestone[] = [
         globalProgress: 0,
         effects: [
             { type: 'tam_multiply', target: 'biotech', factor: 5 },
-            { type: 'macro_change', macroField: 'lifeExpectancy', macroValue: 160 },
-        ],
+            { type: 'macro_change', macroField: 'lifeExpectancy', macroValue: 160 }
+        ]
     },
     {
         id: 'aging_reversal',
@@ -400,8 +369,8 @@ export const TECH_MILESTONES: TechMilestone[] = [
         globalProgress: 0,
         effects: [
             { type: 'tam_multiply', target: 'biotech', factor: 5 },
-            { type: 'macro_change', macroField: 'lifeExpectancy', macroValue: 180 },
-        ],
+            { type: 'macro_change', macroField: 'lifeExpectancy', macroValue: 180 }
+        ]
     },
     {
         id: 'immortality',
@@ -412,9 +381,7 @@ export const TECH_MILESTONES: TechMilestone[] = [
         baseUnlockYear: 2045,
         variance: 5,
         globalProgress: 0,
-        effects: [
-            { type: 'tam_multiply', target: 'biotech', factor: 10 },
-        ],
+        effects: [{ type: 'tam_multiply', target: 'biotech', factor: 10 }]
     },
 
     // Neurotech
@@ -427,7 +394,7 @@ export const TECH_MILESTONES: TechMilestone[] = [
         baseUnlockYear: 2028,
         variance: 3,
         globalProgress: 0,
-        effects: [],
+        effects: []
     },
     {
         id: 'cognitive_enhancement',
@@ -438,9 +405,7 @@ export const TECH_MILESTONES: TechMilestone[] = [
         baseUnlockYear: 2033,
         variance: 3,
         globalProgress: 0,
-        effects: [
-            { type: 'macro_change', macroField: 'aiProductivityGain', macroValue: 0.2 },
-        ],
+        effects: [{ type: 'macro_change', macroField: 'aiProductivityGain', macroValue: 0.2 }]
     },
     {
         id: 'memory_expansion',
@@ -451,9 +416,7 @@ export const TECH_MILESTONES: TechMilestone[] = [
         baseUnlockYear: 2040,
         variance: 4,
         globalProgress: 0,
-        effects: [
-            { type: 'macro_change', macroField: 'aiProductivityGain', macroValue: 0.5 },
-        ],
+        effects: [{ type: 'macro_change', macroField: 'aiProductivityGain', macroValue: 0.5 }]
     },
     {
         id: 'consciousness_upload',
@@ -464,7 +427,7 @@ export const TECH_MILESTONES: TechMilestone[] = [
         baseUnlockYear: 2046,
         variance: 5,
         globalProgress: 0,
-        effects: [],
+        effects: []
     },
 
     // Quantum
@@ -477,23 +440,19 @@ export const TECH_MILESTONES: TechMilestone[] = [
         baseUnlockYear: 2026,
         variance: 2,
         globalProgress: 0,
-        effects: [
-            { type: 'tam_multiply', target: 'semiconductors', factor: 1.2 },
-        ],
+        effects: [{ type: 'tam_multiply', target: 'semiconductors', factor: 1.2 }]
     },
     {
-       id: 'quantum_100_qubits',
-       name: '100 logical Qubits',
-       category: 'quantum',
-       description: 'Quantum computers reach 100 logical qubits',
-       prerequisites: ['advanced_llms'],
-       baseUnlockYear: 2028,
-       variance: 2,
-       globalProgress: 0,
-       effects: [
-           { type: 'tam_multiply', target: 'semiconductors', factor: 1.2 },
-       ],
-   },
+        id: 'quantum_100_qubits',
+        name: '100 logical Qubits',
+        category: 'quantum',
+        description: 'Quantum computers reach 100 logical qubits',
+        prerequisites: ['advanced_llms'],
+        baseUnlockYear: 2028,
+        variance: 2,
+        globalProgress: 0,
+        effects: [{ type: 'tam_multiply', target: 'semiconductors', factor: 1.2 }]
+    },
     {
         id: 'quantum_1000_qubits',
         name: '1K Qubits',
@@ -503,9 +462,7 @@ export const TECH_MILESTONES: TechMilestone[] = [
         baseUnlockYear: 2030,
         variance: 2,
         globalProgress: 0,
-        effects: [
-            { type: 'tam_multiply', target: 'semiconductors', factor: 1.2 },
-        ],
+        effects: [{ type: 'tam_multiply', target: 'semiconductors', factor: 1.2 }]
     },
     {
         id: 'quantum_100k_qubits',
@@ -516,9 +473,7 @@ export const TECH_MILESTONES: TechMilestone[] = [
         baseUnlockYear: 2033,
         variance: 3,
         globalProgress: 0,
-        effects: [
-            { type: 'tam_multiply', target: 'semiconductors', factor: 1.5 },
-        ],
+        effects: [{ type: 'tam_multiply', target: 'semiconductors', factor: 1.5 }]
     },
     {
         id: 'quantum_supremacy',
@@ -529,7 +484,7 @@ export const TECH_MILESTONES: TechMilestone[] = [
         baseUnlockYear: 2035,
         variance: 4,
         globalProgress: 0,
-        effects: [],
+        effects: []
     },
     {
         id: 'quantum_billion',
@@ -540,7 +495,7 @@ export const TECH_MILESTONES: TechMilestone[] = [
         baseUnlockYear: 2042,
         variance: 4,
         globalProgress: 0,
-        effects: [],
+        effects: []
     },
 
     // Space
@@ -553,7 +508,7 @@ export const TECH_MILESTONES: TechMilestone[] = [
         baseUnlockYear: 2031,
         variance: 3,
         globalProgress: 0,
-        effects: [],
+        effects: []
     },
     {
         id: 'mars_colony',
@@ -564,9 +519,7 @@ export const TECH_MILESTONES: TechMilestone[] = [
         baseUnlockYear: 2035,
         variance: 4,
         globalProgress: 0,
-        effects: [
-            { type: 'tam_multiply', target: 'defense', factor: 1.5 },
-        ],
+        effects: [{ type: 'tam_multiply', target: 'defense', factor: 1.5 }]
     },
     {
         id: 'mars_terraforming',
@@ -577,7 +530,7 @@ export const TECH_MILESTONES: TechMilestone[] = [
         baseUnlockYear: 2045,
         variance: 5,
         globalProgress: 0,
-        effects: [],
+        effects: []
     },
     {
         id: 'warp_speed',
@@ -588,7 +541,7 @@ export const TECH_MILESTONES: TechMilestone[] = [
         baseUnlockYear: 2044,
         variance: 5,
         globalProgress: 0,
-        effects: [],
+        effects: []
     },
     {
         id: 'interstellar',
@@ -599,8 +552,8 @@ export const TECH_MILESTONES: TechMilestone[] = [
         baseUnlockYear: 2055,
         variance: 7,
         globalProgress: 0,
-        effects: [],
-    },
+        effects: []
+    }
 ];
 
 /**
@@ -635,8 +588,7 @@ export function getMilestoneUnlockStatus(
 
     // Check if prerequisites are met
     const prereqsMet = milestone.prerequisites.every(
-        p => company.techState.unlockedMilestones.includes(p) ||
-             macro.achievedMilestones.includes(p)
+        p => company.techState.unlockedMilestones.includes(p) || macro.achievedMilestones.includes(p)
     );
 
     if (prereqsMet) {
@@ -649,11 +601,7 @@ export function getMilestoneUnlockStatus(
 /**
  * Get combined progress for a milestone (company + global)
  */
-export function getMilestoneProgress(
-    milestone: TechMilestone,
-    company: Company,
-    macro: MacroState
-): number {
+export function getMilestoneProgress(milestone: TechMilestone, company: Company, macro: MacroState): number {
     const isCompanyUnlocked = company.techState.unlockedMilestones.includes(milestone.id);
     const isGlobalUnlocked = macro.achievedMilestones.includes(milestone.id);
 

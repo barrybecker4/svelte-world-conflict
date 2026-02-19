@@ -18,7 +18,8 @@ export class CardManager {
             return card;
         } else {
             const card = state.state.socialAdminCards[state.state.socialAdminDeckIndex];
-            state.state.socialAdminDeckIndex = (state.state.socialAdminDeckIndex + 1) % state.state.socialAdminCards.length;
+            state.state.socialAdminDeckIndex =
+                (state.state.socialAdminDeckIndex + 1) % state.state.socialAdminCards.length;
             return card;
         }
     }
@@ -106,32 +107,32 @@ export class CardManager {
         // Handle "pay each player" actions
         if (action.payEachPlayer && action.value < 0) {
             const amount = Math.abs(action.value);
-            
+
             // Get all other active players (excluding current player and eliminated players)
             const otherPlayers = getOtherActivePlayers(state, playerSlot);
-            
+
             const totalAmount = amount * otherPlayers.length;
-            
+
             // Card payments are mandatory - allow negative credits
             state.forceSubtractCredits(playerSlot, totalAmount);
-            
+
             // Add amount to each other player
             for (const otherPlayer of otherPlayers) {
                 state.addCredits(otherPlayer.slotIndex, amount);
             }
-            
+
             return { success: true, credits: -totalAmount };
         }
 
         // Handle "collect from each player" actions
         if (action.collectFromEachPlayer && action.value > 0) {
             const amount = action.value;
-            
+
             // Get all other active players (excluding current player and eliminated players)
             const otherPlayers = getOtherActivePlayers(state, playerSlot);
-            
+
             let totalCollected = 0;
-            
+
             // Collect amount from each other player
             for (const otherPlayer of otherPlayers) {
                 // Check if other player can afford the payment
@@ -147,12 +148,12 @@ export class CardManager {
                     }
                 }
             }
-            
+
             // Add total collected to current player
             if (totalCollected > 0) {
                 state.addCredits(playerSlot, totalCollected);
             }
-            
+
             return { success: true, credits: totalCollected };
         }
 
@@ -170,10 +171,7 @@ export class CardManager {
     /**
      * Handle jail action
      */
-    private static handleJailAction(
-        state: GalactopolyGameState,
-        playerSlot: number
-    ): { success: boolean } {
+    private static handleJailAction(state: GalactopolyGameState, playerSlot: number): { success: boolean } {
         state.putPlayerInJail(playerSlot);
         return { success: true };
     }
@@ -181,10 +179,7 @@ export class CardManager {
     /**
      * Handle get out of jail action
      */
-    private static handleGetOutOfJailAction(
-        state: GalactopolyGameState,
-        playerSlot: number
-    ): { success: boolean } {
+    private static handleGetOutOfJailAction(state: GalactopolyGameState, playerSlot: number): { success: boolean } {
         state.addGetOutOfJailCard(playerSlot);
         return { success: true };
     }
@@ -237,4 +232,3 @@ export class CardManager {
         return { success: true, credits: action.value };
     }
 }
-

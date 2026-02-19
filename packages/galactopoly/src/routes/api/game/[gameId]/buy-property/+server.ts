@@ -6,7 +6,13 @@ import type { RequestHandler } from './$types';
 import { PropertyManager } from '$lib/game/mechanics/PropertyManager';
 import { formatCredits } from '$lib/utils/formatUtils';
 import { getPropertyName } from '$lib/game/mechanics/propertyUtils';
-import { validateAndLoadGame, saveGameState, notifyGameUpdate, createPlayerEvent, handleApiError } from '$lib/server/api-utils';
+import {
+    validateAndLoadGame,
+    saveGameState,
+    notifyGameUpdate,
+    createPlayerEvent,
+    handleApiError
+} from '$lib/server/api-utils';
 import type { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
 import type { Player } from '$lib/game/entities/gameTypes';
 import { formatPlayerNameForLog, formatPropertyNameForLog } from '$lib/utils/logMessageUtils';
@@ -14,10 +20,7 @@ import { formatPlayerNameForLog, formatPropertyNameForLog } from '$lib/utils/log
 /**
  * Calculate the adjusted property price with cost multiplier
  */
-function calculateAdjustedPrice(
-    gameState: GalactopolyGameState,
-    propertyId: number
-): number {
+function calculateAdjustedPrice(gameState: GalactopolyGameState, propertyId: number): number {
     const basePrice = PropertyManager.getPropertyPrice(propertyId);
     const multiplier = gameState.state.settings?.planetsCostMultiple || 1;
     return Math.floor(basePrice * multiplier);
@@ -45,24 +48,12 @@ function createPurchaseEvents(
     }
 
     // Create buy-property event
-    const buyEvent = createPlayerEvent(
-        playerSlot,
-        player.name,
-        player.token,
-        'buy-property',
-        message
-    );
+    const buyEvent = createPlayerEvent(playerSlot, player.name, player.token, 'buy-property', message);
     events.push(buyEvent);
 
     // If set completed, also create complete-set event for fanfare
     if (setCompletion.completed) {
-        const completeSetEvent = createPlayerEvent(
-            playerSlot,
-            player.name,
-            player.token,
-            'complete-set',
-            message
-        );
+        const completeSetEvent = createPlayerEvent(playerSlot, player.name, player.token, 'complete-set', message);
         events.push(completeSetEvent);
     }
 
@@ -103,7 +94,14 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         const setCompletion = PropertyManager.checkSetCompletion(gameState, playerSlot, body.propertyId);
 
         // Create player events
-        const playerEvents = createPurchaseEvents(player, playerSlot, propertyName, price, setCompletion, body.propertyId);
+        const playerEvents = createPurchaseEvents(
+            player,
+            playerSlot,
+            propertyName,
+            price,
+            setCompletion,
+            body.propertyId
+        );
 
         // Broadcast events via WebSocket
         await notifyGameUpdate(

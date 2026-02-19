@@ -53,7 +53,7 @@ export async function sendNotification(options: SendNotificationOptions): Promis
         }
 
         const result = (await response.json()) as NotificationResponse;
-        
+
         if (result.sentCount === 0) {
             logger.debug(`No clients received ${message.type} for game ${gameId}`);
         } else {
@@ -62,11 +62,14 @@ export async function sendNotification(options: SendNotificationOptions): Promis
     } catch (error) {
         // Distinguish timeout/connection errors (expected when worker isn't running) from other errors
         if (error instanceof Error) {
-            const isConnectionError = 
-                error.name === 'AbortError' || 
+            const isConnectionError =
+                error.name === 'AbortError' ||
                 error.message.includes('fetch failed') ||
-                (error.cause && typeof error.cause === 'object' && 'code' in error.cause && error.cause.code === 'UND_ERR_SOCKET');
-            
+                (error.cause &&
+                    typeof error.cause === 'object' &&
+                    'code' in error.cause &&
+                    error.cause.code === 'UND_ERR_SOCKET');
+
             if (isConnectionError) {
                 logger.debug(`Notification skipped for game ${gameId} - worker not available (expected in local dev)`);
             } else {

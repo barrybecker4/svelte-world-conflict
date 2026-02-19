@@ -208,18 +208,14 @@ describe('getEffectiveHumanSalary', () => {
         const company = makeCompany({ industry: 'ai_ml' });
         const base = makeMacro({ monetaryStandard: 'fiat', cumulativeInflation: 0 });
         const inflated = makeMacro({ monetaryStandard: 'fiat', cumulativeInflation: 0.1 });
-        expect(getEffectiveHumanSalary(company, inflated)).toBeGreaterThan(
-            getEffectiveHumanSalary(company, base)
-        );
+        expect(getEffectiveHumanSalary(company, inflated)).toBeGreaterThan(getEffectiveHumanSalary(company, base));
     });
 
     it('is lower with high unemployment (no scarcity bonus)', () => {
         const company = makeCompany({ industry: 'ai_ml' });
         const lowUnemp = makeMacro({ unemploymentRate: 0.03 });
         const highUnemp = makeMacro({ unemploymentRate: 0.15 });
-        expect(getEffectiveHumanSalary(company, highUnemp)).toBeLessThan(
-            getEffectiveHumanSalary(company, lowUnemp)
-        );
+        expect(getEffectiveHumanSalary(company, highUnemp)).toBeLessThan(getEffectiveHumanSalary(company, lowUnemp));
     });
 });
 
@@ -228,16 +224,9 @@ describe('calculateDailyCosts', () => {
         const company = makeCompany({ industry: 'ai_ml', humanEmployees: 100 });
         const macro = makeMacro();
         const costs = calculateDailyCosts(company, macro);
-        const fixed =
-            costs.payroll +
-            costs.aiServices +
-            costs.infrastructure +
-            costs.debtService;
+        const fixed = costs.payroll + costs.aiServices + costs.infrastructure + costs.debtService;
         expect(costs.total).toBeGreaterThanOrEqual(fixed);
-        expect(costs.total).toBeCloseTo(
-            fixed + costs.rdSpend + costs.marketingSpend + costs.lobbyingSpend,
-            5
-        );
+        expect(costs.total).toBeCloseTo(fixed + costs.rdSpend + costs.marketingSpend + costs.lobbyingSpend, 5);
     });
 
     it('includes payroll and infrastructure for human employees', () => {

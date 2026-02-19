@@ -22,13 +22,13 @@ export class TaxManager {
      */
     static calculateLuxuryTax(state: GalactopolyGameState, playerSlot: number): number {
         const credits = state.getPlayerCredits(playerSlot);
-        
+
         // Calculate total property value (face cost)
         const playerProps = state.getPlayerProperties(playerSlot);
         const propertyValue = playerProps.reduce((total, propId) => {
             return total + getPropertyPrice(propId);
         }, 0);
-        
+
         const totalWealth = credits + propertyValue;
         const wealthAbove1000 = Math.max(0, totalWealth - 1000);
         return Math.floor(wealthAbove1000 * 0.1);
@@ -46,22 +46,25 @@ export class TaxManager {
         if (amount === 0) {
             return { success: true, amount: 0 };
         }
-        
+
         // Taxes are mandatory - allow negative credits
         state.forceSubtractCredits(playerSlot, amount);
-        
+
         // Set timer if credits are now negative
         if (state.getPlayerCredits(playerSlot) < 0) {
             state.setNegativeCreditsTimer(playerSlot, Date.now());
         }
-        
+
         return { success: true, amount };
     }
 
     /**
      * Pay wealth tax
      */
-    static payWealthTax(state: GalactopolyGameState, playerSlot: number): { success: boolean; amount: number; error?: string } {
+    static payWealthTax(
+        state: GalactopolyGameState,
+        playerSlot: number
+    ): { success: boolean; amount: number; error?: string } {
         const amount = this.calculateWealthTax(state, playerSlot);
         return this.payTax(state, playerSlot, amount, 'wealth tax');
     }
@@ -69,9 +72,11 @@ export class TaxManager {
     /**
      * Pay luxury tax
      */
-    static payLuxuryTax(state: GalactopolyGameState, playerSlot: number): { success: boolean; amount: number; error?: string } {
+    static payLuxuryTax(
+        state: GalactopolyGameState,
+        playerSlot: number
+    ): { success: boolean; amount: number; error?: string } {
         const amount = this.calculateLuxuryTax(state, playerSlot);
         return this.payTax(state, playerSlot, amount, 'luxury tax');
     }
 }
-

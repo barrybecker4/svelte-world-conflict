@@ -102,7 +102,10 @@ class WebSocketNotifier {
                 logger.debug(`Sent ${message.type} to ${result.sentCount} clients for game ${gameId}`);
             }
         } catch (error) {
-            logger.error(`WebSocket notification failed for ${message.type} game ${gameId}:`, error instanceof Error ? error.message : error);
+            logger.error(
+                `WebSocket notification failed for ${message.type} game ${gameId}:`,
+                error instanceof Error ? error.message : error
+            );
             // Don't throw - we don't want to fail the request if notifications fail
         }
     }

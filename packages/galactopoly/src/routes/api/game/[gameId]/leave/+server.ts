@@ -30,7 +30,9 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
 
         if (!platform?.env?.GALACTOPOLY_KV) {
             return json(
-                { error: 'GALACTOPOLY_KV is not available. In local dev, run `npm run dev:wrangler` from packages/galactopoly.' },
+                {
+                    error: 'GALACTOPOLY_KV is not available. In local dev, run `npm run dev:wrangler` from packages/galactopoly.'
+                },
                 { status: 500 }
             );
         }
@@ -86,9 +88,6 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         }
     } catch (error) {
         logger.error('Error processing quit:', error);
-        return json(
-            { error: error instanceof Error ? error.message : 'Failed to process quit' },
-            { status: 500 }
-        );
+        return json({ error: error instanceof Error ? error.message : 'Failed to process quit' }, { status: 500 });
     }
 };

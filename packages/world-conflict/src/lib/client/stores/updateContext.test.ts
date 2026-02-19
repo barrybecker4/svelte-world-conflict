@@ -102,11 +102,7 @@ describe('getUpdateContext', () => {
     });
 
     it('should compute newlyEliminatedThisTurn', () => {
-        const players = [
-            createPlayer(0, 'Human'),
-            createPlayer(1, 'AI1', true),
-            createPlayer(2, 'AI2', true)
-        ];
+        const players = [createPlayer(0, 'Human'), createPlayer(1, 'AI1', true), createPlayer(2, 'AI2', true)];
         const currentState = createGameState({
             players,
             ownersByRegion: { 0: 0, 1: 1, 2: 2 }
@@ -131,11 +127,7 @@ describe('findIntermediateAiSlots', () => {
     });
 
     it('should return AI slots between old and new current player', () => {
-        const players = [
-            createPlayer(0, 'Human'),
-            createPlayer(1, 'AI1', true),
-            createPlayer(2, 'AI2', true)
-        ];
+        const players = [createPlayer(0, 'Human'), createPlayer(1, 'AI1', true), createPlayer(2, 'AI2', true)];
         const ownersByRegion = { 0: 0, 1: 1, 2: 2 };
         const oldState = createGameState({ currentPlayerSlot: 0, players, ownersByRegion });
         const newState = createGameState({ currentPlayerSlot: 2, turnNumber: 2, players, ownersByRegion });
@@ -161,11 +153,7 @@ describe('findIntermediateAiSlots', () => {
     });
 
     it('should handle game ended (endResult set) and return AI slots for replay', () => {
-        const players = [
-            createPlayer(0, 'Human'),
-            createPlayer(1, 'AI1', true),
-            createPlayer(2, 'AI2', true)
-        ];
+        const players = [createPlayer(0, 'Human'), createPlayer(1, 'AI1', true), createPlayer(2, 'AI2', true)];
         const oldState = createGameState({
             currentPlayerSlot: 0,
             players,

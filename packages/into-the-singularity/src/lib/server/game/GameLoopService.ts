@@ -15,12 +15,15 @@ import { hasPendingProposalsInvolvingHumans } from '$lib/game/proposals/proposal
 import { applyGameEndChecks, getCurrentGameYear } from './gameEndChecks';
 
 // In-memory cache of running game loops
-const activeLoops = new Map<string, {
-    loop: GameLoop;
-    lastTick: number;
-    lastBroadcast: number;
-    accumulatedDays: number; // Track fractional days across ticks
-}>();
+const activeLoops = new Map<
+    string,
+    {
+        loop: GameLoop;
+        lastTick: number;
+        lastBroadcast: number;
+        accumulatedDays: number; // Track fractional days across ticks
+    }
+>();
 
 const TICK_INTERVAL_MS = 1000; // Process ticks every 1 second (client requests at this interval)
 const BROADCAST_INTERVAL_MS = 2000; // Broadcast every 2 seconds
@@ -84,12 +87,11 @@ export async function processGameTick(gameId: string, storage: GameStorage): Pro
     const gameState = deserializeGameState(game.gameState);
     const now = Date.now();
     // First tick ever: lastTickAt unset - use (now - 1s) so we process ~1 sec. Don't throttle.
-    const lastTickAt = game.lastTickAt ?? (now - 1000);
+    const lastTickAt = game.lastTickAt ?? now - 1000;
     const elapsedMs = Math.max(0, now - lastTickAt);
 
     // Throttle: multiple clients poll /tick; without this, N clients advance time ~Nx faster
-    const effectiveElapsedMs =
-        game.lastTickAt != null && elapsedMs < MIN_TICK_INTERVAL_MS ? 0 : elapsedMs;
+    const effectiveElapsedMs = game.lastTickAt != null && elapsedMs < MIN_TICK_INTERVAL_MS ? 0 : elapsedMs;
     const elapsedSeconds = effectiveElapsedMs / 1000;
 
     const active = getOrCreateActiveLoop(gameId, gameState);
@@ -165,9 +167,7 @@ function processDaysWithEndYearCheck(
     daysToProcess: number,
     humanPlayerIds: Set<string> | undefined
 ): void {
-    const endYear = gameState.config?.endCondition?.type === 'endYear'
-        ? gameState.config.endCondition.year
-        : null;
+    const endYear = gameState.config?.endCondition?.type === 'endYear' ? gameState.config.endCondition.year : null;
 
     for (let i = 0; i < daysToProcess; i++) {
         loop.processDayTick(humanPlayerIds);
@@ -194,7 +194,7 @@ async function persistTickState(
         }
     }
 
-    const shouldBroadcast = stateChanged || (now - active.lastBroadcast >= BROADCAST_INTERVAL_MS);
+    const shouldBroadcast = stateChanged || now - active.lastBroadcast >= BROADCAST_INTERVAL_MS;
     if (shouldBroadcast) {
         active.lastBroadcast = now;
         game.gameState = active.loop.getState();

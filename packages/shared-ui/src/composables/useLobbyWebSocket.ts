@@ -27,11 +27,11 @@ export interface UseLobbyWebSocketOptions {
 
 export function useLobbyWebSocket(options: UseLobbyWebSocketOptions) {
     const { config, gameIdentifier, onUpdate, enabled = true, onConnectionChange, onError } = options;
-    
+
     let wsClient: WebSocketClient | null = null;
     let isConnected = false;
     let checkInterval: ReturnType<typeof setInterval> | null = null;
-    
+
     function updateConnectionStatus(connected: boolean) {
         if (isConnected !== connected) {
             isConnected = connected;
@@ -56,15 +56,15 @@ export function useLobbyWebSocket(options: UseLobbyWebSocketOptions) {
         try {
             const lobbyGameId = getLobbyGameId(gameIdentifier);
             wsClient = new WebSocketClient(config, undefined, false);
-            
+
             // Listen for lobby updates
-            wsClient.on<LobbyUpdateMessage>('lobbyUpdate', (message) => {
+            wsClient.on<LobbyUpdateMessage>('lobbyUpdate', message => {
                 console.log('[LobbyWebSocket] Received lobby update:', message);
                 onUpdate(message);
             });
 
             // Handle connection errors
-            wsClient.onError((error) => {
+            wsClient.onError(error => {
                 console.error('[LobbyWebSocket] Error:', error);
                 updateConnectionStatus(false);
                 if (onError) {
@@ -78,7 +78,7 @@ export function useLobbyWebSocket(options: UseLobbyWebSocketOptions) {
             await wsClient.connect(lobbyGameId);
             updateConnectionStatus(true);
             console.log('[LobbyWebSocket] Connected to lobby channel:', lobbyGameId);
-            
+
             // Load current games immediately when connecting
             // This ensures new players see existing games that were created before they joined
             onUpdate(undefined);
@@ -86,7 +86,7 @@ export function useLobbyWebSocket(options: UseLobbyWebSocketOptions) {
             const err = error instanceof Error ? error : new Error(String(error));
             console.error('[LobbyWebSocket] Failed to connect:', err);
             updateConnectionStatus(false);
-            
+
             // If onError callback is provided, surface the error instead of silently catching it
             // This allows callers to fail fast and show errors to users
             if (onError) {
@@ -118,7 +118,7 @@ export function useLobbyWebSocket(options: UseLobbyWebSocketOptions) {
     onMount(() => {
         // Initial check
         checkAndUpdateConnection();
-        
+
         // Poll for enabled state changes (since we can't use $effect in .ts files)
         // Check every 500ms - this is lightweight and ensures responsiveness
         if (typeof window !== 'undefined') {
