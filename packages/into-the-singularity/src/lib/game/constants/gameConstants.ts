@@ -3,6 +3,9 @@
 /** Days in a year */
 export const DAYS_PER_YEAR = 365;
 
+/** No black swan event rolls for this many days after game start (grace period). */
+export const BLACK_SWAN_GRACE_PERIOD_DAYS = 30;
+
 /** Days in a week */
 export const DAYS_PER_WEEK = 7;
 
