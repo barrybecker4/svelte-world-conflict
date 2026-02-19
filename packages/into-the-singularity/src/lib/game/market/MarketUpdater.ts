@@ -11,6 +11,7 @@ import {
 } from './assetReturns';
 import { normalRandom, updateCorrelationState, getAssetCorrelation, generateCorrelatedShock } from './correlations';
 import { updateStockBubbleState, applyStockBubbleEffects } from './stockBubble';
+import { getBitcoinAnnualVolatility, VOLATILITY_CLUSTER_DAYS as BTC_VOLATILITY_CLUSTER_DAYS } from './bitcoin';
 
 export type { TradableAsset };
 export {
@@ -58,7 +59,6 @@ let previousInterestRate: number | null = null;
 
 const TAIL_EVENT_PROBABILITY = 0.001;
 const TAIL_EVENT_MAGNITUDE = 3;
-const VOLATILITY_CLUSTER_DAYS = 7;
 const LARGE_MOVE_VOL_MULTIPLIER = 2;
 const CLUSTER_VOL_MULTIPLIER = 1.5;
 const BOND_DURATION = 7;
@@ -111,7 +111,7 @@ function updateSingleAssetPrice(asset: TradableAsset, macro: MacroState, now: Da
 
     let annualVolatility = config.volatility;
     if (asset === 'bitcoin') {
-        annualVolatility = config.volatility * (1 - macro.bitcoinAdoption / 200);
+        annualVolatility = getBitcoinAnnualVolatility(macro, config.volatility);
     }
     let dailyVolatility = annualVolatility / Math.sqrt(365);
 
@@ -141,8 +141,8 @@ function updateSingleAssetPrice(asset: TradableAsset, macro: MacroState, now: Da
         }
         randomShock = baseShock;
         if (Math.abs(randomShock) > LARGE_MOVE_VOL_MULTIPLIER * dailyVolatility) {
-            if (asset === 'gold') macro.goldVolatilityClusterRemaining = VOLATILITY_CLUSTER_DAYS;
-            else macro.bitcoinVolatilityClusterRemaining = VOLATILITY_CLUSTER_DAYS;
+            if (asset === 'gold') macro.goldVolatilityClusterRemaining = 7;
+            else macro.bitcoinVolatilityClusterRemaining = BTC_VOLATILITY_CLUSTER_DAYS;
         }
     } else {
         const correlation = getAssetCorrelation(asset, 'stock_index', macro);
@@ -199,7 +199,7 @@ export function getAssetName(asset: TradableAsset): string {
 export function getAssetVolatility(asset: TradableAsset, macro: MacroState): number {
     const config = ASSET_CONFIGS[asset];
     if (asset === 'bitcoin') {
-        return config.volatility * (1 - macro.bitcoinAdoption / 200);
+        return getBitcoinAnnualVolatility(macro, config.volatility);
     }
     return config.volatility;
 }

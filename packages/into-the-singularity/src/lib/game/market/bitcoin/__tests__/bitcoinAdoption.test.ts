@@ -1,0 +1,98 @@
+import { describe, it, expect } from 'vitest';
+import type { MacroState, GameState, Company } from '$lib/game/types';
+import { updateBitcoinAdoption, decayBtcCirculatingSupply } from '../bitcoinAdoption';
+import { createEmptyPortfolio } from '../../investments';
+import { BTC_AVAILABLE_SUPPLY, EXTERNAL_BTC_HOLDING_FRACTION } from '$lib/game/constants/gameConstants';
+
+function makeCompany(overrides: Partial<Company>): Company {
+    return {
+        id: 'c1',
+        name: 'Test',
+        founderId: 'p1',
+        industry: 'ai_ml',
+        location: 'san_francisco',
+        status: 'active',
+        portfolio: createEmptyPortfolio(),
+        ...overrides
+    } as Company;
+}
+
+function makeMacro(overrides: Partial<MacroState> = {}): MacroState {
+    return {
+        bitcoinAdoption: 10,
+        btcCirculatingSupply: BTC_AVAILABLE_SUPPLY,
+        companyBtcHoldings: 0,
+        fiatConfidence: 60,
+        activeEvents: [],
+        ...overrides
+    } as MacroState;
+}
+
+function makeGameState(macro: MacroState, companies: Map<string, Company>): GameState {
+    return {
+        currentDate: new Date(),
+        companies,
+        macro,
+        eventLog: [],
+        policyQueue: { pending: [], voted: [] },
+        proposals: new Map()
+    } as unknown as GameState;
+}
+
+describe('decayBtcCirculatingSupply', () => {
+    it('reduces supply by decay factor', () => {
+        const macro = makeMacro({ btcCirculatingSupply: 18_700_000 });
+        decayBtcCirculatingSupply(macro);
+        expect(macro.btcCirculatingSupply).toBeLessThan(18_700_000);
+        expect(macro.btcCirculatingSupply).toBeCloseTo(18_700_000 * (1 - 0.005), -3);
+    });
+
+    it('floors supply at 10M', () => {
+        const macro = makeMacro({ btcCirculatingSupply: 10_500_000 });
+        for (let i = 0; i < 100; i++) {
+            decayBtcCirculatingSupply(macro);
+        }
+        expect(macro.btcCirculatingSupply).toBeGreaterThanOrEqual(10_000_000);
+    });
+});
+
+describe('updateBitcoinAdoption', () => {
+    it('clamps adoption to [0, 100]', () => {
+        const companies = new Map<string, Company>();
+        const macroHigh = makeMacro({ bitcoinAdoption: 99.9 });
+        const gameStateHigh = makeGameState(macroHigh, companies);
+        for (let i = 0; i < 50; i++) {
+            updateBitcoinAdoption(macroHigh, gameStateHigh);
+        }
+        expect(macroHigh.bitcoinAdoption).toBeLessThanOrEqual(100);
+
+        const macroLow = makeMacro({ bitcoinAdoption: 0.1 });
+        const gameStateLow = makeGameState(macroLow, companies);
+        for (let i = 0; i < 20; i++) {
+            updateBitcoinAdoption(macroLow, gameStateLow);
+        }
+        expect(macroLow.bitcoinAdoption).toBeGreaterThanOrEqual(0);
+    });
+
+    it('increases adoption over many steps when utilization is high', () => {
+        const supply = BTC_AVAILABLE_SUPPLY;
+        const maxGameHoldings = supply * (1 - EXTERNAL_BTC_HOLDING_FRACTION);
+        const company = makeCompany({
+            portfolio: { ...createEmptyPortfolio(), bitcoin: maxGameHoldings * 0.5 }
+        });
+        const companies = new Map([['c1', company]]);
+        const macro = makeMacro({
+            bitcoinAdoption: 20,
+            btcCirculatingSupply: supply,
+            companyBtcHoldings: maxGameHoldings * 0.5,
+            fiatConfidence: 60,
+            activeEvents: []
+        });
+        const gameState = makeGameState(macro, companies);
+        const initial = macro.bitcoinAdoption;
+        for (let i = 0; i < 200; i++) {
+            updateBitcoinAdoption(macro, gameState);
+        }
+        expect(macro.bitcoinAdoption).toBeGreaterThan(initial);
+    });
+});
