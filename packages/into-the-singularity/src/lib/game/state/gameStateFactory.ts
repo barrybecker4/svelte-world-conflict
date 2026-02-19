@@ -9,6 +9,16 @@ import { BLACK_SWAN_EVENTS } from '$lib/game/events/eventCatalog';
 import { TECH_CATEGORIES } from '$lib/game/techTree/techTree';
 import { BTC_AVAILABLE_SUPPLY } from '$lib/game/constants/gameConstants';
 
+function computeInitialWealthBaseline(prices: GameConfiguration['initialAssetPrices']): number {
+    const stockWealth = prices.stockIndex * 0.5;
+    const bondWealth = prices.bondIndex * 0.3;
+    const realEstateWealth = prices.realEstateIndex * 0.8;
+    const goldWealth = prices.goldPerOz * 0.2;
+    const bitcoinWealth = prices.bitcoinPrice * 0.2;
+    const wealthMultiplier = 1_000_000;
+    return (stockWealth + bondWealth + realEstateWealth + goldWealth + bitcoinWealth) * wealthMultiplier;
+}
+
 /**
  * Create initial macro state with default values
  */
@@ -102,27 +112,9 @@ function createInitialMacroState(config: GameConfiguration): MacroState {
         unemploymentHistory: [0.05], // Initialize with default unemployment
         previousUnemploymentRate: 0.05, // Initialize with default unemployment
 
-        // Wealth effect tracking - initialize with calculated baseline wealth
-        // Calculate initial wealth from initial asset prices
-        aggregateWealth: (() => {
-            const stockWealth = config.initialAssetPrices.stockIndex * 0.5;
-            const bondWealth = config.initialAssetPrices.bondIndex * 0.3;
-            const realEstateWealth = config.initialAssetPrices.realEstateIndex * 0.8;
-            const goldWealth = config.initialAssetPrices.goldPerOz * 0.2;
-            const bitcoinWealth = config.initialAssetPrices.bitcoinPrice * 0.2;
-            const wealthMultiplier = 1_000_000;
-            return (stockWealth + bondWealth + realEstateWealth + goldWealth + bitcoinWealth) * wealthMultiplier;
-        })(),
-        previousAggregateWealth: (() => {
-            // Initialize to same as aggregateWealth so first calculation shows no change
-            const stockWealth = config.initialAssetPrices.stockIndex * 0.5;
-            const bondWealth = config.initialAssetPrices.bondIndex * 0.3;
-            const realEstateWealth = config.initialAssetPrices.realEstateIndex * 0.8;
-            const goldWealth = config.initialAssetPrices.goldPerOz * 0.2;
-            const bitcoinWealth = config.initialAssetPrices.bitcoinPrice * 0.2;
-            const wealthMultiplier = 1_000_000;
-            return (stockWealth + bondWealth + realEstateWealth + goldWealth + bitcoinWealth) * wealthMultiplier;
-        })(),
+        // Wealth effect tracking - baseline from initial asset prices; same for both so first tick shows no change
+        aggregateWealth: computeInitialWealthBaseline(config.initialAssetPrices),
+        previousAggregateWealth: computeInitialWealthBaseline(config.initialAssetPrices),
         wealthChangeRate: 0, // No change initially
 
         // Dynamic asset correlations - baseline correlations (normal market conditions)

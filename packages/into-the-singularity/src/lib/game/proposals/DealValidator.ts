@@ -16,6 +16,24 @@ function isValidLicensableId(id: string): boolean {
     return getMilestone(id) !== undefined || getPatent(id) !== undefined;
 }
 
+function validateLicensableIdList(
+    company: Company,
+    ids: string[],
+    roleLabel: string,
+    duplicateError: string
+): string | null {
+    const seen = new Set<string>();
+    for (const id of ids) {
+        if (seen.has(id)) return duplicateError;
+        seen.add(id);
+        if (!isValidLicensableId(id)) return `Invalid patent or milestone id: ${id}`;
+        if (!hasLicensable(company, id)) {
+            return `${roleLabel} does not own patent or milestone: ${id}`;
+        }
+    }
+    return null;
+}
+
 export class DealValidator {
     /**
      * Validate proposal terms when creating a new proposal.
@@ -141,15 +159,8 @@ export class DealValidator {
     private static validatePatentLicense(terms: ProposalTerms, licensor: Company, licensee: Company): string | null {
         const ids = terms.licensesFromInitiator ?? [];
         if (ids.length === 0) return 'At least one patent or milestone must be offered for license';
-        const seen = new Set<string>();
-        for (const id of ids) {
-            if (seen.has(id)) return 'Duplicate item in license list';
-            seen.add(id);
-            if (!isValidLicensableId(id)) return `Invalid patent or milestone id: ${id}`;
-            if (!hasLicensable(licensor, id)) {
-                return `Licensor does not own patent or milestone: ${id}`;
-            }
-        }
+        const err = validateLicensableIdList(licensor, ids, 'Licensor', 'Duplicate item in license list');
+        if (err) return err;
         const fee = terms.licenseFee ?? 0;
         if (fee < 0) return 'License fee cannot be negative';
         if (fee > 0 && licensee.cash < fee) return 'Licensee does not have enough cash';
@@ -162,24 +173,10 @@ export class DealValidator {
         if (fromIds.length === 0 && toIds.length === 0) {
             return 'Cross-license must include at least one patent or milestone from either side';
         }
-        const seenFrom = new Set<string>();
-        for (const id of fromIds) {
-            if (seenFrom.has(id)) return 'Duplicate item in initiator license list';
-            seenFrom.add(id);
-            if (!isValidLicensableId(id)) return `Invalid patent or milestone id: ${id}`;
-            if (!hasLicensable(from, id)) {
-                return `Initiator does not own patent or milestone: ${id}`;
-            }
-        }
-        const seenTo = new Set<string>();
-        for (const id of toIds) {
-            if (seenTo.has(id)) return 'Duplicate item in recipient license list';
-            seenTo.add(id);
-            if (!isValidLicensableId(id)) return `Invalid patent or milestone id: ${id}`;
-            if (!hasLicensable(to, id)) {
-                return `Recipient does not own patent or milestone: ${id}`;
-            }
-        }
+        const errFrom = validateLicensableIdList(from, fromIds, 'Initiator', 'Duplicate item in initiator license list');
+        if (errFrom) return errFrom;
+        const errTo = validateLicensableIdList(to, toIds, 'Recipient', 'Duplicate item in recipient license list');
+        if (errTo) return errTo;
         const fee = terms.licenseFee ?? 0;
         if (fee < 0) return 'License fee cannot be negative';
         if (fee > 0 && from.cash < fee) return 'You do not have enough cash for fee';

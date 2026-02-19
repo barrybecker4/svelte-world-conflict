@@ -52,8 +52,8 @@ export function respondToProposal(
         return { success: false, error: 'Proposal is no longer pending' };
     }
 
-    // Check if expired
-    if (new Date() > proposal.expiresAt) {
+    const now = new Date(gameState.currentDate);
+    if (now > proposal.expiresAt) {
         proposal.status = 'expired';
         return { success: false, error: 'Proposal has expired' };
     }

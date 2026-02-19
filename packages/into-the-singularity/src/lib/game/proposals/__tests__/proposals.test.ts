@@ -1,0 +1,159 @@
+import { describe, it, expect } from 'vitest';
+import {
+    createProposal,
+    respondToProposal,
+    cleanupExpiredProposals,
+    pruneOldProposals,
+    hasPendingProposalsInvolvingHumans
+} from '../proposals';
+import { minimalGameState, minimalCompany } from '../../ai/__tests__/aiTestHelpers';
+import { TimeControlImpl } from '../../time/TimeControl';
+import { addDays } from '../../utils/dateUtils';
+
+function gameStateForProposals() {
+    const state = minimalGameState();
+    state.timeControl = new TimeControlImpl(1);
+    state.alliances = [];
+    state.techMilestones = [];
+    state.macroHistory = [];
+    return state;
+}
+
+describe('createProposal', () => {
+    it('adds proposal to game state and returns it', () => {
+        const state = gameStateForProposals();
+        const fromId = 'company-a';
+        const toId = 'company-b';
+        state.companies.set(fromId, minimalCompany({ id: fromId }));
+        state.companies.set(toId, minimalCompany({ id: toId }));
+
+        const proposal = createProposal(fromId, toId, 'alliance', {}, state);
+
+        expect(proposal.fromPlayerId).toBe(fromId);
+        expect(proposal.toPlayerId).toBe(toId);
+        expect(proposal.type).toBe('alliance');
+        expect(proposal.status).toBe('pending');
+        expect(proposal.id).toBeDefined();
+        expect(state.proposals.get(proposal.id)).toEqual(proposal);
+    });
+});
+
+describe('respondToProposal', () => {
+    it('returns error when proposal not found', () => {
+        const state = gameStateForProposals();
+        const result = respondToProposal('missing-id', 'accept', state);
+        expect(result.success).toBe(false);
+        expect(result.error).toBe('Proposal not found');
+    });
+
+    it('returns error when proposal is not pending', () => {
+        const state = gameStateForProposals();
+        const fromId = 'company-a';
+        const toId = 'company-b';
+        state.companies.set(fromId, minimalCompany({ id: fromId, cash: 1e9 }));
+        state.companies.set(toId, minimalCompany({ id: toId }));
+        const proposal = createProposal(fromId, toId, 'alliance', {}, state);
+        proposal.status = 'declined';
+
+        const result = respondToProposal(proposal.id, 'accept', state);
+        expect(result.success).toBe(false);
+        expect(result.error).toBe('Proposal is no longer pending');
+    });
+
+    it('marks proposal expired when past expiresAt (game time)', () => {
+        const state = gameStateForProposals();
+        const fromId = 'company-a';
+        const toId = 'company-b';
+        state.companies.set(fromId, minimalCompany({ id: fromId }));
+        state.companies.set(toId, minimalCompany({ id: toId }));
+        const proposal = createProposal(fromId, toId, 'alliance', {}, state);
+        state.currentDate = addDays(proposal.expiresAt, 1);
+
+        const result = respondToProposal(proposal.id, 'accept', state);
+        expect(result.success).toBe(false);
+        expect(result.error).toBe('Proposal has expired');
+        expect(proposal.status).toBe('expired');
+    });
+
+    it('accepts and executes valid alliance proposal', () => {
+        const state = gameStateForProposals();
+        const fromId = 'company-a';
+        const toId = 'company-b';
+        state.companies.set(fromId, minimalCompany({ id: fromId }));
+        state.companies.set(toId, minimalCompany({ id: toId }));
+        const proposal = createProposal(fromId, toId, 'alliance', {}, state);
+
+        const result = respondToProposal(proposal.id, 'accept', state);
+        expect(result.success).toBe(true);
+        expect(proposal.status).toBe('accepted');
+        expect(state.alliances.length).toBe(1);
+    });
+
+    it('decline updates status', () => {
+        const state = gameStateForProposals();
+        const fromId = 'company-a';
+        const toId = 'company-b';
+        state.companies.set(fromId, minimalCompany({ id: fromId }));
+        state.companies.set(toId, minimalCompany({ id: toId }));
+        const proposal = createProposal(fromId, toId, 'alliance', {}, state);
+
+        const result = respondToProposal(proposal.id, 'decline', state);
+        expect(result.success).toBe(true);
+        expect(proposal.status).toBe('declined');
+    });
+});
+
+describe('cleanupExpiredProposals', () => {
+    it('marks pending proposals past expiresAt as expired', () => {
+        const state = gameStateForProposals();
+        const fromId = 'company-a';
+        const toId = 'company-b';
+        state.companies.set(fromId, minimalCompany({ id: fromId }));
+        state.companies.set(toId, minimalCompany({ id: toId }));
+        const proposal = createProposal(fromId, toId, 'alliance', {}, state);
+        state.currentDate = addDays(proposal.expiresAt, 1);
+
+        cleanupExpiredProposals(state);
+        expect(proposal.status).toBe('expired');
+    });
+});
+
+describe('pruneOldProposals', () => {
+    it('removes old resolved proposals from map', () => {
+        const state = gameStateForProposals();
+        const fromId = 'company-a';
+        const toId = 'company-b';
+        state.companies.set(fromId, minimalCompany({ id: fromId }));
+        state.companies.set(toId, minimalCompany({ id: toId }));
+        const proposal = createProposal(fromId, toId, 'alliance', {}, state);
+        respondToProposal(proposal.id, 'decline', state);
+        state.currentDate = new Date();
+        proposal.createdAt = addDays(state.currentDate, -100);
+
+        pruneOldProposals(state);
+        expect(state.proposals.has(proposal.id)).toBe(false);
+    });
+});
+
+describe('hasPendingProposalsInvolvingHumans', () => {
+    it('returns false when no human companies', () => {
+        const state = gameStateForProposals();
+        state.companies.set('c1', minimalCompany({ id: 'c1', founderId: 'p1' }));
+        const proposal = createProposal('c1', 'c1', 'alliance', {}, state);
+        state.proposals.set(proposal.id, proposal);
+        const players = [{ playerId: 'p1', companyId: 'c1', isAI: true }];
+        expect(hasPendingProposalsInvolvingHumans(state, players)).toBe(false);
+    });
+
+    it('returns true when human has pending proposal', () => {
+        const state = gameStateForProposals();
+        state.companies.set('c1', minimalCompany({ id: 'c1', founderId: 'p1' }));
+        state.companies.set('c2', minimalCompany({ id: 'c2', founderId: 'p2' }));
+        createProposal('c1', 'c2', 'alliance', {}, state);
+        const players = [
+            { playerId: 'p1', companyId: 'c1', isAI: false },
+            { playerId: 'p2', companyId: 'c2', isAI: false }
+        ];
+        expect(hasPendingProposalsInvolvingHumans(state, players)).toBe(true);
+    });
+});
