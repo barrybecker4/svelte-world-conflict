@@ -3,6 +3,7 @@
 import type { Company, MacroState, InvestmentOrder, Portfolio } from '$lib/game/types';
 import type { TradableAsset } from '$lib/game/types/events';
 import { getCompanyByFounderId } from '$lib/game/utils/companyUtils';
+import { isTradableAsset, getAssetPrice } from './assetKeys';
 import {
     EXTERNAL_BTC_HOLDING_FRACTION,
     BTC_AVAILABLE_SUPPLY,
@@ -17,27 +18,6 @@ import {
     BTC_UTILIZATION_IMPACT_BOOST_STRENGTH
 } from '$lib/game/constants/gameConstants';
 
-const TRADABLE_ASSET_STRINGS: TradableAsset[] = ['stock_index', 'bond_index', 'gold', 'bitcoin', 'real_estate'];
-
-function isTradableAsset(asset: string): asset is TradableAsset {
-    return TRADABLE_ASSET_STRINGS.includes(asset as TradableAsset);
-}
-
-const ASSET_PRICE_KEYS: Record<TradableAsset, string> = {
-    stock_index: 'stockIndex',
-    bond_index: 'bondIndex',
-    gold: 'gold',
-    bitcoin: 'bitcoin',
-    real_estate: 'realEstate'
-};
-
-function getAssetPrice(asset: TradableAsset, macro: MacroState): number {
-    return macro.assetPrices[ASSET_PRICE_KEYS[asset]] ?? 0;
-}
-
-/**
- * Total BTC held by all companies. Used for supply cap enforcement.
- */
 function getTotalBitcoinHeld(companies: Map<string, Company>): number {
     let total = 0;
     for (const c of companies.values()) {
@@ -46,17 +26,6 @@ function getTotalBitcoinHeld(companies: Map<string, Company>): number {
     return total;
 }
 
-/**
- * Available BTC for game companies to buy (supply minus external holdings minus current game holdings).
- */
-function getAvailableBitcoinSupply(macro: MacroState, companies: Map<string, Company>): number {
-    const { available } = getBtcSupplyInfo(macro, companies);
-    return available;
-}
-
-/**
- * BTC supply info for scarcity and utilization calculations.
- */
 function getBtcSupplyInfo(
     macro: MacroState,
     companies: Map<string, Company>
@@ -122,11 +91,10 @@ export function executeImmediateAssetTrade(
     macro: MacroState,
     companies: Map<string, Company>
 ): { success: boolean; error?: string } {
-    if (!isTradableAsset(asset)) {
-        return { success: false, error: 'Invalid asset' };
-    }
-    if (typeof amount !== 'number' || amount <= 0) {
-        return { success: false, error: 'Invalid amount' };
+    if (!isTradableAsset(asset)) return { success: false, error: 'Invalid asset' };
+    if (typeof amount !== 'number' || amount <= 0) return { success: false, error: 'Invalid amount' };
+    if (!macro.assetPrices || getAssetPrice(asset as TradableAsset, macro) <= 0) {
+        return { success: false, error: 'Asset price not available' };
     }
     if (!company.portfolio || typeof company.portfolio !== 'object') {
         company.portfolio = createEmptyPortfolio();
@@ -136,110 +104,135 @@ export function executeImmediateAssetTrade(
     return result.success ? { success: true } : { success: false, error: result.error };
 }
 
-/**
- * Execute a market order immediately
- */
+function resolveOrderPrice(
+    order: InvestmentOrder,
+    macro: MacroState,
+    companies: Map<string, Company>
+): { price: number; error?: string } {
+    if (typeof order.asset === 'string') {
+        const price = getAssetPrice(order.asset, macro);
+        if (price <= 0) return { price: 0, error: `Invalid asset price for ${order.asset}` };
+        return { price };
+    }
+    const targetCompany = getCompanyByFounderId(companies, order.asset.playerId);
+    if (!targetCompany) return { price: 0, error: 'Target company not found' };
+    return { price: targetCompany.sharePrice };
+}
+
+/** Trade execution scarcity multiplier. MarketUpdater uses different formula for daily return premium. */
+function applyBtcScarcityPricing(
+    basePrice: number,
+    orderAmount: number,
+    macro: MacroState,
+    companies: Map<string, Company>
+): { price: number; quantity: number } {
+    const { available, maxGameHoldings, totalHeld } = getBtcSupplyInfo(macro, companies);
+    const utilization = maxGameHoldings > 0 ? Math.min(1, totalHeld / maxGameHoldings) : 0;
+    const scarcityMultiplier = Math.max(1, BTC_SCARCITY_BASE_MULTIPLIER * Math.pow(utilization, BTC_SCARCITY_EXPONENT));
+    const criticalMultiplier = utilization >= BTC_SCARCITY_CRITICAL_UTILIZATION ? BTC_SCARCITY_CRITICAL_MULTIPLIER : 1;
+    const price = basePrice * scarcityMultiplier * criticalMultiplier;
+    let quantity = orderAmount / price;
+    if (available > 0) quantity = Math.min(quantity, available);
+    return { price, quantity };
+}
+
+function executeBuy(
+    company: Company,
+    order: InvestmentOrder,
+    price: number,
+    quantity: number,
+    portfolio: Portfolio
+): { error?: string } {
+    const cost = quantity * price;
+    if (company.cash < cost) return { error: 'Insufficient cash' };
+    company.cash -= cost;
+    if (typeof order.asset === 'string') {
+        portfolio[order.asset] += quantity;
+    } else {
+        const current = portfolio.player_companies.get(order.asset.playerId) || 0;
+        portfolio.player_companies.set(order.asset.playerId, current + quantity);
+    }
+    return {};
+}
+
+function executeSell(
+    company: Company,
+    order: InvestmentOrder,
+    price: number,
+    quantity: number,
+    portfolio: Portfolio
+): { error?: string } {
+    if (typeof order.asset === 'string') {
+        if (portfolio[order.asset] < quantity) return { error: `Insufficient ${order.asset} holdings` };
+        portfolio[order.asset] -= quantity;
+    } else {
+        const current = portfolio.player_companies.get(order.asset.playerId) || 0;
+        if (current < quantity) return { error: 'Insufficient shares' };
+        portfolio.player_companies.set(order.asset.playerId, current - quantity);
+    }
+    company.cash += quantity * price;
+    return {};
+}
+
+function applyLargeBtcTradeImpact(
+    side: 'buy' | 'sell',
+    quantity: number,
+    macro: MacroState,
+    companies: Map<string, Company>
+): void {
+    if (quantity < LARGE_BTC_TRADE_THRESHOLD) return;
+    const { maxGameHoldings } = getBtcSupplyInfo(macro, companies);
+    const totalHeldNow = getTotalBitcoinHeld(companies);
+    const preTradeHeld = side === 'buy' ? totalHeldNow - quantity : totalHeldNow + quantity;
+    const utilization = maxGameHoldings > 0 ? Math.min(2, preTradeHeld / maxGameHoldings) : 0;
+    const utilizationBoost =
+        utilization > BTC_UTILIZATION_IMPACT_BOOST_THRESHOLD
+            ? 1 + (utilization - BTC_UTILIZATION_IMPACT_BOOST_THRESHOLD) * BTC_UTILIZATION_IMPACT_BOOST_STRENGTH
+            : 1;
+    const clampedImpact = Math.min(
+        (quantity / LARGE_BTC_TRADE_THRESHOLD) * BTC_TRADE_IMPACT_PER_THRESHOLD * utilizationBoost,
+        BTC_MAX_TRADE_IMPACT
+    );
+    const currentBtcPrice = macro.assetPrices.bitcoin ?? 0;
+    if (currentBtcPrice <= 0) return;
+    if (side === 'buy') {
+        macro.assetPrices.bitcoin = currentBtcPrice * (1 + clampedImpact);
+    } else {
+        macro.assetPrices.bitcoin = Math.max(0.01, currentBtcPrice * (1 - clampedImpact));
+    }
+}
+
 function executeMarketOrder(
     company: Company,
     order: InvestmentOrder,
     macro: MacroState,
     companies: Map<string, Company>
 ): { success: boolean; error?: string; executedPrice?: number; quantity?: number } {
-    let price = 0;
-    let quantity = 0;
+    const resolved = resolveOrderPrice(order, macro, companies);
+    if (resolved.error) return { success: false, error: resolved.error };
 
-    // Get current price
-    if (typeof order.asset === 'string') {
-        price = getAssetPrice(order.asset, macro);
-        if (price <= 0) {
-            return { success: false, error: `Invalid asset price for ${order.asset}` };
-        }
-    } else {
-        // Player company
-        const targetCompany = getCompanyByFounderId(companies, order.asset.playerId);
-        if (!targetCompany) {
-            return { success: false, error: 'Target company not found' };
-        }
-        price = targetCompany.sharePrice;
-    }
+    let price = resolved.price;
+    let quantity: number;
+
+    const portfolio = company.portfolio as Portfolio;
 
     if (order.side === 'buy') {
-        // Buy: amount is dollar amount
         quantity = order.amount / price;
-
-        // Bitcoin: apply scarcity pricing for every buy so price rises sharply as utilization increases
         if (typeof order.asset === 'string' && order.asset === 'bitcoin') {
-            const { available, maxGameHoldings, totalHeld } = getBtcSupplyInfo(macro, companies);
-            const utilization = maxGameHoldings > 0 ? Math.min(1, totalHeld / maxGameHoldings) : 0;
-            const scarcityMultiplier = Math.max(
-                1,
-                BTC_SCARCITY_BASE_MULTIPLIER * Math.pow(utilization, BTC_SCARCITY_EXPONENT)
-            );
-            const criticalMultiplier =
-                utilization >= BTC_SCARCITY_CRITICAL_UTILIZATION ? BTC_SCARCITY_CRITICAL_MULTIPLIER : 1;
-            price = price * scarcityMultiplier * criticalMultiplier;
-            quantity = order.amount / price;
-            if (available > 0) {
-                quantity = Math.min(quantity, available);
-            }
+            const scarcity = applyBtcScarcityPricing(price, order.amount, macro, companies);
+            price = scarcity.price;
+            quantity = scarcity.quantity;
         }
-
-        if (company.cash < quantity * price) {
-            return { success: false, error: 'Insufficient cash' };
-        }
-
-        const spendAmount = quantity * price;
-        company.cash -= spendAmount;
-
-        // Add to portfolio
-        if (typeof order.asset === 'string') {
-            (company.portfolio as Portfolio)[order.asset] += quantity;
-        } else {
-            const currentShares = (company.portfolio as Portfolio).player_companies.get(order.asset.playerId) || 0;
-            (company.portfolio as Portfolio).player_companies.set(order.asset.playerId, currentShares + quantity);
-        }
+        const buyResult = executeBuy(company, order, price, quantity, portfolio);
+        if (buyResult.error) return { success: false, error: buyResult.error };
     } else {
-        // Sell: amount is quantity
         quantity = order.amount;
-        const saleValue = quantity * price;
-
-        // Check if we have enough
-        if (typeof order.asset === 'string') {
-            if ((company.portfolio as Portfolio)[order.asset] < quantity) {
-                return { success: false, error: `Insufficient ${order.asset} holdings` };
-            }
-            (company.portfolio as Portfolio)[order.asset] -= quantity;
-        } else {
-            const currentShares = (company.portfolio as Portfolio).player_companies.get(order.asset.playerId) || 0;
-            if (currentShares < quantity) {
-                return { success: false, error: 'Insufficient shares' };
-            }
-            (company.portfolio as Portfolio).player_companies.set(order.asset.playerId, currentShares - quantity);
-        }
-
-        company.cash += saleValue;
+        const sellResult = executeSell(company, order, price, quantity, portfolio);
+        if (sellResult.error) return { success: false, error: sellResult.error };
     }
 
-    // Large Bitcoin trades move the price; impact scales with utilization (thin market = stronger impact)
-    if (typeof order.asset === 'string' && order.asset === 'bitcoin' && quantity >= LARGE_BTC_TRADE_THRESHOLD) {
-        const { maxGameHoldings } = getBtcSupplyInfo(macro, companies);
-        const totalHeldNow = getTotalBitcoinHeld(companies);
-        const preTradeTotalHeld = order.side === 'buy' ? totalHeldNow - quantity : totalHeldNow + quantity;
-        const utilization = maxGameHoldings > 0 ? Math.min(2, preTradeTotalHeld / maxGameHoldings) : 0;
-        const utilizationBoost =
-            utilization > BTC_UTILIZATION_IMPACT_BOOST_THRESHOLD
-                ? 1 + (utilization - BTC_UTILIZATION_IMPACT_BOOST_THRESHOLD) * BTC_UTILIZATION_IMPACT_BOOST_STRENGTH
-                : 1;
-        const rawImpact = (quantity / LARGE_BTC_TRADE_THRESHOLD) * BTC_TRADE_IMPACT_PER_THRESHOLD * utilizationBoost;
-        const clampedImpact = Math.min(rawImpact, BTC_MAX_TRADE_IMPACT);
-        const currentBtcPrice = macro.assetPrices.bitcoin ?? 0;
-        if (currentBtcPrice > 0) {
-            if (order.side === 'buy') {
-                macro.assetPrices.bitcoin = currentBtcPrice * (1 + clampedImpact);
-            } else {
-                macro.assetPrices.bitcoin = Math.max(0.01, currentBtcPrice * (1 - clampedImpact));
-            }
-        }
+    if (typeof order.asset === 'string' && order.asset === 'bitcoin') {
+        applyLargeBtcTradeImpact(order.side, quantity, macro, companies);
     }
 
     return { success: true, executedPrice: price, quantity };

@@ -3,8 +3,10 @@ import {
     getBtcScarcityUtilizationPremium,
     getStockRecoveryDailyReturn,
     applyStockExpectedReturnFloor,
-    getAssetName
+    getAssetName,
+    decayStructuralRegimeShifts
 } from '../MarketUpdater';
+import { getEventReturnModifiers } from '../assetReturns';
 import type { MacroState, ActiveEvent } from '$lib/game/types';
 
 function makeMacro(overrides: Partial<MacroState> = {}): MacroState {
@@ -138,5 +140,63 @@ describe('MarketUpdater - Gold and Bitcoin base return', () => {
     it('gold and bitcoin asset names are defined', () => {
         expect(getAssetName('gold')).toBe('Gold');
         expect(getAssetName('bitcoin')).toBe('Bitcoin');
+    });
+});
+
+describe('MarketUpdater - decayStructuralRegimeShifts', () => {
+    it('decrements remainingYears and removes entry when 0', () => {
+        const macro = makeMacro({
+            structuralRegimeShifts: {
+                ev1: {
+                    decayRate: 0.1,
+                    remainingYears: 1,
+                    durationYears: 2,
+                    assetMultipliers: { stock_index: -0.01 }
+                }
+            }
+        }) as MacroState;
+        decayStructuralRegimeShifts(macro);
+        expect(macro.structuralRegimeShifts?.['ev1']).toBeUndefined();
+    });
+
+    it('decays assetMultipliers when remainingYears > 0', () => {
+        const macro = makeMacro({
+            structuralRegimeShifts: {
+                ev1: {
+                    decayRate: 0.2,
+                    remainingYears: 2,
+                    durationYears: 3,
+                    assetMultipliers: { stock_index: -0.02 }
+                }
+            }
+        }) as MacroState;
+        decayStructuralRegimeShifts(macro);
+        expect(macro.structuralRegimeShifts?.['ev1']?.remainingYears).toBe(1);
+        expect(macro.structuralRegimeShifts?.['ev1']?.assetMultipliers.stock_index).toBeCloseTo(-0.016, 10);
+    });
+});
+
+describe('MarketUpdater - getEventReturnModifiers', () => {
+    it('returns 0 when no active events', () => {
+        const macro = makeMacro({ activeEvents: [] }) as MacroState;
+        expect(getEventReturnModifiers('stock_index', macro, new Date())).toBe(0);
+    });
+
+    it('returns 0 for expired event', () => {
+        const past = new Date(Date.now() - 86400000);
+        const macro = makeMacro({
+            activeEvents: [
+                {
+                    id: 'market_crash',
+                    name: '',
+                    description: '',
+                    startDate: past,
+                    endDate: past,
+                    severity: 5,
+                    appliedEffects: []
+                } as ActiveEvent
+            ]
+        }) as MacroState;
+        expect(getEventReturnModifiers('stock_index', macro, new Date())).toBe(0);
     });
 });
