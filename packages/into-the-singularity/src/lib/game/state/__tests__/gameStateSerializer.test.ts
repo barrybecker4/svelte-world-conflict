@@ -1,0 +1,49 @@
+import { describe, it, expect } from 'vitest';
+import { serializeGameState, serializeGameStateForBroadcast } from '../gameStateSerializer';
+import { minimalGameState, minimalMacro, minimalCompany } from '../../ai/__tests__/aiTestHelpers';
+import { TimeControlImpl } from '../../time/TimeControl';
+
+describe('serializeGameState', () => {
+    it('converts companies Map to object and currentDate to ISO string', () => {
+        const state = minimalGameState();
+        state.timeControl = new TimeControlImpl(1);
+        state.macro = minimalMacro();
+        state.companies.set('c1', minimalCompany({ id: 'c1' }) as any);
+        const serialized = serializeGameState(state);
+        expect(serialized.companies).toHaveProperty('c1');
+        expect(serialized.companies.c1.id).toBe('c1');
+        expect(typeof serialized.currentDate).toBe('string');
+        expect(serialized.currentDate).toMatch(/^\d{4}-\d{2}-\d{2}/);
+    });
+
+    it('converts proposals Map to object', () => {
+        const state = minimalGameState();
+        state.timeControl = new TimeControlImpl(1);
+        state.macro = minimalMacro();
+        state.proposals.set('p1', {
+            id: 'p1',
+            fromPlayerId: 'a',
+            toPlayerId: 'b',
+            type: 'alliance',
+            terms: {},
+            status: 'pending',
+            createdAt: new Date('2035-01-01'),
+            expiresAt: new Date('2035-01-08')
+        } as any);
+        const serialized = serializeGameState(state);
+        expect(serialized.proposals).toHaveProperty('p1');
+        expect(serialized.proposals.p1.id).toBe('p1');
+    });
+});
+
+describe('serializeGameStateForBroadcast', () => {
+    it('returns serialized state with trimmed eventLog', () => {
+        const state = minimalGameState();
+        state.timeControl = new TimeControlImpl(1);
+        state.macro = minimalMacro();
+        state.eventLog = Array.from({ length: 500 }, (_, i) => ({ timestamp: new Date(), index: i })) as any;
+        const serialized = serializeGameStateForBroadcast(state);
+        expect(serialized.eventLog.length).toBeLessThanOrEqual(500);
+        expect(serialized.currentDate).toBeDefined();
+    });
+});

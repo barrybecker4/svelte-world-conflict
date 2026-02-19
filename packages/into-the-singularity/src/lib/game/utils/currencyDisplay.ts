@@ -6,7 +6,6 @@ import { BTC_AVAILABLE_SUPPLY } from '$lib/game/constants/gameConstants';
 export type CurrencyMode = 'fiat' | 'bitcoin';
 
 const MAX_SIGNIFICANT_DIGITS = 5;
-const DEFAULT_GLOBAL_GDP = 100_000_000_000_000;
 const FALLBACK_BTC_PRICE = 100_000;
 
 function toMaxSignificantDigits(value: number): number {

@@ -4,6 +4,48 @@ import { v4 as uuidv4 } from 'uuid';
 import type { Proposal, ProposalTerms, Company, GameState, TradeItem } from '../types';
 import { addDays } from '../utils/dateUtils';
 
+function addLicensedMilestones(licensee: Company, licensorId: string, milestoneIds: string[]): void {
+    if (milestoneIds.length === 0) return;
+    if (!licensee.techState.licensedMilestones) {
+        licensee.techState.licensedMilestones = new Map();
+    }
+    const existing = licensee.techState.licensedMilestones.get(licensorId) || [];
+    for (const id of milestoneIds) {
+        if (!existing.includes(id)) existing.push(id);
+    }
+    licensee.techState.licensedMilestones.set(licensorId, existing);
+}
+
+function mergePortfoliosInto(acquirer: Company, target: Company): void {
+    for (const [asset, amount] of target.portfolio.player_companies) {
+        const current = acquirer.portfolio.player_companies.get(asset) || 0;
+        acquirer.portfolio.player_companies.set(asset, current + amount);
+    }
+    acquirer.portfolio.stock_index += target.portfolio.stock_index;
+    acquirer.portfolio.bond_index += target.portfolio.bond_index;
+    acquirer.portfolio.gold += target.portfolio.gold;
+    acquirer.portfolio.bitcoin += target.portfolio.bitcoin;
+    acquirer.portfolio.real_estate += target.portfolio.real_estate;
+}
+
+function mergeTechStateInto(acquirer: Company, target: Company): void {
+    for (const [milestone, progress] of target.techState.milestoneProgress) {
+        const current = acquirer.techState.milestoneProgress.get(milestone) || 0;
+        acquirer.techState.milestoneProgress.set(milestone, Math.max(current, progress));
+    }
+    for (const milestone of target.techState.unlockedMilestones) {
+        if (!acquirer.techState.unlockedMilestones.includes(milestone)) {
+            acquirer.techState.unlockedMilestones.push(milestone);
+        }
+    }
+    for (const patentId of target.techState.unlockedPatents ?? []) {
+        if (!(acquirer.techState.unlockedPatents ?? []).includes(patentId)) {
+            acquirer.techState.unlockedPatents = acquirer.techState.unlockedPatents ?? [];
+            acquirer.techState.unlockedPatents.push(patentId);
+        }
+    }
+}
+
 /**
  * Execute an accepted proposal.
  * Note: Proposal.fromPlayerId and toPlayerId store company IDs (not founder/player IDs).
@@ -75,36 +117,8 @@ function executeAcquisition(acquirer: Company, target: Company, terms: ProposalT
     acquirer.aiEmployees.executives += target.aiEmployees.executives;
     acquirer.cash += target.cash;
 
-    // Merge portfolios
-    for (const [asset, amount] of target.portfolio.player_companies) {
-        const current = acquirer.portfolio.player_companies.get(asset) || 0;
-        acquirer.portfolio.player_companies.set(asset, current + amount);
-    }
-    acquirer.portfolio.stock_index += target.portfolio.stock_index;
-    acquirer.portfolio.bond_index += target.portfolio.bond_index;
-    acquirer.portfolio.gold += target.portfolio.gold;
-    acquirer.portfolio.bitcoin += target.portfolio.bitcoin;
-    acquirer.portfolio.real_estate += target.portfolio.real_estate;
-
-    // Transfer tech progress
-    for (const [milestone, progress] of target.techState.milestoneProgress) {
-        const current = acquirer.techState.milestoneProgress.get(milestone) || 0;
-        acquirer.techState.milestoneProgress.set(milestone, Math.max(current, progress));
-    }
-
-    // Update unlocked milestones
-    for (const milestone of target.techState.unlockedMilestones) {
-        if (!acquirer.techState.unlockedMilestones.includes(milestone)) {
-            acquirer.techState.unlockedMilestones.push(milestone);
-        }
-    }
-    // Update unlocked patents
-    for (const patentId of target.techState.unlockedPatents ?? []) {
-        if (!(acquirer.techState.unlockedPatents ?? []).includes(patentId)) {
-            acquirer.techState.unlockedPatents = acquirer.techState.unlockedPatents ?? [];
-            acquirer.techState.unlockedPatents.push(patentId);
-        }
-    }
+    mergePortfoliosInto(acquirer, target);
+    mergeTechStateInto(acquirer, target);
 
     // Eliminate target
     target.status = 'acquired';
@@ -169,21 +183,17 @@ function executeTrade(fromCompany: Company, toCompany: Company, terms: ProposalT
  * Grant licensee access to licensor's milestones (licensor keeps ownership).
  * Optional one-time licenseFee from licensee to licensor.
  */
-function executePatentLicense(licensor: Company, licensee: Company, terms: ProposalTerms, gameState: GameState): void {
+function executePatentLicense(licensor: Company, licensee: Company, terms: ProposalTerms, _gameState: GameState): void {
     const milestoneIds = terms.licensesFromInitiator || [];
     if (milestoneIds.length === 0) return;
 
-    if (!licensee.techState.licensedMilestones) {
-        licensee.techState.licensedMilestones = new Map();
-    }
-    const existing = licensee.techState.licensedMilestones.get(licensor.id) || [];
-    for (const id of milestoneIds) {
-        if (!existing.includes(id)) existing.push(id);
-    }
-    licensee.techState.licensedMilestones.set(licensor.id, existing);
+    addLicensedMilestones(licensee, licensor.id, milestoneIds);
 
     const fee = terms.licenseFee || 0;
-    if (fee > 0 && licensee.cash >= fee) {
+    if (fee > 0) {
+        if (licensee.cash < fee) {
+            throw new Error('Licensee does not have enough cash for license fee');
+        }
         licensee.cash -= fee;
         licensor.cash += fee;
     }
@@ -197,31 +207,16 @@ function executeCrossLicense(
     fromCompany: Company,
     toCompany: Company,
     terms: ProposalTerms,
-    gameState: GameState
+    _gameState: GameState
 ): void {
-    const fromLicenses = terms.licensesFromInitiator || [];
-    const toLicenses = terms.licensesFromRecipient || [];
-
-    if (!toCompany.techState.licensedMilestones) {
-        toCompany.techState.licensedMilestones = new Map();
-    }
-    const toExisting = toCompany.techState.licensedMilestones.get(fromCompany.id) || [];
-    for (const id of fromLicenses) {
-        if (!toExisting.includes(id)) toExisting.push(id);
-    }
-    toCompany.techState.licensedMilestones.set(fromCompany.id, toExisting);
-
-    if (!fromCompany.techState.licensedMilestones) {
-        fromCompany.techState.licensedMilestones = new Map();
-    }
-    const fromExisting = fromCompany.techState.licensedMilestones.get(toCompany.id) || [];
-    for (const id of toLicenses) {
-        if (!fromExisting.includes(id)) fromExisting.push(id);
-    }
-    fromCompany.techState.licensedMilestones.set(toCompany.id, fromExisting);
+    addLicensedMilestones(toCompany, fromCompany.id, terms.licensesFromInitiator || []);
+    addLicensedMilestones(fromCompany, toCompany.id, terms.licensesFromRecipient || []);
 
     const fee = terms.licenseFee || 0;
-    if (fee > 0 && fromCompany.cash >= fee) {
+    if (fee > 0) {
+        if (fromCompany.cash < fee) {
+            throw new Error('Initiator does not have enough cash for cross-license fee');
+        }
         fromCompany.cash -= fee;
         toCompany.cash += fee;
     }
