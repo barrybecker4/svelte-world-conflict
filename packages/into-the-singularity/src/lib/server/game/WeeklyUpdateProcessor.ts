@@ -103,21 +103,25 @@ export function processWeeklyUpdates(state: GameState): void {
 
 export function getWeeklyBrandDecay(company: Company): number {
     const prefs = INDUSTRY_BUDGET_PREFERENCES[company.industry];
-    if (company.weeklyBudget.marketingPercent >= getMarketingOutlierBelow(prefs)) return 0;
+    const threshold = getMarketingOutlierBelow(prefs);
+    if (company.weeklyBudget.marketingPercent >= threshold) return 0;
     let base = BRAND_DECAY_PER_MONTH / WEEKS_PER_MONTH;
     if (company.weeklyBudget.marketingPercent === 0) {
         base += BRAND_DECAY_EXTRA_WHEN_ZERO_PER_MONTH / WEEKS_PER_MONTH;
     }
+    const belowThresholdScale = 1 + (threshold - company.weeklyBudget.marketingPercent) / Math.max(1, threshold);
     const qualityDecayMultiplier = 1 + (1 - company.productQuality / 100) * 0.5;
-    return base * qualityDecayMultiplier;
+    return base * belowThresholdScale * qualityDecayMultiplier;
 }
 
 export function getWeeklyQualityDecay(company: Company): number {
     const prefs = INDUSTRY_BUDGET_PREFERENCES[company.industry];
+    const threshold = getEngMfgOutlierBelow(prefs);
     const engMfgSum = company.weeklyBudget.engineeringPercent + company.weeklyBudget.manufacturingPercent;
-    if (engMfgSum >= getEngMfgOutlierBelow(prefs)) return 0;
+    if (engMfgSum >= threshold) return 0;
     const base = QUALITY_DECAY_PER_MONTH / WEEKS_PER_MONTH;
-    return base * QUALITY_DECAY_MULTIPLIER_WHEN_LOW_ENG_MFG;
+    const belowThresholdScale = 1 + (threshold - engMfgSum) / Math.max(1, threshold);
+    return base * QUALITY_DECAY_MULTIPLIER_WHEN_LOW_ENG_MFG * belowThresholdScale;
 }
 
 /**
@@ -166,24 +170,31 @@ function applyLobbyingEffects(company: Company, lobbyingSpend: number, state: Ga
  * Apply engineering spending effects
  */
 function applyEngineeringEffects(company: Company, engineeringSpend: number): void {
-    // Engineering improves product quality (similar to R&D but more focused)
-    // $1M = 0.8 points (slightly less efficient than R&D)
-    const qualityIncrease = (engineeringSpend / 1_000_000) * 0.8;
-    company.productQuality = Math.min(100, company.productQuality + qualityIncrease);
+    const rawQualityIncrease = (engineeringSpend / 1_000_000) * 0.8;
+    const effective = CorporateCalculator.effectiveQualityGain(
+        company.productQuality,
+        rawQualityIncrease
+    );
+    company.productQuality = Math.min(100, company.productQuality + effective);
 }
 
 /**
  * Apply manufacturing spending effects
  */
 function applyManufacturingEffects(company: Company, manufacturingSpend: number): void {
-    // Manufacturing improves production efficiency and can reduce costs
-    // Also contributes to product quality through better production processes
-    const qualityIncrease = (manufacturingSpend / 1_000_000) * 0.5;
-    company.productQuality = Math.min(100, company.productQuality + qualityIncrease);
+    const rawQualityIncrease = (manufacturingSpend / 1_000_000) * 0.5;
+    const effectiveQuality = CorporateCalculator.effectiveQualityGain(
+        company.productQuality,
+        rawQualityIncrease
+    );
+    company.productQuality = Math.min(100, company.productQuality + effectiveQuality);
 
-    // Manufacturing can also improve brand strength through quality reputation
-    const brandIncrease = (manufacturingSpend / 1_000_000) * 0.3;
-    company.brandStrength = Math.min(100, company.brandStrength + brandIncrease);
+    const rawBrandIncrease = (manufacturingSpend / 1_000_000) * 0.3;
+    const effectiveBrand = CorporateCalculator.effectiveBrandGain(
+        company.brandStrength,
+        rawBrandIncrease
+    );
+    company.brandStrength = Math.min(100, company.brandStrength + effectiveBrand);
 }
 
 /**

@@ -37,7 +37,7 @@ function getBrandMultiplier(company: Company): number {
 
 function getReserveGrowthPenalty(weeklyBudget: WeeklyBudget): number {
     if (weeklyBudget.reservePercent <= 30) return 1.0;
-    return 1 - ((weeklyBudget.reservePercent - 30) / 100) * 0.1;
+    return 1 - ((weeklyBudget.reservePercent - 30) / 70) * 0.2;
 }
 
 function getLocationRevenueMultiplier(company: Company, location: LocationConfig): number {
@@ -70,6 +70,8 @@ export function calculateDailyRevenue(company: Company, macro: MacroState): numb
     const reserveGrowthPenalty = getReserveGrowthPenalty(company.weeklyBudget);
     const economyMultiplier = 1 + macro.gdpGrowthRate;
     const totalLocationMultiplier = getLocationRevenueMultiplier(company, location);
+    const budgetEfficiency = CorporateCalculator.calculateBudgetAllocationEfficiency(company);
+    const allocationRevenueMultiplier = 0.65 + 0.35 * budgetEfficiency;
 
     let standardMultiplier = 1.0;
     if (macro.monetaryStandard === 'bitcoin') {
@@ -86,7 +88,8 @@ export function calculateDailyRevenue(company: Company, macro: MacroState): numb
         reserveGrowthPenalty *
         economyMultiplier *
         totalLocationMultiplier *
-        standardMultiplier;
+        standardMultiplier *
+        allocationRevenueMultiplier;
 
     return (annualRevenue / DAYS_PER_YEAR) * randomFactor;
 }
@@ -200,17 +203,18 @@ export function calculateValuation(company: Company, macro: MacroState): number 
     const basePSRatio = CorporateCalculator.getIndustryPSRatio(company.industry, macro);
     const growthRate = CorporateCalculator.calculateRevenueGrowthRate(company);
     const growthPremium = Math.max(0.5, Math.min(3, 1 + growthRate * 2));
+    const budgetEfficiency = CorporateCalculator.calculateBudgetAllocationEfficiency(company);
+    const effectiveGrowthPremium = growthPremium * (0.4 + 0.6 * budgetEfficiency);
     const profitFactor = company.profitMargin > 0 ? 1.2 : 0.8;
     const techAdvantage = CorporateCalculator.calculateTechAdvantage(company, macro);
     const techPremium = 1 + techAdvantage * 0.5;
     const sentimentFactor = 1 + (macro.marketSentiment - 0.5) * 0.6;
     const standardAdjustment = getMonetaryStandardAdjustment(macro);
-    const budgetEfficiency = CorporateCalculator.calculateBudgetAllocationEfficiency(company);
 
     const operationalValuation =
         annualRevenue *
         basePSRatio *
-        growthPremium *
+        effectiveGrowthPremium *
         profitFactor *
         techPremium *
         sentimentFactor *

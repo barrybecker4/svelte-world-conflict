@@ -36,9 +36,8 @@ export function updateCompany(company: Company, state: GameState): void {
     if (previousTrailing > 0) {
         const alphaRevenue = 0.08; // Increased from 0.02 for faster updates
         const newTrailing = previousTrailing * (1 - alphaRevenue) + annualized * alphaRevenue;
-        // Prevent decay: if new value is lower than previous, keep at least 50% of previous
-        // This prevents temporary revenue dips from causing valuation collapse
-        company.trailingAnnualRevenue = Math.max(newTrailing, previousTrailing * 0.5);
+        // Allow decline to flow through: floor at 20% of previous so sustained poor allocation reduces valuation
+        company.trailingAnnualRevenue = Math.max(newTrailing, previousTrailing * 0.2);
     } else {
         company.trailingAnnualRevenue = Math.max(annualized, 1000); // Minimum $1k annual revenue floor
     }

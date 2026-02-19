@@ -253,16 +253,42 @@ export class CorporateCalculator {
     }
 
     /**
+     * Diminishing returns for quality gains above 85; last stretch to 100 is much harder.
+     */
+    static effectiveQualityGain(currentQuality: number, rawGain: number): number {
+        if (currentQuality >= 100 || rawGain <= 0) return 0;
+        if (currentQuality < 85) return rawGain;
+        if (currentQuality < 95) {
+            const factor = 1 - ((currentQuality - 85) / 10) * 0.6;
+            return rawGain * factor;
+        }
+        return rawGain * 0.25;
+    }
+
+    /**
+     * Diminishing returns for brand gains above 85; last stretch to 100 is much harder.
+     */
+    static effectiveBrandGain(currentBrand: number, rawGain: number): number {
+        if (currentBrand >= 100 || rawGain <= 0) return 0;
+        if (currentBrand < 85) return rawGain;
+        if (currentBrand < 95) {
+            const factor = 1 - ((currentBrand - 85) / 10) * 0.6;
+            return rawGain * factor;
+        }
+        return rawGain * 0.25;
+    }
+
+    /**
      * Update product quality based on R&D spending
      * Called weekly when budget is applied
      */
     static updateProductQuality(company: Company, rdSpend: number): void {
-        // R&D spending improves quality (capped at 100)
-        const qualityIncrease = rdSpend / RND_DOLLARS_PER_QUALITY_POINT;
-        company.productQuality = Math.min(100, company.productQuality + qualityIncrease);
-
-        // Quality decays slowly if R&D stops (1 point per month)
-        // This will be handled in weekly updates
+        const rawIncrease = rdSpend / RND_DOLLARS_PER_QUALITY_POINT;
+        const effectiveIncrease = CorporateCalculator.effectiveQualityGain(
+            company.productQuality,
+            rawIncrease
+        );
+        company.productQuality = Math.min(100, company.productQuality + effectiveIncrease);
     }
 
     /**
@@ -270,12 +296,12 @@ export class CorporateCalculator {
      * Called weekly when budget is applied
      */
     static updateBrandStrength(company: Company, marketingSpend: number): void {
-        // Marketing spending improves brand: $500K = 1 point improvement (capped at 100)
-        const brandIncrease = marketingSpend / MARKETING_DOLLARS_PER_BRAND_POINT;
-        company.brandStrength = Math.min(100, company.brandStrength + brandIncrease);
-
-        // Brand decays slowly if marketing stops (0.5 points per month)
-        // This will be handled in weekly updates
+        const rawIncrease = marketingSpend / MARKETING_DOLLARS_PER_BRAND_POINT;
+        const effectiveIncrease = CorporateCalculator.effectiveBrandGain(
+            company.brandStrength,
+            rawIncrease
+        );
+        company.brandStrength = Math.min(100, company.brandStrength + effectiveIncrease);
     }
 
     /**
@@ -300,6 +326,8 @@ export class CorporateCalculator {
             const techAdvantage = CorporateCalculator.calculateTechAdvantage(company, macro);
             score *= 1 + techAdvantage;
         }
+        const budgetEfficiency = CorporateCalculator.calculateBudgetAllocationEfficiency(company);
+        score *= 0.5 + 0.5 * budgetEfficiency;
         return Math.max(0.01, score);
     }
 
