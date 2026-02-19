@@ -64,9 +64,9 @@ describe('getBtcScarcityUtilizationPremium', () => {
 
 describe('getHalvingCycleBoost', () => {
     it('returns 0 when more than 4 years since last halving', () => {
-        // 2049 is 5 years after 2044 halving (last in array); 2050 same
-        expect(getHalvingCycleBoost(2049)).toBe(0);
-        expect(getHalvingCycleBoost(2050)).toBe(0);
+        // 2061 is 5 years after 2056 halving (last in array); 2062 same
+        expect(getHalvingCycleBoost(2061)).toBe(0);
+        expect(getHalvingCycleBoost(2062)).toBe(0);
     });
 
     it('returns positive boost in halving year and shortly after', () => {
