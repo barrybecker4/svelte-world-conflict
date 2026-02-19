@@ -2,15 +2,18 @@
 
 import type { Industry } from '../types';
 
+/** [penalty, minAdvisable, optimal, bonus] - thresholds for allocation consequences */
+export type BudgetGuidance = [number, number, number, number];
+
 export interface IndustryBudgetPreference {
     rdMin?: number;
-    rdOptimal?: [number, number];
+    rdGuidance?: BudgetGuidance;
     marketingMin?: number;
-    marketingOptimal?: [number, number];
+    marketingGuidance?: BudgetGuidance;
     manufacturingMin?: number;
-    manufacturingOptimal?: [number, number];
+    manufacturingGuidance?: BudgetGuidance;
     engineeringMin?: number;
-    engineeringOptimal?: [number, number];
+    engineeringGuidance?: BudgetGuidance;
     lobbyingMax?: number;
     /** Below this marketing %, brand decay applies (default 2) */
     marketingOutlierBelow?: number;
@@ -22,8 +25,8 @@ export interface IndustryBudgetPreference {
     engineeringAdequatePercent?: number;
 }
 
-const DEFAULT_MARKETING_OUTLIER_BELOW = 2;
-const DEFAULT_ENG_MFG_OUTLIER_BELOW = 4;
+const DEFAULT_MARKETING_OUTLIER_BELOW = 8;
+const DEFAULT_ENG_MFG_OUTLIER_BELOW = 8;
 const DEFAULT_MANUFACTURING_ADEQUATE_PERCENT = 5;
 const DEFAULT_ENGINEERING_ADEQUATE_PERCENT = 7;
 
@@ -38,6 +41,18 @@ export function getManufacturingAdequatePercent(prefs: IndustryBudgetPreference)
 }
 export function getEngineeringAdequatePercent(prefs: IndustryBudgetPreference): number {
     return prefs.engineeringAdequatePercent ?? DEFAULT_ENGINEERING_ADEQUATE_PERCENT;
+}
+
+export function getRecommendedRange(
+    guidance: BudgetGuidance | undefined
+): [number, number] | undefined {
+    if (!guidance) return undefined;
+    return [guidance[1], guidance[2]];
+}
+
+export function getMinAdvisable(guidance: BudgetGuidance | undefined, fallback: number): number {
+    if (!guidance) return fallback;
+    return guidance[1];
 }
 
 export function getManufacturingEfficiencyMultiplier(industry: Industry, manufacturingPercent: number): number {
@@ -61,74 +76,74 @@ export function getEngineeringEfficiencyMultiplier(industry: Industry, engineeri
 export const INDUSTRY_BUDGET_PREFERENCES: Record<Industry, IndustryBudgetPreference> = {
     ai_ml: {
         rdMin: 10,
-        rdOptimal: [15, 40],
-        marketingOptimal: [5, 25],
-        engineeringOptimal: [10, 30],
-        manufacturingOptimal: [0, 15],
+        rdGuidance: [9, 15, 40, 70],
+        marketingGuidance: [2, 5, 25, 60],
+        engineeringGuidance: [5, 10, 30, 50],
+        manufacturingGuidance: [1, 3, 15, 30],
         lobbyingMax: 15
     },
     robotics: {
         rdMin: 10,
-        rdOptimal: [10, 35],
-        marketingOptimal: [5, 20],
+        rdGuidance: [4, 10, 35, 60],
+        marketingGuidance: [1, 5, 20, 45],
         manufacturingMin: 5,
-        manufacturingOptimal: [15, 40],
-        engineeringOptimal: [15, 35],
+        manufacturingGuidance: [8, 15, 40, 65],
+        engineeringGuidance: [8, 15, 35, 58],
         lobbyingMax: 10
     },
     biotech: {
         rdMin: 20,
-        rdOptimal: [25, 50],
-        marketingOptimal: [5, 20],
+        rdGuidance: [18, 25, 50, 75],
+        marketingGuidance: [1, 5, 20, 45],
         manufacturingMin: 3,
-        manufacturingOptimal: [5, 20],
-        engineeringOptimal: [5, 20],
+        manufacturingGuidance: [1, 5, 20, 40],
+        engineeringGuidance: [1, 5, 20, 40],
         lobbyingMax: 15
     },
     energy: {
         rdMin: 5,
-        rdOptimal: [10, 30],
-        marketingOptimal: [5, 15],
+        rdGuidance: [4, 10, 30, 55],
+        marketingGuidance: [1, 5, 15, 40],
         manufacturingMin: 5,
-        manufacturingOptimal: [10, 35],
-        engineeringOptimal: [10, 30],
+        manufacturingGuidance: [4, 10, 35, 60],
+        engineeringGuidance: [4, 10, 30, 55],
         lobbyingMax: 15
     },
     finance: {
         rdMin: 5,
-        rdOptimal: [5, 20],
-        marketingOptimal: [10, 30],
-        manufacturingOptimal: [0, 10],
-        engineeringOptimal: [10, 30],
+        rdGuidance: [2, 5, 20, 45],
+        marketingGuidance: [4, 10, 30, 55],
+        manufacturingGuidance: [0, 1, 10, 30],
+        engineeringGuidance: [4, 10, 30, 55],
         lobbyingMax: 20
     },
     semiconductors: {
         rdMin: 15,
-        rdOptimal: [20, 40],
-        marketingOptimal: [5, 20],
+        rdGuidance: [12, 20, 40, 65],
+        marketingGuidance: [1, 5, 20, 45],
         manufacturingMin: 10,
-        manufacturingOptimal: [20, 45],
-        engineeringOptimal: [15, 35],
+        manufacturingGuidance: [12, 20, 45, 70],
+        engineeringGuidance: [8, 15, 35, 58],
         lobbyingMax: 10,
         manufacturingAdequatePercent: 8,
         engineeringAdequatePercent: 10
     },
     consumer_tech: {
         rdMin: 5,
-        rdOptimal: [10, 30],
+        rdGuidance: [4, 10, 30, 55],
         marketingMin: 10,
-        marketingOptimal: [15, 40],
-        manufacturingOptimal: [5, 25],
-        engineeringOptimal: [5, 25],
+        marketingGuidance: [8, 15, 40, 65],
+        manufacturingGuidance: [2, 5, 25, 50],
+        engineeringGuidance: [1, 5, 25, 50],
         lobbyingMax: 15
     },
     defense: {
         rdMin: 10,
-        rdOptimal: [10, 30],
-        marketingOptimal: [0, 10],
+        rdGuidance: [4, 10, 30, 55],
+        marketingGuidance: [0, 1, 10, 30],
         manufacturingMin: 5,
-        manufacturingOptimal: [15, 40],
-        engineeringOptimal: [15, 35],
+        manufacturingGuidance: [8, 15, 40, 65],
+        engineeringGuidance: [8, 15, 35, 58],
         lobbyingMax: 20,
         marketingOutlierBelow: 1
     }
@@ -148,16 +163,16 @@ function applyMinimumPenalties(
 ): number {
     let penalty = 0;
     if (prefs.rdMin !== undefined && budget.rdPercent < prefs.rdMin) {
-        penalty += ((prefs.rdMin - budget.rdPercent) / 100) * 0.25;
+        penalty += ((prefs.rdMin - budget.rdPercent) / 100) * 0.3;
     }
     if (prefs.marketingMin !== undefined && budget.marketingPercent < prefs.marketingMin) {
-        penalty += ((prefs.marketingMin - budget.marketingPercent) / 100) * 0.2;
+        penalty += ((prefs.marketingMin - budget.marketingPercent) / 100) * 0.25;
     }
     if (prefs.manufacturingMin !== undefined && budget.manufacturingPercent < prefs.manufacturingMin) {
-        penalty += ((prefs.manufacturingMin - budget.manufacturingPercent) / 100) * 0.2;
+        penalty += ((prefs.manufacturingMin - budget.manufacturingPercent) / 100) * 0.25;
     }
     if (prefs.engineeringMin !== undefined && budget.engineeringPercent < prefs.engineeringMin) {
-        penalty += ((prefs.engineeringMin - budget.engineeringPercent) / 100) * 0.15;
+        penalty += ((prefs.engineeringMin - budget.engineeringPercent) / 100) * 0.2;
     }
     return penalty;
 }
@@ -183,55 +198,61 @@ function applyBalancePenalty(budget: {
         budget.lobbyingPercent
     );
     if (maxDiscretionary <= 70) return 0;
-    return ((maxDiscretionary - 70) / 100) * 0.35;
+    return ((maxDiscretionary - 70) / 100) * 0.44;
 }
 
-function optimalRangeBonus(value: number, opt: [number, number], maxBonus: number): number {
-    const [min, max] = opt;
-    if (value >= min && value <= max) {
-        const center = (min + max) / 2;
+const SEVERE_PENALTY_PER_PERCENT_BELOW = 0.04;
+const BONUS_THRESHOLD_BOOST = 0.03;
+
+function applyGuidancePenalties(
+    budget: { rdPercent: number; marketingPercent: number; manufacturingPercent: number; engineeringPercent: number },
+    prefs: IndustryBudgetPreference
+): number {
+    let penalty = 0;
+    const apply = (value: number, g: BudgetGuidance | undefined) => {
+        if (!g || value >= g[0]) return;
+        penalty += ((g[0] - value) / 100) * SEVERE_PENALTY_PER_PERCENT_BELOW;
+    };
+    apply(budget.rdPercent, prefs.rdGuidance);
+    apply(budget.marketingPercent, prefs.marketingGuidance);
+    apply(budget.manufacturingPercent, prefs.manufacturingGuidance);
+    apply(budget.engineeringPercent, prefs.engineeringGuidance);
+    return penalty;
+}
+
+function guidanceRangeBonus(value: number, g: BudgetGuidance, maxBonus: number): number {
+    const [, minAdvisable, optimal, bonusThreshold] = g;
+    if (value >= bonusThreshold) {
+        return BONUS_THRESHOLD_BOOST;
+    }
+    if (value >= minAdvisable && value <= optimal) {
+        const center = (minAdvisable + optimal) / 2;
         const distance = Math.abs(value - center);
-        const maxDistance = (max - min) / 2;
+        const maxDistance = (optimal - minAdvisable) / 2;
         return (1 - distance / maxDistance) * maxBonus;
     }
-    if (value > max) {
-        return -((value - max) / 100) * 0.015;
+    if (value > optimal) {
+        return -((value - optimal) / 100) * 0.015;
     }
     return 0;
 }
 
-function applyOptimalRangeBonuses(
+function applyGuidanceBonuses(
     budget: { rdPercent: number; marketingPercent: number; manufacturingPercent: number; engineeringPercent: number },
     prefs: IndustryBudgetPreference
 ): number {
     let bonus = 0;
-    if (prefs.rdOptimal) {
-        bonus += optimalRangeBonus(budget.rdPercent, prefs.rdOptimal, 0.06);
+    if (prefs.rdGuidance) {
+        bonus += guidanceRangeBonus(budget.rdPercent, prefs.rdGuidance, 0.07);
     }
-    if (prefs.marketingOptimal) {
-        const [min, max] = prefs.marketingOptimal;
-        if (budget.marketingPercent >= min && budget.marketingPercent <= max) {
-            const center = (min + max) / 2;
-            const distance = Math.abs(budget.marketingPercent - center);
-            const maxDistance = (max - min) / 2;
-            bonus += (1 - distance / maxDistance) * 0.05;
-        } else if (budget.marketingPercent > max) {
-            bonus -= ((budget.marketingPercent - max) / 100) * 0.015;
-        }
+    if (prefs.marketingGuidance) {
+        bonus += guidanceRangeBonus(budget.marketingPercent, prefs.marketingGuidance, 0.05);
     }
-    if (prefs.manufacturingOptimal) {
-        const [min, max] = prefs.manufacturingOptimal;
-        if (budget.manufacturingPercent >= min && budget.manufacturingPercent <= max) {
-            const center = (min + max) / 2;
-            const distance = Math.abs(budget.manufacturingPercent - center);
-            const maxDistance = (max - min) / 2;
-            bonus += (1 - distance / maxDistance) * 0.04;
-        } else if (budget.manufacturingPercent > max && max < 45) {
-            bonus -= ((budget.manufacturingPercent - max) / 100) * 0.015;
-        }
+    if (prefs.manufacturingGuidance) {
+        bonus += guidanceRangeBonus(budget.manufacturingPercent, prefs.manufacturingGuidance, 0.05);
     }
-    if (prefs.engineeringOptimal) {
-        bonus += optimalRangeBonus(budget.engineeringPercent, prefs.engineeringOptimal, 0.04);
+    if (prefs.engineeringGuidance) {
+        bonus += guidanceRangeBonus(budget.engineeringPercent, prefs.engineeringGuidance, 0.04);
     }
     return bonus;
 }
@@ -252,8 +273,9 @@ export function calculateBudgetAllocationEfficiency(
     let efficiency = 1.0;
     efficiency -= applyReservePenalty(budget.reservePercent);
     efficiency -= applyMinimumPenalties(budget, prefs);
+    efficiency -= applyGuidancePenalties(budget, prefs);
     efficiency -= applyLobbyingPenalty(lobbyingPercent, prefs);
     efficiency -= applyBalancePenalty({ ...budget, lobbyingPercent });
-    efficiency += applyOptimalRangeBonuses(budget, prefs);
-    return Math.max(0.7, Math.min(1.3, efficiency));
+    efficiency += applyGuidanceBonuses(budget, prefs);
+    return Math.max(0.5, Math.min(1.3, efficiency));
 }

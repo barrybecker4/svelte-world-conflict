@@ -12,7 +12,9 @@ import { updateCreditLine } from '$lib/game/market/loans';
 import {
     RD_BASE_COST_PER_PATENT,
     BRAND_DECAY_PER_MONTH,
+    BRAND_DECAY_EXTRA_WHEN_ZERO_PER_MONTH,
     QUALITY_DECAY_PER_MONTH,
+    QUALITY_DECAY_MULTIPLIER_WHEN_LOW_ENG_MFG,
     WEEKS_PER_MONTH
 } from '$lib/game/constants/gameConstants';
 import { cleanupExpiredProposals, pruneOldProposals } from '$lib/game/proposals/proposals';
@@ -102,7 +104,10 @@ export function processWeeklyUpdates(state: GameState): void {
 export function getWeeklyBrandDecay(company: Company): number {
     const prefs = INDUSTRY_BUDGET_PREFERENCES[company.industry];
     if (company.weeklyBudget.marketingPercent >= getMarketingOutlierBelow(prefs)) return 0;
-    const base = BRAND_DECAY_PER_MONTH / WEEKS_PER_MONTH;
+    let base = BRAND_DECAY_PER_MONTH / WEEKS_PER_MONTH;
+    if (company.weeklyBudget.marketingPercent === 0) {
+        base += BRAND_DECAY_EXTRA_WHEN_ZERO_PER_MONTH / WEEKS_PER_MONTH;
+    }
     const qualityDecayMultiplier = 1 + (1 - company.productQuality / 100) * 0.5;
     return base * qualityDecayMultiplier;
 }
@@ -111,7 +116,8 @@ export function getWeeklyQualityDecay(company: Company): number {
     const prefs = INDUSTRY_BUDGET_PREFERENCES[company.industry];
     const engMfgSum = company.weeklyBudget.engineeringPercent + company.weeklyBudget.manufacturingPercent;
     if (engMfgSum >= getEngMfgOutlierBelow(prefs)) return 0;
-    return QUALITY_DECAY_PER_MONTH / WEEKS_PER_MONTH;
+    const base = QUALITY_DECAY_PER_MONTH / WEEKS_PER_MONTH;
+    return base * QUALITY_DECAY_MULTIPLIER_WHEN_LOW_ENG_MFG;
 }
 
 /**

@@ -47,11 +47,17 @@ export const RND_DOLLARS_PER_QUALITY_POINT = 1_000_000;
 /** Marketing spend (dollars) required per 1 point of brand improvement */
 export const MARKETING_DOLLARS_PER_BRAND_POINT = 500_000;
 
-/** Quality decay per month if no R&D (points) */
-export const QUALITY_DECAY_PER_MONTH = 1;
+/** Quality decay per month when eng+mfg are below threshold (points) */
+export const QUALITY_DECAY_PER_MONTH = 3;
 
-/** Brand decay per month if no marketing (points) */
-export const BRAND_DECAY_PER_MONTH = 0.5;
+/** Brand decay per month when marketing is below threshold (points) */
+export const BRAND_DECAY_PER_MONTH = 3;
+
+/** Extra brand decay per month when marketing is exactly 0% (added to BRAND_DECAY_PER_MONTH) */
+export const BRAND_DECAY_EXTRA_WHEN_ZERO_PER_MONTH = 1.5;
+
+/** Multiplier applied to quality decay when eng+mfg are below threshold (R&D alone cannot keep quality at 100) */
+export const QUALITY_DECAY_MULTIPLIER_WHEN_LOW_ENG_MFG = 1.5;
 
 /** Proposal expiration days */
 export const PROPOSAL_EXPIRATION_DAYS = 7;
