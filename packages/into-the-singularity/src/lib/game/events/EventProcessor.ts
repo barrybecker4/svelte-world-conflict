@@ -4,8 +4,8 @@ import type { GameState, ActiveEvent, PendingCascade, BlackSwanEvent, CascadeTri
 import type { EventEffect } from '../types';
 import { BLACK_SWAN_EVENTS, getAvailableEvents } from './eventCatalog';
 import { applyEventEffect } from './eventEffectHandlers';
-import { calculateEndDate } from '../utils/dateUtils';
-import { DAYS_PER_YEAR } from '../constants/gameConstants';
+import { calculateEndDate, daysBetween } from '../utils/dateUtils';
+import { DAYS_PER_YEAR, BLACK_SWAN_GRACE_PERIOD_DAYS } from '../constants/gameConstants';
 
 /**
  * Alien collaboration can unlock warp_speed or energy_free as a tech gift.
@@ -90,10 +90,17 @@ function queueCascadeTriggers(event: BlackSwanEvent, state: GameState): void {
 
 /**
  * Process black swan events for a single day
- * Returns list of newly triggered events
+ * Returns list of newly triggered events.
+ * No new event rolls during the grace period after game start; cascades and cleanup still run.
  */
 export function processBlackSwanEvents(state: GameState): ActiveEvent[] {
     const triggeredEvents: ActiveEvent[] = [];
+    const daysSinceStart = daysBetween(state.config.startDate, state.currentDate);
+    if (daysSinceStart < BLACK_SWAN_GRACE_PERIOD_DAYS) {
+        checkPendingCascades(state);
+        cleanupExpiredEvents(state);
+        return triggeredEvents;
+    }
     const gameYear = state.currentDate.getFullYear();
     const availableEvents = getAvailableEvents(
         {

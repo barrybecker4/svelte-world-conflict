@@ -14,7 +14,7 @@ function minimalGameState(overrides: Partial<GameState> = {}): GameState {
         ...overrides
     } as unknown as MacroState;
     return {
-        config: { blackSwanMultiplier: 1 } as GameState['config'],
+        config: { blackSwanMultiplier: 1, startDate: new Date('2030-01-01') } as GameState['config'],
         macro,
         companies: new Map(),
         events: [],
@@ -136,6 +136,23 @@ describe('processBlackSwanEvents', () => {
 
             expect(state.macro.activeEvents.map(e => e.id)).toEqual(['still_active']);
             expect(state.macro.stockIndexEventFactors).toEqual({ still_active: 0.9 });
+        } finally {
+            randomFn.mockRestore();
+        }
+    });
+
+    it('does not roll new events during grace period (first month after start)', () => {
+        const startDate = new Date('2030-01-01');
+        const withinGrace = new Date('2030-01-15');
+        const state = minimalGameState({
+            config: { blackSwanMultiplier: 1, startDate } as GameState['config'],
+            currentDate: withinGrace
+        });
+        const randomFn = vi.spyOn(Math, 'random').mockReturnValue(0);
+        try {
+            const result = processBlackSwanEvents(state);
+            expect(result).toHaveLength(0);
+            expect(state.macro.activeEvents).toHaveLength(0);
         } finally {
             randomFn.mockRestore();
         }
