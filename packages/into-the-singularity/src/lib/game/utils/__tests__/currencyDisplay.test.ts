@@ -80,6 +80,7 @@ describe('CurrencyDisplay', () => {
             expect(display.formatUSD(1_000_000_000)).toBe('$1.00B');
             expect(display.formatUSD(1e12)).toBe('$1.00T');
             expect(display.formatUSD(1e15)).toBe('$1.00Q');
+            expect(display.formatUSD(1e18)).toBe('$1.00P');
         });
     });
 
