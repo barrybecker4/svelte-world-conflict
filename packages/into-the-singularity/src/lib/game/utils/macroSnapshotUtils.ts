@@ -1,6 +1,6 @@
 /**
- * Shared utilities for macro history recording
- * Used by server-side MacroHistoryManager
+ * Shared utilities for macro snapshot creation and recording (when to record).
+ * Used by server-side MacroHistoryManager. For querying/aggregating history, see macro/macroHistory.ts.
  */
 
 import type { MacroState, MacroHistoryEntry, MacroHistorySnapshot, GameState } from '../types';
@@ -9,13 +9,16 @@ import { calculateAIWorkforcePercentage } from '../macro/macroIndicators';
 import { daysBetween } from './dateUtils';
 
 /**
- * Create a snapshot of current macro indicators from MacroState
+ * Create a snapshot of current macro indicators from MacroState.
+ * Callers must pass validated macro; globalGdp is required (throws if missing).
  */
 export function createMacroSnapshotFromMacro(macro: MacroState): MacroHistorySnapshot {
+    if (macro.globalGdp == null) {
+        throw new Error('macro.globalGdp is required');
+    }
     return {
         gdpGrowthRate: macro.gdpGrowthRate,
-        /* Backward-compat default; masks missing globalGdp. Prefer valid macro upstream. */
-        globalGdp: macro.globalGdp ?? 100_000_000_000_000,
+        globalGdp: macro.globalGdp,
         inflationRate: macro.inflationRate,
         unemploymentRate: macro.unemploymentRate,
         interestRate: macro.interestRate,

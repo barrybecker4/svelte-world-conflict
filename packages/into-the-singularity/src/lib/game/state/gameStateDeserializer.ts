@@ -1,6 +1,11 @@
 /**
- * Deserialize game state from JSON format back to proper Map structures
- * Shared utility for both client and server
+ * Deserialize game state from JSON format back to proper Map structures.
+ * Shared utility for both client and server.
+ *
+ * Required (throws if missing or invalid): currentDate, timeControl with baseRate, each company's
+ * industry (via CompanyDeserializer), sharesOutstanding > 0.
+ * Optional / backward-compat (defaulted if absent): companies, proposals (empty Map), macro,
+ * eventLog, macroHistory, events.
  */
 
 import type {
@@ -172,15 +177,21 @@ export function deserializeGameState(data: SerializedGameState | GameState | Gam
     // Deserialize currentDate
     const currentDate = deserializeDate(serialized.currentDate);
 
-    // Deserialize timeControl
+    // Deserialize timeControl (required; baseRate must be a positive number)
     let timeControl: TimeControlImpl;
     if (serialized.timeControl instanceof TimeControlImpl) {
         timeControl = serialized.timeControl;
     } else {
-        const baseRate = serialized.timeControl?.baseRate || 5;
+        if (serialized.timeControl == null) {
+            throw new Error('timeControl is required');
+        }
+        const baseRate = serialized.timeControl.baseRate;
+        if (typeof baseRate !== 'number' || baseRate <= 0) {
+            throw new Error(`timeControl.baseRate must be a positive number, got: ${baseRate}`);
+        }
         timeControl = new TimeControlImpl(baseRate);
 
-        if (serialized.timeControl?.playerVotes) {
+        if (serialized.timeControl.playerVotes) {
             // Handle both Map and Record formats
             let playerVotes: Map<string, number>;
             if (serialized.timeControl.playerVotes instanceof Map) {
@@ -200,7 +211,9 @@ export function deserializeGameState(data: SerializedGameState | GameState | Gam
 
     for (const company of companies.values()) {
         if (company.sharesOutstanding == null || company.sharesOutstanding <= 0) {
-            company.sharesOutstanding = 1_000_000;
+            throw new Error(
+                `Invalid sharesOutstanding for company ${company.id}: ${company.sharesOutstanding}`
+            );
         }
         const wb = company.weeklyBudget as unknown as Record<string, unknown>;
         if (wb && typeof wb.maWarChestPercent === 'number') {

@@ -3,7 +3,7 @@ import {
     hasSignificantChanges,
     shouldRecordByGranularity,
     createMacroSnapshotFromMacro
-} from '../macroHistoryUtils';
+} from '../macroSnapshotUtils';
 import type { MacroHistoryEntry, MacroHistorySnapshot } from '../../types';
 
 function snap(overrides: Partial<MacroHistorySnapshot> = {}): MacroHistorySnapshot {

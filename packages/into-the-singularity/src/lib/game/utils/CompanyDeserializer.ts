@@ -3,6 +3,7 @@
 import type { Company } from '../types';
 import { objectToMap } from './serializationUtils';
 import { getPatentsForIndustry } from '../patents/patents';
+import { INDUSTRIES } from '../constants';
 
 function ensureMap<K extends string | number, V>(
     value: Record<string, V> | Map<K, V> | undefined | null,
@@ -20,6 +21,9 @@ export class CompanyDeserializer {
      * Deserialize company Maps (milestoneProgress, firstMoverBonuses, portfolio.player_companies)
      */
     static deserializeCompanyMaps(company: Company): void {
+        if (!company.industry || !(company.industry in INDUSTRIES)) {
+            throw new Error(`Invalid industry for company ${company.id}: ${company.industry}`);
+        }
         company.techState = company.techState ?? ({} as Company['techState']);
         const ts = company.techState;
         ts.milestoneProgress = ensureMap(ts.milestoneProgress as Record<string, number> | Map<string, number> | undefined, new Map());

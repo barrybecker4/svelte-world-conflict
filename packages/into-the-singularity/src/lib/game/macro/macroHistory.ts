@@ -1,6 +1,7 @@
 // Utility functions for macro history data aggregation and filtering
 
 import type { MacroHistoryEntry, MacroHistorySnapshot } from '../types';
+import { deserializeDate } from '../utils/serializationUtils';
 
 export type TimePeriod = 'week' | 'month' | 'year' | '5years';
 
@@ -11,7 +12,7 @@ export interface AggregatedDataPoint {
 }
 
 function toEntryDate(entry: MacroHistoryEntry): Date {
-    return entry.date instanceof Date ? entry.date : new Date(entry.date);
+    return deserializeDate(entry.date as Date | string | undefined);
 }
 
 /**
