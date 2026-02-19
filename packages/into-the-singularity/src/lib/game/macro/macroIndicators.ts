@@ -307,9 +307,9 @@ export function updateUnemployment(macro: MacroState, gameState: GameState): voi
     // Store previous rate before updating
     macro.previousUnemploymentRate = macro.unemploymentRate;
     
-    macro.unemploymentRate = Math.max(0.02, Math.min(getMaxUnemploymentCap(macro),
+    macro.unemploymentRate = Math.min(1, Math.max(0.02, Math.min(getMaxUnemploymentCap(macro),
         baseUnemployment + aiImpact + growthImpact
-    ));
+    )));
     
     // Track unemployment history (last 6 months = 180 days)
     macro.unemploymentHistory.push(macro.unemploymentRate);

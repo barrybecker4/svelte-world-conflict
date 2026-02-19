@@ -41,7 +41,7 @@
                 break;
             case 'unemployment_release':
                 if (typeof d?.unemploymentRate === 'number') {
-                    return `Unemployment Rate: ${(d.unemploymentRate * 100).toFixed(2)}%`;
+                    return `Unemployment Rate: ${Math.min(100, Math.max(0, d.unemploymentRate * 100)).toFixed(2)}%`;
                 }
                 break;
             case 'policy_resolved':
