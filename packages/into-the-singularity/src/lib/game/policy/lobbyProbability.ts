@@ -25,6 +25,12 @@ export function calculateEffectiveProbability(
         return baseProbability;
     }
 
+    if (numPlayers < 1) {
+        throw new RangeError(
+            `calculateEffectiveProbability: numPlayers must be >= 1 when there are votes, got ${numPlayers}`
+        );
+    }
+
     const sumLobby = voteValues.reduce((s, v) => s + v.lobbyDollars, 0);
     const minLobby = BASE_FACTOR * sumLobby;
 
@@ -41,7 +47,7 @@ export function calculateEffectiveProbability(
     }
 
     const total = lobbyFor + lobbyAgainst;
-    if (total === 0 || numPlayers <= 0) {
+    if (total === 0) {
         return baseProbability;
     }
 

@@ -54,4 +54,10 @@ describe('calculateEffectiveProbability', () => {
         const result = calculateEffectiveProbability(0.5, votes, 1);
         expect(result).toBeGreaterThan(0.5);
     });
+
+    it('throws when numPlayers < 1 and there are votes', () => {
+        const votes = new Map([['p1', { vote: 'yes' as const, lobbyDollars: 10_000 }]]);
+        expect(() => calculateEffectiveProbability(0.5, votes, 0)).toThrow(RangeError);
+        expect(() => calculateEffectiveProbability(0.5, votes, -1)).toThrow(RangeError);
+    });
 });

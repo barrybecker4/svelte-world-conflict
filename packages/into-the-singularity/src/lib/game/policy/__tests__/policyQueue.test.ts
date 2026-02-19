@@ -1,0 +1,176 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import {
+    recordPolicyVote,
+    prunePolicyDecisions,
+    resolvePendingPolicyQuestionsByRealtimeDeadline,
+    hasUnvotedPendingPolicy
+} from '../policyQueue';
+import type { PendingPolicyQuestion, PolicyDecision, PolicyQuestion } from '$lib/game/types/policy';
+import { minimalMacro, minimalGameState } from '$lib/game/ai/__tests__/aiTestHelpers';
+import { MAX_POLICY_DECISIONS } from '$lib/game/constants/gameConstants';
+
+function minimalPolicyQuestion(overrides: Partial<PolicyQuestion> = {}): PolicyQuestion {
+    return {
+        id: 'test_q',
+        milestoneId: 'test',
+        questionText: 'Test question?',
+        baseProbability: 0.5,
+        requirements: [],
+        effectsYes: [],
+        effectsNo: [],
+        ...overrides
+    };
+}
+
+function pendingQuestion(overrides: Partial<PendingPolicyQuestion> = {}): PendingPolicyQuestion {
+    return {
+        question: minimalPolicyQuestion(),
+        votes: new Map(),
+        deadline: new Date(Date.now() + 60_000),
+        voteDeadlineAt: Date.now() + 60_000,
+        resolved: false,
+        ...overrides
+    };
+}
+
+describe('recordPolicyVote', () => {
+    it('returns error when question not found', () => {
+        const macro = minimalMacro({ pendingPolicyQuestions: [] });
+        const err = recordPolicyVote(macro, 'nonexistent', 'p1', 'yes', 1000);
+        expect(err).toBe('Policy question not found or already resolved');
+    });
+
+    it('returns error on duplicate vote', () => {
+        const pq = pendingQuestion();
+        pq.votes.set('p1', { vote: 'yes', lobbyDollars: 1000 });
+        const macro = minimalMacro({ pendingPolicyQuestions: [pq] });
+        const err = recordPolicyVote(macro, pq.question.id, 'p1', 'no', 2000);
+        expect(err).toBe('You have already voted on this question');
+    });
+
+    it('returns error when lobbyDollars is negative', () => {
+        const pq = pendingQuestion();
+        const macro = minimalMacro({ pendingPolicyQuestions: [pq] });
+        const err = recordPolicyVote(macro, pq.question.id, 'p1', 'yes', -1);
+        expect(err).toBe('Lobby dollars must be non-negative');
+    });
+
+    it('returns null and stores vote on success', () => {
+        const pq = pendingQuestion();
+        const macro = minimalMacro({ pendingPolicyQuestions: [pq] });
+        const err = recordPolicyVote(macro, pq.question.id, 'p1', 'yes', 5000);
+        expect(err).toBeNull();
+        expect(pq.votes.get('p1')).toEqual({ vote: 'yes', lobbyDollars: 5000 });
+    });
+});
+
+describe('prunePolicyDecisions', () => {
+    it('does nothing when size <= MAX_POLICY_DECISIONS', () => {
+        const map = new Map<string, PolicyDecision>();
+        for (let i = 0; i < MAX_POLICY_DECISIONS - 1; i++) {
+            map.set(`q${i}`, {
+                questionId: `q${i}`,
+                outcome: 'yes',
+                effectiveProbability: 0.5,
+                resolvedAt: new Date(),
+                votes: {}
+            });
+        }
+        prunePolicyDecisions({ policyDecisions: map });
+        expect(map.size).toBe(MAX_POLICY_DECISIONS - 1);
+    });
+
+    it('removes oldest entries when size > MAX_POLICY_DECISIONS', () => {
+        const map = new Map<string, PolicyDecision>();
+        const n = MAX_POLICY_DECISIONS + 10;
+        for (let i = 0; i < n; i++) {
+            map.set(`q${i}`, {
+                questionId: `q${i}`,
+                outcome: 'yes',
+                effectiveProbability: 0.5,
+                resolvedAt: new Date(),
+                votes: {}
+            });
+        }
+        prunePolicyDecisions({ policyDecisions: map });
+        expect(map.size).toBe(MAX_POLICY_DECISIONS);
+        expect(map.has('q0')).toBe(false);
+        expect(map.has(`q${n - 1}`)).toBe(true);
+    });
+});
+
+describe('resolvePendingPolicyQuestionsByRealtimeDeadline', () => {
+    beforeEach(() => {
+        vi.restoreAllMocks();
+    });
+
+    it('resolves question when all humans voted and appends event', () => {
+        vi.spyOn(Math, 'random').mockReturnValue(0.1);
+        const pq = pendingQuestion();
+        pq.votes.set('p1', { vote: 'yes', lobbyDollars: 0 });
+        const macro = minimalMacro({
+            pendingPolicyQuestions: [pq],
+            policyDecisions: new Map()
+        });
+        const state = minimalGameState({ macro });
+        const humanPlayerIds = new Set(['p1']);
+
+        const result = resolvePendingPolicyQuestionsByRealtimeDeadline(state, humanPlayerIds, Date.now());
+
+        expect(result).toBe(true);
+        expect(macro.policyDecisions.has(pq.question.id)).toBe(true);
+        expect(macro.policyDecisions.get(pq.question.id)?.outcome).toBe('yes');
+        expect(state.eventLog.some(e => e.type === 'policy_resolved')).toBe(true);
+        expect(macro.pendingPolicyQuestions.filter(p => !p.resolved).length).toBe(0);
+    });
+
+    it('resolves question when vote deadline passed', () => {
+        vi.spyOn(Math, 'random').mockReturnValue(0.9);
+        const pq = pendingQuestion({ voteDeadlineAt: Date.now() - 1000 });
+        const macro = minimalMacro({
+            pendingPolicyQuestions: [pq],
+            policyDecisions: new Map()
+        });
+        const state = minimalGameState({ macro });
+        const humanPlayerIds = new Set<string>();
+
+        const result = resolvePendingPolicyQuestionsByRealtimeDeadline(state, humanPlayerIds, Date.now());
+
+        expect(result).toBe(true);
+        expect(macro.policyDecisions.get(pq.question.id)?.outcome).toBe('no');
+    });
+
+    it('returns false when nothing to resolve', () => {
+        const pq = pendingQuestion();
+        const macro = minimalMacro({ pendingPolicyQuestions: [pq], policyDecisions: new Map() });
+        const state = minimalGameState({ macro });
+        const humanPlayerIds = new Set(['p1']);
+
+        const result = resolvePendingPolicyQuestionsByRealtimeDeadline(state, humanPlayerIds, Date.now());
+
+        expect(result).toBe(false);
+        expect(macro.policyDecisions.size).toBe(0);
+    });
+});
+
+describe('hasUnvotedPendingPolicy', () => {
+    it('returns false when no human players', () => {
+        const pq = pendingQuestion();
+        const macro = minimalMacro({ pendingPolicyQuestions: [pq] });
+        expect(hasUnvotedPendingPolicy(macro, new Set())).toBe(false);
+    });
+
+    it('returns true when at least one human has not voted', () => {
+        const pq = pendingQuestion();
+        const macro = minimalMacro({ pendingPolicyQuestions: [pq] });
+        expect(hasUnvotedPendingPolicy(macro, new Set(['p1', 'p2']))).toBe(true);
+    });
+
+    it('returns false when all humans voted', () => {
+        const pq = pendingQuestion();
+        pq.votes.set('p1', { vote: 'yes', lobbyDollars: 0 });
+        pq.votes.set('p2', { vote: 'no', lobbyDollars: 0 });
+        const macro = minimalMacro({ pendingPolicyQuestions: [pq] });
+        expect(hasUnvotedPendingPolicy(macro, new Set(['p1', 'p2']))).toBe(false);
+    });
+});

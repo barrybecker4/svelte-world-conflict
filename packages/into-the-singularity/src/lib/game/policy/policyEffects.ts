@@ -30,6 +30,28 @@ const NUMERIC_MACRO_FIELDS = new Set([
 
 const TECH_PROGRESS_PREFIX = 'techProgressMultiplier_';
 
+type FieldBounds = { min: number; max: number } | ((macro: MacroState) => { min: number; max: number });
+
+const NUMERIC_FIELD_BOUNDS: Record<string, FieldBounds> = {
+    gdpGrowthRate: (macro: MacroState) => ({ min: -0.05, max: getMaxGdpGrowthCap(macro) }),
+    inflationRate: { min: -0.2, max: 0.3 },
+    interestRate: { min: -0.2, max: 0.3 },
+    unemploymentRate: { min: 0, max: 1 },
+    debtToGdp: { min: 0, max: 10 },
+    marketSentiment: { min: 0, max: 1 },
+    fearIndex: { min: 0, max: 100 },
+    fiatConfidence: { min: 0, max: 1 },
+    bitcoinAdoption: { min: 0, max: 100 },
+    aiProductivityGain: { min: 0, max: 2 },
+    energyCostMultiplier: { min: 0.01, max: 2 },
+    lifeExpectancy: { min: 50, max: 950 },
+    politicalStability: { min: 0, max: 1 },
+    ubiAmount: { min: 0, max: 1e7 },
+    globalPopulation: { min: 1e9, max: 1e12 },
+    populationGrowthRateMultiplier: { min: 0.5, max: 2 },
+    yearsElapsed: { min: 0, max: 1e4 }
+};
+
 /**
  * Apply policy decision effects to macro state
  */
@@ -68,51 +90,24 @@ function applyEffect(macro: MacroState, effect: PolicyEffectDescriptor): void {
     if (NUMERIC_MACRO_FIELDS.has(macroField)) {
         const macroRecord = macro as unknown as Record<string, number>;
         const defaultForField = macroField === 'populationGrowthRateMultiplier' ? 1.0 : 0;
-        let current = macroRecord[macroField] ?? defaultForField;
-        let effectiveValue = value;
-        // fearIndex uses 0-100 scale; policy effects use 0-1 scale deltas (0.05 = 5 points)
-        if (macroField === 'fearIndex' && type !== 'macro_absolute') {
-            effectiveValue = value * 100;
-        }
+        const current = macroRecord[macroField] ?? defaultForField;
+        const effectiveValue =
+            macroField === 'fearIndex' && type !== 'macro_absolute' ? value * 100 : value;
         const newValue = type === 'macro_absolute' ? effectiveValue : current + effectiveValue;
         macroRecord[macroField] = clampField(macro, macroField, newValue);
+        return;
     }
+
+    throw new Error(`Unknown policy effect macroField: ${macroField}`);
 }
 
 function clampField(macro: MacroState, field: string, value: number): number {
-    // GDP growth rate: dynamic cap (10% -> 100%+ with AI/milestones); floor allows black-swan contractions
-    if (field === 'gdpGrowthRate') {
-        return clamp(value, -0.05, getMaxGdpGrowthCap(macro));
+    const bounds = NUMERIC_FIELD_BOUNDS[field];
+    if (!bounds) {
+        throw new Error(`No bounds defined for macro field: ${field}`);
     }
-    // Clamp other rates to reasonable ranges
-    if (field === 'inflationRate' || field === 'interestRate') {
-        return clamp(value, -0.2, 0.2);
-    }
-    if (field === 'unemploymentRate') {
-        return clamp(value, 0, 1);
-    }
-    if (field === 'politicalStability' || field === 'marketSentiment') {
-        return clamp(value, 0, 1);
-    }
-    if (field === 'fearIndex') {
-        return clamp(value, 0, 100);
-    }
-    if (field === 'bitcoinAdoption') {
-        return clamp(value, 0, 100);
-    }
-    if (field === 'energyCostMultiplier') {
-        return clamp(value, 0.01, 2);
-    }
-    if (field === 'lifeExpectancy') {
-        return clamp(value, 50, 250);
-    }
-    if (field === 'globalPopulation') {
-        return clamp(value, 1e9, 1e12);
-    }
-    if (field === 'populationGrowthRateMultiplier') {
-        return clamp(value, 0.5, 2);
-    }
-    return value;
+    const { min, max } = typeof bounds === 'function' ? bounds(macro) : bounds;
+    return clamp(value, min, max);
 }
 
 function clamp(value: number, min: number, max: number): number {

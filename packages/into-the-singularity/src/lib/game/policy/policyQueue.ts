@@ -1,14 +1,63 @@
 // Policy question queue and resolution logic
 
 import { v4 as uuidv4 } from 'uuid';
-import type { GameState, GameEvent } from '../types';
+import type { GameState } from '../types';
 import type { PendingPolicyQuestion, PolicyDecision } from '../types/policy';
 import { getPolicyQuestionsForMilestone } from './policyQuestions';
 import { calculateEffectiveProbability } from './lobbyProbability';
 import { applyPolicyDecisionEffects } from './policyEffects';
 import { POLICY_VOTE_TIMEOUT_MS, MAX_POLICY_DECISIONS } from '../constants/gameConstants';
 import { appendEvent } from '../utils/eventLogUtils';
-import { logger } from 'multiplayer-framework/shared';
+
+function hasVote(pq: PendingPolicyQuestion, playerId: string): boolean {
+    if (!(pq.votes instanceof Map)) {
+        throw new Error('PendingPolicyQuestion.votes must be a Map; state may not be deserialized');
+    }
+    return pq.votes.has(playerId);
+}
+
+function allHumansVoted(pq: PendingPolicyQuestion, humanPlayerIds: Set<string>): boolean {
+    if (humanPlayerIds.size === 0) return false;
+    return Array.from(humanPlayerIds).every(id => hasVote(pq, id));
+}
+
+function recordDecisionAndAppendEvent(
+    state: GameState,
+    macro: { policyDecisions: Map<string, PolicyDecision> },
+    pq: PendingPolicyQuestion,
+    outcome: 'yes' | 'no',
+    effectiveProbability: number
+): void {
+    if (!(pq.votes instanceof Map)) {
+        throw new Error('PendingPolicyQuestion.votes must be a Map; state may not be deserialized');
+    }
+    const decision: PolicyDecision = {
+        questionId: pq.question.id,
+        outcome,
+        effectiveProbability,
+        resolvedAt: new Date(state.currentDate),
+        votes: Object.fromEntries(pq.votes)
+    };
+    macro.policyDecisions.set(pq.question.id, decision);
+    pq.resolved = true;
+
+    const consequence = outcome === 'yes' ? pq.question.consequenceYes : pq.question.consequenceNo;
+    const resultLabel = outcome.toUpperCase();
+    appendEvent(state, {
+        id: uuidv4(),
+        type: 'policy_resolved',
+        timestamp: new Date(state.currentDate),
+        title: `${pq.question.questionText} ${resultLabel}`,
+        description: consequence ?? '',
+        data: {
+            questionId: pq.question.id,
+            questionText: pq.question.questionText,
+            outcome,
+            effectiveProbability,
+            consequence
+        }
+    });
+}
 
 /**
  * Human players who can vote on policy (have an active company). Used so policy resolves
@@ -34,12 +83,7 @@ export function queuePolicyQuestionsForMilestone(
     currentDate: Date,
     nowMs: number = Date.now()
 ): void {
-    const policyDecisionsMap = new Map<string, { outcome: 'yes' | 'no' }>();
-    for (const [id, decision] of macro.policyDecisions) {
-        policyDecisionsMap.set(id, { outcome: decision.outcome });
-    }
-
-    const questions = getPolicyQuestionsForMilestone(milestoneId, policyDecisionsMap);
+    const questions = getPolicyQuestionsForMilestone(milestoneId, macro.policyDecisions);
     const voteDeadlineAt = nowMs + POLICY_VOTE_TIMEOUT_MS;
     const deadline = new Date(voteDeadlineAt);
 
@@ -58,11 +102,6 @@ export function queuePolicyQuestionsForMilestone(
         });
         added.push(question.id);
     }
-    if (added.length > 0) {
-        logger.debug(
-            `[PolicyQueue] Queued ${added.length} policy question(s) for milestone "${milestoneId}": [${added.join(', ')}]`
-        );
-    }
 }
 
 /**
@@ -79,6 +118,9 @@ export function recordPolicyVote(
     const pq = macro.pendingPolicyQuestions.find(p => p.question.id === questionId && !p.resolved);
     if (!pq) {
         return 'Policy question not found or already resolved';
+    }
+    if (!(pq.votes instanceof Map)) {
+        throw new Error('PendingPolicyQuestion.votes must be a Map; state may not be deserialized');
     }
     if (pq.votes.has(playerId)) {
         return 'You have already voted on this question';
@@ -100,18 +142,11 @@ export function resolvePendingPolicyQuestionsByRealtimeDeadline(
     nowMs: number
 ): boolean {
     const macro = state.macro;
-    let anyResolved = false;
-
     const toResolve: PendingPolicyQuestion[] = [];
     for (const pq of macro.pendingPolicyQuestions) {
         if (pq.resolved) continue;
         const expired = pq.voteDeadlineAt != null && nowMs >= pq.voteDeadlineAt;
-        const allVoted =
-            humanPlayerIds.size > 0 &&
-            Array.from(humanPlayerIds).every(id =>
-                pq.votes instanceof Map ? pq.votes.has(id) : id in (pq.votes || {})
-            );
-        if (expired || allVoted) {
+        if (expired || allHumansVoted(pq, humanPlayerIds)) {
             toResolve.push(pq);
         }
     }
@@ -119,47 +154,15 @@ export function resolvePendingPolicyQuestionsByRealtimeDeadline(
     for (const pq of toResolve) {
         const numPlayers = Math.max(1, humanPlayerIds.size);
         const effectiveProbability = calculateEffectiveProbability(pq.question.baseProbability, pq.votes, numPlayers);
-
         const roll = Math.random();
         const outcome: 'yes' | 'no' = roll < effectiveProbability ? 'yes' : 'no';
 
         applyPolicyDecisionEffects(macro, pq.question, outcome);
-
-        const decision: PolicyDecision = {
-            questionId: pq.question.id,
-            outcome,
-            effectiveProbability,
-            resolvedAt: new Date(state.currentDate),
-            votes: Object.fromEntries(pq.votes instanceof Map ? pq.votes : new Map(Object.entries(pq.votes || {})))
-        };
-
-        macro.policyDecisions.set(pq.question.id, decision);
-        pq.resolved = true;
-        anyResolved = true;
-
-        logger.debug(`[PolicyQueue] Resolved policy question "${pq.question.id}": outcome=${outcome}`);
-
-        const consequence = outcome === 'yes' ? pq.question.consequenceYes : pq.question.consequenceNo;
-        const resultLabel = outcome.toUpperCase();
-        appendEvent(state, {
-            id: uuidv4(),
-            type: 'policy_resolved',
-            timestamp: new Date(state.currentDate),
-            title: `${pq.question.questionText} ${resultLabel}`,
-            description: consequence ?? '',
-            data: {
-                questionId: pq.question.id,
-                questionText: pq.question.questionText,
-                outcome,
-                effectiveProbability,
-                consequence
-            }
-        });
+        recordDecisionAndAppendEvent(state, macro, pq, outcome, effectiveProbability);
     }
 
     macro.pendingPolicyQuestions = macro.pendingPolicyQuestions.filter(pq => !pq.resolved);
-
-    return anyResolved;
+    return toResolve.length > 0;
 }
 
 /**
@@ -186,8 +189,6 @@ export function hasUnvotedPendingPolicy(
     if (!humanPlayerIds.size) return false;
     return macro.pendingPolicyQuestions.some(pq => {
         if (pq.resolved) return false;
-        return Array.from(humanPlayerIds).some(id =>
-            pq.votes instanceof Map ? !pq.votes.has(id) : !(id in (pq.votes || {}))
-        );
+        return Array.from(humanPlayerIds).some(id => !hasVote(pq, id));
     });
 }
