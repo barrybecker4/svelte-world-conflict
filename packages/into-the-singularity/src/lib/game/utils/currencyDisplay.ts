@@ -100,18 +100,23 @@ export class CurrencyDisplay {
 
     /**
      * Format USD amount with appropriate unit (at most 5 significant digits).
-     * Uses K, M, B, T, Q suffixes with 2 decimals when scaled value in [1, 1000).
+     * Uses K, M, B, T, Q, P suffixes with 2 decimals when scaled value in [1, 1000).
      */
     formatUSD(amount: number | null | undefined): string {
         if (amount == null || isNaN(amount)) {
             return '$0.00';
         }
         const rounded = toMaxSignificantDigits(amount);
+        const qP = rounded / 1e18;
         const qQ = rounded / 1e15;
         const qT = rounded / 1e12;
         const qB = rounded / 1_000_000_000;
         const qM = rounded / 1_000_000;
         const qK = rounded / 1_000;
+        if (rounded >= 1e18) {
+            const s = qP >= 1000 ? formatNumberWithCommas(qP) : qP.toFixed(2);
+            return `$${s}P`;
+        }
         if (rounded >= 1e15) {
             const s = qQ >= 1000 ? formatNumberWithCommas(qQ) : qQ.toFixed(2);
             return `$${s}Q`;
