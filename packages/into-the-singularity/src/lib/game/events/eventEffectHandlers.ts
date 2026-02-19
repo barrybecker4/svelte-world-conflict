@@ -2,8 +2,10 @@
 
 import type { MacroState, EventEffect, Industry } from '../types';
 import type { GlobalAIPopulation } from '../types/macro';
-import type { TradableAsset } from '../types/events';
+import type { TradableAsset, EventEffectType } from '../types/events';
 import { TECH_MILESTONES } from '../techTree/techTreeMilestones';
+
+type EffectHandler = (effect: EventEffect, macro: MacroState) => void;
 
 const ASSET_PRICE_KEYS: Record<TradableAsset, keyof MacroState['assetPrices']> = {
     stock_index: 'stockIndex',
@@ -26,10 +28,13 @@ export function applyStockChange(effect: EventEffect, macro: MacroState): void {
 
 /**
  * Apply asset price change effect for any tradable asset (gold, bitcoin, etc.)
+ * Throws if target is missing or not a known tradable asset (fail-fast).
  */
 export function applyAssetPriceChange(effect: EventEffect, macro: MacroState): void {
     const target = effect.target as TradableAsset | undefined;
-    if (!target || !(target in ASSET_PRICE_KEYS)) return;
+    if (!target || !(target in ASSET_PRICE_KEYS)) {
+        throw new Error(`asset_price_change requires a valid target (one of ${Object.keys(ASSET_PRICE_KEYS).join(', ')}), got: ${String(target)}`);
+    }
     const priceKey = ASSET_PRICE_KEYS[target];
     const current = macro.assetPrices[priceKey];
     if (typeof current === 'number') {
@@ -167,6 +172,7 @@ export function applyPopulationChange(effect: EventEffect, macro: MacroState): v
 /**
  * Apply structural regime shift effect.
  * Adds long-term return modifiers that decay over time. Keyed by eventId.
+ * Throws if structuralRegimeShift payload is missing (fail-fast).
  */
 export function applyStructuralRegimeShift(
     effect: EventEffect,
@@ -174,7 +180,9 @@ export function applyStructuralRegimeShift(
     eventId: string
 ): void {
     const payload = effect.structuralRegimeShift;
-    if (!payload) return;
+    if (!payload) {
+        throw new Error(`structural_regime_shift effect for "${eventId}" is missing structuralRegimeShift payload`);
+    }
     const shifts = macro.structuralRegimeShifts ?? {};
     macro.structuralRegimeShifts = shifts;
     shifts[eventId] = {
@@ -187,92 +195,57 @@ export function applyStructuralRegimeShift(
 
 /**
  * Apply tech milestone unlock effect
- * Unlocks a tech milestone if prerequisites are met
+ * Unlocks a tech milestone if prerequisites are met.
+ * Throws if target is not a known milestone id (fail-fast).
  */
 export function applyTechMilestoneUnlock(effect: EventEffect, macro: MacroState): void {
     if (!effect.target) return;
-    
+
     const milestoneId = effect.target;
     const milestone = TECH_MILESTONES.find(m => m.id === milestoneId);
-    
-    if (!milestone) return;
-    
-    // Check if already unlocked
+
+    if (!milestone) {
+        throw new Error(`tech_milestone_unlock: unknown milestone id "${milestoneId}"`);
+    }
+
     if (macro.achievedMilestones.includes(milestoneId)) return;
-    
-    // Check prerequisites
+
     const prereqsMet = milestone.prerequisites.every(
         p => macro.achievedMilestones.includes(p)
     );
-    
+
     if (prereqsMet) {
         macro.achievedMilestones.push(milestoneId);
     }
 }
 
+const EFFECT_HANDLERS: Record<EventEffectType, EffectHandler> = {
+    stock_change: applyStockChange,
+    gdp_change: applyGDPChange,
+    unemployment_change: applyUnemploymentChange,
+    inflation_change: applyInflationChange,
+    fiat_confidence_change: applyFiatConfidenceChange,
+    bitcoin_price_change: applyBitcoinPriceChange,
+    bitcoin_adoption_change: applyBitcoinAdoptionChange,
+    market_sentiment_change: applyMarketSentimentChange,
+    fear_index_change: applyFearIndexChange,
+    industry_tam_multiply: applyIndustryTAMMultiply,
+    industry_tam_collapse: applyIndustryTAMCollapse,
+    political_stability_change: applyPoliticalStabilityChange,
+    regulatory_change: applyRegulatoryChange,
+    ai_adoption_change: applyAIAdoptionChange,
+    energy_cost_change: applyEnergyCostChange,
+    population_change: applyPopulationChange,
+    tech_milestone_unlock: applyTechMilestoneUnlock,
+    structural_regime_shift: (effect, macro) => {
+        if (effect.target) applyStructuralRegimeShift(effect, macro, effect.target);
+    },
+    asset_price_change: applyAssetPriceChange
+};
+
 /**
  * Apply an event effect to the macro state
  */
 export function applyEventEffect(effect: EventEffect, macro: MacroState): void {
-    switch (effect.type) {
-        case 'stock_change':
-            applyStockChange(effect, macro);
-            break;
-        case 'gdp_change':
-            applyGDPChange(effect, macro);
-            break;
-        case 'unemployment_change':
-            applyUnemploymentChange(effect, macro);
-            break;
-        case 'inflation_change':
-            applyInflationChange(effect, macro);
-            break;
-        case 'fiat_confidence_change':
-            applyFiatConfidenceChange(effect, macro);
-            break;
-        case 'bitcoin_price_change':
-            applyBitcoinPriceChange(effect, macro);
-            break;
-        case 'bitcoin_adoption_change':
-            applyBitcoinAdoptionChange(effect, macro);
-            break;
-        case 'market_sentiment_change':
-            applyMarketSentimentChange(effect, macro);
-            break;
-        case 'fear_index_change':
-            applyFearIndexChange(effect, macro);
-            break;
-        case 'industry_tam_multiply':
-            applyIndustryTAMMultiply(effect, macro);
-            break;
-        case 'industry_tam_collapse':
-            applyIndustryTAMCollapse(effect, macro);
-            break;
-        case 'political_stability_change':
-            applyPoliticalStabilityChange(effect, macro);
-            break;
-        case 'regulatory_change':
-            applyRegulatoryChange(effect, macro);
-            break;
-        case 'ai_adoption_change':
-            applyAIAdoptionChange(effect, macro);
-            break;
-        case 'energy_cost_change':
-            applyEnergyCostChange(effect, macro);
-            break;
-        case 'population_change':
-            applyPopulationChange(effect, macro);
-            break;
-        case 'tech_milestone_unlock':
-            applyTechMilestoneUnlock(effect, macro);
-            break;
-        case 'structural_regime_shift':
-            if (effect.target) {
-                applyStructuralRegimeShift(effect, macro, effect.target);
-            }
-            break;
-        case 'asset_price_change':
-            applyAssetPriceChange(effect, macro);
-            break;
-    }
+    EFFECT_HANDLERS[effect.type](effect, macro);
 }

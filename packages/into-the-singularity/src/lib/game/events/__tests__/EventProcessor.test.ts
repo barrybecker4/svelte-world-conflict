@@ -1,0 +1,154 @@
+import { describe, it, expect, vi } from 'vitest';
+import { processBlackSwanEvents, cleanupExpiredEvents } from '$lib/game/events/EventProcessor';
+import type { GameState, ActiveEvent, MacroState } from '$lib/game/types';
+
+function minimalGameState(overrides: Partial<GameState> = {}): GameState {
+    const now = new Date('2030-06-15');
+    const macro = {
+        activeEvents: [],
+        pendingCascades: [],
+        achievedMilestones: [],
+        unemploymentRate: 0.05,
+        assetPrices: { stockIndex: 100, bondIndex: 100, gold: 100, bitcoin: 100, realEstate: 100 },
+        stockIndexEventFactors: {},
+        ...overrides
+    } as unknown as MacroState;
+    return {
+        config: { blackSwanMultiplier: 1 } as GameState['config'],
+        macro,
+        companies: new Map(),
+        events: [],
+        eventLog: [],
+        proposals: new Map(),
+        alliances: [],
+        techMilestones: [],
+        currentDate: now,
+        tickCount: 0,
+        timeControl: {} as GameState['timeControl'],
+        macroHistory: [],
+        ...overrides
+    } as unknown as GameState;
+}
+
+function activeEvent(
+    id: string,
+    endDate: Date | null
+): ActiveEvent {
+    return {
+        id,
+        name: id,
+        description: '',
+        startDate: new Date('2030-01-01'),
+        endDate,
+        severity: 3,
+        appliedEffects: []
+    };
+}
+
+describe('cleanupExpiredEvents', () => {
+    it('removes expired events and keeps still-active events', () => {
+        const now = new Date('2030-06-15');
+        const past = new Date('2030-01-01');
+        const future = new Date('2031-01-01');
+        const state = minimalGameState({
+            currentDate: now,
+            macro: {
+                ...minimalGameState().macro,
+                activeEvents: [
+                    activeEvent('expired_event', past),
+                    activeEvent('still_active', future)
+                ],
+                stockIndexEventFactors: { expired_event: 0.8, still_active: 0.9 }
+            } as unknown as MacroState
+        });
+
+        cleanupExpiredEvents(state);
+
+        expect(state.macro.activeEvents.map(e => e.id)).toEqual(['still_active']);
+    });
+
+    it('removes instant events (endDate null)', () => {
+        const now = new Date('2030-06-15');
+        const state = minimalGameState({
+            currentDate: now,
+            macro: {
+                ...minimalGameState().macro,
+                activeEvents: [
+                    activeEvent('instant_event', null),
+                    activeEvent('duration_event', new Date('2031-01-01'))
+                ],
+                stockIndexEventFactors: { instant_event: 0.5, duration_event: 0.9 }
+            } as unknown as MacroState
+        });
+
+        cleanupExpiredEvents(state);
+
+        expect(state.macro.activeEvents.map(e => e.id)).toEqual(['duration_event']);
+    });
+
+    it('removes expired event ids from stockIndexEventFactors', () => {
+        const now = new Date('2030-06-15');
+        const past = new Date('2030-01-01');
+        const state = minimalGameState({
+            currentDate: now,
+            macro: {
+                ...minimalGameState().macro,
+                activeEvents: [
+                    activeEvent('expired_event', past),
+                    activeEvent('still_active', new Date('2031-01-01'))
+                ],
+                stockIndexEventFactors: { expired_event: 0.7, still_active: 0.85 }
+            } as unknown as MacroState
+        });
+
+        cleanupExpiredEvents(state);
+
+        expect(state.macro.stockIndexEventFactors).toEqual({ still_active: 0.85 });
+    });
+
+    it('does not touch stockIndexEventFactors when no events removed', () => {
+        const now = new Date('2030-06-15');
+        const state = minimalGameState({
+            currentDate: now,
+            macro: {
+                ...minimalGameState().macro,
+                activeEvents: [
+                    activeEvent('future_event', new Date('2031-01-01'))
+                ],
+                stockIndexEventFactors: { future_event: 0.9 }
+            } as unknown as MacroState
+        });
+
+        cleanupExpiredEvents(state);
+
+        expect(state.macro.stockIndexEventFactors).toEqual({ future_event: 0.9 });
+    });
+});
+
+describe('processBlackSwanEvents', () => {
+    it('runs cleanup so expired events are removed after run', () => {
+        const randomFn = vi.spyOn(Math, 'random').mockReturnValue(1);
+        try {
+            const now = new Date('2030-06-15');
+            const past = new Date('2030-01-01');
+            const state = minimalGameState({
+                currentDate: now,
+                macro: {
+                    ...minimalGameState().macro,
+                    activeEvents: [
+                        activeEvent('expired_event', past),
+                        activeEvent('still_active', new Date('2031-01-01'))
+                    ],
+                    stockIndexEventFactors: { expired_event: 0.8, still_active: 0.9 }
+                } as unknown as MacroState
+            });
+
+            processBlackSwanEvents(state);
+
+            expect(state.macro.activeEvents.map(e => e.id)).toEqual(['still_active']);
+            expect(state.macro.stockIndexEventFactors).toEqual({ still_active: 0.9 });
+        } finally {
+            randomFn.mockRestore();
+        }
+    });
+});

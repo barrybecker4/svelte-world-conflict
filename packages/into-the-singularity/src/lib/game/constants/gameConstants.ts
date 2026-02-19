@@ -41,11 +41,11 @@ export const RD_BASE_COST_PER_PERCENT = 10_000_000;
 /** R&D cost to unlock one industry patent ($5M) */
 export const RD_BASE_COST_PER_PATENT = 5_000_000;
 
-/** Quality improvement per $1M R&D spend */
-export const QUALITY_IMPROVEMENT_PER_MILLION = 1;
+/** R&D spend (dollars) required per 1 point of product quality improvement */
+export const RND_DOLLARS_PER_QUALITY_POINT = 1_000_000;
 
-/** Brand improvement per $500K marketing spend */
-export const BRAND_IMPROVEMENT_PER_500K = 1;
+/** Marketing spend (dollars) required per 1 point of brand improvement */
+export const MARKETING_DOLLARS_PER_BRAND_POINT = 500_000;
 
 /** Quality decay per month if no R&D (points) */
 export const QUALITY_DECAY_PER_MONTH = 1;
