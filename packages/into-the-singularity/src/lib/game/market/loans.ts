@@ -52,9 +52,10 @@ export function calculateCreditAvailability(company: Company, macro: MacroState)
     } else {
         // Under Bitcoin standard, credit is rare and requires high collateral
         // Only available with Bitcoin reserves as collateral
+        const valuationAtStartOfYear = company.valuationAtStartOfYear || company.valuation;
+        if (valuationAtStartOfYear <= 0) return 0;
         const btcReserves = company.portfolio?.bitcoin || 0;
         const btcValue = btcReserves * macro.assetPrices.bitcoin;
-        const valuationAtStartOfYear = company.valuationAtStartOfYear || company.valuation;
         const collateralRatio = btcValue / valuationAtStartOfYear;
 
         // Credit line is 1/2 of valuation at start of year, but only 10% of that if significant BTC collateral

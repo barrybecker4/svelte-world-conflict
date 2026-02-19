@@ -1,6 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import type { Company, MacroState } from '$lib/game/types';
-import { createEmptyPortfolio, executeImmediateAssetTrade } from '../investments';
+import {
+    createEmptyPortfolio,
+    executeImmediateAssetTrade,
+    calculatePortfolioValue,
+    processInvestmentOrders
+} from '../investments';
 import {
     EXTERNAL_BTC_HOLDING_FRACTION,
     BTC_AVAILABLE_SUPPLY,
@@ -221,5 +226,136 @@ describe('investments - large Bitcoin trade price impact', () => {
         executeImmediateAssetTrade(company, 'buy', 'bitcoin', buyAmount, macro, companies);
 
         expect(macro.assetPrices.bitcoin).toBe(btcPrice);
+    });
+});
+
+describe('investments - executeImmediateAssetTrade validation', () => {
+    it('rejects invalid asset', () => {
+        const company = makeCompany({ cash: 1e15 });
+        const companies = new Map<string, Company>([[company.id, company]]);
+        const macro = makeMacro({});
+        const result = executeImmediateAssetTrade(company, 'buy', 'invalid_asset', 1000, macro, companies);
+        expect(result.success).toBe(false);
+        expect(result.error).toBe('Invalid asset');
+    });
+
+    it('rejects invalid amount', () => {
+        const company = makeCompany({ cash: 1e15 });
+        const companies = new Map<string, Company>([[company.id, company]]);
+        const macro = makeMacro({});
+        const result = executeImmediateAssetTrade(company, 'buy', 'bitcoin', 0, macro, companies);
+        expect(result.success).toBe(false);
+        expect(result.error).toBe('Invalid amount');
+    });
+
+    it('rejects insufficient cash on buy', () => {
+        const company = makeCompany({ cash: 100 });
+        const companies = new Map<string, Company>([[company.id, company]]);
+        const macro = makeMacro({});
+        const result = executeImmediateAssetTrade(company, 'buy', 'bitcoin', 1_000_000, macro, companies);
+        expect(result.success).toBe(false);
+        expect(result.error).toBe('Insufficient cash');
+    });
+
+    it('rejects insufficient holdings on sell', () => {
+        const company = makeCompany({
+            cash: 0,
+            portfolio: { ...createEmptyPortfolio(), bitcoin: 1 }
+        });
+        const companies = new Map<string, Company>([[company.id, company]]);
+        const macro = makeMacro({});
+        const result = executeImmediateAssetTrade(company, 'sell', 'bitcoin', 100, macro, companies);
+        expect(result.success).toBe(false);
+        expect(result.error).toContain('Insufficient');
+    });
+});
+
+describe('investments - calculatePortfolioValue', () => {
+    it('sums tradable assets at current prices', () => {
+        const portfolio = createEmptyPortfolio();
+        portfolio.stock_index = 100;
+        portfolio.bitcoin = 2;
+        const company = makeCompany({ portfolio });
+        const companies = new Map<string, Company>([[company.id, company]]);
+        const macro = makeMacro({
+            assetPrices: { stockIndex: 100, bondIndex: 100, gold: 2000, bitcoin: 50_000, realEstate: 300_000 }
+        });
+        const value = calculatePortfolioValue(portfolio, macro, companies);
+        expect(value).toBe(100 * 100 + 2 * 50_000);
+    });
+
+    it('includes player company shares', () => {
+        const portfolio = createEmptyPortfolio();
+        portfolio.player_companies.set('p2', 1000);
+        const company = makeCompany({ portfolio });
+        const other = makeCompany({
+            id: 'c2',
+            founderId: 'p2',
+            sharePrice: 10
+        });
+        const companies = new Map<string, Company>([
+            [company.id, company],
+            [other.id, other]
+        ]);
+        const macro = makeMacro({});
+        const value = calculatePortfolioValue(portfolio, macro, companies);
+        expect(value).toBe(1000 * 10);
+    });
+});
+
+describe('investments - processInvestmentOrders', () => {
+    it('executes market orders and removes them', () => {
+        const company = makeCompany({
+            cash: 1_000_000,
+            portfolio: createEmptyPortfolio(),
+            weeklyBudget: {
+                rdPercent: 0,
+                marketingPercent: 0,
+                lobbyingPercent: 0,
+                engineeringPercent: 0,
+                manufacturingPercent: 0,
+                reservePercent: 0,
+                aiPayrollPercent: 0,
+                hiringPlan: { humans: 0, aiAssistants: 0, aiWorkers: 0, aiManagers: 0, aiExecutives: 0 },
+                investmentOrders: [{ asset: 'bitcoin', type: 'market', side: 'buy', amount: 50_000 }],
+                loanRequest: 0,
+                loanRepayment: 0
+            }
+        });
+        const companies = new Map<string, Company>([[company.id, company]]);
+        const macro = makeMacro({});
+        const initialOrders = company.weeklyBudget.investmentOrders.length;
+        processInvestmentOrders(company, macro, companies);
+        expect(company.weeklyBudget.investmentOrders.length).toBe(0);
+        expect(company.portfolio.bitcoin).toBeGreaterThan(0);
+    });
+
+    it('executes limit order when price crosses', () => {
+        const company = makeCompany({
+            cash: 1_000_000,
+            portfolio: createEmptyPortfolio(),
+            weeklyBudget: {
+                rdPercent: 0,
+                marketingPercent: 0,
+                lobbyingPercent: 0,
+                engineeringPercent: 0,
+                manufacturingPercent: 0,
+                reservePercent: 0,
+                aiPayrollPercent: 0,
+                hiringPlan: { humans: 0, aiAssistants: 0, aiWorkers: 0, aiManagers: 0, aiExecutives: 0 },
+                investmentOrders: [
+                    { asset: 'bitcoin', type: 'limit', side: 'buy', amount: 50_000, limitPrice: 100_000 }
+                ],
+                loanRequest: 0,
+                loanRepayment: 0
+            }
+        });
+        const companies = new Map<string, Company>([[company.id, company]]);
+        const macro = makeMacro({
+            assetPrices: { stockIndex: 100, bondIndex: 100, gold: 2000, bitcoin: 50_000, realEstate: 300_000 }
+        });
+        processInvestmentOrders(company, macro, companies);
+        expect(company.weeklyBudget.investmentOrders.length).toBe(0);
+        expect(company.portfolio.bitcoin).toBeGreaterThan(0);
     });
 });
