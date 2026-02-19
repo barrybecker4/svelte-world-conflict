@@ -8,7 +8,7 @@ import {
     createMacroSnapshotFromGameState,
     hasSignificantChanges,
     shouldRecordByGranularity
-} from '$lib/game/utils/macroHistoryUtils';
+} from '$lib/game/utils/macroSnapshotUtils';
 
 /**
  * Record a macro history snapshot with granularity-based sampling:
