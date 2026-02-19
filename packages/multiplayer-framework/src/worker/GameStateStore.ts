@@ -4,8 +4,8 @@ import { getCorsHeaders, createErrorResponse } from './http-utils';
  * Request body for PUT operations
  */
 interface PutRequestBody {
-  gameRecord?: any;
-  expectedLastUpdateAt?: number;
+    gameRecord?: any;
+    expectedLastUpdateAt?: number;
 }
 
 /** Key for lightweight metadata (lastUpdateAt only) to avoid loading full record when not needed */
@@ -28,171 +28,173 @@ const META_KEY_SUFFIX = '_meta';
 const STATE_LOG_EVERY_N = 60;
 
 export class GameStateStore {
-  private readonly corsHeaders: Record<string, string>;
-  private readonly metaKey: string;
-  private requestCount = 0;
+    private readonly corsHeaders: Record<string, string>;
+    private readonly metaKey: string;
+    private requestCount = 0;
 
-  constructor(
-    private storage: DurableObjectStorage,
-    private storageKey: string
-  ) {
-    this.corsHeaders = getCorsHeaders('GET, PUT, DELETE, OPTIONS');
-    this.metaKey = this.storageKey + META_KEY_SUFFIX;
-  }
-
-  /**
-   * Handle HTTP request for game state operations
-   */
-  async handleRequest(request: Request): Promise<Response> {
-    // Preflight handled in worker, but safe to keep here too
-    if (request.method === 'OPTIONS') {
-      return this.handleOptions();
+    constructor(
+        private storage: DurableObjectStorage,
+        private storageKey: string
+    ) {
+        this.corsHeaders = getCorsHeaders('GET, PUT, DELETE, OPTIONS');
+        this.metaKey = this.storageKey + META_KEY_SUFFIX;
     }
 
-    try {
-      if (request.method === 'GET') {
-        return await this.handleGet(request);
-      }
-
-      if (request.method === 'DELETE') {
-        return await this.handleDelete();
-      }
-
-      if (request.method === 'PUT') {
-        const body = await request.json() as PutRequestBody;
-        return await this.handlePut(body);
-      }
-
-      return new Response(JSON.stringify({ error: 'Method not allowed' }), {
-        status: 405,
-        headers: this.corsHeaders
-      });
-    } catch (error) {
-      console.error('[DO] /state error:', error instanceof Error ? error.message : String(error));
-      return createErrorResponse(error as Error, 500, this.corsHeaders);
-    }
-  }
-
-  /**
-   * Handle GET request - retrieve game record or metadata only (meta=1 avoids loading full blob)
-   */
-  private async handleGet(request: Request): Promise<Response> {
-    const url = new URL(request.url);
-    const metaOnly = url.searchParams.get('meta') === '1';
-
-    if (metaOnly) {
-      let meta = await this.storage.get<{ lastUpdateAt: number }>(this.metaKey);
-      if (!meta?.lastUpdateAt) {
-        const gameRecord = await this.storage.get<any>(this.storageKey);
-        if (!gameRecord?.lastUpdateAt) {
-          return new Response(JSON.stringify({ error: 'Game record not found' }), {
-            status: 404,
-            headers: this.corsHeaders
-          });
+    /**
+     * Handle HTTP request for game state operations
+     */
+    async handleRequest(request: Request): Promise<Response> {
+        // Preflight handled in worker, but safe to keep here too
+        if (request.method === 'OPTIONS') {
+            return this.handleOptions();
         }
-        meta = { lastUpdateAt: gameRecord.lastUpdateAt };
-        await this.storage.put(this.metaKey, meta);
-      }
-      return new Response(JSON.stringify({ lastUpdateAt: meta!.lastUpdateAt }), {
-        status: 200,
-        headers: this.corsHeaders
-      });
+
+        try {
+            if (request.method === 'GET') {
+                return await this.handleGet(request);
+            }
+
+            if (request.method === 'DELETE') {
+                return await this.handleDelete();
+            }
+
+            if (request.method === 'PUT') {
+                const body = (await request.json()) as PutRequestBody;
+                return await this.handlePut(body);
+            }
+
+            return new Response(JSON.stringify({ error: 'Method not allowed' }), {
+                status: 405,
+                headers: this.corsHeaders
+            });
+        } catch (error) {
+            console.error('[DO] /state error:', error instanceof Error ? error.message : String(error));
+            return createErrorResponse(error as Error, 500, this.corsHeaders);
+        }
     }
 
-    const gameRecord = await this.storage.get<unknown>(this.storageKey);
-    if (!gameRecord) {
-      return new Response(JSON.stringify({ error: 'Game record not found' }), {
-        status: 404,
-        headers: this.corsHeaders
-      });
-    }
+    /**
+     * Handle GET request - retrieve game record or metadata only (meta=1 avoids loading full blob)
+     */
+    private async handleGet(request: Request): Promise<Response> {
+        const url = new URL(request.url);
+        const metaOnly = url.searchParams.get('meta') === '1';
 
-    const body = JSON.stringify({ gameRecord });
-    const sizeKB = Math.round(body.length / 1024);
-    this.requestCount++;
-    if (this.requestCount % STATE_LOG_EVERY_N === 0) {
-      console.log(`[DO] /state GET full size=${sizeKB}KB (logged every ${STATE_LOG_EVERY_N})`);
-    }
+        if (metaOnly) {
+            let meta = await this.storage.get<{ lastUpdateAt: number }>(this.metaKey);
+            if (!meta?.lastUpdateAt) {
+                const gameRecord = await this.storage.get<any>(this.storageKey);
+                if (!gameRecord?.lastUpdateAt) {
+                    return new Response(JSON.stringify({ error: 'Game record not found' }), {
+                        status: 404,
+                        headers: this.corsHeaders
+                    });
+                }
+                meta = { lastUpdateAt: gameRecord.lastUpdateAt };
+                await this.storage.put(this.metaKey, meta);
+            }
+            return new Response(JSON.stringify({ lastUpdateAt: meta!.lastUpdateAt }), {
+                status: 200,
+                headers: this.corsHeaders
+            });
+        }
 
-    return new Response(body, {
-      status: 200,
-      headers: this.corsHeaders
-    });
-  }
+        const gameRecord = await this.storage.get<unknown>(this.storageKey);
+        if (!gameRecord) {
+            return new Response(JSON.stringify({ error: 'Game record not found' }), {
+                status: 404,
+                headers: this.corsHeaders
+            });
+        }
 
-  /**
-   * Handle PUT request - store or update game record with optimistic locking
-   */
-  private async handlePut(body: PutRequestBody): Promise<Response> {
-    if (!body?.gameRecord || typeof body.gameRecord !== 'object') {
-      return new Response(JSON.stringify({ error: 'Missing gameRecord' }), {
-        status: 400,
-        headers: this.corsHeaders
-      });
-    }
+        const body = JSON.stringify({ gameRecord });
+        const sizeKB = Math.round(body.length / 1024);
+        this.requestCount++;
+        if (this.requestCount % STATE_LOG_EVERY_N === 0) {
+            console.log(`[DO] /state GET full size=${sizeKB}KB (logged every ${STATE_LOG_EVERY_N})`);
+        }
 
-    // Use meta-only read for optimistic locking to avoid loading the full game record into
-    // V8 heap on every PUT (which happens every tick). The metaKey stores only { lastUpdateAt }.
-    const existingMeta = await this.storage.get<{ lastUpdateAt: number }>(this.metaKey);
-    const expected = body.expectedLastUpdateAt;
-
-    if (expected !== undefined && existingMeta?.lastUpdateAt !== undefined) {
-      // Same optimistic-lock semantics as the app uses: reject if stored version is newer.
-      if (existingMeta.lastUpdateAt > expected) {
-        return new Response(
-          JSON.stringify({
-            error: 'Version conflict',
-            expectedLastUpdateAt: expected,
-            actualLastUpdateAt: existingMeta.lastUpdateAt
-          }),
-          {
-            status: 409,
+        return new Response(body, {
+            status: 200,
             headers: this.corsHeaders
-          }
-        );
-      }
+        });
     }
 
-    // lastUpdateAt handling:
-    // - If no meta exists this is the first write; preserve an existing lastUpdateAt (migration from KV)
-    // - If the record already exists, bump lastUpdateAt to "now" for monotonic updates
-    const now = Date.now();
-    const isFirstWrite = !existingMeta;
-    const preserved = typeof body.gameRecord.lastUpdateAt === 'number' ? body.gameRecord.lastUpdateAt : undefined;
-    const lastUpdateAt = isFirstWrite && preserved ? preserved : now;
-    body.gameRecord.lastUpdateAt = lastUpdateAt;
+    /**
+     * Handle PUT request - store or update game record with optimistic locking
+     */
+    private async handlePut(body: PutRequestBody): Promise<Response> {
+        if (!body?.gameRecord || typeof body.gameRecord !== 'object') {
+            return new Response(JSON.stringify({ error: 'Missing gameRecord' }), {
+                status: 400,
+                headers: this.corsHeaders
+            });
+        }
 
-    await this.storage.put(this.storageKey, body.gameRecord);
-    await this.storage.put(this.metaKey, { lastUpdateAt });
+        // Use meta-only read for optimistic locking to avoid loading the full game record into
+        // V8 heap on every PUT (which happens every tick). The metaKey stores only { lastUpdateAt }.
+        const existingMeta = await this.storage.get<{ lastUpdateAt: number }>(this.metaKey);
+        const expected = body.expectedLastUpdateAt;
 
-    this.requestCount++;
-    if (this.requestCount % STATE_LOG_EVERY_N === 0) {
-      const sizeKB = Math.round(JSON.stringify(body.gameRecord).length / 1024);
-      console.log(`[DO] /state PUT size=${sizeKB}KB lastUpdateAt=${lastUpdateAt} (logged every ${STATE_LOG_EVERY_N})`);
+        if (expected !== undefined && existingMeta?.lastUpdateAt !== undefined) {
+            // Same optimistic-lock semantics as the app uses: reject if stored version is newer.
+            if (existingMeta.lastUpdateAt > expected) {
+                return new Response(
+                    JSON.stringify({
+                        error: 'Version conflict',
+                        expectedLastUpdateAt: expected,
+                        actualLastUpdateAt: existingMeta.lastUpdateAt
+                    }),
+                    {
+                        status: 409,
+                        headers: this.corsHeaders
+                    }
+                );
+            }
+        }
+
+        // lastUpdateAt handling:
+        // - If no meta exists this is the first write; preserve an existing lastUpdateAt (migration from KV)
+        // - If the record already exists, bump lastUpdateAt to "now" for monotonic updates
+        const now = Date.now();
+        const isFirstWrite = !existingMeta;
+        const preserved = typeof body.gameRecord.lastUpdateAt === 'number' ? body.gameRecord.lastUpdateAt : undefined;
+        const lastUpdateAt = isFirstWrite && preserved ? preserved : now;
+        body.gameRecord.lastUpdateAt = lastUpdateAt;
+
+        await this.storage.put(this.storageKey, body.gameRecord);
+        await this.storage.put(this.metaKey, { lastUpdateAt });
+
+        this.requestCount++;
+        if (this.requestCount % STATE_LOG_EVERY_N === 0) {
+            const sizeKB = Math.round(JSON.stringify(body.gameRecord).length / 1024);
+            console.log(
+                `[DO] /state PUT size=${sizeKB}KB lastUpdateAt=${lastUpdateAt} (logged every ${STATE_LOG_EVERY_N})`
+            );
+        }
+
+        return new Response(JSON.stringify({ success: true, lastUpdateAt }), {
+            status: 200,
+            headers: this.corsHeaders
+        });
     }
 
-    return new Response(JSON.stringify({ success: true, lastUpdateAt }), {
-      status: 200,
-      headers: this.corsHeaders
-    });
-  }
+    /**
+     * Handle DELETE request - remove game record
+     */
+    private async handleDelete(): Promise<Response> {
+        await this.storage.delete(this.storageKey);
+        await this.storage.delete(this.metaKey);
+        return new Response(JSON.stringify({ success: true }), {
+            status: 200,
+            headers: this.corsHeaders
+        });
+    }
 
-  /**
-   * Handle DELETE request - remove game record
-   */
-  private async handleDelete(): Promise<Response> {
-    await this.storage.delete(this.storageKey);
-    await this.storage.delete(this.metaKey);
-    return new Response(JSON.stringify({ success: true }), {
-      status: 200,
-      headers: this.corsHeaders
-    });
-  }
-
-  /**
-   * Handle OPTIONS request - CORS preflight
-   */
-  private handleOptions(): Response {
-    return new Response(null, { status: 200, headers: this.corsHeaders });
-  }
+    /**
+     * Handle OPTIONS request - CORS preflight
+     */
+    private handleOptions(): Response {
+        return new Response(null, { status: 200, headers: this.corsHeaders });
+    }
 }

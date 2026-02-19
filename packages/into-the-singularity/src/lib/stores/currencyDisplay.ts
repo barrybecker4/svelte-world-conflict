@@ -9,7 +9,7 @@ export const currencyMode: Writable<CurrencyMode> = writable('fiat');
  * Toggle between fiat and Bitcoin display
  */
 export function toggleCurrencyMode(): void {
-    currencyMode.update(mode => mode === 'fiat' ? 'bitcoin' : 'fiat');
+    currencyMode.update(mode => (mode === 'fiat' ? 'bitcoin' : 'fiat'));
 }
 
 /**

@@ -3,7 +3,20 @@
  * Shared utility for both client and server
  */
 
-import type { GameState, GameStateData, GameEvent, ActiveEvent, PendingCascade, MacroHistoryEntry, Company, Proposal, BlackSwanEvent, PendingPolicyQuestion, PolicyDecision, MacroState } from '$lib/game/types';
+import type {
+    GameState,
+    GameStateData,
+    GameEvent,
+    ActiveEvent,
+    PendingCascade,
+    MacroHistoryEntry,
+    Company,
+    Proposal,
+    BlackSwanEvent,
+    PendingPolicyQuestion,
+    PolicyDecision,
+    MacroState
+} from '$lib/game/types';
 import { TimeControlImpl } from '$lib/game/time/TimeControl';
 import { objectToMap, deserializeDate } from '$lib/game/utils/serializationUtils';
 import { CompanyDeserializer } from '$lib/game/utils/CompanyDeserializer';
@@ -11,9 +24,7 @@ import { BTC_AVAILABLE_SUPPLY } from '$lib/game/constants/gameConstants';
 
 const TECH_CATEGORIES = ['ai', 'robotics', 'energy', 'biotech', 'neurotech', 'quantum', 'space', 'economic'] as const;
 
-function normalizeTechProgressMultiplier(
-    raw: unknown
-): Record<string, number> {
+function normalizeTechProgressMultiplier(raw: unknown): Record<string, number> {
     if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
         const rec = raw as Record<string, number>;
         const result: Record<string, number> = {};
@@ -23,7 +34,7 @@ function normalizeTechProgressMultiplier(
         return result;
     }
     const global = typeof raw === 'number' ? raw : 1.0;
-    return Object.fromEntries(TECH_CATEGORIES.map((c) => [c, global]));
+    return Object.fromEntries(TECH_CATEGORIES.map(c => [c, global]));
 }
 
 /**
@@ -33,16 +44,16 @@ function deserializeMacroState(macro: SerializedGameState['macro']): MacroState 
     const m = macro || {};
     const activeEvents = Array.isArray(m.activeEvents)
         ? m.activeEvents.map((event: { startDate?: unknown; endDate?: unknown; [k: string]: unknown }) => ({
-            ...event,
-            startDate: deserializeDate(event.startDate as string | Date),
-            endDate: event.endDate ? deserializeDate(event.endDate as string | Date) : null
-        }))
+              ...event,
+              startDate: deserializeDate(event.startDate as string | Date),
+              endDate: event.endDate ? deserializeDate(event.endDate as string | Date) : null
+          }))
         : [];
     const pendingCascades = Array.isArray(m.pendingCascades)
         ? m.pendingCascades.map((cascade: { triggerDate?: unknown; [k: string]: unknown }) => ({
-            ...cascade,
-            triggerDate: deserializeDate(cascade.triggerDate as string | Date)
-        }))
+              ...cascade,
+              triggerDate: deserializeDate(cascade.triggerDate as string | Date)
+          }))
         : [];
 
     const policyDecisions =
@@ -51,24 +62,27 @@ function deserializeMacroState(macro: SerializedGameState['macro']): MacroState 
             : new Map<string, PolicyDecision>();
 
     const pendingPolicyQuestions = Array.isArray(m.pendingPolicyQuestions)
-        ? (m.pendingPolicyQuestions as Array<Record<string, unknown>>).map((pq) => {
-            const votes =
-                pq.votes && typeof pq.votes === 'object' && !(pq.votes instanceof Map)
-                    ? objectToMap<string, { vote: 'yes' | 'no'; lobbyDollars: number }>(
-                          pq.votes as Record<string, { vote: 'yes' | 'no'; lobbyDollars: number }>
-                      )
-                    : new Map();
-            return {
-                ...pq,
-                votes,
-                deadline: deserializeDate(pq.deadline as string | Date),
-                voteDeadlineAt: typeof pq.voteDeadlineAt === 'number' ? pq.voteDeadlineAt : undefined
-            } as PendingPolicyQuestion;
-        })
+        ? (m.pendingPolicyQuestions as Array<Record<string, unknown>>).map(pq => {
+              const votes =
+                  pq.votes && typeof pq.votes === 'object' && !(pq.votes instanceof Map)
+                      ? objectToMap<string, { vote: 'yes' | 'no'; lobbyDollars: number }>(
+                            pq.votes as Record<string, { vote: 'yes' | 'no'; lobbyDollars: number }>
+                        )
+                      : new Map();
+              return {
+                  ...pq,
+                  votes,
+                  deadline: deserializeDate(pq.deadline as string | Date),
+                  voteDeadlineAt: typeof pq.voteDeadlineAt === 'number' ? pq.voteDeadlineAt : undefined
+              } as PendingPolicyQuestion;
+          })
         : [];
 
-    const bootVotes =
-        Array.isArray(m.bootVotes) ? new Set(m.bootVotes as string[]) : (m.bootVotes instanceof Set ? m.bootVotes : new Set<string>());
+    const bootVotes = Array.isArray(m.bootVotes)
+        ? new Set(m.bootVotes as string[])
+        : m.bootVotes instanceof Set
+          ? m.bootVotes
+          : new Set<string>();
 
     return {
         ...m,
@@ -76,7 +90,9 @@ function deserializeMacroState(macro: SerializedGameState['macro']): MacroState 
         activeEvents: activeEvents as ActiveEvent[],
         pendingCascades: pendingCascades as PendingCascade[],
         lastGdpUpdate: m.lastGdpUpdate ? deserializeDate(m.lastGdpUpdate as string | Date) : undefined,
-        lastInflationUpdate: m.lastInflationUpdate ? deserializeDate(m.lastInflationUpdate as string | Date) : undefined,
+        lastInflationUpdate: m.lastInflationUpdate
+            ? deserializeDate(m.lastInflationUpdate as string | Date)
+            : undefined,
         lastUnemploymentUpdate: m.lastUnemploymentUpdate
             ? deserializeDate(m.lastUnemploymentUpdate as string | Date)
             : undefined,
@@ -88,7 +104,8 @@ function deserializeMacroState(macro: SerializedGameState['macro']): MacroState 
             : undefined,
         lastBtcSupplyDecay: m.lastBtcSupplyDecay ? deserializeDate(m.lastBtcSupplyDecay as string | Date) : undefined,
         globalGdp: typeof m.globalGdp === 'number' ? m.globalGdp : 100_000_000_000_000,
-        btcCirculatingSupply: typeof m.btcCirculatingSupply === 'number' ? m.btcCirculatingSupply : BTC_AVAILABLE_SUPPLY,
+        btcCirculatingSupply:
+            typeof m.btcCirculatingSupply === 'number' ? m.btcCirculatingSupply : BTC_AVAILABLE_SUPPLY,
         policyDecisions,
         pendingPolicyQuestions,
         techProgressMultiplier: normalizeTechProgressMultiplier(m.techProgressMultiplier),
@@ -184,19 +201,26 @@ export function deserializeGameState(data: SerializedGameState | GameState | Gam
     }
 
     // Deserialize eventLog dates
-    const eventLog: GameEvent[] = (serialized.eventLog || []).map((event) => ({
-        ...event,
-        timestamp: deserializeDate(event.timestamp)
-    } as GameEvent));
+    const eventLog: GameEvent[] = (serialized.eventLog || []).map(
+        event =>
+            ({
+                ...event,
+                timestamp: deserializeDate(event.timestamp)
+            }) as GameEvent
+    );
 
     // Deserialize macro.activeEvents, pendingCascades, and policy state
-    const macro = serialized.macro ? deserializeMacroState(serialized.macro as SerializedGameState['macro']) : serialized.macro;
+    const macro = serialized.macro
+        ? deserializeMacroState(serialized.macro as SerializedGameState['macro'])
+        : serialized.macro;
 
     // Deserialize macroHistory dates
-    const macroHistory: MacroHistoryEntry[] = (serialized.macroHistory || []).map((entry): MacroHistoryEntry => ({
-        date: deserializeDate(entry.date),
-        indicators: entry.indicators as MacroHistoryEntry['indicators']
-    }));
+    const macroHistory: MacroHistoryEntry[] = (serialized.macroHistory || []).map(
+        (entry): MacroHistoryEntry => ({
+            date: deserializeDate(entry.date),
+            indicators: entry.indicators as MacroHistoryEntry['indicators']
+        })
+    );
 
     // events field is excluded from transmission (static catalog only needed server-side)
     // Server-side code will restore it from BLACK_SWAN_EVENTS when needed

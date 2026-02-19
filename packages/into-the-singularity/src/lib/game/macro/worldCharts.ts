@@ -7,15 +7,7 @@ interface ChartDataset {
     color: string;
 }
 
-const CHART_COLORS = {
-    gdp: '#3b82f6',
-    inflation: '#3b82f6',
-    unemployment: '#3b82f6',
-    interest: '#3b82f6',
-    sentiment: '#3b82f6',
-    bitcoin: '#3b82f6',
-    fiat: '#3b82f6'
-};
+const DEFAULT_CHART_COLOR = '#3b82f6';
 
 function singleSeries(
     historyData: AggregatedDataPoint[],
@@ -24,7 +16,7 @@ function singleSeries(
     color: string
 ): { labels: string[]; datasets: ChartDataset[] } {
     return {
-        labels: historyData.map((d) => d.label),
+        labels: historyData.map(d => d.label),
         datasets: [{ label, data: historyData.map(getValue), color }]
     };
 }
@@ -54,56 +46,56 @@ export function buildWorldCharts(input: WorldChartsInput): WorldChartsResult {
         gdpChartData: singleSeries(
             historyData,
             'GDP Growth Rate',
-            (d) => d.indicators.gdpGrowthRate * 100,
-            CHART_COLORS.gdp
+            d => d.indicators.gdpGrowthRate * 100,
+            DEFAULT_CHART_COLOR
         ),
         globalGdpChartData: singleSeries(
             historyData,
             'Global GDP ($T)',
-            (d) => (d.indicators.globalGdp ?? 100_000_000_000_000) / 1e12,
-            CHART_COLORS.gdp
+            d => (d.indicators.globalGdp ?? 100_000_000_000_000) / 1e12,
+            DEFAULT_CHART_COLOR
         ),
         inflationChartData: singleSeries(
             historyData,
             isBitcoin ? 'Deflation Rate' : 'Inflation Rate',
-            (d) => (isBitcoin ? -d.indicators.btcDeflationRate * 100 : d.indicators.inflationRate * 100),
-            CHART_COLORS.inflation
+            d => (isBitcoin ? -d.indicators.btcDeflationRate * 100 : d.indicators.inflationRate * 100),
+            DEFAULT_CHART_COLOR
         ),
         unemploymentChartData: singleSeries(
             historyData,
             'Unemployment Rate',
-            (d) => d.indicators.unemploymentRate * 100,
-            CHART_COLORS.unemployment
+            d => d.indicators.unemploymentRate * 100,
+            DEFAULT_CHART_COLOR
         ),
         interestChartData: singleSeries(
             historyData,
             'Interest Rate',
-            (d) => d.indicators.interestRate * 100,
-            CHART_COLORS.interest
+            d => d.indicators.interestRate * 100,
+            DEFAULT_CHART_COLOR
         ),
         sentimentChartData: singleSeries(
             historyData,
             'Market Sentiment',
-            (d) => d.indicators.marketSentiment * 100,
-            CHART_COLORS.sentiment
+            d => d.indicators.marketSentiment * 100,
+            DEFAULT_CHART_COLOR
         ),
         bitcoinChartData: singleSeries(
             historyData,
             'Bitcoin Adoption',
-            (d) => d.indicators.bitcoinAdoption,
-            CHART_COLORS.bitcoin
+            d => d.indicators.bitcoinAdoption,
+            DEFAULT_CHART_COLOR
         ),
         fiatChartData: singleSeries(
             historyData,
             'Fiat Confidence',
-            (d) => d.indicators.fiatConfidence,
-            CHART_COLORS.fiat
+            d => d.indicators.fiatConfidence,
+            DEFAULT_CHART_COLOR
         ),
         aiWorkforceChartData: singleSeries(
             historyData,
             'AI Workforce Percentage',
-            (d) => d.indicators.aiWorkforcePercentage * 100,
-            CHART_COLORS.bitcoin
+            d => d.indicators.aiWorkforcePercentage * 100,
+            DEFAULT_CHART_COLOR
         )
     };
 }

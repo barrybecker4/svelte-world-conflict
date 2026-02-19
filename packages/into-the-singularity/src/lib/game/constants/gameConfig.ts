@@ -4,20 +4,20 @@ import type { Industry, Location, StartingTier } from '$lib/game/types';
 
 export interface IndustryConfig {
     name: string;
-    baseTAM: number;                       // Initial total addressable market
-    baseMargin: number;                    // Typical profit margin (0-1)
-    techTreeStart: string[];               // Tech node IDs (simplified for Phase 1)
+    baseTAM: number; // Initial total addressable market
+    baseMargin: number; // Typical profit margin (0-1)
+    techTreeStart: string[]; // Tech node IDs (simplified for Phase 1)
     volatility: number;
     regulatoryExposure: number;
 }
 
 export interface LocationConfig {
     name: string;
-    costMultiplier: number;                // 0.7 - 1.4
-    talentMultiplier: number;               // 0.8 - 1.3
-    revenueMultiplier: number;             // 0.9 - 1.1
-    taxRate: number;                       // 0.0 - 0.4
-    regulatoryFriction: number;            // 0.0 - 1.0
+    costMultiplier: number; // 0.7 - 1.4
+    talentMultiplier: number; // 0.8 - 1.3
+    revenueMultiplier: number; // 0.9 - 1.1
+    taxRate: number; // 0.0 - 0.4
+    regulatoryFriction: number; // 0.0 - 1.0
     industryBonuses: Partial<Record<Industry, number>>;
 }
 
@@ -31,10 +31,10 @@ export type AITier = 'assistant' | 'worker' | 'manager' | 'executive';
 
 export interface AITierConfig {
     name: string;
-    availableFrom: number;                 // Game year when available
-    matureFrom: number;                    // Game year when fully reliable
-    baseAnnualCost: number;                // Cost per year when first available (drops ~15%/year)
-    humanEquivalent: number;               // How many humans it replaces
+    availableFrom: number; // Game year when available
+    matureFrom: number; // Game year when fully reliable
+    baseAnnualCost: number; // Cost per year when first available (drops ~15%/year)
+    humanEquivalent: number; // How many humans it replaces
     reliability: (year: number) => number; // 0-1
     capabilities: string[];
 }
@@ -46,31 +46,31 @@ export const INDUSTRIES: Record<Industry, IndustryConfig> = {
         baseMargin: 0.25,
         techTreeStart: ['advanced_llms'],
         volatility: 0.3,
-        regulatoryExposure: 0.7,
+        regulatoryExposure: 0.7
     },
     robotics: {
         name: 'Robotics & Automation',
         baseTAM: 200_000_000_000,
-        baseMargin: 0.20,
+        baseMargin: 0.2,
         techTreeStart: ['industrial_robots'],
         volatility: 0.25,
-        regulatoryExposure: 0.4,
+        regulatoryExposure: 0.4
     },
     biotech: {
         name: 'Biotechnology',
         baseTAM: 800_000_000_000,
-        baseMargin: 0.30,
+        baseMargin: 0.3,
         techTreeStart: ['gene_editing_basics'],
         volatility: 0.35,
-        regulatoryExposure: 0.8,
+        regulatoryExposure: 0.8
     },
     energy: {
         name: 'Energy',
         baseTAM: 3_000_000_000_000,
         baseMargin: 0.15,
         techTreeStart: ['renewables'],
-        volatility: 0.20,
-        regulatoryExposure: 0.6,
+        volatility: 0.2,
+        regulatoryExposure: 0.6
     },
     finance: {
         name: 'Financial Services',
@@ -78,32 +78,32 @@ export const INDUSTRIES: Record<Industry, IndustryConfig> = {
         baseMargin: 0.22,
         techTreeStart: ['digital_payments'],
         volatility: 0.25,
-        regulatoryExposure: 0.9,
+        regulatoryExposure: 0.9
     },
     semiconductors: {
         name: 'Semiconductors',
         baseTAM: 600_000_000_000,
         baseMargin: 0.35,
         techTreeStart: ['advanced_chips'],
-        volatility: 0.30,
-        regulatoryExposure: 0.5,
+        volatility: 0.3,
+        regulatoryExposure: 0.5
     },
     consumer_tech: {
         name: 'Consumer Technology',
         baseTAM: 1_000_000_000_000,
         baseMargin: 0.18,
         techTreeStart: ['mobile_apps'],
-        volatility: 0.20,
-        regulatoryExposure: 0.3,
+        volatility: 0.2,
+        regulatoryExposure: 0.3
     },
     defense: {
         name: 'Defense & Aerospace',
         baseTAM: 400_000_000_000,
         baseMargin: 0.12,
         techTreeStart: ['defense_contracts'],
-        volatility: 0.10,
-        regulatoryExposure: 0.95,
-    },
+        volatility: 0.1,
+        regulatoryExposure: 0.95
+    }
 };
 
 export const LOCATIONS: Record<Location, LocationConfig> = {
@@ -112,18 +112,18 @@ export const LOCATIONS: Record<Location, LocationConfig> = {
         costMultiplier: 1.4,
         talentMultiplier: 1.3,
         revenueMultiplier: 1.1,
-        taxRate: 0.30,
+        taxRate: 0.3,
         regulatoryFriction: 0.6,
-        industryBonuses: { ai_ml: 0.2, consumer_tech: 0.15 },
+        industryBonuses: { ai_ml: 0.2, consumer_tech: 0.15 }
     },
     austin: {
         name: 'Austin',
         costMultiplier: 1.0,
         talentMultiplier: 1.1,
         revenueMultiplier: 1.0,
-        taxRate: 0.20,
+        taxRate: 0.2,
         regulatoryFriction: 0.3,
-        industryBonuses: { semiconductors: 0.1 },
+        industryBonuses: { semiconductors: 0.1 }
     },
     new_york: {
         name: 'New York',
@@ -132,7 +132,7 @@ export const LOCATIONS: Record<Location, LocationConfig> = {
         revenueMultiplier: 1.1,
         taxRate: 0.32,
         regulatoryFriction: 0.5,
-        industryBonuses: { finance: 0.25 },
+        industryBonuses: { finance: 0.25 }
     },
     shenzhen: {
         name: 'Shenzhen',
@@ -141,7 +141,7 @@ export const LOCATIONS: Record<Location, LocationConfig> = {
         revenueMultiplier: 0.95,
         taxRate: 0.25,
         regulatoryFriction: 0.7,
-        industryBonuses: { semiconductors: 0.2, robotics: 0.15 },
+        industryBonuses: { semiconductors: 0.2, robotics: 0.15 }
     },
     london: {
         name: 'London',
@@ -150,7 +150,7 @@ export const LOCATIONS: Record<Location, LocationConfig> = {
         revenueMultiplier: 1.05,
         taxRate: 0.28,
         regulatoryFriction: 0.5,
-        industryBonuses: { finance: 0.15, biotech: 0.1 },
+        industryBonuses: { finance: 0.15, biotech: 0.1 }
     },
     singapore: {
         name: 'Singapore',
@@ -159,16 +159,16 @@ export const LOCATIONS: Record<Location, LocationConfig> = {
         revenueMultiplier: 1.05,
         taxRate: 0.17,
         regulatoryFriction: 0.2,
-        industryBonuses: { finance: 0.1 },
+        industryBonuses: { finance: 0.1 }
     },
     berlin: {
         name: 'Berlin',
         costMultiplier: 0.9,
         talentMultiplier: 1.1,
         revenueMultiplier: 0.95,
-        taxRate: 0.30,
+        taxRate: 0.3,
         regulatoryFriction: 0.6,
-        industryBonuses: { robotics: 0.1 },
+        industryBonuses: { robotics: 0.1 }
     },
     dubai: {
         name: 'Dubai',
@@ -177,26 +177,26 @@ export const LOCATIONS: Record<Location, LocationConfig> = {
         revenueMultiplier: 0.9,
         taxRate: 0.0,
         regulatoryFriction: 0.2,
-        industryBonuses: { energy: 0.1 },
-    },
+        industryBonuses: { energy: 0.1 }
+    }
 };
 
 export const STARTING_TIERS: Record<StartingTier, StartingTierConfig> = {
     seed: {
         capitalRange: [1_000_000, 5_000_000],
         employeeRange: [10, 50],
-        creditLimit: 500_000,
+        creditLimit: 500_000
     },
     seriesA: {
         capitalRange: [5_000_000, 20_000_000],
         employeeRange: [50, 200],
-        creditLimit: 5_000_000,
+        creditLimit: 5_000_000
     },
     established: {
         capitalRange: [20_000_000, 100_000_000],
         employeeRange: [200, 1000],
-        creditLimit: 50_000_000,
-    },
+        creditLimit: 50_000_000
+    }
 };
 
 export const AI_TIERS: Record<AITier, AITierConfig> = {
@@ -205,9 +205,9 @@ export const AI_TIERS: Record<AITier, AITierConfig> = {
         availableFrom: 2024,
         matureFrom: 2027,
         baseAnnualCost: 1_000,
-        humanEquivalent: 0.5,                // Augments, doesn't replace
-        reliability: (year) => Math.min(0.95, 0.80 + (year - 2024) * 0.05),
-        capabilities: ['writing', 'research', 'basic_analysis', 'scheduling'],
+        humanEquivalent: 0.5, // Augments, doesn't replace
+        reliability: year => Math.min(0.95, 0.8 + (year - 2024) * 0.05),
+        capabilities: ['writing', 'research', 'basic_analysis', 'scheduling']
     },
     worker: {
         name: 'AI Worker',
@@ -215,8 +215,8 @@ export const AI_TIERS: Record<AITier, AITierConfig> = {
         matureFrom: 2032,
         baseAnnualCost: 4_000,
         humanEquivalent: 1.0,
-        reliability: (year) => Math.min(0.98, 0.85 + (year - 2027) * 0.03),
-        capabilities: ['customer_service', 'data_entry', 'coding', 'design', 'accounting'],
+        reliability: year => Math.min(0.98, 0.85 + (year - 2027) * 0.03),
+        capabilities: ['customer_service', 'data_entry', 'coding', 'design', 'accounting']
     },
     manager: {
         name: 'AI Manager',
@@ -224,8 +224,8 @@ export const AI_TIERS: Record<AITier, AITierConfig> = {
         matureFrom: 2040,
         baseAnnualCost: 12_000,
         humanEquivalent: 3.0,
-        reliability: (year) => Math.min(0.99, 0.90 + (year - 2035) * 0.02),
-        capabilities: ['project_management', 'resource_allocation', 'performance_tracking'],
+        reliability: year => Math.min(0.99, 0.9 + (year - 2035) * 0.02),
+        capabilities: ['project_management', 'resource_allocation', 'performance_tracking']
     },
     executive: {
         name: 'AI Executive',
@@ -233,9 +233,9 @@ export const AI_TIERS: Record<AITier, AITierConfig> = {
         matureFrom: 2045,
         baseAnnualCost: 40_000,
         humanEquivalent: 10.0,
-        reliability: (year) => Math.min(0.995, 0.85 + (year - 2037) * 0.02),
-        capabilities: ['strategy', 'ma_analysis', 'market_positioning', 'crisis_management'],
-    },
+        reliability: year => Math.min(0.995, 0.85 + (year - 2037) * 0.02),
+        capabilities: ['strategy', 'ma_analysis', 'market_positioning', 'crisis_management']
+    }
 };
 
 export function getAIAnnualCost(tier: AITier, gameYear: number): number {
@@ -271,7 +271,7 @@ export const DEFAULT_INITIAL_ASSET_PRICES = {
     bondIndex: 100,
     goldPerOz: 2800,
     bitcoinPrice: 90000,
-    realEstateIndex: 400,
+    realEstateIndex: 400
 } as const;
 
 /** Default black swan event multiplier (0.0 - 1.0) */

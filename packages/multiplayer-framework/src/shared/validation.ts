@@ -12,24 +12,19 @@ export interface PlayerLike {
 
 /**
  * Check if a player name already exists in a list of players (case-insensitive)
- * 
+ *
  * @param playerName - The name to check for duplicates
  * @param existingPlayers - Array of existing players
  * @returns The existing player with the duplicate name, or undefined if no duplicate
  */
-export function findDuplicatePlayerName(
-    playerName: string,
-    existingPlayers: PlayerLike[]
-): PlayerLike | undefined {
+export function findDuplicatePlayerName(playerName: string, existingPlayers: PlayerLike[]): PlayerLike | undefined {
     const normalizedName = playerName.trim().toLowerCase();
-    return existingPlayers.find(
-        (player) => player.name.trim().toLowerCase() === normalizedName
-    );
+    return existingPlayers.find(player => player.name.trim().toLowerCase() === normalizedName);
 }
 
 /**
  * Validate that a player name is not a duplicate
- * 
+ *
  * @param playerName - The name to validate
  * @param existingPlayers - Array of existing players
  * @returns Object with validation result and error message if invalid

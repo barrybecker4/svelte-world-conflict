@@ -84,7 +84,7 @@ export async function skipInstructionsQuick(page: Page) {
     // Wait for modal to close or for next screen to appear
     const newGameBtn = page.getByTestId('new-game-btn');
     const nameInput = page.getByTestId('player-name-input');
-    
+
     // Wait for any of these conditions: modal hidden, lobby visible, or config visible
     await Promise.race([
         instructionsModal.waitFor({ state: 'hidden', timeout: 5000 }).catch(() => null),
@@ -237,8 +237,13 @@ export async function waitForGameReady(page: Page) {
     ]);
 
     if (result === 'timeout') {
-        const bodyText = await page.locator('body').textContent().catch(() => 'Could not read page');
-        throw new Error(`Game did not load within ${TIMEOUTS.GAME_LOAD}ms. URL: ${url}, body: ${bodyText?.substring(0, 200)}`);
+        const bodyText = await page
+            .locator('body')
+            .textContent()
+            .catch(() => 'Could not read page');
+        throw new Error(
+            `Game did not load within ${TIMEOUTS.GAME_LOAD}ms. URL: ${url}, body: ${bodyText?.substring(0, 200)}`
+        );
     }
 }
 
@@ -350,10 +355,13 @@ export async function waitForPlayerToJoin(page: Page, playerName: string, slotIn
     // Poll for player to appear in slot instead of fixed wait
     const maxWait = WAITING_ROOM_TIMEOUTS.PLAYER_JOIN;
     const startTime = Date.now();
-    
+
     while (Date.now() - startTime < maxWait) {
         // Check if player name appears in the waiting room
-        const playerInSlot = await page.locator(`text=${playerName}`).isVisible().catch(() => false);
+        const playerInSlot = await page
+            .locator(`text=${playerName}`)
+            .isVisible()
+            .catch(() => false);
         if (playerInSlot) {
             // Small stability wait for UI to settle after player appears
             await page.waitForTimeout(200);
@@ -361,7 +369,7 @@ export async function waitForPlayerToJoin(page: Page, playerName: string, slotIn
         }
         await page.waitForTimeout(100); // Short polling interval
     }
-    
+
     // Final check - player should be there now
     // If not, the test will likely fail shortly anyway
 }
@@ -388,7 +396,7 @@ export async function startGameAnywayFromWaitingRoom(page: Page): Promise<void> 
 
     // Wait for game interface to appear with proper timeout
     const gameInterface = page.getByTestId('game-interface');
-    
+
     // Use expect with toBeVisible for clearer error messages on failure
     await expect(gameInterface).toBeVisible({
         timeout: TIMEOUTS.GAME_LOAD
@@ -399,34 +407,46 @@ export async function startGameAnywayFromWaitingRoom(page: Page): Promise<void> 
  * Wait for waiting room or game interface to appear (whichever comes first)
  * This is a common pattern and helps avoid flaky tests from Promise.race failures
  */
-export async function waitForWaitingRoomOrGameInterface(page: Page, timeout: number = TIMEOUTS.GAME_LOAD): Promise<'waiting-room' | 'game-interface'> {
+export async function waitForWaitingRoomOrGameInterface(
+    page: Page,
+    timeout: number = TIMEOUTS.GAME_LOAD
+): Promise<'waiting-room' | 'game-interface'> {
     const waitingRoom = page.getByTestId('waiting-room');
     const gameInterface = page.getByTestId('game-interface');
 
     // Poll for either element to appear with shorter intervals
     const startTime = Date.now();
-    
+
     while (Date.now() - startTime < timeout) {
         const inWaitingRoom = await waitingRoom.isVisible().catch(() => false);
         const inGame = await gameInterface.isVisible().catch(() => false);
-        
+
         if (inWaitingRoom) {
             return 'waiting-room';
         }
         if (inGame) {
             return 'game-interface';
         }
-        
+
         // Wait before next check - use shorter interval for faster detection
         await page.waitForTimeout(100);
     }
 
     // Timeout - neither appeared. Capture diagnostic info.
-    const bodyText = await page.locator('body').textContent().catch(() => 'Could not read body');
+    const bodyText = await page
+        .locator('body')
+        .textContent()
+        .catch(() => 'Could not read body');
     const url = page.url();
-    const errorState = await page.locator('text=/error|not found|rejoin/i').first().isVisible().catch(() => false);
-    
-    throw new Error(`Neither waiting room nor game interface appeared within ${timeout}ms. URL: ${url}, hasError: ${errorState}, bodyPreview: ${bodyText?.substring(0, 200)}`);
+    const errorState = await page
+        .locator('text=/error|not found|rejoin/i')
+        .first()
+        .isVisible()
+        .catch(() => false);
+
+    throw new Error(
+        `Neither waiting room nor game interface appeared within ${timeout}ms. URL: ${url}, hasError: ${errorState}, bodyPreview: ${bodyText?.substring(0, 200)}`
+    );
 }
 
 /**
@@ -436,7 +456,7 @@ export async function waitForWaitingRoomOrGameInterface(page: Page, timeout: num
  */
 export async function waitForAllGamesToLoad(pages: Page[], timeout: number = TIMEOUTS.GAME_LOAD): Promise<void> {
     await Promise.all(
-        pages.map(async (page) => {
+        pages.map(async page => {
             const gameInterface = page.getByTestId('game-interface');
             await expect(gameInterface).toBeVisible({
                 timeout
@@ -493,19 +513,21 @@ export async function createGameWithSeed(
             }
 
             const data = (await response.json()) as Record<string, any>;
-            
+
             // Extract only the fields we need from gameState to avoid serialization issues
             // with large nested objects (regions, soldiers, etc.)
-            const gameStateInfo = data.gameState ? {
-                gameId: data.gameState.gameId,
-                rngSeed: data.gameState.rngSeed,
-                rngState: data.gameState.rngState,
-                turnNumber: data.gameState.turnNumber,
-                currentPlayerSlot: data.gameState.currentPlayerSlot,
-                // Include a flag indicating full gameState was available
-                _hasFullState: true
-            } : null;
-            
+            const gameStateInfo = data.gameState
+                ? {
+                      gameId: data.gameState.gameId,
+                      rngSeed: data.gameState.rngSeed,
+                      rngState: data.gameState.rngState,
+                      turnNumber: data.gameState.turnNumber,
+                      currentPlayerSlot: data.gameState.currentPlayerSlot,
+                      // Include a flag indicating full gameState was available
+                      _hasFullState: true
+                  }
+                : null;
+
             // Return the response with a simplified gameState
             return {
                 gameId: data.gameId,
@@ -527,7 +549,9 @@ export async function createGameWithSeed(
     if (!response.gameState) {
         console.error('❌ gameState missing from API response!');
         console.error('Full response:', JSON.stringify(response, null, 2));
-        throw new Error(`API response missing gameState. Keys: ${response._debug_keys?.join(', ')}, hasGameState: ${response._debug_hasGameState}, apiVersion: ${response._apiVersion || 'NOT SET (old API)'}`);
+        throw new Error(
+            `API response missing gameState. Keys: ${response._debug_keys?.join(', ')}, hasGameState: ${response._debug_hasGameState}, apiVersion: ${response._apiVersion || 'NOT SET (old API)'}`
+        );
     }
 
     // Save creator/player data to localStorage so WaitingRoom shows "Start Anyway" for the creator

@@ -9,11 +9,7 @@ describe('useOwnedPropertyCounts', () => {
 
     describe('guard branches', () => {
         it('returns zero counts when gameState is null', () => {
-            const result = useOwnedPropertyCounts(
-                null,
-                0,
-                propertyTypeSpaceport()
-            );
+            const result = useOwnedPropertyCounts(null, 0, propertyTypeSpaceport());
             expect(result).toEqual(defaultZero);
         });
 
@@ -21,11 +17,7 @@ describe('useOwnedPropertyCounts', () => {
             const state = createTestGameState();
             const gameState = state.toJSON();
 
-            const result = useOwnedPropertyCounts(
-                gameState,
-                null,
-                propertyTypeSpaceport()
-            );
+            const result = useOwnedPropertyCounts(gameState, null, propertyTypeSpaceport());
             expect(result).toEqual(defaultZero);
         });
     });
@@ -37,11 +29,7 @@ describe('useOwnedPropertyCounts', () => {
             state.addProperty(0, SPACEPORT_PROPERTIES[1].id);
             const gameState = state.toJSON();
 
-            const result = useOwnedPropertyCounts(
-                gameState,
-                0,
-                propertyTypeSpaceport()
-            );
+            const result = useOwnedPropertyCounts(gameState, 0, propertyTypeSpaceport());
 
             expect(result.ownedSpaceportCount).toBe(2);
             expect(result.ownedUtilityCount).toBe(0);
@@ -54,11 +42,7 @@ describe('useOwnedPropertyCounts', () => {
             state.mortgageProperty(SPACEPORT_PROPERTIES[1].id);
             const gameState = state.toJSON();
 
-            const result = useOwnedPropertyCounts(
-                gameState,
-                0,
-                propertyTypeSpaceport()
-            );
+            const result = useOwnedPropertyCounts(gameState, 0, propertyTypeSpaceport());
 
             expect(result.ownedSpaceportCount).toBe(1);
         });
@@ -68,11 +52,7 @@ describe('useOwnedPropertyCounts', () => {
             state.addProperty(0, SPACEPORT_PROPERTIES[0].id);
             const gameState = state.toJSON();
 
-            const result = useOwnedPropertyCounts(
-                gameState,
-                0,
-                propertyTypeRegular()
-            );
+            const result = useOwnedPropertyCounts(gameState, 0, propertyTypeRegular());
 
             expect(result.ownedSpaceportCount).toBe(0);
         });
@@ -85,11 +65,7 @@ describe('useOwnedPropertyCounts', () => {
             state.addProperty(0, UTILITY_PROPERTIES[1].id);
             const gameState = state.toJSON();
 
-            const result = useOwnedPropertyCounts(
-                gameState,
-                0,
-                propertyTypeUtility()
-            );
+            const result = useOwnedPropertyCounts(gameState, 0, propertyTypeUtility());
 
             expect(result.ownedUtilityCount).toBe(2);
             expect(result.ownedSpaceportCount).toBe(0);
@@ -102,11 +78,7 @@ describe('useOwnedPropertyCounts', () => {
             state.mortgageProperty(UTILITY_PROPERTIES[0].id);
             const gameState = state.toJSON();
 
-            const result = useOwnedPropertyCounts(
-                gameState,
-                0,
-                propertyTypeUtility()
-            );
+            const result = useOwnedPropertyCounts(gameState, 0, propertyTypeUtility());
 
             expect(result.ownedUtilityCount).toBe(1);
         });
@@ -116,11 +88,7 @@ describe('useOwnedPropertyCounts', () => {
             state.addProperty(0, UTILITY_PROPERTIES[0].id);
             const gameState = state.toJSON();
 
-            const result = useOwnedPropertyCounts(
-                gameState,
-                0,
-                propertyTypeSpaceport()
-            );
+            const result = useOwnedPropertyCounts(gameState, 0, propertyTypeSpaceport());
 
             expect(result.ownedUtilityCount).toBe(0);
         });

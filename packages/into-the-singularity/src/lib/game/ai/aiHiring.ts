@@ -16,19 +16,13 @@ export function getWeeklyFinancials(company: Company): WeeklyFinancials {
     return {
         weeklyRevenue: company.dailyRevenue * DAYS_PER_WEEK,
         weeklyCosts: company.dailyCosts.total * DAYS_PER_WEEK,
-        availableCash: company.cash,
+        availableCash: company.cash
     };
 }
 
 /** True if company should consider layoffs instead of hiring */
-export function isInHiringDistress(
-    financials: WeeklyFinancials,
-    company: Company
-): boolean {
-    return (
-        financials.weeklyRevenue < financials.weeklyCosts &&
-        financials.availableCash < company.valuation * 0.1
-    );
+export function isInHiringDistress(financials: WeeklyFinancials, company: Company): boolean {
+    return financials.weeklyRevenue < financials.weeklyCosts && financials.availableCash < company.valuation * 0.1;
 }
 
 export function buildDistressLayoffPlan(company: Company): WeeklyBudget['hiringPlan'] {
@@ -37,7 +31,7 @@ export function buildDistressLayoffPlan(company: Company): WeeklyBudget['hiringP
         aiAssistants: 0,
         aiWorkers: 0,
         aiManagers: 0,
-        aiExecutives: 0,
+        aiExecutives: 0
     };
     if (company.humanEmployees > 10) {
         plan.humans = -Math.floor(company.humanEmployees * 0.05);
@@ -51,7 +45,7 @@ export function emptyHiringPlan(): WeeklyBudget['hiringPlan'] {
         aiAssistants: 0,
         aiWorkers: 0,
         aiManagers: 0,
-        aiExecutives: 0,
+        aiExecutives: 0
     };
 }
 
@@ -60,11 +54,7 @@ function weeklyCostForTier(tier: keyof typeof AI_TIERS, gameYear: number): numbe
     return getAIMonthlyCost(tier, gameYear) / WEEKS_PER_MONTH;
 }
 
-export function addAssistantHiring(
-    plan: WeeklyBudget['hiringPlan'],
-    gameYear: number,
-    company: Company
-): void {
+export function addAssistantHiring(plan: WeeklyBudget['hiringPlan'], gameYear: number, company: Company): void {
     if (gameYear < AI_TIERS.assistant.availableFrom) return;
     const cost = weeklyCostForTier('assistant', gameYear);
     if (company.cash > cost * 10) {
@@ -72,11 +62,7 @@ export function addAssistantHiring(
     }
 }
 
-export function addWorkerHiring(
-    plan: WeeklyBudget['hiringPlan'],
-    gameYear: number,
-    company: Company
-): void {
+export function addWorkerHiring(plan: WeeklyBudget['hiringPlan'], gameYear: number, company: Company): void {
     if (gameYear < AI_TIERS.worker.availableFrom) return;
     if (company.aiEmployees.assistants <= 50) return;
     const cost = weeklyCostForTier('worker', gameYear);
@@ -85,11 +71,7 @@ export function addWorkerHiring(
     }
 }
 
-export function addManagerHiring(
-    plan: WeeklyBudget['hiringPlan'],
-    gameYear: number,
-    company: Company
-): void {
+export function addManagerHiring(plan: WeeklyBudget['hiringPlan'], gameYear: number, company: Company): void {
     if (gameYear < AI_TIERS.manager.availableFrom) return;
     if (company.aiEmployees.workers <= 20) return;
     const cost = weeklyCostForTier('manager', gameYear);
@@ -98,11 +80,7 @@ export function addManagerHiring(
     }
 }
 
-export function addExecutiveHiring(
-    plan: WeeklyBudget['hiringPlan'],
-    gameYear: number,
-    company: Company
-): void {
+export function addExecutiveHiring(plan: WeeklyBudget['hiringPlan'], gameYear: number, company: Company): void {
     if (gameYear < AI_TIERS.executive.availableFrom) return;
     if (company.aiEmployees.managers <= 5) return;
     const cost = weeklyCostForTier('executive', gameYear);
@@ -111,21 +89,14 @@ export function addExecutiveHiring(
     }
 }
 
-export function addHumanHiring(
-    plan: WeeklyBudget['hiringPlan'],
-    financials: WeeklyFinancials,
-    company: Company
-): void {
+export function addHumanHiring(plan: WeeklyBudget['hiringPlan'], financials: WeeklyFinancials, company: Company): void {
     if (financials.weeklyRevenue <= financials.weeklyCosts * 1.2) return;
     if (company.humanEmployees >= 1000) return;
     const canAfford = Math.floor(company.cash / 2000);
     plan.humans = Math.min(10, canAfford);
 }
 
-export function applyHiringPlanMultiplier(
-    plan: WeeklyBudget['hiringPlan'],
-    multiplier: number
-): void {
+export function applyHiringPlanMultiplier(plan: WeeklyBudget['hiringPlan'], multiplier: number): void {
     plan.humans = Math.floor(plan.humans * multiplier);
     plan.aiAssistants = Math.floor(plan.aiAssistants * multiplier);
     plan.aiWorkers = Math.floor(plan.aiWorkers * multiplier);

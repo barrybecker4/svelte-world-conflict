@@ -71,12 +71,13 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         // Check if game should start - all open slots are now filled
         let shouldStart = false;
         if (pendingConfig) {
-            const openSlots = pendingConfig.playerSlots?.filter((s: any, idx: number) => {
-                if (s.type !== 'Open') return false;
-                // Check if this open slot is still available (not taken by a player)
-                return !game.players.some((p: any) => p.slotIndex === idx);
-            }) || [];
-            
+            const openSlots =
+                pendingConfig.playerSlots?.filter((s: any, idx: number) => {
+                    if (s.type !== 'Open') return false;
+                    // Check if this open slot is still available (not taken by a player)
+                    return !game.players.some((p: any) => p.slotIndex === idx);
+                }) || [];
+
             if (openSlots.length === 0) {
                 // All open slots filled, start game
                 const { GalactopolyGameStateFactory } = await import('$lib/game/state/GalactopolyGameStateFactory');
@@ -87,25 +88,32 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
                     undefined,
                     game.players // Pass existing players including the newly joined one
                 );
-                
+
                 game.status = 'ACTIVE';
                 game.gameState = gameStateObj.toJSON();
                 game.lastUpdateAt = Date.now();
                 shouldStart = true;
-                
+
                 // If the first player is an AI, process their turn automatically
                 const currentPlayer = gameStateObj.getCurrentPlayer();
                 if (currentPlayer?.isAI) {
                     logger.info(`[join] First player is AI (slot ${currentPlayer.slotIndex}), processing their turn`);
-                    const { gameState: updatedGameState } = await processAiTurns(gameStateObj, gameId, gameStorage, '[join]');
-                    
+                    const { gameState: updatedGameState } = await processAiTurns(
+                        gameStateObj,
+                        gameId,
+                        gameStorage,
+                        '[join]'
+                    );
+
                     // Update game record with the AI turn results
                     const updatedStateJson = updatedGameState.toJSON();
                     game.gameState = updatedStateJson;
                     game.lastUpdateAt = Date.now();
                     await gameStorage.saveGameStrong(game);
-                    
-                    logger.info(`[join] AI turn processed. Movement replays: ${updatedStateJson.recentMovementReplays?.length || 0}, hasRolled: ${updatedStateJson.hasRolled}, currentPlayerSlot: ${updatedStateJson.currentPlayerSlot}`);
+
+                    logger.info(
+                        `[join] AI turn processed. Movement replays: ${updatedStateJson.recentMovementReplays?.length || 0}, hasRolled: ${updatedStateJson.hasRolled}, currentPlayerSlot: ${updatedStateJson.currentPlayerSlot}`
+                    );
                 }
             }
         }
@@ -124,7 +132,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         if (!shouldStart) {
             await WebSocketNotifications.notifyGameUpdate(gameId, game, 'playerJoined');
         }
-        
+
         if (shouldStart) {
             logger.info('All open slots filled - auto-starting game');
             // Notify clients that the game has started
@@ -141,10 +149,6 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         });
     } catch (error) {
         logger.error('Error joining Galactopoly game:', error);
-        return json(
-            { error: error instanceof Error ? error.message : 'Failed to join game' },
-            { status: 500 }
-        );
+        return json({ error: error instanceof Error ? error.message : 'Failed to join game' }, { status: 500 });
     }
 };
-

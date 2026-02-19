@@ -18,7 +18,7 @@ interface BuildShipsRequest {
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {
         const { gameId } = params;
-        const body = await request.json() as BuildShipsRequest;
+        const body = (await request.json()) as BuildShipsRequest;
         const { playerId, planetId, shipCount } = body;
 
         // Validate required fields
@@ -33,57 +33,61 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         }
 
         const gameStorage = GameStorage.create(platform!);
-        
-        const result = await withRetry(async () => {
-            const { gameRecord, gameState, expectedLastUpdateAt } = await loadActiveGame(gameStorage, gameId);
 
-            // Validate the build (these are NOT retryable - they throw regular Errors)
-            const planet = gameState.getPlanet(planetId);
+        const result = await withRetry(
+            async () => {
+                const { gameRecord, gameState, expectedLastUpdateAt } = await loadActiveGame(gameStorage, gameId);
 
-            if (!planet) {
-                throw new Error('Planet not found');
-            }
-            if (planet.ownerId !== playerId) {
-                throw new Error('You do not own this planet');
-            }
+                // Validate the build (these are NOT retryable - they throw regular Errors)
+                const planet = gameState.getPlanet(planetId);
 
-            // Calculate cost
-            const totalCost = shipCount * GALACTIC_CONSTANTS.SHIP_COST;
+                if (!planet) {
+                    throw new Error('Planet not found');
+                }
+                if (planet.ownerId !== playerId) {
+                    throw new Error('You do not own this planet');
+                }
 
-            // Check player's global resources
-            const playerResources = gameState.getPlayerResources(playerId);
-            if (playerResources < totalCost) {
-                throw new Error(
-                    `Not enough resources to build ${shipCount} ships. Need ${totalCost}, have ${Math.floor(playerResources)}.`
+                // Calculate cost
+                const totalCost = shipCount * GALACTIC_CONSTANTS.SHIP_COST;
+
+                // Check player's global resources
+                const playerResources = gameState.getPlayerResources(playerId);
+                if (playerResources < totalCost) {
+                    throw new Error(
+                        `Not enough resources to build ${shipCount} ships. Need ${totalCost}, have ${Math.floor(playerResources)}.`
+                    );
+                }
+
+                // Spend resources from player's global pool and add ships to planet
+                gameState.spendPlayerResources(playerId, totalCost);
+                gameState.addPlanetShips(planetId, shipCount);
+
+                // Save updated state and notify
+                await saveAndNotify(gameId, gameRecord, gameState, gameStorage, expectedLastUpdateAt);
+
+                const updatedPlanet = gameState.getPlanet(planetId);
+                const newPlayerResources = gameState.getPlayerResources(playerId);
+                logger.debug(
+                    `Built ${shipCount} ships at planet ${planetId}, cost: ${totalCost}, remaining resources: ${newPlayerResources}`
                 );
-            }
 
-            // Spend resources from player's global pool and add ships to planet
-            gameState.spendPlayerResources(playerId, totalCost);
-            gameState.addPlanetShips(planetId, shipCount);
-
-            // Save updated state and notify
-            await saveAndNotify(gameId, gameRecord, gameState, gameStorage, expectedLastUpdateAt);
-
-            const updatedPlanet = gameState.getPlanet(planetId);
-            const newPlayerResources = gameState.getPlayerResources(playerId);
-            logger.debug(`Built ${shipCount} ships at planet ${planetId}, cost: ${totalCost}, remaining resources: ${newPlayerResources}`);
-
-            return {
-                newShipCount: updatedPlanet?.ships,
-                newPlayerResources: newPlayerResources,
-                planetName: planet.name,
-                cost: totalCost,
-            };
-        }, { operationName: 'build-ships' });
+                return {
+                    newShipCount: updatedPlanet?.ships,
+                    newPlayerResources: newPlayerResources,
+                    planetName: planet.name,
+                    cost: totalCost
+                };
+            },
+            { operationName: 'build-ships' }
+        );
 
         return json({
             success: true,
             newShipCount: result.newShipCount,
             newPlayerResources: result.newPlayerResources,
-            message: `Built ${shipCount} ships at ${result.planetName} for ${result.cost} resources`,
+            message: `Built ${shipCount} ships at ${result.planetName} for ${result.cost} resources`
         });
-
     } catch (error) {
         // Version conflict - server was busy, client should retry
         if (error instanceof VersionConflictError) {

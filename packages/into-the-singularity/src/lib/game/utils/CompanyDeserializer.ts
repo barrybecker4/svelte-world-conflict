@@ -21,11 +21,11 @@ export class CompanyDeserializer {
         if (company.techState?.patentProgress && !(company.techState.patentProgress instanceof Map)) {
             company.techState.patentProgress = objectToMap<string, number>(company.techState.patentProgress);
         } else if (!company.techState?.patentProgress) {
-            company.techState = company.techState ?? {} as Company['techState'];
+            company.techState = company.techState ?? ({} as Company['techState']);
             company.techState.patentProgress = new Map();
         }
         if (!Array.isArray(company.techState?.unlockedPatents)) {
-            company.techState = company.techState ?? {} as Company['techState'];
+            company.techState = company.techState ?? ({} as Company['techState']);
             const first = getPatentsForIndustry(company.industry)[0];
             company.techState.unlockedPatents = first ? [first.id] : [];
         }

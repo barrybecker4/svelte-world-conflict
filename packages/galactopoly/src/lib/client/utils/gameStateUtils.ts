@@ -29,10 +29,7 @@ export function mergeVisibleEliminatedPlayers(
 /**
  * Wait for player animations to complete
  */
-export async function waitForPlayerAnimations(
-    slotIndex: number | undefined,
-    maxWaitMs = 10000
-): Promise<void> {
+export async function waitForPlayerAnimations(slotIndex: number | undefined, maxWaitMs = 10000): Promise<void> {
     if (slotIndex === undefined) return;
     let waited = 0;
     while (isPlayerAnimating(slotIndex) && waited < maxWaitMs) {
@@ -40,4 +37,3 @@ export async function waitForPlayerAnimations(
         waited += 100;
     }
 }
-

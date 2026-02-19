@@ -30,7 +30,7 @@ export function useDraggableModal(isOpen: () => boolean, modalClass: string) {
 
     // Attach drag handlers when modal opens (with delay to ensure DOM is ready)
     let headerCleanup: (() => void) | null = null;
-    
+
     $effect(() => {
         if (!isOpen()) {
             if (headerCleanup) {
@@ -43,7 +43,7 @@ export function useDraggableModal(isOpen: () => boolean, modalClass: string) {
         // Use a small delay to ensure the modal is in the DOM
         const timeoutId = setTimeout(() => {
             const header = document.querySelector(`${modalClass} .modal-header-section`) as HTMLElement;
-            
+
             if (header) {
                 const onMouseDown = (event: MouseEvent) => {
                     // Don't drag if clicking the close button

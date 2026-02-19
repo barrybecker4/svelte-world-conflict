@@ -12,7 +12,7 @@ import { logger, validatePlayerNameNotDuplicate } from 'multiplayer-framework/sh
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {
         const { gameId } = params;
-        const body = await request.json() as { playerName?: string; slotIndex?: number };
+        const body = (await request.json()) as { playerName?: string; slotIndex?: number };
         const { playerName, slotIndex } = body;
 
         if (!playerName?.trim()) {
@@ -74,7 +74,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
                     player,
                     gameStarted: true,
                     gameState: startResult.gameState,
-                    message: `Joined and started game ${gameId}`,
+                    message: `Joined and started game ${gameId}`
                 });
             }
         }
@@ -84,9 +84,8 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             player,
             canStart,
             gameStarted: false,
-            message: `Joined game ${gameId} at slot ${slotIndex}`,
+            message: `Joined game ${gameId} at slot ${slotIndex}`
         });
-
     } catch (error) {
         return handleApiError(error, 'joining game', { platform });
     }

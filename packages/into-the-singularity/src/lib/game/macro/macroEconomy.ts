@@ -2,7 +2,12 @@
 
 import type { MacroState, GameState } from '../types';
 import type { GlobalAIPopulation } from '../types/macro';
-import { shouldUpdateQuarterly, shouldUpdateMonthly, shouldUpdateFedMeeting, shouldUpdateAnnually } from '../utils/dateUtils';
+import {
+    shouldUpdateQuarterly,
+    shouldUpdateMonthly,
+    shouldUpdateFedMeeting,
+    shouldUpdateAnnually
+} from '../utils/dateUtils';
 import {
     updateGDPGrowth,
     updateInflation,
@@ -14,8 +19,16 @@ import {
     checkMonetaryStandardTransition,
     updateEffectiveInterestRate,
     updateExpectations,
-    decayBtcCirculatingSupply,
+    decayBtcCirculatingSupply
 } from './macroIndicators';
+
+function aggregateCompanyBtcHoldings(gameState: GameState): number {
+    let total = 0;
+    for (const company of gameState.companies.values()) {
+        total += company.portfolio?.bitcoin ?? 0;
+    }
+    return total;
+}
 
 /**
  * Update macro economic indicators
@@ -25,12 +38,7 @@ import {
 export function updateMacroEconomy(macro: MacroState, gameState: GameState): void {
     const currentDate = gameState.currentDate;
 
-    // Aggregate BTC held by all game companies (used for supply cap and short-squeeze logic)
-    let totalBtc = 0;
-    for (const company of gameState.companies.values()) {
-        totalBtc += company.portfolio?.bitcoin ?? 0;
-    }
-    macro.companyBtcHoldings = totalBtc;
+    macro.companyBtcHoldings = aggregateCompanyBtcHoldings(gameState);
 
     // Initialize last update dates if not set
     if (!macro.lastGdpUpdate) macro.lastGdpUpdate = new Date(currentDate);
@@ -60,29 +68,21 @@ export function updateMacroEconomy(macro: MacroState, gameState: GameState): voi
 
     // Update interest rates every 6 weeks (Fed meetings)
     if (shouldUpdateFedMeeting(macro.lastInterestRateUpdate, currentDate)) {
-        const previousRate = macro.interestRate;
         updateInterestRates(macro);
         macro.lastInterestRateUpdate = new Date(currentDate);
-        
-        // Add current rate to history (maintain last 18 months)
         macro.interestRateHistory.push(macro.interestRate);
-        const maxHistoryDays = 540; // 18 months
+        const maxHistoryDays = 540;
         if (macro.interestRateHistory.length > maxHistoryDays) {
             macro.interestRateHistory = macro.interestRateHistory.slice(-maxHistoryDays);
         }
-        
-        // Log interest rate change as event if it changed significantly
-        if (Math.abs(macro.interestRate - previousRate) > 0.001) {
-            // Event will be logged by GameLoop
-        }
     }
-    
+
     // Update effective interest rate (lagged effect) daily
     updateEffectiveInterestRate(macro);
 
     // Update expectations daily (forward-looking indicators)
     updateExpectations(macro);
-    
+
     // Update market sentiment daily with small random changes (0-3%)
     updateMarketSentiment(macro);
 
@@ -121,7 +121,7 @@ export function updateGlobalAIPopulation(macro: MacroState, gameYear: number): v
     if (!macro.globalAIPopulation || typeof macro.globalAIPopulation !== 'object') {
         macro.globalAIPopulation = {
             total: 0,
-            byTier: { assistant: 0, worker: 0, manager: 0, executive: 0 },
+            byTier: { assistant: 0, worker: 0, manager: 0, executive: 0 }
         };
     }
 
@@ -129,9 +129,9 @@ export function updateGlobalAIPopulation(macro: MacroState, gameYear: number): v
     aiPop.total = Math.floor(1_000_000 * growthFactor);
     aiPop.byTier = {
         assistant: Math.floor(800_000 * growthFactor),
-        worker: Math.floor(150_000 * growthFactor * Math.max(0, yearsSince2024 - 3) / 10),
-        manager: Math.floor(40_000 * growthFactor * Math.max(0, yearsSince2024 - 11) / 10),
-        executive: Math.floor(10_000 * growthFactor * Math.max(0, yearsSince2024 - 13) / 10),
+        worker: Math.floor((150_000 * growthFactor * Math.max(0, yearsSince2024 - 3)) / 10),
+        manager: Math.floor((40_000 * growthFactor * Math.max(0, yearsSince2024 - 11)) / 10),
+        executive: Math.floor((10_000 * growthFactor * Math.max(0, yearsSince2024 - 13)) / 10)
     };
 
     // Update AI productivity gain. Post-AGI, allow up to 200% (singularity-era productivity)

@@ -47,7 +47,7 @@ export async function createGameWithSeed(
             },
             timeout: 10000
         })
-        .then((r) => r.json())) as {
+        .then(r => r.json())) as {
         gameId?: string;
         player?: { slotIndex: number; name: string };
         error?: string;
@@ -84,7 +84,7 @@ export async function createGameWithSeed(
 export async function joinExistingGame(page: Page, gameId: string, playerName: string): Promise<void> {
     await page.goto('/');
 
-    const gameData = (await page.request.get(`/api/game/${gameId}`, { timeout: 10000 }).then((r) => r.json())) as {
+    const gameData = (await page.request.get(`/api/game/${gameId}`, { timeout: 10000 }).then(r => r.json())) as {
         status: string;
         players?: Array<{ slotIndex: number }>;
         pendingConfiguration?: { playerSlots?: Array<{ type: string; slotIndex: number }> };
@@ -99,9 +99,9 @@ export async function joinExistingGame(page: Page, gameId: string, playerName: s
         throw new Error('Game configuration not available');
     }
 
-    const joinedSlots = new Set((gameData.players || []).map((p) => p.slotIndex));
+    const joinedSlots = new Set((gameData.players || []).map(p => p.slotIndex));
     const availableSlots = pendingConfig.playerSlots.filter(
-        (slot) => slot.type === 'Open' && !joinedSlots.has(slot.slotIndex)
+        slot => slot.type === 'Open' && !joinedSlots.has(slot.slotIndex)
     );
 
     if (availableSlots.length === 0) {
@@ -160,9 +160,14 @@ export async function joinExistingGame(page: Page, gameId: string, playerName: s
     await Promise.race([
         expect(waitingRoom).toBeVisible({ timeout: TIMEOUTS.GAME_LOAD }),
         expect(gameInterface).toBeVisible({ timeout: TIMEOUTS.GAME_LOAD })
-    ]).catch((error) => {
-        const bodyText = page.locator('body').textContent().catch(() => '');
-        console.error(`Join: neither waiting room nor game interface. URL: ${page.url()}, body: ${String(bodyText).slice(0, 300)}`);
+    ]).catch(error => {
+        const bodyText = page
+            .locator('body')
+            .textContent()
+            .catch(() => '');
+        console.error(
+            `Join: neither waiting room nor game interface. URL: ${page.url()}, body: ${String(bodyText).slice(0, 300)}`
+        );
         throw error;
     });
 }
@@ -196,7 +201,7 @@ export async function navigateToGame(page: Page, gameId: string): Promise<void> 
 
 export async function waitForAllGamesToLoad(pages: Page[]): Promise<void> {
     await Promise.all(
-        pages.map(async (page) => {
+        pages.map(async page => {
             const gameInterface = page.getByTestId('game-interface');
             await expect(gameInterface).toBeVisible({ timeout: TIMEOUTS.GAME_LOAD });
         })

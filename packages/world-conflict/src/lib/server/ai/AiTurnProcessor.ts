@@ -125,9 +125,7 @@ async function notifyGameUpdate(
     game.lastAttackSequence = attackSequence;
     game.lastMove = moveMetadata;
     game.turnMoves =
-        moveMetadata && moveMetadata.type !== 'end_turn'
-            ? [{ ...moveMetadata, attackSequence }]
-            : undefined;
+        moveMetadata && moveMetadata.type !== 'end_turn' ? [{ ...moveMetadata, attackSequence }] : undefined;
 
     await WebSocketNotifications.gameUpdate(game);
 }

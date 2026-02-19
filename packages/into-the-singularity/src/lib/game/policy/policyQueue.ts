@@ -46,9 +46,7 @@ export function queuePolicyQuestionsForMilestone(
     const added: string[] = [];
     for (const question of questions) {
         // Avoid duplicates - check if already pending
-        const alreadyPending = macro.pendingPolicyQuestions.some(
-            (pq) => pq.question.id === question.id && !pq.resolved
-        );
+        const alreadyPending = macro.pendingPolicyQuestions.some(pq => pq.question.id === question.id && !pq.resolved);
         if (alreadyPending) continue;
 
         macro.pendingPolicyQuestions.push({
@@ -56,7 +54,7 @@ export function queuePolicyQuestionsForMilestone(
             votes: new Map(),
             deadline,
             voteDeadlineAt,
-            resolved: false,
+            resolved: false
         });
         added.push(question.id);
     }
@@ -78,9 +76,7 @@ export function recordPolicyVote(
     vote: 'yes' | 'no',
     lobbyDollars: number
 ): string | null {
-    const pq = macro.pendingPolicyQuestions.find(
-        (p) => p.question.id === questionId && !p.resolved
-    );
+    const pq = macro.pendingPolicyQuestions.find(p => p.question.id === questionId && !p.resolved);
     if (!pq) {
         return 'Policy question not found or already resolved';
     }
@@ -112,7 +108,7 @@ export function resolvePendingPolicyQuestionsByRealtimeDeadline(
         const expired = pq.voteDeadlineAt != null && nowMs >= pq.voteDeadlineAt;
         const allVoted =
             humanPlayerIds.size > 0 &&
-            Array.from(humanPlayerIds).every((id) =>
+            Array.from(humanPlayerIds).every(id =>
                 pq.votes instanceof Map ? pq.votes.has(id) : id in (pq.votes || {})
             );
         if (expired || allVoted) {
@@ -122,11 +118,7 @@ export function resolvePendingPolicyQuestionsByRealtimeDeadline(
 
     for (const pq of toResolve) {
         const numPlayers = Math.max(1, humanPlayerIds.size);
-        const effectiveProbability = calculateEffectiveProbability(
-            pq.question.baseProbability,
-            pq.votes,
-            numPlayers
-        );
+        const effectiveProbability = calculateEffectiveProbability(pq.question.baseProbability, pq.votes, numPlayers);
 
         const roll = Math.random();
         const outcome: 'yes' | 'no' = roll < effectiveProbability ? 'yes' : 'no';
@@ -138,7 +130,7 @@ export function resolvePendingPolicyQuestionsByRealtimeDeadline(
             outcome,
             effectiveProbability,
             resolvedAt: new Date(state.currentDate),
-            votes: Object.fromEntries(pq.votes instanceof Map ? pq.votes : new Map(Object.entries(pq.votes || {}))),
+            votes: Object.fromEntries(pq.votes instanceof Map ? pq.votes : new Map(Object.entries(pq.votes || {})))
         };
 
         macro.policyDecisions.set(pq.question.id, decision);
@@ -147,8 +139,7 @@ export function resolvePendingPolicyQuestionsByRealtimeDeadline(
 
         logger.debug(`[PolicyQueue] Resolved policy question "${pq.question.id}": outcome=${outcome}`);
 
-        const consequence =
-            outcome === 'yes' ? pq.question.consequenceYes : pq.question.consequenceNo;
+        const consequence = outcome === 'yes' ? pq.question.consequenceYes : pq.question.consequenceNo;
         const resultLabel = outcome.toUpperCase();
         appendEvent(state, {
             id: uuidv4(),
@@ -161,12 +152,12 @@ export function resolvePendingPolicyQuestionsByRealtimeDeadline(
                 questionText: pq.question.questionText,
                 outcome,
                 effectiveProbability,
-                consequence,
-            },
+                consequence
+            }
         });
     }
 
-    macro.pendingPolicyQuestions = macro.pendingPolicyQuestions.filter((pq) => !pq.resolved);
+    macro.pendingPolicyQuestions = macro.pendingPolicyQuestions.filter(pq => !pq.resolved);
 
     return anyResolved;
 }
@@ -193,9 +184,9 @@ export function hasUnvotedPendingPolicy(
     humanPlayerIds: Set<string>
 ): boolean {
     if (!humanPlayerIds.size) return false;
-    return macro.pendingPolicyQuestions.some((pq) => {
+    return macro.pendingPolicyQuestions.some(pq => {
         if (pq.resolved) return false;
-        return Array.from(humanPlayerIds).some((id) =>
+        return Array.from(humanPlayerIds).some(id =>
             pq.votes instanceof Map ? !pq.votes.has(id) : !(id in (pq.votes || {}))
         );
     });

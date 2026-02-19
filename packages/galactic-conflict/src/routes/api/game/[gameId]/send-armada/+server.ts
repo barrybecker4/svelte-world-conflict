@@ -40,7 +40,12 @@ function validatePath(
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {
         const { gameId } = params;
-        const body = await request.json() as { playerId?: number; sourcePlanetId?: number; destinationPlanetId?: number; shipCount?: number };
+        const body = (await request.json()) as {
+            playerId?: number;
+            sourcePlanetId?: number;
+            destinationPlanetId?: number;
+            shipCount?: number;
+        };
         const { playerId, sourcePlanetId, destinationPlanetId, shipCount } = body;
 
         // Validate required fields
@@ -59,58 +64,64 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
 
         const gameStorage = GameStorage.create(platform!);
 
-        const result = await withRetry(async () => {
-            const { gameRecord, gameState, expectedLastUpdateAt } = await loadActiveGame(gameStorage, gameId);
+        const result = await withRetry(
+            async () => {
+                const { gameRecord, gameState, expectedLastUpdateAt } = await loadActiveGame(gameStorage, gameId);
 
-            // Validate the move (these are NOT retryable - they throw regular Errors)
-            const sourcePlanet = gameState.getPlanet(sourcePlanetId);
-            const destinationPlanet = gameState.getPlanet(destinationPlanetId);
+                // Validate the move (these are NOT retryable - they throw regular Errors)
+                const sourcePlanet = gameState.getPlanet(sourcePlanetId);
+                const destinationPlanet = gameState.getPlanet(destinationPlanetId);
 
-            const { sourcePlanet: validatedSource, destinationPlanet: validatedDestination } =
-                validatePath(sourcePlanet, destinationPlanet, playerId, shipCount);
+                const { sourcePlanet: validatedSource, destinationPlanet: validatedDestination } = validatePath(
+                    sourcePlanet,
+                    destinationPlanet,
+                    playerId,
+                    shipCount
+                );
 
-            // Remove ships from source planet
-            gameState.setPlanetShips(sourcePlanetId, validatedSource.ships - shipCount);
+                // Remove ships from source planet
+                gameState.setPlanetShips(sourcePlanetId, validatedSource.ships - shipCount);
 
-            // Create and add armada
-            const armada = createArmada(
-                playerId,
-                shipCount,
-                validatedSource,
-                validatedDestination,
-                gameState.armadaSpeed
-            );
+                // Create and add armada
+                const armada = createArmada(
+                    playerId,
+                    shipCount,
+                    validatedSource,
+                    validatedDestination,
+                    gameState.armadaSpeed
+                );
 
-            gameState.addArmada(armada);
+                gameState.addArmada(armada);
 
-            // Save updated state and notify
-            await saveAndNotify(gameId, gameRecord, gameState, gameStorage, expectedLastUpdateAt);
+                // Save updated state and notify
+                await saveAndNotify(gameId, gameRecord, gameState, gameStorage, expectedLastUpdateAt);
 
-            logger.debug(`Armada sent: ${shipCount} ships from planet ${sourcePlanetId} to ${destinationPlanetId}`);
+                logger.debug(`Armada sent: ${shipCount} ships from planet ${sourcePlanetId} to ${destinationPlanetId}`);
 
-            // Process events immediately to check if armada has arrived (for short travel times)
-            // This ensures battles start immediately rather than waiting for the next polling cycle
-            // Pass Date.now() to use actual current time instead of lastUpdateTime + buffer
-            try {
-                await processGameEvents(gameId, gameStorage, platform!, Date.now());
-            } catch (error) {
-                // Log but don't fail the request - event processing will happen on next cycle
-                logger.debug(`[send-armada] Event processing after armada send failed (non-critical):`, error);
-            }
+                // Process events immediately to check if armada has arrived (for short travel times)
+                // This ensures battles start immediately rather than waiting for the next polling cycle
+                // Pass Date.now() to use actual current time instead of lastUpdateTime + buffer
+                try {
+                    await processGameEvents(gameId, gameStorage, platform!, Date.now());
+                } catch (error) {
+                    // Log but don't fail the request - event processing will happen on next cycle
+                    logger.debug(`[send-armada] Event processing after armada send failed (non-critical):`, error);
+                }
 
-            return {
-                armada,
-                sourcePlanetName: validatedSource.name,
-                destinationPlanetName: validatedDestination.name,
-            };
-        }, { operationName: 'send-armada' });
+                return {
+                    armada,
+                    sourcePlanetName: validatedSource.name,
+                    destinationPlanetName: validatedDestination.name
+                };
+            },
+            { operationName: 'send-armada' }
+        );
 
         return json({
             success: true,
             message: `Sent ${shipCount} ships from ${result.sourcePlanetName} to ${result.destinationPlanetName}`,
-            armada: result.armada,
+            armada: result.armada
         });
-
     } catch (error) {
         // Version conflict - server was busy, client should retry
         if (error instanceof VersionConflictError) {

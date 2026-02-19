@@ -11,7 +11,7 @@ export const TUTORIAL_CARDS: TutorialCard[] = [
         content: [
             'Galactopoly is a <strong>space-themed Monopoly</strong> game for <strong>2-6 players</strong>.',
             'Buy <strong>planets</strong>, build <strong>colonies and cities</strong>, and collect <strong>tax</strong>.',
-            'Players start with <strong>1500 credits</strong> and move around the board using dice.',
+            'Players start with <strong>1500 credits</strong> and move around the board using dice.'
         ]
     },
     {

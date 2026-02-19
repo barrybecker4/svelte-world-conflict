@@ -8,7 +8,8 @@ const meta = {
     parameters: {
         docs: {
             description: {
-                component: 'A name input component that allows users to enter their name with validation, error handling, and loading states. Supports two-way binding and emits a submit event when the form is submitted.'
+                component:
+                    'A name input component that allows users to enter their name with validation, error handling, and loading states. Supports two-way binding and emits a submit event when the form is submitted.'
             }
         },
         layout: 'centered',
@@ -186,4 +187,3 @@ export const EmptyState = {
         loading: false
     }
 };
-

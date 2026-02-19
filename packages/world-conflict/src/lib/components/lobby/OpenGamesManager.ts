@@ -60,11 +60,13 @@ export class OpenGamesManager {
 
             // Sort by duration (time since creation) in increasing order - most recently created first
             const now = Date.now();
-            this.games.set(games.sort((a, b) => {
-                const durationA = now - (a.createdAt || 0);
-                const durationB = now - (b.createdAt || 0);
-                return durationA - durationB;
-            }));
+            this.games.set(
+                games.sort((a, b) => {
+                    const durationA = now - (a.createdAt || 0);
+                    const durationB = now - (b.createdAt || 0);
+                    return durationA - durationB;
+                })
+            );
             this.hasLoadedOnce = true;
             return games.length;
         } catch (err) {

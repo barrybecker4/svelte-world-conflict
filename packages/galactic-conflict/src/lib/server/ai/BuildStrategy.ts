@@ -51,7 +51,7 @@ export class BuildStrategy {
         return {
             type: 'build_ships',
             sourcePlanetId: targetPlanet.id,
-            shipCount: shipsToBuild,
+            shipCount: shipsToBuild
         };
     }
 
@@ -85,4 +85,3 @@ export class BuildStrategy {
         return Math.min(maxShipsFromResources, maxBuildAtOnce);
     }
 }
-

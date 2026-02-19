@@ -52,12 +52,7 @@ describe('apiHelpers', () => {
             const result = { gameState };
             const call = vi.fn().mockResolvedValue(result);
 
-            const out = await handleGameStateApiCall(
-                call,
-                onError,
-                onGameStateUpdate,
-                'Failed'
-            );
+            const out = await handleGameStateApiCall(call, onError, onGameStateUpdate, 'Failed');
 
             expect(onGameStateUpdate).toHaveBeenCalledWith(gameState);
             expect(out).toBe(result);
@@ -79,12 +74,7 @@ describe('apiHelpers', () => {
             const onGameStateUpdate = vi.fn();
             const call = vi.fn().mockRejectedValue(new Error('API failed'));
 
-            const out = await handleGameStateApiCall(
-                call,
-                onError,
-                onGameStateUpdate,
-                'Failed'
-            );
+            const out = await handleGameStateApiCall(call, onError, onGameStateUpdate, 'Failed');
 
             expect(onError).toHaveBeenCalledWith('API failed');
             expect(onGameStateUpdate).not.toHaveBeenCalled();

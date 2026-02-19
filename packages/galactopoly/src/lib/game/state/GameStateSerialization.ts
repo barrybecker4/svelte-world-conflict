@@ -12,10 +12,7 @@ import { RandomNumberGenerator } from 'multiplayer-framework/shared';
  * @param rng The random number generator
  * @returns JSON-serializable object
  */
-export function serializeGameState(
-    state: GalactopolyGameStateData,
-    rng: RandomNumberGenerator
-): any {
+export function serializeGameState(state: GalactopolyGameStateData, rng: RandomNumberGenerator): any {
     const json: any = { ...state };
     // Convert Set to Array for JSON serialization
     if (json.mortgagedProperties instanceof Set) {
@@ -41,4 +38,3 @@ export function deserializeGameState(data: GalactopolyGameStateData | any): Gala
     }
     return data;
 }
-

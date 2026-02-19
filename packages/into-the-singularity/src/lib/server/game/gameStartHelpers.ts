@@ -11,10 +11,7 @@ import { findDuplicatePlayerName, type PlayerLike } from 'multiplayer-framework/
 /**
  * Convert player slots to active slots (filter out unfilled Open slots, convert filled Open to Set)
  */
-export function convertSlotsToActive(
-    playerSlots: PlayerSlot[],
-    players: PlayerRecord[]
-): PlayerSlot[] {
+export function convertSlotsToActive(playerSlots: PlayerSlot[], players: PlayerRecord[]): PlayerSlot[] {
     return playerSlots
         .filter(s => s.type !== 'Open' || players.some(p => p.slotIndex === s.slotIndex))
         .map(s => {
@@ -60,14 +57,10 @@ export function fillUnfilledOpenSlotsWithEasyAi(game: GameRecord): void {
     const existingPlayers = game.players;
 
     const occupiedSlotIndexes = new Set<number>(
-        existingPlayers
-            .map((p) => p.slotIndex)
-            .filter((idx): idx is number => typeof idx === 'number')
+        existingPlayers.map(p => p.slotIndex).filter((idx): idx is number => typeof idx === 'number')
     );
 
-    const unfilledOpenSlots = playerSlots.filter(
-        (s) => s.type === 'Open' && !occupiedSlotIndexes.has(s.slotIndex)
-    );
+    const unfilledOpenSlots = playerSlots.filter(s => s.type === 'Open' && !occupiedSlotIndexes.has(s.slotIndex));
 
     if (unfilledOpenSlots.length === 0) {
         return;
@@ -105,7 +98,7 @@ export function fillUnfilledOpenSlotsWithEasyAi(game: GameRecord): void {
     }
 
     // Keep config metadata roughly accurate for the started game.
-    game.pendingConfiguration.settings.aiPlayerCount = existingPlayers.filter((p) => p.isAI).length;
+    game.pendingConfiguration.settings.aiPlayerCount = existingPlayers.filter(p => p.isAI).length;
     game.pendingConfiguration.settings.aiDifficulty = difficulty;
 }
 
@@ -119,7 +112,7 @@ export function ensurePlayerSetups(
     activeSlots: PlayerSlot[]
 ): Map<number, PlayerSetup> {
     const setups = playerSetups || new Map<number, PlayerSetup>();
-    
+
     // Check all human players have setups (fail fast)
     for (const player of players) {
         if (!player.isAI && player.slotIndex !== undefined) {
@@ -128,7 +121,7 @@ export function ensurePlayerSetups(
             }
         }
     }
-    
+
     // For AI players, create random setups from slot info if missing
     for (const player of players) {
         if (player.isAI && player.slotIndex !== undefined && !setups.has(player.slotIndex)) {
@@ -137,7 +130,7 @@ export function ensurePlayerSetups(
             setups.set(player.slotIndex, getRandomAISetup(companyName));
         }
     }
-    
+
     return setups;
 }
 
@@ -148,12 +141,10 @@ export function shouldAutoStartGame(game: GameRecord): boolean {
     if (game.status !== 'PENDING' || !game.pendingConfiguration) {
         return false;
     }
-    
+
     const openSlots = game.pendingConfiguration.playerSlots.filter(s => s.type === 'Open');
-    const filledOpenSlots = openSlots.filter(s => 
-        game.players.some(p => p.slotIndex === s.slotIndex)
-    );
-    
+    const filledOpenSlots = openSlots.filter(s => game.players.some(p => p.slotIndex === s.slotIndex));
+
     return filledOpenSlots.length === openSlots.length && game.players.length >= 2;
 }
 
@@ -168,11 +159,11 @@ export function initializeGameForStart(
     if (!game.pendingConfiguration) {
         throw new Error('Game configuration not found');
     }
-    
+
     if (activeSlots.length < 2) {
         throw new Error('At least 2 players are required to start the game');
     }
-    
+
     // Create game state with only active slots (no unfilled open slots)
     const gameState = createInitialGameStateFromSlots(
         game.pendingConfiguration.settings,
@@ -180,7 +171,7 @@ export function initializeGameForStart(
         game.players,
         playerSetups
     );
-    
+
     // Update game record
     game.status = 'ACTIVE';
     game.gameState = gameState;

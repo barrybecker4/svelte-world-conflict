@@ -9,13 +9,13 @@ import {
     BASE_ANNUAL_SALARY,
     HUMAN_INFRASTRUCTURE_PERCENT,
     AI_INFRASTRUCTURE_PERCENT,
-    DAYS_PER_WEEK,
+    DAYS_PER_WEEK
 } from '$lib/game/constants/gameConstants';
 import { getMilestone } from '$lib/game/techTree/techTreeMilestones';
 import { getPatent, isPatentId } from '$lib/game/patents/patents';
 import {
     getManufacturingEfficiencyMultiplier,
-    getEngineeringEfficiencyMultiplier,
+    getEngineeringEfficiencyMultiplier
 } from '$lib/game/constants/industryBudgetPreferences';
 
 /**
@@ -148,26 +148,20 @@ export function calculateDailyCosts(company: Company, macro: MacroState): DailyC
         wb.engineeringPercent +
         wb.manufacturingPercent +
         wb.reservePercent;
-    const discretionaryDailyCost =
-        weeklyDiscretionary * (totalDiscretionaryPercent / 100) / DAYS_PER_WEEK;
+    const discretionaryDailyCost = (weeklyDiscretionary * (totalDiscretionaryPercent / 100)) / DAYS_PER_WEEK;
 
     const costs: DailyCosts = {
         payroll: humanPayroll / DAYS_PER_YEAR,
         aiServices: aiDailyCosts,
         infrastructure,
         debtService: annualDebtService / DAYS_PER_YEAR,
-        rdSpend: weeklyDiscretionary * (wb.rdPercent / 100) / DAYS_PER_WEEK,
-        marketingSpend: weeklyDiscretionary * (wb.marketingPercent / 100) / DAYS_PER_WEEK,
-        lobbyingSpend: weeklyDiscretionary * (wb.lobbyingPercent / 100) / DAYS_PER_WEEK,
-        total: 0,
+        rdSpend: (weeklyDiscretionary * (wb.rdPercent / 100)) / DAYS_PER_WEEK,
+        marketingSpend: (weeklyDiscretionary * (wb.marketingPercent / 100)) / DAYS_PER_WEEK,
+        lobbyingSpend: (weeklyDiscretionary * (wb.lobbyingPercent / 100)) / DAYS_PER_WEEK,
+        total: 0
     };
 
-    costs.total =
-        costs.payroll +
-        costs.aiServices +
-        costs.infrastructure +
-        costs.debtService +
-        discretionaryDailyCost;
+    costs.total = costs.payroll + costs.aiServices + costs.infrastructure + costs.debtService + discretionaryDailyCost;
 
     return costs;
 }
@@ -178,18 +172,11 @@ function getMonetaryStandardAdjustment(macro: MacroState): number {
     return 1.0;
 }
 
-function applyNetCashToValuation(
-    operationalValuation: number,
-    company: Company,
-    annualRevenue: number
-): number {
+function applyNetCashToValuation(operationalValuation: number, company: Company, annualRevenue: number): number {
     const netCash = company.cash - company.totalDebt;
     const cashWeight = 0.5;
     const maxCashContribution = annualRevenue * 2;
-    const netCashAdjustment =
-        netCash >= 0
-            ? Math.min(maxCashContribution, netCash * cashWeight)
-            : netCash * 0.8;
+    const netCashAdjustment = netCash >= 0 ? Math.min(maxCashContribution, netCash * cashWeight) : netCash * 0.8;
     return operationalValuation + netCashAdjustment;
 }
 
@@ -239,11 +226,7 @@ export function calculateValuation(company: Company, macro: MacroState): number 
  * Suggested value for licensing a single tech milestone (Option C heuristic).
  * Licensor must have the milestone unlocked. Tier multiplies by early/mid/late tech.
  */
-export function suggestedLicenseValue(
-    milestoneId: string,
-    company: Company,
-    macro: MacroState
-): number {
+export function suggestedLicenseValue(milestoneId: string, company: Company, macro: MacroState): number {
     const milestone = getMilestone(milestoneId);
     if (!milestone) return 0;
     if (!company.techState.unlockedMilestones.includes(milestoneId)) return 0;
@@ -297,11 +280,7 @@ export function suggestedLicensableValue(
  * Suggested value for a business unit (revenue slice).
  * Uses revenue multiple with growth premium; applies partial-sale discount (0.8x).
  */
-export function suggestedBusinessUnitValue(
-    revenueSharePercent: number,
-    company: Company,
-    macro: MacroState
-): number {
+export function suggestedBusinessUnitValue(revenueSharePercent: number, company: Company, macro: MacroState): number {
     if (revenueSharePercent <= 0 || revenueSharePercent > 100) return 0;
     const annualRevenue = getAnnualRevenue(company);
     if (annualRevenue <= 0) return 0;
@@ -309,8 +288,7 @@ export function suggestedBusinessUnitValue(
     const basePSRatio = CorporateCalculator.getIndustryPSRatio(company.industry, macro);
     const growthRate = CorporateCalculator.calculateRevenueGrowthRate(company);
     const growthPremium = Math.max(0.5, Math.min(3, 1 + growthRate * 2));
-    const sliceValue =
-        (revenueSharePercent / 100) * annualRevenue * basePSRatio * growthPremium;
+    const sliceValue = (revenueSharePercent / 100) * annualRevenue * basePSRatio * growthPremium;
     const partialSaleDiscount = 0.8;
     return sliceValue * partialSaleDiscount;
 }

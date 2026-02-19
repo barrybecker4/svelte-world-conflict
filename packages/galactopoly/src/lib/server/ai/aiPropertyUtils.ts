@@ -10,10 +10,7 @@ import { SPACEPORT_PROPERTIES, UTILITY_PROPERTIES } from '$lib/game/constants/bo
 /**
  * Get the adjusted property price (base price * multiplier)
  */
-export function getAdjustedPropertyPrice(
-    state: GalactopolyGameState,
-    propertyId: number
-): number {
+export function getAdjustedPropertyPrice(state: GalactopolyGameState, propertyId: number): number {
     const propertyPrice = PropertyManager.getPropertyPrice(propertyId);
     return Math.floor(propertyPrice * state.state.settings.planetsCostMultiple);
 }
@@ -43,7 +40,7 @@ export function getTwoOfThreeBonusForProperty(propertyId: number): number {
 export function getSetKeyForProperty(propertyId: number): string | null {
     const property = getPropertyByAnyType(propertyId);
     if (!property) return null;
-    
+
     if (property.type === 'property') {
         return `planet-${property.color}`;
     } else if (property.type === 'spaceport') {
@@ -51,7 +48,7 @@ export function getSetKeyForProperty(propertyId: number): string | null {
     } else if (property.type === 'utility') {
         return 'utility';
     }
-    
+
     return null;
 }
 
@@ -65,27 +62,27 @@ export function wouldCompleteSet(
     propertiesLosing: number[]
 ): boolean {
     const currentProps = new Set(state.getPlayerProperties(playerSlot));
-    
+
     // Remove properties being lost
     for (const propId of propertiesLosing) {
         currentProps.delete(propId);
     }
-    
+
     // Add properties being gained
     for (const propId of propertiesGaining) {
         currentProps.add(propId);
     }
-    
+
     // Check each property being gained to see if it completes a set
     for (const propId of propertiesGaining) {
         const property = getPropertyByAnyType(propId);
         if (!property) continue;
-        
+
         if (property.type === 'property') {
             const color = property.color;
             const allPropsOfColor = state.state.properties.filter(p => p.color === color);
             const wouldHaveAll = allPropsOfColor.every(p => currentProps.has(p.id));
-            
+
             if (wouldHaveAll) {
                 const allUnmortgaged = allPropsOfColor.every(prop => {
                     if (propertiesGaining.includes(prop.id)) return true;
@@ -119,7 +116,7 @@ export function wouldCompleteSet(
             }
         }
     }
-    
+
     return false;
 }
 
@@ -152,7 +149,11 @@ export function wouldHaveTwoOfThree(
             const allPropsOfColor = state.state.properties.filter(p => p.color === color);
             const ownedCount = allPropsOfColor.filter(p => currentProps.has(p.id)).length;
             const unownedCount = allPropsOfColor.filter(p => state.getPropertyOwner(p.id) === undefined).length;
-            if (ownedCount >= 2 && unownedCount > 0 && !wouldCompleteSet(state, playerSlot, propertiesGaining, propertiesLosing)) {
+            if (
+                ownedCount >= 2 &&
+                unownedCount > 0 &&
+                !wouldCompleteSet(state, playerSlot, propertiesGaining, propertiesLosing)
+            ) {
                 return true;
             }
         } else if (property.type === 'spaceport') {
@@ -162,7 +163,11 @@ export function wouldHaveTwoOfThree(
 
             const ownedCount = SPACEPORT_PROPERTIES.filter(sp => currentProps.has(sp.id)).length;
             const unownedCount = SPACEPORT_PROPERTIES.filter(sp => state.getPropertyOwner(sp.id) === undefined).length;
-            if (ownedCount >= 2 && unownedCount > 0 && !wouldCompleteSet(state, playerSlot, propertiesGaining, propertiesLosing)) {
+            if (
+                ownedCount >= 2 &&
+                unownedCount > 0 &&
+                !wouldCompleteSet(state, playerSlot, propertiesGaining, propertiesLosing)
+            ) {
                 return true;
             }
         }
@@ -181,28 +186,28 @@ export function getCompletedSetValue(
     propertiesLosing: number[]
 ): number {
     const currentProps = new Set(state.getPlayerProperties(playerSlot));
-    
+
     // Remove properties being lost
     for (const propId of propertiesLosing) {
         currentProps.delete(propId);
     }
-    
+
     // Add properties being gained
     for (const propId of propertiesGaining) {
         currentProps.add(propId);
     }
-    
+
     const completedSets = new Set<string>();
-    
+
     for (const propId of propertiesGaining) {
         const property = getPropertyByAnyType(propId);
         if (!property) continue;
-        
+
         if (property.type === 'property') {
             const color = property.color;
             const allPropsOfColor = state.state.properties.filter(p => p.color === color);
             const wouldHaveAll = allPropsOfColor.every(p => currentProps.has(p.id));
-            
+
             if (wouldHaveAll) {
                 const allUnmortgaged = allPropsOfColor.every(prop => {
                     if (propertiesGaining.includes(prop.id)) return true;
@@ -236,7 +241,7 @@ export function getCompletedSetValue(
             }
         }
     }
-    
+
     // Sum up the set values for completed sets
     let totalValue = 0;
     for (const propId of propertiesGaining) {
@@ -247,6 +252,6 @@ export function getCompletedSetValue(
             completedSets.delete(setKey);
         }
     }
-    
+
     return totalValue;
 }

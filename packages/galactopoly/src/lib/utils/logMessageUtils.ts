@@ -25,20 +25,14 @@ export function formatPropertyNameForLog(name: string, propertyId: number | unde
 }
 
 function escapeHtml(text: string): string {
-    return text
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
+    return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
 /**
  * Parse a log message into segments for rendering (client-side).
  * Returns array of strings (HTML) and { type: 'token', slot: number } for TokenIcon placement.
  */
-export function parseLogMessageWithTokens(
-    message: string
-): (string | { type: 'token'; slot: number })[] {
+export function parseLogMessageWithTokens(message: string): (string | { type: 'token'; slot: number })[] {
     const segments: (string | { type: 'token'; slot: number })[] = [];
     let lastIndex = 0;
     let match: RegExpExecArray | null;

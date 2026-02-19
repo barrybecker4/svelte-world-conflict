@@ -13,7 +13,9 @@ export function executeProposal(proposal: Proposal, gameState: GameState): void 
     const toCompany = gameState.companies.get(proposal.toPlayerId);
 
     if (!fromCompany || !toCompany) {
-        throw new Error(`Cannot execute proposal: companies not found for ${proposal.fromPlayerId}, ${proposal.toPlayerId}`);
+        throw new Error(
+            `Cannot execute proposal: companies not found for ${proposal.fromPlayerId}, ${proposal.toPlayerId}`
+        );
     }
 
     switch (proposal.type) {
@@ -44,12 +46,7 @@ export function executeProposal(proposal: Proposal, gameState: GameState): void 
 /**
  * Execute an acquisition
  */
-function executeAcquisition(
-    acquirer: Company,
-    target: Company,
-    terms: ProposalTerms,
-    gameState: GameState
-): void {
+function executeAcquisition(acquirer: Company, target: Company, terms: ProposalTerms, gameState: GameState): void {
     const price = terms.acquisitionPrice || 0;
     const stockPortion = price * (terms.stockVsCash || 0);
     const cashPortion = price - stockPortion;
@@ -116,12 +113,7 @@ function executeAcquisition(
 /**
  * Execute a stake purchase
  */
-function executeStakePurchase(
-    buyer: Company,
-    target: Company,
-    terms: ProposalTerms,
-    gameState: GameState
-): void {
+function executeStakePurchase(buyer: Company, target: Company, terms: ProposalTerms, gameState: GameState): void {
     const sharesRequested = terms.sharesRequested || 0;
     const pricePerShare = terms.pricePerShare || target.sharePrice;
     const totalCost = sharesRequested * pricePerShare;
@@ -138,21 +130,14 @@ function executeStakePurchase(
 /**
  * Execute an alliance
  */
-function executeAlliance(
-    fromCompany: Company,
-    toCompany: Company,
-    terms: ProposalTerms,
-    gameState: GameState
-): void {
+function executeAlliance(fromCompany: Company, toCompany: Company, terms: ProposalTerms, gameState: GameState): void {
     // Alliances are tracked in gameState.alliances
     // Simplified implementation for Phase 4
     const alliance = {
         id: uuidv4(),
         members: [fromCompany.id, toCompany.id],
         createdAt: new Date(gameState.currentDate),
-        expiresAt: terms.allianceDuration
-            ? addDays(new Date(gameState.currentDate), terms.allianceDuration)
-            : null,
+        expiresAt: terms.allianceDuration ? addDays(new Date(gameState.currentDate), terms.allianceDuration) : null,
         sharedResearch: terms.sharedResearch || false,
         nonAggression: terms.nonAggression || false,
         tradeBenefits: terms.tradeBenefits || false
@@ -164,12 +149,7 @@ function executeAlliance(
 /**
  * Execute a trade
  */
-function executeTrade(
-    fromCompany: Company,
-    toCompany: Company,
-    terms: ProposalTerms,
-    gameState: GameState
-): void {
+function executeTrade(fromCompany: Company, toCompany: Company, terms: ProposalTerms, gameState: GameState): void {
     // Transfer items from fromCompany to toCompany
     if (terms.offering) {
         for (const item of terms.offering) {
@@ -189,12 +169,7 @@ function executeTrade(
  * Grant licensee access to licensor's milestones (licensor keeps ownership).
  * Optional one-time licenseFee from licensee to licensor.
  */
-function executePatentLicense(
-    licensor: Company,
-    licensee: Company,
-    terms: ProposalTerms,
-    gameState: GameState
-): void {
+function executePatentLicense(licensor: Company, licensee: Company, terms: ProposalTerms, gameState: GameState): void {
     const milestoneIds = terms.licensesFromInitiator || [];
     if (milestoneIds.length === 0) return;
 
@@ -255,12 +230,7 @@ function executeCrossLicense(
 /**
  * One-time sale: buyer pays seller; seller's revenue (and optionally workforce) reduced by share.
  */
-function executeBusinessUnitSale(
-    buyer: Company,
-    seller: Company,
-    terms: ProposalTerms,
-    gameState: GameState
-): void {
+function executeBusinessUnitSale(buyer: Company, seller: Company, terms: ProposalTerms, gameState: GameState): void {
     const price = terms.businessUnitPrice || 0;
     const revenueShare = Math.min(100, Math.max(0, terms.revenueSharePercent || 0));
     const workforceShare = Math.min(100, Math.max(0, terms.workforceSharePercent || 0));

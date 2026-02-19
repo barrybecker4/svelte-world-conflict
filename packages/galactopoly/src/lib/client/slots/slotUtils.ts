@@ -152,4 +152,3 @@ export function countActivePlayers(game: any): number {
 export function countTotalActiveSlots(game: any): number {
     return game?.pendingConfiguration?.playerSlots?.filter((s: any) => s && s.type !== 'Disabled').length || 4;
 }
-

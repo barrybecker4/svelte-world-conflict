@@ -40,14 +40,11 @@ function createWebSocketClient(playerId: string): WebSocketClient<GalactopolyGam
 /**
  * Process AI actions and add them to the event store
  */
-function processAiActions(
-    updatedState: GalactopolyGameStateData,
-    rawMessage?: any
-): void {
+function processAiActions(updatedState: GalactopolyGameStateData, rawMessage?: any): void {
     if (!rawMessage?.aiActions || !Array.isArray(rawMessage.aiActions)) return;
 
     const actions = rawMessage.aiActions as AiAction[];
-    
+
     // Process each AI action and add to event store
     actions.forEach((action: AiAction) => {
         // Skip 'none' type actions
@@ -85,7 +82,7 @@ function processPlayerEvents(rawMessage?: any): void {
         // Expecting server/broadcast payload with id+timestamp
         if (!evt || !evt.id) return;
         addEvent(evt);
-        
+
         // Play sound for complete-set events
         if (evt.eventType === 'complete-set') {
             audioSystem.playSound(SOUNDS.SET_COMPLETED).catch(err => {
@@ -137,19 +134,21 @@ function setupWebSocketHandlers(
             });
     });
 
-    wsClient.onError((err) => {
+    wsClient.onError(err => {
         logger.warn('[useGameWebSocket] WebSocket error:', err);
     });
 
     let hasSeenDisconnect = false;
-    wsClient.onConnectionChange((connected) => {
+    wsClient.onConnectionChange(connected => {
         if (!connected) {
             hasSeenDisconnect = true;
         } else if (hasSeenDisconnect) {
             hasSeenDisconnect = false;
             callbacks.onConnectionRestored?.();
         }
-        logger.debug(`[useGameWebSocket] WebSocket connection state changed: ${connected ? 'connected' : 'disconnected'}`);
+        logger.debug(
+            `[useGameWebSocket] WebSocket connection state changed: ${connected ? 'connected' : 'disconnected'}`
+        );
     });
 }
 
@@ -171,22 +170,22 @@ export function useGameWebSocket(
         try {
             const gameId = getGameId();
             const playerId = getPlayerId();
-            
+
             if (!gameId || !playerId) {
                 logger.warn('[useGameWebSocket] Missing gameId or playerId, skipping WebSocket setup');
                 return;
             }
-            
+
             logger.debug(`[useGameWebSocket] Setting up WebSocket for game ${gameId}, player ${playerId}`);
 
             wsClient = createWebSocketClient(playerId);
-            
+
             // Add timeout to prevent hanging
             const connectPromise = wsClient.connect(gameId);
-            const timeoutPromise = new Promise((_, reject) => 
+            const timeoutPromise = new Promise((_, reject) =>
                 setTimeout(() => reject(new Error('WebSocket connection timeout')), 10000)
             );
-            
+
             await Promise.race([connectPromise, timeoutPromise]);
 
             // Setup WebSocket handlers

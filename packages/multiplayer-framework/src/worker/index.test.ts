@@ -88,7 +88,7 @@ describe('Worker index', () => {
         it('should route /websocket requests to Durable Object', async () => {
             const request = new Request('https://example.com/websocket?gameId=game1', {
                 method: 'GET',
-                headers: { 'Upgrade': 'websocket' }
+                headers: { Upgrade: 'websocket' }
             });
 
             const response = await worker.fetch(request, env, {} as ExecutionContext);
@@ -215,10 +215,7 @@ describe('Worker index', () => {
             await worker.fetch(request, env, {} as ExecutionContext);
 
             // Should call get with locationHint in production
-            expect(mockDurableObjectNamespace.get).toHaveBeenCalledWith(
-                expect.anything(),
-                { locationHint: 'wnam' }
-            );
+            expect(mockDurableObjectNamespace.get).toHaveBeenCalledWith(expect.anything(), { locationHint: 'wnam' });
         });
 
         it('should skip location hint for localhost', async () => {
@@ -229,9 +226,7 @@ describe('Worker index', () => {
             await worker.fetch(request, env, {} as ExecutionContext);
 
             // Should call get without locationHint in local dev
-            expect(mockDurableObjectNamespace.get).toHaveBeenCalledWith(
-                expect.anything()
-            );
+            expect(mockDurableObjectNamespace.get).toHaveBeenCalledWith(expect.anything());
             expect(mockDurableObjectNamespace.get).not.toHaveBeenCalledWith(
                 expect.anything(),
                 expect.objectContaining({ locationHint: expect.anything() })

@@ -77,28 +77,28 @@ export interface BattleReplay {
     id: string;
     planetId: number;
     planetName: string;
-    
+
     /** Initial state before battle */
     attackerPlayerId: number;
     attackerName: string;
     attackerColor: string;
     attackerInitialShips: number;
-    
+
     defenderPlayerId: number; // -1 for neutral
     defenderName: string;
     defenderColor: string;
     defenderInitialShips: number;
-    
+
     /** Sequence of rounds for replay */
     rounds: BattleReplayRound[];
-    
+
     /** Final outcome */
     winnerId: number | null; // null if mutual destruction
     winnerShipsRemaining: number;
-    
+
     /** Timestamps */
     timestamp: number;
-    
+
     /** Has this replay been played on the client? */
     played?: boolean;
 }
@@ -158,9 +158,7 @@ export interface PlayerEliminationEvent {
 
 // ==================== EVENTS ====================
 
-export type GameEventType = 
-    | 'resource_tick'
-    | 'game_end';
+export type GameEventType = 'resource_tick' | 'game_end';
 
 export interface GameEvent {
     id: string;
@@ -183,7 +181,7 @@ export interface GameEndPayload {
 export interface GalacticGameStateData {
     gameId: string;
     status: GameStatus;
-    
+
     /** Unix timestamp when the game started */
     startTime: number;
     /** Game duration in minutes */
@@ -192,7 +190,7 @@ export interface GalacticGameStateData {
     armadaSpeed: number;
     /** Resources generated per planet volume per minute */
     productionRate: number;
-    
+
     /** All planets in the galaxy */
     planets: Planet[];
     /** All players in the game */
@@ -201,51 +199,51 @@ export interface GalacticGameStateData {
     armadas: Armada[];
     /** Scheduled future events */
     eventQueue: GameEvent[];
-    
-    /** 
+
+    /**
      * Global resources per player (player slot index -> resource count)
      * Resources accumulate from all owned planets into a single pool
      */
     resourcesByPlayer: Record<number, number>;
-    
-    /** 
+
+    /**
      * Recently completed battle replays for client animation
      * Cleared after being sent to clients
      */
     recentBattleReplays: BattleReplay[];
-    
+
     /**
      * Recent reinforcement events for client display
      * Cleared after being sent to clients
      */
     recentReinforcementEvents: ReinforcementEvent[];
-    
+
     /**
      * Recent conquest events for client display
      * Cleared after being sent to clients
      */
     recentConquestEvents: ConquestEvent[];
-    
+
     /**
      * Recent player elimination events for client display
      * Cleared after being sent to clients
      */
     recentPlayerEliminationEvents: PlayerEliminationEvent[];
-    
+
     /** Result when game ends */
     endResult?: Player | 'DRAWN_GAME' | null;
-    
+
     /** Eliminated player slot indices */
     eliminatedPlayers: number[];
-    
+
     /** Random number generator state for deterministic gameplay */
     rngSeed?: string;
     rngState?: any;
-    
+
     /** Last state update timestamp */
     lastUpdateTime: number;
-    
-    /** 
+
+    /**
      * Last decision time for each AI player (slot index -> timestamp)
      * Used to enforce cooldowns between AI decisions
      */

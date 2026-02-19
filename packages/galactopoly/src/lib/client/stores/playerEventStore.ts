@@ -43,9 +43,7 @@ function generateEventId(): string {
  * Add a new event to the store
  * Events are added to the top (beginning) of the array
  */
-type AddEventInput =
-    | Omit<PlayerEvent, 'id' | 'timestamp' | 'isNew'>
-    | Omit<PlayerEvent, 'isNew'>; // server/broadcast payload includes id+timestamp
+type AddEventInput = Omit<PlayerEvent, 'id' | 'timestamp' | 'isNew'> | Omit<PlayerEvent, 'isNew'>; // server/broadcast payload includes id+timestamp
 
 /**
  * Track ids we've already shown to avoid duplicates (e.g. API response + WebSocket echo)
@@ -72,7 +70,7 @@ export function addEvent(event: AddEventInput): PlayerEvent | null {
     playerEvents.update(events => {
         // Add to beginning of array (newest first)
         const updated = [newEvent, ...events];
-        
+
         // Remove oldest events if we exceed MAX_EVENTS
         if (updated.length > MAX_EVENTS) {
             // Remove timeouts for events that will be removed
@@ -87,7 +85,7 @@ export function addEvent(event: AddEventInput): PlayerEvent | null {
             });
             return updated.slice(0, MAX_EVENTS);
         }
-        
+
         return updated;
     });
 
@@ -95,7 +93,7 @@ export function addEvent(event: AddEventInput): PlayerEvent | null {
     const timeout = setTimeout(() => {
         markEventAsRead(newEvent.id);
     }, 3000);
-    
+
     eventTimeouts.set(newEvent.id, timeout);
 
     return newEvent;
@@ -129,7 +127,6 @@ export function clearEvents(): void {
     eventTimeouts.forEach(timeout => clearTimeout(timeout));
     eventTimeouts.clear();
     seenEventIds.clear();
-    
+
     playerEvents.set([]);
 }
-

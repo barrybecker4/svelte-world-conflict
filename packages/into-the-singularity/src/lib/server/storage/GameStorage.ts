@@ -61,7 +61,7 @@ export class GameStorage {
 
     /**
      * Get a game by ID
-     * 
+     *
      * Storage strategy:
      * - Try DO first (for ACTIVE/COMPLETED games)
      * - If DO returns null, try KV (for PENDING games)
@@ -108,11 +108,11 @@ export class GameStorage {
 
     /**
      * Save a game with optimistic locking
-     * 
+     *
      * Storage strategy:
      * - PENDING games: Stored in KV only (eventual consistency OK for lobby)
      * - ACTIVE/COMPLETED games: Stored in DO only (strongly consistent)
-     * 
+     *
      * @param expectedLastUpdateAt Optional timestamp for optimistic locking (prevents lost updates)
      */
     async saveGame(game: GameRecord, expectedLastUpdateAt?: number): Promise<void> {
@@ -130,13 +130,9 @@ export class GameStorage {
                 ...game,
                 lastUpdateAt: game.lastUpdateAt || Date.now(),
                 // KV storage requires JSON-serializable data (Maps/Dates must be serialized)
-                gameState: game.gameState
-                    ? serializeGameState(game.gameState)
-                    : null,
+                gameState: game.gameState ? serializeGameState(game.gameState) : null,
                 // Serialize playerSetups Map to object
-                playerSetups: game.playerSetups 
-                    ? Object.fromEntries(game.playerSetups)
-                    : undefined
+                playerSetups: game.playerSetups ? Object.fromEntries(game.playerSetups) : undefined
             };
             await this.storage.put<StoredGameRecord>(`its_game:${game.gameId}`, recordToSave);
             return;
@@ -152,11 +148,7 @@ export class GameStorage {
                 lastUpdateAt: game.lastUpdateAt || Date.now()
             };
 
-            const saved = await this.remoteStore.saveGame(
-                game.gameId,
-                gameToSave as GameRecord,
-                expectedLastUpdateAt
-            );
+            const saved = await this.remoteStore.saveGame(game.gameId, gameToSave as GameRecord, expectedLastUpdateAt);
             game.lastUpdateAt = saved.lastUpdateAt;
 
             // Best-effort cleanup: remove any stale PENDING KV record so started games
@@ -197,7 +189,7 @@ export class GameStorage {
                 if (isConnectionError(error)) {
                     logger.debug(
                         `[GameStorage] DO not available for ${game.gameId} in local dev, using KV fallback. ` +
-                        `Start the websocket worker (npm run dev:websocket) for strongly-consistent storage.`
+                            `Start the websocket worker (npm run dev:websocket) for strongly-consistent storage.`
                     );
                 } else {
                     // Log unexpected errors at warn level
@@ -232,7 +224,7 @@ export class GameStorage {
 
     /**
      * Delete a game
-     * 
+     *
      * Deletes from both KV (for PENDING games) and DO (for ACTIVE/COMPLETED games)
      */
     async deleteGame(gameId: string): Promise<void> {

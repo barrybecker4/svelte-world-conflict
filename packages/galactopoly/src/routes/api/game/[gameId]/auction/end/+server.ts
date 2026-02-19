@@ -3,7 +3,13 @@
  */
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { validateAndLoadGame, saveGameState, notifyGameUpdate, createPlayerEvent, handleApiError } from '$lib/server/api-utils';
+import {
+    validateAndLoadGame,
+    saveGameState,
+    notifyGameUpdate,
+    createPlayerEvent,
+    handleApiError
+} from '$lib/server/api-utils';
 import { AuctionManager } from '$lib/game/mechanics/AuctionManager';
 import { logger } from 'multiplayer-framework/shared';
 import { formatPlayerNameForLog } from '$lib/utils/logMessageUtils';
@@ -48,7 +54,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
                 logger.error(`[auction-end] Winner slot ${endResult.winnerSlot} not found`);
                 return json({ error: 'Winner not found' }, { status: 500 });
             }
-            
+
             const winningBid = endResult.winningBid ?? 0;
             const endEvent = createPlayerEvent(
                 endResult.winnerSlot,
@@ -57,24 +63,14 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
                 'auction-end',
                 `${formatPlayerNameForLog(winner.name, endResult.winnerSlot)} wins the auction for <strong>${winningBid} credits</strong>`
             );
-            
-            await notifyGameUpdate(
-                gameId!,
-                game.gameState,
-                'auction-end',
-                [endEvent]
-            );
+
+            await notifyGameUpdate(gameId!, game.gameState, 'auction-end', [endEvent]);
         } else {
-            await notifyGameUpdate(
-                gameId!,
-                game.gameState,
-                'auction-end',
-                undefined
-            );
+            await notifyGameUpdate(gameId!, game.gameState, 'auction-end', undefined);
         }
 
-        return json({ 
-            success: true, 
+        return json({
+            success: true,
             gameState: game.gameState,
             winner: endResult.winnerSlot,
             winningBid: endResult.winningBid

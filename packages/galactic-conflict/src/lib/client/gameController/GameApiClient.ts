@@ -13,17 +13,13 @@ export class GameApiClient {
     /**
      * Helper to make API requests with error handling
      */
-    private static async makeApiRequest<T>(
-        url: string,
-        options?: RequestInit,
-        errorMessage?: string
-    ): Promise<T> {
+    private static async makeApiRequest<T>(url: string, options?: RequestInit, errorMessage?: string): Promise<T> {
         let response: Response | null = null;
         try {
             response = await fetch(url, options);
 
             if (!response.ok) {
-                const error: ApiErrorResponse = await response.json().catch(() => ({})) as ApiErrorResponse;
+                const error: ApiErrorResponse = (await response.json().catch(() => ({}))) as ApiErrorResponse;
                 throw new Error(error.error || errorMessage || 'API request failed');
             }
 
@@ -31,14 +27,18 @@ export class GameApiClient {
         } catch (error) {
             // If we never got a response, it's a network error (fetch threw)
             if (!response) {
-                throw new Error('Network error: Unable to connect to server. Please check your connection and try again.');
+                throw new Error(
+                    'Network error: Unable to connect to server. Please check your connection and try again.'
+                );
             }
-            
+
             // If error is a TypeError, it's likely a network error
             if (error instanceof TypeError) {
-                throw new Error('Network error: Unable to connect to server. Please check your connection and try again.');
+                throw new Error(
+                    'Network error: Unable to connect to server. Please check your connection and try again.'
+                );
             }
-            
+
             // Re-throw if it's already an Error with a message
             if (error instanceof Error) {
                 throw error;
@@ -57,7 +57,7 @@ export class GameApiClient {
             {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(request),
+                body: JSON.stringify(request)
             },
             'Failed to create game'
         );
@@ -79,7 +79,7 @@ export class GameApiClient {
             {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ playerName, slotIndex }),
+                body: JSON.stringify({ playerName, slotIndex })
             },
             'Failed to join game'
         );
@@ -93,7 +93,7 @@ export class GameApiClient {
             `/api/game/${gameId}/start`,
             {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: { 'Content-Type': 'application/json' }
             },
             'Failed to start game'
         );
@@ -111,21 +111,22 @@ export class GameApiClient {
         destinationPlanetId: number,
         shipCount: number
     ): Promise<any> {
-        const makeRequest = () => fetch(`/api/game/${gameId}/send-armada`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                playerId,
-                sourcePlanetId,
-                destinationPlanetId,
-                shipCount,
-            }),
-        });
+        const makeRequest = () =>
+            fetch(`/api/game/${gameId}/send-armada`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    playerId,
+                    sourcePlanetId,
+                    destinationPlanetId,
+                    shipCount
+                })
+            });
 
         const response = await retryWithBackoff(makeRequest);
 
         if (!response.ok) {
-            const error: ApiErrorResponse = await response.json().catch(() => ({})) as ApiErrorResponse;
+            const error: ApiErrorResponse = (await response.json().catch(() => ({}))) as ApiErrorResponse;
 
             // Provide user-friendly error messages
             if (response.status === 429) {
@@ -142,12 +143,7 @@ export class GameApiClient {
      * Build ships at a planet.
      * Server handles retries for version conflicts.
      */
-    static async buildShips(
-        gameId: string,
-        playerId: number,
-        planetId: number,
-        shipCount: number
-    ): Promise<any> {
+    static async buildShips(gameId: string, playerId: number, planetId: number, shipCount: number): Promise<any> {
         return this.makeApiRequest(
             `/api/game/${gameId}/build-ships`,
             {
@@ -156,8 +152,8 @@ export class GameApiClient {
                 body: JSON.stringify({
                     playerId,
                     planetId,
-                    shipCount,
-                }),
+                    shipCount
+                })
             },
             'Failed to build ships'
         );
@@ -179,7 +175,7 @@ export class GameApiClient {
             {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ playerId }),
+                body: JSON.stringify({ playerId })
             },
             'Failed to leave game'
         );
@@ -194,7 +190,7 @@ export class GameApiClient {
             {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ playerId }),
+                body: JSON.stringify({ playerId })
             },
             'Failed to resign'
         );
@@ -208,7 +204,7 @@ export class GameApiClient {
             '/api/admin/process-events',
             {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: { 'Content-Type': 'application/json' }
             },
             'Failed to process events'
         );

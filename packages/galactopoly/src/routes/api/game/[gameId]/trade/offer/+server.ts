@@ -5,7 +5,13 @@ import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { TradeManager } from '$lib/game/mechanics/TradeManager';
 import { getPropertyName } from '$lib/game/mechanics/propertyUtils';
-import { validateAndLoadGame, saveGameState, notifyGameUpdate, createPlayerEvent, handleApiError } from '$lib/server/api-utils';
+import {
+    validateAndLoadGame,
+    saveGameState,
+    notifyGameUpdate,
+    createPlayerEvent,
+    handleApiError
+} from '$lib/server/api-utils';
 import { formatCredits } from '$lib/utils/formatUtils';
 import { formatPlayerNameForLog } from '$lib/utils/logMessageUtils';
 import { AiDecisionMaker } from '$lib/server/ai/AiDecisionMaker';
@@ -61,21 +67,10 @@ async function broadcastTradeOffer(
         initiatorMoney,
         recipientMoney
     );
-    
-    const playerEvent = createPlayerEvent(
-        initiatorSlot,
-        initiatorName,
-        initiatorToken,
-        'trade-offer',
-        message
-    );
 
-    await notifyGameUpdate(
-        gameId,
-        gameState,
-        'trade-offer',
-        [playerEvent]
-    );
+    const playerEvent = createPlayerEvent(initiatorSlot, initiatorName, initiatorToken, 'trade-offer', message);
+
+    await notifyGameUpdate(gameId, gameState, 'trade-offer', [playerEvent]);
 }
 
 /**
@@ -92,11 +87,7 @@ async function handleAiTradeAccept(
     recipientToken: string,
     initiatorName: string
 ): Promise<{ success: boolean }> {
-    const acceptResult = TradeManager.acceptTrade(
-        gameState,
-        tradeOffer.id,
-        recipientSlot
-    );
+    const acceptResult = TradeManager.acceptTrade(gameState, tradeOffer.id, recipientSlot);
 
     if (!acceptResult.success) {
         return { success: false };
@@ -105,20 +96,9 @@ async function handleAiTradeAccept(
     await saveGameState(game, gameState, gameStorage);
 
     const acceptMessage = `${formatPlayerNameForLog(recipientName, recipientSlot)} accepts the trade with ${formatPlayerNameForLog(initiatorName, tradeOffer.initiatorSlot)}`;
-    const acceptEvent = createPlayerEvent(
-        recipientSlot,
-        recipientName,
-        recipientToken,
-        'trade-accept',
-        acceptMessage
-    );
+    const acceptEvent = createPlayerEvent(recipientSlot, recipientName, recipientToken, 'trade-accept', acceptMessage);
 
-    await notifyGameUpdate(
-        gameId,
-        game.gameState,
-        'trade-accept',
-        [acceptEvent]
-    );
+    await notifyGameUpdate(gameId, game.gameState, 'trade-accept', [acceptEvent]);
 
     return { success: true };
 }
@@ -137,18 +117,10 @@ async function handleAiTradeReject(
     recipientToken: string,
     initiatorName: string
 ): Promise<{ success: boolean }> {
-    const rejectionReason = AiDecisionMaker.getTradeRejectionReason(
-        gameState,
-        recipientSlot,
-        tradeOffer
-    );
+    const rejectionReason = AiDecisionMaker.getTradeRejectionReason(gameState, recipientSlot, tradeOffer);
     logger.info(`[AI Trade Rejection] ${rejectionReason}`);
 
-    const rejectResult = TradeManager.rejectTrade(
-        gameState,
-        tradeOffer.id,
-        recipientSlot
-    );
+    const rejectResult = TradeManager.rejectTrade(gameState, tradeOffer.id, recipientSlot);
 
     if (!rejectResult.success) {
         return { success: false };
@@ -159,20 +131,9 @@ async function handleAiTradeReject(
     // Format rejection reason for UI display (remove "AI (difficulty) rejecting trade:" prefix)
     const reasonForUI = rejectionReason.replace(/^AI \([^)]+\) rejecting trade: /, '');
     const rejectMessage = `${formatPlayerNameForLog(recipientName, recipientSlot)} rejects the trade offer from ${formatPlayerNameForLog(initiatorName, tradeOffer.initiatorSlot)}. ${reasonForUI}`;
-    const rejectEvent = createPlayerEvent(
-        recipientSlot,
-        recipientName,
-        recipientToken,
-        'trade-reject',
-        rejectMessage
-    );
+    const rejectEvent = createPlayerEvent(recipientSlot, recipientName, recipientToken, 'trade-reject', rejectMessage);
 
-    await notifyGameUpdate(
-        gameId,
-        game.gameState,
-        'trade-reject',
-        [rejectEvent]
-    );
+    await notifyGameUpdate(gameId, game.gameState, 'trade-reject', [rejectEvent]);
 
     return { success: true };
 }
@@ -191,11 +152,7 @@ async function handleAiTradeResponse(
     recipientToken: string,
     initiatorName: string
 ): Promise<{ success: boolean; aiResponse?: 'accepted' | 'rejected' }> {
-    const shouldAccept = AiDecisionMaker.shouldAcceptTrade(
-        gameState,
-        recipientSlot,
-        tradeOffer
-    );
+    const shouldAccept = AiDecisionMaker.shouldAcceptTrade(gameState, recipientSlot, tradeOffer);
 
     if (shouldAccept) {
         const result = await handleAiTradeAccept(
@@ -268,7 +225,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         // Get players for validation and events
         const initiator = gameState.getPlayerBySlot(playerSlot);
         const recipient = gameState.getPlayerBySlot(body.recipientSlot);
-        
+
         if (!initiator || !recipient) {
             return json({ error: 'Player not found' }, { status: 400 });
         }
@@ -324,4 +281,3 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         return handleApiError(error, 'creating trade offer');
     }
 };
-

@@ -172,7 +172,7 @@ export class AiActionExecutor {
         liquidationActions: string[]
     ): number {
         let raised = 0;
-        
+
         if (gameState.isPropertyMortgaged(propertyId)) {
             return raised;
         }
@@ -189,7 +189,9 @@ export class AiActionExecutor {
                 const property = getPropertyByAnyType(propertyId);
                 const propertyName = property?.name || 'property';
                 const buildingType = cities > 0 ? 'city' : 'colony';
-                liquidationActions.push(`sells a ${buildingType} on <strong>${propertyName}</strong> for ${formatCredits(result.amount)}`);
+                liquidationActions.push(
+                    `sells a ${buildingType} on <strong>${propertyName}</strong> for ${formatCredits(result.amount)}`
+                );
             } else {
                 break;
             }
@@ -212,7 +214,7 @@ export class AiActionExecutor {
 
         for (const propertyId of playerProperties) {
             totalRaised += this.sellBuildingsOnProperty(gameState, playerSlot, propertyId, liquidationActions);
-            
+
             if (gameState.getPlayerCredits(playerSlot) >= targetAmount) {
                 return { totalRaised, targetReached: true };
             }
@@ -285,7 +287,9 @@ export class AiActionExecutor {
                 totalRaised += result.amount;
                 const property = getPropertyByAnyType(propertyId);
                 const propertyName = property?.name || 'property';
-                liquidationActions.push(`mortgages <strong>${propertyName}</strong> for ${formatCredits(result.amount)}`);
+                liquidationActions.push(
+                    `mortgages <strong>${propertyName}</strong> for ${formatCredits(result.amount)}`
+                );
                 mortgagedNames?.push(propertyName);
 
                 if (gameState.getPlayerCredits(playerSlot) >= targetAmount) {
@@ -345,9 +349,7 @@ export class AiActionExecutor {
                     message: `${formatPlayerNameForLog(playerName, playerSlot)} ${liquidationActions.join(', ')}`
                 });
             }
-            return collectDetails
-                ? { totalRaised, soldToBankNames, mortgagedNames }
-                : totalRaised;
+            return collectDetails ? { totalRaised, soldToBankNames, mortgagedNames } : totalRaised;
         }
 
         // Step 3: Mortgage properties
@@ -404,7 +406,8 @@ export class AiActionExecutor {
                 playerName,
                 true
             );
-            const totalRaised = typeof liquidationResult === 'number' ? liquidationResult : liquidationResult.totalRaised;
+            const totalRaised =
+                typeof liquidationResult === 'number' ? liquidationResult : liquidationResult.totalRaised;
             const soldToBankNames = typeof liquidationResult === 'number' ? [] : liquidationResult.soldToBankNames;
             const mortgagedNames = typeof liquidationResult === 'number' ? [] : liquidationResult.mortgagedNames;
 
@@ -443,19 +446,19 @@ export class AiActionExecutor {
                 // Still can't afford - pay what they can and go bankrupt
                 const availableCredits = gameState.getPlayerCredits(playerSlot);
                 const amountPaid = Math.max(0, availableCredits);
-                
+
                 if (amountPaid > 0) {
                     gameState.subtractCredits(playerSlot, amountPaid);
                     gameState.addCredits(decision.ownerSlot, amountPaid);
                 }
-                
+
                 // Player goes bankrupt - eliminate them
                 TurnManager.eliminatePlayer(gameState, playerSlot);
-                
+
                 // Create bankruptcy action with detailed message
                 const propertyName = decision.propertyName || 'property';
                 const bankruptcyMessage = `${formatPlayerNameForLog(playerName, playerSlot)} went bankrupt after landing on ${formatPropertyNameForLog(propertyName, decision.propertyId)}. The rent was ${formatCredits(decision.rent)} credits, but they only had ${formatCredits(availableCredits)} credits. All their properties are returned to the bank.`;
-                
+
                 actions.push({
                     type: 'bankrupt',
                     propertyId: decision.propertyId,
@@ -503,12 +506,13 @@ export class AiActionExecutor {
     ): Promise<void> {
         if (!decision.taxType) return;
 
-        const result = decision.taxType === 'wealth-tax'
-            ? TaxManager.payWealthTax(gameState, playerSlot)
-            : TaxManager.payLuxuryTax(gameState, playerSlot);
+        const result =
+            decision.taxType === 'wealth-tax'
+                ? TaxManager.payWealthTax(gameState, playerSlot)
+                : TaxManager.payLuxuryTax(gameState, playerSlot);
 
         const taxName = decision.taxType === 'wealth-tax' ? 'Wealth Tax' : 'Luxury Tax';
-        
+
         if (result.success) {
             actions.push({
                 ...decision,
@@ -609,4 +613,3 @@ export class AiActionExecutor {
         }
     }
 }
-

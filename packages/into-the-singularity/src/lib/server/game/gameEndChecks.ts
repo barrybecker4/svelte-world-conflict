@@ -13,20 +13,16 @@ export function getCurrentGameYear(state: { currentDate: Date | string }): numbe
     return d instanceof Date ? d.getFullYear() : new Date(d as string).getFullYear();
 }
 
-function toCompanyList(
-    companies: Map<string, Company> | Record<string, Company>
-): Company[] {
+function toCompanyList(companies: Map<string, Company> | Record<string, Company>): Company[] {
     return companies instanceof Map ? Array.from(companies.values()) : Object.values(companies);
 }
 
 /**
  * Returns true if every company is bankrupt.
  */
-export function areAllCompaniesBankrupt(
-    companies: Map<string, Company> | Record<string, Company>
-): boolean {
+export function areAllCompaniesBankrupt(companies: Map<string, Company> | Record<string, Company>): boolean {
     const list = toCompanyList(companies);
-    return list.length > 0 && list.every((c) => c.status === 'bankrupt');
+    return list.length > 0 && list.every(c => c.status === 'bankrupt');
 }
 
 /**
@@ -38,10 +34,10 @@ export function getWinnerByNetWorth(
     companies: Map<string, Company> | Record<string, Company>
 ): { winnerCompanyId: string } | { tie: true } {
     const list = toCompanyList(companies);
-    const nonBankrupt = list.filter((c) => c.status !== 'bankrupt');
+    const nonBankrupt = list.filter(c => c.status !== 'bankrupt');
     if (nonBankrupt.length === 0) return { tie: true };
-    const maxWorth = Math.max(...nonBankrupt.map((c) => c.netWorth ?? 0));
-    const atMax = nonBankrupt.filter((c) => (c.netWorth ?? 0) === maxWorth);
+    const maxWorth = Math.max(...nonBankrupt.map(c => c.netWorth ?? 0));
+    const atMax = nonBankrupt.filter(c => (c.netWorth ?? 0) === maxWorth);
     if (atMax.length === 1) return { winnerCompanyId: atMax[0].id };
     atMax.sort((a, b) => a.id.localeCompare(b.id));
     return { winnerCompanyId: atMax[0].id };

@@ -126,7 +126,7 @@ export interface MacroState {
     bootVotes?: Set<string>;
 
     // Tracking for periodic updates
-    lastGdpUpdate?: Date;      // Quarterly (every 3 months)
+    lastGdpUpdate?: Date; // Quarterly (every 3 months)
     lastInflationUpdate?: Date; // Monthly
     lastUnemploymentUpdate?: Date; // Quarterly (every 3 months)
     lastInterestRateUpdate?: Date; // Every 6 weeks (Fed meetings)

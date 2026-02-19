@@ -4,7 +4,7 @@ import {
     getDifficultyMultiplier,
     decideRDPercent,
     decideLoanRequest,
-    decideLoanRepayment,
+    decideLoanRepayment
 } from '../AiDecisionHeuristics';
 import { minimalCompany, minimalMacro } from './aiTestHelpers';
 
@@ -42,7 +42,7 @@ describe('decideRDPercent', () => {
         macro: minimalMacro(),
         otherCompanies: [],
         gameYear: 2035,
-        difficulty: 'medium' as const,
+        difficulty: 'medium' as const
     };
 
     it('returns value in 0-100 range', () => {
@@ -65,12 +65,12 @@ describe('decideLoanRequest', () => {
             cash: 50_000,
             valuation: 1_000_000,
             dailyRevenue: 20_000,
-            dailyCosts: { ...minimalCompany({ id: 'x' }).dailyCosts, total: 10_000 },
+            dailyCosts: { ...minimalCompany({ id: 'x' }).dailyCosts, total: 10_000 }
         }),
         macro: minimalMacro(),
         otherCompanies: [],
         gameYear: 2035,
-        difficulty: 'medium' as const,
+        difficulty: 'medium' as const
     };
 
     it('returns 0 when cash ratio is high', () => {
@@ -85,7 +85,7 @@ describe('decideLoanRequest', () => {
             cash: 50_000,
             valuation: 1_000_000,
             dailyRevenue: 5_000,
-            dailyCosts: { ...baseContext.company.dailyCosts, total: 20_000 },
+            dailyCosts: { ...baseContext.company.dailyCosts, total: 20_000 }
         });
         const ctx = { ...baseContext, company: unprofitable };
         expect(decideLoanRequest(ctx)).toBe(0);
@@ -98,7 +98,7 @@ describe('decideLoanRepayment', () => {
         macro: {} as any,
         otherCompanies: [],
         gameYear: 2035,
-        difficulty: 'medium' as const,
+        difficulty: 'medium' as const
     };
 
     it('returns 0 when no debt', () => {

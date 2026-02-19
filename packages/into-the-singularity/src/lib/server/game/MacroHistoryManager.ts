@@ -17,9 +17,7 @@ import {
  * - Always record on significant changes
  */
 export function recordSnapshot(state: GameState): void {
-    const previousSnapshot = state.macroHistory.length > 0
-        ? state.macroHistory[state.macroHistory.length - 1]
-        : null;
+    const previousSnapshot = state.macroHistory.length > 0 ? state.macroHistory[state.macroHistory.length - 1] : null;
 
     const currentSnapshot: MacroHistorySnapshot = createMacroSnapshotFromGameState(state);
     const currentDate = new Date(state.currentDate);
@@ -56,7 +54,7 @@ export function updateAssetPrices(state: GameState): void {
         bondIndex: state.macro.assetPrices.bondIndex || 0,
         gold: state.macro.assetPrices.gold || 0,
         bitcoin: state.macro.assetPrices.bitcoin || 0,
-        realEstate: state.macro.assetPrices.realEstate || 0,
+        realEstate: state.macro.assetPrices.realEstate || 0
     };
 
     if (state.macroHistory.length > 0) {

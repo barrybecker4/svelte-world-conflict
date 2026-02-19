@@ -48,10 +48,7 @@ async function playLandingSound(action: LandingAction, playSound: (sound: string
 /**
  * Handle buy property action
  */
-function handleBuyPropertyAction(
-    action: LandingAction,
-    onShowModal: () => void
-): void {
+function handleBuyPropertyAction(action: LandingAction, onShowModal: () => void): void {
     if (action.propertyId && action.propertyPrice !== undefined) {
         onShowModal();
     }
@@ -60,10 +57,7 @@ function handleBuyPropertyAction(
 /**
  * Handle pay rent action
  */
-function handlePayRentAction(
-    action: LandingAction,
-    onShowModal: () => void
-): void {
+function handlePayRentAction(action: LandingAction, onShowModal: () => void): void {
     if (action.propertyId && action.rent !== undefined) {
         onShowModal();
     }
@@ -82,10 +76,7 @@ async function handleDrawCardAction(
 /**
  * Handle actions that clear immediately
  */
-function handleAutoAction(
-    action: LandingAction,
-    clearAction: () => void
-): void {
+function handleAutoAction(action: LandingAction, clearAction: () => void): void {
     // These are handled automatically, just clear pending action
     clearAction();
 }

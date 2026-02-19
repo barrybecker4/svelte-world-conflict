@@ -49,11 +49,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
     }
 };
 
-async function handleReconnect(
-    platform: App.Platform,
-    gameId: string,
-    playerId: string
-): Promise<Response> {
+async function handleReconnect(platform: App.Platform, gameId: string, playerId: string): Promise<Response> {
     const storage = GameStorage.create(platform);
     const game = await storage.getGame(gameId);
     if (!game || !game.gameState) {
@@ -95,11 +91,7 @@ async function handleReconnect(
     return json({ success: true, message: 'Reconnect processed; away state cleared' });
 }
 
-async function handleDisconnect(
-    platform: App.Platform,
-    gameId: string,
-    playerId: string
-): Promise<Response> {
+async function handleDisconnect(platform: App.Platform, gameId: string, playerId: string): Promise<Response> {
     const storage = GameStorage.create(platform);
     const game = await storage.getGame(gameId);
     if (!game) {
@@ -109,8 +101,8 @@ async function handleDisconnect(
     // PENDING games: remove player on disconnect (same as before); if all humans left, delete game.
     if (game.status === 'PENDING') {
         const beforeCount = game.players.length;
-        game.players = game.players.filter((p) => p.playerId !== playerId);
-        const remainingHumans = game.players.filter((p) => !p.isAI).length;
+        game.players = game.players.filter(p => p.playerId !== playerId);
+        const remainingHumans = game.players.filter(p => !p.isAI).length;
         if (remainingHumans === 0) {
             await storage.deleteGame(gameId);
             return json({ success: true, removed: true, message: 'All humans left pending game; game deleted' });
@@ -121,7 +113,12 @@ async function handleDisconnect(
         } catch (e) {
             if (e instanceof VersionConflictError) {
                 return json(
-                    { error: 'Version conflict', code: 'VERSION_CONFLICT', expectedLastUpdateAt: (e as VersionConflictError).expectedLastUpdateAt, actualLastUpdateAt: (e as VersionConflictError).actualLastUpdateAt },
+                    {
+                        error: 'Version conflict',
+                        code: 'VERSION_CONFLICT',
+                        expectedLastUpdateAt: (e as VersionConflictError).expectedLastUpdateAt,
+                        actualLastUpdateAt: (e as VersionConflictError).actualLastUpdateAt
+                    },
                     { status: 409 }
                 );
             }
@@ -137,7 +134,7 @@ async function handleDisconnect(
     }
 
     const gameState = deserializeGameState(game.gameState);
-    const player = game.players.find((p) => p.playerId === playerId);
+    const player = game.players.find(p => p.playerId === playerId);
     const playerName = player?.name ?? 'A player';
 
     gameState.timeControl.setPlayerVote(playerId, 0);

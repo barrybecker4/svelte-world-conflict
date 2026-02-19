@@ -10,10 +10,7 @@ export function isGameCompleted(gameState: GalacticGameStateData | null): boolea
 /**
  * Check if a player is eliminated (resigned or defeated)
  */
-export function isPlayerEliminated(
-    gameState: GalacticGameStateData | null,
-    playerId: number | null
-): boolean {
+export function isPlayerEliminated(gameState: GalacticGameStateData | null, playerId: number | null): boolean {
     if (playerId === null || !gameState) return false;
     return gameState.eliminatedPlayers?.includes(playerId) ?? false;
 }

@@ -81,7 +81,10 @@ function updatePlayerCounts(stats: DailyGameStats, game: GameRecord): void {
  */
 function updateDurationStats(stats: DailyGameStats, durationMinutes: number): void {
     stats.totalDurationMinutes += durationMinutes;
-    stats.minDurationMinutes = Math.min(stats.minDurationMinutes === Infinity ? durationMinutes : stats.minDurationMinutes, durationMinutes);
+    stats.minDurationMinutes = Math.min(
+        stats.minDurationMinutes === Infinity ? durationMinutes : stats.minDurationMinutes,
+        durationMinutes
+    );
     stats.maxDurationMinutes = Math.max(stats.maxDurationMinutes, durationMinutes);
 }
 
@@ -98,7 +101,7 @@ function determineEndReason(game: GameRecord): 'ELIMINATION' | 'TIME_LIMIT' | 'R
     const startTime = gameState.startTime;
     const durationMinutes = gameState.durationMinutes;
     const expectedEndTime = startTime + durationMinutes * 60 * 1000;
-    
+
     // Check if game ended due to time limit (within 5 seconds of expected end time)
     const timeDiff = Math.abs(now - expectedEndTime);
     if (timeDiff < 5000 && gameState.endResult !== null && gameState.endResult !== undefined) {
@@ -140,7 +143,7 @@ function determineEndReason(game: GameRecord): 'ELIMINATION' | 'TIME_LIMIT' | 'R
  */
 function updateEndReason(stats: DailyGameStats, reason: 'ELIMINATION' | 'TIME_LIMIT' | 'RESIGNATION' | null): void {
     if (!reason) return;
-    
+
     switch (reason) {
         case 'ELIMINATION':
             stats.endReasons.elimination++;
@@ -224,7 +227,7 @@ export class GameStatsService {
         try {
             const date = getTodayDateKey();
             logger.info(`Recording game completion for ${game.gameId} on ${date}`);
-            
+
             if (!game.gameState) {
                 logger.warn(`Game ${game.gameId} has no gameState, skipping stats recording`);
                 return;
@@ -236,18 +239,18 @@ export class GameStatsService {
             logger.debug(`completedGames now: ${stats.completedGames}`);
 
             updatePlayerCounts(stats, game);
-            
+
             // Calculate actual game duration in minutes
             const gameState = game.gameState;
             const startTime = gameState.startTime;
             const now = Date.now();
             const actualDurationMinutes = (now - startTime) / (60 * 1000);
             updateDurationStats(stats, actualDurationMinutes);
-            
+
             // Determine end reason
             const endReason = determineEndReason(game);
             updateEndReason(stats, endReason);
-            
+
             // Use the stored endResult for winner tracking
             updateWinnerStats(stats, gameState.endResult);
 

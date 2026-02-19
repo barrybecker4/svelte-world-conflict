@@ -31,7 +31,7 @@ function captureSnapshot(gameState: GalacticGameState): GameStateSnapshot {
         armadas: gameState.armadas.length,
         status: gameState.state.status,
         endResult: gameState.state.endResult,
-        lastUpdateTime: gameState.state.lastUpdateTime,
+        lastUpdateTime: gameState.state.lastUpdateTime
     };
 }
 
@@ -46,14 +46,16 @@ function hasEndResultChanged(before: any, after: any): boolean {
 }
 
 function hasStateChanged(before: GameStateSnapshot, after: GameStateSnapshot): boolean {
-    return after.replays > before.replays ||
-           after.reinforcements > before.reinforcements ||
-           after.conquests > before.conquests ||
-           after.eliminations > before.eliminations ||
-           after.armadas !== before.armadas ||
-           after.status !== before.status ||
-           hasEndResultChanged(before.endResult, after.endResult) ||
-           after.lastUpdateTime !== before.lastUpdateTime;
+    return (
+        after.replays > before.replays ||
+        after.reinforcements > before.reinforcements ||
+        after.conquests > before.conquests ||
+        after.eliminations > before.eliminations ||
+        after.armadas !== before.armadas ||
+        after.status !== before.status ||
+        hasEndResultChanged(before.endResult, after.endResult) ||
+        after.lastUpdateTime !== before.lastUpdateTime
+    );
 }
 
 async function saveAndBroadcastIfNeeded(
@@ -68,26 +70,27 @@ async function saveAndBroadcastIfNeeded(
     try {
         // Capture state for broadcast BEFORE clearing arrays (arrays are needed for broadcast)
         const stateForBroadcast = gameState.toJSON();
-        
+
         // Clear arrays after capturing - they've been sent to clients, prevent memory leak
         gameState.clearBattleReplays();
         gameState.clearReinforcementEvents();
         gameState.clearConquestEvents();
         gameState.clearPlayerEliminationEvents();
-        
+
         // Save cleared state to storage (prevents accumulation in storage)
         gameRecord.gameState = gameState.toJSON();
         gameRecord.status = after.status as 'PENDING' | 'ACTIVE' | 'COMPLETED';
         await gameStorage.saveGame(gameRecord, expectedLastUpdateAt);
-        
+
         // Broadcast if: new replays, status changed to COMPLETED, or endResult changed
         const replaysAdded = after.replays - before.replays;
-        const shouldBroadcast = replaysAdded > 0 || 
-                               after.status === 'COMPLETED' || 
-                               hasEndResultChanged(before.endResult, after.endResult);
-        
+        const shouldBroadcast =
+            replaysAdded > 0 || after.status === 'COMPLETED' || hasEndResultChanged(before.endResult, after.endResult);
+
         if (shouldBroadcast) {
-            logger.debug(`[GET /game] Broadcasting update: ${replaysAdded} new replays, status: ${before.status} -> ${after.status}`);
+            logger.debug(
+                `[GET /game] Broadcasting update: ${replaysAdded} new replays, status: ${before.status} -> ${after.status}`
+            );
             await WebSocketNotifications.gameUpdate(gameId, stateForBroadcast);
         }
     } catch (error) {
@@ -103,16 +106,16 @@ async function saveAndBroadcastIfNeeded(
 export const GET: RequestHandler = async ({ params, platform }) => {
     try {
         const { gameId } = params;
-        
+
         if (!platform) {
             logger.error('[GET /game] Platform not available');
             return json({ error: 'Platform not available' }, { status: 503 });
         }
-        
+
         if (!gameId) {
             return json({ error: 'Game ID is required' }, { status: 400 });
         }
-        
+
         const gameStorage = GameStorage.create(platform);
         const gameRecord = await gameStorage.loadGame(gameId);
 
@@ -127,7 +130,7 @@ export const GET: RequestHandler = async ({ params, platform }) => {
                 status: gameRecord.status,
                 players: gameRecord.players.map(p => ({ slotIndex: p.slotIndex, name: p.name })),
                 pendingConfiguration: gameRecord.pendingConfiguration,
-                createdAt: gameRecord.createdAt,
+                createdAt: gameRecord.createdAt
             });
         }
 
@@ -137,20 +140,20 @@ export const GET: RequestHandler = async ({ params, platform }) => {
                 logger.error(`[GET /game] Game ${gameId} is ACTIVE but has no gameState`);
                 return json({ error: 'Game state is missing' }, { status: 500 });
             }
-            
+
             try {
                 const expectedLastUpdateAt = gameRecord.lastUpdateAt;
                 const gameState = GalacticGameState.fromJSON(gameRecord.gameState);
-                
+
                 const before = captureSnapshot(gameState);
                 processGameState(gameState);
                 const after = captureSnapshot(gameState);
-                
+
                 const hasChanges = hasStateChanged(before, after);
-                
+
                 // Capture state with arrays for client response (before clearing in saveAndBroadcastIfNeeded)
                 const stateForResponse = hasChanges ? gameState.toJSON() : gameRecord.gameState;
-                
+
                 if (hasChanges) {
                     await saveAndBroadcastIfNeeded(
                         gameId,
@@ -166,7 +169,7 @@ export const GET: RequestHandler = async ({ params, platform }) => {
                 return json({
                     gameId: gameRecord.gameId,
                     status: hasChanges ? after.status : gameRecord.status,
-                    gameState: stateForResponse,
+                    gameState: stateForResponse
                 });
             } catch (processingError) {
                 logger.error(`[GET /game] Error processing game state for ${gameId}:`, processingError);
@@ -174,7 +177,7 @@ export const GET: RequestHandler = async ({ params, platform }) => {
                 return json({
                     gameId: gameRecord.gameId,
                     status: gameRecord.status,
-                    gameState: gameRecord.gameState,
+                    gameState: gameRecord.gameState
                 });
             }
         }
@@ -183,9 +186,8 @@ export const GET: RequestHandler = async ({ params, platform }) => {
         return json({
             gameId: gameRecord.gameId,
             status: gameRecord.status,
-            gameState: gameRecord.gameState,
+            gameState: gameRecord.gameState
         });
-
     } catch (error) {
         return handleApiError(error, 'getting game', { platform });
     }

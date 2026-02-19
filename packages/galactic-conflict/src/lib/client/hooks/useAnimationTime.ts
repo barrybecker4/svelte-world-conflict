@@ -4,7 +4,7 @@ import { onMount, onDestroy } from 'svelte';
 /**
  * Hook that provides a reactive current time value that updates via requestAnimationFrame
  * The animation can be conditionally enabled/disabled
- * 
+ *
  * @param shouldAnimate - Function that returns whether animation should continue
  * @returns Readable store containing current timestamp
  */

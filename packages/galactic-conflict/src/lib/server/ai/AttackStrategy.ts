@@ -37,15 +37,24 @@ export class AttackStrategy {
         if (!bestTarget) {
             // Fallback: for hard/medium AI, try to find any viable target
             if (difficulty === 'hard' || difficulty === 'medium') {
-                const viableTarget = this.findAnyViableTarget(source, this.gameState.planets, player, config, difficulty);
+                const viableTarget = this.findAnyViableTarget(
+                    source,
+                    this.gameState.planets,
+                    player,
+                    config,
+                    difficulty
+                );
                 if (viableTarget) {
                     const shipsToSend = this.calculateShipsToSend(source, viableTarget, difficulty, config);
-                    if (shipsToSend >= config.attack.minShipsToSend && this.isViableAttack(source, viableTarget, shipsToSend)) {
+                    if (
+                        shipsToSend >= config.attack.minShipsToSend &&
+                        this.isViableAttack(source, viableTarget, shipsToSend)
+                    ) {
                         return {
                             type: 'send_armada',
                             sourcePlanetId: source.id,
                             destinationPlanetId: viableTarget.id,
-                            shipCount: shipsToSend,
+                            shipCount: shipsToSend
                         };
                     }
                 }
@@ -72,8 +81,8 @@ export class AttackStrategy {
         if (!this.isViableAttack(source, target, shipsToSend)) {
             logger.info(
                 `[AttackStrategy] AI ${player.name} (${difficulty}) attack not viable: ` +
-                `source=${source.id} (${source.ships} ships), target=${target.id} (${target.ships} ships), ` +
-                `shipsToSend=${shipsToSend}`
+                    `source=${source.id} (${source.ships} ships), target=${target.id} (${target.ships} ships), ` +
+                    `shipsToSend=${shipsToSend}`
             );
             return null;
         }
@@ -82,14 +91,18 @@ export class AttackStrategy {
             type: 'send_armada',
             sourcePlanetId: source.id,
             destinationPlanetId: target.id,
-            shipCount: shipsToSend,
+            shipCount: shipsToSend
         };
     }
 
     /**
      * Find planets that can serve as sources for attacks
      */
-    private findSourcePlanetsForAttack(myPlanets: Planet[], difficulty: AiDifficulty, config: AIDifficultyConfig): Planet[] {
+    private findSourcePlanetsForAttack(
+        myPlanets: Planet[],
+        difficulty: AiDifficulty,
+        config: AIDifficultyConfig
+    ): Planet[] {
         const minSourceShips = config.attack.minSourceShips;
 
         // Find planets with excess ships (threshold varies by difficulty)
@@ -112,7 +125,13 @@ export class AttackStrategy {
     /**
      * Find the best target planet for an attack from the given source
      */
-    private findBestTarget(source: Planet, allPlanets: Planet[], player: Player, difficulty: AiDifficulty, config: AIDifficultyConfig): Planet | null {
+    private findBestTarget(
+        source: Planet,
+        allPlanets: Planet[],
+        player: Player,
+        difficulty: AiDifficulty,
+        config: AIDifficultyConfig
+    ): Planet | null {
         const minAdvantage = config.attack.minAdvantage;
         let bestTarget: Planet | null = null;
         let bestScore = -Infinity;
@@ -148,10 +167,12 @@ export class AttackStrategy {
                 // 1. We can send at least as many ships as the target has (or close to it)
                 // 2. We have enough ships available (accounting for defenseBuffer)
                 // 3. The attack is viable
-                if (testShips >= target.ships &&
+                if (
+                    testShips >= target.ships &&
                     testShips >= config.attack.minShipsToSend &&
                     testShips <= source.ships - config.attack.defenseBuffer &&
-                    this.isViableAttack(source, target, testShips)) {
+                    this.isViableAttack(source, target, testShips)
+                ) {
                     const score = this.scoreTargetPlanet(target, source, player, difficulty);
                     if (score > bestScore) {
                         bestScore = score;
@@ -168,7 +189,13 @@ export class AttackStrategy {
      * Find any viable target for hard/medium AI when normal criteria don't match
      * Only considers targets where we can send enough ships to have a reasonable chance of winning
      */
-    private findAnyViableTarget(source: Planet, allPlanets: Planet[], player: Player, config: AIDifficultyConfig, difficulty: AiDifficulty): Planet | null {
+    private findAnyViableTarget(
+        source: Planet,
+        allPlanets: Planet[],
+        player: Player,
+        config: AIDifficultyConfig,
+        difficulty: AiDifficulty
+    ): Planet | null {
         let bestTarget: Planet | null = null;
         let bestScore = -Infinity;
 
@@ -225,7 +252,12 @@ export class AttackStrategy {
      * Calculate how many ships to send in an attack
      * Ensures hard AI always sends enough ships to have a reasonable chance of winning
      */
-    private calculateShipsToSend(source: Planet, target: Planet, difficulty: AiDifficulty, config: AIDifficultyConfig): number {
+    private calculateShipsToSend(
+        source: Planet,
+        target: Planet,
+        difficulty: AiDifficulty,
+        config: AIDifficultyConfig
+    ): number {
         const minShipsToSend = config.attack.minShipsToSend;
         const defenseBuffer = config.attack.defenseBuffer;
 
@@ -234,16 +266,10 @@ export class AttackStrategy {
         if (difficulty === 'hard') {
             // For hard AI, use more aggressive multiplier (1.3x) but ensure minimum
             // Always send at least target.ships + 1 to have a chance of winning
-            shipsNeeded = Math.max(
-                target.ships + 1,
-                Math.ceil(target.ships * 1.3)
-            );
+            shipsNeeded = Math.max(target.ships + 1, Math.ceil(target.ships * 1.3));
         } else {
             // For easy/medium, use conservative multiplier
-            shipsNeeded = Math.max(
-                minShipsToSend,
-                Math.floor(target.ships * 1.5)
-            );
+            shipsNeeded = Math.max(minShipsToSend, Math.floor(target.ships * 1.5));
         }
 
         // Never send fewer ships than the target has defenders (unless target has 0-1 ships)
@@ -273,4 +299,3 @@ export class AttackStrategy {
         return true;
     }
 }
-

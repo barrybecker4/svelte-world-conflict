@@ -15,7 +15,7 @@ import type {
     PlayerSlot,
     GameSettings,
     StateUpdate,
-    PlanetUpdate,
+    PlanetUpdate
 } from '$lib/game/entities/gameTypes';
 import { GAME_STATUS } from '$lib/game/constants/gameConstants';
 import { RandomNumberGenerator } from 'multiplayer-framework/shared';
@@ -29,7 +29,7 @@ import { GalacticGameStateFactory } from './GalacticGameStateFactory';
 export class GalacticGameState {
     public state: GalacticGameStateData;
     public rng: RandomNumberGenerator;
-    
+
     // Manager instances
     private planetManager: PlanetManager;
     private playerManager: PlayerManager;
@@ -117,31 +117,65 @@ export class GalacticGameState {
 
     // ==================== ACCESSORS ====================
 
-    get gameId(): string { return this.state.gameId; }
-    get status(): string { return this.state.status; }
-    get startTime(): number { return this.state.startTime; }
-    get durationMinutes(): number { return this.state.durationMinutes; }
-    get armadaSpeed(): number { return this.state.armadaSpeed; }
-    get planets(): Planet[] { return [...this.state.planets]; }
-    get players(): Player[] { return [...this.state.players]; }
-    get armadas(): Armada[] { return [...this.state.armadas]; }
-    get eventQueue(): GameEvent[] { return [...this.eventManager.getEventQueue()]; }
-    get eliminatedPlayers(): number[] { return [...this.playerManager.getEliminatedPlayers()]; }
-    get recentBattleReplays(): BattleReplay[] { return [...this.eventManager.getBattleReplays()]; }
-    get recentReinforcementEvents(): ReinforcementEvent[] { return [...this.eventManager.getReinforcementEvents()]; }
-    get recentConquestEvents(): ConquestEvent[] { return [...this.eventManager.getConquestEvents()]; }
-    get recentPlayerEliminationEvents(): PlayerEliminationEvent[] { return [...this.eventManager.getPlayerEliminationEvents()]; }
+    get gameId(): string {
+        return this.state.gameId;
+    }
+    get status(): string {
+        return this.state.status;
+    }
+    get startTime(): number {
+        return this.state.startTime;
+    }
+    get durationMinutes(): number {
+        return this.state.durationMinutes;
+    }
+    get armadaSpeed(): number {
+        return this.state.armadaSpeed;
+    }
+    get planets(): Planet[] {
+        return [...this.state.planets];
+    }
+    get players(): Player[] {
+        return [...this.state.players];
+    }
+    get armadas(): Armada[] {
+        return [...this.state.armadas];
+    }
+    get eventQueue(): GameEvent[] {
+        return [...this.eventManager.getEventQueue()];
+    }
+    get eliminatedPlayers(): number[] {
+        return [...this.playerManager.getEliminatedPlayers()];
+    }
+    get recentBattleReplays(): BattleReplay[] {
+        return [...this.eventManager.getBattleReplays()];
+    }
+    get recentReinforcementEvents(): ReinforcementEvent[] {
+        return [...this.eventManager.getReinforcementEvents()];
+    }
+    get recentConquestEvents(): ConquestEvent[] {
+        return [...this.eventManager.getConquestEvents()];
+    }
+    get recentPlayerEliminationEvents(): PlayerEliminationEvent[] {
+        return [...this.eventManager.getPlayerEliminationEvents()];
+    }
 
-    get endResult(): Player | 'DRAWN_GAME' | null | undefined { return this.state.endResult; }
-    set endResult(value: Player | 'DRAWN_GAME' | null | undefined) { this.state.endResult = value; }
-    get resourcesByPlayer(): Record<number, number> { return { ...this.playerManager.getResourcesByPlayer() }; }
-    
+    get endResult(): Player | 'DRAWN_GAME' | null | undefined {
+        return this.state.endResult;
+    }
+    set endResult(value: Player | 'DRAWN_GAME' | null | undefined) {
+        this.state.endResult = value;
+    }
+    get resourcesByPlayer(): Record<number, number> {
+        return { ...this.playerManager.getResourcesByPlayer() };
+    }
+
     // ==================== AI DECISION TRACKING ====================
-    
+
     getAILastDecisionTime(slotIndex: number): number {
         return this.state.aiLastDecisionTime?.[slotIndex] || 0;
     }
-    
+
     setAILastDecisionTime(slotIndex: number, time: number): void {
         if (!this.state.aiLastDecisionTime) {
             this.state.aiLastDecisionTime = {};
@@ -383,7 +417,7 @@ export class GalacticGameState {
             id: p.id,
             ownerId: p.ownerId,
             ships: p.ships,
-            resources: p.resources,
+            resources: p.resources
         }));
 
         return {
@@ -393,7 +427,7 @@ export class GalacticGameState {
             armadas: [...this.state.armadas],
             recentEvents,
             eliminatedPlayers: [...this.state.eliminatedPlayers],
-            endResult: this.state.endResult,
+            endResult: this.state.endResult
         };
     }
 
@@ -416,7 +450,7 @@ export class GalacticGameState {
             eliminatedPlayers: [...this.state.eliminatedPlayers],
             rngSeed: rngState.seed,
             rngState: rngState.state,
-            lastUpdateTime: Date.now(),
+            lastUpdateTime: Date.now()
         };
     }
 
@@ -433,7 +467,7 @@ export class GalacticGameState {
     private copyBattleReplays() {
         return this.state.recentBattleReplays.map(r => ({
             ...r,
-            rounds: r.rounds.map(round => ({ ...round })),
+            rounds: r.rounds.map(round => ({ ...round }))
         }));
     }
 

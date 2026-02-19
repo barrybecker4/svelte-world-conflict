@@ -4,7 +4,13 @@
  */
 
 import { test, expect } from './fixtures/base-test';
-import { createGameWithSeed, startGameFromWaitingRoom, joinExistingGame, waitForAllGamesToLoad, navigateToGame } from './helpers/game-setup';
+import {
+    createGameWithSeed,
+    startGameFromWaitingRoom,
+    joinExistingGame,
+    waitForAllGamesToLoad,
+    navigateToGame
+} from './helpers/game-setup';
 import { waitForGameLoad, waitForStateSync, verifyAllConnected, waitForConnection } from './helpers/game-actions';
 import { TEST_PLAYERS, GAME_SETTINGS, TIMEOUTS } from './fixtures/test-data';
 import type { BrowserContext, Page } from '@playwright/test';
@@ -139,10 +145,7 @@ test.describe('Edge Case Tests', () => {
 
             // Start both games
             console.log('\n🚀 Starting both games...');
-            await Promise.all([
-                startGameFromWaitingRoom(page1),
-                startGameFromWaitingRoom(page3)
-            ]);
+            await Promise.all([startGameFromWaitingRoom(page1), startGameFromWaitingRoom(page3)]);
 
             await waitForAllGamesToLoad([page1, page2, page3, page4]);
 

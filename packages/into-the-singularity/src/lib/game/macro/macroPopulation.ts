@@ -13,7 +13,7 @@ const MIN_POPULATION = 1_000_000;
  * Get population ceiling based on achieved milestones (colonization allows higher ceiling).
  */
 function getPopulationCeiling(macro: MacroState): number {
-    const hasColonization = COLONIZATION_MILESTONES.some((m) => macro.achievedMilestones.includes(m));
+    const hasColonization = COLONIZATION_MILESTONES.some(m => macro.achievedMilestones.includes(m));
     return hasColonization ? POPULATION_CEILING_WITH_COLONIZATION : POPULATION_CEILING_DEFAULT;
 }
 
@@ -32,10 +32,7 @@ export function updateGlobalPopulation(macro: MacroState, currentDate: Date): vo
     const annualRate = Math.max(0, BASE_ANNUAL_GROWTH_RATE * headroom) * multiplier;
     const weeklyFactor = 1 + annualRate / WEEKS_PER_YEAR;
 
-    const newPopulation = Math.min(
-        ceiling,
-        Math.max(MIN_POPULATION, macro.globalPopulation * weeklyFactor)
-    );
+    const newPopulation = Math.min(ceiling, Math.max(MIN_POPULATION, macro.globalPopulation * weeklyFactor));
     const growthFactor = newPopulation / macro.globalPopulation;
 
     macro.globalPopulation = newPopulation;

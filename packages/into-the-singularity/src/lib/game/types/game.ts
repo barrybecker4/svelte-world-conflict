@@ -7,14 +7,14 @@ import type { BlackSwanEvent, GameEvent } from './events';
 import type { Proposal, Alliance } from './proposals';
 
 export interface GameConfiguration {
-    maxPlayers: number;                    // 2-100
-    aiPlayerCount: number;                 // 0 to (maxPlayers - 1)
+    maxPlayers: number; // 2-100
+    aiPlayerCount: number; // 0 to (maxPlayers - 1)
     aiDifficulty: 'easy' | 'medium' | 'hard';
 
     // Time settings
     startDate: Date;
     endCondition: EndCondition;
-    baseTimeRate: number;                  // 0-10 game-days per real second (0.1 precision)
+    baseTimeRate: number; // 0-10 game-days per real second (0.1 precision)
 
     // Economic settings
     startingTier: StartingTier;
@@ -31,11 +31,11 @@ export interface GameConfiguration {
     };
 
     // Event settings
-    blackSwanMultiplier: number;           // 0.0 - 1.0, default 1.0
+    blackSwanMultiplier: number; // 0.0 - 1.0, default 1.0
 
     // Victory settings
-    wealthWeight: number;                  // 0.0 - 1.0, default 0.7
-    humanityWeight: number;                // 0.0 - 1.0, default 0.3
+    wealthWeight: number; // 0.0 - 1.0, default 0.7
+    humanityWeight: number; // 0.0 - 1.0, default 0.3
 }
 
 export interface PlayerSetup {
@@ -93,13 +93,13 @@ export interface GameRecord {
     gameId: string;
     status: 'PENDING' | 'ACTIVE' | 'COMPLETED';
     players: PlayerRecord[];
-    gameState: GameState | null;            // null for PENDING games
+    gameState: GameState | null; // null for PENDING games
     createdAt: number;
-    lastUpdateAt: number;                   // Used for optimistic locking with DO storage
-    lastTickAt?: number;                    // Last time tick ran (for serverless elapsed time)
+    lastUpdateAt: number; // Used for optimistic locking with DO storage
+    lastTickAt?: number; // Last time tick ran (for serverless elapsed time)
     startedAt?: number;
     completedAt?: number;
-    winnerCompanyId?: string;               // Set when game ends with one non-bankrupt player or by end year (most assets)
+    winnerCompanyId?: string; // Set when game ends with one non-bankrupt player or by end year (most assets)
     endReason?: 'last_standing' | 'end_year' | 'tie';
     pendingConfiguration?: PendingGameConfiguration;
     gameType?: 'MULTIPLAYER' | 'AI';
@@ -108,24 +108,24 @@ export interface GameRecord {
 
 export interface PlayerRecord {
     playerId: string;
-    companyId?: string;                    // May not exist for PENDING games
+    companyId?: string; // May not exist for PENDING games
     name: string;
     isAI: boolean;
     joinedAt: number;
-    slotIndex?: number;                     // Slot index in playerSlots array
+    slotIndex?: number; // Slot index in playerSlots array
 }
 
 export interface GameStateData {
     config: GameConfiguration;
     macro: MacroState;
-    companies: Record<string, Company>;    // Serialized Map
+    companies: Record<string, Company>; // Serialized Map
     publicCompanies: Record<string, PublicCompanyInfo>;
-    proposals: Record<string, Proposal>;   // Serialized Map
+    proposals: Record<string, Proposal>; // Serialized Map
     alliances: Alliance[];
     // events: BlackSwanEvent[]; // Excluded - static catalog only needed server-side
     eventLog: GameEvent[];
     techMilestones: import('../techTree/techTreeMilestones').TechMilestone[];
-    currentDate: string;                    // ISO string
+    currentDate: string; // ISO string
     tickCount: number;
     timeControl: {
         baseRate: number;

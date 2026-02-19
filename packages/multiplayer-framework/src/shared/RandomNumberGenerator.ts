@@ -1,7 +1,7 @@
 /**
  * Seeded Random Number Generator for deterministic gameplay
  * Uses seedrandom library for high-quality, reproducible random number generation
- * 
+ *
  * This ensures that games with the same seed will produce identical
  * random outcomes, which is essential for reproducible testing.
  */
@@ -29,7 +29,7 @@ export class RandomNumberGenerator {
      */
     constructor(seed: string, serializedState?: unknown) {
         this.originalSeed = seed;
-        
+
         if (serializedState) {
             // Restore from serialized state - cast to any since seedrandom accepts the serialized state object
             this.prng = seedrandom(seed, { state: serializedState as any }) as PRNGWithState;

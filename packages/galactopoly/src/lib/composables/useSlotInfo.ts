@@ -61,10 +61,14 @@ export function useSlotInfo(gameId: string | (() => string), game: { value: Pend
     function getAllSlots(): SlotInfo[] {
         if (!game.value?.pendingConfiguration?.playerSlots) {
             // Fallback: return players
-            return game.value?.players?.map((p: any) => {
-                const slotInfo = getSlotInfo(p.slotIndex);
-                return slotInfo ? { slotIndex: p.slotIndex, ...slotInfo } : null;
-            }).filter((s): s is SlotInfo => s !== null) || [];
+            return (
+                game.value?.players
+                    ?.map((p: any) => {
+                        const slotInfo = getSlotInfo(p.slotIndex);
+                        return slotInfo ? { slotIndex: p.slotIndex, ...slotInfo } : null;
+                    })
+                    .filter((s): s is SlotInfo => s !== null) || []
+            );
         }
 
         return game.value.pendingConfiguration.playerSlots

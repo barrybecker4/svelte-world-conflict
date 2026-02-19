@@ -278,12 +278,12 @@ describe('WebSocketClient', () => {
             global.WebSocket = SlowWebSocket as any;
 
             const connectPromise = client.connect('test-game');
-            
+
             // Advance past timeout (10000ms)
             vi.advanceTimersByTime(10001);
 
             await expect(connectPromise).rejects.toThrow('WebSocket connection timeout');
-            
+
             global.WebSocket = originalWebSocket;
         });
 
@@ -306,7 +306,7 @@ describe('WebSocketClient', () => {
             vi.advanceTimersByTime(10);
 
             await expect(connectPromise).rejects.toThrow('WebSocket connection failed');
-            
+
             global.WebSocket = originalWebSocket;
         });
 
@@ -329,7 +329,7 @@ describe('WebSocketClient', () => {
             vi.advanceTimersByTime(10);
 
             await expect(connectPromise).rejects.toThrow('WebSocket closed before connection established');
-            
+
             global.WebSocket = originalWebSocket;
         });
     });
@@ -363,7 +363,7 @@ describe('WebSocketClient', () => {
             // Store reference to ws and message handler before disconnect
             const ws = (client as any).ws as MockWebSocket;
             const messageHandler = (client as any).messageHandler;
-            
+
             // Verify callback works before disconnect
             ws.simulateMessage({ type: 'gameUpdate', gameId: 'test', gameState: { test: 'before' } });
             expect(callback).toHaveBeenCalledTimes(1);
@@ -831,20 +831,17 @@ describe('WebSocketClient', () => {
 
         it('should set up visibility handler on connect', async () => {
             const client = new WebSocketClient(mockConfig);
-            
+
             const connectPromise = client.connect('test-game');
             vi.advanceTimersByTime(20);
             await connectPromise;
 
-            expect(mockDocument.addEventListener).toHaveBeenCalledWith(
-                'visibilitychange',
-                expect.any(Function)
-            );
+            expect(mockDocument.addEventListener).toHaveBeenCalledWith('visibilitychange', expect.any(Function));
         });
 
         it('should disconnect when tab becomes hidden', async () => {
             const client = new WebSocketClient(mockConfig);
-            
+
             const connectPromise = client.connect('test-game');
             vi.advanceTimersByTime(20);
             await connectPromise;
@@ -862,7 +859,7 @@ describe('WebSocketClient', () => {
 
         it('should reconnect when tab becomes visible again', async () => {
             const client = new WebSocketClient(mockConfig);
-            
+
             const connectPromise1 = client.connect('test-game');
             vi.advanceTimersByTime(20);
             await connectPromise1;
@@ -886,7 +883,7 @@ describe('WebSocketClient', () => {
 
         it('should preserve gameId during visibility soft close', async () => {
             const client = new WebSocketClient(mockConfig);
-            
+
             const connectPromise = client.connect('test-game');
             vi.advanceTimersByTime(20);
             await connectPromise;
@@ -903,7 +900,7 @@ describe('WebSocketClient', () => {
 
         it('should not reconnect if gameId is not set when tab becomes visible', async () => {
             const client = new WebSocketClient(mockConfig);
-            
+
             const connectPromise = client.connect('test-game');
             vi.advanceTimersByTime(20);
             await connectPromise;
@@ -922,7 +919,7 @@ describe('WebSocketClient', () => {
 
         it('should not set up visibility handler if enableVisibilityDisconnect is false', async () => {
             const client = new WebSocketClient(mockConfig, undefined, false);
-            
+
             const connectPromise = client.connect('test-game');
             vi.advanceTimersByTime(20);
             await connectPromise;
@@ -933,7 +930,7 @@ describe('WebSocketClient', () => {
         it('should not set up visibility handler in non-browser environment', async () => {
             delete (global as any).document;
             const client = new WebSocketClient(mockConfig);
-            
+
             const connectPromise = client.connect('test-game');
             vi.advanceTimersByTime(20);
             await connectPromise;
@@ -944,7 +941,7 @@ describe('WebSocketClient', () => {
 
         it('should clean up visibility handler on disconnect', async () => {
             const client = new WebSocketClient(mockConfig);
-            
+
             const connectPromise = client.connect('test-game');
             vi.advanceTimersByTime(20);
             await connectPromise;
@@ -954,15 +951,12 @@ describe('WebSocketClient', () => {
 
             client.disconnect();
 
-            expect(mockDocument.removeEventListener).toHaveBeenCalledWith(
-                'visibilitychange',
-                expect.any(Function)
-            );
+            expect(mockDocument.removeEventListener).toHaveBeenCalledWith('visibilitychange', expect.any(Function));
         });
 
         it('should handle visibility change when already disconnected', async () => {
             const client = new WebSocketClient(mockConfig);
-            
+
             const connectPromise = client.connect('test-game');
             vi.advanceTimersByTime(20);
             await connectPromise;
@@ -982,7 +976,7 @@ describe('WebSocketClient', () => {
 
         it('should handle visibility change when already connected', async () => {
             const client = new WebSocketClient(mockConfig);
-            
+
             const connectPromise = client.connect('test-game');
             vi.advanceTimersByTime(20);
             await connectPromise;

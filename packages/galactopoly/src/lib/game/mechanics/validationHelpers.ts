@@ -9,11 +9,7 @@ import { getPropertyById } from '../constants/properties';
  * Validate that a player owns a property
  * Returns error message if validation fails, null if valid
  */
-export function validateOwnership(
-    state: GalactopolyGameState,
-    playerSlot: number,
-    propertyId: number
-): string | null {
+export function validateOwnership(state: GalactopolyGameState, playerSlot: number, propertyId: number): string | null {
     const owner = state.getPropertyOwner(propertyId);
     if (owner !== playerSlot) {
         return 'You do not own this property';
@@ -25,10 +21,7 @@ export function validateOwnership(
  * Validate that a property is not mortgaged
  * Returns error message if validation fails, null if valid
  */
-export function validateNotMortgaged(
-    state: GalactopolyGameState,
-    propertyId: number
-): string | null {
+export function validateNotMortgaged(state: GalactopolyGameState, propertyId: number): string | null {
     if (state.isPropertyMortgaged(propertyId)) {
         return 'Cannot perform this action on mortgaged property';
     }
@@ -39,10 +32,7 @@ export function validateNotMortgaged(
  * Validate that a player is in jail
  * Returns error message if validation fails, null if valid
  */
-export function validatePlayerInJail(
-    state: GalactopolyGameState,
-    playerSlot: number
-): string | null {
+export function validatePlayerInJail(state: GalactopolyGameState, playerSlot: number): string | null {
     if (!state.isPlayerInJail(playerSlot)) {
         return 'Player is not in jail';
     }
@@ -75,4 +65,3 @@ export function validateBasicBuildingRequirements(
 
     return null;
 }
-

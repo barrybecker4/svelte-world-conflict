@@ -7,7 +7,7 @@ import type {
     BattleReplay,
     ReinforcementEvent,
     ConquestEvent,
-    PlayerEliminationEvent,
+    PlayerEliminationEvent
 } from '$lib/game/entities/gameTypes';
 import { logger } from 'multiplayer-framework/shared';
 import { v4 as uuidv4 } from 'uuid';
@@ -49,7 +49,7 @@ export class EventManager {
             id: uuidv4(),
             type: 'resource_tick',
             scheduledTime: time,
-            payload: {},
+            payload: {}
         });
     }
 
@@ -64,7 +64,9 @@ export class EventManager {
      */
     addBattleReplay(replay: BattleReplay): void {
         this.recentBattleReplays.push(replay);
-        console.log(`[EventManager] Added battle replay ${replay.id} for planet ${replay.planetName}, total replays: ${this.recentBattleReplays.length}`);
+        console.log(
+            `[EventManager] Added battle replay ${replay.id} for planet ${replay.planetName}, total replays: ${this.recentBattleReplays.length}`
+        );
     }
 
     /**
@@ -135,7 +137,9 @@ export class EventManager {
      */
     addPlayerEliminationEvent(event: PlayerEliminationEvent): void {
         this.recentPlayerEliminationEvents.push(event);
-        logger.debug(`[EventManager] Added player elimination event ${event.id} for player ${event.playerName} at planet ${event.planetName}`);
+        logger.debug(
+            `[EventManager] Added player elimination event ${event.id} for player ${event.playerName} at planet ${event.planetName}`
+        );
     }
 
     /**

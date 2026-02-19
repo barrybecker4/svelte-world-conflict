@@ -42,7 +42,7 @@ describe('AiJailHandler', () => {
         gameStorage = createFakeGameStorage(gameState.toJSON());
 
         // Mock WebSocket notifications
-        globalThis.fetch = vi.fn(async () => ({ ok: true, status: 200, statusText: 'OK' } as any));
+        globalThis.fetch = vi.fn(async () => ({ ok: true, status: 200, statusText: 'OK' }) as any);
     });
 
     describe('processJailTurn', () => {
@@ -90,13 +90,13 @@ describe('AiJailHandler', () => {
             const playerSlot = 0;
             const playerName = 'AI 1';
             gameState.putPlayerInJail(playerSlot);
-            
+
             // Set jail turns to last allowed turn
             const jailStatus = gameState.getJailStatus(playerSlot);
             if (jailStatus) {
                 jailStatus.turns = GALACTOPOLY_CONSTANTS.MAX_JAIL_TURNS - 1;
             }
-            
+
             // Give player enough credits to pay fine
             gameState.addCredits(playerSlot, GALACTOPOLY_CONSTANTS.JAIL_FINE);
             const actions: any[] = [];
@@ -120,13 +120,13 @@ describe('AiJailHandler', () => {
             const playerSlot = 0;
             const playerName = 'AI 1';
             gameState.putPlayerInJail(playerSlot);
-            
+
             // Set jail turns to first turn (not last)
             const jailStatus = gameState.getJailStatus(playerSlot);
             if (jailStatus) {
                 jailStatus.turns = 0;
             }
-            
+
             // Give player enough credits to pay fine
             gameState.addCredits(playerSlot, GALACTOPOLY_CONSTANTS.JAIL_FINE);
             const actions: any[] = [];
@@ -156,13 +156,13 @@ describe('AiJailHandler', () => {
             const playerSlot = 0;
             const playerName = 'AI 1';
             gameState.putPlayerInJail(playerSlot);
-            
+
             // Set jail turns to last allowed turn
             const jailStatus = gameState.getJailStatus(playerSlot);
             if (jailStatus) {
                 jailStatus.turns = GALACTOPOLY_CONSTANTS.MAX_JAIL_TURNS - 1;
             }
-            
+
             // Don't give player enough credits
             gameState.subtractCredits(playerSlot, gameState.getPlayerCredits(playerSlot) - 10);
             const actions: any[] = [];
@@ -253,7 +253,7 @@ describe('AiJailHandler', () => {
             const playerSlot = 0;
             const playerName = 'AI 1';
             gameState.putPlayerInJail(playerSlot);
-            
+
             // Set position to just before "go to prison" space (position 30)
             gameState.setPlayerPosition(playerSlot, 25);
             const actions: any[] = [];
@@ -323,14 +323,7 @@ describe('AiJailHandler', () => {
                 isDoubles: false
             });
 
-            await AiJailHandler.processJailTurn(
-                gameState,
-                playerSlot,
-                playerName,
-                gameId,
-                gameStorage,
-                actions
-            );
+            await AiJailHandler.processJailTurn(gameState, playerSlot, playerName, gameId, gameStorage, actions);
 
             expect(gameState.state.doublesCount).toBe(0);
             expect(gameState.state.hasRolled).toBe(true);
@@ -351,14 +344,7 @@ describe('AiJailHandler', () => {
 
             vi.spyOn(AiActionExecutor, 'handleNormalLanding').mockResolvedValue(undefined);
 
-            await AiJailHandler.processJailTurn(
-                gameState,
-                playerSlot,
-                playerName,
-                gameId,
-                gameStorage,
-                actions
-            );
+            await AiJailHandler.processJailTurn(gameState, playerSlot, playerName, gameId, gameStorage, actions);
 
             expect(gameState.state.recentMovementReplays.length).toBeGreaterThan(0);
             const replay = gameState.state.recentMovementReplays[0];
@@ -379,14 +365,7 @@ describe('AiJailHandler', () => {
                 isDoubles: false
             });
 
-            await AiJailHandler.processJailTurn(
-                gameState,
-                playerSlot,
-                playerName,
-                gameId,
-                gameStorage,
-                actions
-            );
+            await AiJailHandler.processJailTurn(gameState, playerSlot, playerName, gameId, gameStorage, actions);
 
             expect(gameStorage.saveGameStrong).toHaveBeenCalled();
         });
@@ -406,14 +385,7 @@ describe('AiJailHandler', () => {
 
             vi.spyOn(AiActionExecutor, 'handleNormalLanding').mockResolvedValue(undefined);
 
-            await AiJailHandler.processJailTurn(
-                gameState,
-                playerSlot,
-                playerName,
-                gameId,
-                gameStorage,
-                actions
-            );
+            await AiJailHandler.processJailTurn(gameState, playerSlot, playerName, gameId, gameStorage, actions);
 
             expect(gameStorage.saveGameStrong).toHaveBeenCalled();
         });
@@ -422,7 +394,7 @@ describe('AiJailHandler', () => {
             const playerSlot = 0;
             const playerName = 'AI 1';
             gameState.putPlayerInJail(playerSlot);
-            
+
             // Set position to 19 (logical position 39), rolling 1+ will pass Hyperwarp (position 10)
             gameState.setPlayerPosition(playerSlot, 19);
             const actions: any[] = [];
@@ -436,18 +408,10 @@ describe('AiJailHandler', () => {
 
             vi.spyOn(AiActionExecutor, 'handleNormalLanding').mockResolvedValue(undefined);
 
-            await AiJailHandler.processJailTurn(
-                gameState,
-                playerSlot,
-                playerName,
-                gameId,
-                gameStorage,
-                actions
-            );
+            await AiJailHandler.processJailTurn(gameState, playerSlot, playerName, gameId, gameStorage, actions);
 
             // Should have handled hyperwarp passing
             expect(actions.some(a => a.message?.includes('Hyperwarp'))).toBe(true);
         });
     });
 });
-

@@ -27,9 +27,9 @@ export function createMacroSnapshotFromMacro(macro: MacroState): MacroHistorySna
             bondIndex: macro.assetPrices.bondIndex || 0,
             gold: macro.assetPrices.gold || 0,
             bitcoin: macro.assetPrices.bitcoin || 0,
-            realEstate: macro.assetPrices.realEstate || 0,
+            realEstate: macro.assetPrices.realEstate || 0
         },
-        companySharePrices: {},
+        companySharePrices: {}
     };
 }
 
@@ -50,10 +50,7 @@ export function createMacroSnapshotFromGameState(state: GameState): MacroHistory
 /**
  * Check if macro indicators have changed significantly
  */
-export function hasSignificantChanges(
-    previous: MacroHistorySnapshot,
-    current: MacroHistorySnapshot
-): boolean {
+export function hasSignificantChanges(previous: MacroHistorySnapshot, current: MacroHistorySnapshot): boolean {
     const prevGdp = previous.globalGdp ?? 100_000_000_000_000;
     const currGdp = current.globalGdp ?? 100_000_000_000_000;
     const gdpChanged = prevGdp !== currGdp && Math.abs((currGdp - prevGdp) / prevGdp) > 0.0001;
@@ -97,15 +94,15 @@ export function shouldRecordByGranularity(
     }
 
     const daysSinceLastEntry = daysBetween(previous.date, currentDate);
-    
+
     // Check if the previous entry is within the most recent year (365 days from current date)
     const isWithinRecentYear = daysSinceLastEntry <= RECENT_YEAR_DAYS;
-    
+
     // Most recent year: weekly granularity (7+ days since last entry)
     if (isWithinRecentYear) {
         return daysSinceLastEntry >= WEEKLY_GRANULARITY_DAYS;
     }
-    
+
     // Years 2-5: monthly granularity (30+ days since last entry)
     return daysSinceLastEntry >= MONTHLY_GRANULARITY_DAYS;
 }

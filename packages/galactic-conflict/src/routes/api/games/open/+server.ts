@@ -20,11 +20,10 @@ export const GET: RequestHandler = async ({ platform }) => {
             createdAt: game.createdAt,
             players: game.players.map(p => ({ slotIndex: p.slotIndex, name: p.name })),
             playerSlots: game.pendingConfiguration?.playerSlots || [],
-            settings: game.pendingConfiguration?.settings,
+            settings: game.pendingConfiguration?.settings
         }));
 
         return json({ games: validGames });
-
     } catch (error) {
         return handleApiError(error, 'listing open games', { platform });
     }

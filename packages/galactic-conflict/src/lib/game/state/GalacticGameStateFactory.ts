@@ -2,12 +2,7 @@
  * GalacticGameStateFactory - Handles creation and initialization of game states
  */
 
-import type {
-    Player,
-    PlayerSlot,
-    GameSettings,
-    GalacticGameStateData,
-} from '$lib/game/entities/gameTypes';
+import type { Player, PlayerSlot, GameSettings, GalacticGameStateData } from '$lib/game/entities/gameTypes';
 import { GALACTIC_CONSTANTS, GAME_STATUS } from '$lib/game/constants/gameConstants';
 import { getPlayerColor } from '$lib/game/constants/playerConfigs';
 import { GalaxyGenerator } from '$lib/game/map/GalaxyGenerator';
@@ -43,7 +38,7 @@ export class GalacticGameStateFactory {
             players,
             seed,
             neutralShipsMin: settings.neutralShipsMin,
-            neutralShipsMultiplierMax: settings.neutralShipsMultiplierMax,
+            neutralShipsMultiplierMax: settings.neutralShipsMultiplierMax
         });
 
         const now = Date.now();
@@ -69,7 +64,7 @@ export class GalacticGameStateFactory {
             recentPlayerEliminationEvents: [],
             eliminatedPlayers: [],
             rngSeed: seed || `galactic-${gameId}`,
-            lastUpdateTime: now,
+            lastUpdateTime: now
         };
 
         const state = new GalacticGameState(initialState);
@@ -83,7 +78,7 @@ export class GalacticGameStateFactory {
             id: uuidv4(),
             type: 'game_end',
             scheduledTime: gameEndTime,
-            payload: { reason: 'time_expired' },
+            payload: { reason: 'time_expired' }
         });
 
         return state;
@@ -101,7 +96,7 @@ export class GalacticGameStateFactory {
                 color: getPlayerColor(slot.slotIndex),
                 isAI: slot.type === 'AI',
                 personality: slot.personality,
-                difficulty: slot.difficulty,
+                difficulty: slot.difficulty
             }));
     }
 
@@ -116,4 +111,3 @@ export class GalacticGameStateFactory {
         return resourcesByPlayer;
     }
 }
-

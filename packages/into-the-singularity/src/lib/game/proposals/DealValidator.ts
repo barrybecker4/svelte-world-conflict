@@ -67,11 +67,7 @@ export class DealValidator {
         );
     }
 
-    private static validateAcquisition(
-        terms: ProposalTerms,
-        acquirer: Company,
-        target: Company
-    ): string | null {
+    private static validateAcquisition(terms: ProposalTerms, acquirer: Company, target: Company): string | null {
         const price = terms.acquisitionPrice ?? 0;
         if (price <= 0) return 'Acquisition price must be positive';
         const stockVsCash = terms.stockVsCash ?? 0;
@@ -84,11 +80,7 @@ export class DealValidator {
         return null;
     }
 
-    private static validateStakePurchase(
-        terms: ProposalTerms,
-        buyer: Company,
-        target: Company
-    ): string | null {
+    private static validateStakePurchase(terms: ProposalTerms, buyer: Company, target: Company): string | null {
         const shares = terms.sharesRequested ?? 0;
         if (shares <= 0) return 'Shares requested must be positive';
         const pricePerShare = terms.pricePerShare ?? target.sharePrice;
@@ -103,11 +95,7 @@ export class DealValidator {
         return null;
     }
 
-    private static validateTrade(
-        terms: ProposalTerms,
-        from: Company,
-        to: Company
-    ): string | null {
+    private static validateTrade(terms: ProposalTerms, from: Company, to: Company): string | null {
         if (terms.offering) {
             for (const item of terms.offering) {
                 const err = this.validateTradeItem(item, from, true);
@@ -123,11 +111,7 @@ export class DealValidator {
         return null;
     }
 
-    private static validateTradeItem(
-        item: TradeItem,
-        company: Company,
-        isOffering: boolean
-    ): string | null {
+    private static validateTradeItem(item: TradeItem, company: Company, isOffering: boolean): string | null {
         switch (item.type) {
             case 'cash':
                 if (item.amount < 0) return 'Cash amount cannot be negative';
@@ -154,11 +138,7 @@ export class DealValidator {
         return null;
     }
 
-    private static validatePatentLicense(
-        terms: ProposalTerms,
-        licensor: Company,
-        licensee: Company
-    ): string | null {
+    private static validatePatentLicense(terms: ProposalTerms, licensor: Company, licensee: Company): string | null {
         const ids = terms.licensesFromInitiator ?? [];
         if (ids.length === 0) return 'At least one patent or milestone must be offered for license';
         const seen = new Set<string>();
@@ -176,11 +156,7 @@ export class DealValidator {
         return null;
     }
 
-    private static validateCrossLicense(
-        terms: ProposalTerms,
-        from: Company,
-        to: Company
-    ): string | null {
+    private static validateCrossLicense(terms: ProposalTerms, from: Company, to: Company): string | null {
         const fromIds = terms.licensesFromInitiator ?? [];
         const toIds = terms.licensesFromRecipient ?? [];
         if (fromIds.length === 0 && toIds.length === 0) {
@@ -210,11 +186,7 @@ export class DealValidator {
         return null;
     }
 
-    private static validateBusinessUnitSale(
-        terms: ProposalTerms,
-        buyer: Company,
-        seller: Company
-    ): string | null {
+    private static validateBusinessUnitSale(terms: ProposalTerms, buyer: Company, seller: Company): string | null {
         const revenueShare = terms.revenueSharePercent ?? 0;
         const workforceShare = terms.workforceSharePercent ?? 0;
         if (revenueShare < 0 || revenueShare > 100) {

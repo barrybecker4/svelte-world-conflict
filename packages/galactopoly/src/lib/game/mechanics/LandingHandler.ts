@@ -36,7 +36,7 @@ export class LandingHandler {
     ): { propertyId: number; propertyName: string; propertyPrice: number } | undefined {
         // Try to get property ID from space directly
         let propertyId: number | undefined;
-        
+
         if ('id' in space && typeof space.id === 'number') {
             propertyId = space.id;
         } else if (space.type === 'spaceport') {
@@ -77,7 +77,7 @@ export class LandingHandler {
         diceRoll?: number
     ): LandingAction {
         const space = state.getBoardSpaceAtPosition(position);
-        
+
         if (!space) {
             return { type: 'none' };
         }
@@ -173,7 +173,7 @@ export class LandingHandler {
 
         // Check if property is owned
         const ownerSlot = state.getPropertyOwner(propertyId);
-        
+
         if (ownerSlot === undefined) {
             // Property is unowned - player can buy it
             return {
@@ -207,4 +207,3 @@ export class LandingHandler {
         };
     }
 }
-

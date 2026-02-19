@@ -20,7 +20,7 @@ describe('feedbackHandler', () => {
 
     beforeEach(() => {
         vi.clearAllMocks();
-        
+
         mockSendEmail = vi.fn().mockResolvedValue(undefined);
         mockEmailService = {
             sendEmail: mockSendEmail
@@ -367,7 +367,7 @@ describe('feedbackHandler', () => {
             const realEnv = await envLoader.getEnv();
             const resendApiKey = (process.env.RESEND_API_KEY || realEnv.RESEND_API_KEY) as string | undefined;
             const emailEndpoint = (process.env.EMAIL_ENDPOINT || realEnv.EMAIL_ENDPOINT) as string | undefined;
-            
+
             if (!resendApiKey && !emailEndpoint) {
                 console.log('Skipping real email test - no email service configured in .dev.vars or process.env');
                 return;
@@ -378,15 +378,21 @@ describe('feedbackHandler', () => {
                 ...realEnv,
                 RESEND_API_KEY: resendApiKey,
                 EMAIL_ENDPOINT: emailEndpoint,
-                FEEDBACK_EMAIL: (process.env.FEEDBACK_EMAIL || realEnv.FEEDBACK_EMAIL || 'barrybecker4@gmail.com') as string,
-                FEEDBACK_FROM_EMAIL: (process.env.FEEDBACK_FROM_EMAIL || realEnv.FEEDBACK_FROM_EMAIL || 'test@example.com') as string
+                FEEDBACK_EMAIL: (process.env.FEEDBACK_EMAIL ||
+                    realEnv.FEEDBACK_EMAIL ||
+                    'barrybecker4@gmail.com') as string,
+                FEEDBACK_FROM_EMAIL: (process.env.FEEDBACK_FROM_EMAIL ||
+                    realEnv.FEEDBACK_FROM_EMAIL ||
+                    'test@example.com') as string
             });
 
             const realEmailService = emailService.createEmailService({
                 RESEND_API_KEY: resendApiKey,
                 EMAIL_ENDPOINT: emailEndpoint,
                 FEEDBACK_EMAIL: 'barrybecker4@gmail.com',
-                FEEDBACK_FROM_EMAIL: (process.env.FEEDBACK_FROM_EMAIL || realEnv.FEEDBACK_FROM_EMAIL || 'test@example.com') as string
+                FEEDBACK_FROM_EMAIL: (process.env.FEEDBACK_FROM_EMAIL ||
+                    realEnv.FEEDBACK_FROM_EMAIL ||
+                    'test@example.com') as string
             });
 
             if (!realEmailService) {
@@ -421,7 +427,7 @@ describe('feedbackHandler', () => {
             const realEnv = await envLoader.getEnv();
             const resendApiKey = (process.env.RESEND_API_KEY || realEnv.RESEND_API_KEY) as string | undefined;
             const emailEndpoint = (process.env.EMAIL_ENDPOINT || realEnv.EMAIL_ENDPOINT) as string | undefined;
-            
+
             if (!resendApiKey && !emailEndpoint) {
                 console.log('Skipping real email test - no email service configured in .dev.vars or process.env');
                 return;
@@ -432,15 +438,21 @@ describe('feedbackHandler', () => {
                 ...realEnv,
                 RESEND_API_KEY: resendApiKey,
                 EMAIL_ENDPOINT: emailEndpoint,
-                FEEDBACK_EMAIL: (process.env.FEEDBACK_EMAIL || realEnv.FEEDBACK_EMAIL || 'barrybecker4@gmail.com') as string,
-                FEEDBACK_FROM_EMAIL: (process.env.FEEDBACK_FROM_EMAIL || realEnv.FEEDBACK_FROM_EMAIL || 'test@example.com') as string
+                FEEDBACK_EMAIL: (process.env.FEEDBACK_EMAIL ||
+                    realEnv.FEEDBACK_EMAIL ||
+                    'barrybecker4@gmail.com') as string,
+                FEEDBACK_FROM_EMAIL: (process.env.FEEDBACK_FROM_EMAIL ||
+                    realEnv.FEEDBACK_FROM_EMAIL ||
+                    'test@example.com') as string
             });
 
             const realEmailService = emailService.createEmailService({
                 RESEND_API_KEY: resendApiKey,
                 EMAIL_ENDPOINT: emailEndpoint,
                 FEEDBACK_EMAIL: 'barrybecker4@gmail.com',
-                FEEDBACK_FROM_EMAIL: (process.env.FEEDBACK_FROM_EMAIL || realEnv.FEEDBACK_FROM_EMAIL || 'test@example.com') as string
+                FEEDBACK_FROM_EMAIL: (process.env.FEEDBACK_FROM_EMAIL ||
+                    realEnv.FEEDBACK_FROM_EMAIL ||
+                    'test@example.com') as string
             });
 
             if (!realEmailService) {

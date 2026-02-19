@@ -39,9 +39,9 @@ export interface StructuralRegimeShiftPayload {
 
 export interface EventEffect {
     type: EventEffectType;
-    target?: string;                        // Industry, asset name, etc.
-    factor?: number;                       // Multiplier (e.g., 0.85 = -15%)
-    absolute?: number;                     // Absolute change
+    target?: string; // Industry, asset name, etc.
+    factor?: number; // Multiplier (e.g., 0.85 = -15%)
+    absolute?: number; // Absolute change
     description: string;
     structuralRegimeShift?: StructuralRegimeShiftPayload; // For type === 'structural_regime_shift'
 }
@@ -62,15 +62,15 @@ export interface BlackSwanEvent {
     id: string;
     name: string;
     description: string;
-    baseProbability: number;               // Annual probability (0-1)
-    prerequisites?: string[];              // Tech milestone IDs or conditions
+    baseProbability: number; // Annual probability (0-1)
+    prerequisites?: string[]; // Tech milestone IDs or conditions
     severity: 1 | 2 | 3 | 4 | 5;
     duration: EventDuration;
     primaryEffects: EventEffect[];
     secondaryEffects: ConditionalEffect[];
     cascadeTriggers: CascadeTrigger[];
     cascadeMode?: 'independent' | 'exclusive'; // How to handle multiple cascades: independent rolls or pick one
-    assetsAffected?: TradableAsset[];     // Assets that receive ongoing return modifiers while event is active
+    assetsAffected?: TradableAsset[]; // Assets that receive ongoing return modifiers while event is active
 }
 
 export interface ActiveEvent {
@@ -78,7 +78,7 @@ export interface ActiveEvent {
     name: string;
     description: string;
     startDate: Date;
-    endDate: Date | null;                  // null for instant events
+    endDate: Date | null; // null for instant events
     severity: 1 | 2 | 3 | 4 | 5;
     appliedEffects: EventEffect[];
 }

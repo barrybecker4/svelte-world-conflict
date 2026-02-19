@@ -103,19 +103,19 @@ export function useGameModals(
     const handleBuyProperty = async (): Promise<void> => {
         const pendingLandingAction = getPendingLandingAction();
         if (!pendingLandingAction?.propertyId) return;
-        
+
         const propertyId = pendingLandingAction.propertyId;
         const gameId = getGameId();
         const playerId = getPlayerId();
         const apiClient = createApiClient(gameId);
-        
+
         const result = await handleGameStateApiCall(
             () => apiClient.buyProperty(playerId, propertyId),
             callbacks.onError,
             callbacks.onGameStateUpdate,
             'Failed to buy property'
         );
-        
+
         if (result?.playerEvent) {
             addEvent(result.playerEvent);
         }
@@ -137,14 +137,14 @@ export function useGameModals(
         const gameId = getGameId();
         const playerId = getPlayerId();
         const apiClient = createApiClient(gameId);
-        
+
         const result = await handleGameStateApiCall(
             () => apiClient.declineProperty(playerId, propertyId),
             callbacks.onError,
             callbacks.onGameStateUpdate,
             'Failed to decline property'
         );
-        
+
         if (result?.playerEvent) {
             addEvent(result.playerEvent);
         }
@@ -155,31 +155,27 @@ export function useGameModals(
         // then fall back to pending landing action
         const propertyId = state.payRentData?.propertyId ?? getPendingLandingAction()?.propertyId;
         const diceRoll = state.payRentData?.diceRoll ?? getPendingLandingAction()?.diceRoll;
-        
+
         if (!propertyId) {
-            logger.error('Cannot pay rent: missing propertyId', { 
-                payRentData: state.payRentData, 
-                pendingAction: getPendingLandingAction() 
+            logger.error('Cannot pay rent: missing propertyId', {
+                payRentData: state.payRentData,
+                pendingAction: getPendingLandingAction()
             });
             callbacks.onError('Cannot pay rent: missing property information');
             return;
         }
-        
+
         const gameId = getGameId();
         const playerId = getPlayerId();
         const apiClient = createApiClient(gameId);
-        
+
         const result = await handleGameStateApiCall(
-            () => apiClient.payRent(
-                playerId,
-                propertyId,
-                diceRoll
-            ),
+            () => apiClient.payRent(playerId, propertyId, diceRoll),
             callbacks.onError,
             callbacks.onGameStateUpdate,
             'Failed to pay rent'
         );
-        
+
         if (result?.playerEvent) {
             addEvent(result.playerEvent);
         }
@@ -197,26 +193,26 @@ export function useGameModals(
         const gameId = getGameId();
         const playerId = getPlayerId();
         const apiClient = createApiClient(gameId);
-        
+
         const result = await handleGameStateApiCall(
             () => apiClient.drawCard(playerId, cardType),
             callbacks.onError,
             callbacks.onGameStateUpdate,
             'Failed to draw card'
         );
-        
+
         if (!result) {
             callbacks.onClearPendingAction();
             return;
         }
-        
+
         // Play card draw sound
         if (cardType === 'random-events') {
             await playSound(SOUNDS.CARD_DRAW_RANDOM);
         } else {
             await playSound(SOUNDS.CARD_DRAW_SOCIAL);
         }
-        
+
         if (result.card) {
             state.currentCard = result.card;
             state.showCardModal = true;

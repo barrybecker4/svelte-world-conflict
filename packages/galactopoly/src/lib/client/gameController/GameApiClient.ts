@@ -30,15 +30,11 @@ export class GameApiClient {
     /**
      * Helper to make API requests with error handling
      */
-    static async makeApiRequest<T>(
-        url: string,
-        options?: RequestInit,
-        errorMessage?: string
-    ): Promise<T> {
+    static async makeApiRequest<T>(url: string, options?: RequestInit, errorMessage?: string): Promise<T> {
         const response = await fetch(url, options);
 
         if (!response.ok) {
-            const error = await response.json() as { error?: string };
+            const error = (await response.json()) as { error?: string };
             throw new Error(error.error || errorMessage || 'API request failed');
         }
 
@@ -58,11 +54,7 @@ export class GameApiClient {
     /**
      * Instance method helper for API requests with gameState normalization
      */
-    async makeRequest<T>(
-        endpoint: string,
-        options?: RequestInit,
-        errorMessage?: string
-    ): Promise<T> {
+    async makeRequest<T>(endpoint: string, options?: RequestInit, errorMessage?: string): Promise<T> {
         const url = `/api/game/${this.gameId}${endpoint}`;
         const data = await GameApiClient.makeApiRequest<T>(url, options, errorMessage);
         return GameApiClient.normalizeResponse(data);

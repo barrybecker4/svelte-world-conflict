@@ -11,10 +11,16 @@ import { logger } from 'multiplayer-framework/shared';
 export interface UseGameStateEffectsCallbacks {
     onTradeDetected: (trade: TradeOffer) => void;
     /** gameState is passed so the receiver can delay showing the modal until movement animation completes (e.g. last opponent bankrupt from landing). */
-    onVictoryDetected: (winner: { slotIndex: number; name: string }, gameState: GalactopolyGameStateData | null) => void;
+    onVictoryDetected: (
+        winner: { slotIndex: number; name: string },
+        gameState: GalactopolyGameStateData | null
+    ) => void;
     onAuctionDetected: (auction: AuctionState | null) => void;
     /** gameState is passed so the receiver can delay showing the dialog until movement animation completes (e.g. bankruptcy from landing). */
-    onEliminationDetected: (eliminatedPlayer: { slotIndex: number; name: string; token: string }, gameState: GalactopolyGameStateData | null) => void;
+    onEliminationDetected: (
+        eliminatedPlayer: { slotIndex: number; name: string; token: string },
+        gameState: GalactopolyGameStateData | null
+    ) => void;
     onGameStateUpdate: (gameState: GalactopolyGameStateData) => void;
 }
 
@@ -46,7 +52,6 @@ export function useGameStateEffects(
     getGameId: () => string,
     callbacks: UseGameStateEffectsCallbacks
 ): UseGameStateEffectsReturn {
-
     const setupTradeEffect = (
         getGameState: () => GalactopolyGameStateData | null,
         playerSlotIndex: number,
@@ -56,12 +61,14 @@ export function useGameStateEffects(
         return () => {
             const gameState = getGameState();
             if (!gameState) return;
-            
+
             const state = GalactopolyGameState.fromJSON(gameState);
             const pendingTrades = state.getPlayerTrades(playerSlotIndex);
-            
+
             // Check if there's a trade where we're the recipient
-            const incomingTrade = pendingTrades.find(t => t.recipientSlot === playerSlotIndex && t.status === 'pending');
+            const incomingTrade = pendingTrades.find(
+                t => t.recipientSlot === playerSlotIndex && t.status === 'pending'
+            );
             if (incomingTrade && !isTradeModalOpen()) {
                 callbacks.onTradeDetected(incomingTrade);
             }
@@ -77,18 +84,20 @@ export function useGameStateEffects(
         return () => {
             const gameState = getGameState();
             if (!gameState) return;
-            
+
             const state = GalactopolyGameState.fromJSON(gameState);
             const isGameComplete = state.isGameComplete();
             const winner = state.endResult;
-            
-            // Show victory modal if game is complete, winner is a player (not DRAWN_GAME), 
+
+            // Show victory modal if game is complete, winner is a player (not DRAWN_GAME),
             // and we haven't shown it yet (show for any winner, not just current player)
-            if (isGameComplete && 
-                winner && 
-                winner !== 'DRAWN_GAME' && 
+            if (
+                isGameComplete &&
+                winner &&
+                winner !== 'DRAWN_GAME' &&
                 typeof winner === 'object' &&
-                !hasShownVictoryModal()) {
+                !hasShownVictoryModal()
+            ) {
                 callbacks.onVictoryDetected(winner, gameState);
             }
         };
@@ -107,7 +116,7 @@ export function useGameStateEffects(
 
             const state = GalactopolyGameState.fromJSON(gameState);
             const activeAuction = state.state.activeAuction;
-            
+
             // Notify about auction state change
             // The server handles auction expiration and sends WebSocket updates
             // When the auction ends, the WebSocket will notify us and this effect will run again
@@ -123,11 +132,11 @@ export function useGameStateEffects(
         return () => {
             const gameState = getGameState();
             if (!gameState) return;
-            
+
             const state = GalactopolyGameState.fromJSON(gameState);
             const eliminatedPlayers = state.state.eliminatedPlayers || [];
             const shown = shownEliminations();
-            
+
             // Check for newly eliminated players
             for (const eliminatedSlot of eliminatedPlayers) {
                 if (!shown.has(eliminatedSlot)) {

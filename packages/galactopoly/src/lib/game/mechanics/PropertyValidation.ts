@@ -34,7 +34,7 @@ export class PropertyValidation {
 
         // Get all properties of this color
         const allPropsOfColor = state.state.properties.filter(p => p.color === color);
-        
+
         // Check if all properties in the set are unmortgaged
         const allUnmortgaged = allPropsOfColor.every(prop => !state.isPropertyMortgaged(prop.id));
         if (!allUnmortgaged) {

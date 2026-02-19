@@ -1,38 +1,38 @@
 {
-  "name": "multiplayer-framework",
-  "version": "1.0.0",
-  "description": "Minimal multiplayer WebSocket framework for games with Cloudflare infrastructure",
-  "type": "module",
-  "main": "./dist/index.js",
-  "types": "./dist/index.d.ts",
-  "exports": {
-    ".": "./dist/index.js",
-    "./client": "./dist/client/index.js",
-    "./server": "./dist/server/index.js",
-    "./worker": "./dist/worker/index.js",
-    "./shared": "./dist/shared/index.js"
-  },
-  "scripts": {
-    "build": "tsc",
-    "test": "vitest",
-    "test:watch": "vitest --watch"
-  },
-  "keywords": [
-    "multiplayer",
-    "websocket",
-    "cloudflare",
-    "durable-objects",
-    "game-framework"
-  ],
-  "license": "AGPL-3.0-only",
-  "dependencies": {
-    "@cloudflare/workers-types": "^4.20250614.0",
-    "seedrandom": "^3.0.5"
-  },
-  "devDependencies": {
-    "@types/seedrandom": "^3.0.8",
-    "typescript": "^5.0.0",
-    "vitest": "^3.2.3",
-    "vite": "^6.2.6"
-  }
+    "name": "multiplayer-framework",
+    "version": "1.0.0",
+    "description": "Minimal multiplayer WebSocket framework for games with Cloudflare infrastructure",
+    "type": "module",
+    "main": "./dist/index.js",
+    "types": "./dist/index.d.ts",
+    "exports": {
+        ".": "./dist/index.js",
+        "./client": "./dist/client/index.js",
+        "./server": "./dist/server/index.js",
+        "./worker": "./dist/worker/index.js",
+        "./shared": "./dist/shared/index.js"
+    },
+    "scripts": {
+        "build": "tsc",
+        "test": "vitest",
+        "test:watch": "vitest --watch"
+    },
+    "keywords": [
+        "multiplayer",
+        "websocket",
+        "cloudflare",
+        "durable-objects",
+        "game-framework"
+    ],
+    "license": "AGPL-3.0-only",
+    "dependencies": {
+        "@cloudflare/workers-types": "^4.20250614.0",
+        "seedrandom": "^3.0.5"
+    },
+    "devDependencies": {
+        "@types/seedrandom": "^3.0.8",
+        "typescript": "^5.0.0",
+        "vitest": "^3.2.3",
+        "vite": "^6.2.6"
+    }
 }

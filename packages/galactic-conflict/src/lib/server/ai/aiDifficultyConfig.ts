@@ -44,13 +44,13 @@ export function getAIDifficultyConfig(difficulty: AiDifficulty): AIDifficultyCon
                     minSourceShips: 10,
                     minAdvantage: 4,
                     minShipsToSend: 6,
-                    defenseBuffer: 5,
+                    defenseBuffer: 5
                 },
                 build: {
                     resourceMultiplier: 2,
                     minShipsOnPlanet: 3,
-                    maxBuildAtOnce: 3,
-                },
+                    maxBuildAtOnce: 3
+                }
             };
         case 'medium':
             return {
@@ -59,13 +59,13 @@ export function getAIDifficultyConfig(difficulty: AiDifficulty): AIDifficultyCon
                     minSourceShips: 6,
                     minAdvantage: 2,
                     minShipsToSend: 4,
-                    defenseBuffer: 3,
+                    defenseBuffer: 3
                 },
                 build: {
                     resourceMultiplier: 1.5,
                     minShipsOnPlanet: 2,
-                    maxBuildAtOnce: 5,
-                },
+                    maxBuildAtOnce: 5
+                }
             };
         case 'hard':
             return {
@@ -74,13 +74,13 @@ export function getAIDifficultyConfig(difficulty: AiDifficulty): AIDifficultyCon
                     minSourceShips: 2, // attack with fewer ships
                     minAdvantage: 1, // require slight advantage for primary attacks
                     minShipsToSend: 2, // send small fleets, but not single ships
-                    defenseBuffer: 2, // keep 1 ship for defense
+                    defenseBuffer: 2 // keep 1 ship for defense
                 },
                 build: {
                     resourceMultiplier: 1,
                     minShipsOnPlanet: 0,
-                    maxBuildAtOnce: 20, // build more aggressively
-                },
+                    maxBuildAtOnce: 20 // build more aggressively
+                }
             };
         default:
             // Default to medium

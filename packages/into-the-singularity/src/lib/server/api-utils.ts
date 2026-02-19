@@ -28,11 +28,7 @@ export function generatePlayerId(): string {
  * Handle API errors consistently.
  * Replaces generic timeout messages with diagnostic info (operation, cause, suggested action).
  */
-export function handleApiError(
-    error: unknown,
-    operation: string,
-    context?: Record<string, unknown>
-): Response {
+export function handleApiError(error: unknown, operation: string, context?: Record<string, unknown>): Response {
     let errorMessage = error instanceof Error ? error.message : 'Unknown error';
 
     if (isTimeoutError(error)) {
@@ -110,12 +106,30 @@ export function validatePlayerSetup(setup: unknown): { valid: boolean; error?: s
         return { valid: false, error: 'Company name is required' };
     }
 
-    const validIndustries = ['ai_ml', 'robotics', 'biotech', 'energy', 'finance', 'semiconductors', 'consumer_tech', 'defense'];
+    const validIndustries = [
+        'ai_ml',
+        'robotics',
+        'biotech',
+        'energy',
+        'finance',
+        'semiconductors',
+        'consumer_tech',
+        'defense'
+    ];
     if (!playerSetup.industry || !validIndustries.includes(playerSetup.industry)) {
         return { valid: false, error: 'Invalid industry' };
     }
 
-    const validLocations = ['san_francisco', 'austin', 'new_york', 'shenzhen', 'london', 'singapore', 'berlin', 'dubai'];
+    const validLocations = [
+        'san_francisco',
+        'austin',
+        'new_york',
+        'shenzhen',
+        'london',
+        'singapore',
+        'berlin',
+        'dubai'
+    ];
     if (!playerSetup.location || !validLocations.includes(playerSetup.location)) {
         return { valid: false, error: 'Invalid location' };
     }
@@ -143,9 +157,6 @@ export function requirePlatform(platform: App.Platform | undefined): App.Platfor
  * Uses the existing serializeGameState utility with proper types
  * @param humanPlayerIds Optional set of human player IDs to use when calculating actualRate
  */
-export function serializeGameStateForResponse(
-    gameState: GameState,
-    humanPlayerIds?: Set<string>
-): GameStateData {
+export function serializeGameStateForResponse(gameState: GameState, humanPlayerIds?: Set<string>): GameStateData {
     return serializeGameState(gameState, humanPlayerIds);
 }

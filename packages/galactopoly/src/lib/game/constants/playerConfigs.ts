@@ -50,9 +50,9 @@ export const TOKEN_NAMES: Record<TokenType, string> = {
     'crescent-moon': 'Crescent Moon',
     'star-4': '4-Pointed Star',
     'star-5': '5-Pointed Star',
-    'rocket': 'Rocket',
-    'astronaut': 'Astronaut',
-    'alien': 'Alien'
+    rocket: 'Rocket',
+    astronaut: 'Astronaut',
+    alien: 'Alien'
 };
 
 export function getPlayerConfig(playerSlotIndex: number): PlayerColorConfig {
@@ -67,9 +67,14 @@ export function getPlayerToken(playerSlotIndex: number): TokenType {
     return getPlayerConfig(playerSlotIndex).token;
 }
 
-export function createPlayerWithConfig(name: string, slotIndex: number, isAI: boolean = false, difficulty?: 'easy' | 'medium' | 'hard'): Player {
+export function createPlayerWithConfig(
+    name: string,
+    slotIndex: number,
+    isAI: boolean = false,
+    difficulty?: 'easy' | 'medium' | 'hard'
+): Player {
     const config = getPlayerConfig(slotIndex);
-    
+
     return {
         slotIndex,
         name: name.trim() || config.defaultName,
@@ -79,4 +84,3 @@ export function createPlayerWithConfig(name: string, slotIndex: number, isAI: bo
         token: config.token
     };
 }
-

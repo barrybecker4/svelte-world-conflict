@@ -30,15 +30,13 @@ export function useTimeRate(context: UseTimeRateContext) {
 
         const players = context.getPlayers();
         if (players.length > 0) {
-            const aiPlayerIds = new Set(players.filter((p) => p.isAI).map((p) => p.playerId));
+            const aiPlayerIds = new Set(players.filter(p => p.isAI).map(p => p.playerId));
             for (const aiId of aiPlayerIds) {
                 humanPlayerIds.delete(aiId);
             }
         }
 
-        return gameStateData.timeControl.calculateActualRate(
-            humanPlayerIds.size > 0 ? humanPlayerIds : undefined
-        );
+        return gameStateData.timeControl.calculateActualRate(humanPlayerIds.size > 0 ? humanPlayerIds : undefined);
     }
 
     async function sendTimeRateVote(rate: number, retryCount: number = 0): Promise<void> {

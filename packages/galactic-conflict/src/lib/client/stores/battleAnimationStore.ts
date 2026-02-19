@@ -1,6 +1,6 @@
 /**
  * Battle Animation Store
- * 
+ *
  * Plays back battle replays received from the server
  * Each replay contains the full battle sequence (dice rolls, casualties per round)
  */
@@ -48,10 +48,7 @@ const processedReplayIds = new Set<string>();
 /**
  * Helper function to update a battle animation state
  */
-function updateBattleAnimation(
-    replayId: string,
-    updater: (state: BattleAnimationState) => void
-): void {
+function updateBattleAnimation(replayId: string, updater: (state: BattleAnimationState) => void): void {
     battleAnimations.update(map => {
         const state = map.get(replayId);
         if (state) {
@@ -71,14 +68,16 @@ export function queueBattleReplay(replay: BattleReplay): void {
     }
     processedReplayIds.add(replay.id);
 
-    console.log(`[BattleAnimation] Queueing replay for ${replay.planetName}: ${replay.attackerInitialShips} vs ${replay.defenderInitialShips}`);
+    console.log(
+        `[BattleAnimation] Queueing replay for ${replay.planetName}: ${replay.attackerInitialShips} vs ${replay.defenderInitialShips}`
+    );
 
     // Capture pre-battle planet state from replay data
     // This preserves the suspense by showing the planet as it was before the battle
     // The planet in gameState has already been updated with the battle outcome
     const preBattlePlanetState: { ownerId: number | null; ships: number } = {
         ownerId: replay.defenderPlayerId === -1 ? null : replay.defenderPlayerId,
-        ships: replay.defenderInitialShips,
+        ships: replay.defenderInitialShips
     };
 
     const state: BattleAnimationState = {
@@ -90,7 +89,7 @@ export function queueBattleReplay(replay: BattleReplay): void {
         lastRoundResult: null,
         phase: 'starting',
         outcomeMessage: null,
-        preBattlePlanetState: preBattlePlanetState,
+        preBattlePlanetState: preBattlePlanetState
     };
 
     battleAnimations.update(map => {
@@ -124,7 +123,7 @@ async function playBattleAnimation(replayId: string): Promise<void> {
     for (let i = 0; i < replay.rounds.length; i++) {
         const round = replay.rounds[i];
         await playRound(replayId, round, i);
-        
+
         // Check if animation was cancelled
         if (!get(battleAnimations).has(replayId)) {
             return;
@@ -154,7 +153,7 @@ async function playRound(replayId: string, round: BattleReplayRound, roundIndex:
         state.currentRoundIndex = roundIndex;
         state.currentDiceRolls = {
             attacker: round.attackerDice,
-            defender: round.defenderDice,
+            defender: round.defenderDice
         };
         state.lastRoundResult = null;
     });
@@ -166,7 +165,7 @@ async function playRound(replayId: string, round: BattleReplayRound, roundIndex:
     updateBattleAnimation(replayId, state => {
         state.lastRoundResult = {
             attackerLost: round.attackerLosses,
-            defenderLost: round.defenderLosses,
+            defenderLost: round.defenderLosses
         };
         state.displayedAttackerShips = round.attackerShipsAfter;
         state.displayedDefenderShips = round.defenderShipsAfter;
@@ -214,15 +213,19 @@ async function showOutcome(replayId: string): Promise<void> {
         outcomeMessage = `${replay.planetName} defended!`;
     }
 
-    console.log(`[BattleAnimation] Showing outcome for ${replay.planetName}: ${outcomeMessage}, winnerId: ${replay.winnerId}`);
+    console.log(
+        `[BattleAnimation] Showing outcome for ${replay.planetName}: ${outcomeMessage}, winnerId: ${replay.winnerId}`
+    );
 
     updateBattleAnimation(replayId, state => {
         state.phase = 'outcome';
         state.currentDiceRolls = null;
         state.outcomeMessage = outcomeMessage;
-        console.log(`[BattleAnimation] Updated animation state - planetId: ${replay.planetId}, phase: ${state.phase}, message: ${state.outcomeMessage}`);
+        console.log(
+            `[BattleAnimation] Updated animation state - planetId: ${replay.planetId}, phase: ${state.phase}, message: ${state.outcomeMessage}`
+        );
     });
-    
+
     // Small delay to ensure the UI updates before continuing
     await delay(100);
 }

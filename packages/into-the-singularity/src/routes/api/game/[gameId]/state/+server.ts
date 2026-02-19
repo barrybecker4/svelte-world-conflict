@@ -24,14 +24,15 @@ export const GET: RequestHandler = async ({ params, platform }) => {
         }
 
         // Get human player IDs (exclude AI players from time rate calculation)
-        const humanPlayerIds = new Set(
-            game.players.filter(p => !p.isAI).map(p => p.playerId)
-        );
+        const humanPlayerIds = new Set(game.players.filter(p => !p.isAI).map(p => p.playerId));
 
         return json({
             gameId,
             status: game.status,
-            gameState: serializeGameStateForResponse(game.gameState, humanPlayerIds.size > 0 ? humanPlayerIds : undefined),
+            gameState: serializeGameStateForResponse(
+                game.gameState,
+                humanPlayerIds.size > 0 ? humanPlayerIds : undefined
+            ),
             players: game.players
         });
     } catch (error) {

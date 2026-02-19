@@ -1,6 +1,6 @@
 # Multiplayer WebSocket Framework
 
-A minimal, framework-agnostic WebSocket library for building multiplayer games with Cloudflare infrastructure. 
+A minimal, framework-agnostic WebSocket library for building multiplayer games with Cloudflare infrastructure.
 Works with any JavaScript framework (Svelte, React, Vue, vanilla JS, etc.).
 
 ## Features
@@ -38,22 +38,22 @@ import type { BaseMessage } from 'multiplayer-framework/shared';
 
 // Your game state type
 export interface MyGameState {
-  board: string[][];
-  currentPlayer: 'X' | 'O';
-  winner: string | null;
-  turnNumber: number;
+    board: string[][];
+    currentPlayer: 'X' | 'O';
+    winner: string | null;
+    turnNumber: number;
 }
 
 // Your custom message types (extend BaseMessage)
 export interface MoveMessage extends BaseMessage {
-  type: 'move';
-  position: { x: number; y: number };
+    type: 'move';
+    position: { x: number; y: number };
 }
 
 export interface ChatMessage extends BaseMessage {
-  type: 'chat';
-  text: string;
-  sender: string;
+    type: 'chat';
+    text: string;
+    sender: string;
 }
 
 // Union of all your outgoing message types
@@ -69,8 +69,8 @@ import type { MyGameState, GameMessage } from './types';
 
 // Configure your worker URL
 const config: WebSocketConfig = {
-  workerUrl: 'your-worker.workers.dev',
-  localHost: 'localhost:8787' // for local development
+    workerUrl: 'your-worker.workers.dev',
+    localHost: 'localhost:8787' // for local development
 };
 
 // Create a fully typed client
@@ -80,20 +80,20 @@ const client = new WebSocketClient<MyGameState, GameMessage>(config);
 await client.connect('game-123');
 
 // Listen for game updates - gameState is typed as MyGameState
-client.onGameUpdate((gameState) => {
-  console.log('Current player:', gameState.currentPlayer); // ✓ Type-safe
-  console.log('Turn:', gameState.turnNumber); // ✓ Type-safe
+client.onGameUpdate(gameState => {
+    console.log('Current player:', gameState.currentPlayer); // ✓ Type-safe
+    console.log('Turn:', gameState.turnNumber); // ✓ Type-safe
 });
 
 // Send typed messages - TypeScript ensures correct message shape
 client.send({
-  type: 'move',
-  position: { x: 0, y: 1 }
+    type: 'move',
+    position: { x: 0, y: 1 }
 });
 
 // Custom message handlers with typed payloads
-client.on<{ text: string }>('chat', (data) => {
-  console.log('Chat received:', data.text); // ✓ Type-safe
+client.on<{ text: string }>('chat', data => {
+    console.log('Chat received:', data.text); // ✓ Type-safe
 });
 
 // Disconnect when done
@@ -110,61 +110,58 @@ import type { MyGameState } from './types';
 
 // Define your game record type
 interface GameRecord {
-  gameId: string;
-  status: 'PENDING' | 'ACTIVE' | 'COMPLETED';
-  gameState: MyGameState;
+    gameId: string;
+    status: 'PENDING' | 'ACTIVE' | 'COMPLETED';
+    gameState: MyGameState;
 }
 
 export async function POST({ request, platform, params }) {
-  // Initialize storage - extract the KV binding from platform
-  const kv = platform?.env?.YOUR_KV_NAMESPACE;
-  const storage = new KVStorageAdapter(kv, 'YOUR_KV_NAMESPACE');
+    // Initialize storage - extract the KV binding from platform
+    const kv = platform?.env?.YOUR_KV_NAMESPACE;
+    const storage = new KVStorageAdapter(kv, 'YOUR_KV_NAMESPACE');
 
-  // Load game state with proper typing
-  const gameId = params.gameId;
-  const game = await storage.get<GameRecord>(`game:${gameId}`);
-  
-  if (!game) {
-    return json({ error: 'Game not found' }, { status: 404 });
-  }
+    // Load game state with proper typing
+    const gameId = params.gameId;
+    const game = await storage.get<GameRecord>(`game:${gameId}`);
 
-  // Process move and update state (your game logic)
-  const updatedGameState: MyGameState = {
-    ...game.gameState,
-    // ... apply move logic
-  };
+    if (!game) {
+        return json({ error: 'Game not found' }, { status: 404 });
+    }
 
-  // Save updated state with type safety
-  await storage.put<GameRecord>(`game:${gameId}`, {
-    ...game,
-    gameState: updatedGameState
-  });
+    // Process move and update state (your game logic)
+    const updatedGameState: MyGameState = {
+        ...game.gameState
+        // ... apply move logic
+    };
 
-  // Notify all connected clients via WebSocket worker
-  await notifyClients<MyGameState>(gameId, {
-    type: 'gameUpdate',
-    gameId,
-    gameState: updatedGameState
-  });
+    // Save updated state with type safety
+    await storage.put<GameRecord>(`game:${gameId}`, {
+        ...game,
+        gameState: updatedGameState
+    });
 
-  return json({ success: true });
+    // Notify all connected clients via WebSocket worker
+    await notifyClients<MyGameState>(gameId, {
+        type: 'gameUpdate',
+        gameId,
+        gameState: updatedGameState
+    });
+
+    return json({ success: true });
 }
 
-async function notifyClients<TGameState>(
-  gameId: string, 
-  message: GameUpdateMessage<TGameState>
-): Promise<void> {
-  const workerUrl = 'https://your-worker.workers.dev/notify';
-  const payload: NotificationPayload<GameUpdateMessage<TGameState>> = {
-    gameId,
-    message
-  };
-  
-  await fetch(workerUrl, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload)
-  });
+async function notifyClients<TGameState>(gameId: string, message: GameUpdateMessage<TGameState>): Promise<void> {
+    const workerUrl = 'https://your-worker.workers.dev/notify';
+    const payload: NotificationPayload<GameUpdateMessage<TGameState>> = {
+        gameId,
+        message
+    };
+
+    await fetch(workerUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+    });
 }
 ```
 
@@ -189,37 +186,38 @@ async function notifyClients<TGameState>(
 A generic WebSocket client for multiplayer communication.
 
 **Type Parameters:**
+
 - `TGameState` - The type of game state received from the server (default: `unknown`)
 - `TOutgoingMessage` - The type of messages that can be sent (must extend `BaseMessage`, default: `BaseMessage`)
 
 ```typescript
 class WebSocketClient<TGameState = unknown, TOutgoingMessage extends BaseMessage = BaseMessage> {
-  constructor(config: WebSocketConfig, playerId?: string);
-  
-  // Connection state
-  readonly connected: boolean;  // Current connection state
-  onConnectionChange(callback: (connected: boolean) => void): () => void;  // Returns unsubscribe fn
-  
-  // Connection management
-  connect(gameId: string): Promise<void>;
-  disconnect(): void;
-  isConnected(): boolean;
-  startKeepAlive(intervalMs?: number): void;
-  
-  // Send typed messages
-  send(message: TOutgoingMessage): void;
-  
-  // Standard event handlers with typed game state
-  onGameUpdate(callback: (data: TGameState) => void): void;
-  onGameStarted(callback: (data: TGameState) => void): void;
-  onPlayerJoined(callback: (data: TGameState) => void): void;
-  onGameEnded(callback: (data: TGameState) => void): void;
-  onError(callback: (error: string) => void): void;
-  onConnected(callback: () => void): void;
-  onDisconnected(callback: () => void): void;
-  
-  // Custom message types with typed payloads
-  on<TPayload>(messageType: string, callback: (data: TPayload) => void): void;
+    constructor(config: WebSocketConfig, playerId?: string);
+
+    // Connection state
+    readonly connected: boolean; // Current connection state
+    onConnectionChange(callback: (connected: boolean) => void): () => void; // Returns unsubscribe fn
+
+    // Connection management
+    connect(gameId: string): Promise<void>;
+    disconnect(): void;
+    isConnected(): boolean;
+    startKeepAlive(intervalMs?: number): void;
+
+    // Send typed messages
+    send(message: TOutgoingMessage): void;
+
+    // Standard event handlers with typed game state
+    onGameUpdate(callback: (data: TGameState) => void): void;
+    onGameStarted(callback: (data: TGameState) => void): void;
+    onPlayerJoined(callback: (data: TGameState) => void): void;
+    onGameEnded(callback: (data: TGameState) => void): void;
+    onError(callback: (error: string) => void): void;
+    onConnected(callback: () => void): void;
+    onDisconnected(callback: () => void): void;
+
+    // Custom message types with typed payloads
+    on<TPayload>(messageType: string, callback: (data: TPayload) => void): void;
 }
 ```
 
@@ -229,11 +227,11 @@ class WebSocketClient<TGameState = unknown, TOutgoingMessage extends BaseMessage
 
 ```typescript
 interface StorageAdapter {
-  get<T>(key: string): Promise<T | null>;
-  put<T>(key: string, value: T): Promise<void>;
-  delete(key: string): Promise<void>;
-  list(prefix?: string): Promise<{ keys: Array<{ name: string }> }>;
-  getStorageInfo(): StorageInfo;
+    get<T>(key: string): Promise<T | null>;
+    put<T>(key: string, value: T): Promise<void>;
+    delete(key: string): Promise<void>;
+    list(prefix?: string): Promise<{ keys: Array<{ name: string }> }>;
+    getStorageInfo(): StorageInfo;
 }
 ```
 
@@ -241,8 +239,8 @@ interface StorageAdapter {
 
 ```typescript
 class KVStorageAdapter implements StorageAdapter {
-  constructor(platform: KVPlatform, config: KVStorageConfig);
-  // Implements all StorageAdapter methods with full type safety
+    constructor(platform: KVPlatform, config: KVStorageConfig);
+    // Implements all StorageAdapter methods with full type safety
 }
 ```
 
@@ -253,59 +251,59 @@ The framework defines standard message types with generics for type safety:
 ```typescript
 // Base message - all messages extend this
 interface BaseMessage {
-  type: string;
-  timestamp?: number;
+    type: string;
+    timestamp?: number;
 }
 
 // Game state messages - generic over game state type
 interface GameStateMessage<TGameState> extends BaseMessage {
-  gameId: string;
-  gameState: TGameState;
+    gameId: string;
+    gameState: TGameState;
 }
 
 // Standard messages
 interface GameUpdateMessage<TGameState> extends GameStateMessage<TGameState> {
-  type: 'gameUpdate';
+    type: 'gameUpdate';
 }
 
 interface GameStartedMessage<TGameState> extends GameStateMessage<TGameState> {
-  type: 'gameStarted';
+    type: 'gameStarted';
 }
 
 interface PlayerJoinedMessage<TGameState> extends GameStateMessage<TGameState> {
-  type: 'playerJoined';
+    type: 'playerJoined';
 }
 
 interface GameEndedMessage<TGameState> extends GameStateMessage<TGameState> {
-  type: 'gameEnded';
+    type: 'gameEnded';
 }
 
 // Framework messages (no game state)
 interface SubscribeMessage extends BaseMessage {
-  type: 'subscribe';
-  gameId: string;
-  playerId?: string;
+    type: 'subscribe';
+    gameId: string;
+    playerId?: string;
 }
 
 interface PingMessage extends BaseMessage {
-  type: 'ping';
-  timestamp: number;
+    type: 'ping';
+    timestamp: number;
 }
 
 interface PongMessage extends BaseMessage {
-  type: 'pong';
-  timestamp: number;
+    type: 'pong';
+    timestamp: number;
 }
 
 interface ErrorMessage extends BaseMessage {
-  type: 'error';
-  error: string;
+    type: 'error';
+    error: string;
 }
 
 // Notification payload for HTTP notifications
 interface NotificationPayload<TMessage extends BaseMessage = BaseMessage> {
-  gameId: string;
-  message: TMessage;
+    gameId: string;
+    message: TMessage;
 }
 ```
 
@@ -318,12 +316,12 @@ import { isGameStateMessage, isErrorMessage } from 'multiplayer-framework/shared
 
 // Check if a message contains game state
 if (isGameStateMessage<MyGameState>(message)) {
-  console.log(message.gameState); // Typed as MyGameState
+    console.log(message.gameState); // Typed as MyGameState
 }
 
 // Check if a message is an error
 if (isErrorMessage(message)) {
-  console.log(message.error);
+    console.log(message.error);
 }
 ```
 
@@ -336,15 +334,15 @@ Here's a complete example with full type safety:
 import type { BaseMessage } from 'multiplayer-framework/shared';
 
 export interface TicTacToeState {
-  board: (string | null)[][];
-  currentPlayer: 'X' | 'O';
-  winner: string | null;
-  gameOver: boolean;
+    board: (string | null)[][];
+    currentPlayer: 'X' | 'O';
+    winner: string | null;
+    gameOver: boolean;
 }
 
 export interface MoveMessage extends BaseMessage {
-  type: 'move';
-  position: { x: number; y: number };
+    type: 'move';
+    position: { x: number; y: number };
 }
 
 // client.ts
@@ -352,25 +350,25 @@ import { WebSocketClient } from 'multiplayer-framework/client';
 import type { TicTacToeState, MoveMessage } from './types';
 
 const client = new WebSocketClient<TicTacToeState, MoveMessage>({
-  workerUrl: 'tic-tac-toe-ws.workers.dev'
+    workerUrl: 'tic-tac-toe-ws.workers.dev'
 });
 
 await client.connect('game-123');
 
-client.onGameUpdate((state) => {
-  renderBoard(state.board); // ✓ Type-safe
-  showCurrentPlayer(state.currentPlayer); // ✓ Type-safe
-  
-  if (state.winner) {
-    showWinner(state.winner);
-  }
+client.onGameUpdate(state => {
+    renderBoard(state.board); // ✓ Type-safe
+    showCurrentPlayer(state.currentPlayer); // ✓ Type-safe
+
+    if (state.winner) {
+        showWinner(state.winner);
+    }
 });
 
 function makeMove(x: number, y: number): void {
-  client.send({
-    type: 'move',
-    position: { x, y }
-  }); // ✓ Type-safe - TypeScript ensures this matches MoveMessage
+    client.send({
+        type: 'move',
+        position: { x, y }
+    }); // ✓ Type-safe - TypeScript ensures this matches MoveMessage
 }
 
 // server API route
@@ -379,36 +377,36 @@ import type { GameUpdateMessage } from 'multiplayer-framework/shared';
 import type { TicTacToeState } from '$lib/types';
 
 interface GameRecord {
-  gameId: string;
-  state: TicTacToeState;
+    gameId: string;
+    state: TicTacToeState;
 }
 
 export async function POST({ request, platform }) {
-  const storage = new KVStorageAdapter(platform?.env?.TTT_KV, 'TTT_KV');
-  const { gameId, position } = await request.json();
-  
-  const game = await storage.get<GameRecord>(`game:${gameId}`);
-  if (!game) return json({ error: 'Not found' }, { status: 404 });
-  
-  // Apply move (your game logic)
-  game.state.board[position.x][position.y] = game.state.currentPlayer;
-  game.state.currentPlayer = game.state.currentPlayer === 'X' ? 'O' : 'X';
-  
-  await storage.put<GameRecord>(`game:${gameId}`, game);
-  
-  // Notify all players with typed message
-  const notification: GameUpdateMessage<TicTacToeState> = {
-    type: 'gameUpdate',
-    gameId,
-    gameState: game.state
-  };
-  
-  await fetch('https://tic-tac-toe-ws.workers.dev/notify', {
-    method: 'POST',
-    body: JSON.stringify({ gameId, message: notification })
-  });
-  
-  return json({ success: true });
+    const storage = new KVStorageAdapter(platform?.env?.TTT_KV, 'TTT_KV');
+    const { gameId, position } = await request.json();
+
+    const game = await storage.get<GameRecord>(`game:${gameId}`);
+    if (!game) return json({ error: 'Not found' }, { status: 404 });
+
+    // Apply move (your game logic)
+    game.state.board[position.x][position.y] = game.state.currentPlayer;
+    game.state.currentPlayer = game.state.currentPlayer === 'X' ? 'O' : 'X';
+
+    await storage.put<GameRecord>(`game:${gameId}`, game);
+
+    // Notify all players with typed message
+    const notification: GameUpdateMessage<TicTacToeState> = {
+        type: 'gameUpdate',
+        gameId,
+        gameState: game.state
+    };
+
+    await fetch('https://tic-tac-toe-ws.workers.dev/notify', {
+        method: 'POST',
+        body: JSON.stringify({ gameId, message: notification })
+    });
+
+    return json({ success: true });
 }
 ```
 

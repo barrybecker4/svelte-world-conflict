@@ -35,5 +35,5 @@ export async function getGameApi(page: Page): Promise<Record<string, unknown>> {
  * Wait for state to synchronize across pages (e.g. after WebSocket updates)
  */
 export async function waitForStateSync(pages: Page[]): Promise<void> {
-    await Promise.all(pages.map((p) => p.waitForTimeout(TIMEOUTS.STATE_SYNC)));
+    await Promise.all(pages.map(p => p.waitForTimeout(TIMEOUTS.STATE_SYNC)));
 }

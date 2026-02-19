@@ -34,25 +34,18 @@ export function createPlayer(
         color: getPlayerColor(slotIndex),
         isAI,
         personality,
-        difficulty,
+        difficulty
     };
 }
 
 /**
  * Handle API errors consistently
  */
-export function handleApiError(
-    error: unknown,
-    context: string,
-    options?: { platform?: App.Platform }
-): Response {
+export function handleApiError(error: unknown, context: string, options?: { platform?: App.Platform }): Response {
     const message = error instanceof Error ? error.message : 'Unknown error';
     logger.error(`Error ${context}: ${message}`);
 
-    return json(
-        { error: message, context },
-        { status: 500 }
-    );
+    return json({ error: message, context }, { status: 500 });
 }
 
 /**
@@ -146,7 +139,9 @@ export async function withRetry<T>(
             const hasMoreAttempts = attempt < maxAttempts;
 
             if (isVersionConflict && hasMoreAttempts) {
-                logger.debug(`Version conflict on attempt ${attempt}/${maxAttempts} for ${operationName}, retrying in ${RETRY_DELAY_MS}ms...`);
+                logger.debug(
+                    `Version conflict on attempt ${attempt}/${maxAttempts} for ${operationName}, retrying in ${RETRY_DELAY_MS}ms...`
+                );
                 await new Promise(resolve => setTimeout(resolve, RETRY_DELAY_MS));
                 continue;
             }

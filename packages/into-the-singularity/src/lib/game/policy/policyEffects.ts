@@ -25,7 +25,7 @@ const NUMERIC_MACRO_FIELDS = new Set([
     'ubiAmount',
     'globalPopulation',
     'populationGrowthRateMultiplier',
-    'yearsElapsed',
+    'yearsElapsed'
 ]);
 
 const TECH_PROGRESS_PREFIX = 'techProgressMultiplier_';
@@ -33,11 +33,7 @@ const TECH_PROGRESS_PREFIX = 'techProgressMultiplier_';
 /**
  * Apply policy decision effects to macro state
  */
-export function applyPolicyDecisionEffects(
-    macro: MacroState,
-    question: PolicyQuestion,
-    outcome: 'yes' | 'no'
-): void {
+export function applyPolicyDecisionEffects(macro: MacroState, question: PolicyQuestion, outcome: 'yes' | 'no'): void {
     const effects = outcome === 'yes' ? question.effectsYes : question.effectsNo;
 
     for (const effect of effects) {
@@ -52,11 +48,7 @@ function applyEffect(macro: MacroState, effect: PolicyEffectDescriptor): void {
         // Apply to all industries
         for (const industry of INDUSTRY_KEYS) {
             const current = macro.regulatoryEnvironment[industry] ?? 0.5;
-            macro.regulatoryEnvironment[industry] = clamp(
-                type === 'macro_absolute' ? value : current + value,
-                0,
-                1
-            );
+            macro.regulatoryEnvironment[industry] = clamp(type === 'macro_absolute' ? value : current + value, 0, 1);
         }
         return;
     }

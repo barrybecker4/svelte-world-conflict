@@ -12,10 +12,7 @@ export class GameStatusHandler {
     private cacheCoordinator: GameCacheCoordinator;
     private statsService: GameStatsService | null;
 
-    constructor(
-        cacheCoordinator: GameCacheCoordinator,
-        statsService: GameStatsService | null
-    ) {
+    constructor(cacheCoordinator: GameCacheCoordinator, statsService: GameStatsService | null) {
         this.cacheCoordinator = cacheCoordinator;
         this.statsService = statsService;
     }
@@ -24,15 +21,14 @@ export class GameStatusHandler {
      * Handle status change side effects
      * Triggers cache updates and statistics recording as needed
      */
-    async handleStatusChange(
-        game: GameRecord,
-        previousStatus?: string
-    ): Promise<void> {
+    async handleStatusChange(game: GameRecord, previousStatus?: string): Promise<void> {
         const statusChanged = previousStatus !== undefined && previousStatus !== game.status;
 
         // Record game completion statistics
         if (game.status === 'COMPLETED' && statusChanged) {
-            logger.info(`Game ${game.gameId} completed - recording stats. endResult: ${JSON.stringify(game.gameState?.endResult)}`);
+            logger.info(
+                `Game ${game.gameId} completed - recording stats. endResult: ${JSON.stringify(game.gameState?.endResult)}`
+            );
             if (this.statsService) {
                 await this.statsService.recordGameCompleted(game);
             } else {
@@ -41,4 +37,3 @@ export class GameStatusHandler {
         }
     }
 }
-

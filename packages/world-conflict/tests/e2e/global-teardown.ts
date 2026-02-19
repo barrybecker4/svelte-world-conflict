@@ -9,7 +9,7 @@
 async function globalTeardown() {
     // Give the Vite dev server time to finish pending requests
     // before Playwright kills it
-    await new Promise((resolve) => setTimeout(resolve, 500));
+    await new Promise(resolve => setTimeout(resolve, 500));
 }
 
 export default globalTeardown;

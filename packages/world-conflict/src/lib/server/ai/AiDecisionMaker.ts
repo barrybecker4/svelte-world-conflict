@@ -183,8 +183,7 @@ function findDesiredUpgrade(
     const emptyTemples = playerTemples.filter(t => t.upgradeIndex === undefined);
     const hasEmptyTemple = emptyTemples.length > 0;
 
-    const hasUpgradeType = (upgradeIndex: number) =>
-        playerTemples.some(t => t.upgradeIndex === upgradeIndex);
+    const hasUpgradeType = (upgradeIndex: number) => playerTemples.some(t => t.upgradeIndex === upgradeIndex);
     const canLevelUpgrade = (upgradeIndex: number, upgradeDef: TempleUpgradeDefinition) => {
         const templeWithUpgrade = playerTemples.find(t => t.upgradeIndex === upgradeIndex);
         if (!templeWithUpgrade) return false;

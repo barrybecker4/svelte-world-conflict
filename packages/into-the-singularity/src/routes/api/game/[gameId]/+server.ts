@@ -13,12 +13,15 @@ export const GET: RequestHandler = async ({ params, platform }) => {
         const validPlatform = requirePlatform(platform);
 
         const { gameId } = params;
-        
+
         // Validate gameId format (should start with 'its-')
         if (!gameId.startsWith('its-')) {
-            return json({ 
-                error: `Invalid game ID format. Expected game ID starting with 'its-', got: ${gameId}` 
-            }, { status: 400 });
+            return json(
+                {
+                    error: `Invalid game ID format. Expected game ID starting with 'its-', got: ${gameId}`
+                },
+                { status: 400 }
+            );
         }
 
         const storage = GameStorage.create(validPlatform);

@@ -14,9 +14,9 @@ describe('CardManager', () => {
         it('should draw a card from random-events deck', () => {
             const initialIndex = state.state.chanceDeckIndex;
             const expectedCard = state.state.chanceCards[initialIndex];
-            
+
             const card = CardManager.drawCard(state, 'random-events');
-            
+
             expect(card).toBe(expectedCard);
             expect(state.state.chanceDeckIndex).toBe((initialIndex + 1) % state.state.chanceCards.length);
         });
@@ -24,9 +24,9 @@ describe('CardManager', () => {
         it('should draw a card from social-admin deck', () => {
             const initialIndex = state.state.socialAdminDeckIndex;
             const expectedCard = state.state.socialAdminCards[initialIndex];
-            
+
             const card = CardManager.drawCard(state, 'social-admin');
-            
+
             expect(card).toBe(expectedCard);
             expect(state.state.socialAdminDeckIndex).toBe((initialIndex + 1) % state.state.socialAdminCards.length);
         });
@@ -34,22 +34,22 @@ describe('CardManager', () => {
         it('should wrap around when reaching end of deck', () => {
             const deckLength = state.state.chanceCards.length;
             state.state.chanceDeckIndex = deckLength - 1;
-            
+
             CardManager.drawCard(state, 'random-events');
-            
+
             expect(state.state.chanceDeckIndex).toBe(0);
         });
 
         it('should cycle through all cards in deck', () => {
             const deckLength = state.state.chanceCards.length;
             const drawnCards = new Set<Card>();
-            
+
             // Draw all cards
             for (let i = 0; i < deckLength; i++) {
                 const card = CardManager.drawCard(state, 'random-events');
                 drawnCards.add(card);
             }
-            
+
             // Should have drawn all unique cards
             expect(drawnCards.size).toBe(deckLength);
             // Should be back at start
@@ -68,9 +68,9 @@ describe('CardManager', () => {
                     action: { type: 'move', targetSpace: 20 }
                 };
                 state.setPlayerPosition(0, 10);
-                
+
                 const result = CardManager.executeCardAction(state, 0, card);
-                
+
                 expect(result.success).toBe(true);
                 expect(result.newPosition).toBe(20);
                 expect(state.getPlayerPosition(0)).toBe(20);
@@ -104,9 +104,9 @@ describe('CardManager', () => {
                     action: { type: 'move', value: 5 }
                 };
                 state.setPlayerPosition(0, 10);
-                
+
                 const result = CardManager.executeCardAction(state, 0, card);
-                
+
                 expect(result.success).toBe(true);
                 expect(result.newPosition).toBeDefined();
             });
@@ -120,9 +120,9 @@ describe('CardManager', () => {
                     action: { type: 'move', value: -3 }
                 };
                 state.setPlayerPosition(0, 10);
-                
+
                 const result = CardManager.executeCardAction(state, 0, card);
-                
+
                 expect(result.success).toBe(true);
                 expect(result.newPosition).toBeDefined();
                 // movePlayer handles board wrapping, so we just verify it's a valid position
@@ -138,9 +138,9 @@ describe('CardManager', () => {
                     description: 'Test',
                     action: { type: 'move' } // No targetSpace or value
                 };
-                
+
                 const result = CardManager.executeCardAction(state, 0, card);
-                
+
                 expect(result.success).toBe(false);
                 expect(result.error).toBe('Invalid move action');
             });
@@ -203,9 +203,9 @@ describe('CardManager', () => {
                     action: { type: 'money', value: 100 }
                 };
                 const initialCredits = state.getPlayerCredits(0);
-                
+
                 const result = CardManager.executeCardAction(state, 0, card);
-                
+
                 expect(result.success).toBe(true);
                 expect(result.credits).toBe(100);
                 expect(state.getPlayerCredits(0)).toBe(initialCredits + 100);
@@ -220,9 +220,9 @@ describe('CardManager', () => {
                     action: { type: 'money', value: -50 }
                 };
                 const initialCredits = state.getPlayerCredits(0);
-                
+
                 const result = CardManager.executeCardAction(state, 0, card);
-                
+
                 expect(result.success).toBe(true);
                 expect(result.credits).toBe(-50);
                 expect(state.getPlayerCredits(0)).toBe(initialCredits - 50);
@@ -239,9 +239,9 @@ describe('CardManager', () => {
                 };
                 const initialCredits = 100;
                 state.state.playerCredits[0] = initialCredits;
-                
+
                 const result = CardManager.executeCardAction(state, 0, card);
-                
+
                 expect(result.success).toBe(true);
                 expect(result.credits).toBe(-10000);
                 // Player should have negative credits (mandatory payment)
@@ -256,9 +256,9 @@ describe('CardManager', () => {
                     description: 'Test',
                     action: { type: 'money' } // No value
                 };
-                
+
                 const result = CardManager.executeCardAction(state, 0, card);
-                
+
                 expect(result.success).toBe(false);
                 expect(result.error).toBe('Invalid money action');
             });
@@ -273,9 +273,9 @@ describe('CardManager', () => {
                     description: 'Test',
                     action: { type: 'jail' }
                 };
-                
+
                 const result = CardManager.executeCardAction(state, 0, card);
-                
+
                 expect(result.success).toBe(true);
                 expect(state.isPlayerInJail(0)).toBe(true);
             });
@@ -291,9 +291,9 @@ describe('CardManager', () => {
                     action: { type: 'get-out-of-jail' }
                 };
                 const initialCards = state.getGetOutOfJailCards(0);
-                
+
                 const result = CardManager.executeCardAction(state, 0, card);
-                
+
                 expect(result.success).toBe(true);
                 expect(state.getGetOutOfJailCards(0)).toBe(initialCards + 1);
             });
@@ -313,9 +313,9 @@ describe('CardManager', () => {
                 state.addBuilding(0, propertyId, 'colony');
                 state.addBuilding(0, propertyId, 'colony');
                 const initialCredits = state.getPlayerCredits(0);
-                
+
                 const result = CardManager.executeCardAction(state, 0, card);
-                
+
                 expect(result.success).toBe(true);
                 expect(result.credits).toBe(-50); // 2 colonies * 25
                 expect(state.getPlayerCredits(0)).toBe(initialCredits - 50);
@@ -336,9 +336,9 @@ describe('CardManager', () => {
                 }
                 state.addBuilding(0, propertyId, 'city');
                 const initialCredits = state.getPlayerCredits(0);
-                
+
                 const result = CardManager.executeCardAction(state, 0, card);
-                
+
                 expect(result.success).toBe(true);
                 expect(result.credits).toBe(-100); // 1 city * 100
                 expect(state.getPlayerCredits(0)).toBe(initialCredits - 100);
@@ -357,9 +357,9 @@ describe('CardManager', () => {
                 state.addBuilding(0, propertyId, 'colony');
                 state.mortgageProperty(propertyId);
                 const initialCredits = state.getPlayerCredits(0);
-                
+
                 const result = CardManager.executeCardAction(state, 0, card);
-                
+
                 expect(result.success).toBe(true);
                 expect(result.credits).toBeLessThanOrEqual(0); // No charge for mortgaged (could be 0 or -0)
                 expect(Math.abs(result.credits!)).toBe(0); // Ensure it's effectively 0
@@ -380,9 +380,9 @@ describe('CardManager', () => {
                 state.addBuilding(0, propertyId, 'colony');
                 const initialCredits = 10;
                 state.state.playerCredits[0] = initialCredits;
-                
+
                 const result = CardManager.executeCardAction(state, 0, card);
-                
+
                 expect(result.success).toBe(true);
                 expect(result.credits).toBe(-10000); // One colony * 10000
                 // Player should have negative credits (mandatory payment)
@@ -401,9 +401,9 @@ describe('CardManager', () => {
                 };
                 state.state.settings.lotteryIncludesFees = true;
                 const initialPool = state.state.lotteryPool;
-                
+
                 const result = CardManager.executeCardAction(state, 0, card);
-                
+
                 expect(result.success).toBe(true);
                 expect(state.state.lotteryPool).toBe(initialPool + 100);
             });
@@ -418,9 +418,9 @@ describe('CardManager', () => {
                 };
                 state.state.settings.lotteryIncludesFees = false;
                 const initialCredits = state.getPlayerCredits(0);
-                
+
                 const result = CardManager.executeCardAction(state, 0, card);
-                
+
                 expect(result.success).toBe(true);
                 expect(state.getPlayerCredits(0)).toBe(initialCredits + 100);
             });
@@ -435,13 +435,12 @@ describe('CardManager', () => {
                     description: 'Test',
                     action: { type: 'unknown' as any }
                 };
-                
+
                 const result = CardManager.executeCardAction(state, 0, card);
-                
+
                 expect(result.success).toBe(false);
                 expect(result.error).toBe('Unknown card action');
             });
         });
     });
 });
-

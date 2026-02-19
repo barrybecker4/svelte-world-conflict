@@ -3,9 +3,7 @@
 /**
  * Convert a Map to a plain object for JSON serialization
  */
-export function mapToObject<K extends string | number, V>(
-    map: Map<K, V>
-): Record<string, V> {
+export function mapToObject<K extends string | number, V>(map: Map<K, V>): Record<string, V> {
     return Object.fromEntries(map);
 }
 

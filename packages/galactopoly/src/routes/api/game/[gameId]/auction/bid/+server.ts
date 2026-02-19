@@ -3,7 +3,13 @@
  */
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { validateAndLoadGame, saveGameState, notifyGameUpdate, createPlayerEvent, handleApiError } from '$lib/server/api-utils';
+import {
+    validateAndLoadGame,
+    saveGameState,
+    notifyGameUpdate,
+    createPlayerEvent,
+    handleApiError
+} from '$lib/server/api-utils';
 import { AuctionManager } from '$lib/game/mechanics/AuctionManager';
 import { AiAuctionStrategy } from '$lib/server/ai/AiAuctionStrategy';
 import { getPropertyName } from '$lib/game/mechanics/propertyUtils';
@@ -42,12 +48,12 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         if (!player) {
             return json({ error: 'Player not found' }, { status: 400 });
         }
-        
+
         const auction = gameState.state.activeAuction;
         if (!auction) {
             return json({ error: 'Auction not found' }, { status: 400 });
         }
-        
+
         const propertyName = getPropertyName(auction.propertyId);
         const bidEvent = createPlayerEvent(
             playerSlot,
@@ -63,13 +69,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
 
         // Convert AI events to player events
         const aiEvents = aiResult.events.map(event =>
-            createPlayerEvent(
-                event.playerSlot,
-                event.playerName,
-                event.playerToken,
-                event.type as any,
-                event.message
-            )
+            createPlayerEvent(event.playerSlot, event.playerName, event.playerToken, event.type as any, event.message)
         );
 
         // Update game.gameState with latest state
@@ -91,15 +91,10 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
 
         // Broadcast events
         const allEvents = [bidEvent, ...aiEvents];
-        await notifyGameUpdate(
-            gameId!,
-            game.gameState,
-            'auction-bid',
-            allEvents.length > 0 ? allEvents : undefined
-        );
+        await notifyGameUpdate(gameId!, game.gameState, 'auction-bid', allEvents.length > 0 ? allEvents : undefined);
 
-        return json({ 
-            success: true, 
+        return json({
+            success: true,
             gameState: game.gameState,
             playerEvent: bidEvent,
             auction: gameState.state.activeAuction!

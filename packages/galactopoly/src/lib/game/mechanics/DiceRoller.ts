@@ -18,7 +18,7 @@ export class DiceRoller {
     static roll(state: GalactopolyGameState): DiceRoll {
         const die1 = state.rng.nextInt(1, GALACTOPOLY_CONSTANTS.DICE_SIDES);
         const die2 = state.rng.nextInt(1, GALACTOPOLY_CONSTANTS.DICE_SIDES);
-        
+
         return {
             die1,
             die2,
@@ -43,4 +43,3 @@ export class DiceRoller {
         return false;
     }
 }
-

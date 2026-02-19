@@ -45,7 +45,7 @@ export class GameStorage {
     async saveGame(game: GameRecord): Promise<void> {
         try {
             await this.kv.put(`galactopoly_game:${game.gameId}`, JSON.stringify(game));
-            
+
             // Update open games list
             if (game.status === 'PENDING') {
                 await this.addToOpenGamesList(game);
@@ -61,7 +61,7 @@ export class GameStorage {
     /**
      * Strongly-consistent write for ACTIVE games.
      * Uses optimistic locking (`expectedLastUpdateAt`) to avoid overwriting a newer record.
-     * 
+     *
      * Writes to DO only. Updates open games registry if status changed.
      */
     async saveGameStrong(game: GameRecord, expectedLastUpdateAt?: number): Promise<{ lastUpdateAt: number }> {
@@ -82,9 +82,11 @@ export class GameStorage {
         try {
             const openGamesList = await this.kv.get('galactopoly_games:open');
             if (!openGamesList) return [];
-            
-            const list = JSON.parse(openGamesList) as { games: Array<{ gameId: string; createdAt: number; players: any[]; pendingConfiguration?: any }> };
-            
+
+            const list = JSON.parse(openGamesList) as {
+                games: Array<{ gameId: string; createdAt: number; players: any[]; pendingConfiguration?: any }>;
+            };
+
             return list.games.map(gameInfo => ({
                 gameId: gameInfo.gameId,
                 status: 'PENDING' as const,
@@ -103,8 +105,10 @@ export class GameStorage {
     private async addToOpenGamesList(game: GameRecord): Promise<void> {
         try {
             const listData = await this.kv.get('galactopoly_games:open');
-            let list: { games: Array<{ gameId: string; createdAt: number; players: any[]; pendingConfiguration?: any }> };
-            
+            let list: {
+                games: Array<{ gameId: string; createdAt: number; players: any[]; pendingConfiguration?: any }>;
+            };
+
             if (listData) {
                 list = JSON.parse(listData);
             } else {
@@ -113,7 +117,7 @@ export class GameStorage {
 
             // Remove if already exists
             list.games = list.games.filter(g => g.gameId !== game.gameId);
-            
+
             // Add to front
             list.games.unshift({
                 gameId: game.gameId,
@@ -158,11 +162,10 @@ export class GameStorage {
 
         // Delete from KV (for PENDING games, or as cleanup)
         await this.kv.delete(`galactopoly_game:${gameId}`);
-        
+
         // Remove from open games list
         await this.removeFromOpenGamesList(gameId);
-        
+
         logger.debug(`Deleted Galactopoly game: ${gameId}`);
     }
 }
-

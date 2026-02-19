@@ -13,7 +13,7 @@ import {
     createMockPlayer,
     createMockRegion,
     createSimpleTwoPlayerGame,
-    createGameStateWithSoldierCounts,
+    createGameStateWithSoldierCounts
 } from './AiTestUtils';
 
 describe('MiniMaxSearch', () => {

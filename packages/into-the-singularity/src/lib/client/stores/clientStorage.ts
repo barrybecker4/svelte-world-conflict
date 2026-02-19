@@ -2,10 +2,7 @@
  * Into the Singularity client storage
  * Uses a single key for the current game (its_creator); player name uses the framework.
  */
-import {
-    createClientStorage,
-    type GameCreatorInfo as BaseGameCreatorInfo
-} from 'multiplayer-framework/shared';
+import { createClientStorage, type GameCreatorInfo as BaseGameCreatorInfo } from 'multiplayer-framework/shared';
 import { logger } from 'multiplayer-framework/shared';
 
 // Into the Singularity extends the base type with an isCreator flag

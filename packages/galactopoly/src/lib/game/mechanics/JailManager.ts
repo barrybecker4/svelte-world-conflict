@@ -10,10 +10,7 @@ export class JailManager {
     /**
      * Core payment logic to get out of jail (without validation checks)
      */
-    private static performJailPayment(
-        state: GalactopolyGameState,
-        playerSlot: number
-    ): void {
+    private static performJailPayment(state: GalactopolyGameState, playerSlot: number): void {
         state.subtractCredits(playerSlot, GALACTOPOLY_CONSTANTS.JAIL_FINE);
         state.releaseFromJail(playerSlot);
     }
@@ -41,21 +38,18 @@ export class JailManager {
         }
 
         this.performJailPayment(state, playerSlot);
-        
+
         // Roll dice immediately after paying
         const roll = DiceRoller.roll(state);
         state.state.lastDiceRoll = roll;
-        
+
         return { success: true, roll };
     }
 
     /**
      * Use Get Out of Jail Free card
      */
-    static useGetOutOfJailCard(
-        state: GalactopolyGameState,
-        playerSlot: number
-    ): { success: boolean; error?: string } {
+    static useGetOutOfJailCard(state: GalactopolyGameState, playerSlot: number): { success: boolean; error?: string } {
         const jailError = validatePlayerInJail(state, playerSlot);
         if (jailError) {
             return { success: false, error: jailError };
@@ -78,7 +72,13 @@ export class JailManager {
     static rollDoubles(
         state: GalactopolyGameState,
         playerSlot: number
-    ): { success: boolean; isDoubles: boolean; error?: string; roll?: { die1: number; die2: number; total: number; isDoubles: boolean }; forcedPayment?: boolean } {
+    ): {
+        success: boolean;
+        isDoubles: boolean;
+        error?: string;
+        roll?: { die1: number; die2: number; total: number; isDoubles: boolean };
+        forcedPayment?: boolean;
+    } {
         const jailError = validatePlayerInJail(state, playerSlot);
         if (jailError) {
             return { success: false, isDoubles: false, error: jailError };
@@ -100,7 +100,7 @@ export class JailManager {
             // Increment jail turns
             state.incrementJailTurns(playerSlot);
             const jailStatus = state.getJailStatus(playerSlot);
-            
+
             // If 3 turns, must pay
             if (jailStatus && jailStatus.turns >= GALACTOPOLY_CONSTANTS.MAX_JAIL_TURNS) {
                 jailStatus.canPay = true;
@@ -111,11 +111,10 @@ export class JailManager {
                     return { success: true, isDoubles: false, roll, forcedPayment: true };
                 }
             }
-            
+
             // Failed to roll doubles, stay in jail, turn ends
             state.state.doublesCount = 0; // Reset doubles count
             return { success: false, isDoubles: false, roll };
         }
     }
 }
-

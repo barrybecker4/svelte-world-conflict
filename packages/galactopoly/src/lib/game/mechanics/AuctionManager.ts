@@ -100,10 +100,7 @@ export class AuctionManager {
     /**
      * Pass on the auction (player is out)
      */
-    static passOnAuction(
-        state: GalactopolyGameState,
-        playerSlot: number
-    ): { success: boolean; error?: string } {
+    static passOnAuction(state: GalactopolyGameState, playerSlot: number): { success: boolean; error?: string } {
         const auction = state.state.activeAuction;
         if (!auction) {
             return { success: false, error: 'No active auction' };
@@ -133,9 +130,7 @@ export class AuctionManager {
         const activePlayers = getActivePlayers(state).map(p => p.slotIndex);
 
         // Count players who haven't passed
-        const remainingPlayers = activePlayers.filter(
-            slot => !auction.passedPlayers.includes(slot)
-        );
+        const remainingPlayers = activePlayers.filter(slot => !auction.passedPlayers.includes(slot));
 
         return remainingPlayers.length === 1;
     }
@@ -188,9 +183,7 @@ export class AuctionManager {
     /**
      * End the auction and determine winner
      */
-    static endAuction(
-        state: GalactopolyGameState
-    ): {
+    static endAuction(state: GalactopolyGameState): {
         success: boolean;
         error?: string;
         winnerSlot?: number;

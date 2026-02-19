@@ -1,12 +1,7 @@
 /**
  * Factory for creating initial Galactopoly game state
  */
-import type {
-    GalactopolyGameStateData,
-    Player,
-    GameSettings,
-    PlayerSlot
-} from '$lib/game/entities/gameTypes';
+import type { GalactopolyGameStateData, Player, GameSettings, PlayerSlot } from '$lib/game/entities/gameTypes';
 import { GalactopolyGameState } from './GalactopolyGameState';
 import { GALACTOPOLY_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { BOARD_LAYOUT, SPACEPORT_PROPERTIES, UTILITY_PROPERTIES } from '$lib/game/constants/boardLayout';

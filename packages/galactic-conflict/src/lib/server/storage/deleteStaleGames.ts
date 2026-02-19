@@ -10,10 +10,7 @@ import { logger } from 'multiplayer-framework/shared';
  * @param staleGameIds - Array of game IDs to delete
  * @param gameStorage - GameStorage instance to use for deletion
  */
-export async function deleteStaleGames(
-    staleGameIds: string[],
-    gameStorage: GameStorage
-): Promise<void> {
+export async function deleteStaleGames(staleGameIds: string[], gameStorage: GameStorage): Promise<void> {
     if (staleGameIds.length === 0) {
         return;
     }

@@ -32,9 +32,7 @@ export function buildTooltipContent(milestone: TechMilestone): HTMLDivElement {
     const year = document.createElement('div');
     year.className = 'mb-1';
     year.innerHTML = '<span class="font-semibold">Expected Year:</span> ';
-    year.appendChild(
-        document.createTextNode(`${milestone.baseUnlockYear} ± ${milestone.variance}`)
-    );
+    year.appendChild(document.createTextNode(`${milestone.baseUnlockYear} ± ${milestone.variance}`));
     meta.appendChild(year);
     if (milestone.effects.length > 0) {
         const effectsWrap = document.createElement('div');

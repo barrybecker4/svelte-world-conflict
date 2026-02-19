@@ -422,9 +422,7 @@ export class GameController {
      */
     private async executeEndTurn(): Promise<void> {
         if (!this.websocket.isConnected()) {
-            alert(
-                'WebSocket reconnecting. Please wait a moment for the connection to restore, then try again.'
-            );
+            alert('WebSocket reconnecting. Please wait a moment for the connection to restore, then try again.');
             return;
         }
 
@@ -472,8 +470,7 @@ export class GameController {
         const TIMEOUT_MS = 15000;
 
         const alreadyUpdated = (state: GameStateData | null): boolean =>
-            !!state &&
-            (state.turnNumber > turnNumberBefore || state.currentPlayerSlot !== this.playerSlotIndex);
+            !!state && (state.turnNumber > turnNumberBefore || state.currentPlayerSlot !== this.playerSlotIndex);
 
         const current = get(this.gameStore.gameState) as GameStateData | null;
         if (alreadyUpdated(current)) return Promise.resolve();

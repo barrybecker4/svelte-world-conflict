@@ -3,7 +3,12 @@
  */
 
 import type { Planet, Position, Player } from '$lib/game/entities/gameTypes';
-import { createPlanet, getPlanetRadius, getDistanceBetweenPositions, getPlanetProduction } from '$lib/game/entities/Planet';
+import {
+    createPlanet,
+    getPlanetRadius,
+    getDistanceBetweenPositions,
+    getPlanetProduction
+} from '$lib/game/entities/Planet';
 import { generatePlanetName } from '$lib/game/entities/PlanetNameGenerator';
 import { GALACTIC_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { RandomNumberGenerator } from 'multiplayer-framework/shared';
@@ -60,11 +65,13 @@ export class GalaxyGenerator {
             playerCount,
             players,
             neutralShipsMin = GALACTIC_CONSTANTS.NEUTRAL_SHIPS_MIN,
-            neutralShipsMultiplierMax = GALACTIC_CONSTANTS.NEUTRAL_SHIPS_MULTIPLIER_MAX,
+            neutralShipsMultiplierMax = GALACTIC_CONSTANTS.NEUTRAL_SHIPS_MULTIPLIER_MAX
         } = options;
 
         const totalPlanetCount = playerCount + neutralPlanetCount;
-        logger.debug(`Generating galaxy with ${totalPlanetCount} planets (${playerCount} players, ${neutralPlanetCount} neutral) for ${playerCount} players`);
+        logger.debug(
+            `Generating galaxy with ${totalPlanetCount} planets (${playerCount} players, ${neutralPlanetCount} neutral) for ${playerCount} players`
+        );
 
         const planets: Planet[] = [];
 
@@ -84,7 +91,9 @@ export class GalaxyGenerator {
         );
         planets.push(...neutralPlanets);
 
-        logger.debug(`Generated ${planets.length} planets (${startingPlanets.length} starting, ${neutralPlanets.length} neutral)`);
+        logger.debug(
+            `Generated ${planets.length} planets (${startingPlanets.length} starting, ${neutralPlanets.length} neutral)`
+        );
 
         return planets;
     }
@@ -92,11 +101,7 @@ export class GalaxyGenerator {
     /**
      * Place starting planets for each player, evenly distributed around the galaxy
      */
-    private placeStartingPlanets(
-        players: Player[],
-        width: number,
-        height: number
-    ): Planet[] {
+    private placeStartingPlanets(players: Player[], width: number, height: number): Planet[] {
         const planets: Planet[] = [];
         const playerCount = players.length;
 
@@ -153,7 +158,9 @@ export class GalaxyGenerator {
                 planets.push(planet);
                 planetId++;
             } else {
-                logger.warn(`Could not place neutral planet ${i + 1}/${count} after ${MAX_PLACEMENT_ATTEMPTS} attempts`);
+                logger.warn(
+                    `Could not place neutral planet ${i + 1}/${count} after ${MAX_PLACEMENT_ATTEMPTS} attempts`
+                );
             }
         }
 
@@ -173,10 +180,7 @@ export class GalaxyGenerator {
     ): Planet | null {
         for (let attempt = 0; attempt < MAX_PLACEMENT_ATTEMPTS; attempt++) {
             // Random volume
-            const volume = this.rng.nextInt(
-                GALACTIC_CONSTANTS.PLANET_VOLUME_MIN,
-                GALACTIC_CONSTANTS.PLANET_VOLUME_MAX
-            );
+            const volume = this.rng.nextInt(GALACTIC_CONSTANTS.PLANET_VOLUME_MIN, GALACTIC_CONSTANTS.PLANET_VOLUME_MAX);
 
             const radius = getPlanetRadius(volume);
 
@@ -189,13 +193,7 @@ export class GalaxyGenerator {
 
             // Check for overlaps
             if (this.isValidPosition(position, radius, existingPlanets)) {
-                return this.createNeutralPlanet(
-                    id,
-                    position,
-                    volume,
-                    neutralShipsMin,
-                    neutralShipsMultiplierMax
-                );
+                return this.createNeutralPlanet(id, position, volume, neutralShipsMin, neutralShipsMultiplierMax);
             }
         }
 
@@ -212,11 +210,7 @@ export class GalaxyGenerator {
         neutralShipsMin: number,
         neutralShipsMultiplierMax: number
     ): Planet {
-        const ships = this.calculateDefendingNeutralShips(
-            volume,
-            neutralShipsMin,
-            neutralShipsMultiplierMax
-        );
+        const ships = this.calculateDefendingNeutralShips(volume, neutralShipsMin, neutralShipsMultiplierMax);
 
         return createPlanet(
             id,
@@ -237,10 +231,7 @@ export class GalaxyGenerator {
         neutralShipsMultiplierMax: number
     ): number {
         const production = getPlanetProduction(volume);
-        const multiplier = this.rng.nextInt(
-            GALACTIC_CONSTANTS.NEUTRAL_SHIPS_MULTIPLIER_MIN,
-            neutralShipsMultiplierMax
-        );
+        const multiplier = this.rng.nextInt(GALACTIC_CONSTANTS.NEUTRAL_SHIPS_MULTIPLIER_MIN, neutralShipsMultiplierMax);
         const maxShips = Math.max(neutralShipsMin, production * multiplier);
         return this.rng.nextInt(neutralShipsMin, maxShips);
     }
@@ -248,11 +239,7 @@ export class GalaxyGenerator {
     /**
      * Check if a position is valid (not overlapping with existing planets)
      */
-    private isValidPosition(
-        position: Position,
-        radius: number,
-        existingPlanets: Planet[]
-    ): boolean {
+    private isValidPosition(position: Position, radius: number, existingPlanets: Planet[]): boolean {
         for (const planet of existingPlanets) {
             const existingRadius = getPlanetRadius(planet.volume);
             const distance = getDistanceBetweenPositions(position, planet.position);
@@ -277,10 +264,6 @@ export class GalaxyGenerator {
  * Helper function to generate a galaxy with default settings
  */
 export function generateGalaxy(options: GalaxyGenerationOptions): Planet[] {
-    const generator = new GalaxyGenerator(
-        options.width,
-        options.height,
-        options.seed
-    );
+    const generator = new GalaxyGenerator(options.width, options.height, options.seed);
     return generator.generate(options);
 }

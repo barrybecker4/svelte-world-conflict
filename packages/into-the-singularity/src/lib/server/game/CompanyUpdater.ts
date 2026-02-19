@@ -74,7 +74,14 @@ export function updateCompany(company: Company, state: GameState): void {
         company.sharePrice = 0;
 
         // Determine and record the cause of bankruptcy
-        company.bankruptcyCause = determineBankruptcyCause(company, state, prev, rawValuation, dailyRevenue, dailyCosts);
+        company.bankruptcyCause = determineBankruptcyCause(
+            company,
+            state,
+            prev,
+            rawValuation,
+            dailyRevenue,
+            dailyCosts
+        );
         appendEvent(state, {
             id: uuidv4(),
             type: 'company_bankrupt',
@@ -90,9 +97,9 @@ export function updateCompany(company: Company, state: GameState): void {
     // Damp daily valuation swings to avoid extreme share price volatility.
     // Allow moderate volatility (±15% max) with less smoothing for more realistic movement.
     // ALWAYS enforce minimum floor to prevent drops to 0
-    const minValuation = prev * 0.10; // 10% of previous valuation floor
+    const minValuation = prev * 0.1; // 10% of previous valuation floor
     const safeRawValuation = Math.max(minValuation, rawValuation);
-    
+
     const MAX_DAILY_CHANGE = 0.15; // ±15% per (sim) day (increased from 10%)
     const min = prev * (1 - MAX_DAILY_CHANGE);
     const max = prev * (1 + MAX_DAILY_CHANGE);
@@ -104,10 +111,7 @@ export function updateCompany(company: Company, state: GameState): void {
     // Share price below $0.001 triggers automatic bankruptcy (delisting threshold)
     // Skip in first 7 days to avoid first-tick bugs at game start
     const SHARE_PRICE_BANKRUPTCY_THRESHOLD = 0.001;
-    if (
-        !inBankruptcyGracePeriod &&
-        company.sharePrice < SHARE_PRICE_BANKRUPTCY_THRESHOLD
-    ) {
+    if (!inBankruptcyGracePeriod && company.sharePrice < SHARE_PRICE_BANKRUPTCY_THRESHOLD) {
         company.status = 'bankrupt';
         company.valuation = 0;
         company.sharePrice = 0;
@@ -137,9 +141,7 @@ export function updateCompany(company: Company, state: GameState): void {
     company.netWorth = company.cash + company.valuation + portfolioValue - company.totalDebt;
 
     // Update profit margin
-    company.profitMargin = dailyRevenue > 0
-        ? (dailyRevenue - dailyCosts.total) / dailyRevenue
-        : 0;
+    company.profitMargin = dailyRevenue > 0 ? (dailyRevenue - dailyCosts.total) / dailyRevenue : 0;
 
     // Update revenue growth rate
     company.revenueGrowthRate = CorporateCalculator.calculateRevenueGrowthRate(company);
@@ -149,15 +151,17 @@ export function updateCompany(company: Company, state: GameState): void {
  * Calculate daily budget consumption (1/7th of weekly allocations)
  */
 function calculateDailyBudgetConsumption(company: Company): number {
-    const discretionary = company.weeklyBudgetRemaining !== undefined 
-        ? company.weeklyBudgetRemaining 
-        : CorporateCalculator.calculateDiscretionaryBudget(company);
-    const totalPercent = company.weeklyBudget.rdPercent + 
-                        company.weeklyBudget.marketingPercent + 
-                        company.weeklyBudget.lobbyingPercent + 
-                        company.weeklyBudget.engineeringPercent +
-                        company.weeklyBudget.manufacturingPercent +
-                        company.weeklyBudget.reservePercent;
+    const discretionary =
+        company.weeklyBudgetRemaining !== undefined
+            ? company.weeklyBudgetRemaining
+            : CorporateCalculator.calculateDiscretionaryBudget(company);
+    const totalPercent =
+        company.weeklyBudget.rdPercent +
+        company.weeklyBudget.marketingPercent +
+        company.weeklyBudget.lobbyingPercent +
+        company.weeklyBudget.engineeringPercent +
+        company.weeklyBudget.manufacturingPercent +
+        company.weeklyBudget.reservePercent;
     const weeklyAllocated = discretionary * (totalPercent / 100);
     return weeklyAllocated / 7; // 1/7th per day
 }
@@ -170,8 +174,11 @@ function isEventWithinDays(eventTimestamp: Date | string, currentDate: Date, day
 
 function findRecentMacroEventCause(state: GameState): BankruptcyCause | null {
     const recentBlackSwan = state.eventLog
-        .filter(e => isEventWithinDays(e.timestamp, state.currentDate, 7) &&
-            (e.type === 'black_swan' || (e.severity != null && e.severity >= 4)))
+        .filter(
+            e =>
+                isEventWithinDays(e.timestamp, state.currentDate, 7) &&
+                (e.type === 'black_swan' || (e.severity != null && e.severity >= 4))
+        )
         .slice(-3);
     if (recentBlackSwan.length > 0) {
         const e = recentBlackSwan[recentBlackSwan.length - 1];
@@ -183,8 +190,11 @@ function findRecentMacroEventCause(state: GameState): BankruptcyCause | null {
     }
 
     const recentMacro = state.eventLog
-        .filter(e => isEventWithinDays(e.timestamp, state.currentDate, 7) &&
-            (e.type === 'fed_rate_change' || e.type === 'monetary_standard_change'))
+        .filter(
+            e =>
+                isEventWithinDays(e.timestamp, state.currentDate, 7) &&
+                (e.type === 'fed_rate_change' || e.type === 'monetary_standard_change')
+        )
         .slice(-1);
     if (recentMacro.length > 0) {
         const e = recentMacro[0];
@@ -220,8 +230,10 @@ function checkPlayerActionCause(
         }
     }
 
-    if (dailyRevenue < company.trailingAnnualRevenue / 365 * 0.3 &&
-        (company.productQuality < 30 || company.brandStrength < 30)) {
+    if (
+        dailyRevenue < (company.trailingAnnualRevenue / 365) * 0.3 &&
+        (company.productQuality < 30 || company.brandStrength < 30)
+    ) {
         return {
             type: 'player_action',
             description: `Your company's market valuation fell to zero. Even with cash on hand, the market viewed the company as worthless due to declining revenue. Your low product quality (${company.productQuality.toFixed(1)}) and brand strength (${company.brandStrength.toFixed(1)}) caused customers to abandon your products.`,
@@ -232,9 +244,11 @@ function checkPlayerActionCause(
 }
 
 function checkOtherPlayerActionCause(company: Company, state: GameState): BankruptcyCause | null {
-    const recentProposals = Array.from(state.proposals.values())
-        .filter(p => isEventWithinDays(p.createdAt, state.currentDate, 7) &&
-            (p.fromPlayerId === company.founderId || p.toPlayerId === company.founderId));
+    const recentProposals = Array.from(state.proposals.values()).filter(
+        p =>
+            isEventWithinDays(p.createdAt, state.currentDate, 7) &&
+            (p.fromPlayerId === company.founderId || p.toPlayerId === company.founderId)
+    );
 
     if (recentProposals.length === 0) return null;
 
@@ -260,12 +274,14 @@ function determineBankruptcyCause(
     dailyRevenue: number,
     dailyCosts: DailyCosts
 ): BankruptcyCause {
-    return findRecentMacroEventCause(state) ??
+    return (
+        findRecentMacroEventCause(state) ??
         checkPlayerActionCause(company, dailyRevenue, dailyCosts) ??
-        checkOtherPlayerActionCause(company, state) ??
-        {
+        checkOtherPlayerActionCause(company, state) ?? {
             type: 'market_forces',
-            description: 'Your company\'s market valuation fell to zero. Even with cash on hand, the market viewed the company as worthless due to market forces. Revenue declined while costs remained high. This could be due to increased competition, changing market conditions, or natural business cycles.',
+            description:
+                "Your company's market valuation fell to zero. Even with cash on hand, the market viewed the company as worthless due to market forces. Revenue declined while costs remained high. This could be due to increased competition, changing market conditions, or natural business cycles.",
             details: {}
-        };
+        }
+    );
 }

@@ -19,10 +19,8 @@ function serializePolicyState(macro: GameState['macro']): GameStateData['macro']
     if (!macro) return macro as GameStateData['macro'];
     const serialized = {
         ...macro,
-        policyDecisions: macro.policyDecisions
-            ? mapToObject(macro.policyDecisions)
-            : {},
-        pendingPolicyQuestions: (macro.pendingPolicyQuestions || []).map((pq) => ({
+        policyDecisions: macro.policyDecisions ? mapToObject(macro.policyDecisions) : {},
+        pendingPolicyQuestions: (macro.pendingPolicyQuestions || []).map(pq => ({
             ...pq,
             votes: pq.votes ? mapToObject(pq.votes) : {}
         })),
@@ -40,9 +38,8 @@ export function serializeGameState(gameState: GameState, humanPlayerIds?: Set<Pl
         companies: mapToObject(gameState.companies),
         publicCompanies: mapToObject(getPublicCompaniesInfo(gameState.companies)),
         proposals: mapToObject(gameState.proposals || new Map()),
-        currentDate: gameState.currentDate instanceof Date
-            ? gameState.currentDate.toISOString()
-            : gameState.currentDate,
+        currentDate:
+            gameState.currentDate instanceof Date ? gameState.currentDate.toISOString() : gameState.currentDate,
         timeControl: {
             baseRate: gameState.timeControl.baseRate,
             playerVotes: (() => {

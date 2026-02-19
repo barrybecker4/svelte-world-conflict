@@ -19,7 +19,7 @@ import {
 } from './AiTestUtils';
 import type { GameState, Player } from '$lib/game/state/GameState';
 
-vi.mock('./MiniMaxSearch', async (importOriginal) => {
+vi.mock('./MiniMaxSearch', async importOriginal => {
     const actual = await importOriginal<typeof import('./MiniMaxSearch')>();
     return {
         miniMaxSearch: vi.fn((...args: unknown[]) => actual.miniMaxSearch(...args))
@@ -696,10 +696,7 @@ describe('AiDecisionMaker', () => {
 
             const gameState = createMockGameState({
                 players: [player],
-                regions: [
-                    createMockRegion({ index: 0 }),
-                    createMockRegion({ index: 1 })
-                ],
+                regions: [createMockRegion({ index: 0 }), createMockRegion({ index: 1 })],
                 ownersByRegion: { 0: 0, 1: 0 },
                 templesByRegion: {
                     0: createMockTemple({ regionIndex: 0 }),
@@ -886,10 +883,7 @@ describe('AiDecisionMaker', () => {
             const other = createMockPlayer({ slotIndex: 1, name: 'Other', isAI: true });
             const gameState = createMockGameState({
                 players: [player, other],
-                regions: [
-                    createMockRegion({ index: 0 }),
-                    createMockRegion({ index: 1 })
-                ],
+                regions: [createMockRegion({ index: 0 }), createMockRegion({ index: 1 })],
                 ownersByRegion: { 0: 0, 1: 0 },
                 templesByRegion: {
                     0: createMockTemple({

@@ -54,6 +54,6 @@ export function createPlanet(
         volume,
         ownerId,
         ships,
-        resources: 0,
+        resources: 0
     };
 }

@@ -10,7 +10,13 @@
  * - Continue until one player remains
  */
 
-import type { Planet, BattleReplay, ReinforcementEvent, ConquestEvent, PlayerEliminationEvent } from '$lib/game/entities/gameTypes';
+import type {
+    Planet,
+    BattleReplay,
+    ReinforcementEvent,
+    ConquestEvent,
+    PlayerEliminationEvent
+} from '$lib/game/entities/gameTypes';
 import { BattleExecutor } from './BattleExecutor';
 import type { GalacticGameState } from '$lib/game/state/GalacticGameState';
 import { logger } from 'multiplayer-framework/shared';
@@ -58,7 +64,7 @@ export class BattleManager {
     private handleReinforcement(planet: Planet, ships: number): void {
         logger.debug(`Reinforcing planet ${planet.id} with ${ships} ships`);
         this.gameState.addPlanetShips(planet.id, ships);
-        
+
         // Create reinforcement event for client display
         const player = this.gameState.getPlayer(planet.ownerId!);
         if (player) {
@@ -70,7 +76,7 @@ export class BattleManager {
                 playerName: player.name,
                 playerColor: player.color,
                 ships: ships,
-                timestamp: Date.now(),
+                timestamp: Date.now()
             };
             this.gameState.addReinforcementEvent(event);
         }
@@ -83,7 +89,9 @@ export class BattleManager {
         const defenderShips = planet.ships;
         const defenderId = planet.ownerId; // null for neutral
 
-        logger.debug(`Battle at ${planet.name}: attacker ${attackerId} (${attackerShips} ships) vs defender ${defenderId ?? 'neutral'} (${defenderShips} ships)`);
+        logger.debug(
+            `Battle at ${planet.name}: attacker ${attackerId} (${attackerShips} ships) vs defender ${defenderId ?? 'neutral'} (${defenderShips} ships)`
+        );
 
         // If planet has no defenders, just conquer it (no battle animation needed)
         if (defenderShips <= 0) {
@@ -93,10 +101,10 @@ export class BattleManager {
 
         // Execute the battle
         const replay = this.battleExecutor.executeBattle(planet, attackerId, attackerShips, defenderId, defenderShips);
-        
+
         // Add replay to game state for client to consume
         this.gameState.addBattleReplay(replay);
-        
+
         console.log(`[BattleManager] Battle replay created:`, {
             replayId: replay.id,
             planetName: replay.planetName,
@@ -115,7 +123,7 @@ export class BattleManager {
      */
     private handleUndefendedConquest(planet: Planet, attackerId: number, attackerShips: number): void {
         logger.debug(`Planet ${planet.name} has no defenders - immediate conquest`);
-        
+
         // Create conquest event for client display
         const attackerPlayer = this.gameState.getPlayer(attackerId);
         if (attackerPlayer) {
@@ -127,16 +135,15 @@ export class BattleManager {
                 attackerName: attackerPlayer.name,
                 attackerColor: attackerPlayer.color,
                 ships: attackerShips,
-                timestamp: Date.now(),
+                timestamp: Date.now()
             };
             this.gameState.addConquestEvent(event);
         }
-        
+
         this.gameState.setPlanetOwner(planet.id, attackerId);
         this.gameState.setPlanetShips(planet.id, attackerShips);
         this.checkPlayerEliminations(planet);
     }
-
 
     /**
      * Check if any players have been eliminated
@@ -148,7 +155,7 @@ export class BattleManager {
                 if (!this.gameState.isPlayerAlive(player.slotIndex)) {
                     logger.debug(`Player ${player.name} (${player.slotIndex}) has been eliminated`);
                     this.gameState.eliminatePlayer(player.slotIndex);
-                    
+
                     // Create elimination event for client display
                     const event: PlayerEliminationEvent = {
                         id: uuidv4(),
@@ -157,7 +164,7 @@ export class BattleManager {
                         playerId: player.slotIndex,
                         playerName: player.name,
                         playerColor: player.color,
-                        timestamp: Date.now(),
+                        timestamp: Date.now()
                     };
                     this.gameState.addPlayerEliminationEvent(event);
                 }
@@ -165,18 +172,16 @@ export class BattleManager {
         }
 
         // Check if only one player remains
-        const activePlayers = this.gameState.players.filter(
-            p => !this.gameState.isPlayerEliminated(p.slotIndex)
-        );
+        const activePlayers = this.gameState.players.filter(p => !this.gameState.isPlayerEliminated(p.slotIndex));
 
         if (activePlayers.length <= 1 && !this.gameState.isGameComplete()) {
             // Game ends - single player remaining
-            this.gameState.endResult = activePlayers.length === 1
-                ? activePlayers[0]
-                : 'DRAWN_GAME';
+            this.gameState.endResult = activePlayers.length === 1 ? activePlayers[0] : 'DRAWN_GAME';
             this.gameState.state.status = 'COMPLETED';
 
-            logger.debug(`Game ended: ${this.gameState.endResult === 'DRAWN_GAME' ? 'Draw' : `Winner: ${activePlayers[0].name}`}`);
+            logger.debug(
+                `Game ended: ${this.gameState.endResult === 'DRAWN_GAME' ? 'Draw' : `Winner: ${activePlayers[0].name}`}`
+            );
         }
     }
 }

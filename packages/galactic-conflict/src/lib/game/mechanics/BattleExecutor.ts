@@ -24,7 +24,7 @@ export class BattleExecutor {
 
     /**
      * Execute a complete battle and generate replay
-     * 
+     *
      * @param planet The planet where the battle occurs
      * @param attackerId The attacking player's ID
      * @param attackerShips Number of attacking ships
@@ -41,13 +41,13 @@ export class BattleExecutor {
     ): BattleReplay {
         // Create battle replay structure
         const replay = this.createBattleReplay(planet, attackerId, attackerShips, defenderId, defenderShips);
-        
+
         // Run battle rounds to completion
         const battleResult = this.runBattleToCompletion(replay, attackerShips, defenderShips);
-        
+
         // Apply results to game state
         this.applyBattleResult(planet, attackerId, defenderId, battleResult, replay);
-        
+
         return replay;
     }
 
@@ -79,7 +79,7 @@ export class BattleExecutor {
             rounds: [],
             winnerId: null,
             winnerShipsRemaining: 0,
-            timestamp: Date.now(),
+            timestamp: Date.now()
         };
     }
 
@@ -113,11 +113,13 @@ export class BattleExecutor {
                 attackerLosses: result.attackerCasualties,
                 defenderLosses: result.defenderCasualties,
                 attackerShipsAfter: currentAttackerShips,
-                defenderShipsAfter: currentDefenderShips,
+                defenderShipsAfter: currentDefenderShips
             };
             replay.rounds.push(roundData);
 
-            logger.debug(`  Round ${roundNumber}: Atk rolls ${result.attackerRolls.join(',')} Def rolls ${result.defenderRolls.join(',')} => Atk loses ${result.attackerCasualties}, Def loses ${result.defenderCasualties}`);
+            logger.debug(
+                `  Round ${roundNumber}: Atk rolls ${result.attackerRolls.join(',')} Def rolls ${result.defenderRolls.join(',')} => Atk loses ${result.attackerCasualties}, Def loses ${result.defenderCasualties}`
+            );
 
             // Safety: prevent infinite loops (shouldn't happen with proper logic)
             if (roundNumber > 1000) {
@@ -172,4 +174,3 @@ export class BattleExecutor {
         }
     }
 }
-

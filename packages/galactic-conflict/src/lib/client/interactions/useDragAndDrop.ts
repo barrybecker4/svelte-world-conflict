@@ -80,7 +80,7 @@ export function useDragAndDrop(options: DragAndDropOptions): {
             clearTimeout(dragStartTimeout);
             dragStartTimeout = null;
         }
-        
+
         // Release pointer capture from SVG (only used on non-touch; touch skips capture)
         if (!isTouchDevice) {
             const svg = svgElement();
@@ -92,10 +92,10 @@ export function useDragAndDrop(options: DragAndDropOptions): {
                 }
             }
         }
-        
+
         dragSourcePlanetId = null;
         activePointerId = null;
-        
+
         dragState.set({
             isDragging: false,
             sourcePlanet: null,
@@ -115,7 +115,7 @@ export function useDragAndDrop(options: DragAndDropOptions): {
         // This allows double-click to work on planets that can't be dragged
         const now = Date.now();
         const timeSinceLastClick = now - lastClickTime;
-        
+
         if (lastClickPlanetId === planet.id && timeSinceLastClick < 300 && timeSinceLastClick > 0) {
             // Double-click/tap detected (zoom disabled via touch-action: none on galaxy map)
             lastClickTime = 0;
@@ -126,7 +126,7 @@ export function useDragAndDrop(options: DragAndDropOptions): {
             }
             return;
         }
-        
+
         lastClickTime = now;
         lastClickPlanetId = planet.id;
 
@@ -280,11 +280,7 @@ export function useDragAndDrop(options: DragAndDropOptions): {
         }
 
         // Find if we're over a planet
-        const targetPlanet = findPlanetAtPosition(
-            planets(),
-            currentDragState!.currentX,
-            currentDragState!.currentY
-        );
+        const targetPlanet = findPlanetAtPosition(planets(), currentDragState!.currentX, currentDragState!.currentY);
 
         if (targetPlanet && targetPlanet.id !== sourcePlanet.id) {
             onDragComplete(sourcePlanet, targetPlanet);
@@ -302,7 +298,7 @@ export function useDragAndDrop(options: DragAndDropOptions): {
 
         // Always cleanup drag state on double-click
         cleanupDrag();
-        
+
         // Call the double-click callback if provided
         if (onDoubleClick) {
             onDoubleClick(planet);

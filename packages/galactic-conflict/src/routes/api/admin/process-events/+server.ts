@@ -30,9 +30,12 @@ export const POST: RequestHandler = async ({ platform, request }) => {
         });
     } catch (error) {
         logger.error('[Manual] Error processing events:', error);
-        return json({
-            error: 'Failed to process events',
-            message: error instanceof Error ? error.message : 'Unknown error'
-        }, { status: 500 });
+        return json(
+            {
+                error: 'Failed to process events',
+                message: error instanceof Error ? error.message : 'Unknown error'
+            },
+            { status: 500 }
+        );
     }
 };

@@ -29,7 +29,7 @@ function createInitialMacroState(config: GameConfiguration): MacroState {
             bondIndex: config.initialAssetPrices.bondIndex,
             gold: config.initialAssetPrices.goldPerOz,
             bitcoin: config.initialAssetPrices.bitcoinPrice,
-            realEstate: config.initialAssetPrices.realEstateIndex,
+            realEstate: config.initialAssetPrices.realEstateIndex
         },
         initialStockIndex: config.initialAssetPrices.stockIndex,
         marketSentiment: 0.5, // Neutral (0-1 scale)
@@ -48,11 +48,11 @@ function createInitialMacroState(config: GameConfiguration): MacroState {
         achievedMilestones: [],
         globalAIPopulation: {
             total: 0,
-            byTier: { assistant: 0, worker: 0, manager: 0, executive: 0 },
+            byTier: { assistant: 0, worker: 0, manager: 0, executive: 0 }
         },
         aiProductivityGain: 0,
         energyCostMultiplier: 1.0,
-        techProgressMultiplier: Object.fromEntries(TECH_CATEGORIES.map((c) => [c, 1.0])),
+        techProgressMultiplier: Object.fromEntries(TECH_CATEGORIES.map(c => [c, 1.0])),
 
         // Social
         globalPopulation: 8_000_000_000,
@@ -70,7 +70,7 @@ function createInitialMacroState(config: GameConfiguration): MacroState {
             finance: 0.5,
             semiconductors: 0.5,
             consumer_tech: 0.5,
-            defense: 0.5,
+            defense: 0.5
         },
 
         // Events
@@ -136,8 +136,8 @@ function createInitialMacroState(config: GameConfiguration): MacroState {
             bondRealEstate: -0.4, // Negative: rates affect both inversely
             goldBitcoin: 0.1, // Low positive: both alternative assets
             goldRealEstate: 0.0, // Near zero: different drivers
-            bitcoinRealEstate: 0.1, // Low positive: minimal correlation
-        },
+            bitcoinRealEstate: 0.1 // Low positive: minimal correlation
+        }
     };
 }
 
@@ -167,7 +167,7 @@ export function createInitialGameState(
         currentDate: new Date(config.startDate),
         tickCount: 0,
         timeControl,
-        macroHistory: [],
+        macroHistory: []
     };
 
     // Set initial player vote
@@ -225,7 +225,7 @@ export function createInitialGameStateFromSlots(
         currentDate: new Date(config.startDate),
         tickCount: 0,
         timeControl,
-        macroHistory: [],
+        macroHistory: []
     };
 
     return gameState;

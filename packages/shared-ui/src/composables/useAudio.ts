@@ -27,13 +27,11 @@ export interface UseAudioOptions<T extends Record<string, string>> {
 
 /**
  * Composable for managing audio in Svelte components
- * 
+ *
  * @param options - Configuration object with audioSystem and SOUNDS
  * @returns Audio management functions and state
  */
-export function useAudio<T extends Record<string, string>>(
-    options: UseAudioOptions<T>
-) {
+export function useAudio<T extends Record<string, string>>(options: UseAudioOptions<T>) {
     const { audioSystem, SOUNDS } = options;
 
     const audioState: Writable<AudioState> = writable({

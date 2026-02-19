@@ -11,7 +11,9 @@ import { logger } from 'multiplayer-framework/shared';
 export const GET: RequestHandler = async ({ platform }) => {
     if (!platform?.env?.GALACTOPOLY_KV) {
         return json(
-            { error: 'GALACTOPOLY_KV is not available. In local dev, run `npm run dev:wrangler` from packages/galactopoly.' },
+            {
+                error: 'GALACTOPOLY_KV is not available. In local dev, run `npm run dev:wrangler` from packages/galactopoly.'
+            },
             { status: 500 }
         );
     }
@@ -23,7 +25,9 @@ export const GET: RequestHandler = async ({ platform }) => {
 
         const now = Date.now();
         const validGames = openGames.filter(game => now - game.createdAt < GALACTOPOLY_CONSTANTS.STALE_GAME_TIMEOUT_MS);
-        const expiredGames = openGames.filter(game => now - game.createdAt >= GALACTOPOLY_CONSTANTS.STALE_GAME_TIMEOUT_MS);
+        const expiredGames = openGames.filter(
+            game => now - game.createdAt >= GALACTOPOLY_CONSTANTS.STALE_GAME_TIMEOUT_MS
+        );
 
         // Clean up expired games from storage (helps keep storage clean)
         cleanupOldGames(expiredGames, gameStorage);

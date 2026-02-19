@@ -43,8 +43,8 @@ function displayNameForPlayer(game: GameRecord, player: GameRecord['players'][0]
 }
 
 function updatePlayerCounts(stats: DailyGameStats, game: GameRecord): void {
-    const humanPlayers = game.players.filter((p) => !p.isAI);
-    const aiPlayers = game.players.filter((p) => p.isAI);
+    const humanPlayers = game.players.filter(p => !p.isAI);
+    const aiPlayers = game.players.filter(p => p.isAI);
 
     stats.totalHumanPlayers += humanPlayers.length;
     stats.totalAiPlayers += aiPlayers.length;
@@ -166,4 +166,3 @@ export class GameStatsService {
         }
     }
 }
-

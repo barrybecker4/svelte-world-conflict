@@ -5,7 +5,12 @@
 
 import { gzipSync } from 'node:zlib';
 import type { GameStateData, GameRecord } from '$lib/game/types';
-import type { BaseMessage, GameUpdateMessage, NotificationPayload, LobbyUpdateMessage } from 'multiplayer-framework/shared';
+import type {
+    BaseMessage,
+    GameUpdateMessage,
+    NotificationPayload,
+    LobbyUpdateMessage
+} from 'multiplayer-framework/shared';
 import { logger, getWorkerHttpUrl, isLocalDevelopment, getLobbyGameId } from 'multiplayer-framework/shared';
 import { isConnectionError } from '../networkUtils';
 import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
@@ -32,10 +37,7 @@ const NOTIFICATION_TIMEOUT_MS = 6000;
 /**
  * Send a notification to all connected clients for a game
  */
-async function notifyClients<TMessage extends BaseMessage>(
-    gameId: string,
-    message: TMessage
-): Promise<void> {
+async function notifyClients<TMessage extends BaseMessage>(gameId: string, message: TMessage): Promise<void> {
     let bodySizeKB = 0;
     try {
         const url = `${WORKER_URL}/notify?gameId=${encodeURIComponent(gameId)}`;
@@ -70,7 +72,9 @@ async function notifyClients<TMessage extends BaseMessage>(
             // Log at debug level for expected connection issues (worker not running in local dev)
             // Only log at warn for large payloads which might indicate a real issue
             if (bodySizeKB > 100) {
-                logger.warn(`Notification connection issue for game ${gameId} (payload: ${bodySizeKB}KB) - worker may not be running`);
+                logger.warn(
+                    `Notification connection issue for game ${gameId} (payload: ${bodySizeKB}KB) - worker may not be running`
+                );
             } else {
                 logger.debug(`Notification skipped for game ${gameId} - worker not available (expected in local dev)`);
             }
@@ -91,11 +95,12 @@ async function gameUpdate(game: GameRecord): Promise<void> {
         return;
     }
 
-    const humanPlayerIds = new Set(
-        game.players.filter(p => !p.isAI).map(p => p.playerId)
-    );
+    const humanPlayerIds = new Set(game.players.filter(p => !p.isAI).map(p => p.playerId));
 
-    const gameStateData = serializeGameStateForBroadcast(game.gameState, humanPlayerIds.size > 0 ? humanPlayerIds : undefined);
+    const gameStateData = serializeGameStateForBroadcast(
+        game.gameState,
+        humanPlayerIds.size > 0 ? humanPlayerIds : undefined
+    );
     const winnerCompanyName = game.winnerCompanyId ? getWinnerCompanyName(game) : null;
     const message: GameUpdateMessage<GameStateData> & {
         status?: string;
@@ -125,11 +130,12 @@ async function gameStarted(gameId: string, game: GameRecord): Promise<void> {
         return;
     }
 
-    const humanPlayerIds = new Set(
-        game.players.filter(p => !p.isAI).map(p => p.playerId)
-    );
+    const humanPlayerIds = new Set(game.players.filter(p => !p.isAI).map(p => p.playerId));
 
-    const gameStateData = serializeGameStateForBroadcast(game.gameState, humanPlayerIds.size > 0 ? humanPlayerIds : undefined);
+    const gameStateData = serializeGameStateForBroadcast(
+        game.gameState,
+        humanPlayerIds.size > 0 ? humanPlayerIds : undefined
+    );
     const message = {
         type: 'gameStarted' as const,
         gameId,

@@ -29,20 +29,20 @@ describe('RandomNumberGenerator', () => {
         it('should produce deterministic results with same seed', () => {
             const rng1 = new RandomNumberGenerator('test-seed');
             const rng2 = new RandomNumberGenerator('test-seed');
-            
+
             const values1 = Array.from({ length: 10 }, () => rng1.next());
             const values2 = Array.from({ length: 10 }, () => rng2.next());
-            
+
             expect(values1).toEqual(values2);
         });
 
         it('should produce different results with different seeds', () => {
             const rng1 = new RandomNumberGenerator('seed1');
             const rng2 = new RandomNumberGenerator('seed2');
-            
+
             const values1 = Array.from({ length: 10 }, () => rng1.next());
             const values2 = Array.from({ length: 10 }, () => rng2.next());
-            
+
             expect(values1).not.toEqual(values2);
         });
     });
@@ -52,7 +52,7 @@ describe('RandomNumberGenerator', () => {
             const rng = new RandomNumberGenerator('test-seed');
             const min = 5;
             const max = 10;
-            
+
             for (let i = 0; i < 100; i++) {
                 const value = rng.nextInt(min, max);
                 expect(value).toBeGreaterThanOrEqual(min);
@@ -69,10 +69,10 @@ describe('RandomNumberGenerator', () => {
         it('should produce deterministic results with same seed', () => {
             const rng1 = new RandomNumberGenerator('test-seed');
             const rng2 = new RandomNumberGenerator('test-seed');
-            
+
             const values1 = Array.from({ length: 10 }, () => rng1.nextInt(1, 100));
             const values2 = Array.from({ length: 10 }, () => rng2.nextInt(1, 100));
-            
+
             expect(values1).toEqual(values2);
         });
 
@@ -91,7 +91,7 @@ describe('RandomNumberGenerator', () => {
             const rng = new RandomNumberGenerator('test-seed');
             const min = 5;
             const max = 10;
-            
+
             for (let i = 0; i < 100; i++) {
                 const value = rng.nextIntExclusive(min, max);
                 expect(value).toBeGreaterThanOrEqual(min);
@@ -103,10 +103,10 @@ describe('RandomNumberGenerator', () => {
         it('should produce deterministic results with same seed', () => {
             const rng1 = new RandomNumberGenerator('test-seed');
             const rng2 = new RandomNumberGenerator('test-seed');
-            
+
             const values1 = Array.from({ length: 10 }, () => rng1.nextIntExclusive(1, 100));
             const values2 = Array.from({ length: 10 }, () => rng2.nextIntExclusive(1, 100));
-            
+
             expect(values1).toEqual(values2);
         });
 
@@ -114,7 +114,7 @@ describe('RandomNumberGenerator', () => {
             const rng = new RandomNumberGenerator('test-seed');
             const min = 0;
             const max = 5;
-            
+
             for (let i = 0; i < 1000; i++) {
                 const value = rng.nextIntExclusive(min, max);
                 expect(value).toBeLessThan(max);
@@ -126,7 +126,7 @@ describe('RandomNumberGenerator', () => {
         it('should generate integers from 1 to sides inclusive', () => {
             const rng = new RandomNumberGenerator('test-seed');
             const sides = 6;
-            
+
             for (let i = 0; i < 100; i++) {
                 const value = rng.rollDice(sides);
                 expect(value).toBeGreaterThanOrEqual(1);
@@ -138,10 +138,10 @@ describe('RandomNumberGenerator', () => {
         it('should produce deterministic results with same seed', () => {
             const rng1 = new RandomNumberGenerator('test-seed');
             const rng2 = new RandomNumberGenerator('test-seed');
-            
+
             const values1 = Array.from({ length: 10 }, () => rng1.rollDice(20));
             const values2 = Array.from({ length: 10 }, () => rng2.rollDice(20));
-            
+
             expect(values1).toEqual(values2);
         });
 
@@ -177,10 +177,10 @@ describe('RandomNumberGenerator', () => {
         it('should produce deterministic results with same seed', () => {
             const rng1 = new RandomNumberGenerator('test-seed');
             const rng2 = new RandomNumberGenerator('test-seed');
-            
+
             const values1 = Array.from({ length: 10 }, () => rng1.chance(0.5));
             const values2 = Array.from({ length: 10 }, () => rng2.chance(0.5));
-            
+
             expect(values1).toEqual(values2);
         });
     });
@@ -190,7 +190,7 @@ describe('RandomNumberGenerator', () => {
             const rng = new RandomNumberGenerator('test-seed');
             const array = [1, 2, 3, 4, 5];
             const shuffled = rng.shuffle(array);
-            
+
             expect(shuffled).toBe(array);
             expect(shuffled.length).toBe(5);
             expect(new Set(shuffled)).toEqual(new Set([1, 2, 3, 4, 5]));
@@ -199,13 +199,13 @@ describe('RandomNumberGenerator', () => {
         it('should produce deterministic shuffle with same seed', () => {
             const rng1 = new RandomNumberGenerator('test-seed');
             const rng2 = new RandomNumberGenerator('test-seed');
-            
+
             const array1 = [1, 2, 3, 4, 5];
             const array2 = [1, 2, 3, 4, 5];
-            
+
             rng1.shuffle(array1);
             rng2.shuffle(array2);
-            
+
             expect(array1).toEqual(array2);
         });
 
@@ -213,7 +213,7 @@ describe('RandomNumberGenerator', () => {
             const rng = new RandomNumberGenerator('test-seed');
             const array: number[] = [];
             const shuffled = rng.shuffle(array);
-            
+
             expect(shuffled).toEqual([]);
         });
 
@@ -221,7 +221,7 @@ describe('RandomNumberGenerator', () => {
             const rng = new RandomNumberGenerator('test-seed');
             const array = [42];
             const shuffled = rng.shuffle(array);
-            
+
             expect(shuffled).toEqual([42]);
         });
 
@@ -230,7 +230,7 @@ describe('RandomNumberGenerator', () => {
             const array = ['a', 'b', 'c', 'd'];
             const original = [...array];
             rng.shuffle(array);
-            
+
             expect(array.length).toBe(4);
             expect(new Set(array)).toEqual(new Set(original));
         });
@@ -240,7 +240,7 @@ describe('RandomNumberGenerator', () => {
         it('should pick element from array', () => {
             const rng = new RandomNumberGenerator('test-seed');
             const array = [1, 2, 3, 4, 5];
-            
+
             for (let i = 0; i < 100; i++) {
                 const picked = rng.pick(array);
                 expect(array).toContain(picked);
@@ -250,11 +250,11 @@ describe('RandomNumberGenerator', () => {
         it('should produce deterministic picks with same seed', () => {
             const rng1 = new RandomNumberGenerator('test-seed');
             const rng2 = new RandomNumberGenerator('test-seed');
-            
+
             const array = [1, 2, 3, 4, 5];
             const picks1 = Array.from({ length: 10 }, () => rng1.pick(array));
             const picks2 = Array.from({ length: 10 }, () => rng2.pick(array));
-            
+
             expect(picks1).toEqual(picks2);
         });
 
@@ -269,7 +269,7 @@ describe('RandomNumberGenerator', () => {
         it('should return state with seed and state object', () => {
             const rng = new RandomNumberGenerator('test-seed');
             const state = rng.getState();
-            
+
             expect(state).toHaveProperty('seed');
             expect(state).toHaveProperty('state');
             expect(state.seed).toBe('test-seed');
@@ -281,7 +281,7 @@ describe('RandomNumberGenerator', () => {
             const state1 = rng.getState();
             rng.next();
             const state2 = rng.getState();
-            
+
             expect(state1.seed).toBe(state2.seed);
             expect(state1.state).not.toEqual(state2.state);
         });
@@ -292,10 +292,10 @@ describe('RandomNumberGenerator', () => {
             const rng1 = new RandomNumberGenerator('test-seed');
             rng1.next();
             rng1.next();
-            
+
             const state = rng1.getState();
             const rng2 = RandomNumberGenerator.fromState(state);
-            
+
             expect(rng2).toBeInstanceOf(RandomNumberGenerator);
         });
 
@@ -304,17 +304,17 @@ describe('RandomNumberGenerator', () => {
             for (let i = 0; i < 5; i++) {
                 rng1.next();
             }
-            
+
             const state = rng1.getState();
             const rng2 = RandomNumberGenerator.fromState(state);
-            
+
             const values1: number[] = [];
             const values2: number[] = [];
             for (let i = 0; i < 5; i++) {
                 values1.push(rng1.next());
                 values2.push(rng2.next());
             }
-            
+
             expect(values1).toEqual(values2);
         });
 
@@ -323,13 +323,13 @@ describe('RandomNumberGenerator', () => {
             rng1.next();
             rng1.next();
             rng1.next();
-            
+
             const state = rng1.getState();
             const nextValue1 = rng1.next();
-            
+
             const rng2 = RandomNumberGenerator.fromState(state);
             const nextValue2 = rng2.next();
-            
+
             expect(nextValue1).toBe(nextValue2);
         });
     });
@@ -338,7 +338,7 @@ describe('RandomNumberGenerator', () => {
         it('should create copy of RNG', () => {
             const rng1 = new RandomNumberGenerator('test-seed');
             const rng2 = rng1.copy();
-            
+
             expect(rng2).toBeInstanceOf(RandomNumberGenerator);
             expect(rng2).not.toBe(rng1);
         });
@@ -347,12 +347,12 @@ describe('RandomNumberGenerator', () => {
             const rng1 = new RandomNumberGenerator('test-seed');
             rng1.next();
             rng1.next();
-            
+
             const rng2 = rng1.copy();
-            
+
             const next1 = rng1.next();
             const next2 = rng2.next();
-            
+
             expect(next1).toBe(next2);
         });
 
@@ -360,12 +360,12 @@ describe('RandomNumberGenerator', () => {
             const rng1 = new RandomNumberGenerator('test-seed');
             rng1.next();
             rng1.next();
-            
+
             const rng2 = rng1.copy();
-            
+
             const values1 = [rng1.next(), rng1.next(), rng1.next()];
             const values2 = [rng2.next(), rng2.next(), rng2.next()];
-            
+
             expect(values1).toEqual(values2);
         });
     });
@@ -374,44 +374,44 @@ describe('RandomNumberGenerator', () => {
         it('should maintain determinism across all methods', () => {
             const rng1 = new RandomNumberGenerator('integration-test');
             const rng2 = new RandomNumberGenerator('integration-test');
-            
+
             const results1 = {
                 next: rng1.next(),
                 nextInt: rng1.nextInt(1, 100),
                 nextIntExclusive: rng1.nextIntExclusive(1, 100),
                 rollDice: rng1.rollDice(20),
                 chance: rng1.chance(0.5),
-                pick: rng1.pick([1, 2, 3, 4, 5]),
+                pick: rng1.pick([1, 2, 3, 4, 5])
             };
-            
+
             const results2 = {
                 next: rng2.next(),
                 nextInt: rng2.nextInt(1, 100),
                 nextIntExclusive: rng2.nextIntExclusive(1, 100),
                 rollDice: rng2.rollDice(20),
                 chance: rng2.chance(0.5),
-                pick: rng2.pick([1, 2, 3, 4, 5]),
+                pick: rng2.pick([1, 2, 3, 4, 5])
             };
-            
+
             expect(results1).toEqual(results2);
         });
 
         it('should handle state serialization and restoration workflow', () => {
             const rng1 = new RandomNumberGenerator('workflow-test');
-            
+
             const valuesBefore: number[] = [];
             for (let i = 0; i < 3; i++) {
                 valuesBefore.push(rng1.next());
             }
-            
+
             const state = rng1.getState();
             const rng2 = RandomNumberGenerator.fromState(state);
-            
+
             const valuesAfter: number[] = [];
             for (let i = 0; i < 3; i++) {
                 valuesAfter.push(rng2.next());
             }
-            
+
             const rng3 = new RandomNumberGenerator('workflow-test');
             for (let i = 0; i < 3; i++) {
                 rng3.next();
@@ -420,7 +420,7 @@ describe('RandomNumberGenerator', () => {
             for (let i = 0; i < 3; i++) {
                 expectedValues.push(rng3.next());
             }
-            
+
             expect(valuesAfter).toEqual(expectedValues);
         });
     });

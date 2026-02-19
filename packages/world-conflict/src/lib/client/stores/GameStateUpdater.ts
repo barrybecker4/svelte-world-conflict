@@ -285,9 +285,8 @@ export class GameStateUpdater {
 
         const isEndTurnItem = item.stateBefore !== undefined;
         const cleanState = clearBattleState(item.state);
-        const currentState = isEndTurnItem && item.stateBefore
-            ? clearBattleState(cloneGameState(item.stateBefore))
-            : this.lastRawState;
+        const currentState =
+            isEndTurnItem && item.stateBefore ? clearBattleState(cloneGameState(item.stateBefore)) : this.lastRawState;
 
         // Skip any WebSocket update from the round we already replayed (end-turn batch).
         // Use <= so we skip all intermediate AI states (same turn number until round completes).
@@ -319,9 +318,8 @@ export class GameStateUpdater {
         // For end-turn items, stateAfterHuman shifts currentPlayerSlot to the next AI,
         // so findIntermediateAiSlots would miss that first AI. Use our own slot as the
         // reference point so it walks from our slot+1 through all AIs to the final state's player.
-        const aiSlotRefState = isEndTurnItem && currentState
-            ? { ...currentState, currentPlayerSlot: this.playerSlotIndex }
-            : currentState;
+        const aiSlotRefState =
+            isEndTurnItem && currentState ? { ...currentState, currentPlayerSlot: this.playerSlotIndex } : currentState;
         const shouldDeferGameEndForReplay =
             gameEndResult.isGameEnded &&
             isEndTurnItem &&
@@ -364,8 +362,8 @@ export class GameStateUpdater {
                         cleanState,
                         currentState!,
                         aiSlots,
-                        (slot) => this.turnManager.showReplayBannerForPlayer(slot),
-                        (slot) => this.turnManager.setReplayingPlayerSlot(null)
+                        slot => this.turnManager.showReplayBannerForPlayer(slot),
+                        slot => this.turnManager.setReplayingPlayerSlot(null)
                     );
                     this.setReplayingMoves(false);
                     this.turnManager.clearReplayBannerTracking();

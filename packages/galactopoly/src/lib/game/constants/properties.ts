@@ -10,14 +10,14 @@ import { generatePlanetName } from '$lib/game/entities/PlanetNameGenerator';
  */
 function getCompletedSetValueForColor(color: PropertyColor): number {
     const values: Record<PropertyColor, number> = {
-        'brown': 350,        // Prime
-        'light-blue': 1000,  // Major
-        'purple': 1200,      // Minor
-        'orange': 1900,      // Proxima
-        'red': 1700,         // Centauri
-        'yellow': 2100,      // Nova
-        'green': 2000,       // Stella
-        'blue': 1800         // Astra
+        brown: 350, // Prime
+        'light-blue': 1000, // Major
+        purple: 1200, // Minor
+        orange: 1900, // Proxima
+        red: 1700, // Centauri
+        yellow: 2100, // Nova
+        green: 2000, // Stella
+        blue: 1800 // Astra
     };
     return values[color] || 0;
 }
@@ -27,20 +27,19 @@ function getCompletedSetValueForColor(color: PropertyColor): number {
  */
 function getTwoOfThreeBonusForColor(color: PropertyColor): number {
     const values: Record<PropertyColor, number> = {
-        'brown': 0,         // Prime
-        'light-blue': 200,   // Major
-        'purple': 200,       // Minor
-        'orange': 300,       // Proxima
-        'red': 250,          // Centauri
-        'yellow': 400,       // Nova
-        'green': 250,        // Stella
-        'blue': 0            // Astra
+        brown: 0, // Prime
+        'light-blue': 200, // Major
+        purple: 200, // Minor
+        orange: 300, // Proxima
+        red: 250, // Centauri
+        yellow: 400, // Nova
+        green: 250, // Stella
+        blue: 0 // Astra
     };
     return values[color] || 0;
 }
 
 export const PROPERTIES: Property[] = [
-
     // Light Blue System (3 planets)
     {
         id: 1,
@@ -424,4 +423,3 @@ export function getPropertyAtPosition(position: number): Property | undefined {
 
 // Spaceport and utility properties are handled separately in boardLayout.ts
 // They are not included in the main PROPERTIES array
-

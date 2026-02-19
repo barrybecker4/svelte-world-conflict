@@ -26,44 +26,44 @@ export function useAnimationPositions(
     });
 
     // Create effective player positions that use animated positions when available
-    const effectivePlayerPositions = $derived((() => {
-        const effective: Record<number, number> = {};
-        const currentAnimations = animationsStore;
+    const effectivePlayerPositions = $derived(
+        (() => {
+            const effective: Record<number, number> = {};
+            const currentAnimations = animationsStore;
 
-        players.forEach(player => {
-            // Check for active animation for this player
-            let animatedPos: number | null = null;
-            let useAnimatedPosition = false;
+            players.forEach(player => {
+                // Check for active animation for this player
+                let animatedPos: number | null = null;
+                let useAnimatedPosition = false;
 
-            for (const anim of currentAnimations.values()) {
-                if (anim.replay.playerSlotIndex === player.slotIndex && anim.phase !== 'done') {
-                    // If animation is in dice-rolling phase, use fromPosition to prevent jumping
-                    // If animation is in moving phase, use currentPosition for step-by-step movement
-                    if (anim.phase === 'dice-rolling') {
-                        // During dice rolling, keep piece at starting position
-                        animatedPos = anim.replay.fromPosition;
-                        useAnimatedPosition = true;
-                    } else if (anim.phase === 'moving') {
-                        // During movement, use the current animated position
-                        animatedPos = anim.currentPosition;
-                        useAnimatedPosition = true;
+                for (const anim of currentAnimations.values()) {
+                    if (anim.replay.playerSlotIndex === player.slotIndex && anim.phase !== 'done') {
+                        // If animation is in dice-rolling phase, use fromPosition to prevent jumping
+                        // If animation is in moving phase, use currentPosition for step-by-step movement
+                        if (anim.phase === 'dice-rolling') {
+                            // During dice rolling, keep piece at starting position
+                            animatedPos = anim.replay.fromPosition;
+                            useAnimatedPosition = true;
+                        } else if (anim.phase === 'moving') {
+                            // During movement, use the current animated position
+                            animatedPos = anim.currentPosition;
+                            useAnimatedPosition = true;
+                        }
+                        break;
                     }
-                    break;
                 }
-            }
 
-            // If we have an active animation, use the animated position
-            // Otherwise, use the game state position
-            const gameStatePos = playerPositions[player.slotIndex] ?? 10;
-            const finalPos = useAnimatedPosition && animatedPos !== null
-                ? animatedPos
-                : gameStatePos;
+                // If we have an active animation, use the animated position
+                // Otherwise, use the game state position
+                const gameStatePos = playerPositions[player.slotIndex] ?? 10;
+                const finalPos = useAnimatedPosition && animatedPos !== null ? animatedPos : gameStatePos;
 
-            effective[player.slotIndex] = finalPos;
-        });
+                effective[player.slotIndex] = finalPos;
+            });
 
-        return effective;
-    })());
+            return effective;
+        })()
+    );
 
     function isAnimatingPlayer(slotIndex: number): boolean {
         return isPlayerAnimating(slotIndex);

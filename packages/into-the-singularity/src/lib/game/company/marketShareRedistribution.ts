@@ -34,32 +34,27 @@ export function redistributeMarketShareByIndustry(
     for (const [, list] of byIndustry) {
         if (list.length === 0) continue;
 
-        const playerShares = list.map((c) => c.marketShare);
+        const playerShares = list.map(c => c.marketShare);
         const restShare = 100 - playerShares.reduce((a, b) => a + b, 0);
 
-        const scores = list.map((c) => computeScore(c, macro));
+        const scores = list.map(c => computeScore(c, macro));
         const totalScore = REST_OF_MARKET_COMPETITIVENESS + scores.reduce((a, b) => a + b, 0);
         if (totalScore <= 0) continue;
 
         const targetRest = (100 * REST_OF_MARKET_COMPETITIVENESS) / totalScore;
         const targetPlayer = list.map((_, i) => (100 * scores[i]) / totalScore);
 
-        const smoothedRest =
-            (1 - MARKET_SHARE_SMOOTHING_ALPHA) * restShare +
-            MARKET_SHARE_SMOOTHING_ALPHA * targetRest;
+        const smoothedRest = (1 - MARKET_SHARE_SMOOTHING_ALPHA) * restShare + MARKET_SHARE_SMOOTHING_ALPHA * targetRest;
         const smoothedPlayer = list.map(
             (c, i) =>
-                (1 - MARKET_SHARE_SMOOTHING_ALPHA) * c.marketShare +
-                MARKET_SHARE_SMOOTHING_ALPHA * targetPlayer[i]
+                (1 - MARKET_SHARE_SMOOTHING_ALPHA) * c.marketShare + MARKET_SHARE_SMOOTHING_ALPHA * targetPlayer[i]
         );
 
         const regulation = macro?.regulatoryEnvironment?.[list[0].industry] ?? 0;
-        const maxCap =
-            MARKET_SHARE_BASE_CAP_PERCENT -
-            regulation * MARKET_SHARE_CAP_REDUCTION_BY_REGULATION;
+        const maxCap = MARKET_SHARE_BASE_CAP_PERCENT - regulation * MARKET_SHARE_CAP_REDUCTION_BY_REGULATION;
 
-        const floored = smoothedPlayer.map((s) => Math.max(MARKET_SHARE_FLOOR_PERCENT, s));
-        const capped = floored.map((s) => Math.min(maxCap, s));
+        const floored = smoothedPlayer.map(s => Math.max(MARKET_SHARE_FLOOR_PERCENT, s));
+        const capped = floored.map(s => Math.min(maxCap, s));
         const totalCapped = capped.reduce((a, b) => a + b, 0);
         if (totalCapped <= 0) continue;
 

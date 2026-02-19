@@ -1,12 +1,6 @@
 import { GameStorage, type GameRecord } from '$lib/server/storage/GameStorage';
 import { GameState, type Player } from '$lib/game/state/GameState';
-import {
-    EndTurnCommand,
-    CommandProcessor,
-    ArmyMoveCommand,
-    BuildCommand,
-    type Command
-} from '$lib/game/commands';
+import { EndTurnCommand, CommandProcessor, ArmyMoveCommand, BuildCommand, type Command } from '$lib/game/commands';
 import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifier';
 import { GAME_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { TEMPLE_UPGRADES_BY_NAME } from '$lib/game/constants/templeUpgradeDefinitions';
@@ -34,10 +28,7 @@ export interface ValidationResult {
     playerSlotIndex?: number;
 }
 
-export function validateRequest(
-    gameId: string | undefined,
-    playerId: string | undefined
-): { error?: string } {
+export function validateRequest(gameId: string | undefined, playerId: string | undefined): { error?: string } {
     if (!gameId) return { error: 'Game ID is required' };
     if (!playerId) return { error: 'Player ID is required' };
     return {};
@@ -54,11 +45,7 @@ export function parsePlayerId(playerId: string): {
     return { playerSlotIndex };
 }
 
-export function validatePlayerTurn(
-    game: GameRecord,
-    gameState: GameState,
-    playerSlotIndex: number
-): ValidationResult {
+export function validatePlayerTurn(game: GameRecord, gameState: GameState, playerSlotIndex: number): ValidationResult {
     const currentTurnPlayer = gameState.players.find(p => p.slotIndex === gameState.currentPlayerSlot);
     if (!currentTurnPlayer || currentTurnPlayer.slotIndex !== playerSlotIndex) {
         return { error: { message: 'Not your turn', status: 400 } };

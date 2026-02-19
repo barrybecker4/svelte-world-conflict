@@ -22,11 +22,7 @@ function applyAlienCollaborationTechUnlock(effect: EventEffect, state: GameState
     }
 }
 
-function applyStockFactorForEffect(
-    effect: EventEffect,
-    eventId: string,
-    macro: GameState['macro']
-): void {
+function applyStockFactorForEffect(effect: EventEffect, eventId: string, macro: GameState['macro']): void {
     if (effect.type !== 'stock_change' || effect.target === 'bond_index') return;
     const factors = macro.stockIndexEventFactors ?? {};
     macro.stockIndexEventFactors = factors;
@@ -39,7 +35,11 @@ function applyStockFactorForEffect(
 function applyPrimaryEffectsForEvent(event: BlackSwanEvent, state: GameState): void {
     const { macro } = state;
     for (const effect of event.primaryEffects) {
-        if (event.id === 'alien_collaboration' && effect.type === 'tech_milestone_unlock' && effect.target === 'warp_speed') {
+        if (
+            event.id === 'alien_collaboration' &&
+            effect.type === 'tech_milestone_unlock' &&
+            effect.target === 'warp_speed'
+        ) {
             applyAlienCollaborationTechUnlock(effect, state);
         } else {
             applyEventEffect(effect, macro);
@@ -51,11 +51,7 @@ function applyPrimaryEffectsForEvent(event: BlackSwanEvent, state: GameState): v
 /**
  * Roll for and apply secondary effects; update activeEvent.appliedEffects and stock factors.
  */
-function applySecondaryEffectsForEvent(
-    event: BlackSwanEvent,
-    state: GameState,
-    activeEvent: ActiveEvent
-): void {
+function applySecondaryEffectsForEvent(event: BlackSwanEvent, state: GameState, activeEvent: ActiveEvent): void {
     const { macro } = state;
     for (const secondary of event.secondaryEffects) {
         if (Math.random() < secondary.probability) {
@@ -102,7 +98,7 @@ export function processBlackSwanEvents(state: GameState): ActiveEvent[] {
     const availableEvents = getAvailableEvents(
         {
             achievedMilestones: state.macro.achievedMilestones,
-            unemploymentRate: state.macro.unemploymentRate,
+            unemploymentRate: state.macro.unemploymentRate
         },
         gameYear
     );
@@ -140,7 +136,7 @@ function triggerEvent(event: BlackSwanEvent, state: GameState): ActiveEvent {
         startDate: new Date(state.currentDate),
         endDate,
         severity: event.severity,
-        appliedEffects: [...event.primaryEffects],
+        appliedEffects: [...event.primaryEffects]
     };
 
     state.macro.activeEvents.push(activeEvent);
@@ -148,20 +144,15 @@ function triggerEvent(event: BlackSwanEvent, state: GameState): ActiveEvent {
     return activeEvent;
 }
 
-
-
 /**
  * Queue a cascade event for later triggering
  */
-function queueCascadeEvent(
-    cascade: Pick<CascadeTrigger, 'targetEvent' | 'delay'>,
-    state: GameState
-): void {
+function queueCascadeEvent(cascade: Pick<CascadeTrigger, 'targetEvent' | 'delay'>, state: GameState): void {
     const triggerDate = calculateEndDate(state.currentDate, cascade.delay);
     if (triggerDate) {
         state.macro.pendingCascades.push({
             eventId: cascade.targetEvent,
-            triggerDate,
+            triggerDate
         });
     }
 }

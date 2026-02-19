@@ -7,7 +7,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 
 const { mockLoadPlayerName, mockSavePlayerName } = vi.hoisted(() => ({
     mockLoadPlayerName: vi.fn(),
-    mockSavePlayerName: vi.fn(),
+    mockSavePlayerName: vi.fn()
 }));
 
 vi.mock('multiplayer-framework/shared', () => ({
@@ -19,10 +19,10 @@ vi.mock('multiplayer-framework/shared', () => ({
             saveGameConfiguration: vi.fn(),
             loadGameConfiguration: vi.fn(),
             hasInstructionBeenShown: vi.fn(),
-            markInstructionAsShown: vi.fn(),
+            markInstructionAsShown: vi.fn()
         };
     }),
-    logger: { error: vi.fn() },
+    logger: { error: vi.fn() }
 }));
 
 // Import after mock is set up
@@ -32,7 +32,7 @@ import {
     saveGameCreator,
     loadGameCreator,
     clearGameCreator,
-    type GameCreatorInfo,
+    type GameCreatorInfo
 } from './clientStorage';
 
 const CREATOR_KEY = 'gc_creator';
@@ -41,11 +41,19 @@ function makeFakeLocalStorage(): Storage {
     const store: Record<string, string> = {};
     return {
         getItem: (key: string) => store[key] ?? null,
-        setItem: (key: string, value: string) => { store[key] = value; },
-        removeItem: (key: string) => { delete store[key]; },
+        setItem: (key: string, value: string) => {
+            store[key] = value;
+        },
+        removeItem: (key: string) => {
+            delete store[key];
+        },
         key: (i: number) => Object.keys(store)[i] ?? null,
-        get length() { return Object.keys(store).length; },
-        clear: () => { for (const k of Object.keys(store)) delete store[k]; },
+        get length() {
+            return Object.keys(store).length;
+        },
+        clear: () => {
+            for (const k of Object.keys(store)) delete store[k];
+        }
     };
 }
 
@@ -118,7 +126,7 @@ describe('clientStorage', () => {
                 playerId: 'player-1',
                 playerSlotIndex: 0,
                 playerName: 'Creator',
-                isCreator: true,
+                isCreator: true
             };
 
             saveGameCreator(gameId, creatorInfo);
@@ -132,7 +140,7 @@ describe('clientStorage', () => {
                 playerId: 'player-2',
                 playerSlotIndex: 1,
                 playerName: 'Not Creator',
-                isCreator: false,
+                isCreator: false
             };
 
             saveGameCreator(gameId, creatorInfo);
@@ -149,13 +157,13 @@ describe('clientStorage', () => {
                 playerId: 'player-1',
                 playerSlotIndex: 0,
                 playerName: 'Creator 1',
-                isCreator: true,
+                isCreator: true
             };
             const info2: GameCreatorInfo = {
                 playerId: 'player-2',
                 playerSlotIndex: 1,
                 playerName: 'Creator 2',
-                isCreator: true,
+                isCreator: true
             };
 
             saveGameCreator(gameId1, info1);
@@ -173,7 +181,7 @@ describe('clientStorage', () => {
                 playerId: 'player-1',
                 playerSlotIndex: 0,
                 playerName: 'Creator',
-                isCreator: true,
+                isCreator: true
             };
             saveGameCreator(gameId, expectedInfo);
 
@@ -192,7 +200,7 @@ describe('clientStorage', () => {
                 playerId: 'p1',
                 playerSlotIndex: 0,
                 playerName: 'Creator',
-                isCreator: true,
+                isCreator: true
             });
 
             expect(loadGameCreator('other-game')).toBeNull();
@@ -205,7 +213,7 @@ describe('clientStorage', () => {
                 playerId: 'p1',
                 playerSlotIndex: 0,
                 playerName: 'Creator',
-                isCreator: false,
+                isCreator: false
             });
             const raw = localStorage.getItem(CREATOR_KEY);
             const parsed = JSON.parse(raw!);
@@ -223,7 +231,7 @@ describe('clientStorage', () => {
                 playerId: 'p1',
                 playerSlotIndex: 0,
                 playerName: 'Creator',
-                isCreator: true,
+                isCreator: true
             });
 
             clearGameCreator('test-game');
@@ -236,7 +244,7 @@ describe('clientStorage', () => {
                 playerId: 'p1',
                 playerSlotIndex: 0,
                 playerName: 'Creator',
-                isCreator: true,
+                isCreator: true
             });
 
             clearGameCreator('game-b');
@@ -252,7 +260,7 @@ describe('clientStorage', () => {
                 playerId: 'player-1',
                 playerSlotIndex: 0,
                 playerName: 'Creator',
-                isCreator: true,
+                isCreator: true
             };
 
             saveGameCreator(gameId, creatorInfo);
@@ -267,7 +275,7 @@ describe('clientStorage', () => {
                 playerId: 'player-2',
                 playerSlotIndex: 1,
                 playerName: 'Creator',
-                isCreator: false,
+                isCreator: false
             };
 
             saveGameCreator(gameId, creatorInfo);
@@ -284,13 +292,13 @@ describe('clientStorage', () => {
                 playerId: 'player-1',
                 playerSlotIndex: 0,
                 playerName: 'Creator 1',
-                isCreator: true,
+                isCreator: true
             };
             const creator2: GameCreatorInfo = {
                 playerId: 'player-2',
                 playerSlotIndex: 1,
                 playerName: 'Creator 2',
-                isCreator: true,
+                isCreator: true
             };
 
             saveGameCreator(gameId1, creator1);
@@ -308,7 +316,7 @@ describe('clientStorage', () => {
                 playerId: 'player-1',
                 playerSlotIndex: 0,
                 playerName: 'Creator',
-                isCreator: true,
+                isCreator: true
             };
 
             saveGameCreator(gameId, creatorInfo);
@@ -322,7 +330,7 @@ describe('clientStorage', () => {
                 playerId: 'player-1',
                 playerSlotIndex: 0,
                 playerName: 'Not Creator',
-                isCreator: false,
+                isCreator: false
             };
 
             saveGameCreator(gameId, creatorInfo);

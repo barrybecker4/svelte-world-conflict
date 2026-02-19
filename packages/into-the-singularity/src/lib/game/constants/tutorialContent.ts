@@ -52,7 +52,7 @@ export const TUTORIAL_CARDS: TutorialCard[] = [
         title: 'Markets & assets',
         icon: '📈',
         content: [
-            'Use <b>Markets</b> to buy and sell assets: indexes, bonds, gold, bitcoin, real estate, and other companies\' shares.',
+            "Use <b>Markets</b> to buy and sell assets: indexes, bonds, gold, bitcoin, real estate, and other companies' shares.",
             'Markets move over time; manage exposure and keep enough liquidity for operations.',
             'High returns often come with high volatility. Under a Bitcoin standard, valuation and inflation dynamics change.'
         ]
@@ -108,7 +108,7 @@ export const TUTORIAL_CARDS: TutorialCard[] = [
         content: [
             'To join a game, pick an open player slot in the lobby (or paste a game link / ID on the home screen).',
             'Game IDs for Into the Singularity start with <b>its-</b>.',
-            'If a game is pending, you\'ll see a waiting room until the host starts it.'
+            "If a game is pending, you'll see a waiting room until the host starts it."
         ]
     }
 ];

@@ -9,20 +9,25 @@ import { handleApiError, requirePlatform } from '$lib/server/api-utils';
 import { startGameLoop } from '$lib/server/game/GameLoopService';
 import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifications';
 import { logger } from 'multiplayer-framework/shared';
-import { convertSlotsToActive, ensurePlayerSetups, fillUnfilledOpenSlotsWithEasyAi, initializeGameForStart } from '$lib/server/game/gameStartHelpers';
+import {
+    convertSlotsToActive,
+    ensurePlayerSetups,
+    fillUnfilledOpenSlotsWithEasyAi,
+    initializeGameForStart
+} from '$lib/server/game/gameStartHelpers';
 
 export const POST: RequestHandler = async ({ params, platform }) => {
     try {
         const { gameId } = params;
-        
+
         // Validate gameId format
         if (!gameId || !gameId.startsWith('its-')) {
             return json({ error: `Invalid game ID format: ${gameId}` }, { status: 400 });
         }
-        
+
         const validPlatform = requirePlatform(platform);
         const gameStorage = GameStorage.create(validPlatform);
-        
+
         // Reload game fresh from storage to avoid stale data
         const game = await gameStorage.getGame(gameId);
 

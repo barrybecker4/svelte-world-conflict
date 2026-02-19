@@ -1,9 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { getAvailableEvents, prerequisiteMet } from '$lib/game/events/eventCatalog';
 
-const macro = (
-    overrides: { achievedMilestones?: string[]; unemploymentRate?: number } = {}
-) => ({
+const macro = (overrides: { achievedMilestones?: string[]; unemploymentRate?: number } = {}) => ({
     achievedMilestones: [] as string[],
     unemploymentRate: 0,
     ...overrides

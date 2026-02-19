@@ -8,7 +8,7 @@ import type { Company, PublicCompanyInfo, GameState, Alliance } from '$lib/game/
 export const MAJOR_MILESTONE_KEYWORDS = ['AGI', 'ASI', 'singularity', 'fusion', 'quantum'];
 
 function isMajorMilestone(milestoneId: string): boolean {
-    return MAJOR_MILESTONE_KEYWORDS.some((kw) => milestoneId.includes(kw));
+    return MAJOR_MILESTONE_KEYWORDS.some(kw => milestoneId.includes(kw));
 }
 
 /**
@@ -72,10 +72,8 @@ export function canSeePrivateInfo(
     }
 
     // Check if companies are in an alliance with shared information
-    const alliance = gameState.alliances.find((a: Alliance) =>
-        a.members.includes(viewerCompanyId) &&
-        a.members.includes(targetCompanyId) &&
-        a.sharedResearch
+    const alliance = gameState.alliances.find(
+        (a: Alliance) => a.members.includes(viewerCompanyId) && a.members.includes(targetCompanyId) && a.sharedResearch
     );
 
     if (alliance) {

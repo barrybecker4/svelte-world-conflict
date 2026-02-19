@@ -66,7 +66,7 @@ import type { Dataset, AudioSystem, SoundItem } from 'shared-ui';
 
 <Modal {isOpen} title="My Modal" on:close={() => isOpen = false}>
   <p>Modal content here</p>
-  
+
   <svelte:fragment slot="footer">
     <Button variant="primary" on:click={() => isOpen = false}>
       Close
@@ -81,7 +81,7 @@ import type { Dataset, AudioSystem, SoundItem } from 'shared-ui';
 <script>
   import { LineChart } from 'shared-ui';
   import type { Dataset } from 'shared-ui';
-  
+
   const datasets: Dataset[] = [
     { label: 'Series 1', data: [1, 2, 3, 4], color: '#3b82f6' },
     { label: 'Series 2', data: [2, 3, 4, 5], color: '#22c55e' }
@@ -119,6 +119,7 @@ This package uses **source-level sharing** - components are NOT pre-built. Inste
 3. No separate build step required for shared-ui
 
 **Benefits:**
+
 - Simpler development workflow (no watch/rebuild needed)
 - Hot module replacement works across packages
 - No build artifacts to manage
@@ -165,21 +166,22 @@ npm run check
 ## 📝 Available Exports
 
 ### Components
+
 ```typescript
 // UI
-Button, IconButton, Modal, Panel, Section, Spinner, 
-LoadingState, ConnectionStatus, StatDisplay, Tooltip
+(Button, IconButton, Modal, Panel, Section, Spinner, LoadingState, ConnectionStatus, StatDisplay, Tooltip);
 
 // Charts
-LineChart
+LineChart;
 
 // Audio
-AudioButton, SoundTestModal
+(AudioButton, SoundTestModal);
 ```
 
 ### Types
+
 ```typescript
-Dataset, AudioSystem, SoundItem
+(Dataset, AudioSystem, SoundItem);
 ```
 
 ## 🤝 Contributing

@@ -10,7 +10,7 @@ const defaultDailyCosts = {
     rdSpend: 0,
     marketingSpend: 0,
     lobbyingSpend: 0,
-    total: 0,
+    total: 0
 };
 
 const defaultTechState = {
@@ -21,7 +21,7 @@ const defaultTechState = {
     firstMoverBonuses: new Map(),
     rdFocus: null as string | null,
     unlockedPatents: [],
-    patentProgress: new Map(),
+    patentProgress: new Map()
 };
 
 const defaultMacro = {
@@ -31,7 +31,7 @@ const defaultMacro = {
     regulatoryEnvironment: {} as Record<string, number>,
     bitcoinAdoption: 0,
     marketSentiment: 0.5,
-    assetPrices: { stockIndex: 100, bondIndex: 100, goldPerOz: 2000, bitcoin: 50000, realEstateIndex: 100 },
+    assetPrices: { stockIndex: 100, bondIndex: 100, goldPerOz: 2000, bitcoin: 50000, realEstateIndex: 100 }
 };
 
 const baseCompany: Company = {
@@ -73,7 +73,7 @@ const baseCompany: Company = {
         hiringPlan: { humans: 0, aiAssistants: 0, aiWorkers: 0, aiManagers: 0, aiExecutives: 0 },
         investmentOrders: [],
         loanRequest: 0,
-        loanRepayment: 0,
+        loanRepayment: 0
     },
     weeklyBudgetRemaining: 0,
     portfolio: { stock_index: 0, bond_index: 0, gold: 0, bitcoin: 0, real_estate: 0, player_companies: new Map() },
@@ -88,9 +88,9 @@ const baseCompany: Company = {
         massLayoffs: 0,
         workerExploitation: 0,
         excessiveLobbying: 0,
-        crisisProfiteering: 0,
+        crisisProfiteering: 0
     },
-    timeVote: 1,
+    timeVote: 1
 };
 
 export function minimalCompany(overrides: Partial<Company> & { id: string }): Company {
@@ -188,10 +188,16 @@ export function minimalGameState(overrides: Partial<GameState> = {}): GameState 
             startingTier: 'seed',
             startingCapitalRange: [0, 0],
             startingEmployeeRange: [0, 0],
-            initialAssetPrices: { stockIndex: 100, bondIndex: 100, goldPerOz: 2000, bitcoinPrice: 50000, realEstateIndex: 100 },
+            initialAssetPrices: {
+                stockIndex: 100,
+                bondIndex: 100,
+                goldPerOz: 2000,
+                bitcoinPrice: 50000,
+                realEstateIndex: 100
+            },
             blackSwanMultiplier: 1,
             wealthWeight: 0.7,
-            humanityWeight: 0.3,
+            humanityWeight: 0.3
         },
         macro: { ...defaultMacro, ...overrides.macro },
         currentDate: new Date('2035-06-01'),
@@ -199,6 +205,6 @@ export function minimalGameState(overrides: Partial<GameState> = {}): GameState 
         events: [],
         eventLog: [],
         proposals: new Map(),
-        ...overrides,
+        ...overrides
     } as GameState;
 }

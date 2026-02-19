@@ -4,7 +4,7 @@ import {
     isInHiringDistress,
     buildDistressLayoffPlan,
     emptyHiringPlan,
-    applyHiringPlanMultiplier,
+    applyHiringPlanMultiplier
 } from '../aiHiring';
 import { minimalCompany } from './aiTestHelpers';
 
@@ -14,7 +14,7 @@ describe('getWeeklyFinancials', () => {
             id: 'c1',
             dailyRevenue: 1000,
             dailyCosts: { ...minimalCompany({ id: 'x' }).dailyCosts, total: 200 },
-            cash: 50_000,
+            cash: 50_000
         });
         const f = getWeeklyFinancials(company);
         expect(f.weeklyRevenue).toBe(7000);
@@ -30,7 +30,7 @@ describe('isInHiringDistress', () => {
             dailyRevenue: 100,
             dailyCosts: { ...minimalCompany({ id: 'x' }).dailyCosts, total: 500 },
             cash: 10_000,
-            valuation: 1_000_000,
+            valuation: 1_000_000
         });
         const f = getWeeklyFinancials(company);
         expect(isInHiringDistress(f, company)).toBe(true);
@@ -42,7 +42,7 @@ describe('isInHiringDistress', () => {
             dailyRevenue: 1000,
             dailyCosts: { ...minimalCompany({ id: 'x' }).dailyCosts, total: 500 },
             cash: 10_000,
-            valuation: 1_000_000,
+            valuation: 1_000_000
         });
         const f = getWeeklyFinancials(company);
         expect(isInHiringDistress(f, company)).toBe(false);
@@ -54,7 +54,7 @@ describe('isInHiringDistress', () => {
             dailyRevenue: 100,
             dailyCosts: { ...minimalCompany({ id: 'x' }).dailyCosts, total: 500 },
             cash: 500_000,
-            valuation: 1_000_000,
+            valuation: 1_000_000
         });
         const f = getWeeklyFinancials(company);
         expect(isInHiringDistress(f, company)).toBe(false);

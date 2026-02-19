@@ -254,7 +254,7 @@ export class AiTurnProcessor {
         // Loop to handle multiple rolls on doubles
         while (!turnEnded && rollCount < MAX_ROLLS_PER_TURN) {
             rollCount++;
-            
+
             // Roll dice
             const roll = DiceRoller.roll(gameState);
             gameState.state.lastDiceRoll = roll;
@@ -276,7 +276,7 @@ export class AiTurnProcessor {
             // Note: checkTripleDoubles increments doublesCount before checking
             const isTripleDoubles = DiceRoller.checkTripleDoubles(gameState, roll.isDoubles);
             let rollResult: RollResult;
-            
+
             if (isTripleDoubles) {
                 rollResult = this.handleTripleDoubles(gameState, playerSlot, playerName, actions);
             } else {
@@ -340,13 +340,13 @@ export class AiTurnProcessor {
         actions: AiAction[]
     ): Promise<GalactopolyGameState> {
         const pendingTrades = gameState.getPlayerTrades(playerSlot);
-        
+
         // Find trades where this AI is the recipient
         const incomingTrades = pendingTrades.filter(t => t.recipientSlot === playerSlot && t.status === 'pending');
-        
+
         for (const trade of incomingTrades) {
             const shouldAccept = AiDecisionMaker.shouldAcceptTrade(gameState, playerSlot, trade);
-            
+
             if (shouldAccept) {
                 // Accept the trade
                 const result = TradeManager.acceptTrade(gameState, trade.id, playerSlot);
@@ -361,11 +361,7 @@ export class AiTurnProcessor {
                 // Reject the trade
                 const result = TradeManager.rejectTrade(gameState, trade.id, playerSlot);
                 if (result.success) {
-                    const rejectionReason = AiDecisionMaker.getTradeRejectionReason(
-                        gameState,
-                        playerSlot,
-                        trade
-                    );
+                    const rejectionReason = AiDecisionMaker.getTradeRejectionReason(gameState, playerSlot, trade);
                     // Format rejection reason for UI display (remove "AI (difficulty) rejecting trade:" prefix)
                     const reasonForUI = rejectionReason.replace(/^AI \([^)]+\) rejecting trade: /, '');
                     actions.push({
@@ -376,7 +372,7 @@ export class AiTurnProcessor {
                 }
             }
         }
-        
+
         return gameState;
     }
 
@@ -400,9 +396,9 @@ export class AiTurnProcessor {
 
         const initiatorProps = initiatorProperties.map(getPropertyName).join(', ') || 'nothing';
         const recipientProps = recipientProperties.map(getPropertyName).join(', ') || 'nothing';
-        
+
         const parts: string[] = [];
-        
+
         // What AI is giving
         const givingParts: string[] = [];
         if (initiatorProps !== 'nothing') {
@@ -416,7 +412,7 @@ export class AiTurnProcessor {
         } else {
             parts.push('nothing');
         }
-        
+
         // What AI is receiving
         const receivingParts: string[] = [];
         if (recipientProps !== 'nothing') {
@@ -430,7 +426,7 @@ export class AiTurnProcessor {
         } else {
             parts.push('nothing');
         }
-        
+
         return `${formatPlayerNameForLog(initiatorName, initiatorSlot)} proposes a trade to ${formatPlayerNameForLog(recipientName, recipientSlot)}: ${parts[0]} for ${parts[1]}`;
     }
 
@@ -485,11 +481,7 @@ export class AiTurnProcessor {
         } else {
             const rejectResult = TradeManager.rejectTrade(gameState, tradeOffer.id, recipientSlot);
             if (rejectResult.success) {
-                const rejectionReason = AiDecisionMaker.getTradeRejectionReason(
-                    gameState,
-                    recipientSlot,
-                    tradeOffer
-                );
+                const rejectionReason = AiDecisionMaker.getTradeRejectionReason(gameState, recipientSlot, tradeOffer);
                 const reasonForUI = rejectionReason.replace(/^AI \([^)]+\) rejecting trade: /, '');
                 actions.push({
                     type: 'trade-reject',
@@ -518,7 +510,7 @@ export class AiTurnProcessor {
 
         // Find beneficial trades
         const candidates = AiTradeProposal.findBeneficialTrades(gameState, playerSlot, difficulty);
-        
+
         if (candidates.length === 0) {
             return gameState;
         }
@@ -536,7 +528,7 @@ export class AiTurnProcessor {
 
         // Propose the trade
         const result = AiTradeProposal.proposeTrade(gameState, playerSlot, bestCandidate);
-        
+
         if (result.success && result.tradeOffer) {
             const recipient = gameState.getPlayerBySlot(bestCandidate.recipientSlot);
             if (recipient) {
@@ -593,24 +585,10 @@ export class AiTurnProcessor {
         }
 
         // Process any pending trade offers first
-        gameState = await this.processPendingTrades(
-            gameState,
-            playerSlot,
-            player.name,
-            gameId,
-            gameStorage,
-            actions
-        );
+        gameState = await this.processPendingTrades(gameState, playerSlot, player.name, gameId, gameStorage, actions);
 
         // Handle jail turn if player is in jail
-        const jailResult = await this.handleJailTurn(
-            gameState,
-            playerSlot,
-            player.name,
-            gameId,
-            gameStorage,
-            actions
-        );
+        const jailResult = await this.handleJailTurn(gameState, playerSlot, player.name, gameId, gameStorage, actions);
         gameState = jailResult.gameState;
 
         // If jail turn ended, return early
@@ -648,6 +626,4 @@ export class AiTurnProcessor {
             gameState
         };
     }
-
 }
-

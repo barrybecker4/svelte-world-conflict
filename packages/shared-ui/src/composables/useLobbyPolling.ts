@@ -12,7 +12,7 @@ export interface UseLobbyPollingOptions {
 
 export function useLobbyPolling(options: UseLobbyPollingOptions) {
     const { pollInterval = 5000, onPoll } = options;
-    
+
     let pollIntervalId: ReturnType<typeof setInterval> | null = null;
     let visibilityChangeHandler: (() => void) | null = null;
 

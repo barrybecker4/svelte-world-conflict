@@ -12,7 +12,7 @@ import {
     addManagerHiring,
     addExecutiveHiring,
     addHumanHiring,
-    applyHiringPlanMultiplier,
+    applyHiringPlanMultiplier
 } from './aiHiring';
 
 export type AIDifficulty = AiDifficulty;
@@ -36,10 +36,7 @@ export function calculateCashRatio(company: Company): number {
 /**
  * Get difficulty multiplier
  */
-export function getDifficultyMultiplier(
-    difficulty: AiDifficulty,
-    multipliers: Record<AiDifficulty, number>
-): number {
+export function getDifficultyMultiplier(difficulty: AiDifficulty, multipliers: Record<AiDifficulty, number>): number {
     return multipliers[difficulty];
 }
 
@@ -79,7 +76,7 @@ export function decideRDPercent(context: AIDecisionContext): number {
     const difficultyMultiplier = getDifficultyMultiplier(difficulty, {
         easy: 0.8,
         medium: 1.0,
-        hard: 1.2,
+        hard: 1.2
     });
 
     return Math.max(0, Math.min(100, baseRD * difficultyMultiplier));
@@ -112,7 +109,7 @@ export function decideMarketingPercent(context: AIDecisionContext): number {
     const difficultyMultiplier = getDifficultyMultiplier(difficulty, {
         easy: 0.9,
         medium: 1.0,
-        hard: 1.1,
+        hard: 1.1
     });
 
     return Math.max(0, Math.min(100, baseMarketing * difficultyMultiplier));
@@ -148,7 +145,7 @@ export function decideLobbyingPercent(context: AIDecisionContext): number {
     const difficultyMultiplier = getDifficultyMultiplier(difficulty, {
         easy: 0.5,
         medium: 1.0,
-        hard: 1.5,
+        hard: 1.5
     });
 
     return Math.max(0, Math.min(100, baseLobbying * difficultyMultiplier));
@@ -175,7 +172,7 @@ export function decideHiringPlan(context: AIDecisionContext): WeeklyBudget['hiri
     const difficultyMultiplier = getDifficultyMultiplier(difficulty, {
         easy: 0.7,
         medium: 1.0,
-        hard: 1.3,
+        hard: 1.3
     });
     applyHiringPlanMultiplier(plan, difficultyMultiplier);
 
@@ -203,7 +200,7 @@ export function decideInvestments(context: AIDecisionContext): WeeklyBudget['inv
             asset: 'bitcoin',
             type: 'market',
             side: 'buy',
-            amount: btcAmount,
+            amount: btcAmount
         });
     }
 
@@ -214,7 +211,7 @@ export function decideInvestments(context: AIDecisionContext): WeeklyBudget['inv
             asset: 'stock_index',
             type: 'market',
             side: 'buy',
-            amount: stockAmount,
+            amount: stockAmount
         });
     }
 
@@ -222,7 +219,7 @@ export function decideInvestments(context: AIDecisionContext): WeeklyBudget['inv
     const difficultyMultiplier = getDifficultyMultiplier(difficulty, {
         easy: 0.5,
         medium: 1.0,
-        hard: 1.5,
+        hard: 1.5
     });
 
     for (const order of orders) {
@@ -254,7 +251,7 @@ export function decideLoanRequest(context: AIDecisionContext): number {
     const difficultyMultiplier = getDifficultyMultiplier(difficulty, {
         easy: 0.3,
         medium: 0.5,
-        hard: 0.7,
+        hard: 0.7
     });
 
     return requestAmount * difficultyMultiplier;
@@ -281,8 +278,8 @@ export function decideLoanRepayment(context: AIDecisionContext): number {
 
     const difficultyMultiplier = getDifficultyMultiplier(difficulty, {
         easy: 0.05,
-        medium: 0.10,
-        hard: 0.15,
+        medium: 0.1,
+        hard: 0.15
     });
 
     return repayment * difficultyMultiplier;

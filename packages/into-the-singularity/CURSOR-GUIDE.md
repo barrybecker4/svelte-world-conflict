@@ -29,6 +29,7 @@ Start by confirming you've read the relevant docs, then propose the plan.
 ## Phase-Specific Focuses
 
 ### Phase 1: Core Foundation
+
 ```
 Focus on: Project setup, basic game state, time system, company creation.
 Key files: GameState type, Company type, TimeControl, basic Svelte layout.
@@ -36,6 +37,7 @@ Read: 01-OVERVIEW.md
 ```
 
 ### Phase 2: Economic Simulation
+
 ```
 Focus on: Revenue/cost calculations, market simulation, valuation formulas.
 Key files: GameLoop, CompanyUpdater, MarketUpdater, formulas.ts
@@ -43,6 +45,7 @@ Read: 02-ECONOMIC-MODEL.md
 ```
 
 ### Phase 3: Bitcoin Standard
+
 ```
 Focus on: Dual currency system, monetary transition, deflationary mechanics.
 Key files: MonetarySystem, currency display components, loan calculations
@@ -50,6 +53,7 @@ Read: 02-ECONOMIC-MODEL.md (section 6)
 ```
 
 ### Phase 4: Multiplayer
+
 ```
 Focus on: WebSocket protocol, Durable Objects, proposals/negotiations.
 Key files: GameRoom DO, websocket service, Proposal types
@@ -57,6 +61,7 @@ Read: 04-POLITICS-EVENTS.md, 05-VICTORY-UI-ARCH.md
 ```
 
 ### Phase 5: AI & Events
+
 ```
 Focus on: AI decision engine, black swan events, cascading effects.
 Key files: AIDecisionEngine, EventProcessor, event catalog

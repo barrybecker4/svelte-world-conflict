@@ -32,12 +32,15 @@ export interface UseTradeActionsReturn {
     handleTradeOffer: (offer: TradeOfferData) => Promise<void>;
     handleTradeAccept: (tradeId: string) => Promise<void>;
     handleTradeReject: (tradeId: string) => Promise<void>;
-    handleTradeNegotiate: (tradeId: string, offer: {
-        newInitiatorProperties: number[];
-        newRecipientProperties: number[];
-        newInitiatorMoney: number;
-        newRecipientMoney: number;
-    }) => Promise<void>;
+    handleTradeNegotiate: (
+        tradeId: string,
+        offer: {
+            newInitiatorProperties: number[];
+            newRecipientProperties: number[];
+            newInitiatorMoney: number;
+            newRecipientMoney: number;
+        }
+    ) => Promise<void>;
 }
 
 /**

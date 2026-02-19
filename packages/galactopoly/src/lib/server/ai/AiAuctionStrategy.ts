@@ -15,10 +15,7 @@ export class AiAuctionStrategy {
     /**
      * Get all properties in the same set as the given property (with state access)
      */
-    private static getPropertySetWithState(
-        state: GalactopolyGameState,
-        propertyId: number
-    ): number[] {
+    private static getPropertySetWithState(state: GalactopolyGameState, propertyId: number): number[] {
         const property = getPropertyByAnyType(propertyId);
         if (!property) {
             return [];
@@ -28,9 +25,7 @@ export class AiAuctionStrategy {
         if (property.type === 'property') {
             const planetProperty = property as Property;
             const color = planetProperty.color;
-            return state.state.properties
-                .filter(p => p.color === color)
-                .map(p => p.id);
+            return state.state.properties.filter(p => p.color === color).map(p => p.id);
         }
 
         // Spaceports: all 4 spaceports
@@ -78,11 +73,7 @@ export class AiAuctionStrategy {
     /**
      * Calculate maximum bid for Easy AI
      */
-    private static calculateEasyMaxBid(
-        retailPrice: number,
-        currentBid: number,
-        playerCredits: number
-    ): number | null {
+    private static calculateEasyMaxBid(retailPrice: number, currentBid: number, playerCredits: number): number | null {
         const maxBidPrice = Math.floor(retailPrice * 0.5); // 50% of retail
         const minRetain = 500;
 
@@ -267,9 +258,7 @@ export class AiAuctionStrategy {
      * Process AI auction bids for all AI players
      * This should be called after an auction starts or after a bid is placed
      */
-    static processAiAuctionBids(
-        state: GalactopolyGameState
-    ): { gameState: GalactopolyGameState; events: any[] } {
+    static processAiAuctionBids(state: GalactopolyGameState): { gameState: GalactopolyGameState; events: any[] } {
         const events: any[] = [];
         const auction = state.state.activeAuction;
 
@@ -313,7 +302,6 @@ export class AiAuctionStrategy {
                         playerToken: player.token,
                         message: `${formatPlayerNameForLog(player.name, player.slotIndex)} bids <strong>${bidAmount} credits</strong> on ${formatPropertyNameForLog(propertyName, auction.propertyId)}`
                     });
-
                 } else {
                     // If bid failed, AI should pass
                     AuctionManager.passOnAuction(state, player.slotIndex);

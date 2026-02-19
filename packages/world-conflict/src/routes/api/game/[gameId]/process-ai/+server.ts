@@ -31,10 +31,7 @@ export const POST: RequestHandler = async ({ params, platform }) => {
 
         const AI_PROCESSING_LOCK_MS = 30000; // max time for one AI run
         const now = Date.now();
-        if (
-            game.aiProcessingStartedAt != null &&
-            now - game.aiProcessingStartedAt < AI_PROCESSING_LOCK_MS
-        ) {
+        if (game.aiProcessingStartedAt != null && now - game.aiProcessingStartedAt < AI_PROCESSING_LOCK_MS) {
             logger.debug(
                 `process-ai rejected: already in progress for game ${gameId} (started ${now - game.aiProcessingStartedAt}ms ago)`
             );

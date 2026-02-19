@@ -19,7 +19,7 @@ export class PropertySetManager {
         property: Property
     ): { completed: boolean; color?: string; propertyIds: number[]; setName?: string } {
         const color = property.color;
-        
+
         // Check if player has monopoly (owns all properties of this color)
         const hasMonopoly = RentCalculator.hasColorMonopoly(state, color, playerSlot);
         if (!hasMonopoly) {
@@ -117,7 +117,13 @@ export class PropertySetManager {
         state: GalactopolyGameState,
         playerSlot: number,
         propertyId: number
-    ): { completed: boolean; setType?: 'planet' | 'spaceport' | 'utility'; color?: string; propertyIds: number[]; setName?: string } {
+    ): {
+        completed: boolean;
+        setType?: 'planet' | 'spaceport' | 'utility';
+        color?: string;
+        propertyIds: number[];
+        setName?: string;
+    } {
         const property = getPropertyByAnyType(propertyId);
         if (!property) {
             return { completed: false, propertyIds: [] };

@@ -36,9 +36,8 @@ export const POST: RequestHandler = async ({ params, platform }) => {
             gameId,
             status: 'ACTIVE',
             gameState: startResult.gameState,
-            message: 'Game started successfully',
+            message: 'Game started successfully'
         });
-
     } catch (error) {
         return handleApiError(error, 'starting game', { platform });
     }

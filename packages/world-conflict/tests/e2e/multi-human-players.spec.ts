@@ -32,7 +32,7 @@ test.describe('Multi-Human Player Tests', () => {
     // Run tests serially to avoid WebSocket/state conflicts between parallel multiplayer games
     // Each test creates its own game, but parallel execution can overwhelm the WebSocket server
     test.describe.configure({ mode: 'serial' });
-    
+
     // Timeout for multi-player tests (they involve WebSocket sync which can be slow)
     test.setTimeout(90000);
 
@@ -378,28 +378,29 @@ test.describe('Multi-Human Player Tests', () => {
             await expect(turnIndicator).not.toContainText(TEST_PLAYERS.PLAYER1, {
                 timeout: TIMEOUTS.TURN_TRANSITION
             });
-            
+
             // Wait for AI turn to complete and return to Player 2
             // Use efficient polling instead of fixed wait
             const maxWaitTime = TIMEOUTS.AI_TURN;
             const startTime = Date.now();
-            
+
             while (Date.now() - startTime < maxWaitTime) {
                 const playerTexts = await Promise.all(
-                    allPages.map(page => 
-                        page.getByTestId('current-turn-player')
+                    allPages.map(page =>
+                        page
+                            .getByTestId('current-turn-player')
                             .textContent({ timeout: 500 })
                             .catch(() => '')
                     )
                 );
-                
+
                 if (playerTexts.every(text => text?.includes(TEST_PLAYERS.PLAYER2))) {
                     break;
                 }
-                
+
                 await player1Page.waitForTimeout(200);
             }
-            
+
             // Verify all pages see Player 2's turn
             await verifyTurnOrder(allPages, TEST_PLAYERS.PLAYER2);
 
@@ -462,8 +463,14 @@ test.describe('Multi-Human Player Tests', () => {
                 if (hasError) {
                     joinFailed = true;
                 } else {
-                    const inWaitingRoom = await player3Page.getByTestId('waiting-room').isVisible({ timeout: 500 }).catch(() => false);
-                    const inGame = await player3Page.getByTestId('game-interface').isVisible({ timeout: 500 }).catch(() => false);
+                    const inWaitingRoom = await player3Page
+                        .getByTestId('waiting-room')
+                        .isVisible({ timeout: 500 })
+                        .catch(() => false);
+                    const inGame = await player3Page
+                        .getByTestId('game-interface')
+                        .isVisible({ timeout: 500 })
+                        .catch(() => false);
                     joinFailed = !inWaitingRoom && !inGame;
                 }
             } catch (error) {
@@ -673,10 +680,14 @@ test.describe('Multi-Human Player Tests', () => {
                     turnsPlayed++;
 
                     // Wait for AI turns to complete - use polling instead of fixed wait
-                    await expect(turnIndicator).toContainText(TEST_PLAYERS.PLAYER1, { timeout: 15000 }).catch(() => {});
+                    await expect(turnIndicator)
+                        .toContainText(TEST_PLAYERS.PLAYER1, { timeout: 15000 })
+                        .catch(() => {});
                 } else {
                     // AI is playing - wait for human's turn
-                    await expect(turnIndicator).toContainText(TEST_PLAYERS.PLAYER1, { timeout: 10000 }).catch(() => {});
+                    await expect(turnIndicator)
+                        .toContainText(TEST_PLAYERS.PLAYER1, { timeout: 10000 })
+                        .catch(() => {});
                 }
             }
 

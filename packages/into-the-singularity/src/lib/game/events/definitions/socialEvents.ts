@@ -11,13 +11,18 @@ export const SOCIAL_EVENTS: BlackSwanEvent[] = [
         primaryEffects: [
             { type: 'population_change', absolute: -0.03, description: '3% of humanity lost to pandemic' },
             { type: 'gdp_change', absolute: -0.08, description: 'GDP growth drops 8%' },
-            { type: 'industry_tam_multiply', target: 'biotech', factor: 1.4, description: 'Biotech industry TAM increases 40%' },
-            { type: 'ai_adoption_change', absolute: 0.20, description: 'AI adoption increases 20%' },
+            {
+                type: 'industry_tam_multiply',
+                target: 'biotech',
+                factor: 1.4,
+                description: 'Biotech industry TAM increases 40%'
+            },
+            { type: 'ai_adoption_change', absolute: 0.2, description: 'AI adoption increases 20%' },
             { type: 'market_sentiment_change', absolute: -30, description: 'Market sentiment drops 30 points' },
-            { type: 'fear_index_change', absolute: 40, description: 'Fear index increases 40 points' },
+            { type: 'fear_index_change', absolute: 40, description: 'Fear index increases 40 points' }
         ],
         secondaryEffects: [],
-        cascadeTriggers: [],
+        cascadeTriggers: []
     },
     {
         id: 'civil_unrest',
@@ -29,16 +34,20 @@ export const SOCIAL_EVENTS: BlackSwanEvent[] = [
         duration: { type: 'months', count: 3 },
         primaryEffects: [
             { type: 'gdp_change', absolute: -0.02, description: 'GDP growth drops 2%' },
-            { type: 'political_stability_change', absolute: -30, description: 'Political stability drops 30 points' },
+            { type: 'political_stability_change', absolute: -30, description: 'Political stability drops 30 points' }
         ],
         secondaryEffects: [
             {
                 probability: 0.3,
-                effect: { type: 'bitcoin_adoption_change', absolute: 5, description: 'Bitcoin adoption increases 5% as hedge' },
-                description: 'Flight to censorship-resistant money',
-            },
+                effect: {
+                    type: 'bitcoin_adoption_change',
+                    absolute: 5,
+                    description: 'Bitcoin adoption increases 5% as hedge'
+                },
+                description: 'Flight to censorship-resistant money'
+            }
         ],
-        cascadeTriggers: [],
+        cascadeTriggers: []
     },
     {
         id: 'political_instability',
@@ -48,16 +57,20 @@ export const SOCIAL_EVENTS: BlackSwanEvent[] = [
         severity: 2,
         duration: { type: 'months', count: 6 },
         primaryEffects: [
-            { type: 'political_stability_change', absolute: -40, description: 'Political stability drops 40 points' },
+            { type: 'political_stability_change', absolute: -40, description: 'Political stability drops 40 points' }
         ],
         secondaryEffects: [
             {
                 probability: 0.25,
-                effect: { type: 'bitcoin_adoption_change', absolute: 4, description: 'Bitcoin adoption increases 4% as hedge' },
-                description: 'Flight to neutral store of value',
-            },
+                effect: {
+                    type: 'bitcoin_adoption_change',
+                    absolute: 4,
+                    description: 'Bitcoin adoption increases 4% as hedge'
+                },
+                description: 'Flight to neutral store of value'
+            }
         ],
-        cascadeTriggers: [],
+        cascadeTriggers: []
     },
     {
         id: 'authoritarian_rise',
@@ -67,11 +80,11 @@ export const SOCIAL_EVENTS: BlackSwanEvent[] = [
         severity: 4,
         duration: { type: 'years', count: 4 },
         primaryEffects: [
-            { type: 'regulatory_change', absolute: -0.30, description: 'Regulatory environment decreases 30%' },
-            { type: 'fiat_confidence_change', absolute: -10, description: 'Fiat confidence drops 10 points' },
+            { type: 'regulatory_change', absolute: -0.3, description: 'Regulatory environment decreases 30%' },
+            { type: 'fiat_confidence_change', absolute: -10, description: 'Fiat confidence drops 10 points' }
         ],
         secondaryEffects: [],
-        cascadeTriggers: [{ targetEvent: 'major_war', probability: 0.3, delay: { type: 'months', count: 6 } }],
+        cascadeTriggers: [{ targetEvent: 'major_war', probability: 0.3, delay: { type: 'months', count: 6 } }]
     },
     {
         id: 'ai_revolt',
@@ -83,12 +96,17 @@ export const SOCIAL_EVENTS: BlackSwanEvent[] = [
         duration: { type: 'years', count: 1 },
         assetsAffected: ['stock_index'],
         primaryEffects: [
-            { type: 'stock_change', factor: 0.70, description: 'Stock markets drop 30%' },
-            { type: 'industry_tam_multiply', target: 'ai_ml', factor: 0.60, description: 'AI industry TAM decreases 40%' },
+            { type: 'stock_change', factor: 0.7, description: 'Stock markets drop 30%' },
+            {
+                type: 'industry_tam_multiply',
+                target: 'ai_ml',
+                factor: 0.6,
+                description: 'AI industry TAM decreases 40%'
+            },
             { type: 'market_sentiment_change', absolute: -45, description: 'Market sentiment drops 45 points' },
-            { type: 'fear_index_change', absolute: 80, description: 'Fear index increases 80 points' },
+            { type: 'fear_index_change', absolute: 80, description: 'Fear index increases 80 points' }
         ],
         secondaryEffects: [],
-        cascadeTriggers: [],
-    },
+        cascadeTriggers: []
+    }
 ];

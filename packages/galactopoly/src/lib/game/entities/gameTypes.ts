@@ -5,7 +5,7 @@
 
 export type GameStatus = 'PENDING' | 'ACTIVE' | 'COMPLETED';
 
-export type BoardSpaceType = 
+export type BoardSpaceType =
     | 'hyperwarp' // Go
     | 'property' // Planet
     | 'spaceport' // Railroad equivalent
@@ -18,15 +18,7 @@ export type BoardSpaceType =
     | 'wealth-tax' // Wealth Tax
     | 'luxury-tax'; // Luxury Tax
 
-export type PropertyColor = 
-    | 'brown'
-    | 'light-blue'
-    | 'purple'
-    | 'orange'
-    | 'red'
-    | 'yellow'
-    | 'green'
-    | 'blue';
+export type PropertyColor = 'brown' | 'light-blue' | 'purple' | 'orange' | 'red' | 'yellow' | 'green' | 'blue';
 
 export interface Player {
     slotIndex: number;
@@ -37,13 +29,7 @@ export interface Player {
     token: TokenType;
 }
 
-export type TokenType = 
-    | 'crescent-moon'
-    | 'star-4'
-    | 'star-5'
-    | 'rocket'
-    | 'astronaut'
-    | 'alien';
+export type TokenType = 'crescent-moon' | 'star-4' | 'star-5' | 'rocket' | 'astronaut' | 'alien';
 
 export interface BoardSpace {
     position: number; // 0-39
@@ -157,46 +143,46 @@ export interface GalactopolyGameStateData {
     players: Player[];
     currentPlayerSlot: number;
     turnNumber: number;
-    
+
     // Board state
     board: BoardSpace[];
     properties: Property[];
     playerPositions: Record<number, number>; // slotIndex -> board position (0-39)
-    
+
     // Player finances
     playerCredits: Record<number, number>; // slotIndex -> credits
     playerProperties: Record<number, number[]>; // slotIndex -> property IDs
     mortgagedProperties: Set<number>; // Property IDs that are mortgaged
-    
+
     // Buildings
     buildings: Record<number, Building[]>; // slotIndex -> buildings
-    
+
     // Cards
     chanceCards: Card[];
     socialAdminCards: Card[];
     chanceDeckIndex: number;
     socialAdminDeckIndex: number;
-    
+
     // Jail
     playersInJail: Record<number, JailStatus>; // slotIndex -> jail status
     getOutOfJailCards: Record<number, number>; // slotIndex -> count
-    
+
     // Special spaces
     lotteryPool: number;
-    
+
     // Game settings
     settings: GameSettings;
-    
+
     // Turn order: sequence of slot indices defining the turn order for the entire game
     // If not set, turns follow slot order
     turnOrder?: number[]; // slotIndex[]
-    
+
     // Turn state
     lastDiceRoll?: { die1: number; die2: number; total: number; isDoubles: boolean };
     hasRolled: boolean;
     doublesCount: number; // Consecutive doubles (3 = go to jail)
     canBuild: boolean; // Whether player can build this turn
-    
+
     // Game end
     endResult?: Player | 'DRAWN_GAME' | null;
     eliminatedPlayers: number[]; // slotIndex[]
@@ -205,21 +191,21 @@ export interface GalactopolyGameStateData {
     // RNG state for deterministic gameplay
     rngSeed?: string;
     rngState?: any;
-    
+
     // Timestamps
     createdAt: number;
     lastUpdateTime: number;
-    
+
     // Movement replays for animation synchronization
     recentMovementReplays: MovementReplay[];
-    
+
     // Negative credits timer (for auto-bankruptcy)
     negativeCreditsTimer?: Record<number, number>; // slotIndex -> timestamp when credits went negative
-    
+
     // Trading
     pendingTrades?: TradeOffer[]; // Active trade offers
     rejectedTradeOfferSignatures?: string[]; // Signatures of recently rejected offers so AI does not re-propose (capped)
-    
+
     // Auctions
     activeAuction?: AuctionState; // Current auction data
 }
@@ -248,13 +234,13 @@ export interface GameRecord {
     pendingConfiguration?: PendingGameConfiguration;
 }
 
-export type PlayerEventType = 
-    | 'buy-property' 
-    | 'decline-property' 
-    | 'pay-rent' 
+export type PlayerEventType =
+    | 'buy-property'
+    | 'decline-property'
+    | 'pay-rent'
     | 'roll-doubles'
-    | 'pay-tax' 
-    | 'draw-card' 
+    | 'pay-tax'
+    | 'draw-card'
     | 'jail-action'
     | 'lottery'
     | 'complete-set'
@@ -297,4 +283,3 @@ export interface AuctionState {
     originalLanderSlot: number; // Player who declined to buy (gets property if no bids)
     passedPlayers: number[]; // Player slots who have passed on the auction
 }
-

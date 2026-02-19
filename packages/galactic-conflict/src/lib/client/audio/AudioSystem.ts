@@ -54,7 +54,8 @@ export class AudioSystem extends BaseAudioSystem {
     async playDestructionSequence(count: number, delayMs: number = 150): Promise<void> {
         if (!this.getIsEnabled()) return;
 
-        for (let i = 0; i < Math.min(count, 5); i++) { // Cap at 5 sounds to avoid noise
+        for (let i = 0; i < Math.min(count, 5); i++) {
+            // Cap at 5 sounds to avoid noise
             setTimeout(() => {
                 this.playShipDestroyed();
             }, i * delayMs);

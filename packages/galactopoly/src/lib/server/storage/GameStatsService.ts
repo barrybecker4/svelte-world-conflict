@@ -117,9 +117,9 @@ export class GameStatsService {
             // This ensures games are counted on the day they were created, not when they completed
             const gameDate = new Date(game.createdAt);
             const date = gameDate.toISOString().split('T')[0];
-            
+
             logger.info(`Recording game completion for ${game.gameId} on ${date}`);
-            
+
             if (!game.gameState) {
                 logger.warn(`Game ${game.gameId} has no gameState, skipping stats recording`);
                 return;
@@ -131,15 +131,15 @@ export class GameStatsService {
             logger.debug(`completedGames now: ${stats.completedGames}`);
 
             updatePlayerCounts(stats, game);
-            
+
             // Calculate actual game duration in minutes
             const durationMinutes = (game.lastUpdateAt - game.createdAt) / (60 * 1000);
             updateDurationStats(stats, durationMinutes);
-            
+
             // Determine end reason
             const endReason = determineEndReason(game);
             updateEndReason(stats, endReason);
-            
+
             // Use the stored endResult for winner tracking
             updateWinnerStats(stats, game.gameState.endResult);
 

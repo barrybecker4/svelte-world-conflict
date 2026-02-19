@@ -1,12 +1,6 @@
 import { test, expect } from './fixtures/base-test';
 import { createGameWithSeed, startGameFromWaitingRoom } from './helpers/game-setup';
-import {
-    endTurn,
-    waitForTurnStart,
-    waitForAITurn,
-    getCurrentTurn,
-    waitForGameLoad
-} from './helpers/game-actions';
+import { endTurn, waitForTurnStart, waitForAITurn, getCurrentTurn, waitForGameLoad } from './helpers/game-actions';
 import { TEST_PLAYERS, GAME_SETTINGS } from './fixtures/test-data';
 
 // Generic AI player name used when creating games via API
@@ -15,7 +9,7 @@ const AI_PLAYER_NAME = 'AI Player';
 test.describe('Single Human + AI Tests', () => {
     // Run tests serially to avoid race conditions with page cleanup
     test.describe.configure({ mode: 'serial' });
-    
+
     // Increase timeout for these tests as AI turns can be slow
     test.setTimeout(60000);
 

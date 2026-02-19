@@ -59,11 +59,7 @@ function findCompanyByPlayerId(game: GameRecord, playerId: string): Company | nu
 /**
  * Declare a company bankrupt and update net worth.
  */
-function declareCompanyBankrupt(
-    company: Company,
-    game: GameRecord,
-    cause: Company['bankruptcyCause']
-): void {
+function declareCompanyBankrupt(company: Company, game: GameRecord, cause: Company['bankruptcyCause']): void {
     company.status = 'bankrupt';
     company.valuation = 0;
     company.sharePrice = 0;
@@ -77,11 +73,7 @@ function declareCompanyBankrupt(
     }
     company.timeVote = 0;
 
-    const portfolioValue = calculatePortfolioValue(
-        company.portfolio,
-        game.gameState!.macro,
-        game.gameState!.companies
-    );
+    const portfolioValue = calculatePortfolioValue(company.portfolio, game.gameState!.macro, game.gameState!.companies);
     company.netWorth = company.cash + portfolioValue - company.totalDebt;
 
     const state = game.gameState!;
@@ -138,8 +130,7 @@ export function executeAction(ctx: ActionContext): string | null {
         case 'rd_focus': {
             if (company.status !== 'active') return 'Company is not active';
             const milestoneId = (data as { milestoneId?: string | null })?.milestoneId ?? null;
-            company.techState.rdFocus =
-                milestoneId && typeof milestoneId === 'string' ? milestoneId : null;
+            company.techState.rdFocus = milestoneId && typeof milestoneId === 'string' ? milestoneId : null;
             break;
         }
 
@@ -147,7 +138,7 @@ export function executeAction(ctx: ActionContext): string | null {
             if (company.status !== 'active') return 'Company is not active';
             const rate = (data as { rate: number }).rate;
             if (rate < 0 || rate > 10) return 'Time vote must be between 0 and 10';
-            if (!(game.gameState.timeControl?.setPlayerVote)) {
+            if (!game.gameState.timeControl?.setPlayerVote) {
                 game.gameState = deserializeGameState(game.gameState);
             }
             game.gameState.timeControl.setPlayerVote(playerId, rate);
@@ -187,7 +178,7 @@ export function executeAction(ctx: ActionContext): string | null {
         }
 
         case 'policy_vote': {
-            const playerRecord = game.players.find((p) => p.playerId === playerId);
+            const playerRecord = game.players.find(p => p.playerId === playerId);
             if (playerRecord?.isAI) return 'Only human players may vote on policy decisions';
             if (company.status !== 'active') return 'Company is not active';
             const { questionId, vote, lobbyDollars } = data as {
@@ -195,12 +186,10 @@ export function executeAction(ctx: ActionContext): string | null {
                 vote: 'yes' | 'no';
                 lobbyDollars: number;
             };
-            if (!questionId || !vote || typeof lobbyDollars !== 'number')
-                return 'Invalid policy vote data';
+            if (!questionId || !vote || typeof lobbyDollars !== 'number') return 'Invalid policy vote data';
             if (vote !== 'yes' && vote !== 'no') return 'Vote must be yes or no';
             const maxLobby = Math.min(Math.floor(company.cash * 0.5), 10_000_000);
-            if (lobbyDollars > maxLobby)
-                return 'Lobby amount cannot exceed 50% of available funds';
+            if (lobbyDollars > maxLobby) return 'Lobby amount cannot exceed 50% of available funds';
 
             if (!(game.gameState.macro.policyDecisions instanceof Map)) {
                 game.gameState = deserializeGameState(game.gameState);
@@ -208,13 +197,7 @@ export function executeAction(ctx: ActionContext): string | null {
             if (!game.gameState.macro.pendingPolicyQuestions) {
                 game.gameState.macro.pendingPolicyQuestions = [];
             }
-            const policyError = recordPolicyVote(
-                game.gameState.macro,
-                questionId,
-                playerId,
-                vote,
-                lobbyDollars
-            );
+            const policyError = recordPolicyVote(game.gameState.macro, questionId, playerId, vote, lobbyDollars);
             if (policyError) return policyError;
             company.cash -= lobbyDollars;
             break;
@@ -262,13 +245,13 @@ export function executeAction(ctx: ActionContext): string | null {
             if (!macro.bootVotes) macro.bootVotes = new Set<string>();
             macro.bootVotes.add(playerId);
 
-            const humanPlayers = game.players.filter((p) => !p.isAI);
+            const humanPlayers = game.players.filter(p => !p.isAI);
             const votersCount = humanPlayers.length - 1;
             const majority = Math.ceil(votersCount / 2);
 
             if (macro.bootVotes.size >= majority) {
                 const awayCompany = Array.from(game.gameState!.companies!.values()).find(
-                    (c) => c.founderId === awayPlayerId
+                    c => c.founderId === awayPlayerId
                 );
                 if (awayCompany && awayCompany.status === 'active') {
                     declareCompanyBankrupt(awayCompany, game, {

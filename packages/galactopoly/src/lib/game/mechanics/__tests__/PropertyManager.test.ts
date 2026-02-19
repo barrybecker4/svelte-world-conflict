@@ -16,9 +16,9 @@ describe('PropertyManager', () => {
             const propertyId = 1;
             const price = getPropertyPrice(propertyId);
             const initialCredits = state.getPlayerCredits(0);
-            
+
             const result = PropertyManager.buyProperty(state, 0, propertyId);
-            
+
             expect(result.success).toBe(true);
             expect(state.getPropertyOwner(propertyId)).toBe(0);
             expect(state.getPlayerCredits(0)).toBe(initialCredits - price);
@@ -30,9 +30,9 @@ describe('PropertyManager', () => {
             state.state.settings.planetsCostMultiple = 2.0;
             const expectedPrice = Math.floor(basePrice * 2.0);
             const initialCredits = state.getPlayerCredits(0);
-            
+
             const result = PropertyManager.buyProperty(state, 0, propertyId);
-            
+
             expect(result.success).toBe(true);
             expect(state.getPlayerCredits(0)).toBe(initialCredits - expectedPrice);
         });
@@ -40,9 +40,9 @@ describe('PropertyManager', () => {
         it('should fail when property is already owned', () => {
             const propertyId = 1;
             state.addProperty(1, propertyId);
-            
+
             const result = PropertyManager.buyProperty(state, 0, propertyId);
-            
+
             expect(result.success).toBe(false);
             expect(result.error).toBe('Property is already owned');
         });
@@ -51,16 +51,16 @@ describe('PropertyManager', () => {
             const propertyId = 1;
             const price = getPropertyPrice(propertyId);
             state.state.playerCredits[0] = price - 1;
-            
+
             const result = PropertyManager.buyProperty(state, 0, propertyId);
-            
+
             expect(result.success).toBe(false);
             expect(result.error).toBe('Insufficient credits');
         });
 
         it('should fail for invalid property', () => {
             const result = PropertyManager.buyProperty(state, 0, 99999);
-            
+
             expect(result.success).toBe(false);
             expect(result.error).toBe('Invalid property');
         });
@@ -70,9 +70,9 @@ describe('PropertyManager', () => {
         it('should return property price', () => {
             const propertyId = 1;
             const expectedPrice = getPropertyPrice(propertyId);
-            
+
             const price = PropertyManager.getPropertyPrice(propertyId);
-            
+
             expect(price).toBe(expectedPrice);
         });
     });
@@ -83,9 +83,9 @@ describe('PropertyManager', () => {
             state.addProperty(0, propertyId);
             const mortgageValue = PropertyManager.getMortgageValue(propertyId);
             const initialCredits = state.getPlayerCredits(0);
-            
+
             const result = PropertyManager.mortgageProperty(state, 0, propertyId);
-            
+
             expect(result.success).toBe(true);
             expect(result.amount).toBe(mortgageValue);
             expect(state.isPropertyMortgaged(propertyId)).toBe(true);
@@ -94,9 +94,9 @@ describe('PropertyManager', () => {
 
         it('should fail when player does not own property', () => {
             const propertyId = 1;
-            
+
             const result = PropertyManager.mortgageProperty(state, 0, propertyId);
-            
+
             expect(result.success).toBe(false);
             expect(result.error).toBe('You do not own this property');
         });
@@ -105,9 +105,9 @@ describe('PropertyManager', () => {
             const propertyId = 1;
             state.addProperty(0, propertyId);
             state.mortgageProperty(propertyId);
-            
+
             const result = PropertyManager.mortgageProperty(state, 0, propertyId);
-            
+
             expect(result.success).toBe(false);
             expect(result.error).toBe('Property is already mortgaged');
         });
@@ -116,16 +116,16 @@ describe('PropertyManager', () => {
             const propertyId = 1;
             state.addProperty(0, propertyId);
             state.addBuilding(0, propertyId, 'colony');
-            
+
             const result = PropertyManager.mortgageProperty(state, 0, propertyId);
-            
+
             expect(result.success).toBe(false);
             expect(result.error).toBe('Cannot mortgage property with buildings');
         });
 
         it('should fail for invalid property', () => {
             const result = PropertyManager.mortgageProperty(state, 0, 99999);
-            
+
             expect(result.success).toBe(false);
             // Ownership is checked first
             expect(result.error).toBe('You do not own this property');
@@ -139,12 +139,12 @@ describe('PropertyManager', () => {
             const mortgageValue = PropertyManager.getMortgageValue(propertyId);
             state.mortgageProperty(propertyId);
             state.addCredits(0, mortgageValue);
-            
+
             const unmortgageCost = Math.floor(mortgageValue * (1 + GALACTOPOLY_CONSTANTS.MORTGAGE_INTEREST));
             const initialCredits = state.getPlayerCredits(0);
-            
+
             const result = PropertyManager.unmortgageProperty(state, 0, propertyId);
-            
+
             expect(result.success).toBe(true);
             expect(result.cost).toBe(unmortgageCost);
             expect(state.isPropertyMortgaged(propertyId)).toBe(false);
@@ -157,20 +157,20 @@ describe('PropertyManager', () => {
             const mortgageValue = PropertyManager.getMortgageValue(propertyId);
             state.mortgageProperty(propertyId);
             state.addCredits(0, mortgageValue * 2); // Ensure enough credits
-            
+
             const expectedCost = Math.floor(mortgageValue * 1.1);
-            
+
             const result = PropertyManager.unmortgageProperty(state, 0, propertyId);
-            
+
             expect(result.success).toBe(true);
             expect(result.cost).toBe(expectedCost);
         });
 
         it('should fail when player does not own property', () => {
             const propertyId = 1;
-            
+
             const result = PropertyManager.unmortgageProperty(state, 0, propertyId);
-            
+
             expect(result.success).toBe(false);
             expect(result.error).toBe('You do not own this property');
         });
@@ -178,9 +178,9 @@ describe('PropertyManager', () => {
         it('should fail when property is not mortgaged', () => {
             const propertyId = 1;
             state.addProperty(0, propertyId);
-            
+
             const result = PropertyManager.unmortgageProperty(state, 0, propertyId);
-            
+
             expect(result.success).toBe(false);
             expect(result.error).toBe('Property is not mortgaged');
         });
@@ -192,9 +192,9 @@ describe('PropertyManager', () => {
             state.mortgageProperty(propertyId);
             const unmortgageCost = Math.floor(mortgageValue * 1.1);
             state.state.playerCredits[0] = unmortgageCost - 1;
-            
+
             const result = PropertyManager.unmortgageProperty(state, 0, propertyId);
-            
+
             expect(result.success).toBe(false);
             expect(result.error).toBe('Insufficient credits to unmortgage');
         });
@@ -204,7 +204,7 @@ describe('PropertyManager', () => {
         it('should return mortgage value for property', () => {
             const propertyId = 1;
             const expectedValue = PropertyManager.getMortgageValue(propertyId);
-            
+
             expect(expectedValue).toBeGreaterThan(0);
         });
     });
@@ -215,13 +215,13 @@ describe('PropertyManager', () => {
             state.addProperty(0, propertyId);
             state.addBuilding(0, propertyId, 'colony');
             state.addBuilding(0, propertyId, 'colony');
-            
+
             const property = state.getPropertyById(propertyId);
             const expectedValue = 2 * (property!.houseCost / 2);
             const initialCredits = state.getPlayerCredits(0);
-            
+
             const result = PropertyManager.sellBuildings(state, 0, propertyId, 2);
-            
+
             expect(result.success).toBe(true);
             expect(result.amount).toBe(expectedValue);
             expect(state.getPlayerCredits(0)).toBe(initialCredits + expectedValue);
@@ -235,13 +235,13 @@ describe('PropertyManager', () => {
                 state.addBuilding(0, propertyId, 'colony');
             }
             state.addBuilding(0, propertyId, 'city');
-            
+
             const property = state.getPropertyById(propertyId);
             const expectedValue = property!.hotelCost / 2;
             const initialCredits = state.getPlayerCredits(0);
-            
+
             const result = PropertyManager.sellBuildings(state, 0, propertyId, 1);
-            
+
             expect(result.success).toBe(true);
             expect(result.amount).toBe(expectedValue);
             expect(state.getPlayerCredits(0)).toBe(initialCredits + expectedValue);
@@ -255,23 +255,23 @@ describe('PropertyManager', () => {
             for (let i = 0; i < 3; i++) {
                 state.addBuilding(0, propertyId, 'colony');
             }
-            
+
             const property = state.getPropertyById(propertyId);
             const colonyValue = property!.houseCost / 2;
             // Selling 2 colonies
             const expectedValue = 2 * colonyValue;
-            
+
             const result = PropertyManager.sellBuildings(state, 0, propertyId, 2);
-            
+
             expect(result.success).toBe(true);
             expect(result.amount).toBe(expectedValue);
         });
 
         it('should fail when player does not own property', () => {
             const propertyId = 1;
-            
+
             const result = PropertyManager.sellBuildings(state, 0, propertyId, 1);
-            
+
             expect(result.success).toBe(false);
             expect(result.error).toBe('You do not own this property');
         });
@@ -279,20 +279,19 @@ describe('PropertyManager', () => {
         it('should fail when no buildings to sell', () => {
             const propertyId = 1;
             state.addProperty(0, propertyId);
-            
+
             const result = PropertyManager.sellBuildings(state, 0, propertyId, 1);
-            
+
             expect(result.success).toBe(false);
             expect(result.error).toBe('No buildings to sell');
         });
 
         it('should fail for invalid property', () => {
             const result = PropertyManager.sellBuildings(state, 0, 99999, 1);
-            
+
             expect(result.success).toBe(false);
             // Ownership is checked first
             expect(result.error).toBe('You do not own this property');
         });
     });
 });
-

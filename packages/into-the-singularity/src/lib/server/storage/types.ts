@@ -28,4 +28,3 @@ export interface DailyGameStats {
     // Error tracking
     errors: StatsError[];
 }
-

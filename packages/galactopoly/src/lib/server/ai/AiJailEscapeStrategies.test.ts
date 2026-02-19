@@ -43,7 +43,9 @@ describe('AiJailEscapeStrategies', () => {
             const result = AiJailEscapeStrategies.tryEscapeWithCard(gameState, 0, 'AI 1', actions);
             expect(result).toBe(true);
             expect(gameState.isPlayerInJail(0)).toBe(false);
-            expect(actions.some(a => a.message?.includes('Get Out of Jail Free') || a.message?.includes('card'))).toBe(true);
+            expect(actions.some(a => a.message?.includes('Get Out of Jail Free') || a.message?.includes('card'))).toBe(
+                true
+            );
         });
     });
 
@@ -53,14 +55,7 @@ describe('AiJailEscapeStrategies', () => {
             const jailStatus = gameState.getJailStatus(0);
             if (jailStatus) jailStatus.turns = 0;
             gameState.addCredits(0, GALACTOPOLY_CONSTANTS.JAIL_FINE);
-            const result = AiJailEscapeStrategies.tryEscapeWithFine(
-                gameState,
-                0,
-                'AI 1',
-                0,
-                actions,
-                false
-            );
+            const result = AiJailEscapeStrategies.tryEscapeWithFine(gameState, 0, 'AI 1', 0, actions, false);
             expect(result).toBe(false);
         });
 

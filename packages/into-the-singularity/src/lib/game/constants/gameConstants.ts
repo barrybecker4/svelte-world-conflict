@@ -22,7 +22,7 @@ export const BASE_ANNUAL_SALARY = 100_000;
 export const LABOR_AVAILABLE_TO_GAME_SHARE = 0.2;
 
 /** Infrastructure as fraction of human payroll (office, benefits, etc.). e.g. 0.30 = 30%. */
-export const HUMAN_INFRASTRUCTURE_PERCENT = 0.30;
+export const HUMAN_INFRASTRUCTURE_PERCENT = 0.3;
 
 /** Infrastructure as fraction of AI services cost (hosting, APIs). e.g. 0.05 = 5%. */
 export const AI_INFRASTRUCTURE_PERCENT = 0.05;

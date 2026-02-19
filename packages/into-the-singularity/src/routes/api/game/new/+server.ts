@@ -5,11 +5,26 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { GameStorage } from '$lib/server/storage/GameStorage';
-import { generateGameId, generatePlayerId, validateGameConfig, validatePlayerSetup, handleApiError, requirePlatform, serializeGameStateForResponse } from '$lib/server/api-utils';
+import {
+    generateGameId,
+    generatePlayerId,
+    validateGameConfig,
+    validatePlayerSetup,
+    handleApiError,
+    requirePlatform,
+    serializeGameStateForResponse
+} from '$lib/server/api-utils';
 import { getRandomAISetup } from '$lib/game/ai/aiSetup';
 import { createInitialGameState, createInitialGameStateFromSlots } from '$lib/game/state/gameStateFactory';
 import { startGameLoop } from '$lib/server/game/GameLoopService';
-import type { GameConfiguration, PlayerSetup, GameRecord, PlayerRecord, PlayerSlot, PendingGameConfiguration } from '$lib/game/types';
+import type {
+    GameConfiguration,
+    PlayerSetup,
+    GameRecord,
+    PlayerRecord,
+    PlayerSlot,
+    PendingGameConfiguration
+} from '$lib/game/types';
 import type { PlayerLike } from 'multiplayer-framework/shared';
 import { logger, findDuplicatePlayerName } from 'multiplayer-framework/shared';
 import { DEFAULT_MIN_PLAYERS } from '$lib/game/constants';
@@ -19,7 +34,7 @@ export const POST: RequestHandler = async ({ request, platform }) => {
     try {
         const validPlatform = requirePlatform(platform);
 
-        const body = await request.json() as {
+        const body = (await request.json()) as {
             playerName: string;
             playerSetup: PlayerSetup;
             config: GameConfiguration;
@@ -54,29 +69,23 @@ export const POST: RequestHandler = async ({ request, platform }) => {
         // Determine game status based on open slots
         const hasOpenSlots = playerSlots.some(slot => slot.type === 'Open');
         const gameStatus = hasOpenSlots ? 'PENDING' : 'ACTIVE';
-        const gameType = hasOpenSlots ? 'MULTIPLAYER' : (playerSlots.some(s => s.type === 'AI') ? 'AI' : 'MULTIPLAYER');
+        const gameType = hasOpenSlots ? 'MULTIPLAYER' : playerSlots.some(s => s.type === 'AI') ? 'AI' : 'MULTIPLAYER';
 
         // Create players from slots
         const players = createPlayersFromSlots(playerSlots, playerName, playerId);
 
         // Validate no duplicate player names in created players
         for (let i = 0; i < players.length; i++) {
-            const duplicate = findDuplicatePlayerName(
-                players[i].name,
-                players.slice(0, i) as unknown as PlayerLike[]
-            );
+            const duplicate = findDuplicatePlayerName(players[i].name, players.slice(0, i) as unknown as PlayerLike[]);
             if (duplicate) {
-                return json(
-                    { error: `Duplicate player name: "${players[i].name}" is already taken` },
-                    { status: 400 }
-                );
+                return json({ error: `Duplicate player name: "${players[i].name}" is already taken` }, { status: 400 });
             }
         }
 
         // Store player setups for all players
         const playerSetups = new Map<number, PlayerSetup>();
         playerSetups.set(0, playerSetup); // Creator is always slot 0
-        
+
         // Create setups for AI players (random industry, location, tier)
         for (const player of players) {
             if (player.isAI && player.slotIndex !== undefined && !playerSetups.has(player.slotIndex)) {
@@ -87,12 +96,20 @@ export const POST: RequestHandler = async ({ request, platform }) => {
         }
 
         // Create game state only if game is ACTIVE (no open slots)
-        const gameState = createGameStateIfActive(gameStatus, config, playerSlots, players, playerSetups, playerSetup, playerId);
+        const gameState = createGameStateIfActive(
+            gameStatus,
+            config,
+            playerSlots,
+            players,
+            playerSetups,
+            playerSetup,
+            playerId
+        );
 
         // Sync companyId onto players (single-player path uses createInitialGameState which has no players ref)
         if (gameState && gameState.companies) {
             for (const company of gameState.companies.values()) {
-                const player = players.find((p) => p.playerId === company.founderId);
+                const player = players.find(p => p.playerId === company.founderId);
                 if (player) player.companyId = company.id;
             }
         }
@@ -159,7 +176,7 @@ function createPlayersFromSlots(
 
     for (const slot of playerSlots) {
         if (slot.type === 'Set') {
-            const name = !creatorAdded ? playerName.trim() : (slot.name || `Player ${slot.slotIndex + 1}`);
+            const name = !creatorAdded ? playerName.trim() : slot.name || `Player ${slot.slotIndex + 1}`;
             players.push({
                 playerId: !creatorAdded ? creatorPlayerId : generatePlayerId(),
                 name,

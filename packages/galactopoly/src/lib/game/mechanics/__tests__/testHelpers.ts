@@ -11,18 +11,20 @@ import { RandomNumberGenerator } from 'multiplayer-framework/shared';
 /**
  * Create a minimal game state for testing
  */
-export function createTestGameState(options: {
-    players?: Player[];
-    playerCredits?: Record<number, number>;
-    playerProperties?: Record<number, number[]>;
-    mortgagedProperties?: number[];
-    buildings?: Record<number, any[]>;
-    currentPlayerSlot?: number;
-    playersInJail?: Record<number, any>;
-    getOutOfJailCards?: Record<number, number>;
-    settings?: Partial<GameSettings>;
-    seed?: string;
-} = {}): GalactopolyGameState {
+export function createTestGameState(
+    options: {
+        players?: Player[];
+        playerCredits?: Record<number, number>;
+        playerProperties?: Record<number, number[]>;
+        mortgagedProperties?: number[];
+        buildings?: Record<number, any[]>;
+        currentPlayerSlot?: number;
+        playersInJail?: Record<number, any>;
+        getOutOfJailCards?: Record<number, number>;
+        settings?: Partial<GameSettings>;
+        seed?: string;
+    } = {}
+): GalactopolyGameState {
     const defaultPlayers: Player[] = options.players || [
         { slotIndex: 0, name: 'Player 1', isAI: false },
         { slotIndex: 1, name: 'Player 2', isAI: false }
@@ -115,14 +117,9 @@ export function createPropertyOwnershipScenario(
 /**
  * Create a monopoly scenario (player owns all properties of a color)
  */
-export function createMonopolyScenario(
-    state: GalactopolyGameState,
-    playerSlot: number,
-    color: string
-): void {
+export function createMonopolyScenario(state: GalactopolyGameState, playerSlot: number, color: string): void {
     const propertiesOfColor = state.state.properties.filter(p => p.color === color);
     for (const prop of propertiesOfColor) {
         state.addProperty(playerSlot, prop.id);
     }
 }
-

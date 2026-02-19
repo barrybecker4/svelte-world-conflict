@@ -30,12 +30,12 @@ export function generateUniqueAiName(
     excludeSlotIndex?: number
 ): string {
     const baseName = getBaseAiName(difficulty);
-    
+
     // If base name is unique, use it
     if (!nameExists(baseName, existingSlots, excludeSlotIndex)) {
         return baseName;
     }
-    
+
     // Otherwise, add numbers starting from 2
     for (let i = 2; i <= 1000; i++) {
         const candidate = `${baseName} ${i}`;
@@ -43,7 +43,7 @@ export function generateUniqueAiName(
             return candidate;
         }
     }
-    
+
     // Extremely unlikely fallback
     return `${baseName} ${Date.now()}`;
 }

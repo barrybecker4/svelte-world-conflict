@@ -48,7 +48,7 @@ export async function addPlayerToGame(
 
     await saveGame(game);
     logger.debug(`Added player ${player.name} to game ${game.gameId} at slot ${slotIndex}`);
-    
+
     return true;
 }
 

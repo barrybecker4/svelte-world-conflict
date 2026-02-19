@@ -31,7 +31,7 @@ describe('AiDecisionMaker', () => {
         it('should return false if player cannot afford property', () => {
             const propertyId = 1;
             const playerSlot = 0;
-            
+
             // Set player credits to 0
             gameState.subtractCredits(playerSlot, gameState.getPlayerCredits(playerSlot));
 
@@ -45,7 +45,7 @@ describe('AiDecisionMaker', () => {
             const propertyId = 1;
             const playerSlot = 0;
             const propertyPrice = 1000;
-            
+
             // Give player 2000 credits (50% reserve = 1000, but after purchase = 1000, which is exactly reserve)
             gameState.addCredits(playerSlot, 2000 - gameState.getPlayerCredits(playerSlot));
 
@@ -60,7 +60,7 @@ describe('AiDecisionMaker', () => {
             const propertyId = 1;
             const playerSlot = 0;
             const propertyPrice = 500;
-            
+
             // Give player 2000 credits (50% reserve = 1000, after purchase = 1500, which is 1.5x buffer)
             gameState.addCredits(playerSlot, 2000 - gameState.getPlayerCredits(playerSlot));
 
@@ -74,7 +74,7 @@ describe('AiDecisionMaker', () => {
             const propertyId = 1;
             const playerSlot = 0;
             const propertyPrice = 1000;
-            
+
             // Give player 2000 credits (30% reserve = 600, after purchase = 1000, which is above reserve)
             gameState.addCredits(playerSlot, 2000 - gameState.getPlayerCredits(playerSlot));
 
@@ -90,7 +90,7 @@ describe('AiDecisionMaker', () => {
             const propertyId = 1;
             const playerSlot = 0;
             const propertyPrice = 500;
-            
+
             // Give player enough credits
             gameState.addCredits(playerSlot, 2000 - gameState.getPlayerCredits(playerSlot));
 
@@ -114,7 +114,7 @@ describe('AiDecisionMaker', () => {
             const propertyId = 1;
             const playerSlot = 0;
             const propertyPrice = 2000;
-            
+
             // Give player 2500 credits (10% reserve = 250, after purchase = 500, which is above reserve)
             gameState.addCredits(playerSlot, 2500 - gameState.getPlayerCredits(playerSlot));
 
@@ -130,7 +130,7 @@ describe('AiDecisionMaker', () => {
             const propertyId = 1;
             const playerSlot = 0;
             const propertyPrice = 500;
-            
+
             // Give player enough credits
             gameState.addCredits(playerSlot, 2000 - gameState.getPlayerCredits(playerSlot));
 
@@ -154,7 +154,7 @@ describe('AiDecisionMaker', () => {
             const propertyId = 1;
             const playerSlot = 0;
             const propertyPrice = 1000;
-            
+
             // Give player enough credits
             gameState.addCredits(playerSlot, 2000 - gameState.getPlayerCredits(playerSlot));
 
@@ -174,7 +174,7 @@ describe('AiDecisionMaker', () => {
             const propertyId = 1;
             const playerSlot = 0;
             const propertyPrice = 1000;
-            
+
             // Give player enough credits
             gameState.addCredits(playerSlot, 2000 - gameState.getPlayerCredits(playerSlot));
 
@@ -194,7 +194,7 @@ describe('AiDecisionMaker', () => {
             const propertyId = 1;
             const playerSlot = 0;
             const basePrice = 1000;
-            
+
             // Set multiplier to 1.5
             gameState.state.settings.planetsCostMultiple = 1.5;
             gameState.addCredits(playerSlot, 3000 - gameState.getPlayerCredits(playerSlot));
@@ -369,12 +369,7 @@ describe('AiDecisionMaker', () => {
 
             const result = AiDecisionMaker.makeDecision(gameState, playerSlot, landingAction);
 
-            expect(AiDecisionMaker.shouldBuyProperty).toHaveBeenCalledWith(
-                gameState,
-                playerSlot,
-                propertyId,
-                'hard'
-            );
+            expect(AiDecisionMaker.shouldBuyProperty).toHaveBeenCalledWith(gameState, playerSlot, propertyId, 'hard');
         });
 
         it('should default to medium difficulty if not specified', () => {
@@ -403,12 +398,7 @@ describe('AiDecisionMaker', () => {
 
             const result = AiDecisionMaker.makeDecision(gameState, playerSlot, landingAction);
 
-            expect(AiDecisionMaker.shouldBuyProperty).toHaveBeenCalledWith(
-                gameState,
-                playerSlot,
-                propertyId,
-                'medium'
-            );
+            expect(AiDecisionMaker.shouldBuyProperty).toHaveBeenCalledWith(gameState, playerSlot, propertyId, 'medium');
         });
 
         it('should return none for unknown landing action type', () => {
@@ -563,4 +553,3 @@ describe('AiDecisionMaker', () => {
         });
     });
 });
-

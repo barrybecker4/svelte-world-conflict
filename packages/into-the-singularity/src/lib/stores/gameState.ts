@@ -56,9 +56,7 @@ export function updateGameState(state: GameState | GameStateData, playerId?: str
 function updateCurrentCompany(state: GameState): void {
     if (currentPlayerId) {
         // Find player's company by founderId
-        const playerCompany = Array.from(state.companies.values()).find(
-            c => c.founderId === currentPlayerId
-        );
+        const playerCompany = Array.from(state.companies.values()).find(c => c.founderId === currentPlayerId);
         if (playerCompany) {
             currentCompany.set(playerCompany);
             return;
@@ -96,6 +94,6 @@ export function formatGameDate(date: Date | string): string {
     return dateObj.toLocaleDateString('en-US', {
         year: 'numeric',
         month: 'short',
-        day: 'numeric',
+        day: 'numeric'
     });
 }

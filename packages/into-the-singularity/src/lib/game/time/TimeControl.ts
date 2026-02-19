@@ -16,9 +16,7 @@ export class TimeControlImpl implements TimeControl {
 
         if (humanPlayerIds && humanPlayerIds.size > 0) {
             const allEntries = Array.from(this.playerVotes.entries());
-            votesToConsider = allEntries
-                .filter(([playerId]) => humanPlayerIds.has(playerId))
-                .map(([, rate]) => rate);
+            votesToConsider = allEntries.filter(([playerId]) => humanPlayerIds.has(playerId)).map(([, rate]) => rate);
         } else {
             votesToConsider = [];
         }

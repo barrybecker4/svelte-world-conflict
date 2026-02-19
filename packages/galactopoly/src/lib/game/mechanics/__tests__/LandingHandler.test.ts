@@ -37,7 +37,7 @@ describe('LandingHandler', () => {
                 const randomEventsSpace = state.state.board.find(s => s.type === 'random-events');
                 if (randomEventsSpace) {
                     const action = LandingHandler.handleLanding(state, 0, randomEventsSpace.position);
-                    
+
                     expect(action.type).toBe('draw-card');
                     expect(action.cardType).toBe('random-events');
                     expect(action.space).toBeDefined();
@@ -48,7 +48,7 @@ describe('LandingHandler', () => {
                 const socialAdminSpace = state.state.board.find(s => s.type === 'social-admin');
                 if (socialAdminSpace) {
                     const action = LandingHandler.handleLanding(state, 0, socialAdminSpace.position);
-                    
+
                     expect(action.type).toBe('draw-card');
                     expect(action.cardType).toBe('social-admin');
                     expect(action.space).toBeDefined();
@@ -61,7 +61,7 @@ describe('LandingHandler', () => {
                 const hyperwarpSpace = state.state.board.find(s => s.type === 'hyperwarp');
                 if (hyperwarpSpace) {
                     const action = LandingHandler.handleLanding(state, 0, hyperwarpSpace.position);
-                    
+
                     expect(action.type).toBe('hyperwarp');
                     expect(action.space).toBeDefined();
                 }
@@ -73,7 +73,7 @@ describe('LandingHandler', () => {
                 const lotterySpace = state.state.board.find(s => s.type === 'lottery');
                 if (lotterySpace) {
                     const action = LandingHandler.handleLanding(state, 0, lotterySpace.position);
-                    
+
                     expect(action.type).toBe('lottery');
                     expect(action.space).toBeDefined();
                 }
@@ -85,7 +85,7 @@ describe('LandingHandler', () => {
                 const wealthTaxSpace = state.state.board.find(s => s.type === 'wealth-tax');
                 if (wealthTaxSpace) {
                     const action = LandingHandler.handleLanding(state, 0, wealthTaxSpace.position);
-                    
+
                     expect(action.type).toBe('tax');
                     expect(action.taxAmount).toBeDefined();
                     expect(action.taxAmount).toBeGreaterThan(0);
@@ -97,7 +97,7 @@ describe('LandingHandler', () => {
                 if (wealthTaxSpace) {
                     const expectedTax = Math.floor(state.state.settings.hyperwarpPassingAmount * 0.1);
                     const action = LandingHandler.handleLanding(state, 0, wealthTaxSpace.position);
-                    
+
                     expect(action.type).toBe('tax');
                     expect(action.taxAmount).toBe(expectedTax);
                 }
@@ -107,7 +107,7 @@ describe('LandingHandler', () => {
                 const luxuryTaxSpace = state.state.board.find(s => s.type === 'luxury-tax');
                 if (luxuryTaxSpace) {
                     const action = LandingHandler.handleLanding(state, 0, luxuryTaxSpace.position);
-                    
+
                     expect(action.type).toBe('tax');
                     expect(action.taxAmount).toBe(75); // Fixed luxury tax
                 }
@@ -120,7 +120,7 @@ describe('LandingHandler', () => {
                 const propertySpace = state.state.board.find(s => s.position === property.position);
                 if (propertySpace) {
                     const action = LandingHandler.handleLanding(state, 0, property.position);
-                    
+
                     expect(action.type).toBe('buy-property');
                     expect(action.propertyId).toBe(property.id);
                     expect(action.propertyPrice).toBeDefined();
@@ -134,7 +134,7 @@ describe('LandingHandler', () => {
                 const propertySpace = state.state.board.find(s => s.position === property.position);
                 if (propertySpace) {
                     const action = LandingHandler.handleLanding(state, 0, property.position);
-                    
+
                     expect(action.type).toBe('none');
                 }
             });
@@ -147,7 +147,7 @@ describe('LandingHandler', () => {
                 const propertySpace = state.state.board.find(s => s.position === property.position);
                 if (propertySpace) {
                     const action = LandingHandler.handleLanding(state, 0, property.position, diceRoll);
-                    
+
                     expect(action.type).toBe('pay-rent');
                     expect(action.propertyId).toBe(property.id);
                     expect(action.ownerSlot).toBe(1);
@@ -161,7 +161,7 @@ describe('LandingHandler', () => {
                 const spaceportSpace = state.state.board.find(s => s.position === spaceport.position);
                 if (spaceportSpace) {
                     const action = LandingHandler.handleLanding(state, 0, spaceport.position);
-                    
+
                     expect(action.type).toBe('buy-property');
                     expect(action.propertyId).toBe(spaceport.id);
                 }
@@ -172,7 +172,7 @@ describe('LandingHandler', () => {
                 const utilitySpace = state.state.board.find(s => s.position === utility.position);
                 if (utilitySpace) {
                     const action = LandingHandler.handleLanding(state, 0, utility.position);
-                    
+
                     expect(action.type).toBe('buy-property');
                     expect(action.propertyId).toBe(utility.id);
                 }
@@ -185,7 +185,7 @@ describe('LandingHandler', () => {
                 const spaceportSpace = state.state.board.find(s => s.position === spaceport.position);
                 if (spaceportSpace) {
                     const action = LandingHandler.handleLanding(state, 0, spaceport.position);
-                    
+
                     expect(action.type).toBe('pay-rent');
                     expect(action.rent).toBe(expectedRent);
                 }
@@ -199,7 +199,7 @@ describe('LandingHandler', () => {
                 const utilitySpace = state.state.board.find(s => s.position === utility.position);
                 if (utilitySpace) {
                     const action = LandingHandler.handleLanding(state, 0, utility.position, diceRoll);
-                    
+
                     expect(action.type).toBe('pay-rent');
                     expect(action.rent).toBe(expectedRent);
                     expect(action.diceRoll).toBe(diceRoll);
@@ -212,7 +212,7 @@ describe('LandingHandler', () => {
                 const prisonSpace = state.state.board.find(s => s.type === 'interstellar-prison');
                 if (prisonSpace) {
                     const action = LandingHandler.handleLanding(state, 0, prisonSpace.position);
-                    
+
                     expect(action.type).toBe('none');
                     expect(action.space).toBeDefined();
                 }
@@ -222,10 +222,9 @@ describe('LandingHandler', () => {
         describe('invalid positions', () => {
             it('should return none action for invalid position', () => {
                 const action = LandingHandler.handleLanding(state, 0, 999);
-                
+
                 expect(action.type).toBe('none');
             });
         });
     });
 });
-

@@ -65,7 +65,7 @@ export const INDUSTRY_BUDGET_PREFERENCES: Record<Industry, IndustryBudgetPrefere
         marketingOptimal: [5, 25],
         engineeringOptimal: [10, 30],
         manufacturingOptimal: [0, 15],
-        lobbyingMax: 15,
+        lobbyingMax: 15
     },
     robotics: {
         rdMin: 10,
@@ -74,7 +74,7 @@ export const INDUSTRY_BUDGET_PREFERENCES: Record<Industry, IndustryBudgetPrefere
         manufacturingMin: 5,
         manufacturingOptimal: [15, 40],
         engineeringOptimal: [15, 35],
-        lobbyingMax: 10,
+        lobbyingMax: 10
     },
     biotech: {
         rdMin: 20,
@@ -83,7 +83,7 @@ export const INDUSTRY_BUDGET_PREFERENCES: Record<Industry, IndustryBudgetPrefere
         manufacturingMin: 3,
         manufacturingOptimal: [5, 20],
         engineeringOptimal: [5, 20],
-        lobbyingMax: 15,
+        lobbyingMax: 15
     },
     energy: {
         rdMin: 5,
@@ -92,7 +92,7 @@ export const INDUSTRY_BUDGET_PREFERENCES: Record<Industry, IndustryBudgetPrefere
         manufacturingMin: 5,
         manufacturingOptimal: [10, 35],
         engineeringOptimal: [10, 30],
-        lobbyingMax: 15,
+        lobbyingMax: 15
     },
     finance: {
         rdMin: 5,
@@ -100,7 +100,7 @@ export const INDUSTRY_BUDGET_PREFERENCES: Record<Industry, IndustryBudgetPrefere
         marketingOptimal: [10, 30],
         manufacturingOptimal: [0, 10],
         engineeringOptimal: [10, 30],
-        lobbyingMax: 20,
+        lobbyingMax: 20
     },
     semiconductors: {
         rdMin: 15,
@@ -111,7 +111,7 @@ export const INDUSTRY_BUDGET_PREFERENCES: Record<Industry, IndustryBudgetPrefere
         engineeringOptimal: [15, 35],
         lobbyingMax: 10,
         manufacturingAdequatePercent: 8,
-        engineeringAdequatePercent: 10,
+        engineeringAdequatePercent: 10
     },
     consumer_tech: {
         rdMin: 5,
@@ -120,7 +120,7 @@ export const INDUSTRY_BUDGET_PREFERENCES: Record<Industry, IndustryBudgetPrefere
         marketingOptimal: [15, 40],
         manufacturingOptimal: [5, 25],
         engineeringOptimal: [5, 25],
-        lobbyingMax: 15,
+        lobbyingMax: 15
     },
     defense: {
         rdMin: 10,
@@ -130,12 +130,12 @@ export const INDUSTRY_BUDGET_PREFERENCES: Record<Industry, IndustryBudgetPrefere
         manufacturingOptimal: [15, 40],
         engineeringOptimal: [15, 35],
         lobbyingMax: 20,
-        marketingOutlierBelow: 1,
-    },
+        marketingOutlierBelow: 1
+    }
 };
 
 function applyReservePenalty(reservePercent: number): number {
-    if (reservePercent > 70) return 0.10 + ((reservePercent - 70) / 100) * 0.15;
+    if (reservePercent > 70) return 0.1 + ((reservePercent - 70) / 100) * 0.15;
     if (reservePercent > 50) return 0.05 + ((reservePercent - 50) / 20) * 0.05;
     if (reservePercent > 30) return ((reservePercent - 30) / 20) * 0.05;
     if (reservePercent < 5) return 0.03;
@@ -151,10 +151,10 @@ function applyMinimumPenalties(
         penalty += ((prefs.rdMin - budget.rdPercent) / 100) * 0.25;
     }
     if (prefs.marketingMin !== undefined && budget.marketingPercent < prefs.marketingMin) {
-        penalty += ((prefs.marketingMin - budget.marketingPercent) / 100) * 0.20;
+        penalty += ((prefs.marketingMin - budget.marketingPercent) / 100) * 0.2;
     }
     if (prefs.manufacturingMin !== undefined && budget.manufacturingPercent < prefs.manufacturingMin) {
-        penalty += ((prefs.manufacturingMin - budget.manufacturingPercent) / 100) * 0.20;
+        penalty += ((prefs.manufacturingMin - budget.manufacturingPercent) / 100) * 0.2;
     }
     if (prefs.engineeringMin !== undefined && budget.engineeringPercent < prefs.engineeringMin) {
         penalty += ((prefs.engineeringMin - budget.engineeringPercent) / 100) * 0.15;
@@ -165,7 +165,7 @@ function applyMinimumPenalties(
 function applyLobbyingPenalty(lobbyingPercent: number, prefs: IndustryBudgetPreference): number {
     const max = prefs.lobbyingMax ?? 25;
     if (lobbyingPercent <= max) return 0;
-    return ((lobbyingPercent - max) / 100) * 0.30;
+    return ((lobbyingPercent - max) / 100) * 0.3;
 }
 
 function applyBalancePenalty(budget: {
@@ -237,7 +237,14 @@ function applyOptimalRangeBonuses(
 }
 
 export function calculateBudgetAllocationEfficiency(
-    budget: { rdPercent: number; marketingPercent: number; manufacturingPercent: number; engineeringPercent: number; reservePercent: number; lobbyingPercent?: number },
+    budget: {
+        rdPercent: number;
+        marketingPercent: number;
+        manufacturingPercent: number;
+        engineeringPercent: number;
+        reservePercent: number;
+        lobbyingPercent?: number;
+    },
     industry: Industry
 ): number {
     const prefs = INDUSTRY_BUDGET_PREFERENCES[industry];

@@ -34,10 +34,11 @@ export const POST: RequestHandler = async ({ params, platform }) => {
             // deserializeGameState is safe to call on already-deserialized data
             const deserialized = deserializeGameState(updatedState as any);
             // Get human player IDs (exclude AI players from time rate calculation)
-            const humanPlayerIds = new Set(
-                updatedGame.players.filter(p => !p.isAI).map(p => p.playerId)
+            const humanPlayerIds = new Set(updatedGame.players.filter(p => !p.isAI).map(p => p.playerId));
+            serializedState = serializeGameStateForResponse(
+                deserialized,
+                humanPlayerIds.size > 0 ? humanPlayerIds : undefined
             );
-            serializedState = serializeGameStateForResponse(deserialized, humanPlayerIds.size > 0 ? humanPlayerIds : undefined);
         }
 
         const winnerCompanyName = updatedGame ? getWinnerCompanyName(updatedGame) : null;
@@ -45,9 +46,10 @@ export const POST: RequestHandler = async ({ params, platform }) => {
         return json({
             success: true,
             stateChanged,
-            currentDate: updatedState?.currentDate instanceof Date
-                ? updatedState.currentDate.toISOString()
-                : updatedState?.currentDate,
+            currentDate:
+                updatedState?.currentDate instanceof Date
+                    ? updatedState.currentDate.toISOString()
+                    : updatedState?.currentDate,
             gameState: serializedState,
             status: updatedGame?.status,
             winnerCompanyId: updatedGame?.winnerCompanyId,

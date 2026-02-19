@@ -1,9 +1,6 @@
 import type { MacroState, PendingPolicyQuestion } from '$lib/game/types';
 
-export function formatPolicyCountdown(
-    deadlineAt: number | undefined,
-    now: number
-): string | null {
+export function formatPolicyCountdown(deadlineAt: number | undefined, now: number): string | null {
     if (deadlineAt == null) return null;
     const remainingMs = Math.max(0, deadlineAt - now);
     const s = Math.floor(remainingMs / 1000);
@@ -35,7 +32,7 @@ export function getPendingPolicyQuestion(
 }
 
 export function getHasPolicyVotePending(macro: MacroState | null): boolean {
-    return (macro?.pendingPolicyQuestions?.some((pq) => !pq.resolved) ?? false);
+    return macro?.pendingPolicyQuestions?.some(pq => !pq.resolved) ?? false;
 }
 
 /**

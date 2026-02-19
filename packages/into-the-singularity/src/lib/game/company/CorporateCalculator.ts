@@ -63,7 +63,7 @@ export class CorporateCalculator {
 
         // Base multiplier increases over time: +2% per year from 2024
         const yearsSince2024 = Math.max(0, gameYear - 2024);
-        let baseMultiplier = 1.0 + (yearsSince2024 * 0.02); // 1.0 in 2024, 1.2 in 2030, 1.5 in 2040
+        let baseMultiplier = 1.0 + yearsSince2024 * 0.02; // 1.0 in 2024, 1.2 in 2030, 1.5 in 2040
 
         // Tech milestone bonuses (unlocked or licensed)
         let techBonus = 0;
@@ -141,9 +141,10 @@ export class CorporateCalculator {
         const weeklyRevenue = company.weeklyRevenue || company.dailyRevenue * 7;
         const weeklyFixedCosts =
             (company.dailyCosts.payroll +
-             company.dailyCosts.infrastructure +
-             company.dailyCosts.debtService +
-             company.dailyCosts.aiServices * 30 / 7) * 7;
+                company.dailyCosts.infrastructure +
+                company.dailyCosts.debtService +
+                (company.dailyCosts.aiServices * 30) / 7) *
+            7;
 
         return Math.max(0, weeklyRevenue - weeklyFixedCosts);
     }
@@ -162,7 +163,7 @@ export class CorporateCalculator {
             finance: 12,
             semiconductors: 18,
             consumer_tech: 10,
-            defense: 6,
+            defense: 6
         };
 
         let baseRatio = basePSRatios[industry];
@@ -306,14 +307,7 @@ export class CorporateCalculator {
      * Redistribute market share by industry: active companies compete with a synthetic "rest of market".
      * Player shares sum to (100 - restShare); floor 0.01%, cap per company (regulation-based).
      */
-    static redistributeMarketShareByIndustry(
-        companies: Map<string, Company>,
-        macro?: MacroState
-    ): void {
-        doRedistributeMarketShare(
-            companies,
-            macro,
-            (c, m) => CorporateCalculator.computeCompetitivenessScore(c, m)
-        );
+    static redistributeMarketShareByIndustry(companies: Map<string, Company>, macro?: MacroState): void {
+        doRedistributeMarketShare(companies, macro, (c, m) => CorporateCalculator.computeCompetitivenessScore(c, m));
     }
 }

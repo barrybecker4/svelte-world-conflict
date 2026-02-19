@@ -48,24 +48,34 @@ export function queueMovementReplay(replay: MovementReplay): void {
     // to positive wrapped values when creating the replay. However, we allow negative values
     // for backwards movement animation, which will be handled in animationPlayback.
     if (replay.spaces < -GALACTOPOLY_CONSTANTS.BOARD_SIZE || replay.spaces > GALACTOPOLY_CONSTANTS.BOARD_SIZE) {
-        throw new Error(`[MovementAnimation] Invalid spaces value: ${replay.spaces} (expected -${GALACTOPOLY_CONSTANTS.BOARD_SIZE} to ${GALACTOPOLY_CONSTANTS.BOARD_SIZE}). Replay: ${JSON.stringify(replay)}`);
+        throw new Error(
+            `[MovementAnimation] Invalid spaces value: ${replay.spaces} (expected -${GALACTOPOLY_CONSTANTS.BOARD_SIZE} to ${GALACTOPOLY_CONSTANTS.BOARD_SIZE}). Replay: ${JSON.stringify(replay)}`
+        );
     }
 
     // Validate positions are within board bounds (0 to BOARD_SIZE-1)
-    if (replay.fromPosition < 0 || replay.fromPosition >= GALACTOPOLY_CONSTANTS.BOARD_SIZE ||
-        replay.toPosition < 0 || replay.toPosition >= GALACTOPOLY_CONSTANTS.BOARD_SIZE) {
-        throw new Error(`[MovementAnimation] Invalid position values: from=${replay.fromPosition}, to=${replay.toPosition}. Replay: ${JSON.stringify(replay)}`);
+    if (
+        replay.fromPosition < 0 ||
+        replay.fromPosition >= GALACTOPOLY_CONSTANTS.BOARD_SIZE ||
+        replay.toPosition < 0 ||
+        replay.toPosition >= GALACTOPOLY_CONSTANTS.BOARD_SIZE
+    ) {
+        throw new Error(
+            `[MovementAnimation] Invalid position values: from=${replay.fromPosition}, to=${replay.toPosition}. Replay: ${JSON.stringify(replay)}`
+        );
     }
 
     processedReplayIds.add(replay.id);
 
-    logger.debug(`[MovementAnimation] Queueing replay for player ${replay.playerSlotIndex}: ${replay.fromPosition} -> ${replay.toPosition} (${replay.spaces} spaces)`);
+    logger.debug(
+        `[MovementAnimation] Queueing replay for player ${replay.playerSlotIndex}: ${replay.fromPosition} -> ${replay.toPosition} (${replay.spaces} spaces)`
+    );
 
     const state: MovementAnimationState = {
         replay,
         phase: 'dice-rolling', // Start in dice-rolling phase
         currentPosition: replay.fromPosition, // Keep at starting position during dice roll
-        targetPosition: replay.toPosition,
+        targetPosition: replay.toPosition
     };
 
     // Set the state immediately so it's available for reactive statements
@@ -79,7 +89,9 @@ export function queueMovementReplay(replay: MovementReplay): void {
 
     if (hasActiveAnimation) {
         // Queue this replay to start after the current one completes
-        logger.debug(`[MovementAnimation] Player ${replay.playerSlotIndex} has active animation, queueing replay ${replay.id}`);
+        logger.debug(
+            `[MovementAnimation] Player ${replay.playerSlotIndex} has active animation, queueing replay ${replay.id}`
+        );
         if (!playerReplayQueues.has(replay.playerSlotIndex)) {
             playerReplayQueues.set(replay.playerSlotIndex, []);
         }
@@ -106,25 +118,27 @@ function startAnimation(replayId: string): void {
     activePlayerAnimations.set(replay.playerSlotIndex, replayId);
 
     // Start the animation sequence asynchronously
-    playMovementAnimation(replayId).catch(err => {
-        logger.error('[MovementAnimation] Error playing animation:', err);
-        // Ensure cleanup on error - remove from store and active tracking
-        movementAnimations.update(map => {
-            map.delete(replayId);
-            return new Map(map);
+    playMovementAnimation(replayId)
+        .catch(err => {
+            logger.error('[MovementAnimation] Error playing animation:', err);
+            // Ensure cleanup on error - remove from store and active tracking
+            movementAnimations.update(map => {
+                map.delete(replayId);
+                return new Map(map);
+            });
+            activePlayerAnimations.delete(replay.playerSlotIndex);
+        })
+        .then(() => {
+            // When animation completes (including the 500ms delay), remove from store and handle next queued replay
+            movementAnimations.update(map => {
+                map.delete(replayId);
+                return new Map(map);
+            });
+            // Handle next queued replay
+            handleNextQueuedReplay(replay.playerSlotIndex).catch(err => {
+                logger.error('[MovementAnimation] Error handling next queued replay:', err);
+            });
         });
-        activePlayerAnimations.delete(replay.playerSlotIndex);
-    }).then(() => {
-        // When animation completes (including the 500ms delay), remove from store and handle next queued replay
-        movementAnimations.update(map => {
-            map.delete(replayId);
-            return new Map(map);
-        });
-        // Handle next queued replay
-        handleNextQueuedReplay(replay.playerSlotIndex).catch(err => {
-            logger.error('[MovementAnimation] Error handling next queued replay:', err);
-        });
-    });
 }
 
 /**

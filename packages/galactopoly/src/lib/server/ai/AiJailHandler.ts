@@ -15,7 +15,6 @@ export interface JailTurnResult {
 }
 
 export class AiJailHandler {
-
     /**
      * Process a jail turn for an AI player
      * Returns whether the player is still in jail and whether the turn ended
@@ -89,4 +88,3 @@ export class AiJailHandler {
         };
     }
 }
-

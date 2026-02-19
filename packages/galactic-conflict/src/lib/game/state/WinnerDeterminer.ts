@@ -35,7 +35,7 @@ export class WinnerDeterminer {
 
         const top = scores[0];
         const second = scores[1];
-        
+
         if (this.isTie(top, second)) {
             return GALACTIC_CONSTANTS.DRAWN_GAME;
         }
@@ -51,14 +51,17 @@ export class WinnerDeterminer {
             player: p,
             planets: this.gameState.getPlanetsOwnedBy(p.slotIndex).length,
             ships: this.gameState.getTotalShips(p.slotIndex),
-            resources: this.gameState.getTotalResources(p.slotIndex),
+            resources: this.gameState.getTotalResources(p.slotIndex)
         }));
     }
 
     /**
      * Compare two player scores (higher is better)
      */
-    private compareScores(a: { planets: number; ships: number; resources: number }, b: { planets: number; ships: number; resources: number }): number {
+    private compareScores(
+        a: { planets: number; ships: number; resources: number },
+        b: { planets: number; ships: number; resources: number }
+    ): number {
         if (a.planets !== b.planets) return b.planets - a.planets;
         if (a.ships !== b.ships) return b.ships - a.ships;
         return b.resources - a.resources;
@@ -67,8 +70,10 @@ export class WinnerDeterminer {
     /**
      * Check if two scores represent a tie
      */
-    private isTie(top: { planets: number; ships: number; resources: number }, second: { planets: number; ships: number; resources: number }): boolean {
+    private isTie(
+        top: { planets: number; ships: number; resources: number },
+        second: { planets: number; ships: number; resources: number }
+    ): boolean {
         return top.planets === second.planets && top.ships === second.ships && top.resources === second.resources;
     }
 }
-

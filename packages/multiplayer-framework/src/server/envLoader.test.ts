@@ -4,7 +4,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 
 // Mock Node.js modules - need to handle both default and named exports for dynamic imports
-vi.mock('node:fs', async (importOriginal) => {
+vi.mock('node:fs', async importOriginal => {
     const actual = await importOriginal<typeof import('node:fs')>();
     return {
         ...actual,
@@ -18,7 +18,7 @@ vi.mock('node:fs', async (importOriginal) => {
     };
 });
 
-vi.mock('node:path', async (importOriginal) => {
+vi.mock('node:path', async importOriginal => {
     const actual = await importOriginal<typeof import('node:path')>();
     return {
         ...actual,
@@ -34,7 +34,7 @@ vi.mock('node:path', async (importOriginal) => {
     };
 });
 
-vi.mock('node:url', async (importOriginal) => {
+vi.mock('node:url', async importOriginal => {
     const actual = await importOriginal<typeof import('node:url')>();
     return {
         ...actual,
@@ -49,7 +49,7 @@ vi.mock('node:url', async (importOriginal) => {
 describe('envLoader', () => {
     beforeEach(() => {
         vi.clearAllMocks();
-        
+
         // Mock process
         (globalThis as any).process = {
             cwd: vi.fn(() => '/test/cwd'),
@@ -134,7 +134,7 @@ describe('envLoader', () => {
             // If not, it returns empty object
             expect(result).toBeDefined();
             expect(typeof result).toBe('object');
-            
+
             // If RESEND_API_KEY is in .dev.vars, it should be loaded
             if (Object.keys(result).length > 0) {
                 console.log('✅ .dev.vars file was loaded successfully');
@@ -145,7 +145,7 @@ describe('envLoader', () => {
             // Integration test: Verify that actual .dev.vars parsing works
             // Comments and empty lines should be skipped in real .dev.vars file
             const result = await getEnv(undefined);
-            
+
             // If .dev.vars exists and has valid entries, they should be loaded
             expect(result).toBeDefined();
             expect(typeof result).toBe('object');
@@ -154,7 +154,7 @@ describe('envLoader', () => {
         it('should handle values with equals signs', async () => {
             // Integration test: .dev.vars should handle complex values
             const result = await getEnv(undefined);
-            
+
             expect(result).toBeDefined();
             expect(typeof result).toBe('object');
         });
@@ -206,7 +206,7 @@ describe('envLoader', () => {
         it('should search multiple paths for .dev.vars', async () => {
             // Integration test: .dev.vars should be found in monorepo root
             const result = await getEnv(undefined);
-            
+
             // Should find .dev.vars if it exists in the project root
             expect(result).toBeDefined();
             expect(typeof result).toBe('object');
@@ -224,11 +224,11 @@ describe('envLoader', () => {
         it('should handle malformed .dev.vars lines gracefully', async () => {
             // Integration test: .dev.vars parser should handle malformed lines
             const result = await getEnv(undefined);
-            
+
             // Should return an object (empty or with valid entries)
             expect(result).toBeDefined();
             expect(typeof result).toBe('object');
-            
+
             // If there are entries, they should be valid key-value pairs
             for (const [key, value] of Object.entries(result)) {
                 expect(typeof key).toBe('string');

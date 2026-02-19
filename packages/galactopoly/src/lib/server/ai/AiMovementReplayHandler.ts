@@ -29,11 +29,11 @@ export class AiMovementReplayHandler {
             isDiagonal,
             isDiagonal ? undefined : roll
         );
-        
+
         if (timestamp) {
             replay.timestamp = timestamp;
         }
-        
+
         addReplayToState(gameState, [replay]);
     }
 
@@ -51,14 +51,7 @@ export class AiMovementReplayHandler {
         goToPrisonPosition: number,
         roll: { die1: number; die2: number; total: number }
     ): void {
-        const replays = createGoToPrisonReplays(
-            gameId,
-            playerSlot,
-            rollStartPosition,
-            goToPrisonPosition,
-            roll
-        );
+        const replays = createGoToPrisonReplays(gameId, playerSlot, rollStartPosition, goToPrisonPosition, roll);
         addReplayToState(gameState, replays);
     }
 }
-

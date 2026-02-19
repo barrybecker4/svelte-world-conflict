@@ -9,7 +9,11 @@ import { validateAndLoadGame, saveGameState, handleApiError } from '$lib/server/
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {
         const { gameId } = params;
-        const body = (await request.json()) as { playerId: string; propertyId: number; action: 'buildColony' | 'buildCity' | 'sellBuilding' };
+        const body = (await request.json()) as {
+            playerId: string;
+            propertyId: number;
+            action: 'buildColony' | 'buildCity' | 'sellBuilding';
+        };
 
         // Validate and load game
         const validation = await validateAndLoadGame(gameId, platform, false);

@@ -5,7 +5,13 @@ import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { TradeManager } from '$lib/game/mechanics/TradeManager';
 import { getPropertyName } from '$lib/game/mechanics/propertyUtils';
-import { validateAndLoadGame, saveGameState, notifyGameUpdate, createPlayerEvent, handleApiError } from '$lib/server/api-utils';
+import {
+    validateAndLoadGame,
+    saveGameState,
+    notifyGameUpdate,
+    createPlayerEvent,
+    handleApiError
+} from '$lib/server/api-utils';
 import { formatPlayerNameForLog } from '$lib/utils/logMessageUtils';
 import { formatCredits } from '$lib/utils/formatUtils';
 
@@ -36,7 +42,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         if (!result.success) {
             return json({ error: result.error }, { status: 400 });
         }
-        
+
         // Save game state
         await saveGameState(game, gameState, gameStorage);
 
@@ -44,18 +50,18 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         if (trade) {
             const initiator = gameState.getPlayerBySlot(trade.initiatorSlot);
             const recipient = gameState.getPlayerBySlot(trade.recipientSlot);
-            
+
             if (initiator && recipient) {
                 const initiatorProps = trade.initiatorProperties.map(getPropertyName).join(', ') || 'nothing';
                 const recipientProps = trade.recipientProperties.map(getPropertyName).join(', ') || 'nothing';
                 const initiatorMoneyStr = trade.initiatorMoney > 0 ? formatCredits(trade.initiatorMoney) : '';
                 const recipientMoneyStr = trade.recipientMoney > 0 ? formatCredits(trade.recipientMoney) : '';
-                
+
                 const acceptingPlayer = playerSlot === trade.initiatorSlot ? initiator : recipient;
                 const otherPlayer = playerSlot === trade.initiatorSlot ? recipient : initiator;
-                
+
                 const message = `${formatPlayerNameForLog(acceptingPlayer.name, playerSlot)} accepts the trade with ${formatPlayerNameForLog(otherPlayer.name, otherPlayer.slotIndex)}`;
-                
+
                 const playerEvent = createPlayerEvent(
                     playerSlot,
                     acceptingPlayer.name,
@@ -65,12 +71,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
                 );
 
                 // Broadcast via WebSocket
-                await notifyGameUpdate(
-                    gameId!,
-                    game.gameState,
-                    'trade-accept',
-                    [playerEvent]
-                );
+                await notifyGameUpdate(gameId!, game.gameState, 'trade-accept', [playerEvent]);
             }
         }
 
@@ -82,4 +83,3 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         return handleApiError(error, 'accepting trade');
     }
 };
-

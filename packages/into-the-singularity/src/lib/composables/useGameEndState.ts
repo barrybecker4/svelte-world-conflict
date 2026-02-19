@@ -26,7 +26,7 @@ export function computeWeWonLastStanding(
         gameStateData.companies instanceof Map
             ? Array.from(gameStateData.companies.values())
             : Object.values(gameStateData.companies as Record<string, { status?: string; founderId?: string }>);
-    const nonBankrupt = companies.filter((c) => c?.status !== 'bankrupt');
+    const nonBankrupt = companies.filter(c => c?.status !== 'bankrupt');
     return nonBankrupt.length === 1 && nonBankrupt[0]?.founderId === playerId;
 }
 
@@ -72,14 +72,11 @@ const GAME_END_POLL_MS = 5000;
 /**
  * Fetches /api/game/{gameId} and calls onData with the JSON. Returns a cleanup that cancels in-flight.
  */
-export function startGameEndFetch(
-    gameId: string | null,
-    onData: (data: GameFetchData) => void
-): () => void {
+export function startGameEndFetch(gameId: string | null, onData: (data: GameFetchData) => void): () => void {
     if (!gameId || typeof window === 'undefined') return () => {};
     let cancelled = false;
     fetch(`/api/game/${gameId}`)
-        .then(async (res) => {
+        .then(async res => {
             if (cancelled) return null;
             if (!res.ok) {
                 logger.warn(`Failed to fetch game data: ${res.status} ${res.statusText}`);
@@ -87,11 +84,11 @@ export function startGameEndFetch(
             }
             return (await res.json()) as GameFetchData;
         })
-        .then((data) => {
+        .then(data => {
             if (cancelled || !data) return;
             onData(data);
         })
-        .catch((err) => logger.warn('Failed to fetch players:', err));
+        .catch(err => logger.warn('Failed to fetch players:', err));
     return () => {
         cancelled = true;
     };
@@ -101,21 +98,18 @@ export function startGameEndFetch(
  * Periodically polls /api/game/{gameId} so all players (including losers) receive game-end
  * state even when WebSocket notifications are delayed or unavailable.
  */
-export function startGameEndPoll(
-    gameId: string | null,
-    onData: (data: GameFetchData) => void
-): () => void {
+export function startGameEndPoll(gameId: string | null, onData: (data: GameFetchData) => void): () => void {
     if (!gameId || typeof window === 'undefined') return () => {};
     let cancelled = false;
     const poll = () => {
         if (cancelled) return;
         fetch(`/api/game/${gameId}`)
-            .then(async (res) => {
+            .then(async res => {
                 if (cancelled) return null;
                 if (!res.ok) return null;
                 return (await res.json()) as GameFetchData;
             })
-            .then((data) => {
+            .then(data => {
                 if (cancelled || !data) return;
                 onData(data);
                 if (data.status === 'COMPLETED') return;

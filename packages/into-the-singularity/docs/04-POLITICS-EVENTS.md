@@ -19,6 +19,7 @@ Event types (`BlackSwanEvent`, `EventDuration`, `EventEffect`, `ConditionalEffec
 ### 11.2 Black Swan Events Catalog
 
 Events are defined per category. The combined list is built in **`src/lib/game/events/definitions/index.ts`** and re-exported via **`src/lib/game/events/eventDefinitions.ts`** and **`src/lib/game/events/eventCatalog.ts`** (use `eventCatalog.ts` for imports). Per-category sources:
+
 - **`src/lib/game/events/definitions/financialEvents.ts`**
 - **`src/lib/game/events/definitions/geopoliticalEvents.ts`**
 - **`src/lib/game/events/definitions/socialEvents.ts`**

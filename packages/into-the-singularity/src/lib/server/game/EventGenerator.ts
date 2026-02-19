@@ -76,7 +76,8 @@ export function generatePeriodicEvents(state: GameState): void {
     }
 
     // World events (political, strikes, etc.) - rare
-    if (Math.random() < 0.001) { // 0.1% chance per day
+    if (Math.random() < 0.001) {
+        // 0.1% chance per day
         const events = [
             { title: 'Political Leadership Change', desc: 'New political leadership announced in major economy' },
             { title: 'Major Strike', desc: 'Workers strike across multiple industries' },
@@ -96,11 +97,24 @@ export function generatePeriodicEvents(state: GameState): void {
     }
 
     // Macro econometric changes
-    if (Math.random() < 0.002) { // 0.2% chance per day
+    if (Math.random() < 0.002) {
+        // 0.2% chance per day
         const changes = [
-            { metric: 'GDP Growth', value: state.macro.gdpGrowthRate, format: (v: number) => `${(v * 100).toFixed(2)}%` },
-            { metric: 'Inflation Rate', value: state.macro.inflationRate, format: (v: number) => `${(v * 100).toFixed(2)}%` },
-            { metric: 'Political Stability', value: state.macro.politicalStability, format: (v: number) => `${v.toFixed(1)}/100` }
+            {
+                metric: 'GDP Growth',
+                value: state.macro.gdpGrowthRate,
+                format: (v: number) => `${(v * 100).toFixed(2)}%`
+            },
+            {
+                metric: 'Inflation Rate',
+                value: state.macro.inflationRate,
+                format: (v: number) => `${(v * 100).toFixed(2)}%`
+            },
+            {
+                metric: 'Political Stability',
+                value: state.macro.politicalStability,
+                format: (v: number) => `${v.toFixed(1)}/100`
+            }
         ];
         const change = changes[Math.floor(Math.random() * changes.length)];
         appendEvent(state, {
@@ -113,4 +127,3 @@ export function generatePeriodicEvents(state: GameState): void {
         });
     }
 }
-

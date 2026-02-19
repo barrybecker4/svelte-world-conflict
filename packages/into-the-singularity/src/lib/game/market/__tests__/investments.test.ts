@@ -6,7 +6,7 @@ import {
     BTC_AVAILABLE_SUPPLY,
     BTC_SCARCITY_BASE_MULTIPLIER,
     LARGE_BTC_TRADE_THRESHOLD,
-    BTC_TRADE_IMPACT_PER_THRESHOLD,
+    BTC_TRADE_IMPACT_PER_THRESHOLD
 } from '$lib/game/constants/gameConstants';
 
 function makeCompany(overrides: Partial<Company>): Company {
@@ -23,7 +23,16 @@ function makeCompany(overrides: Partial<Company>): Company {
         creditUsed: 0,
         totalDebt: 0,
         dailyRevenue: 0,
-        dailyCosts: { payroll: 0, aiServices: 0, infrastructure: 0, debtService: 0, rdSpend: 0, marketingSpend: 0, lobbyingSpend: 0, total: 0 },
+        dailyCosts: {
+            payroll: 0,
+            aiServices: 0,
+            infrastructure: 0,
+            debtService: 0,
+            rdSpend: 0,
+            marketingSpend: 0,
+            lobbyingSpend: 0,
+            total: 0
+        },
         weeklyRevenue: 0,
         trailingAnnualRevenue: 1e6,
         revenueGrowthRate: 0,
@@ -39,12 +48,33 @@ function makeCompany(overrides: Partial<Company>): Company {
         humanEmployees: 10,
         aiEmployees: { assistants: 0, workers: 0, managers: 0, executives: 0 },
         humanWorkforce: { count: 10, averageSalary: 100_000 },
-        weeklyBudget: { rdPercent: 20, marketingPercent: 15, lobbyingPercent: 5, engineeringPercent: 0, manufacturingPercent: 0, reservePercent: 0, aiPayrollPercent: 0, hiringPlan: { humans: 0, aiAssistants: 0, aiWorkers: 0, aiManagers: 0, aiExecutives: 0 }, investmentOrders: [], loanRequest: 0, loanRepayment: 0 },
+        weeklyBudget: {
+            rdPercent: 20,
+            marketingPercent: 15,
+            lobbyingPercent: 5,
+            engineeringPercent: 0,
+            manufacturingPercent: 0,
+            reservePercent: 0,
+            aiPayrollPercent: 0,
+            hiringPlan: { humans: 0, aiAssistants: 0, aiWorkers: 0, aiManagers: 0, aiExecutives: 0 },
+            investmentOrders: [],
+            loanRequest: 0,
+            loanRepayment: 0
+        },
         weeklyBudgetRemaining: 100_000,
         portfolio,
-        techState: { cumulativeRDSpend: 0, rdEfficiency: 1, milestoneProgress: new Map(), unlockedMilestones: [], firstMoverBonuses: new Map(), rdFocus: null, unlockedPatents: [], patentProgress: new Map() },
+        techState: {
+            cumulativeRDSpend: 0,
+            rdEfficiency: 1,
+            milestoneProgress: new Map(),
+            unlockedMilestones: [],
+            firstMoverBonuses: new Map(),
+            rdFocus: null,
+            unlockedPatents: [],
+            patentProgress: new Map()
+        },
         humanityMetrics: { techAcceleration: 0, jobsCreatedNet: 0, ubiContributions: 0, carbonNeutrality: 0 },
-        ...overrides,
+        ...overrides
     } as Company;
 }
 
@@ -54,7 +84,7 @@ function makeMacro(overrides: Partial<MacroState>): MacroState {
     return {
         btcCirculatingSupply: supply,
         assetPrices: { stockIndex: 100, bondIndex: 100, gold: 2000, bitcoin: 50_000, realEstate: 300_000 },
-        ...overrides,
+        ...overrides
     } as MacroState;
 }
 
@@ -64,17 +94,17 @@ describe('investments - Bitcoin supply cap', () => {
         const maxGameHoldings = supply * (1 - EXTERNAL_BTC_HOLDING_FRACTION);
         const company = makeCompany({
             cash: 1e15,
-            portfolio: { ...createEmptyPortfolio(), bitcoin: 0 },
+            portfolio: { ...createEmptyPortfolio(), bitcoin: 0 }
         });
         const otherCompany = makeCompany({
             id: 'c2',
             founderId: 'p2',
             cash: 0,
-            portfolio: { ...createEmptyPortfolio(), bitcoin: maxGameHoldings },
+            portfolio: { ...createEmptyPortfolio(), bitcoin: maxGameHoldings }
         });
         const companies = new Map<string, Company>([
             [company.id, company],
-            [otherCompany.id, otherCompany],
+            [otherCompany.id, otherCompany]
         ]);
         const macro = makeMacro({ btcCirculatingSupply: supply });
         const basePrice = macro.assetPrices.bitcoin;
@@ -99,16 +129,16 @@ describe('investments - Bitcoin supply cap', () => {
         const available = 100;
         const company = makeCompany({
             cash: 1e15,
-            portfolio: { ...createEmptyPortfolio(), bitcoin: 0 },
+            portfolio: { ...createEmptyPortfolio(), bitcoin: 0 }
         });
         const otherCompany = makeCompany({
             id: 'c2',
             founderId: 'p2',
-            portfolio: { ...createEmptyPortfolio(), bitcoin: maxGameHoldings - available },
+            portfolio: { ...createEmptyPortfolio(), bitcoin: maxGameHoldings - available }
         });
         const companies = new Map<string, Company>([
             [company.id, company],
-            [otherCompany.id, otherCompany],
+            [otherCompany.id, otherCompany]
         ]);
         const macro = makeMacro({});
         const initialCash = company.cash;
@@ -143,7 +173,9 @@ describe('investments - large Bitcoin trade price impact', () => {
         const btcPrice = 50_000;
         const company = makeCompany({ cash: 1e15 });
         const companies = new Map<string, Company>([[company.id, company]]);
-        const macro = makeMacro({ assetPrices: { stockIndex: 100, bondIndex: 100, gold: 2000, bitcoin: btcPrice, realEstate: 300_000 } });
+        const macro = makeMacro({
+            assetPrices: { stockIndex: 100, bondIndex: 100, gold: 2000, bitcoin: btcPrice, realEstate: 300_000 }
+        });
 
         // Buy 1.5 * threshold BTC; impact = 1.5 * BTC_TRADE_IMPACT_PER_THRESHOLD
         const buyAmount = LARGE_BTC_TRADE_THRESHOLD * 1.5 * btcPrice;
@@ -159,10 +191,12 @@ describe('investments - large Bitcoin trade price impact', () => {
         const btcPrice = 50_000;
         const company = makeCompany({
             cash: 0,
-            portfolio: { ...createEmptyPortfolio(), bitcoin: 20_000 },
+            portfolio: { ...createEmptyPortfolio(), bitcoin: 20_000 }
         });
         const companies = new Map<string, Company>([[company.id, company]]);
-        const macro = makeMacro({ assetPrices: { stockIndex: 100, bondIndex: 100, gold: 2000, bitcoin: btcPrice, realEstate: 300_000 } });
+        const macro = makeMacro({
+            assetPrices: { stockIndex: 100, bondIndex: 100, gold: 2000, bitcoin: btcPrice, realEstate: 300_000 }
+        });
 
         // Sell 12,000 BTC; impact = (12k/threshold) * BTC_TRADE_IMPACT_PER_THRESHOLD = 12 * 0.02 = 24%
         const sellQuantity = 12_000;
@@ -178,7 +212,9 @@ describe('investments - large Bitcoin trade price impact', () => {
         const btcPrice = 50_000;
         const company = makeCompany({ cash: 1e15 });
         const companies = new Map<string, Company>([[company.id, company]]);
-        const macro = makeMacro({ assetPrices: { stockIndex: 100, bondIndex: 100, gold: 2000, bitcoin: btcPrice, realEstate: 300_000 } });
+        const macro = makeMacro({
+            assetPrices: { stockIndex: 100, bondIndex: 100, gold: 2000, bitcoin: btcPrice, realEstate: 300_000 }
+        });
 
         // Buy 500 BTC (= $25M) - below LARGE_BTC_TRADE_THRESHOLD
         const buyAmount = 500 * btcPrice;

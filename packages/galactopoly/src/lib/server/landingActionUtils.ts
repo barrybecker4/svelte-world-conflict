@@ -79,9 +79,10 @@ export function processLotteryLanding(
 
     // Calculate lottery payout
     // Use fixedLotteryPayout if set, otherwise use lotteryPool
-    const payout = gameState.state.settings.fixedLotteryPayout > 0
-        ? gameState.state.settings.fixedLotteryPayout
-        : gameState.state.lotteryPool;
+    const payout =
+        gameState.state.settings.fixedLotteryPayout > 0
+            ? gameState.state.settings.fixedLotteryPayout
+            : gameState.state.lotteryPool;
 
     if (payout > 0) {
         // Give player the payout

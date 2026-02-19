@@ -43,28 +43,16 @@ export function aiActionToPlayerEvent(
 
     const message = aiAction.message || formatAiActionMessage(aiAction, player, gameState);
 
-    return createBaseEvent(
-        player.slotIndex,
-        player.name,
-        player.token,
-        aiAction.type as PlayerEventType,
-        message
-    );
+    return createBaseEvent(player.slotIndex, player.name, player.token, aiAction.type as PlayerEventType, message);
 }
 
 /**
  * Format an AI action message if one isn't provided
  */
-function formatAiActionMessage(
-    action: AiAction,
-    player: Player,
-    gameState: GalactopolyGameStateData
-): string {
+function formatAiActionMessage(action: AiAction, player: Player, gameState: GalactopolyGameStateData): string {
     switch (action.type) {
         case 'buy-property': {
-            const propertyPrice = action.propertyId
-                ? getPropertyPrice(gameState, action.propertyId)
-                : 0;
+            const propertyPrice = action.propertyId ? getPropertyPrice(gameState, action.propertyId) : 0;
             const propertyName = action.propertyName || 'property';
             return `${formatPlayerNameForLog(player.name, player.slotIndex)} buys ${formatPropertyNameForLog(propertyName, action.propertyId)} for ${formatCredits(propertyPrice)}`;
         }
@@ -95,7 +83,10 @@ function formatAiActionMessage(
         case 'trade-reject':
             return `${formatPlayerNameForLog(player.name, player.slotIndex)} rejects the trade offer`;
         case 'bankrupt':
-            return action.message || `${formatPlayerNameForLog(player.name, player.slotIndex)} goes bankrupt and is eliminated`;
+            return (
+                action.message ||
+                `${formatPlayerNameForLog(player.name, player.slotIndex)} goes bankrupt and is eliminated`
+            );
         case 'roll-doubles':
             return action.message || `${formatPlayerNameForLog(player.name, player.slotIndex)} rolls doubles`;
         default:
@@ -109,7 +100,7 @@ function formatAiActionMessage(
 function getPropertyPrice(gameState: GalactopolyGameStateData, propertyId: number): number {
     const property = gameState.properties.find(p => p.id === propertyId);
     if (!property) return 0;
-    
+
     const basePrice = property.price || 0;
     const multiplier = gameState.settings?.planetsCostMultiple || 1;
     return Math.floor(basePrice * multiplier);
@@ -239,22 +230,13 @@ export function createJailActionEvent(
             message = `${formatPlayerNameForLog(playerName, playerSlotIndex)} attempts to roll doubles`;
         }
     }
-    
-    return createBaseEvent(
-        playerSlotIndex,
-        playerName,
-        playerToken,
-        'jail-action',
-        message
-    );
+
+    return createBaseEvent(playerSlotIndex, playerName, playerToken, 'jail-action', message);
 }
 
 /**
  * Get player from game state by slot index
  */
-export function getPlayerBySlot(
-    gameState: GalactopolyGameStateData,
-    slotIndex: number
-): Player | undefined {
+export function getPlayerBySlot(gameState: GalactopolyGameStateData, slotIndex: number): Player | undefined {
     return gameState.players.find(p => p.slotIndex === slotIndex);
 }

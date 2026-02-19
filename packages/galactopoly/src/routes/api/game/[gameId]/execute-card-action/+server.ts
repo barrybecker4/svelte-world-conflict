@@ -8,7 +8,13 @@ import { LandingHandler, type LandingAction } from '$lib/game/mechanics/LandingH
 import { calculateSpacesBetween, wouldPassHyperwarp } from '$lib/game/constants/movementOrder';
 import { logger } from 'multiplayer-framework/shared';
 import type { Card } from '$lib/game/entities/gameTypes';
-import { validateAndLoadGame, saveGameState, notifyGameUpdate, createPlayerEvent, handleApiError } from '$lib/server/api-utils';
+import {
+    validateAndLoadGame,
+    saveGameState,
+    notifyGameUpdate,
+    createPlayerEvent,
+    handleApiError
+} from '$lib/server/api-utils';
 import { formatPlayerNameForLog } from '$lib/utils/logMessageUtils';
 import { createMovementReplay, addReplayToState } from '$lib/server/movementReplayUtils';
 
@@ -54,10 +60,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         // Check if passed Hyperwarp (for move to target space)
         let passedHyperwarp = false;
         if (body.card.action.type === 'move' && result.newPosition !== undefined) {
-            if (
-                body.card.action.targetSpace !== undefined ||
-                body.card.action.moveToNearest !== undefined
-            ) {
+            if (body.card.action.targetSpace !== undefined || body.card.action.moveToNearest !== undefined) {
                 const spaces = calculateSpacesBetween(currentPos, result.newPosition);
                 passedHyperwarp = spaces > 0 && wouldPassHyperwarp(currentPos, spaces);
             } else if (body.card.action.value !== undefined && body.card.action.value > 0) {
@@ -101,7 +104,9 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
                 // Note: action.value is for money (like Hyperwarp passing bonus), not for spaces
                 spaces = calculateSpacesBetween(currentPos, newPosition);
                 if (spaces < 0) {
-                    logger.error(`[execute-card-action] Invalid position calculation: from=${currentPos}, to=${newPosition}`);
+                    logger.error(
+                        `[execute-card-action] Invalid position calculation: from=${currentPos}, to=${newPosition}`
+                    );
                     return json({ error: 'Invalid position calculation' }, { status: 500 });
                 }
             } else if (
@@ -116,7 +121,9 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
                 // Fallback: calculate spaces using movement order logic
                 spaces = calculateSpacesBetween(currentPos, newPosition);
                 if (spaces < 0) {
-                    logger.error(`[execute-card-action] Invalid position calculation: from=${currentPos}, to=${newPosition}`);
+                    logger.error(
+                        `[execute-card-action] Invalid position calculation: from=${currentPos}, to=${newPosition}`
+                    );
                     return json({ error: 'Invalid position calculation' }, { status: 500 });
                 }
             }

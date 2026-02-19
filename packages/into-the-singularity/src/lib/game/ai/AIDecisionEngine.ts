@@ -10,7 +10,7 @@ import {
     decideHiringPlan,
     decideInvestments,
     decideLoanRequest,
-    decideLoanRepayment,
+    decideLoanRepayment
 } from './AiDecisionHeuristics';
 import { INDUSTRY_MILESTONE_ORDER } from './aiConstants';
 
@@ -48,17 +48,13 @@ function scaleBudgetPercentagesAndReserve(budget: WeeklyBudget): void {
 /**
  * Generate weekly budget decisions for an AI player
  */
-export function generateAIBudget(
-    company: Company,
-    state: GameState,
-    difficulty: AIDifficulty
-): WeeklyBudget {
+export function generateAIBudget(company: Company, state: GameState, difficulty: AIDifficulty): WeeklyBudget {
     const context: AIDecisionContext = {
         company,
         macro: state.macro,
         otherCompanies: Array.from(state.companies.values()).filter(c => c.id !== company.id),
         gameYear: state.currentDate.getFullYear(),
-        difficulty,
+        difficulty
     };
 
     const budget: WeeklyBudget = {
@@ -72,7 +68,7 @@ export function generateAIBudget(
         hiringPlan: decideHiringPlan(context),
         investmentOrders: decideInvestments(context),
         loanRequest: decideLoanRequest(context),
-        loanRepayment: decideLoanRepayment(context),
+        loanRepayment: decideLoanRepayment(context)
     };
 
     scaleBudgetPercentagesAndReserve(budget);

@@ -7,7 +7,7 @@ import {
     getMarketingOutlierBelow,
     getEngMfgOutlierBelow,
     getManufacturingAdequatePercent,
-    getEngineeringAdequatePercent,
+    getEngineeringAdequatePercent
 } from '$lib/game/constants/industryBudgetPreferences';
 import { getWeeklyBrandDecay, getWeeklyQualityDecay } from '$lib/server/game/WeeklyUpdateProcessor';
 import { BRAND_DECAY_PER_MONTH, QUALITY_DECAY_PER_MONTH, WEEKS_PER_MONTH } from '$lib/game/constants/gameConstants';
@@ -31,7 +31,7 @@ function makeCompanyForDecay(overrides: {
         hiringPlan: { humans: 0, aiAssistants: 0, aiWorkers: 0, aiManagers: 0, aiExecutives: 0 },
         investmentOrders: [],
         loanRequest: 0,
-        loanRepayment: 0,
+        loanRepayment: 0
     };
     return {
         id: 'c1',
@@ -45,7 +45,16 @@ function makeCompanyForDecay(overrides: {
         creditUsed: 0,
         totalDebt: 0,
         dailyRevenue: 0,
-        dailyCosts: { payroll: 0, aiServices: 0, infrastructure: 0, debtService: 0, rdSpend: 0, marketingSpend: 0, lobbyingSpend: 0, total: 0 },
+        dailyCosts: {
+            payroll: 0,
+            aiServices: 0,
+            infrastructure: 0,
+            debtService: 0,
+            rdSpend: 0,
+            marketingSpend: 0,
+            lobbyingSpend: 0,
+            total: 0
+        },
         weeklyRevenue: 0,
         trailingAnnualRevenue: 0,
         revenueGrowthRate: 0,
@@ -64,9 +73,29 @@ function makeCompanyForDecay(overrides: {
         weeklyBudget: wb,
         weeklyBudgetRemaining: 0,
         portfolio: { stock_index: 0, bond_index: 0, gold: 0, bitcoin: 0, real_estate: 0, player_companies: new Map() },
-        techState: { cumulativeRDSpend: 0, rdEfficiency: 1, milestoneProgress: new Map(), unlockedMilestones: [], firstMoverBonuses: new Map(), rdFocus: null, unlockedPatents: [], patentProgress: new Map() },
-        humanityMetrics: { techAcceleration: 0, jobsCreatedNet: 0, ubiContributions: 0, openResearch: 0, crisisMitigation: 0, survivalBonus: 0, massLayoffs: 0, workerExploitation: 0, excessiveLobbying: 0, crisisProfiteering: 0 },
-        timeVote: 1,
+        techState: {
+            cumulativeRDSpend: 0,
+            rdEfficiency: 1,
+            milestoneProgress: new Map(),
+            unlockedMilestones: [],
+            firstMoverBonuses: new Map(),
+            rdFocus: null,
+            unlockedPatents: [],
+            patentProgress: new Map()
+        },
+        humanityMetrics: {
+            techAcceleration: 0,
+            jobsCreatedNet: 0,
+            ubiContributions: 0,
+            openResearch: 0,
+            crisisMitigation: 0,
+            survivalBonus: 0,
+            massLayoffs: 0,
+            workerExploitation: 0,
+            excessiveLobbying: 0,
+            crisisProfiteering: 0
+        },
+        timeVote: 1
     } as Company;
 }
 

@@ -1,11 +1,7 @@
 import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
 import { get } from 'svelte/store';
 import { playMovementAnimation } from './animationPlayback';
-import {
-    movementAnimations,
-    clearAllMovementAnimations,
-    type MovementAnimationState
-} from '../movementAnimationStore';
+import { movementAnimations, clearAllMovementAnimations, type MovementAnimationState } from '../movementAnimationStore';
 import type { MovementReplay } from '$lib/game/entities/gameTypes';
 import { GALACTOPOLY_CONSTANTS } from '$lib/game/constants/gameConstants';
 
@@ -57,15 +53,12 @@ describe('animationPlayback', () => {
     describe('playMovementAnimation', () => {
         it('should return early if no state found', async () => {
             const consoleSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
-            
+
             await playMovementAnimation('non-existent-replay');
-            
+
             // logger.warn calls console.warn('[WARN]', ...args)
-            expect(consoleSpy).toHaveBeenCalledWith(
-                '[WARN]',
-                expect.stringContaining('No state found for replay')
-            );
-            
+            expect(consoleSpy).toHaveBeenCalledWith('[WARN]', expect.stringContaining('No state found for replay'));
+
             consoleSpy.mockRestore();
         });
 
@@ -78,7 +71,7 @@ describe('animationPlayback', () => {
                 spaces: 3,
                 isDiagonal: false
             });
-            
+
             const state = createMockState(replay);
             movementAnimations.update(map => {
                 map.set('test-replay', state);
@@ -116,7 +109,7 @@ describe('animationPlayback', () => {
                 spaces: 3,
                 isDiagonal: false
             });
-            
+
             const state = createMockState(replay);
             movementAnimations.update(map => {
                 map.set('test-replay-no-dice', state);
@@ -147,7 +140,7 @@ describe('animationPlayback', () => {
                 spaces: 0,
                 isDiagonal: true
             });
-            
+
             const state = createMockState(replay);
             movementAnimations.update(map => {
                 map.set('test-diagonal', state);
@@ -174,7 +167,7 @@ describe('animationPlayback', () => {
                 id: 'test-cancelled-dice',
                 diceRoll: { die1: 2, die2: 3, total: 5 }
             });
-            
+
             const state = createMockState(replay);
             movementAnimations.update(map => {
                 map.set('test-cancelled-dice', state);
@@ -211,7 +204,7 @@ describe('animationPlayback', () => {
                 spaces: 3,
                 isDiagonal: false
             });
-            
+
             const state = createMockState(replay);
             movementAnimations.update(map => {
                 map.set('test-cancelled-move', state);
@@ -248,7 +241,7 @@ describe('animationPlayback', () => {
                 spaces: 0, // Invalid - will trigger validation error
                 isDiagonal: false
             });
-            
+
             const state = createMockState(replay);
             movementAnimations.update(map => {
                 map.set('test-error', state);
@@ -283,7 +276,7 @@ describe('animationPlayback', () => {
                 spaces: 0,
                 isDiagonal: false // Not diagonal, so zero spaces is invalid
             });
-            
+
             const state = createMockState(replay);
             movementAnimations.update(map => {
                 map.set('test-zero-spaces', state);
@@ -316,7 +309,7 @@ describe('animationPlayback', () => {
                 spaces: GALACTOPOLY_CONSTANTS.BOARD_SIZE + 1,
                 isDiagonal: false
             });
-            
+
             const state = createMockState(replay);
             movementAnimations.update(map => {
                 map.set('test-too-many-spaces', state);
@@ -349,7 +342,7 @@ describe('animationPlayback', () => {
                 spaces: 5,
                 isDiagonal: false
             });
-            
+
             const state = createMockState(replay);
             movementAnimations.update(map => {
                 map.set('test-valid-positive', state);
@@ -374,7 +367,7 @@ describe('animationPlayback', () => {
                 spaces: -3, // Backwards 3 spaces
                 isDiagonal: false
             });
-            
+
             const state = createMockState(replay);
             movementAnimations.update(map => {
                 map.set('test-valid-negative', state);
@@ -397,7 +390,7 @@ describe('animationPlayback', () => {
                 spaces: -(GALACTOPOLY_CONSTANTS.BOARD_SIZE + 1),
                 isDiagonal: false
             });
-            
+
             const state = createMockState(replay);
             movementAnimations.update(map => {
                 map.set('test-too-many-negative', state);
@@ -437,7 +430,7 @@ describe('animationPlayback', () => {
                 spaces: 3,
                 isDiagonal: false
             });
-            
+
             const state = createMockState(replay);
             movementAnimations.update(map => {
                 map.set('test-forward', state);
@@ -475,7 +468,7 @@ describe('animationPlayback', () => {
                 spaces: -3,
                 isDiagonal: false
             });
-            
+
             const state = createMockState(replay);
             movementAnimations.update(map => {
                 map.set('test-backward', state);
@@ -511,7 +504,7 @@ describe('animationPlayback', () => {
                 spaces: 2,
                 isDiagonal: false
             });
-            
+
             const state = createMockState(replay);
             movementAnimations.update(map => {
                 map.set('test-wrap-forward', state);
@@ -538,7 +531,7 @@ describe('animationPlayback', () => {
                 spaces: -2,
                 isDiagonal: false
             });
-            
+
             const state = createMockState(replay);
             movementAnimations.update(map => {
                 map.set('test-wrap-backward', state);
@@ -564,7 +557,7 @@ describe('animationPlayback', () => {
                 spaces: 3,
                 isDiagonal: false
             });
-            
+
             const state = createMockState(replay);
             movementAnimations.update(map => {
                 map.set('test-removed-during-move', state);
@@ -603,7 +596,7 @@ describe('animationPlayback', () => {
                 spaces: 0,
                 isDiagonal: true
             });
-            
+
             const state = createMockState(replay);
             movementAnimations.update(map => {
                 map.set('test-diagonal-start', state);
@@ -633,7 +626,7 @@ describe('animationPlayback', () => {
                 spaces: 0,
                 isDiagonal: true
             });
-            
+
             const state = createMockState(replay);
             movementAnimations.update(map => {
                 map.set('test-diagonal-end', state);
@@ -662,7 +655,7 @@ describe('animationPlayback', () => {
                 spaces: GALACTOPOLY_CONSTANTS.BOARD_SIZE,
                 isDiagonal: false
             });
-            
+
             const state = createMockState(replay);
             movementAnimations.update(map => {
                 map.set('test-max-forward', state);
@@ -688,7 +681,7 @@ describe('animationPlayback', () => {
                 spaces: -GALACTOPOLY_CONSTANTS.BOARD_SIZE,
                 isDiagonal: false
             });
-            
+
             const state = createMockState(replay);
             movementAnimations.update(map => {
                 map.set('test-max-backward', state);
@@ -714,7 +707,7 @@ describe('animationPlayback', () => {
                 spaces: 1,
                 isDiagonal: false
             });
-            
+
             const state = createMockState(replay);
             movementAnimations.update(map => {
                 map.set('test-single-space', state);
@@ -733,4 +726,3 @@ describe('animationPlayback', () => {
         });
     });
 });
-

@@ -8,7 +8,7 @@ import { clearEvents } from '$lib/client/stores/playerEventStore';
 import { logger } from 'multiplayer-framework/shared';
 
 function delay(ms: number): Promise<void> {
-    return new Promise((r) => setTimeout(r, ms));
+    return new Promise(r => setTimeout(r, ms));
 }
 
 export interface UseGameLoadCallbacks {
@@ -25,10 +25,7 @@ export interface UseGameLoadReturn {
 /**
  * Load game state from API and optionally refresh on version/connection errors
  */
-export function useGameLoad(
-    getGameId: () => string,
-    callbacks: UseGameLoadCallbacks
-): UseGameLoadReturn {
+export function useGameLoad(getGameId: () => string, callbacks: UseGameLoadCallbacks): UseGameLoadReturn {
     const { setGameState, setLoading, setError } = callbacks;
 
     async function loadGame(): Promise<void> {
@@ -49,10 +46,7 @@ export function useGameLoad(
             );
 
             if (response.gameState) {
-                if (
-                    response.gameState.recentMovementReplays &&
-                    response.gameState.recentMovementReplays.length > 0
-                ) {
+                if (response.gameState.recentMovementReplays && response.gameState.recentMovementReplays.length > 0) {
                     processNewMovementReplays(response.gameState.recentMovementReplays);
                 }
                 setGameState(response.gameState);
@@ -74,8 +68,7 @@ export function useGameLoad(
 
     async function refreshIfOutOfDate(err: unknown): Promise<boolean> {
         const message = err instanceof Error ? err.message : '';
-        const unreachable =
-            message === 'Could not reach game server. Please check your connection and try again.';
+        const unreachable = message === 'Could not reach game server. Please check your connection and try again.';
         if (message === 'Not your turn' || message === 'Version conflict') {
             try {
                 await loadGame();

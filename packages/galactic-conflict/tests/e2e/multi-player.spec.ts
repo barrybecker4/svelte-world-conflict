@@ -1,5 +1,13 @@
 import { test, expect } from './fixtures/base-test';
-import { createGameWithSeed, joinExistingGame, startGameFromWaitingRoom, waitForAllGamesToLoad, startGameAnywayFromWaitingRoom, waitForWaitingRoomOrGameInterface, navigateToGame } from './helpers/game-setup';
+import {
+    createGameWithSeed,
+    joinExistingGame,
+    startGameFromWaitingRoom,
+    waitForAllGamesToLoad,
+    startGameAnywayFromWaitingRoom,
+    waitForWaitingRoomOrGameInterface,
+    navigateToGame
+} from './helpers/game-setup';
 import { waitForStateSync, verifyAllConnected } from './helpers/game-actions';
 import { TEST_PLAYERS, GAME_SETTINGS, TIMEOUTS } from './fixtures/test-data';
 import type { BrowserContext, Page } from '@playwright/test';
@@ -51,11 +59,11 @@ test.describe('Multi-Player Tests', () => {
             // Check if game has started by checking both pages
             const gameInterface1 = page1.getByTestId('game-interface');
             const gameInterface2 = page2.getByTestId('game-interface');
-            
+
             // Check if either page is already in game interface (auto-start might have triggered)
             const gameStarted1 = await gameInterface1.isVisible({ timeout: 5000 }).catch(() => false);
             const gameStarted2 = await gameInterface2.isVisible({ timeout: 5000 }).catch(() => false);
-            
+
             if (gameStarted1 || gameStarted2) {
                 console.log('Game is starting or has started (auto-start may have triggered)');
                 // Wait for both to be in game interface
@@ -66,7 +74,7 @@ test.describe('Multi-Player Tests', () => {
                 const waitingRoom2 = page2.getByTestId('waiting-room');
                 const inWaitingRoom1 = await waitingRoom1.isVisible({ timeout: 2000 }).catch(() => false);
                 const inWaitingRoom2 = await waitingRoom2.isVisible({ timeout: 2000 }).catch(() => false);
-                
+
                 if (inWaitingRoom1 || inWaitingRoom2) {
                     console.log('Players in waiting room, starting game manually...');
                     await startGameFromWaitingRoom(page1);
@@ -118,7 +126,7 @@ test.describe('Multi-Player Tests', () => {
             // Check if game auto-started
             const gameInterface1 = page1.getByTestId('game-interface');
             const gameStarted = await gameInterface1.isVisible({ timeout: 2000 }).catch(() => false);
-            
+
             if (!gameStarted) {
                 // Start the game
                 await startGameFromWaitingRoom(page1);
@@ -187,7 +195,7 @@ test.describe('Multi-Player Tests', () => {
             // Check if game auto-started
             const gameInterface1 = page1.getByTestId('game-interface');
             const gameStarted = await gameInterface1.isVisible({ timeout: 2000 }).catch(() => false);
-            
+
             if (!gameStarted) {
                 // Start the game
                 await startGameFromWaitingRoom(page1);
@@ -255,7 +263,7 @@ test.describe('Multi-Player Tests', () => {
             // Check if game auto-started (all slots filled)
             const gameInterface1 = page1.getByTestId('game-interface');
             const gameStarted = await gameInterface1.isVisible({ timeout: 2000 }).catch(() => false);
-            
+
             if (gameStarted) {
                 console.log('✅ Game auto-started (all slots filled)');
             } else {
@@ -265,7 +273,7 @@ test.describe('Multi-Player Tests', () => {
                 console.log('\n🚀 Starting game...');
                 await startGameFromWaitingRoom(page1);
             }
-            
+
             await waitForAllGamesToLoad([page1, page2, page3]);
 
             console.log('✅ Game loaded for all 3 players');
@@ -341,19 +349,19 @@ test.describe('Multi-Player Tests', () => {
                 page3.waitForTimeout(3000),
                 page4.waitForTimeout(3000)
             ]); // Give time for auto-start to process
-            
+
             // Check if game has started by checking page1 (creator)
             const gameInterface1 = page1.getByTestId('game-interface');
             const waitingRoom1 = page1.getByTestId('waiting-room');
             const isInGame = await gameInterface1.isVisible({ timeout: 5000 }).catch(() => false);
             const isInWaitingRoom = await waitingRoom1.isVisible({ timeout: 2000 }).catch(() => false);
-            
+
             if (isInGame) {
                 console.log('Game is starting or has started (auto-start triggered)');
                 // Wait for all games to load
                 await waitForAllGamesToLoad([page1, page2, page3, page4]);
             } else if (isInWaitingRoom) {
-                console.log('⚠️ Auto-start didn\'t trigger, manually starting...');
+                console.log("⚠️ Auto-start didn't trigger, manually starting...");
                 await startGameFromWaitingRoom(page1);
                 await waitForAllGamesToLoad([page1, page2, page3, page4]);
             } else {
@@ -414,13 +422,13 @@ test.describe('Multi-Player Tests', () => {
             // Player 2 joins
             console.log('\n👤 PLAYER 2: Joining game');
             await joinExistingGame(page2, gameId, TEST_PLAYERS.PLAYER2);
-            
+
             console.log('✅ 2 humans + 2 AI in game');
 
             // Check if game auto-started (all human slots filled)
             const gameInterface1 = page1.getByTestId('game-interface');
             const gameStarted = await gameInterface1.isVisible({ timeout: 2000 }).catch(() => false);
-            
+
             if (!gameStarted) {
                 // Start the game
                 console.log('\n🚀 Starting game...');
@@ -486,7 +494,7 @@ test.describe('Multi-Player Tests', () => {
             // Player 2 joins
             console.log('\n👤 PLAYER 2: Joining game');
             await joinExistingGame(page2, gameId, TEST_PLAYERS.PLAYER2);
-            
+
             // Start the game
             console.log('\n🚀 Starting game...');
             await startGameFromWaitingRoom(page1);
@@ -496,7 +504,7 @@ test.describe('Multi-Player Tests', () => {
 
             // Wait a bit to ensure game is fully started
             await waitForStateSync([page1, page2]);
-            
+
             // Verify game is actually active (not just loading)
             const galaxyMap1 = page1.getByTestId('galaxy-map');
             await expect(galaxyMap1).toBeVisible({ timeout: 5000 });
@@ -509,7 +517,7 @@ test.describe('Multi-Player Tests', () => {
 
                 // If join succeeded, check what page we're on
                 await page3.waitForTimeout(1000);
-                
+
                 const inWaitingRoom = await page3
                     .getByTestId('waiting-room')
                     .isVisible({ timeout: 1000 })
@@ -591,7 +599,7 @@ test.describe('Multi-Player Tests', () => {
             console.log('\n👤 PLAYER 2: Joining game');
             await joinExistingGame(page2, gameId, TEST_PLAYERS.PLAYER2);
             // Redundant wait removed
-            
+
             // Player 3 joins
             console.log('\n👤 PLAYER 3: Joining game');
             await joinExistingGame(page3, gameId, TEST_PLAYERS.PLAYER3);
@@ -671,16 +679,13 @@ test.describe('Multi-Player Tests', () => {
             // Players 2 and 3 join with slight delay to avoid race condition
             // (both trying to get the same slot)
             console.log('\n👥 PLAYERS 2 AND 3: Joining with slight delay...');
-            
+
             // Start both joins but with a small delay between them
             const join2Promise = joinExistingGame(page2, gameId, TEST_PLAYERS.PLAYER2);
             await page1.waitForTimeout(500); // Small delay to let player 2 get a slot
             const join3Promise = joinExistingGame(page3, gameId, TEST_PLAYERS.PLAYER3);
-            
-            const [join2Result, join3Result] = await Promise.allSettled([
-                join2Promise,
-                join3Promise
-            ]);
+
+            const [join2Result, join3Result] = await Promise.allSettled([join2Promise, join3Promise]);
 
             console.log(`Player 2 join: ${join2Result.status}`);
             console.log(`Player 3 join: ${join3Result.status}`);
@@ -692,7 +697,7 @@ test.describe('Multi-Player Tests', () => {
             if (join3Result.status === 'rejected') {
                 console.error('Player 3 join failed:', join3Result.reason);
             }
-            
+
             expect(join2Result.status).toBe('fulfilled');
             expect(join3Result.status).toBe('fulfilled');
 

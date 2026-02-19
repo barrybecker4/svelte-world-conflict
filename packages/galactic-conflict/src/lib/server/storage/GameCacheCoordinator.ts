@@ -5,14 +5,8 @@
 
 import type { GameRecord } from './types';
 import type { KVStorage } from './KVStorage';
-import {
-    updateOpenGamesCache,
-    removeFromOpenGamesCache,
-} from './OpenGamesCache';
-import {
-    updateActiveGamesCache,
-    removeFromActiveGamesCache,
-} from './ActiveGamesCache';
+import { updateOpenGamesCache, removeFromOpenGamesCache } from './OpenGamesCache';
+import { updateActiveGamesCache, removeFromActiveGamesCache } from './ActiveGamesCache';
 
 export class GameCacheCoordinator {
     private storage: KVStorage;
@@ -53,4 +47,3 @@ export class GameCacheCoordinator {
         await removeFromActiveGamesCache(gameId, this.storage);
     }
 }
-

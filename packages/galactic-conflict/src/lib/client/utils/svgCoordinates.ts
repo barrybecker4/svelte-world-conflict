@@ -16,13 +16,13 @@ export function screenToSVGCoordinates(
     const point = svgElement.createSVGPoint();
     point.x = event.clientX;
     point.y = event.clientY;
-    
+
     // Transform from screen coordinates to SVG coordinates
     const screenCTM = svgElement.getScreenCTM();
     if (!screenCTM) return null;
-    
+
     const svgPoint = point.matrixTransform(screenCTM.inverse());
-    
+
     return {
         x: svgPoint.x,
         y: svgPoint.y
@@ -87,8 +87,8 @@ export function getAdjustedTooltipPosition(
     const svgYPercent = tooltipY / 100;
 
     // Calculate position in container pixels
-    const containerX = offsetX + (svgXPercent * actualSvgWidth);
-    const containerY = offsetY + (svgYPercent * actualSvgHeight);
+    const containerX = offsetX + svgXPercent * actualSvgWidth;
+    const containerY = offsetY + svgYPercent * actualSvgHeight;
 
     // Convert back to container percentages
     const containerXPercent = (containerX / containerRect.width) * 100;
@@ -108,19 +108,17 @@ export function calculatePlanetTooltipPosition(planet: Planet): { x: number; y: 
     const radius = getPlanetRadius(planet.volume);
     const spaceOnRight = GALACTIC_CONSTANTS.GALAXY_WIDTH - (planet.position.x + radius);
     const spaceOnLeft = planet.position.x - radius;
-    const showTooltipOnLeft = spaceOnRight < TOOLTIP_WIDTH + TOOLTIP_OFFSET && spaceOnLeft > TOOLTIP_WIDTH + TOOLTIP_OFFSET;
-    
+    const showTooltipOnLeft =
+        spaceOnRight < TOOLTIP_WIDTH + TOOLTIP_OFFSET && spaceOnLeft > TOOLTIP_WIDTH + TOOLTIP_OFFSET;
+
     const tooltipX = showTooltipOnLeft
         ? planet.position.x - radius - TOOLTIP_WIDTH - TOOLTIP_OFFSET
         : planet.position.x + radius + TOOLTIP_OFFSET;
-    
+
     const tooltipY = Math.max(
         5,
-        Math.min(
-            planet.position.y - TOOLTIP_HEIGHT / 2,
-            GALACTIC_CONSTANTS.GALAXY_HEIGHT - TOOLTIP_HEIGHT - 5
-        )
+        Math.min(planet.position.y - TOOLTIP_HEIGHT / 2, GALACTIC_CONSTANTS.GALAXY_HEIGHT - TOOLTIP_HEIGHT - 5)
     );
-    
+
     return { x: tooltipX, y: tooltipY };
 }

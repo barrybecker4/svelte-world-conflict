@@ -24,7 +24,7 @@ export async function fetchWithConflictRetry(
         }
 
         const delayMs = 50 * Math.pow(2, attempt);
-        await new Promise((resolve) => setTimeout(resolve, delayMs));
+        await new Promise(resolve => setTimeout(resolve, delayMs));
         if (onBeforeRetry) {
             await onBeforeRetry();
         }

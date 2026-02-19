@@ -46,8 +46,7 @@ export function canHighlightForTurn(
     if (!playerToHighlight) return false;
     if (gameState.endResult) return false;
     if (playerToHighlight.slotIndex !== gameState.currentPlayerSlot) return false;
-    const isOwnedByCurrentPlayer =
-        gameState.ownersByRegion?.[region.index] === gameState.currentPlayerSlot;
+    const isOwnedByCurrentPlayer = gameState.ownersByRegion?.[region.index] === gameState.currentPlayerSlot;
     const soldierCount = gameState.soldiersByRegion?.[region.index]?.length || 0;
     const hasMovableSoldiers = soldierCount > 0;
     const wasConqueredThisTurn = gameState.conqueredRegions?.includes(region.index) || false;
