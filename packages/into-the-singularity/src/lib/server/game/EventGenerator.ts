@@ -64,7 +64,7 @@ export function generatePeriodicEvents(state: GameState): void {
 
     // Unemployment releases on first Friday of month
     if (dayOfWeek === 5 && dayOfMonth <= 7) {
-        const ratePct = (state.macro.unemploymentRate * 100).toFixed(2);
+        const ratePct = Math.min(100, Math.max(0, state.macro.unemploymentRate * 100)).toFixed(2);
         appendEvent(state, {
             id: uuidv4(),
             type: 'unemployment_release',

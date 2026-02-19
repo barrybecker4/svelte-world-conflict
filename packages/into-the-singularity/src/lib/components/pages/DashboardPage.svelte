@@ -287,7 +287,7 @@
                         <MetricTooltip text="The percentage of the workforce that is unemployed. High unemployment can reduce consumer spending and economic growth." />
                     </div>
                     <div class="text-lg font-semibold">
-                        {(macro.unemploymentRate * 100).toFixed(1)}%
+                        {Math.min(100, Math.max(0, macro.unemploymentRate * 100)).toFixed(1)}%
                     </div>
                 </div>
                 <div>

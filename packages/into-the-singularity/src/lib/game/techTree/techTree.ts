@@ -111,6 +111,9 @@ function applyTechMilestoneEffects(macro: MacroState, milestone: TechMilestone):
                     if (effect.macroField === 'bitcoinAdoption') {
                         newVal = Math.max(0, Math.min(100, newVal));
                     }
+                    if (effect.macroField === 'unemploymentRate') {
+                        newVal = Math.max(0, Math.min(1, newVal));
+                    }
                     m[effect.macroField] = newVal;
                 }
                 break;
