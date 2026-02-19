@@ -665,6 +665,8 @@
             pendingQuestion={showPolicyModal ? pendingPolicyQuestion : null}
             companyCash={company?.cash ?? 0}
             playerId={playerId ?? ''}
+            macro={macro}
+            formatCurrency={(amount) => (macro ? formatCurrencyUtil(amount ?? 0, macro, mode) : String(amount ?? 0))}
             onVote={(id, vote, dollars) => { playClick(); handlePolicyVote(id, vote, dollars); }}
             onClose={() => { playClick(); showPolicyModal = false; }}
         />

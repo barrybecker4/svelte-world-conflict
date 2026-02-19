@@ -13,6 +13,7 @@ import { processTimeControl } from './TimeControlProcessor';
 import { getActiveHumanPlayerIds, hasUnvotedPendingPolicy } from '$lib/game/policy/policyQueue';
 import { hasPendingProposalsInvolvingHumans } from '$lib/game/proposals/proposals';
 import { applyGameEndChecks, getCurrentGameYear } from './gameEndChecks';
+import { logIfMemoryPressure } from './memoryPressureLogger';
 
 // In-memory cache of running game loops
 const activeLoops = new Map<
@@ -124,6 +125,7 @@ export async function processGameTick(gameId: string, storage: GameStorage): Pro
     }
 
     const currentState = active.loop.getState();
+    logIfMemoryPressure(currentState, gameId);
     const gameCompleted = applyGameEndChecks(game, currentState);
     if (gameCompleted) stateChanged = true;
 

@@ -79,7 +79,9 @@
                     <div>
                         <div class="text-sm text-gray-400 flex items-center">
                             Global GDP
-                            <MetricTooltip text="Total global economic output in USD. Grows exponentially with technological advancement (AI, fusion, etc.)." />
+                            <MetricTooltip text={macro.monetaryStandard === 'bitcoin'
+                                ? "Total global economic output in BTC. Grows with technological advancement (AI, fusion, etc.)."
+                                : "Total global economic output in USD. Grows exponentially with technological advancement (AI, fusion, etc.)."} />
                         </div>
                         <div class="text-lg font-semibold">{formatLargeCurrency(macro.globalGdp ?? 100_000_000_000_000, macro, mode)}</div>
                     </div>
@@ -203,7 +205,7 @@
                     <!-- Global GDP -->
                     <div class="flex flex-col">
                         <LineChart
-                            title="Global GDP ($T)"
+                            title={macro.monetaryStandard === 'bitcoin' ? 'Global GDP (₿)' : 'Global GDP ($T)'}
                             labels={worldCharts.globalGdpChartData.labels}
                             datasets={worldCharts.globalGdpChartData.datasets}
                             height={ECONOMIC_INDICATOR_CHART_HEIGHT}

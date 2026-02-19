@@ -15,6 +15,7 @@ import { processTimeControl } from './TimeControlProcessor';
 import { applyGameEndChecks, getCurrentGameYear } from './gameEndChecks';
 import { getActiveHumanPlayerIds, hasUnvotedPendingPolicy } from '$lib/game/policy/policyQueue';
 import { hasPendingProposalsInvolvingHumans } from '$lib/game/proposals/proposals';
+import { logIfMemoryPressure } from './memoryPressureLogger';
 
 export interface GameRoomEnv {
     INTO_THE_SINGULARITY_KV: KVNamespace;
@@ -296,6 +297,9 @@ export class GameRoom {
     }
 
     private async maybePeriodicSaveAndBroadcast(now: number, stateChanged: boolean): Promise<void> {
+        if (this.gameLoop) {
+            logIfMemoryPressure(this.gameLoop.getState(), this.gameId);
+        }
         if (stateChanged && now % 5000 < this.TICK_INTERVAL_MS) {
             await this.saveGameState();
         }

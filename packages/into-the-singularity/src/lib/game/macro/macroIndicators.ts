@@ -238,8 +238,8 @@ export function updateInterestRates(macro: MacroState): void {
         // Clamp to reasonable bounds
         macro.interestRate = Math.max(0, Math.min(0.2, macro.interestRate)); // 0% to 20%
     } else if (macro.monetaryStandard === 'bitcoin') {
-        // Under Bitcoin, rates must beat BTC appreciation
-        macro.interestRate = macro.btcDeflationRate + 0.05; // 5% above BTC appreciation
+        // Under Bitcoin standard, interest rates are 0 (no effective negative rates; little reason to borrow)
+        macro.interestRate = 0;
     } else {
         // Transitional: moderate rates
         macro.interestRate = 0.06; // 6%
@@ -363,7 +363,10 @@ export function updateFiatConfidence(macro: MacroState, gameState?: GameState): 
 export function checkMonetaryStandardTransition(macro: MacroState, gameState: GameState): void {
     const oldStandard = macro.monetaryStandard;
 
-    if (macro.bitcoinAdoption > 60 && macro.fiatConfidence < 40) {
+    // Full adoption (e.g. 100%) always means bitcoin standard regardless of fiat confidence
+    if (macro.bitcoinAdoption >= 99) {
+        macro.monetaryStandard = 'bitcoin';
+    } else if (macro.bitcoinAdoption > 60 && macro.fiatConfidence < 40) {
         macro.monetaryStandard = 'bitcoin';
     } else if (macro.bitcoinAdoption > 30 || macro.fiatConfidence < 60) {
         macro.monetaryStandard = 'transitional';

@@ -6,7 +6,10 @@
 import type { GameState, GameStateData, PlayerId } from '$lib/game/types';
 import { mapToObject } from '$lib/game/utils/serializationUtils';
 import { getPublicCompaniesInfo } from '../company/playerVisibility.js';
-import { BROADCAST_EVENT_LOG_ENTRIES } from '$lib/game/constants/gameConstants';
+import {
+    BROADCAST_EVENT_LOG_ENTRIES,
+    BROADCAST_MACRO_HISTORY_ENTRIES
+} from '$lib/game/constants/gameConstants';
 
 /**
  * Serialize game state for transmission
@@ -97,14 +100,16 @@ function stripServerOnlyMacroFields(macro: GameStateData['macro']): GameStateDat
 
 /**
  * Serialize game state for WebSocket broadcast.
- * Event log is trimmed to limit payload size. Macro history is sent in full so the
- * "Last 5 Years" chart does not flicker when alternating between tick (full) and
- * WebSocket (previously trimmed) updates. With weekly recording, 5 years ≈ 260 entries.
+ * Event log and macro history are trimmed to limit payload size and avoid worker OOM.
  * Server-only macro fields are stripped to reduce payload size.
  */
 export function serializeGameStateForBroadcast(gameState: GameState, humanPlayerIds?: Set<PlayerId>): GameStateData {
     const full = serializeGameState(gameState, humanPlayerIds);
     const eventLog = full.eventLog.slice(-BROADCAST_EVENT_LOG_ENTRIES);
+    const macroHistory =
+        full.macroHistory.length > BROADCAST_MACRO_HISTORY_ENTRIES
+            ? full.macroHistory.slice(-BROADCAST_MACRO_HISTORY_ENTRIES)
+            : full.macroHistory;
     const macro = stripServerOnlyMacroFields(full.macro);
-    return { ...full, macro, eventLog };
+    return { ...full, macro, eventLog, macroHistory };
 }

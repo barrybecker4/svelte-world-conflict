@@ -1,5 +1,5 @@
 <script lang="ts">
-    import type { PendingPolicyQuestion } from '$lib/game/types';
+    import type { PendingPolicyQuestion, MacroState } from '$lib/game/types';
     import { formatGameDate } from '$lib/stores/gameState';
     import { formatCompactCurrency } from '$lib/utils/compactNumberFormatting';
     import { getPolicyImagePath } from '$lib/game/policy/policyImages';
@@ -8,15 +8,25 @@
         pendingQuestion = null,
         companyCash = 0,
         playerId = '',
+        macro = null,
+        formatCurrency = null,
         onVote = () => {},
         onClose = () => {}
     }: {
         pendingQuestion: PendingPolicyQuestion | null;
         companyCash: number;
         playerId: string;
+        macro?: MacroState | null;
+        formatCurrency?: ((amount: number) => string) | null;
         onVote: (questionId: string, vote: 'yes' | 'no', lobbyDollars: number) => void;
         onClose: () => void;
     } = $props();
+
+    const formatLobbyAmount = $derived(
+        macro?.monetaryStandard === 'bitcoin' && formatCurrency
+            ? formatCurrency
+            : (amount: number) => formatCompactCurrency(amount)
+    );
 
     let selectedVote = $state<'yes' | 'no' | null>(null);
     let lobbyDollars = $state(0);
@@ -161,9 +171,9 @@
                         <div>
                             <div class="flex justify-between mb-2">
                                 <label for="lobby-dollars" class="block text-sm text-gray-400">
-                                    Lobby amount (optional, max {formatCompactCurrency(maxLobby)})
+                                    Lobby amount (optional, max {formatLobbyAmount(maxLobby)})
                                 </label>
-                                <span class="text-sm font-medium tabular-nums text-white">{formatCompactCurrency(lobbyDollars)}</span>
+                                <span class="text-sm font-medium tabular-nums text-white">{formatLobbyAmount(lobbyDollars)}</span>
                             </div>
                             <input
                                 id="lobby-dollars"

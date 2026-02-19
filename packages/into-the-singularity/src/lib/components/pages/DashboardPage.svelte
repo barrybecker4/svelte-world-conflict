@@ -253,7 +253,9 @@
                 <div>
                     <div class="text-sm text-gray-400 flex items-center">
                         Global GDP
-                        <MetricTooltip text="Total global economic output in USD. Grows exponentially with technological advancement (AI, fusion, etc.)." />
+                        <MetricTooltip text={macro.monetaryStandard === 'bitcoin'
+                            ? "Total global economic output in BTC. Grows with technological advancement (AI, fusion, etc.)."
+                            : "Total global economic output in USD. Grows exponentially with technological advancement (AI, fusion, etc.)."} />
                     </div>
                     <div class="text-lg font-semibold">
                         {formatLargeCurrency(macro.globalGdp ?? 100_000_000_000_000, macro, mode)}
@@ -364,10 +366,16 @@
                 <div>
                     <div class="text-sm text-gray-400 flex items-center">
                         Bitcoin
-                        <MetricTooltip text="Current market price of Bitcoin. Bitcoin is a decentralized digital currency with a fixed supply, making it a deflationary asset." />
+                        <MetricTooltip text={macro.monetaryStandard === 'bitcoin'
+                            ? "Under bitcoin standard the unit of account is fixed: 1 BTC = 1 BTC."
+                            : "Current market price of Bitcoin. Bitcoin is a decentralized digital currency with a fixed supply, making it a deflationary asset."} />
                     </div>
                     <div class="text-lg font-semibold">
-                        <CurrencyAmount value={formatCurrency(macro.assetPrices.bitcoin)} />
+                        {#if macro.monetaryStandard === 'bitcoin'}
+                            <CurrencyAmount value="₿1" />
+                        {:else}
+                            <CurrencyAmount value={formatCurrency(macro.assetPrices.bitcoin)} />
+                        {/if}
                     </div>
                 </div>
                 <div>

@@ -102,6 +102,30 @@ describe('CurrencyDisplay', () => {
             expect(result).toContain('$1.00K');
             expect(result.startsWith('₿')).toBe(true);
         });
+
+        it('should return BTC-only when macro.monetaryStandard === "bitcoin" (no dual currency)', () => {
+            const display = new CurrencyDisplay('fiat');
+            const macroBtc: MacroState = { ...macro, monetaryStandard: 'bitcoin' };
+            const result = display.formatDual(100_000, btcPrice, macroBtc);
+            expect(result).toBe('₿1');
+            expect(result).not.toContain('$');
+        });
+    });
+
+    describe('bitcoin standard', () => {
+        it('should format as BTC only when macro.monetaryStandard === "bitcoin" regardless of mode', () => {
+            const display = new CurrencyDisplay('fiat');
+            const macroBtc: MacroState = { ...macro, monetaryStandard: 'bitcoin' };
+            expect(display.format(1000, btcPrice, macroBtc)).toBe('₿0.01');
+            expect(display.format(100_000, btcPrice, macroBtc)).toBe('₿1');
+            expect(display.format(1000, btcPrice, macroBtc)).not.toContain('$');
+        });
+
+        it('should return ₿0 for null/NaN when macro.monetaryStandard === "bitcoin"', () => {
+            const display = new CurrencyDisplay('fiat');
+            const macroBtc: MacroState = { ...macro, monetaryStandard: 'bitcoin' };
+            expect(display.format(null, btcPrice, macroBtc)).toBe('₿0');
+        });
     });
 
     describe('getBtcPrice', () => {
