@@ -5,6 +5,24 @@ import { BLACK_SWAN_EVENTS } from './eventDefinitions';
 
 export { BLACK_SWAN_EVENTS };
 
+/** Minimum unemployment rate (0–1) required for the unemployment-based event prerequisite (e.g. civil_unrest). */
+const UNEMPLOYMENT_PREREQ_THRESHOLD = 0.16;
+
+/**
+ * Return true if a single prerequisite is met.
+ * Special case: unemployment_16 requires macro.unemploymentRate >= UNEMPLOYMENT_PREREQ_THRESHOLD.
+ * Otherwise the prereq is treated as a tech milestone id.
+ */
+export function prerequisiteMet(
+    prereq: string,
+    macro: { achievedMilestones: string[]; unemploymentRate: number }
+): boolean {
+    if (prereq === 'unemployment_16') {
+        return macro.unemploymentRate >= UNEMPLOYMENT_PREREQ_THRESHOLD;
+    }
+    return macro.achievedMilestones.includes(prereq);
+}
+
 /**
  * Get all events that match prerequisites
  */
@@ -13,22 +31,7 @@ export function getAvailableEvents(
     gameYear: number
 ): BlackSwanEvent[] {
     return BLACK_SWAN_EVENTS.filter(event => {
-        // Check prerequisites
-        if (event.prerequisites) {
-            for (const prereq of event.prerequisites) {
-                // Check unemployment for civil_unrest (special case)
-                if (prereq === 'unemployment_16') {
-                    if (macro.unemploymentRate < 0.15) {
-                        return false; // Prerequisite not met
-                    }
-                    continue; // Prerequisite met
-                }
-                // Check tech milestones
-                if (!macro.achievedMilestones.includes(prereq)) {
-                    return false; // Prerequisite not met
-                }
-            }
-        }
-        return true;
+        if (!event.prerequisites) return true;
+        return event.prerequisites.every(prereq => prerequisiteMet(prereq, macro));
     });
 }

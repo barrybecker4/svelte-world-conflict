@@ -1,0 +1,225 @@
+import { describe, it, expect } from 'vitest';
+import {
+    applyEventEffect,
+    applyUnemploymentChange,
+    applyFiatConfidenceChange,
+    applyMarketSentimentChange,
+    applyFearIndexChange,
+    applyPoliticalStabilityChange,
+    applyBitcoinAdoptionChange,
+    applyAssetPriceChange,
+    applyTechMilestoneUnlock,
+    applyStructuralRegimeShift
+} from '$lib/game/events/eventEffectHandlers';
+import type { MacroState } from '$lib/game/types';
+import type { Industry } from '$lib/game/types';
+
+const INDUSTRIES: Industry[] = [
+    'ai_ml', 'robotics', 'biotech', 'energy', 'finance', 'semiconductors',
+    'consumer_tech', 'defense'
+];
+
+function minimalMacro(overrides: Partial<MacroState> = {}): MacroState {
+    const reg: Record<Industry, number> = {} as Record<Industry, number>;
+    INDUSTRIES.forEach(ind => { reg[ind] = 0.5; });
+    return {
+        assetPrices: { stockIndex: 100, bondIndex: 100, gold: 100, bitcoin: 100, realEstate: 100 },
+        gdpGrowthRate: 0.02,
+        unemploymentRate: 0.05,
+        inflationRate: 0.02,
+        fiatConfidence: 50,
+        marketSentiment: 0.5,
+        fearIndex: 20,
+        politicalStability: 50,
+        bitcoinAdoption: 10,
+        achievedMilestones: [],
+        globalAIPopulation: { total: 0, byTier: { assistant: 0, worker: 0, manager: 0, executive: 0 } },
+        energyCostMultiplier: 1,
+        globalPopulation: 8e9,
+        laborForce: 4e9,
+        regulatoryEnvironment: reg,
+        ...overrides
+    } as MacroState;
+}
+
+describe('eventEffectHandlers - clamping', () => {
+    it('unemployment_change clamps to [0, 1]', () => {
+        const macro = minimalMacro({ unemploymentRate: 0.1 });
+        applyUnemploymentChange({ type: 'unemployment_change', absolute: 1, description: '' }, macro);
+        expect(macro.unemploymentRate).toBe(1);
+        applyUnemploymentChange({ type: 'unemployment_change', absolute: 0.5, description: '' }, macro);
+        expect(macro.unemploymentRate).toBe(1);
+        const m2 = minimalMacro({ unemploymentRate: 0.1 });
+        applyUnemploymentChange({ type: 'unemployment_change', absolute: -0.2, description: '' }, m2);
+        expect(m2.unemploymentRate).toBe(0);
+    });
+
+    it('fiat_confidence_change clamps to [0, 100]', () => {
+        const macro = minimalMacro({ fiatConfidence: 50 });
+        applyFiatConfidenceChange({ type: 'fiat_confidence_change', absolute: 60, description: '' }, macro);
+        expect(macro.fiatConfidence).toBe(100);
+        const m2 = minimalMacro({ fiatConfidence: 20 });
+        applyFiatConfidenceChange({ type: 'fiat_confidence_change', absolute: -30, description: '' }, m2);
+        expect(m2.fiatConfidence).toBe(0);
+    });
+
+    it('market_sentiment_change clamps to [0, 1]', () => {
+        const macro = minimalMacro({ marketSentiment: 0.5 });
+        applyMarketSentimentChange({ type: 'market_sentiment_change', absolute: 80, description: '' }, macro);
+        expect(macro.marketSentiment).toBe(1);
+        const m2 = minimalMacro({ marketSentiment: 0.3 });
+        applyMarketSentimentChange({ type: 'market_sentiment_change', absolute: -50, description: '' }, m2);
+        expect(m2.marketSentiment).toBe(0);
+    });
+
+    it('fear_index_change clamps to [0, 100]', () => {
+        const macro = minimalMacro({ fearIndex: 80 });
+        applyFearIndexChange({ type: 'fear_index_change', absolute: 30, description: '' }, macro);
+        expect(macro.fearIndex).toBe(100);
+        const m2 = minimalMacro({ fearIndex: 20 });
+        applyFearIndexChange({ type: 'fear_index_change', absolute: -30, description: '' }, m2);
+        expect(m2.fearIndex).toBe(0);
+    });
+
+    it('political_stability_change clamps to [0, 100]', () => {
+        const macro = minimalMacro({ politicalStability: 60 });
+        applyPoliticalStabilityChange({ type: 'political_stability_change', absolute: 50, description: '' }, macro);
+        expect(macro.politicalStability).toBe(100);
+        const m2 = minimalMacro({ politicalStability: 30 });
+        applyPoliticalStabilityChange({ type: 'political_stability_change', absolute: -50, description: '' }, m2);
+        expect(m2.politicalStability).toBe(0);
+    });
+
+    it('bitcoin_adoption_change clamps to [0, 100]', () => {
+        const macro = minimalMacro({ bitcoinAdoption: 90 });
+        applyBitcoinAdoptionChange({ type: 'bitcoin_adoption_change', absolute: 20, description: '' }, macro);
+        expect(macro.bitcoinAdoption).toBe(100);
+        const m2 = minimalMacro({ bitcoinAdoption: 10 });
+        applyBitcoinAdoptionChange({ type: 'bitcoin_adoption_change', absolute: -20, description: '' }, m2);
+        expect(m2.bitcoinAdoption).toBe(0);
+    });
+});
+
+describe('eventEffectHandlers - structural_regime_shift', () => {
+    it('writes to macro.structuralRegimeShifts with correct shape', () => {
+        const macro = minimalMacro();
+        const effect = {
+            type: 'structural_regime_shift' as const,
+            target: 'test_event',
+            description: '',
+            structuralRegimeShift: {
+                durationYears: 5,
+                decayRate: 0.2,
+                assetMultipliers: { stock_index: -0.02, bond_index: -0.01 }
+            }
+        };
+        applyStructuralRegimeShift(effect, macro, 'test_event');
+        expect(macro.structuralRegimeShifts).toBeDefined();
+        expect(macro.structuralRegimeShifts!['test_event']).toEqual({
+            decayRate: 0.2,
+            remainingYears: 5,
+            durationYears: 5,
+            assetMultipliers: { stock_index: -0.02, bond_index: -0.01 }
+        });
+    });
+
+    it('throws when structuralRegimeShift payload is missing', () => {
+        const macro = minimalMacro();
+        const effect = {
+            type: 'structural_regime_shift' as const,
+            target: 'x',
+            description: ''
+        };
+        expect(() => applyStructuralRegimeShift(effect, macro, 'x')).toThrow('structuralRegimeShift payload');
+    });
+});
+
+describe('eventEffectHandlers - tech_milestone_unlock', () => {
+    it('adds to achievedMilestones when prerequisites met', () => {
+        const macro = minimalMacro({ achievedMilestones: [] });
+        applyTechMilestoneUnlock(
+            { type: 'tech_milestone_unlock', target: 'advanced_llms', description: '' },
+            macro
+        );
+        expect(macro.achievedMilestones).toContain('advanced_llms');
+    });
+
+    it('does not add when already unlocked', () => {
+        const macro = minimalMacro({ achievedMilestones: ['advanced_llms'] });
+        applyTechMilestoneUnlock(
+            { type: 'tech_milestone_unlock', target: 'advanced_llms', description: '' },
+            macro
+        );
+        expect(macro.achievedMilestones.filter(m => m === 'advanced_llms').length).toBe(1);
+    });
+
+    it('does not add when prerequisites not met', () => {
+        const macro = minimalMacro({ achievedMilestones: [] });
+        applyTechMilestoneUnlock(
+            { type: 'tech_milestone_unlock', target: 'ai_workers_viable', description: '' },
+            macro
+        );
+        expect(macro.achievedMilestones).not.toContain('ai_workers_viable');
+    });
+
+    it('adds when prerequisites met', () => {
+        const macro = minimalMacro({ achievedMilestones: ['advanced_llms'] });
+        applyTechMilestoneUnlock(
+            { type: 'tech_milestone_unlock', target: 'ai_workers_viable', description: '' },
+            macro
+        );
+        expect(macro.achievedMilestones).toContain('ai_workers_viable');
+    });
+
+    it('throws on unknown milestone id', () => {
+        const macro = minimalMacro();
+        expect(() =>
+            applyTechMilestoneUnlock(
+                { type: 'tech_milestone_unlock', target: 'nonexistent_milestone_xyz', description: '' },
+                macro
+            )
+        ).toThrow('unknown milestone id');
+    });
+});
+
+describe('eventEffectHandlers - fail-fast', () => {
+    it('applyAssetPriceChange throws when target missing', () => {
+        const macro = minimalMacro();
+        expect(() =>
+            applyAssetPriceChange(
+                { type: 'asset_price_change', factor: 1.1, description: '' },
+                macro
+            )
+        ).toThrow('asset_price_change requires a valid target');
+    });
+
+    it('applyAssetPriceChange throws when target not a tradable asset', () => {
+        const macro = minimalMacro();
+        expect(() =>
+            applyAssetPriceChange(
+                { type: 'asset_price_change', target: 'invalid_asset', factor: 1.1, description: '' },
+                macro
+            )
+        ).toThrow('asset_price_change requires a valid target');
+    });
+
+    it('applyEventEffect throws for unknown asset target', () => {
+        const macro = minimalMacro();
+        expect(() =>
+            applyEventEffect(
+                { type: 'asset_price_change', target: 'bad_target', factor: 1, description: '' },
+                macro
+            )
+        ).toThrow('asset_price_change requires a valid target');
+    });
+
+    it('applyEventEffect throws for unknown milestone id', () => {
+        const macro = minimalMacro();
+        expect(() =>
+            applyEventEffect(
+                { type: 'tech_milestone_unlock', target: 'not_a_milestone_xyz', description: '' },
+                macro
+            )
+        ).toThrow('unknown milestone id');
+    });
+});

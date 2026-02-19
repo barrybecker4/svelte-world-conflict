@@ -6,8 +6,8 @@ import { calculateBudgetAllocationEfficiency as calcBudgetEfficiency } from '$li
 import {
     DAYS_PER_YEAR,
     DAYS_PER_WEEK,
-    QUALITY_IMPROVEMENT_PER_MILLION,
-    BRAND_IMPROVEMENT_PER_500K
+    RND_DOLLARS_PER_QUALITY_POINT,
+    MARKETING_DOLLARS_PER_BRAND_POINT
 } from '$lib/game/constants/gameConstants';
 import { redistributeMarketShareByIndustry as doRedistributeMarketShare } from '$lib/game/company/marketShareRedistribution';
 
@@ -256,8 +256,8 @@ export class CorporateCalculator {
      * Called weekly when budget is applied
      */
     static updateProductQuality(company: Company, rdSpend: number): void {
-        // R&D spending improves quality: $1M = 1 point improvement (capped at 100)
-        const qualityIncrease = rdSpend / 1_000_000;
+        // R&D spending improves quality (capped at 100)
+        const qualityIncrease = rdSpend / RND_DOLLARS_PER_QUALITY_POINT;
         company.productQuality = Math.min(100, company.productQuality + qualityIncrease);
 
         // Quality decays slowly if R&D stops (1 point per month)
@@ -270,7 +270,7 @@ export class CorporateCalculator {
      */
     static updateBrandStrength(company: Company, marketingSpend: number): void {
         // Marketing spending improves brand: $500K = 1 point improvement (capped at 100)
-        const brandIncrease = marketingSpend / (500_000 / BRAND_IMPROVEMENT_PER_500K);
+        const brandIncrease = marketingSpend / MARKETING_DOLLARS_PER_BRAND_POINT;
         company.brandStrength = Math.min(100, company.brandStrength + brandIncrease);
 
         // Brand decays slowly if marketing stops (0.5 points per month)

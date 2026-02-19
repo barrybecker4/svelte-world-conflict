@@ -43,13 +43,13 @@ export const EXTRAORDINARY_EVENTS: BlackSwanEvent[] = [
     {
             id: 'meteor_strike',
             name: 'Large Meteor Strikes Earth',
-            description: 'A kilometer wide meteo strikes earth causing catastrophe.',
+            description: 'A kilometer wide meteor strikes earth causing catastrophe.',
             baseProbability: 0.001,
             severity: 5,
             duration: { type: 'years', count: 4 },
             assetsAffected: ['stock_index'],
             primaryEffects: [
-                { type: 'population_change', absolute: -0.05, description: '6% of humanity lost to impact and aftermath' },
+                { type: 'population_change', absolute: -0.05, description: '5% of humanity lost to impact and aftermath' },
                 { type: 'stock_change', factor: 0.79, description: 'Stock markets drop 21%' },
                 { type: 'fear_index_change', absolute: 90, description: 'Fear index increases 90 points' },
                 { type: 'industry_tam_multiply', target: 'defense', factor: 1.8, description: 'Defense industry TAM increases 80%' },
