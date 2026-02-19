@@ -2,24 +2,7 @@
 
 import { DAYS_PER_WEEK } from '../constants/gameConstants';
 import type { EventDuration } from '../types';
-
-/**
- * Ensure a value is a Date object, converting from string if needed
- * Throws error if conversion fails (fail fast approach)
- */
-export function ensureDate(date: Date | string | undefined): Date {
-    if (date instanceof Date) {
-        return date;
-    }
-    if (typeof date === 'string') {
-        const parsed = new Date(date);
-        if (isNaN(parsed.getTime())) {
-            throw new Error(`Invalid date string: ${date}`);
-        }
-        return parsed;
-    }
-    throw new Error('Date is required but was undefined');
-}
+import { deserializeDate } from './serializationUtils';
 
 /**
  * Add days to a date
@@ -51,7 +34,7 @@ export function daysBetween(startDate: Date, endDate: Date): number {
  */
 export function shouldUpdateQuarterly(lastUpdate: Date | string | undefined, currentDate: Date): boolean {
     if (!lastUpdate) return true;
-    const lastUpdateDate = ensureDate(lastUpdate);
+    const lastUpdateDate = deserializeDate(lastUpdate);
     return daysBetween(lastUpdateDate, currentDate) >= 91;
 }
 
@@ -60,7 +43,7 @@ export function shouldUpdateQuarterly(lastUpdate: Date | string | undefined, cur
  */
 export function shouldUpdateMonthly(lastUpdate: Date | string | undefined, currentDate: Date): boolean {
     if (!lastUpdate) return true;
-    const lastUpdateDate = ensureDate(lastUpdate);
+    const lastUpdateDate = deserializeDate(lastUpdate);
     return daysBetween(lastUpdateDate, currentDate) >= 30;
 }
 
@@ -69,7 +52,7 @@ export function shouldUpdateMonthly(lastUpdate: Date | string | undefined, curre
  */
 export function shouldUpdateAnnually(lastUpdate: Date | string | undefined, currentDate: Date): boolean {
     if (!lastUpdate) return true;
-    const lastUpdateDate = ensureDate(lastUpdate);
+    const lastUpdateDate = deserializeDate(lastUpdate);
     return daysBetween(lastUpdateDate, currentDate) >= 365;
 }
 
@@ -78,7 +61,7 @@ export function shouldUpdateAnnually(lastUpdate: Date | string | undefined, curr
  */
 export function shouldUpdateFedMeeting(lastUpdate: Date | string | undefined, currentDate: Date): boolean {
     if (!lastUpdate) return true;
-    const lastUpdateDate = ensureDate(lastUpdate);
+    const lastUpdateDate = deserializeDate(lastUpdate);
     return daysBetween(lastUpdateDate, currentDate) >= 42;
 }
 
