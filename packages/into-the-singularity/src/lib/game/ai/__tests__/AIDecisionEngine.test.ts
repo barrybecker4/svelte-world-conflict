@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { decideRDFocus, generateAIBudget } from '../AIDecisionEngine';
-import { minimalCompany, minimalGameState } from './aiTestHelpers';
+import { minimalCompany, minimalGameState, minimalMacro } from './aiTestHelpers';
 
 describe('decideRDFocus', () => {
     it('returns first industry milestone not yet unlocked', () => {
@@ -12,15 +12,7 @@ describe('decideRDFocus', () => {
                 unlockedMilestones: [],
             },
         });
-        const macro = {
-            achievedMilestones: [],
-            regulatoryEnvironment: {},
-            politicalStability: 50,
-            bitcoinAdoption: 0,
-            marketSentiment: 0.5,
-            assetPrices: { stockIndex: 100, bondIndex: 100, goldPerOz: 2000, bitcoin: 50000, realEstateIndex: 100 },
-            singularityReached: false,
-        };
+        const macro = minimalMacro({ achievedMilestones: [] });
         expect(decideRDFocus(company, macro)).toBe('advanced_llms');
     });
 
@@ -33,15 +25,7 @@ describe('decideRDFocus', () => {
                 unlockedMilestones: ['advanced_llms'],
             },
         });
-        const macro = {
-            achievedMilestones: [],
-            regulatoryEnvironment: {},
-            politicalStability: 50,
-            bitcoinAdoption: 0,
-            marketSentiment: 0.5,
-            assetPrices: { stockIndex: 100, bondIndex: 100, goldPerOz: 2000, bitcoin: 50000, realEstateIndex: 100 },
-            singularityReached: false,
-        };
+        const macro = minimalMacro({ achievedMilestones: [] });
         expect(decideRDFocus(company, macro)).toBe('ai_workers_viable');
     });
 
@@ -54,15 +38,7 @@ describe('decideRDFocus', () => {
                 unlockedMilestones: ['digital_payments'],
             },
         });
-        const macro = {
-            achievedMilestones: [],
-            regulatoryEnvironment: {},
-            politicalStability: 50,
-            bitcoinAdoption: 0,
-            marketSentiment: 0.5,
-            assetPrices: { stockIndex: 100, bondIndex: 100, goldPerOz: 2000, bitcoin: 50000, realEstateIndex: 100 },
-            singularityReached: false,
-        };
+        const macro = minimalMacro({ achievedMilestones: [] });
         expect(decideRDFocus(company, macro)).toBe('agi');
     });
 
@@ -75,15 +51,7 @@ describe('decideRDFocus', () => {
                 unlockedMilestones: ['advanced_llms', 'ai_workers_viable', 'multimodal_agents', 'proto_agi'],
             },
         });
-        const macro = {
-            achievedMilestones: ['agi'],
-            regulatoryEnvironment: {},
-            politicalStability: 50,
-            bitcoinAdoption: 0,
-            marketSentiment: 0.5,
-            assetPrices: { stockIndex: 100, bondIndex: 100, goldPerOz: 2000, bitcoin: 50000, realEstateIndex: 100 },
-            singularityReached: false,
-        };
+        const macro = minimalMacro({ achievedMilestones: ['agi'] });
         expect(decideRDFocus(company, macro)).toBe(null);
     });
 });

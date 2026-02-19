@@ -1,0 +1,329 @@
+import { describe, it, expect } from 'vitest';
+import type { Company, Industry, MacroState } from '$lib/game/types';
+import { createEmptyPortfolio } from '$lib/game/market/investments';
+import {
+    getAnnualRevenue,
+    getEffectiveHumanSalary,
+    calculateDailyCosts,
+    calculateValuation,
+    suggestedLicenseValue,
+    suggestedPatentLicenseValue
+} from '$lib/game/company/formulas';
+
+function makeCompany(overrides: Partial<Company> & { industry: Industry }): Company {
+    const dailyCosts = {
+        payroll: 0,
+        aiServices: 0,
+        infrastructure: 0,
+        debtService: 0,
+        rdSpend: 0,
+        marketingSpend: 0,
+        lobbyingSpend: 0,
+        total: 0
+    };
+    const base: Company = {
+        id: 'c1',
+        name: 'Test Co',
+        founderId: 'p1',
+        industry: 'ai_ml',
+        location: 'san_francisco',
+        status: 'active',
+        cash: 1e6,
+        creditLine: 0,
+        creditUsed: 0,
+        totalDebt: 0,
+        dailyRevenue: 0,
+        dailyCosts,
+        weeklyRevenue: 0,
+        trailingAnnualRevenue: 1e6,
+        revenueGrowthRate: 0,
+        valuation: 5e6,
+        valuationAtStartOfYear: 5e6,
+        sharesOutstanding: 1_000_000,
+        sharePrice: 5,
+        profitMargin: 0,
+        netWorth: 6e6,
+        marketShare: 0.01,
+        productQuality: 50,
+        brandStrength: 50,
+        humanEmployees: 10,
+        aiEmployees: { assistants: 0, workers: 0, managers: 0, executives: 0 },
+        humanWorkforce: { count: 10, averageSalary: 100_000 },
+        weeklyBudget: {
+            rdPercent: 20,
+            marketingPercent: 15,
+            lobbyingPercent: 5,
+            engineeringPercent: 0,
+            manufacturingPercent: 0,
+            reservePercent: 0,
+            aiPayrollPercent: 0,
+            hiringPlan: { humans: 0, aiAssistants: 0, aiWorkers: 0, aiManagers: 0, aiExecutives: 0 },
+            investmentOrders: [],
+            loanRequest: 0,
+            loanRepayment: 0
+        },
+        weeklyBudgetRemaining: 100_000,
+        portfolio: createEmptyPortfolio(),
+        techState: {
+            cumulativeRDSpend: 0,
+            rdEfficiency: 1,
+            milestoneProgress: new Map(),
+            unlockedMilestones: [],
+            firstMoverBonuses: new Map(),
+            rdFocus: null,
+            unlockedPatents: [],
+            patentProgress: new Map()
+        },
+        humanityMetrics: {
+            techAcceleration: 0,
+            jobsCreatedNet: 0,
+            ubiContributions: 0,
+            openResearch: 0,
+            crisisMitigation: 0,
+            survivalBonus: 0,
+            massLayoffs: 0,
+            workerExploitation: 0,
+            excessiveLobbying: 0,
+            crisisProfiteering: 0
+        },
+        timeVote: 1
+    };
+    return { ...base, ...overrides };
+}
+
+function makeMacro(overrides: Partial<MacroState> = {}): MacroState {
+    return {
+        gdpGrowthRate: 0.025,
+        globalGdp: 100e12,
+        inflationRate: 0.03,
+        interestRate: 0.05,
+        unemploymentRate: 0.05,
+        debtToGdp: 1,
+        laborForce: 160e6,
+        assetPrices: { stockIndex: 100, bondIndex: 100, gold: 2000, bitcoin: 50000, realEstateIndex: 300000 },
+        marketSentiment: 0.5,
+        fearIndex: 20,
+        monetaryStandard: 'fiat',
+        fiatConfidence: 95,
+        bitcoinAdoption: 1,
+        btcCirculatingSupply: 19.5e6,
+        btcDeflationRate: 0,
+        cumulativeInflation: 0,
+        yearsOnBtcStandard: 0,
+        achievedMilestones: [],
+        globalAIPopulation: { total: 0, byTier: { assistant: 0, worker: 0, manager: 0, executive: 0 } },
+        aiProductivityGain: 0,
+        energyCostMultiplier: 1,
+        techProgressMultiplier: {},
+        globalPopulation: 8e9,
+        populationGrowthRateMultiplier: 1,
+        lifeExpectancy: 75,
+        ubiAmount: 0,
+        politicalStability: 0.8,
+        regulatoryEnvironment: {
+            ai_ml: 0.5,
+            robotics: 0.5,
+            biotech: 0.5,
+            energy: 0.5,
+            finance: 0.5,
+            semiconductors: 0.5,
+            consumer_tech: 0.5,
+            defense: 0.5
+        },
+        activeEvents: [],
+        pendingCascades: [],
+        policyDecisions: new Map(),
+        pendingPolicyQuestions: [],
+        yearsElapsed: 0,
+        singularityReached: false,
+        lastGdpUpdate: new Date(),
+        lastInflationUpdate: new Date(),
+        lastUnemploymentUpdate: new Date(),
+        lastInterestRateUpdate: new Date(),
+        lastBitcoinAdoptionUpdate: new Date(),
+        lastBtcSupplyDecay: new Date(),
+        interestRateHistory: [0.05],
+        effectiveInterestRate: 0.05,
+        marketStress: 0,
+        expectedInflation: 0.03,
+        expectedInterestRate: 0.05,
+        unemploymentHistory: [0.05],
+        previousUnemploymentRate: 0.05,
+        aggregateWealth: 0,
+        previousAggregateWealth: 0,
+        wealthChangeRate: 0,
+        assetCorrelations: {
+            stockBond: 0,
+            stockGold: 0,
+            stockBitcoin: 0,
+            stockRealEstate: 0,
+            bondGold: 0,
+            bondBitcoin: 0,
+            bondRealEstate: 0,
+            goldBitcoin: 0.1,
+            goldRealEstate: 0.1,
+            bitcoinRealEstate: 0.1
+        },
+        ...overrides
+    } as MacroState;
+}
+
+describe('getAnnualRevenue', () => {
+    it('returns 0 when trailing and daily revenue are zero', () => {
+        const company = makeCompany({
+            industry: 'ai_ml',
+            trailingAnnualRevenue: 0,
+            dailyRevenue: 0
+        });
+        expect(getAnnualRevenue(company)).toBe(0);
+    });
+
+    it('uses trailing annual revenue when > 0', () => {
+        const company = makeCompany({
+            industry: 'ai_ml',
+            trailingAnnualRevenue: 10_000_000,
+            dailyRevenue: 1
+        });
+        expect(getAnnualRevenue(company)).toBe(10_000_000);
+    });
+
+    it('annualizes daily revenue when trailing is 0 and daily > 0', () => {
+        const company = makeCompany({
+            industry: 'ai_ml',
+            trailingAnnualRevenue: 0,
+            dailyRevenue: 1000
+        });
+        expect(getAnnualRevenue(company)).toBe(365_000);
+    });
+});
+
+describe('getEffectiveHumanSalary', () => {
+    it('returns positive salary with fiat and default macro', () => {
+        const company = makeCompany({ industry: 'ai_ml' });
+        const macro = makeMacro({ monetaryStandard: 'fiat', cumulativeInflation: 0 });
+        expect(getEffectiveHumanSalary(company, macro)).toBeGreaterThan(0);
+    });
+
+    it('increases with cumulative inflation under fiat', () => {
+        const company = makeCompany({ industry: 'ai_ml' });
+        const base = makeMacro({ monetaryStandard: 'fiat', cumulativeInflation: 0 });
+        const inflated = makeMacro({ monetaryStandard: 'fiat', cumulativeInflation: 0.1 });
+        expect(getEffectiveHumanSalary(company, inflated)).toBeGreaterThan(
+            getEffectiveHumanSalary(company, base)
+        );
+    });
+
+    it('is lower with high unemployment (no scarcity bonus)', () => {
+        const company = makeCompany({ industry: 'ai_ml' });
+        const lowUnemp = makeMacro({ unemploymentRate: 0.03 });
+        const highUnemp = makeMacro({ unemploymentRate: 0.15 });
+        expect(getEffectiveHumanSalary(company, highUnemp)).toBeLessThan(
+            getEffectiveHumanSalary(company, lowUnemp)
+        );
+    });
+});
+
+describe('calculateDailyCosts', () => {
+    it('returns DailyCosts with total at least fixed costs (payroll, ai, infra, debt)', () => {
+        const company = makeCompany({ industry: 'ai_ml', humanEmployees: 100 });
+        const macro = makeMacro();
+        const costs = calculateDailyCosts(company, macro);
+        const fixed =
+            costs.payroll +
+            costs.aiServices +
+            costs.infrastructure +
+            costs.debtService;
+        expect(costs.total).toBeGreaterThanOrEqual(fixed);
+        expect(costs.total).toBeCloseTo(
+            fixed + costs.rdSpend + costs.marketingSpend + costs.lobbyingSpend,
+            5
+        );
+    });
+
+    it('includes payroll and infrastructure for human employees', () => {
+        const company = makeCompany({ industry: 'ai_ml', humanEmployees: 50 });
+        const macro = makeMacro();
+        const costs = calculateDailyCosts(company, macro);
+        expect(costs.payroll).toBeGreaterThan(0);
+        expect(costs.infrastructure).toBeGreaterThan(0);
+    });
+});
+
+describe('calculateValuation', () => {
+    it('returns 0 when annual revenue is 0', () => {
+        const company = makeCompany({
+            industry: 'ai_ml',
+            trailingAnnualRevenue: 0,
+            dailyRevenue: 0
+        });
+        const macro = makeMacro();
+        expect(calculateValuation(company, macro)).toBe(0);
+    });
+
+    it('returns positive valuation when revenue is positive', () => {
+        const company = makeCompany({
+            industry: 'ai_ml',
+            trailingAnnualRevenue: 1e6,
+            dailyRevenue: 0
+        });
+        const macro = makeMacro();
+        expect(calculateValuation(company, macro)).toBeGreaterThan(0);
+    });
+
+    it('reduces valuation when company has net debt', () => {
+        const company = makeCompany({
+            industry: 'ai_ml',
+            trailingAnnualRevenue: 1e6,
+            cash: 0,
+            totalDebt: 5e6
+        });
+        const macro = makeMacro();
+        const withDebt = calculateValuation(company, macro);
+        const noDebtCompany = makeCompany({
+            industry: 'ai_ml',
+            trailingAnnualRevenue: 1e6,
+            cash: 5e6,
+            totalDebt: 0
+        });
+        const withoutDebt = calculateValuation(noDebtCompany, macro);
+        expect(withDebt).toBeLessThan(withoutDebt);
+    });
+});
+
+describe('suggestedLicenseValue', () => {
+    it('returns 0 when milestone is not found', () => {
+        const company = makeCompany({ industry: 'ai_ml', valuation: 1e6 });
+        company.techState.unlockedMilestones = [];
+        const macro = makeMacro();
+        expect(suggestedLicenseValue('nonexistent_milestone', company, macro)).toBe(0);
+    });
+
+    it('returns 0 when company has not unlocked the milestone', () => {
+        const company = makeCompany({ industry: 'ai_ml', valuation: 1e6 });
+        company.techState.unlockedMilestones = [];
+        const macro = makeMacro();
+        expect(suggestedLicenseValue('agi', company, macro)).toBe(0);
+    });
+
+    it('returns 0 when company valuation is 0', () => {
+        const company = makeCompany({ industry: 'ai_ml', valuation: 0 });
+        company.techState.unlockedMilestones = ['agi'];
+        const macro = makeMacro();
+        expect(suggestedLicenseValue('agi', company, macro)).toBe(0);
+    });
+});
+
+describe('suggestedPatentLicenseValue', () => {
+    it('returns 0 when patent is not found', () => {
+        const company = makeCompany({ industry: 'ai_ml', valuation: 1e6 });
+        const macro = makeMacro();
+        expect(suggestedPatentLicenseValue('nonexistent_patent', company, null, macro)).toBe(0);
+    });
+
+    it('returns 0 when licensor has not unlocked the patent', () => {
+        const company = makeCompany({ industry: 'ai_ml', valuation: 1e6 });
+        company.techState.unlockedPatents = [];
+        const macro = makeMacro();
+        expect(suggestedPatentLicenseValue('some_patent_id', company, null, macro)).toBe(0);
+    });
+});

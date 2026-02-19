@@ -1,19 +1,15 @@
 // Corporate metrics calculator - encapsulates all company-related calculations
 
 import type { Company, MacroState, Industry, AIEmployeeCounts } from '$lib/game/types';
-import { INDUSTRIES, LOCATIONS, getAIMonthlyCost } from '$lib/game/constants';
+import { INDUSTRIES, getAIMonthlyCost } from '$lib/game/constants';
 import { calculateBudgetAllocationEfficiency as calcBudgetEfficiency } from '$lib/game/constants/industryBudgetPreferences';
 import {
     DAYS_PER_YEAR,
     DAYS_PER_WEEK,
     QUALITY_IMPROVEMENT_PER_MILLION,
-    BRAND_IMPROVEMENT_PER_500K,
-    MARKET_SHARE_FLOOR_PERCENT,
-    MARKET_SHARE_BASE_CAP_PERCENT,
-    MARKET_SHARE_CAP_REDUCTION_BY_REGULATION,
-    MARKET_SHARE_SMOOTHING_ALPHA,
-    REST_OF_MARKET_COMPETITIVENESS
+    BRAND_IMPROVEMENT_PER_500K
 } from '$lib/game/constants/gameConstants';
+import { redistributeMarketShareByIndustry as doRedistributeMarketShare } from '$lib/game/company/marketShareRedistribution';
 
 export class CorporateCalculator {
     /**
@@ -92,17 +88,15 @@ export class CorporateCalculator {
             techBonus += 0.1;
         }
 
-        // Early game penalty: AI is less effective in early years
-        let earlyGamePenalty = 1.0;
+        // Time-based effectiveness: early years < 1, then ramps to parity and above by 2030
+        let timeBasedEffectiveness = 1.0;
         if (gameYear < 2027) {
-            // 2024-2026: 70-90% effectiveness
-            earlyGamePenalty = 0.7 + ((gameYear - 2024) / 3) * 0.2; // 0.7 in 2024, 0.9 in 2026
+            timeBasedEffectiveness = 0.7 + ((gameYear - 2024) / 3) * 0.2;
         } else if (gameYear < 2030) {
-            // 2027-2029: Gradual improvement to parity
-            earlyGamePenalty = 0.9 + ((gameYear - 2027) / 3) * 0.2; // 0.9 in 2027, 1.1 in 2030
+            timeBasedEffectiveness = 0.9 + ((gameYear - 2027) / 3) * 0.2;
         }
 
-        const finalMultiplier = (baseMultiplier + techBonus) * earlyGamePenalty;
+        const finalMultiplier = (baseMultiplier + techBonus) * timeBasedEffectiveness;
 
         // Cap between 0.5x and 3.5x
         return Math.max(0.5, Math.min(3.5, finalMultiplier));
@@ -316,51 +310,10 @@ export class CorporateCalculator {
         companies: Map<string, Company>,
         macro?: MacroState
     ): void {
-        const byIndustry = new Map<Industry, Company[]>();
-        for (const company of companies.values()) {
-            if (company.status !== 'active') continue;
-            const list = byIndustry.get(company.industry) ?? [];
-            list.push(company);
-            byIndustry.set(company.industry, list);
-        }
-
-        for (const [, list] of byIndustry) {
-            if (list.length === 0) continue;
-
-            const playerShares = list.map((c) => c.marketShare);
-            const restShare = 100 - playerShares.reduce((a, b) => a + b, 0);
-
-            const scores = list.map((c) => CorporateCalculator.computeCompetitivenessScore(c, macro));
-            const totalScore = REST_OF_MARKET_COMPETITIVENESS + scores.reduce((a, b) => a + b, 0);
-            if (totalScore <= 0) continue;
-
-            const targetRest = (100 * REST_OF_MARKET_COMPETITIVENESS) / totalScore;
-            const targetPlayer = list.map((_, i) => (100 * scores[i]) / totalScore);
-
-            const smoothedRest =
-                (1 - MARKET_SHARE_SMOOTHING_ALPHA) * restShare +
-                MARKET_SHARE_SMOOTHING_ALPHA * targetRest;
-            const smoothedPlayer = list.map(
-                (c, i) =>
-                    (1 - MARKET_SHARE_SMOOTHING_ALPHA) * c.marketShare +
-                    MARKET_SHARE_SMOOTHING_ALPHA * targetPlayer[i]
-            );
-
-            const regulation = macro?.regulatoryEnvironment?.[list[0].industry] ?? 0;
-            const maxCap =
-                MARKET_SHARE_BASE_CAP_PERCENT -
-                regulation * MARKET_SHARE_CAP_REDUCTION_BY_REGULATION;
-
-            const floored = smoothedPlayer.map((s) => Math.max(MARKET_SHARE_FLOOR_PERCENT, s));
-            const capped = floored.map((s) => Math.min(maxCap, s));
-            const totalCapped = capped.reduce((a, b) => a + b, 0);
-            if (totalCapped <= 0) continue;
-
-            const targetTotalPlayer = 100 - smoothedRest;
-            const scale = targetTotalPlayer / totalCapped;
-            list.forEach((c, i) => {
-                c.marketShare = capped[i] * scale;
-            });
-        }
+        doRedistributeMarketShare(
+            companies,
+            macro,
+            (c, m) => CorporateCalculator.computeCompetitivenessScore(c, m)
+        );
     }
 }
