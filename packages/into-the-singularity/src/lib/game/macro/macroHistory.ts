@@ -205,8 +205,9 @@ export function averageIndicatorSnapshots(snapshots: MacroHistorySnapshot[]): Ma
 
     const count = snapshots.length;
     const lastSnapshot = snapshots[snapshots.length - 1];
-    // Use end-of-period value for globalGdp (level/stock variable), not average
+    // Use end-of-period value for globalGdp and asset prices (level/stock variables), not average
     const globalGdp = lastSnapshot.globalGdp ?? 100_000_000_000_000;
+    const assetPrices = lastSnapshot.assetPrices;
     return {
         gdpGrowthRate: sum.gdpGrowthRate / count,
         globalGdp,
@@ -219,11 +220,11 @@ export function averageIndicatorSnapshots(snapshots: MacroHistorySnapshot[]): Ma
         btcDeflationRate: sum.btcDeflationRate / count,
         aiWorkforcePercentage: sum.aiWorkforcePercentage / count,
         assetPrices: {
-            stockIndex: sum.assetPrices.stockIndex / count,
-            bondIndex: sum.assetPrices.bondIndex / count,
-            gold: sum.assetPrices.gold / count,
-            bitcoin: sum.assetPrices.bitcoin / count,
-            realEstate: sum.assetPrices.realEstate / count
+            stockIndex: assetPrices?.stockIndex ?? 0,
+            bondIndex: assetPrices?.bondIndex ?? 0,
+            gold: assetPrices?.gold ?? 0,
+            bitcoin: assetPrices?.bitcoin ?? 0,
+            realEstate: assetPrices?.realEstate ?? 0
         },
         companySharePrices: lastSnapshot.companySharePrices ?? {}
     };

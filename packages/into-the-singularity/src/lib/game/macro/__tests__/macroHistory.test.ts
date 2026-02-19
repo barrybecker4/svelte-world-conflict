@@ -111,13 +111,28 @@ describe('averageIndicatorSnapshots', () => {
         expect(result.inflationRate).toBe(0.03);
     });
 
-    it('uses last snapshot for globalGdp and companySharePrices', () => {
+    it('uses last snapshot for globalGdp, assetPrices, and companySharePrices', () => {
         const snapshots = [
-            snap({ globalGdp: 90e12, companySharePrices: { a: 10 } }),
-            snap({ globalGdp: 110e12, companySharePrices: { a: 20, b: 30 } })
+            snap({
+                globalGdp: 90e12,
+                assetPrices: { stockIndex: 100, bondIndex: 100, gold: 100, bitcoin: 100, realEstate: 100 },
+                companySharePrices: { a: 10 }
+            }),
+            snap({
+                globalGdp: 110e12,
+                assetPrices: { stockIndex: 80, bondIndex: 95, gold: 105, bitcoin: 72, realEstate: 90 },
+                companySharePrices: { a: 20, b: 30 }
+            })
         ];
         const result = averageIndicatorSnapshots(snapshots);
         expect(result.globalGdp).toBe(110e12);
+        expect(result.assetPrices).toEqual({
+            stockIndex: 80,
+            bondIndex: 95,
+            gold: 105,
+            bitcoin: 72,
+            realEstate: 90
+        });
         expect(result.companySharePrices).toEqual({ a: 20, b: 30 });
     });
 

@@ -48,6 +48,30 @@ describe('hasSignificantChanges', () => {
     it('returns true when fiat confidence changes by more than 0.5', () => {
         expect(hasSignificantChanges(snap({ fiatConfidence: 80 }), snap({ fiatConfidence: 79 }))).toBe(true);
     });
+
+    it('returns true when any asset price moves by more than 5%', () => {
+        expect(
+            hasSignificantChanges(
+                snap({ assetPrices: { stockIndex: 100, bondIndex: 100, gold: 100, bitcoin: 100, realEstate: 100 } }),
+                snap({ assetPrices: { stockIndex: 94, bondIndex: 100, gold: 100, bitcoin: 100, realEstate: 100 } })
+            )
+        ).toBe(true);
+        expect(
+            hasSignificantChanges(
+                snap({ assetPrices: { stockIndex: 100, bondIndex: 100, gold: 100, bitcoin: 100, realEstate: 100 } }),
+                snap({ assetPrices: { stockIndex: 100, bondIndex: 100, gold: 100, bitcoin: 94, realEstate: 100 } })
+            )
+        ).toBe(true);
+    });
+
+    it('returns false when asset price moves by 5% or less', () => {
+        expect(
+            hasSignificantChanges(
+                snap({ assetPrices: { stockIndex: 100, bondIndex: 100, gold: 100, bitcoin: 100, realEstate: 100 } }),
+                snap({ assetPrices: { stockIndex: 96, bondIndex: 100, gold: 100, bitcoin: 100, realEstate: 100 } })
+            )
+        ).toBe(false);
+    });
 });
 
 describe('shouldRecordByGranularity', () => {

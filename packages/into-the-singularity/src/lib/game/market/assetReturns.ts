@@ -15,9 +15,12 @@ export interface AssetConfig {
     drivers: string[];
 }
 
-/** Stock index below this fraction of inflation-adjusted baseline is "depressed" and gets recovery pull. */
+/** Stock index below this fraction of inflation-adjusted baseline is "deeply depressed" and gets strong recovery. */
 const STOCK_DEPRESSED_THRESHOLD = 0.2;
 const STOCK_RECOVERY_MAX_ANNUAL = 0.12;
+/** Stock index between this and MODERATE_RECOVERY_CEILING gets moderate recovery (e.g. after 40% shock). */
+const STOCK_MODERATE_RECOVERY_CEILING = 0.8;
+const STOCK_MODERATE_RECOVERY_MAX_ANNUAL = 0.03;
 const TOTAL_COLLAPSE_EVENT_IDS = new Set(['nuclear_war_extinction', 'humanity_wipeout', 'nuclear_war_collapse']);
 const MIN_STOCK_EXPECTED_ANNUAL_PREMIUM = 0.01;
 
@@ -32,14 +35,23 @@ export function applyStockExpectedReturnFloor(expectedReturn: number, macro: Mac
 
 /**
  * Daily return contribution from depressed-stock recovery (0 when not depressed or in total collapse).
+ * Deep depression (< 20% of baseline): strong recovery up to 12% annual.
+ * Moderate depression (20–80% of baseline): tapered recovery up to 3% annual so markets recover over years.
  * Exported for unit tests.
  */
 export function getStockRecoveryDailyReturn(macro: MacroState, currentPrice: number): number {
+    if (macro.activeEvents.some(e => TOTAL_COLLAPSE_EVENT_IDS.has(e.id))) return 0;
     const baseline = (macro.initialStockIndex ?? 5000) * (1 + macro.cumulativeInflation);
     const priceRatio = baseline > 0 ? currentPrice / baseline : 0;
-    if (priceRatio >= STOCK_DEPRESSED_THRESHOLD) return 0;
-    if (macro.activeEvents.some(e => TOTAL_COLLAPSE_EVENT_IDS.has(e.id))) return 0;
-    const recoveryAnnual = STOCK_RECOVERY_MAX_ANNUAL * (1 - priceRatio / STOCK_DEPRESSED_THRESHOLD);
+
+    let recoveryAnnual = 0;
+    if (priceRatio < STOCK_DEPRESSED_THRESHOLD) {
+        recoveryAnnual = STOCK_RECOVERY_MAX_ANNUAL * (1 - priceRatio / STOCK_DEPRESSED_THRESHOLD);
+    } else if (priceRatio < STOCK_MODERATE_RECOVERY_CEILING) {
+        const bandWidth = STOCK_MODERATE_RECOVERY_CEILING - STOCK_DEPRESSED_THRESHOLD;
+        recoveryAnnual =
+            STOCK_MODERATE_RECOVERY_MAX_ANNUAL * (STOCK_MODERATE_RECOVERY_CEILING - priceRatio) / bandWidth;
+    }
     return recoveryAnnual / 365;
 }
 
