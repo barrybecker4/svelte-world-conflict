@@ -52,14 +52,28 @@ describe('MarketUpdater - Stock index recovery', () => {
         expect(dailyReturn).toBe(0);
     });
 
-    it('returns 0 when stock index is not depressed', () => {
+    it('returns 0 when stock index is at or above moderate-recovery ceiling (80% of baseline)', () => {
+        const macro = makeMacro({
+            assetPrices: { stockIndex: 4500, bondIndex: 100, gold: 2800, bitcoin: 90000, realEstate: 400 },
+            initialStockIndex: 5000,
+            cumulativeInflation: 0
+        });
+        const dailyReturn = getStockRecoveryDailyReturn(macro, 4500);
+        expect(dailyReturn).toBe(0);
+    });
+
+    it('returns positive moderate recovery when stock is 20–80% of baseline (e.g. after 40% shock)', () => {
         const macro = makeMacro({
             assetPrices: { stockIndex: 3000, bondIndex: 100, gold: 2800, bitcoin: 90000, realEstate: 400 },
             initialStockIndex: 5000,
             cumulativeInflation: 0
         });
         const dailyReturn = getStockRecoveryDailyReturn(macro, 3000);
-        expect(dailyReturn).toBe(0);
+        expect(dailyReturn).toBeGreaterThan(0);
+        const priceRatio = 3000 / 5000;
+        const bandWidth = 0.8 - 0.2;
+        const expectedAnnual = 0.03 * (0.8 - priceRatio) / bandWidth;
+        expect(dailyReturn).toBeCloseTo(expectedAnnual / 365, 5);
     });
 });
 

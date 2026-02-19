@@ -133,6 +133,7 @@ function deserializeMacroState(macro: SerializedGameState['macro']): MacroState 
 interface SerializedGameState {
     companies?: Record<string, Company> | Map<string, Company>;
     proposals?: Record<string, Proposal> | Map<string, Proposal>;
+    config?: { startDate?: Date | string; [key: string]: unknown };
     currentDate?: Date | string;
     timeControl?: {
         baseRate?: number;
@@ -248,10 +249,15 @@ export function deserializeGameState(data: SerializedGameState | GameState | Gam
     // events is optional; server restores from catalog when absent; client does not use it
     const events: BlackSwanEvent[] = serialized.events ?? [];
 
+    const config = serialized.config
+        ? { ...serialized.config, startDate: deserializeDate(serialized.config.startDate as string | Date) }
+        : serialized.config;
+
     return {
         ...serialized,
         companies,
         proposals,
+        config,
         currentDate,
         timeControl,
         events,

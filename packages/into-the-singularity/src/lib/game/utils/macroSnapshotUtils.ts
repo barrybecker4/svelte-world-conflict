@@ -52,6 +52,9 @@ export function createMacroSnapshotFromGameState(state: GameState): MacroHistory
     return { ...macroSnapshot, companySharePrices };
 }
 
+/** Asset price move beyond this fraction (e.g. 0.05 = 5%) triggers a new history snapshot. */
+const ASSET_PRICE_SIGNIFICANT_MOVE = 0.05;
+
 /**
  * Check if macro indicators have changed significantly
  */
@@ -60,7 +63,7 @@ export function hasSignificantChanges(previous: MacroHistorySnapshot, current: M
     const prevGdp = previous.globalGdp ?? 100_000_000_000_000;
     const currGdp = current.globalGdp ?? 100_000_000_000_000;
     const gdpChanged = prevGdp !== currGdp && Math.abs((currGdp - prevGdp) / prevGdp) > 0.0001;
-    return (
+    if (
         gdpChanged ||
         previous.gdpGrowthRate !== current.gdpGrowthRate ||
         previous.inflationRate !== current.inflationRate ||
@@ -69,7 +72,26 @@ export function hasSignificantChanges(previous: MacroHistorySnapshot, current: M
         Math.abs(previous.marketSentiment - current.marketSentiment) > 0.001 ||
         Math.abs(previous.bitcoinAdoption - current.bitcoinAdoption) > 0.001 ||
         Math.abs(previous.fiatConfidence - current.fiatConfidence) > 0.5
-    );
+    ) {
+        return true;
+    }
+    const prevPrices = previous.assetPrices;
+    const currPrices = current.assetPrices;
+    if (prevPrices && currPrices) {
+        const keys: (keyof NonNullable<MacroHistorySnapshot['assetPrices']>)[] = [
+            'stockIndex',
+            'bondIndex',
+            'gold',
+            'bitcoin',
+            'realEstate'
+        ];
+        for (const key of keys) {
+            const prev = prevPrices[key] ?? 0;
+            const curr = currPrices[key] ?? 0;
+            if (prev > 0 && Math.abs(curr - prev) / prev > ASSET_PRICE_SIGNIFICANT_MOVE) return true;
+        }
+    }
+    return false;
 }
 
 /**
