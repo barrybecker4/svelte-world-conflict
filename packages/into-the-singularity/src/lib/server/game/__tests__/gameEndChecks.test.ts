@@ -9,13 +9,15 @@ import {
 } from '../gameEndChecks';
 
 function company(overrides: Partial<Company> & { id: string; status: Company['status'] }): Company {
+    const { id, name, status, netWorth, ...rest } = overrides;
     return {
-        id: overrides.id,
-        name: overrides.name ?? 'Co',
+        ...rest,
+        id,
+        name: name ?? 'Co',
         founderId: 'p1',
         industry: 'ai_ml',
         location: 'san_francisco',
-        status: overrides.status,
+        status,
         cash: 0,
         creditLine: 0,
         creditUsed: 0,
@@ -30,7 +32,7 @@ function company(overrides: Partial<Company> & { id: string; status: Company['st
         sharesOutstanding: 0,
         sharePrice: 0,
         profitMargin: 0,
-        netWorth: overrides.netWorth ?? 0,
+        netWorth: netWorth ?? 0,
         marketShare: 0,
         productQuality: 50,
         brandStrength: 50,
@@ -55,7 +57,6 @@ function company(overrides: Partial<Company> & { id: string; status: Company['st
         techState: { cumulativeRDSpend: 0, rdEfficiency: 1, milestoneProgress: new Map(), unlockedMilestones: [], firstMoverBonuses: new Map(), rdFocus: null, unlockedPatents: [], patentProgress: new Map() },
         humanityMetrics: { techAcceleration: 0, jobsCreatedNet: 0, ubiContributions: 0, openResearch: 0, crisisMitigation: 0, survivalBonus: 0, massLayoffs: 0, workerExploitation: 0, excessiveLobbying: 0, crisisProfiteering: 0 },
         timeVote: 1,
-        ...overrides,
     } as Company;
 }
 

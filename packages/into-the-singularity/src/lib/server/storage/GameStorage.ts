@@ -180,7 +180,7 @@ export class GameStorage {
                 throw new VersionConflictError(
                     game.gameId,
                     (error as any).expectedLastUpdateAt ?? expectedLastUpdateAt ?? 0,
-                    (error as any).actualLastUpdateAt ?? (existingGame?.lastUpdateAt ?? 0),
+                    (error as any).actualLastUpdateAt ?? 0,
                     'Game was modified by another request. Please retry.'
                 );
             }
