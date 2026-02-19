@@ -4,10 +4,8 @@
  * Difficulty affects fairness thresholds: easy accepts more, hard accepts fewer.
  */
 
-import type { GameState, Proposal, ProposalTerms, Company } from '../types';
+import type { GameState, Proposal, ProposalTerms, Company, AiDifficulty } from '../types';
 import { calculateValuation, suggestedLicensableValue, suggestedBusinessUnitValue } from '../formulas';
-
-export type AiDifficulty = 'easy' | 'medium' | 'hard';
 
 const THRESHOLDS: Record<AiDifficulty, number> = {
     easy: 0.6,

@@ -1,18 +1,28 @@
 // AI decision heuristics
 
-import type { Company, WeeklyBudget, GameState } from '../types';
-import { AI_TIERS, getAIMonthlyCost } from '../constants';
+import type { Company, WeeklyBudget, GameState, AiDifficulty } from '../types';
 import { calculateCreditAvailability } from '../loans';
-import { DAYS_PER_WEEK } from '../constants/gameConstants';
+import {
+    getWeeklyFinancials,
+    isInHiringDistress,
+    buildDistressLayoffPlan,
+    emptyHiringPlan,
+    addAssistantHiring,
+    addWorkerHiring,
+    addManagerHiring,
+    addExecutiveHiring,
+    addHumanHiring,
+    applyHiringPlanMultiplier,
+} from './aiHiring';
 
-export type AIDifficulty = 'easy' | 'medium' | 'hard';
+export type AIDifficulty = AiDifficulty;
 
 export interface AIDecisionContext {
     company: Company;
     macro: GameState['macro'];
     otherCompanies: Company[];
     gameYear: number;
-    difficulty: AIDifficulty;
+    difficulty: AiDifficulty;
 }
 
 /**
@@ -27,8 +37,8 @@ export function calculateCashRatio(company: Company): number {
  * Get difficulty multiplier
  */
 export function getDifficultyMultiplier(
-    difficulty: AIDifficulty,
-    multipliers: Record<AIDifficulty, number>
+    difficulty: AiDifficulty,
+    multipliers: Record<AiDifficulty, number>
 ): number {
     return multipliers[difficulty];
 }
@@ -148,77 +158,26 @@ export function decideLobbyingPercent(context: AIDecisionContext): number {
  * Decide hiring plan
  */
 export function decideHiringPlan(context: AIDecisionContext): WeeklyBudget['hiringPlan'] {
-    const { company, macro, gameYear, difficulty } = context;
+    const { company, gameYear, difficulty } = context;
+    const financials = getWeeklyFinancials(company);
 
-    const plan: WeeklyBudget['hiringPlan'] = {
-        humans: 0,
-        aiAssistants: 0,
-        aiWorkers: 0,
-        aiManagers: 0,
-        aiExecutives: 0,
-    };
-
-    // Calculate if we can afford hiring
-    const weeklyRevenue = company.dailyRevenue * DAYS_PER_WEEK;
-    const weeklyCosts = company.dailyCosts.total * DAYS_PER_WEEK;
-    const availableCash = company.cash;
-
-    // Only hire if profitable or cash rich
-    if (weeklyRevenue < weeklyCosts && availableCash < company.valuation * 0.1) {
-        // Fire humans if unprofitable
-        if (company.humanEmployees > 10) {
-            plan.humans = -Math.floor(company.humanEmployees * 0.05); // Fire 5%
-        }
-        return plan;
+    if (isInHiringDistress(financials, company)) {
+        return buildDistressLayoffPlan(company);
     }
 
-    // Hire AI based on availability and cost
-    if (gameYear >= AI_TIERS.assistant.availableFrom) {
-        const assistantCost = getAIMonthlyCost('assistant', gameYear) / 4; // Weekly
-        if (availableCash > assistantCost * 10) {
-            plan.aiAssistants = Math.floor(availableCash / assistantCost / 10);
-        }
-    }
+    const plan = emptyHiringPlan();
+    addAssistantHiring(plan, gameYear, company);
+    addWorkerHiring(plan, gameYear, company);
+    addManagerHiring(plan, gameYear, company);
+    addExecutiveHiring(plan, gameYear, company);
+    addHumanHiring(plan, financials, company);
 
-    if (gameYear >= AI_TIERS.worker.availableFrom) {
-        const workerCost = getAIMonthlyCost('worker', gameYear) / 4;
-        if (availableCash > workerCost * 10 && company.aiEmployees.assistants > 50) {
-            plan.aiWorkers = Math.floor(availableCash / workerCost / 20);
-        }
-    }
-
-    if (gameYear >= AI_TIERS.manager.availableFrom) {
-        const managerCost = getAIMonthlyCost('manager', gameYear) / 4;
-        if (availableCash > managerCost * 10 && company.aiEmployees.workers > 20) {
-            plan.aiManagers = Math.floor(availableCash / managerCost / 30);
-        }
-    }
-
-    if (gameYear >= AI_TIERS.executive.availableFrom) {
-        const executiveCost = getAIMonthlyCost('executive', gameYear) / 4;
-        if (availableCash > executiveCost * 10 && company.aiEmployees.managers > 5) {
-            plan.aiExecutives = Math.floor(availableCash / executiveCost / 50);
-        }
-    }
-
-    // Hire humans if growing and AI not available
-    if (weeklyRevenue > weeklyCosts * 1.2 && company.humanEmployees < 1000) {
-        const canAfford = Math.floor(availableCash / 2000); // Rough weekly salary
-        plan.humans = Math.min(10, canAfford);
-    }
-
-    // Difficulty adjustments
     const difficultyMultiplier = getDifficultyMultiplier(difficulty, {
         easy: 0.7,
         medium: 1.0,
         hard: 1.3,
     });
-
-    plan.humans = Math.floor(plan.humans * difficultyMultiplier);
-    plan.aiAssistants = Math.floor(plan.aiAssistants * difficultyMultiplier);
-    plan.aiWorkers = Math.floor(plan.aiWorkers * difficultyMultiplier);
-    plan.aiManagers = Math.floor(plan.aiManagers * difficultyMultiplier);
-    plan.aiExecutives = Math.floor(plan.aiExecutives * difficultyMultiplier);
+    applyHiringPlanMultiplier(plan, difficultyMultiplier);
 
     return plan;
 }
