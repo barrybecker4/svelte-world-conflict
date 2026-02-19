@@ -6,6 +6,7 @@ import { BTC_AVAILABLE_SUPPLY } from '$lib/game/constants/gameConstants';
 export type CurrencyMode = 'fiat' | 'bitcoin';
 
 const MAX_SIGNIFICANT_DIGITS = 5;
+/** Display fallback when macro.assetPrices.bitcoin is missing or zero; masks invalid data. Prefer ensuring valid macro upstream. */
 const FALLBACK_BTC_PRICE = 100_000;
 
 function toMaxSignificantDigits(value: number): number {
@@ -36,6 +37,26 @@ function formatNumberWithCommas(value: number): string {
     if (decPart === undefined) return withCommas;
     const trimmedDec = decPart.replace(/0+$/, '');
     return trimmedDec ? `${withCommas}.${trimmedDec}` : withCommas;
+}
+
+const USD_TIERS: { threshold: number; divisor: number; suffix: string }[] = [
+    { threshold: 1e18, divisor: 1e18, suffix: 'P' },
+    { threshold: 1e15, divisor: 1e15, suffix: 'Q' },
+    { threshold: 1e12, divisor: 1e12, suffix: 'T' },
+    { threshold: 1_000_000_000, divisor: 1_000_000_000, suffix: 'B' },
+    { threshold: 1_000_000, divisor: 1_000_000, suffix: 'M' },
+    { threshold: 1_000, divisor: 1_000, suffix: 'K' }
+];
+
+function formatScaledUSD(rounded: number): string | null {
+    for (const { threshold, divisor, suffix } of USD_TIERS) {
+        if (rounded >= threshold) {
+            const scaled = rounded / divisor;
+            const s = scaled >= 1000 ? formatNumberWithCommas(scaled) : scaled.toFixed(2);
+            return `$${s}${suffix}`;
+        }
+    }
+    return null;
 }
 
 /**
@@ -106,36 +127,8 @@ export class CurrencyDisplay {
             return '$0.00';
         }
         const rounded = toMaxSignificantDigits(amount);
-        const qP = rounded / 1e18;
-        const qQ = rounded / 1e15;
-        const qT = rounded / 1e12;
-        const qB = rounded / 1_000_000_000;
-        const qM = rounded / 1_000_000;
-        const qK = rounded / 1_000;
-        if (rounded >= 1e18) {
-            const s = qP >= 1000 ? formatNumberWithCommas(qP) : qP.toFixed(2);
-            return `$${s}P`;
-        }
-        if (rounded >= 1e15) {
-            const s = qQ >= 1000 ? formatNumberWithCommas(qQ) : qQ.toFixed(2);
-            return `$${s}Q`;
-        }
-        if (rounded >= 1e12) {
-            const s = qT >= 1000 ? formatNumberWithCommas(qT) : qT.toFixed(2);
-            return `$${s}T`;
-        }
-        if (rounded >= 1_000_000_000) {
-            const s = qB >= 1000 ? formatNumberWithCommas(qB) : qB.toFixed(2);
-            return `$${s}B`;
-        }
-        if (rounded >= 1_000_000) {
-            const s = qM >= 1000 ? formatNumberWithCommas(qM) : qM.toFixed(2);
-            return `$${s}M`;
-        }
-        if (rounded >= 1_000) {
-            const s = qK >= 1000 ? formatNumberWithCommas(qK) : qK.toFixed(2);
-            return `$${s}K`;
-        }
+        const scaled = formatScaledUSD(rounded);
+        if (scaled !== null) return scaled;
         const str = rounded.toPrecision(MAX_SIGNIFICANT_DIGITS);
         const fixed = str.includes('e') ? rounded.toFixed(2) : parseFloat(str).toFixed(2);
         return `$${fixed}`;

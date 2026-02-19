@@ -6,6 +6,7 @@
 import type { MacroState, MacroHistoryEntry, MacroHistorySnapshot, GameState } from '../types';
 import { RECENT_YEAR_DAYS, WEEKLY_GRANULARITY_DAYS, MONTHLY_GRANULARITY_DAYS } from '../constants/gameConstants';
 import { calculateAIWorkforcePercentage } from '../macro/macroIndicators';
+import { daysBetween } from './dateUtils';
 
 /**
  * Create a snapshot of current macro indicators from MacroState
@@ -13,6 +14,7 @@ import { calculateAIWorkforcePercentage } from '../macro/macroIndicators';
 export function createMacroSnapshotFromMacro(macro: MacroState): MacroHistorySnapshot {
     return {
         gdpGrowthRate: macro.gdpGrowthRate,
+        /* Backward-compat default; masks missing globalGdp. Prefer valid macro upstream. */
         globalGdp: macro.globalGdp ?? 100_000_000_000_000,
         inflationRate: macro.inflationRate,
         unemploymentRate: macro.unemploymentRate,
@@ -51,6 +53,7 @@ export function createMacroSnapshotFromGameState(state: GameState): MacroHistory
  * Check if macro indicators have changed significantly
  */
 export function hasSignificantChanges(previous: MacroHistorySnapshot, current: MacroHistorySnapshot): boolean {
+    /* Same default as createMacroSnapshotFromMacro for consistency */
     const prevGdp = previous.globalGdp ?? 100_000_000_000_000;
     const currGdp = current.globalGdp ?? 100_000_000_000_000;
     const gdpChanged = prevGdp !== currGdp && Math.abs((currGdp - prevGdp) / prevGdp) > 0.0001;
@@ -64,14 +67,6 @@ export function hasSignificantChanges(previous: MacroHistorySnapshot, current: M
         Math.abs(previous.bitcoinAdoption - current.bitcoinAdoption) > 0.001 ||
         Math.abs(previous.fiatConfidence - current.fiatConfidence) > 0.5
     );
-}
-
-/**
- * Calculate days between two dates
- */
-export function daysBetween(date1: Date, date2: Date): number {
-    const diffTime = Math.abs(date2.getTime() - date1.getTime());
-    return Math.floor(diffTime / (1000 * 60 * 60 * 24));
 }
 
 /**
@@ -93,7 +88,7 @@ export function shouldRecordByGranularity(
         return true;
     }
 
-    const daysSinceLastEntry = daysBetween(previous.date, currentDate);
+    const daysSinceLastEntry = Math.abs(daysBetween(previous.date, currentDate));
 
     // Check if the previous entry is within the most recent year (365 days from current date)
     const isWithinRecentYear = daysSinceLastEntry <= RECENT_YEAR_DAYS;
