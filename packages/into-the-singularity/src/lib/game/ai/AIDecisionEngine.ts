@@ -12,6 +12,7 @@ import {
     decideLoanRequest,
     decideLoanRepayment
 } from './AiDecisionHeuristics';
+import { INDUSTRY_BUDGET_PREFERENCES, getMinAdvisable } from '$lib/game/constants/industryBudgetPreferences';
 import { INDUSTRY_MILESTONE_ORDER } from './aiConstants';
 
 export type { AIDifficulty } from './AiDecisionHeuristics';
@@ -57,12 +58,13 @@ export function generateAIBudget(company: Company, state: GameState, difficulty:
         difficulty
     };
 
+    const prefs = INDUSTRY_BUDGET_PREFERENCES[company.industry];
     const budget: WeeklyBudget = {
         rdPercent: decideRDPercent(context),
         marketingPercent: decideMarketingPercent(context),
         lobbyingPercent: decideLobbyingPercent(context),
-        engineeringPercent: 5,
-        manufacturingPercent: 5,
+        engineeringPercent: getMinAdvisable(prefs.engineeringGuidance, 5),
+        manufacturingPercent: getMinAdvisable(prefs.manufacturingGuidance, 5),
         reservePercent: 0,
         aiPayrollPercent: 0,
         hiringPlan: decideHiringPlan(context),

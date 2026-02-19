@@ -5,7 +5,7 @@
 
 import type { GameState, GameStateData, PlayerId } from '$lib/game/types';
 import { mapToObject } from '$lib/game/utils/serializationUtils';
-import { getPublicCompaniesInfo } from '$lib/game/company/playerVisibility';
+import { getPublicCompaniesInfo } from '../company/playerVisibility.js';
 import { BROADCAST_EVENT_LOG_ENTRIES } from '$lib/game/constants/gameConstants';
 
 /**

@@ -12,6 +12,7 @@ import type {
     Industry
 } from '$lib/game/types';
 import { STARTING_TIERS, LOCATIONS } from '$lib/game/constants';
+import { INDUSTRY_BUDGET_PREFERENCES, getMinAdvisable } from '$lib/game/constants/industryBudgetPreferences';
 import { createEmptyPortfolio } from '$lib/game/market/investments';
 import { BASE_ANNUAL_SALARY, HUMAN_INFRASTRUCTURE_PERCENT, DAYS_PER_YEAR } from '$lib/game/constants/gameConstants';
 import { getPatentsForIndustry } from '$lib/game/patents/patents';
@@ -31,13 +32,16 @@ export function buildInitialDailyCosts(startingEmployees: number, baseAnnualSala
     };
 }
 
-export function buildInitialWeeklyBudget(): WeeklyBudget {
+export function buildInitialWeeklyBudget(industry: Industry): WeeklyBudget {
+    const prefs = INDUSTRY_BUDGET_PREFERENCES[industry];
+    const engineeringPercent = getMinAdvisable(prefs.engineeringGuidance, 0);
+    const manufacturingPercent = getMinAdvisable(prefs.manufacturingGuidance, 0);
     return {
         rdPercent: 20,
         marketingPercent: 15,
         lobbyingPercent: 5,
-        engineeringPercent: 0,
-        manufacturingPercent: 0,
+        engineeringPercent,
+        manufacturingPercent,
         reservePercent: 0,
         aiPayrollPercent: 0,
         hiringPlan: {
@@ -136,7 +140,7 @@ export function createCompany(setup: PlayerSetup, config: GameConfiguration, fou
             count: startingEmployees,
             averageSalary: baseAnnualSalary
         },
-        weeklyBudget: buildInitialWeeklyBudget(),
+        weeklyBudget: buildInitialWeeklyBudget(setup.industry),
         weeklyBudgetRemaining: startingCapital * 0.1,
         portfolio: createEmptyPortfolio(),
         techState: buildInitialTechState(setup.industry),

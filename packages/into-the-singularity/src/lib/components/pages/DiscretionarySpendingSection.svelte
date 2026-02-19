@@ -1,6 +1,6 @@
 <script lang="ts">
     import type { Industry, WeeklyBudget } from '$lib/game/types';
-    import { INDUSTRY_BUDGET_PREFERENCES } from '$lib/game/constants/industryBudgetPreferences';
+    import { INDUSTRY_BUDGET_PREFERENCES, getRecommendedRange } from '$lib/game/constants/industryBudgetPreferences';
     import BudgetSlider from './BudgetSlider.svelte';
     import CurrencyAmount from '$lib/components/CurrencyAmount.svelte';
 
@@ -90,7 +90,7 @@
             value={budget.rdPercent}
             amount={formatCurrency(rdAmount)}
             onChange={handleRdChange}
-            recommendedRange={prefs?.rdOptimal}
+            recommendedRange={getRecommendedRange(prefs?.rdGuidance)}
         />
         <BudgetSlider
             id="marketing-percent"
@@ -98,7 +98,7 @@
             value={budget.marketingPercent}
             amount={formatCurrency(marketingAmount)}
             onChange={handleMarketingChange}
-            recommendedRange={prefs?.marketingOptimal}
+            recommendedRange={getRecommendedRange(prefs?.marketingGuidance)}
         />
         <BudgetSlider
             id="lobbying-percent"
@@ -114,7 +114,7 @@
             value={budget.engineeringPercent}
             amount={formatCurrency(engineeringAmount)}
             onChange={handleEngineeringChange}
-            recommendedRange={prefs?.engineeringOptimal}
+            recommendedRange={getRecommendedRange(prefs?.engineeringGuidance)}
         />
         <BudgetSlider
             id="manufacturing-percent"
@@ -122,7 +122,7 @@
             value={budget.manufacturingPercent}
             amount={formatCurrency(manufacturingAmount)}
             onChange={handleManufacturingChange}
-            recommendedRange={prefs?.manufacturingOptimal}
+            recommendedRange={getRecommendedRange(prefs?.manufacturingGuidance)}
         />
         <div class="flex justify-between items-baseline gap-2 mb-2 flex-wrap">
             <span class="text-sm font-medium text-gray-400">Reserve (leftover): {reservePercent.toFixed(1)}%</span>

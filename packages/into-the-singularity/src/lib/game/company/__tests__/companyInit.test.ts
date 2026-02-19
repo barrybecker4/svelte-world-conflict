@@ -34,11 +34,13 @@ describe('buildInitialDailyCosts', () => {
 });
 
 describe('buildInitialWeeklyBudget', () => {
-    it('returns default percentages and empty hiring/investments', () => {
-        const budget = buildInitialWeeklyBudget();
+    it('returns default percentages and industry minAdvisable for eng/mfg', () => {
+        const budget = buildInitialWeeklyBudget('ai_ml');
         expect(budget.rdPercent).toBe(20);
         expect(budget.marketingPercent).toBe(15);
         expect(budget.lobbyingPercent).toBe(5);
+        expect(budget.engineeringPercent).toBe(10);
+        expect(budget.manufacturingPercent).toBe(3);
         expect(budget.hiringPlan.humans).toBe(0);
         expect(budget.investmentOrders).toEqual([]);
         expect(budget.loanRequest).toBe(0);

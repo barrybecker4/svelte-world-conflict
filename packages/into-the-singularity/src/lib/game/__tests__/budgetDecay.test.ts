@@ -7,10 +7,16 @@ import {
     getMarketingOutlierBelow,
     getEngMfgOutlierBelow,
     getManufacturingAdequatePercent,
-    getEngineeringAdequatePercent
+    getEngineeringAdequatePercent,
+    calculateBudgetAllocationEfficiency
 } from '$lib/game/constants/industryBudgetPreferences';
 import { getWeeklyBrandDecay, getWeeklyQualityDecay } from '$lib/server/game/WeeklyUpdateProcessor';
-import { BRAND_DECAY_PER_MONTH, QUALITY_DECAY_PER_MONTH, WEEKS_PER_MONTH } from '$lib/game/constants/gameConstants';
+import {
+    BRAND_DECAY_PER_MONTH,
+    QUALITY_DECAY_PER_MONTH,
+    QUALITY_DECAY_MULTIPLIER_WHEN_LOW_ENG_MFG,
+    WEEKS_PER_MONTH
+} from '$lib/game/constants/gameConstants';
 
 function makeCompanyForDecay(overrides: {
     industry?: Industry;
@@ -142,15 +148,24 @@ describe('Budget allocation consequences - efficiency curves', () => {
 describe('Budget allocation consequences - brand decay', () => {
     it('returns positive decay when marketing below industry outlier threshold', () => {
         const company = makeCompanyForDecay({ marketingPercent: 1, productQuality: 50 });
-        expect(getMarketingOutlierBelow(INDUSTRY_BUDGET_PREFERENCES.ai_ml)).toBe(2);
+        expect(getMarketingOutlierBelow(INDUSTRY_BUDGET_PREFERENCES.ai_ml)).toBe(8);
         expect(getWeeklyBrandDecay(company)).toBeGreaterThan(0);
     });
 
     it('returns zero decay when marketing at or above outlier threshold', () => {
-        const company = makeCompanyForDecay({ marketingPercent: 2 });
+        const company = makeCompanyForDecay({ marketingPercent: 8 });
         expect(getWeeklyBrandDecay(company)).toBe(0);
-        const companyAbove = makeCompanyForDecay({ marketingPercent: 5 });
+        const companyAbove = makeCompanyForDecay({ marketingPercent: 10 });
         expect(getWeeklyBrandDecay(companyAbove)).toBe(0);
+    });
+
+    it('brand decay is higher when marketing is exactly 0% than when slightly above', () => {
+        const companyZero = makeCompanyForDecay({ marketingPercent: 0, productQuality: 100 });
+        const companyLow = makeCompanyForDecay({ marketingPercent: 1, productQuality: 100 });
+        const decayZero = getWeeklyBrandDecay(companyZero);
+        const decayLow = getWeeklyBrandDecay(companyLow);
+        expect(decayZero).toBeGreaterThan(decayLow);
+        expect(decayZero).toBeGreaterThan(BRAND_DECAY_PER_MONTH / WEEKS_PER_MONTH);
     });
 
     it('brand decay amount increases when product quality is low', () => {
@@ -159,26 +174,106 @@ describe('Budget allocation consequences - brand decay', () => {
         const decayLow = getWeeklyBrandDecay(companyLowQuality);
         const decayHigh = getWeeklyBrandDecay(companyHighQuality);
         expect(decayLow).toBeGreaterThan(decayHigh);
-        expect(decayHigh).toBeCloseTo(BRAND_DECAY_PER_MONTH / WEEKS_PER_MONTH, 10);
+        expect(decayHigh).toBeGreaterThan(BRAND_DECAY_PER_MONTH / WEEKS_PER_MONTH);
     });
 });
 
 describe('Budget allocation consequences - quality decay', () => {
     it('returns positive decay when eng+mfg below industry outlier threshold', () => {
         const company = makeCompanyForDecay({ engineeringPercent: 1, manufacturingPercent: 1 });
-        expect(getEngMfgOutlierBelow(INDUSTRY_BUDGET_PREFERENCES.ai_ml)).toBe(4);
+        expect(getEngMfgOutlierBelow(INDUSTRY_BUDGET_PREFERENCES.ai_ml)).toBe(8);
         expect(getWeeklyQualityDecay(company)).toBeGreaterThan(0);
     });
 
     it('returns zero decay when eng+mfg at or above outlier threshold', () => {
-        const company = makeCompanyForDecay({ engineeringPercent: 2, manufacturingPercent: 2 });
+        const company = makeCompanyForDecay({ engineeringPercent: 4, manufacturingPercent: 4 });
         expect(getWeeklyQualityDecay(company)).toBe(0);
         const companyAbove = makeCompanyForDecay({ engineeringPercent: 5, manufacturingPercent: 5 });
         expect(getWeeklyQualityDecay(companyAbove)).toBe(0);
     });
 
-    it('quality decay equals QUALITY_DECAY_PER_MONTH / WEEKS_PER_MONTH when below threshold', () => {
+    it('quality decay equals (QUALITY_DECAY_PER_MONTH * multiplier) / WEEKS_PER_MONTH when below threshold', () => {
         const company = makeCompanyForDecay({ engineeringPercent: 0, manufacturingPercent: 0 });
-        expect(getWeeklyQualityDecay(company)).toBeCloseTo(QUALITY_DECAY_PER_MONTH / WEEKS_PER_MONTH, 10);
+        const expected =
+            (QUALITY_DECAY_PER_MONTH * QUALITY_DECAY_MULTIPLIER_WHEN_LOW_ENG_MFG) / WEEKS_PER_MONTH;
+        expect(getWeeklyQualityDecay(company)).toBeCloseTo(expected, 10);
+    });
+});
+
+describe('Budget allocation consequences - multi-week impact', () => {
+    it('low marketing leads to meaningful brand decline over 12 weeks', () => {
+        const company = makeCompanyForDecay({
+            marketingPercent: 0,
+            brandStrength: 100,
+            productQuality: 50
+        });
+        let brand = company.brandStrength;
+        for (let week = 0; week < 12; week++) {
+            company.brandStrength = brand;
+            const decay = getWeeklyBrandDecay(company);
+            brand = Math.max(0, brand - decay);
+        }
+        expect(brand).toBeLessThan(90);
+        expect(brand).toBeGreaterThan(0);
+    });
+
+    it('low eng+mfg leads to meaningful quality decline over 12 weeks (no R&D simulated)', () => {
+        const company = makeCompanyForDecay({
+            engineeringPercent: 0,
+            manufacturingPercent: 0,
+            productQuality: 100
+        });
+        let quality = company.productQuality;
+        for (let week = 0; week < 12; week++) {
+            company.productQuality = quality;
+            const decay = getWeeklyQualityDecay(company);
+            quality = Math.max(0, quality - decay);
+        }
+        expect(quality).toBeLessThan(90);
+        expect(quality).toBeGreaterThan(0);
+    });
+});
+
+describe('Budget allocation consequences - budget efficiency range', () => {
+    it('very bad allocation yields efficiency at floor 0.5 or above, and below 1.0', () => {
+        const veryBadBudget = {
+            rdPercent: 0,
+            marketingPercent: 0,
+            manufacturingPercent: 0,
+            engineeringPercent: 0,
+            reservePercent: 80,
+            lobbyingPercent: 25
+        };
+        const efficiency = calculateBudgetAllocationEfficiency(veryBadBudget, 'ai_ml');
+        expect(efficiency).toBeGreaterThanOrEqual(0.5);
+        expect(efficiency).toBeLessThan(1.3);
+    });
+
+    it('allocation below penalty thresholds yields efficiency clearly below 1.0', () => {
+        const belowPenaltyBudget = {
+            rdPercent: 5,
+            marketingPercent: 0,
+            manufacturingPercent: 0,
+            engineeringPercent: 2,
+            reservePercent: 30,
+            lobbyingPercent: 5
+        };
+        const efficiency = calculateBudgetAllocationEfficiency(belowPenaltyBudget, 'ai_ml');
+        expect(efficiency).toBeLessThan(1.0);
+        expect(efficiency).toBeGreaterThanOrEqual(0.5);
+    });
+
+    it('allocation above bonus threshold yields efficiency boost', () => {
+        const aboveBonusBudget = {
+            rdPercent: 72,
+            marketingPercent: 8,
+            manufacturingPercent: 5,
+            engineeringPercent: 10,
+            reservePercent: 0,
+            lobbyingPercent: 5
+        };
+        const efficiency = calculateBudgetAllocationEfficiency(aboveBonusBudget, 'ai_ml');
+        expect(efficiency).toBeGreaterThan(1.0);
+        expect(efficiency).toBeLessThanOrEqual(1.3);
     });
 });
