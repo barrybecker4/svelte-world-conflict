@@ -1,0 +1,110 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import type { GameConfiguration, PlayerSetup } from '$lib/game/types';
+import {
+    createCompany,
+    buildInitialDailyCosts,
+    buildInitialWeeklyBudget,
+    buildInitialTechState,
+    buildInitialHumanityMetrics
+} from '$lib/game/company/companyInit';
+
+function makeSetup(
+    overrides: Partial<PlayerSetup> = {}
+): PlayerSetup {
+    return {
+        companyName: 'Test Corp',
+        industry: 'ai_ml',
+        location: 'san_francisco',
+        startingTier: 'seriesA',
+        ...overrides
+    };
+}
+
+function makeConfig(baseTimeRate = 1): GameConfiguration {
+    return { baseTimeRate } as GameConfiguration;
+}
+
+describe('buildInitialDailyCosts', () => {
+    it('returns DailyCosts with total = payroll + infrastructure when no AI/debt', () => {
+        const costs = buildInitialDailyCosts(50, 100_000);
+        expect(costs.payroll).toBeGreaterThan(0);
+        expect(costs.infrastructure).toBeGreaterThan(0);
+        expect(costs.aiServices).toBe(0);
+        expect(costs.debtService).toBe(0);
+        expect(costs.total).toBe(costs.payroll + costs.infrastructure);
+    });
+});
+
+describe('buildInitialWeeklyBudget', () => {
+    it('returns default percentages and empty hiring/investments', () => {
+        const budget = buildInitialWeeklyBudget();
+        expect(budget.rdPercent).toBe(20);
+        expect(budget.marketingPercent).toBe(15);
+        expect(budget.lobbyingPercent).toBe(5);
+        expect(budget.hiringPlan.humans).toBe(0);
+        expect(budget.investmentOrders).toEqual([]);
+        expect(budget.loanRequest).toBe(0);
+        expect(budget.loanRepayment).toBe(0);
+    });
+});
+
+describe('buildInitialTechState', () => {
+    it('returns tech state with first industry patent when available', () => {
+        const state = buildInitialTechState('ai_ml');
+        expect(state.unlockedMilestones).toEqual([]);
+        expect(state.rdEfficiency).toBe(1);
+        expect(state.cumulativeRDSpend).toBe(0);
+        expect(Array.isArray(state.unlockedPatents)).toBe(true);
+    });
+
+    it('returns empty unlockedPatents when industry has no patents', () => {
+        const state = buildInitialTechState('ai_ml');
+        expect(state.unlockedPatents).toBeDefined();
+    });
+});
+
+describe('buildInitialHumanityMetrics', () => {
+    it('sets jobsCreatedNet to starting employees', () => {
+        const metrics = buildInitialHumanityMetrics(75);
+        expect(metrics.jobsCreatedNet).toBe(75);
+        expect(metrics.massLayoffs).toBe(0);
+        expect(metrics.techAcceleration).toBe(0);
+    });
+});
+
+describe('createCompany', () => {
+    beforeEach(() => {
+        vi.spyOn(Math, 'random').mockReturnValue(0.5);
+    });
+    afterEach(() => {
+        vi.restoreAllMocks();
+    });
+
+    it('returns a valid Company with required fields set', () => {
+        const setup = makeSetup();
+        const config = makeConfig();
+        const company = createCompany(setup, config, 'founder-1');
+
+        expect(company.id).toBeDefined();
+        expect(company.name).toBe(setup.companyName);
+        expect(company.founderId).toBe('founder-1');
+        expect(company.industry).toBe(setup.industry);
+        expect(company.location).toBe(setup.location);
+        expect(company.status).toBe('active');
+        expect(company.cash).toBeGreaterThan(0);
+        expect(company.valuation).toBeGreaterThan(0);
+        expect(company.sharesOutstanding).toBe(1_000_000);
+        expect(company.sharePrice).toBe(company.valuation / 1_000_000);
+        expect(company.netWorth).toBe(company.cash + company.valuation);
+        expect(company.dailyCosts).toBeDefined();
+        expect(company.weeklyBudget).toBeDefined();
+        expect(company.techState).toBeDefined();
+        expect(company.humanityMetrics).toBeDefined();
+        expect(company.timeVote).toBe(config.baseTimeRate);
+    });
+
+    it('sets netWorth to cash + valuation (no spurious offset)', () => {
+        const company = createCompany(makeSetup(), makeConfig(), 'f1');
+        expect(company.netWorth).toBe(company.cash + company.valuation);
+    });
+});

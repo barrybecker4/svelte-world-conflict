@@ -1,8 +1,8 @@
 // Revenue and cost calculation formulas
-// Phase 2: Full implementation with all multipliers
 
-import type { Company, MacroState, DailyCosts } from '$lib/game/types';
-import { INDUSTRIES, LOCATIONS } from '$lib/game/constants';
+import type { Company, MacroState, DailyCosts, WeeklyBudget } from '$lib/game/types';
+import { LOCATIONS } from '$lib/game/constants';
+import type { LocationConfig } from '$lib/game/constants/gameConfig';
 import { CorporateCalculator } from '$lib/game/company/CorporateCalculator';
 import {
     DAYS_PER_YEAR,
@@ -19,33 +19,46 @@ import {
 } from '$lib/game/constants/industryBudgetPreferences';
 
 /**
+ * Annual revenue for valuation/business-unit math.
+ * Uses trailing annual when > 0, else annualizes daily revenue.
+ */
+export function getAnnualRevenue(company: Company): number {
+    if (company.trailingAnnualRevenue > 0) return company.trailingAnnualRevenue;
+    return company.dailyRevenue * DAYS_PER_YEAR;
+}
+
+function getQualityMultiplier(company: Company): number {
+    return 0.5 + company.productQuality / 100;
+}
+
+function getBrandMultiplier(company: Company): number {
+    return 0.7 + (company.brandStrength / 100) * 0.6;
+}
+
+function getReserveGrowthPenalty(weeklyBudget: WeeklyBudget): number {
+    if (weeklyBudget.reservePercent <= 30) return 1.0;
+    return 1 - ((weeklyBudget.reservePercent - 30) / 100) * 0.1;
+}
+
+function getLocationRevenueMultiplier(company: Company, location: LocationConfig): number {
+    const industryBonus = location.industryBonuses[company.industry] || 0;
+    return location.revenueMultiplier * (1 + industryBonus);
+}
+
+/**
  * Calculate daily revenue for a company
  * Full formula: (marketShare/100) * industryTAM * qualityMult * brandMult * economyMult * locationMult
  */
-export function calculateDailyRevenue(
-    company: Company,
-    macro: MacroState,
-    gameDate: Date
-): number {
-    // Companies with no employees cannot generate revenue
+export function calculateDailyRevenue(company: Company, macro: MacroState): number {
     const totalHeadcount = CorporateCalculator.calculateTotalHeadcount(company);
-    if (totalHeadcount <= 0) {
-        return 0;
-    }
+    if (totalHeadcount <= 0) return 0;
 
-    const industry = INDUSTRIES[company.industry];
     const location = LOCATIONS[company.location];
-
-    // Base revenue from market share
     const currentTAM = CorporateCalculator.calculateCurrentTAM(company.industry, macro);
     const baseRevenue = (company.marketShare / 100) * currentTAM;
 
-    // Quality multiplier (from R&D): 0.5x - 1.5x
-    const qualityMultiplier = 0.5 + (company.productQuality / 100);
-
-    // Brand multiplier (from marketing): 0.7x - 1.3x
-    const brandMultiplier = 0.7 + (company.brandStrength / 100) * 0.6;
-
+    const qualityMultiplier = getQualityMultiplier(company);
+    const brandMultiplier = getBrandMultiplier(company);
     const manufacturingEfficiency = getManufacturingEfficiencyMultiplier(
         company.industry,
         company.weeklyBudget.manufacturingPercent
@@ -54,39 +67,26 @@ export function calculateDailyRevenue(
         company.industry,
         company.weeklyBudget.engineeringPercent
     );
-
-    // Reserve growth penalty: excessive reserve signals lack of growth opportunities
-    // Reserve > 30% reduces revenue growth signal (up to 7% penalty)
-    const reserveGrowthPenalty = company.weeklyBudget.reservePercent > 30
-        ? 1 - ((company.weeklyBudget.reservePercent - 30) / 100) * 0.1
-        : 1.0;
-
-    // Economic conditions: ~0.9x - 1.1x
+    const reserveGrowthPenalty = getReserveGrowthPenalty(company.weeklyBudget);
     const economyMultiplier = 1 + macro.gdpGrowthRate;
+    const totalLocationMultiplier = getLocationRevenueMultiplier(company, location);
 
-    // Location bonus
-    const locationMultiplier = location.revenueMultiplier;
-    const industryBonus = location.industryBonuses[company.industry] || 0;
-    const totalLocationMultiplier = locationMultiplier * (1 + industryBonus);
-
-    // Daily variance
-    const randomFactor = 0.95 + Math.random() * 0.1;
-
-    // Monetary standard adjustment
     let standardMultiplier = 1.0;
     if (macro.monetaryStandard === 'bitcoin') {
         standardMultiplier = 1 - macro.btcDeflationRate;
     }
 
-    const annualRevenue = baseRevenue
-        * qualityMultiplier
-        * brandMultiplier
-        * manufacturingEfficiency
-        * engineeringEfficiency
-        * reserveGrowthPenalty
-        * economyMultiplier
-        * totalLocationMultiplier
-        * standardMultiplier;
+    const randomFactor = 0.95 + Math.random() * 0.1;
+    const annualRevenue =
+        baseRevenue *
+        qualityMultiplier *
+        brandMultiplier *
+        manufacturingEfficiency *
+        engineeringEfficiency *
+        reserveGrowthPenalty *
+        economyMultiplier *
+        totalLocationMultiplier *
+        standardMultiplier;
 
     return (annualRevenue / DAYS_PER_YEAR) * randomFactor;
 }
@@ -118,9 +118,6 @@ export function getEffectiveHumanSalary(company: Company, macro: MacroState): nu
  * Full formula with payroll, AI services, infrastructure, debt, discretionary spending
  */
 export function calculateDailyCosts(company: Company, macro: MacroState): DailyCosts {
-    const location = LOCATIONS[company.location];
-    const gameYear = new Date().getFullYear() + macro.yearsElapsed;
-
     // === PAYROLL (Human) ===
     const humanPayroll = company.humanEmployees * getEffectiveHumanSalary(company, macro);
 
@@ -175,81 +172,67 @@ export function calculateDailyCosts(company: Company, macro: MacroState): DailyC
     return costs;
 }
 
+function getMonetaryStandardAdjustment(macro: MacroState): number {
+    if (macro.monetaryStandard === 'bitcoin') return 0.25;
+    if (macro.monetaryStandard === 'transitional') return 0.6;
+    return 1.0;
+}
+
+function applyNetCashToValuation(
+    operationalValuation: number,
+    company: Company,
+    annualRevenue: number
+): number {
+    const netCash = company.cash - company.totalDebt;
+    const cashWeight = 0.5;
+    const maxCashContribution = annualRevenue * 2;
+    const netCashAdjustment =
+        netCash >= 0
+            ? Math.min(maxCashContribution, netCash * cashWeight)
+            : netCash * 0.8;
+    return operationalValuation + netCashAdjustment;
+}
+
+function applyStockIndexEvents(valuation: number, macro: MacroState): number {
+    const stockIndexFactors = macro.stockIndexEventFactors;
+    if (!stockIndexFactors || Object.keys(stockIndexFactors).length === 0) return valuation;
+    const eventFactor = Object.values(stockIndexFactors).reduce((a, b) => a * b, 1);
+    const beta = 0.7;
+    const eventMultiplier = 1 + (eventFactor - 1) * beta;
+    return valuation * eventMultiplier;
+}
+
 /**
  * Calculate company valuation
  * Full formula: annualRevenue * industryPSRatio * growthPremium * profitFactor * techPremium * sentiment * standardAdjustment
  */
 export function calculateValuation(company: Company, macro: MacroState): number {
-    // Trailing annual revenue can temporarily hit 0 due to weekly bookkeeping resets.
-    // Fall back to a daily-revenue annualization so valuation/sharePrice doesn't drop to 0.
-    const annualRevenue =
-        company.trailingAnnualRevenue > 0
-            ? company.trailingAnnualRevenue
-            : company.dailyRevenue * 365;
+    const annualRevenue = getAnnualRevenue(company);
     if (annualRevenue <= 0) return 0;
 
     const basePSRatio = CorporateCalculator.getIndustryPSRatio(company.industry, macro);
-
-    // Growth premium: 0.5x - 3x
     const growthRate = CorporateCalculator.calculateRevenueGrowthRate(company);
     const growthPremium = Math.max(0.5, Math.min(3, 1 + growthRate * 2));
-
-    // Profitability factor
     const profitFactor = company.profitMargin > 0 ? 1.2 : 0.8;
-
-    // Tech leadership premium
     const techAdvantage = CorporateCalculator.calculateTechAdvantage(company, macro);
-    const techPremium = 1 + (techAdvantage * 0.5);
-
-    // Market sentiment (0.5 = neutral, stronger impact: 0.2 -> 0.82, 0.8 -> 1.18)
+    const techPremium = 1 + techAdvantage * 0.5;
     const sentimentFactor = 1 + (macro.marketSentiment - 0.5) * 0.6;
-
-    // Monetary standard: P/E compression under Bitcoin
-    let standardAdjustment = 1.0;
-    if (macro.monetaryStandard === 'bitcoin') {
-        standardAdjustment = 0.25;  // 20x → 5x P/S ratio
-    } else if (macro.monetaryStandard === 'transitional') {
-        standardAdjustment = 0.6;
-    }
-
-    // Budget allocation efficiency: rewards good allocations, penalizes bad ones (0.7x - 1.3x)
+    const standardAdjustment = getMonetaryStandardAdjustment(macro);
     const budgetEfficiency = CorporateCalculator.calculateBudgetAllocationEfficiency(company);
 
     const operationalValuation =
-        annualRevenue
-        * basePSRatio
-        * growthPremium
-        * profitFactor
-        * techPremium
-        * sentimentFactor
-        * standardAdjustment
-        * budgetEfficiency;
+        annualRevenue *
+        basePSRatio *
+        growthPremium *
+        profitFactor *
+        techPremium *
+        sentimentFactor *
+        standardAdjustment *
+        budgetEfficiency;
 
-    // Cash and net financial position: equity value includes cash minus debt
-    // Market typically values cash at ~0.5x (discount for holding costs, opportunity cost)
-    // Cap at 2x annual revenue to prevent cash from dominating operational value
-    const netCash = company.cash - company.totalDebt;
-    const cashWeight = 0.5;
-    const maxCashContribution = annualRevenue * 2;
-    let netCashAdjustment: number;
-    if (netCash >= 0) {
-        netCashAdjustment = Math.min(maxCashContribution, netCash * cashWeight);
-    } else {
-        netCashAdjustment = netCash * 0.8; // Debt directly reduces valuation
-    }
-
-    let valuationBeforeEvent = operationalValuation + netCashAdjustment;
-
-    // Black swan event pass-through: companies move with the broad market (beta ~0.7)
-    const stockIndexFactors = macro.stockIndexEventFactors;
-    if (stockIndexFactors && Object.keys(stockIndexFactors).length > 0) {
-        const eventFactor = Object.values(stockIndexFactors).reduce((a, b) => a * b, 1);
-        const beta = 0.7;
-        const eventMultiplier = 1 + (eventFactor - 1) * beta;
-        valuationBeforeEvent *= eventMultiplier;
-    }
-
-    return Math.max(0, valuationBeforeEvent);
+    let valuation = applyNetCashToValuation(operationalValuation, company, annualRevenue);
+    valuation = applyStockIndexEvents(valuation, macro);
+    return Math.max(0, valuation);
 }
 
 /**
@@ -267,7 +250,6 @@ export function suggestedLicenseValue(
     if (company.valuation <= 0) return 0;
 
     const base = company.valuation * 0.05;
-    const year = new Date().getFullYear() + macro.yearsElapsed;
     let tier = 1;
     if (milestone.baseUnlockYear <= 2027) tier = 0.5;
     else if (milestone.baseUnlockYear >= 2036) tier = 1.5;
@@ -321,10 +303,7 @@ export function suggestedBusinessUnitValue(
     macro: MacroState
 ): number {
     if (revenueSharePercent <= 0 || revenueSharePercent > 100) return 0;
-    const annualRevenue =
-        company.trailingAnnualRevenue > 0
-            ? company.trailingAnnualRevenue
-            : company.dailyRevenue * 365;
+    const annualRevenue = getAnnualRevenue(company);
     if (annualRevenue <= 0) return 0;
 
     const basePSRatio = CorporateCalculator.getIndustryPSRatio(company.industry, macro);

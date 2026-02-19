@@ -14,7 +14,7 @@ import { appendEvent } from '$lib/game/utils/eventLogUtils';
  */
 export function updateCompany(company: Company, state: GameState): void {
     // Calculate revenue and costs
-    const dailyRevenue = calculateDailyRevenue(company, state.macro, state.currentDate);
+    const dailyRevenue = calculateDailyRevenue(company, state.macro);
     const dailyCosts = calculateDailyCosts(company, state.macro);
 
     // Update company financials

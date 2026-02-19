@@ -4,6 +4,13 @@
 
 import type { Company, PublicCompanyInfo, GameState, Alliance } from '$lib/game/types';
 
+/** Milestone id substrings that count as "major" for public display */
+export const MAJOR_MILESTONE_KEYWORDS = ['AGI', 'ASI', 'singularity', 'fusion', 'quantum'];
+
+function isMajorMilestone(milestoneId: string): boolean {
+    return MAJOR_MILESTONE_KEYWORDS.some((kw) => milestoneId.includes(kw));
+}
+
 /**
  * Get public information about a company
  * This is what other players can see
@@ -16,12 +23,7 @@ export function getPublicCompanyInfo(company: Company): PublicCompanyInfo {
         company.aiEmployees.managers +
         company.aiEmployees.executives;
 
-    // Only show major milestones (unlocked ones)
-    const majorMilestones = company.techState.unlockedMilestones.filter(m =>
-        // Filter to only show significant milestones
-        m.includes('AGI') || m.includes('ASI') || m.includes('singularity') ||
-        m.includes('fusion') || m.includes('quantum')
-    );
+    const majorMilestones = company.techState.unlockedMilestones.filter(isMajorMilestone);
 
     return {
         id: company.id,

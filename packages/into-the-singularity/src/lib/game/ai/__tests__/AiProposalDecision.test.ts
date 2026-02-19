@@ -23,8 +23,9 @@ describe('evaluateProposalForAI', () => {
             fromPlayerId: from.id,
             toPlayerId: 'missing-ai',
             terms: { acquisitionPrice: 1_000_000 },
-            createdAt: 0,
-            expiresAt: 0,
+            status: 'pending' as const,
+            createdAt: new Date(0),
+            expiresAt: new Date(0),
         };
         expect(evaluateProposalForAI(proposal, state, 'missing-ai').response).toBe('decline');
     });
@@ -39,8 +40,9 @@ describe('evaluateProposalForAI', () => {
             fromPlayerId: 'missing-from',
             toPlayerId: ai.id,
             terms: { acquisitionPrice: 1_000_000 },
-            createdAt: 0,
-            expiresAt: 0,
+            status: 'pending' as const,
+            createdAt: new Date(0),
+            expiresAt: new Date(0),
         };
         expect(evaluateProposalForAI(proposal, state, ai.id).response).toBe('decline');
     });
@@ -55,8 +57,9 @@ describe('evaluateProposalForAI', () => {
             fromPlayerId: from.id,
             toPlayerId: ai.id,
             terms: {},
-            createdAt: 0,
-            expiresAt: 0,
+            status: 'pending' as const,
+            createdAt: new Date(0),
+            expiresAt: new Date(0),
         };
         expect(evaluateProposalForAI(proposal, state, ai.id).response).toBe('accept');
     });
@@ -71,8 +74,9 @@ describe('evaluateProposalForAI', () => {
             fromPlayerId: from.id,
             toPlayerId: ai.id,
             terms: {},
-            createdAt: 0,
-            expiresAt: 0,
+            status: 'pending' as const,
+            createdAt: new Date(0),
+            expiresAt: new Date(0),
         };
         expect(evaluateProposalForAI(proposal, state, ai.id).response).toBe('accept');
     });

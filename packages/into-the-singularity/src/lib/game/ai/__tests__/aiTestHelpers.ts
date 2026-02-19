@@ -1,6 +1,6 @@
 // Minimal fixtures for AI tests
 
-import type { Company, GameState } from '$lib/game/types';
+import type { Company, GameState, MacroState, Industry } from '$lib/game/types';
 
 const defaultDailyCosts = {
     payroll: 0,
@@ -95,6 +95,85 @@ const baseCompany: Company = {
 
 export function minimalCompany(overrides: Partial<Company> & { id: string }): Company {
     return { ...baseCompany, ...overrides } as Company;
+}
+
+/** Minimal MacroState for AI tests. Override with partial for specific tests. */
+export function minimalMacro(overrides: Partial<MacroState> = {}): MacroState {
+    const regulatoryEnvironment: Record<Industry, number> = {
+        ai_ml: 0.5,
+        robotics: 0.5,
+        biotech: 0.5,
+        energy: 0.5,
+        finance: 0.5,
+        semiconductors: 0.5,
+        consumer_tech: 0.5,
+        defense: 0.5
+    };
+    return {
+        gdpGrowthRate: 0.025,
+        globalGdp: 100e12,
+        inflationRate: 0.03,
+        interestRate: 0.05,
+        unemploymentRate: 0.05,
+        debtToGdp: 1,
+        laborForce: 160e6,
+        assetPrices: { stockIndex: 100, bondIndex: 100, gold: 2000, bitcoin: 50000, realEstateIndex: 300000 },
+        marketSentiment: 0.5,
+        fearIndex: 20,
+        monetaryStandard: 'fiat',
+        fiatConfidence: 95,
+        bitcoinAdoption: 1,
+        btcCirculatingSupply: 19.5e6,
+        btcDeflationRate: 0,
+        cumulativeInflation: 0,
+        yearsOnBtcStandard: 0,
+        achievedMilestones: [],
+        globalAIPopulation: { total: 0, byTier: { assistant: 0, worker: 0, manager: 0, executive: 0 } },
+        aiProductivityGain: 0,
+        energyCostMultiplier: 1,
+        techProgressMultiplier: {},
+        globalPopulation: 8e9,
+        populationGrowthRateMultiplier: 1,
+        lifeExpectancy: 75,
+        ubiAmount: 0,
+        politicalStability: 0.8,
+        regulatoryEnvironment,
+        activeEvents: [],
+        pendingCascades: [],
+        policyDecisions: new Map(),
+        pendingPolicyQuestions: [],
+        yearsElapsed: 0,
+        singularityReached: false,
+        lastGdpUpdate: new Date(),
+        lastInflationUpdate: new Date(),
+        lastUnemploymentUpdate: new Date(),
+        lastInterestRateUpdate: new Date(),
+        lastBitcoinAdoptionUpdate: new Date(),
+        lastBtcSupplyDecay: new Date(),
+        interestRateHistory: [0.05],
+        effectiveInterestRate: 0.05,
+        marketStress: 0,
+        expectedInflation: 0.03,
+        expectedInterestRate: 0.05,
+        unemploymentHistory: [0.05],
+        previousUnemploymentRate: 0.05,
+        aggregateWealth: 0,
+        previousAggregateWealth: 0,
+        wealthChangeRate: 0,
+        assetCorrelations: {
+            stockBond: 0,
+            stockGold: 0,
+            stockBitcoin: 0,
+            stockRealEstate: 0,
+            bondGold: 0,
+            bondBitcoin: 0,
+            bondRealEstate: 0,
+            goldBitcoin: 0.1,
+            goldRealEstate: 0.1,
+            bitcoinRealEstate: 0.1
+        },
+        ...overrides
+    } as MacroState;
 }
 
 export function minimalGameState(overrides: Partial<GameState> = {}): GameState {

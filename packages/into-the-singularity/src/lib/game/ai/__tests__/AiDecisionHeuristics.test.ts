@@ -6,7 +6,7 @@ import {
     decideLoanRequest,
     decideLoanRepayment,
 } from '../AiDecisionHeuristics';
-import { minimalCompany } from './aiTestHelpers';
+import { minimalCompany, minimalMacro } from './aiTestHelpers';
 
 describe('calculateCashRatio', () => {
     it('returns 0 when valuation is 0', () => {
@@ -39,15 +39,7 @@ describe('getDifficultyMultiplier', () => {
 describe('decideRDPercent', () => {
     const baseContext = {
         company: minimalCompany({ id: 'c1' }),
-        macro: {
-            achievedMilestones: [],
-            regulatoryEnvironment: { ai_ml: 0.5 },
-            politicalStability: 50,
-            bitcoinAdoption: 0,
-            marketSentiment: 0.5,
-            assetPrices: { stockIndex: 100, bondIndex: 100, goldPerOz: 2000, bitcoin: 50000, realEstateIndex: 100 },
-            singularityReached: false,
-        },
+        macro: minimalMacro(),
         otherCompanies: [],
         gameYear: 2035,
         difficulty: 'medium' as const,
@@ -75,15 +67,7 @@ describe('decideLoanRequest', () => {
             dailyRevenue: 20_000,
             dailyCosts: { ...minimalCompany({ id: 'x' }).dailyCosts, total: 10_000 },
         }),
-        macro: {
-            achievedMilestones: [],
-            regulatoryEnvironment: {},
-            politicalStability: 50,
-            bitcoinAdoption: 0,
-            marketSentiment: 0.5,
-            assetPrices: { stockIndex: 100, bondIndex: 100, goldPerOz: 2000, bitcoin: 50000, realEstateIndex: 100 },
-            singularityReached: false,
-        },
+        macro: minimalMacro(),
         otherCompanies: [],
         gameYear: 2035,
         difficulty: 'medium' as const,
