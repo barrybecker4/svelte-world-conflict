@@ -3,7 +3,7 @@
  * Handles sending notifications to connected clients via the WebSocket worker
  */
 
-import { gzipSync } from 'zlib';
+import { gzipSync } from 'node:zlib';
 import type { GameStateData, GameRecord } from '$lib/game/types';
 import type { BaseMessage, GameUpdateMessage, NotificationPayload, LobbyUpdateMessage } from 'multiplayer-framework/shared';
 import { logger, getWorkerHttpUrl, isLocalDevelopment, getLobbyGameId } from 'multiplayer-framework/shared';
