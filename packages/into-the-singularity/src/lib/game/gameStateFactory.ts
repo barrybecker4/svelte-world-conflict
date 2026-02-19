@@ -31,6 +31,7 @@ function createInitialMacroState(config: GameConfiguration): MacroState {
             bitcoin: config.initialAssetPrices.bitcoinPrice,
             realEstate: config.initialAssetPrices.realEstateIndex,
         },
+        initialStockIndex: config.initialAssetPrices.stockIndex,
         marketSentiment: 0.5, // Neutral (0-1 scale)
         fearIndex: 20, // Low fear (0-100 scale)
 

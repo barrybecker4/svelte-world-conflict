@@ -72,6 +72,7 @@ function deserializeMacroState(macro: SerializedGameState['macro']): MacroState 
 
     return {
         ...m,
+        initialStockIndex: typeof m.initialStockIndex === 'number' ? m.initialStockIndex : 5000,
         activeEvents: activeEvents as ActiveEvent[],
         pendingCascades: pendingCascades as PendingCascade[],
         lastGdpUpdate: m.lastGdpUpdate ? deserializeDate(m.lastGdpUpdate as string | Date) : undefined,

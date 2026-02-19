@@ -68,13 +68,13 @@ const ASSET_CONFIGS: Record<TradableAsset, AssetConfig> = {
     gold: {
         name: 'Gold',
         volatility: 0.12, // Annual volatility
-        baseReturn: (macro) => macro.inflationRate, // Preserve purchasing power
+        baseReturn: (macro) => macro.inflationRate + 0.01, // Slightly above inflation
         drivers: ['inflation', 'fear', 'fiat_confidence', 'real_rates'],
     },
     bitcoin: {
         name: 'Bitcoin',
         volatility: 0.60, // Annual volatility, decreases with adoption
-        baseReturn: (macro) => macro.inflationRate, // Grows relative to inflation (fixed supply)
+        baseReturn: (macro) => macro.inflationRate + 0.01, // Slightly above inflation; adoption adds further upside
         drivers: ['adoption', 'fiat_confidence', 'regulatory', 'halving_cycle', 'ai_productivity'],
     },
     real_estate: {
@@ -135,6 +135,40 @@ const BURST_MIN = -0.25;
 const BURST_MAX = -0.15;
 const POST_BURST_MEAN_REVERSION = -0.02; // Extra drag for 30 days after burst
 const POST_BURST_DAYS = 30;
+
+/** Stock index below this fraction of inflation-adjusted baseline is "depressed" and gets recovery pull. */
+const STOCK_DEPRESSED_THRESHOLD = 0.20;
+/** Max extra annual return from depressed-stock recovery when price is at zero relative to baseline. */
+const STOCK_RECOVERY_MAX_ANNUAL = 0.12;
+/** Apply post-burst drag only when stock index is above this fraction of baseline; skip when already depressed. */
+const STOCK_POST_BURST_DRAG_MIN_RATIO = 0.30;
+/** Active event IDs for which stock recovery is disabled (total collapse / extinction). */
+const TOTAL_COLLAPSE_EVENT_IDS = new Set(['nuclear_war_extinction', 'humanity_wipeout', 'nuclear_war_collapse']);
+
+/** Minimum annual return premium above inflation for stocks when not in total collapse. */
+const MIN_STOCK_EXPECTED_ANNUAL_PREMIUM = 0.01;
+
+/**
+ * Apply minimum expected annual return floor for stocks when not in total collapse.
+ * Exported for unit tests.
+ */
+export function applyStockExpectedReturnFloor(expectedReturn: number, macro: MacroState): number {
+    if (macro.activeEvents.some((e) => TOTAL_COLLAPSE_EVENT_IDS.has(e.id))) return expectedReturn;
+    return Math.max(expectedReturn, macro.inflationRate + MIN_STOCK_EXPECTED_ANNUAL_PREMIUM);
+}
+
+/**
+ * Daily return contribution from depressed-stock recovery (0 when not depressed or in total collapse).
+ * Exported for unit tests.
+ */
+export function getStockRecoveryDailyReturn(macro: MacroState, currentPrice: number): number {
+    const baseline = (macro.initialStockIndex ?? 5000) * (1 + macro.cumulativeInflation);
+    const priceRatio = baseline > 0 ? currentPrice / baseline : 0;
+    if (priceRatio >= STOCK_DEPRESSED_THRESHOLD) return 0;
+    if (macro.activeEvents.some((e) => TOTAL_COLLAPSE_EVENT_IDS.has(e.id))) return 0;
+    const recoveryAnnual = STOCK_RECOVERY_MAX_ANNUAL * (1 - priceRatio / STOCK_DEPRESSED_THRESHOLD);
+    return recoveryAnnual / 365;
+}
 
 /**
  * Map TradableAsset keys to camelCase property names in assetPrices
@@ -511,9 +545,9 @@ export function updateMarketPrices(macro: MacroState, currentDate?: Date): void 
     // Update dynamic correlations based on current market stress
     updateAssetCorrelations(macro);
 
-    // Calculate correlation breakdown shock if applicable
+    // Calculate correlation breakdown shock if applicable (daily decimal, ~-7% to -18% annualized)
     const correlationShock = isCorrelationBreakdown
-        ? -(0.02 + Math.random() * 0.03) // -0.02 to -0.05 daily return
+        ? -(0.0002 + Math.random() * 0.0003)
         : 0;
 
     // Generate reference shock for stocks (most liquid and influential asset)
@@ -554,17 +588,25 @@ export function updateMarketPrices(macro: MacroState, currentDate?: Date): void 
         // Calculate expected annual return
         let expectedReturn = calculateExpectedReturn(asset, macro, currentPrice, now);
 
+        // Stocks: enforce minimum long-term drift above inflation when not in total collapse
+        if (asset === 'stock_index') {
+            expectedReturn = applyStockExpectedReturnFloor(expectedReturn, macro);
+        }
+
         // Convert annual return to daily return
         let dailyReturn = expectedReturn / 365;
 
-        // Stock bubble: amplify positive returns when bubbleRisk high; post-burst mean reversion
+        // Stock bubble: amplify positive returns when bubbleRisk high; post-burst mean reversion; depressed recovery
         let burstMultiplier = 1;
         if (asset === 'stock_index') {
+            const baseline = (macro.initialStockIndex ?? 5000) * (1 + macro.cumulativeInflation);
+            const priceRatio = baseline > 0 ? currentPrice / baseline : 0;
+
             const bubbleRisk = macro.bubbleRiskIndex ?? 0;
             if (bubbleRisk > BUBBLE_RISK_THRESHOLD && dailyReturn > 0) {
                 dailyReturn *= BUBBLE_AMPLIFY_FACTOR;
             }
-            if ((macro.postBurstRecoveryDays ?? 0) > 0) {
+            if ((macro.postBurstRecoveryDays ?? 0) > 0 && priceRatio > STOCK_POST_BURST_DRAG_MIN_RATIO) {
                 dailyReturn += POST_BURST_MEAN_REVERSION;
             }
             if (bubbleRisk > BUBBLE_RISK_THRESHOLD && Math.random() < BURST_DAILY_PROBABILITY) {
@@ -572,6 +614,7 @@ export function updateMarketPrices(macro: MacroState, currentDate?: Date): void 
                 macro.bubbleRiskIndex = 0;
                 macro.postBurstRecoveryDays = POST_BURST_DAYS;
             }
+            dailyReturn += getStockRecoveryDailyReturn(macro, currentPrice);
         }
 
         // Bitcoin parabolic run: when sentiment high and adoption meaningful, momentum extends gains
