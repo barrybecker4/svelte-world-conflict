@@ -69,7 +69,6 @@ export interface TimeControl {
     calculateActualRate(humanPlayerIds?: Set<PlayerId>): number;
     setPlayerVote(playerId: PlayerId, rate: number): void;
     removePlayerVote(playerId: PlayerId): void;
-    removeAIPlayerVotes(humanPlayerIds: Set<PlayerId>): void;
     getDaysToProcess(elapsedSeconds: number, humanPlayerIds?: Set<PlayerId>): number;
 }
 

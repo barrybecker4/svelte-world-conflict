@@ -45,7 +45,6 @@ export interface WeeklyBudget {
     // 0% = all human employees, 100% = all AI employees
     aiPayrollPercent: number;              // 0-100
 
-    // Workforce changes (deprecated - kept for backward compatibility)
     hiringPlan: {
         humans: number;                      // Positive = hire, negative = fire
         aiAssistants: number;

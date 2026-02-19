@@ -15,14 +15,12 @@ export class TimeControlImpl implements TimeControl {
         let votesToConsider: number[];
 
         if (humanPlayerIds && humanPlayerIds.size > 0) {
-            // Only consider votes from human players
             const allEntries = Array.from(this.playerVotes.entries());
             votesToConsider = allEntries
                 .filter(([playerId]) => humanPlayerIds.has(playerId))
                 .map(([, rate]) => rate);
         } else {
-            // Fallback: consider all votes (for backward compatibility)
-            votesToConsider = Array.from(this.playerVotes.values());
+            votesToConsider = [];
         }
 
         if (votesToConsider.length === 0) return this.baseRate;
@@ -39,19 +37,6 @@ export class TimeControlImpl implements TimeControl {
         this.playerVotes.delete(playerId);
     }
 
-    /**
-     * Remove votes from AI players (cleanup for games created before AI votes were excluded)
-     */
-    removeAIPlayerVotes(humanPlayerIds: Set<PlayerId>): void {
-        const aiPlayerIds = Array.from(this.playerVotes.keys()).filter(
-            playerId => !humanPlayerIds.has(playerId)
-        );
-        for (const aiPlayerId of aiPlayerIds) {
-            this.playerVotes.delete(aiPlayerId);
-        }
-    }
-
-    // Get the number of game days to process based on elapsed real time
     getDaysToProcess(elapsedSeconds: number, humanPlayerIds?: Set<PlayerId>): number {
         const actualRate = this.calculateActualRate(humanPlayerIds);
         return actualRate * elapsedSeconds;
