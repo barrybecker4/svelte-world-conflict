@@ -1,14 +1,18 @@
 <script lang="ts">
-    import { macroState, formatGameDate, gameState } from '$lib/stores/gameState';
+    import { onMount } from 'svelte';
+    import { page } from '$app/stores';
+    import { macroState, formatGameDate, gameState, updateGameState } from '$lib/stores/gameState';
     import { currencyMode } from '$lib/stores/currencyDisplay';
     import { LineChart } from 'shared-ui';
     import type { Dataset } from 'shared-ui';
-    import { getHistoryForPeriod, type TimePeriod } from '$lib/game/macro/macroHistory';
+    import { getHistoryForPeriod, type TimePeriod, type AggregatedDataPoint } from '$lib/game/macro/macroHistory';
     import { buildWorldCharts } from '$lib/game/macro/worldCharts';
     import { formatCurrency as formatCurrencyUtil, formatLargeCurrency } from '$lib/utils/currencyFormatting';
     import { formatCompactNumber, formatCompactCurrency } from '$lib/utils/compactNumberFormatting';
     import { calculateAIWorkforcePercentage, getEffectiveLifeExpectancy } from '$lib/game/macro/macroIndicators';
+    import { deserializeDate } from '$lib/game/utils/serializationUtils';
     import MetricTooltip from '$lib/components/MetricTooltip.svelte';
+    import type { GameStateData, GameState } from '$lib/game/types';
 
     let macro = $derived($macroState);
     let gameStateData = $derived($gameState);
@@ -25,11 +29,59 @@
         ? getHistoryForPeriod(gameStateData.macroHistory, timePeriod, gameStateData.currentDate)
         : []);
 
+    // Use real history when available; when macroHistory is empty at game start, show current
+    // economic indicators as a single point so charts appear immediately without a page refresh
+    let chartHistoryData = $derived.by((): AggregatedDataPoint[] => {
+        if (historyData.length > 0) return historyData;
+        if (!macro || !gameStateData) return [];
+        const date = deserializeDate(gameStateData.currentDate);
+        return [
+            {
+                date,
+                indicators: {
+                    gdpGrowthRate: macro.gdpGrowthRate,
+                    globalGdp: macro.globalGdp ?? 100_000_000_000_000,
+                    inflationRate: macro.inflationRate,
+                    unemploymentRate: macro.unemploymentRate,
+                    interestRate: macro.interestRate,
+                    marketSentiment: macro.marketSentiment,
+                    bitcoinAdoption: macro.bitcoinAdoption,
+                    fiatConfidence: macro.fiatConfidence,
+                    btcDeflationRate: macro.btcDeflationRate,
+                    aiWorkforcePercentage: calculateAIWorkforcePercentage(macro),
+                    assetPrices: {
+                        stockIndex: macro.assetPrices?.stockIndex ?? 0,
+                        bondIndex: macro.assetPrices?.bondIndex ?? 0,
+                        gold: macro.assetPrices?.gold ?? 0,
+                        bitcoin: macro.assetPrices?.bitcoin ?? 0,
+                        realEstate: macro.assetPrices?.realEstate ?? 0
+                    },
+                    companySharePrices: {}
+                },
+                label: date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+            }
+        ];
+    });
+
     const ECONOMIC_INDICATOR_CHART_HEIGHT = '150px';
 
-    const worldCharts = $derived.by(() => buildWorldCharts({ historyData, macro }));
+    const worldCharts = $derived.by(() => buildWorldCharts({ historyData: chartHistoryData, macro }));
 
     let currentAIWorkforcePct = $derived(macro ? calculateAIWorkforcePercentage(macro) : 0);
+
+    const gameId = $derived($page.params?.gameId ?? null);
+
+    // Fetch full state on mount - tick/WebSocket can miss macro history during policy dialogs
+    onMount(() => {
+        if (!gameId || typeof fetch === 'undefined') return;
+        fetch(`/api/game/${gameId}/state`, { cache: 'no-store' })
+            .then((r) => (r.ok ? r.json() : null))
+            .then((data: unknown) => {
+                const d = data as { gameState?: GameStateData | GameState } | null;
+                if (d?.gameState) updateGameState(d.gameState);
+            })
+            .catch(() => {});
+    });
 </script>
 
 {#if macro && gameStateData}
@@ -94,9 +146,9 @@
                     </div>
                     <div>
                         <div class="text-sm text-gray-400 flex items-center">
-                            {macro.monetaryStandard === 'bitcoin' ? 'Deflation' : 'Inflation'}
+                            Inflation
                             <MetricTooltip text={macro.monetaryStandard === 'bitcoin'
-                                ? "The rate at which prices decrease under Bitcoin standard. Bitcoin's fixed supply causes deflation as the economy grows, making money more valuable over time."
+                                ? "The rate of price change. Under Bitcoin standard, inflation is typically negative (prices decrease) as the fixed supply makes money more valuable over time."
                                 : "The rate at which prices increase. Inflation erodes purchasing power, making money less valuable over time."} />
                         </div>
                         <div class="text-lg font-semibold">
@@ -162,7 +214,7 @@
         </div>
 
         <!-- Time Series Charts -->
-        {#if historyData.length > 0}
+        {#if chartHistoryData.length > 0}
             <div class="game-panel p-6 flex flex-col">
                 <div class="flex items-center justify-between mb-4 flex-shrink-0">
                     <h3 class="text-xl font-semibold">Economic Indicators - Time Series</h3>
@@ -188,6 +240,8 @@
                     </div>
                 </div>
 
+                <!-- Key forces remount when macro history grows so charts show new data (avoids stuck at 1-2 pts) -->
+                {#key gameStateData?.macroHistory?.length ?? 0}
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-3 auto-rows-min content-start">
                     <!-- GDP Growth Rate -->
                     <div class="flex flex-col">
@@ -217,10 +271,10 @@
                         />
                     </div>
 
-                    <!-- Inflation/Deflation Rate -->
+                    <!-- Inflation Rate -->
                     <div class="flex flex-col">
                         <LineChart
-                            title={macro.monetaryStandard === 'bitcoin' ? 'Deflation Rate (%)' : 'Inflation Rate (%)'}
+                            title="Inflation Rate (%)"
                             labels={worldCharts.inflationChartData.labels}
                             datasets={worldCharts.inflationChartData.datasets}
                             height={ECONOMIC_INDICATOR_CHART_HEIGHT}
@@ -308,6 +362,7 @@
                         />
                     </div>
                 </div>
+                {/key}
             </div>
         {/if}
     </div>

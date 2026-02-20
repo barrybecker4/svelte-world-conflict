@@ -1,6 +1,7 @@
 <script lang="ts">
+    import { onMount } from 'svelte';
     import { page } from '$app/stores';
-    import { currentCompany, macroState, gameState } from '$lib/stores/gameState';
+    import { currentCompany, macroState, gameState, updateGameState } from '$lib/stores/gameState';
     import { currencyMode } from '$lib/stores/currencyDisplay';
     import { loadGameCreator } from '$lib/client/stores/clientStorage';
     import { LineChart } from 'shared-ui';
@@ -14,6 +15,7 @@
     import CurrencyAmount from '$lib/components/CurrencyAmount.svelte';
     import BuyAssetModal from '$lib/components/modals/BuyAssetModal.svelte';
     import SellAssetModal from '$lib/components/modals/SellAssetModal.svelte';
+    import type { GameStateData, GameState } from '$lib/game/types';
 
     let company = $derived($currentCompany);
     let macro = $derived($macroState);
@@ -159,6 +161,18 @@
             ? company.cash / (btcPrice || 1) + (company.portfolio?.bitcoin ?? 0)
             : 0
     );
+
+    // Fetch full state on mount - tick/WebSocket can miss macro history during policy dialogs
+    onMount(() => {
+        if (!gameId || typeof fetch === 'undefined') return;
+        fetch(`/api/game/${gameId}/state`, { cache: 'no-store' })
+            .then((r) => (r.ok ? r.json() : null))
+            .then((data: unknown) => {
+                const d = data as { gameState?: GameStateData | GameState } | null;
+                if (d?.gameState) updateGameState(d.gameState);
+            })
+            .catch(() => {});
+    });
 </script>
 
 {#if company && macro}
@@ -329,6 +343,8 @@
                 </div>
 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6 flex-1 min-h-0 overflow-auto auto-rows-fr">
+                    <!-- Key forces remount when macro history grows so charts show new data (avoids stuck at 1-2 pts) -->
+                    {#key gameStateData?.macroHistory?.length ?? 0}
                     <!-- Stock Index -->
                     <div class="flex flex-col" style="min-height: {MARKET_TIME_SERIES_CHART_HEIGHT_PX}px">
                         <LineChart
@@ -395,6 +411,7 @@
                             yAxisFormat={(v) => formatCurrency(v)}
                         />
                     </div>
+                    {/key}
                 </div>
             </div>
         {/if}
