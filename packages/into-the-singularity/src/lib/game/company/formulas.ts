@@ -1,6 +1,7 @@
 // Revenue and cost calculation formulas
 
 import type { Company, MacroState, DailyCosts, WeeklyBudget } from '$lib/game/types';
+import { getReservePercent } from '$lib/game/types';
 import { LOCATIONS } from '$lib/game/constants';
 import type { LocationConfig } from '$lib/game/constants/gameConfig';
 import { CorporateCalculator } from '$lib/game/company/CorporateCalculator';
@@ -36,8 +37,9 @@ function getBrandMultiplier(company: Company): number {
 }
 
 function getReserveGrowthPenalty(weeklyBudget: WeeklyBudget): number {
-    if (weeklyBudget.reservePercent <= 30) return 1.0;
-    return 1 - ((weeklyBudget.reservePercent - 30) / 70) * 0.2;
+    const reserve = getReservePercent(weeklyBudget);
+    if (reserve <= 30) return 1.0;
+    return 1 - ((reserve - 30) / 70) * 0.2;
 }
 
 function getLocationRevenueMultiplier(company: Company, location: LocationConfig): number {
@@ -141,17 +143,10 @@ export function calculateDailyCosts(company: Company, macro: MacroState): DailyC
     const effectiveRate = macro.interestRate + creditSpread;
     const annualDebtService = company.totalDebt * effectiveRate;
 
-    // === DISCRETIONARY (from weekly budget, all six categories; /7 for daily) ===
+    // === DISCRETIONARY (from weekly budget; five categories + reserve = 100%, /7 for daily) ===
     const weeklyDiscretionary = CorporateCalculator.calculateDiscretionaryBudget(company);
     const wb = company.weeklyBudget;
-    const totalDiscretionaryPercent =
-        wb.rdPercent +
-        wb.marketingPercent +
-        wb.lobbyingPercent +
-        wb.engineeringPercent +
-        wb.manufacturingPercent +
-        wb.reservePercent;
-    const discretionaryDailyCost = (weeklyDiscretionary * (totalDiscretionaryPercent / 100)) / DAYS_PER_WEEK;
+    const discretionaryDailyCost = weeklyDiscretionary / DAYS_PER_WEEK;
 
     const costs: DailyCosts = {
         payroll: humanPayroll / DAYS_PER_YEAR,

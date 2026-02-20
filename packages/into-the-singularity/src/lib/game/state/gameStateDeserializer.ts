@@ -216,12 +216,6 @@ export function deserializeGameState(data: SerializedGameState | GameState | Gam
                 `Invalid sharesOutstanding for company ${company.id}: ${company.sharesOutstanding}`
             );
         }
-        const wb = company.weeklyBudget as unknown as Record<string, unknown>;
-        if (wb && typeof wb.maWarChestPercent === 'number') {
-            const prevReserve = typeof wb.reservePercent === 'number' ? wb.reservePercent : 0;
-            wb.reservePercent = Math.min(100, prevReserve + wb.maWarChestPercent);
-            delete wb.maWarChestPercent;
-        }
     }
 
     // Deserialize eventLog dates

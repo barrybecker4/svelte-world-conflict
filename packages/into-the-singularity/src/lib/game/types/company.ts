@@ -33,13 +33,12 @@ export interface Portfolio {
 }
 
 export interface WeeklyBudget {
-    // Discretionary spending (percentages)
+    // Discretionary spending (percentages). Reserve is derived as leftover.
     rdPercent: number; // 0-100
     marketingPercent: number;
     lobbyingPercent: number;
     engineeringPercent: number;
     manufacturingPercent: number;
-    reservePercent: number;
 
     // AI to Human workforce allocation (0-100%, separate from discretionary spending)
     // 0% = all human employees, 100% = all AI employees
@@ -59,6 +58,23 @@ export interface WeeklyBudget {
     // Financing
     loanRequest: number;
     loanRepayment: number;
+}
+
+/** Reserve percent = 100 minus sum of five discretionary categories. */
+export function getReservePercent(wb: {
+    rdPercent: number;
+    marketingPercent: number;
+    lobbyingPercent: number;
+    engineeringPercent: number;
+    manufacturingPercent: number;
+}): number {
+    const sum =
+        wb.rdPercent +
+        wb.marketingPercent +
+        wb.lobbyingPercent +
+        wb.engineeringPercent +
+        wb.manufacturingPercent;
+    return Math.max(0, 100 - sum);
 }
 
 export interface DailyCosts {

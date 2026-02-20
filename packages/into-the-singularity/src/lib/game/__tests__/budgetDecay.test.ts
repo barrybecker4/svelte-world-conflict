@@ -32,7 +32,6 @@ function makeCompanyForDecay(overrides: {
         lobbyingPercent: 5,
         engineeringPercent: overrides.engineeringPercent ?? 5,
         manufacturingPercent: overrides.manufacturingPercent ?? 5,
-        reservePercent: 0,
         aiPayrollPercent: 0,
         hiringPlan: { humans: 0, aiAssistants: 0, aiWorkers: 0, aiManagers: 0, aiExecutives: 0 },
         investmentOrders: [],
@@ -244,7 +243,6 @@ describe('Budget allocation consequences - budget efficiency range', () => {
             marketingPercent: 0,
             manufacturingPercent: 0,
             engineeringPercent: 0,
-            reservePercent: 80,
             lobbyingPercent: 25
         };
         const efficiency = calculateBudgetAllocationEfficiency(veryBadBudget, 'ai_ml');
@@ -258,7 +256,6 @@ describe('Budget allocation consequences - budget efficiency range', () => {
             marketingPercent: 0,
             manufacturingPercent: 0,
             engineeringPercent: 2,
-            reservePercent: 30,
             lobbyingPercent: 5
         };
         const efficiency = calculateBudgetAllocationEfficiency(belowPenaltyBudget, 'ai_ml');
@@ -272,7 +269,6 @@ describe('Budget allocation consequences - budget efficiency range', () => {
             marketingPercent: 8,
             manufacturingPercent: 5,
             engineeringPercent: 10,
-            reservePercent: 0,
             lobbyingPercent: 5
         };
         const efficiency = calculateBudgetAllocationEfficiency(aboveBonusBudget, 'ai_ml');

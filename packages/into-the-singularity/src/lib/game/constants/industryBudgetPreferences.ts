@@ -1,6 +1,7 @@
 // Industry-specific budget allocation preferences for efficiency calculation
 
 import type { Industry } from '../types';
+import { getReservePercent } from '../types';
 
 /** [penalty, minAdvisable, optimal, bonus] - thresholds for allocation consequences */
 export type BudgetGuidance = [number, number, number, number];
@@ -263,7 +264,6 @@ export function calculateBudgetAllocationEfficiency(
         marketingPercent: number;
         manufacturingPercent: number;
         engineeringPercent: number;
-        reservePercent: number;
         lobbyingPercent?: number;
     },
     industry: Industry
@@ -271,7 +271,12 @@ export function calculateBudgetAllocationEfficiency(
     const prefs = INDUSTRY_BUDGET_PREFERENCES[industry];
     const lobbyingPercent = budget.lobbyingPercent ?? 0;
     let efficiency = 1.0;
-    efficiency -= applyReservePenalty(budget.reservePercent);
+    efficiency -= applyReservePenalty(
+        getReservePercent({
+            ...budget,
+            lobbyingPercent: budget.lobbyingPercent ?? 0
+        })
+    );
     efficiency -= applyMinimumPenalties(budget, prefs);
     efficiency -= applyGuidancePenalties(budget, prefs);
     efficiency -= applyLobbyingPenalty(lobbyingPercent, prefs);

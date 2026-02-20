@@ -4,6 +4,7 @@
 
 import { v4 as uuidv4 } from 'uuid';
 import type { GameState, Company, BankruptcyCause, DailyCosts } from '$lib/game/types';
+import { getReservePercent } from '$lib/game/types';
 import { calculateDailyRevenue, calculateDailyCosts, calculateValuation } from '$lib/game/company/formulas';
 import { calculatePortfolioValue } from '$lib/game/market/investments';
 import { CorporateCalculator } from '$lib/game/company/CorporateCalculator';
@@ -160,7 +161,7 @@ function calculateDailyBudgetConsumption(company: Company): number {
         company.weeklyBudget.lobbyingPercent +
         company.weeklyBudget.engineeringPercent +
         company.weeklyBudget.manufacturingPercent +
-        company.weeklyBudget.reservePercent;
+        getReservePercent(company.weeklyBudget);
     const weeklyAllocated = discretionary * (totalPercent / 100);
     return weeklyAllocated / 7; // 1/7th per day
 }

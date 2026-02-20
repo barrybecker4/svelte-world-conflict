@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { decideRDFocus, generateAIBudget } from '../AIDecisionEngine';
+import { getReservePercent } from '$lib/game/types';
 import { minimalCompany, minimalGameState, minimalMacro } from './aiTestHelpers';
 
 describe('decideRDFocus', () => {
@@ -68,7 +69,7 @@ describe('generateAIBudget', () => {
             budget.lobbyingPercent +
             budget.engineeringPercent +
             budget.manufacturingPercent +
-            budget.reservePercent;
+            getReservePercent(budget);
         expect(sum).toBe(100);
     });
 
@@ -77,7 +78,7 @@ describe('generateAIBudget', () => {
         const state = minimalGameState();
         state.companies.set(company.id, company);
         const budget = generateAIBudget(company, state, 'easy');
-        expect(budget.reservePercent).toBeGreaterThanOrEqual(0);
+        expect(getReservePercent(budget)).toBeGreaterThanOrEqual(0);
         expect(
             budget.rdPercent +
                 budget.marketingPercent +
