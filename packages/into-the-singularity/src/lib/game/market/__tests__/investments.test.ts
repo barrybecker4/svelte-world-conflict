@@ -11,7 +11,8 @@ import {
     BTC_AVAILABLE_SUPPLY,
     BTC_SCARCITY_BASE_MULTIPLIER,
     LARGE_BTC_TRADE_THRESHOLD,
-    BTC_TRADE_IMPACT_PER_THRESHOLD
+    BTC_TRADE_IMPACT_PER_THRESHOLD,
+    BTC_MAX_TRADE_IMPACT
 } from '$lib/game/constants/gameConstants';
 
 function makeCompany(overrides: Partial<Company>): Company {
@@ -93,7 +94,7 @@ function makeMacro(overrides: Partial<MacroState>): MacroState {
 }
 
 describe('investments - Bitcoin supply cap', () => {
-    it('applies aggressive scarcity pricing when allocable supply exhausted', () => {
+    it('when allocable supply exhausted, buys 1 BTC at astronomical price (trickle fill)', () => {
         const supply = BTC_AVAILABLE_SUPPLY;
         const maxGameHoldings = supply * (1 - EXTERNAL_BTC_HOLDING_FRACTION);
         const company = makeCompany({
@@ -111,20 +112,12 @@ describe('investments - Bitcoin supply cap', () => {
             [otherCompany.id, otherCompany]
         ]);
         const macro = makeMacro({ btcCirculatingSupply: supply });
-        const basePrice = macro.assetPrices.bitcoin;
-        const utilization = 1;
-        const scarcityMultiplier = Math.max(1, BTC_SCARCITY_BASE_MULTIPLIER * Math.pow(utilization, 3));
-        const criticalMultiplier = 8;
-        const scarcityPrice = basePrice * scarcityMultiplier * criticalMultiplier;
-        const buyAmount = 1e9;
-        const expectedQty = buyAmount / scarcityPrice;
-        const initialCash = company.cash;
+        const spendAmount = 1e9;
 
-        const result = executeImmediateAssetTrade(company, 'buy', 'bitcoin', buyAmount, macro, companies);
+        const result = executeImmediateAssetTrade(company, 'buy', 'bitcoin', spendAmount, macro, companies);
         expect(result.success).toBe(true);
-        expect(company.portfolio.bitcoin).toBe(expectedQty);
-        expect(company.cash).toBe(initialCash - buyAmount);
-        expect(scarcityPrice).toBeGreaterThan(basePrice * 100);
+        expect(company.portfolio.bitcoin).toBe(1);
+        expect(company.cash).toBe(1e15 - spendAmount);
     });
 
     it('partial fill when available supply less than requested', () => {
@@ -202,13 +195,15 @@ describe('investments - large Bitcoin trade price impact', () => {
             assetPrices: { stockIndex: 100, bondIndex: 100, gold: 2000, bitcoin: btcPrice, realEstate: 300_000 }
         });
 
-        // Sell 12,000 BTC; impact = (12k/threshold) * BTC_TRADE_IMPACT_PER_THRESHOLD = 12 * 0.02 = 24%
+        // Sell 12,000 BTC; impact = min((12k/threshold) * 0.03, BTC_MAX_TRADE_IMPACT)
         const sellQuantity = 12_000;
         const result = executeImmediateAssetTrade(company, 'sell', 'bitcoin', sellQuantity, macro, companies);
 
         expect(result.success).toBe(true);
         expect(macro.assetPrices.bitcoin).toBeLessThan(btcPrice);
-        const expectedImpact = (sellQuantity / LARGE_BTC_TRADE_THRESHOLD) * BTC_TRADE_IMPACT_PER_THRESHOLD;
+        const rawImpact =
+            (sellQuantity / LARGE_BTC_TRADE_THRESHOLD) * BTC_TRADE_IMPACT_PER_THRESHOLD * 1 /* no utilization boost */;
+        const expectedImpact = Math.min(rawImpact, BTC_MAX_TRADE_IMPACT);
         expect(macro.assetPrices.bitcoin).toBeCloseTo(btcPrice * (1 - expectedImpact), 0);
     });
 

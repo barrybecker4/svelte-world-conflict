@@ -157,6 +157,11 @@ function executeMarketOrder(
             const scarcity = applyBtcScarcityPricing(price, spendAmount, macro, companies);
             price = scarcity.price;
             quantity = scarcity.quantity;
+            quantity = Math.min(quantity, Math.floor(spendAmount / price));
+            if (quantity < 1 && spendAmount > 0) {
+                quantity = 1;
+                price = spendAmount;
+            }
         }
         const buyResult = executeBuy(company, order, price, quantity, portfolio);
         if (buyResult.error) return { success: false, error: buyResult.error };
