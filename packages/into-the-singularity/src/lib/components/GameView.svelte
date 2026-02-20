@@ -63,7 +63,7 @@
     let voteUpdateCounter = $state(0);
     let currentPage = $state<PageId>('dashboard');
     let blackSwanEvent = $state<ActiveEvent | null>(null);
-    let lastEventCount = 0;
+    let lastEventCount = -1; // -1 = uninitialized, don't show pre-existing events on join-in-progress
     let lastPolicyDebugLog = 0;
     let policyQuestionsPrompted = $state<Set<string>>(new Set());
     let previousCompanyStatus: 'active' | 'bankrupt' | 'acquired' | null = null;

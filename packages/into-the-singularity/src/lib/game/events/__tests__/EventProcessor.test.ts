@@ -157,4 +157,21 @@ describe('processBlackSwanEvents', () => {
             randomFn.mockRestore();
         }
     });
+
+    it('does not fire pending cascades during grace period', () => {
+        const startDate = new Date('2030-01-01');
+        const withinGrace = new Date('2030-01-15');
+        const state = minimalGameState({
+            config: { blackSwanMultiplier: 1, startDate } as GameState['config'],
+            currentDate: withinGrace,
+            macro: {
+                ...minimalGameState().macro,
+                pendingCascades: [{ eventId: 'inflation_spike', triggerDate: withinGrace }]
+            } as unknown as MacroState
+        });
+        const result = processBlackSwanEvents(state);
+        expect(result).toHaveLength(0);
+        expect(state.macro.activeEvents).toHaveLength(0);
+        expect(state.macro.pendingCascades).toHaveLength(1);
+    });
 });

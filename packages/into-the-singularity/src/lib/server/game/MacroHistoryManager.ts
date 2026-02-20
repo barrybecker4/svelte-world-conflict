@@ -4,7 +4,6 @@
 
 import type { GameState, MacroHistorySnapshot } from '$lib/game/types';
 import { deserializeDate } from '$lib/game/utils/serializationUtils';
-import { daysBetween } from '$lib/game/utils/dateUtils';
 import {
     MAX_HISTORY_DAYS,
     MAX_MACRO_HISTORY_ENTRIES,
@@ -64,17 +63,12 @@ export function recordSnapshot(state: GameState): void {
     const currentDate = new Date(state.currentDate);
 
     const valuesChanged = !previousSnapshot || hasSignificantChanges(previousSnapshot.indicators, currentSnapshot);
-    const entriesInLast30Days = state.macroHistory.filter(entry => {
-        const d = deserializeDate(entry.date as Date | string);
-        const daysAgo = daysBetween(d, currentDate);
-        return daysAgo >= 0 && daysAgo <= 30;
-    }).length;
     const shouldRecord = shouldRecordByGranularity(
         previousSnapshot,
         currentDate,
         valuesChanged,
         state.macroHistory.length,
-        entriesInLast30Days
+        0
     );
 
     if (shouldRecord) {

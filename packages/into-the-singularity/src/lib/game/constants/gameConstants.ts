@@ -48,8 +48,7 @@ export const RECENT_YEAR_DAYS = 365;
 export const RECENT_MONTH_GRANULARITY_DAYS = 3; // Every 3 days → 10 points for Last Month
 export const MONTHLY_GRANULARITY_DAYS = 30; // Every 30 days → 12 points for Last Year
 export const YEARLY_GRANULARITY_DAYS = 365; // Every 365 days → 5 points for Last 5 Years
-export const MAX_RECENT_MONTH_ENTRIES = 10;
-export const DAILY_GRANULARITY_UNTIL_ENTRIES = 10; // First 10 entries: daily for new-game "Last Month"
+export const DAILY_GRANULARITY_UNTIL_ENTRIES = 10; // First 10 entries: daily so "Last Month" chart fills quickly
 
 /** R&D base cost for 1% progress ($10M) */
 export const RD_BASE_COST_PER_PERCENT = 10_000_000;
