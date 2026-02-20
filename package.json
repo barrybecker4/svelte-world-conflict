@@ -11,7 +11,7 @@
     "prebuild": "npm install --include=optional",
     "build": "npm run build -w multiplayer-framework && npm run build -w world-conflict",
     "dev:full": "concurrently \"npm run dev:websocket\" \"npm run dev -w world-conflict\"",
-    "dev:websocket": "cd packages/multiplayer-framework/src/worker && NODE_OPTIONS='--max-old-space-size=3072' wrangler dev",
+    "dev:websocket": "cd packages/multiplayer-framework/src/worker && wrangler dev",
     "dev:websocket:restart": "lsof -ti:8787 | xargs kill -9 2>/dev/null; pkill -9 -f 'wrangler dev' 2>/dev/null; sleep 1; npm run dev:websocket",
     "deploy:worker": "cd packages/multiplayer-framework/src/worker && wrangler deploy",
     "test": "npm run test --workspaces",

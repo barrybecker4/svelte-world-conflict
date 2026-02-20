@@ -7,7 +7,7 @@
     import { buildWorldCharts } from '$lib/game/macro/worldCharts';
     import { formatCurrency as formatCurrencyUtil, formatLargeCurrency } from '$lib/utils/currencyFormatting';
     import { formatCompactNumber, formatCompactCurrency } from '$lib/utils/compactNumberFormatting';
-    import { calculateAIWorkforcePercentage } from '$lib/game/macro/macroIndicators';
+    import { calculateAIWorkforcePercentage, getEffectiveLifeExpectancy } from '$lib/game/macro/macroIndicators';
     import MetricTooltip from '$lib/components/MetricTooltip.svelte';
 
     let macro = $derived($macroState);
@@ -53,7 +53,7 @@
                             Life Expectancy
                             <MetricTooltip text="Average number of years a person is expected to live. Advances in biotech and healthcare can increase life expectancy." />
                         </div>
-                        <div class="text-lg font-semibold">{macro.lifeExpectancy.toFixed(0)} years</div>
+                        <div class="text-lg font-semibold">{getEffectiveLifeExpectancy(macro).toFixed(0)} years</div>
                     </div>
                     <div>
                         <div class="text-sm text-gray-400 flex items-center">

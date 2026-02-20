@@ -68,6 +68,30 @@ export function getMaxUnemploymentCap(macro: MacroState): number {
     return Math.min(1.0, baseCap + capFromAI);
 }
 
+/** Life expectancy when immortality is achieved but people can still die from accidents/unnatural causes */
+const LIFE_EXPECTANCY_WITH_IMMORTALITY = 500;
+/** Life expectancy when immortality + universal life extension policy (still finite due to accidents) */
+const LIFE_EXPECTANCY_UNIVERSAL_EXTENSION = 3000;
+
+/**
+ * Effective life expectancy for display. After immortality tech, life expectancy rises dramatically;
+ * with life_extension_available_for_all = yes it rises into the thousands. Not infinite (accidents/unnatural causes).
+ */
+export function getEffectiveLifeExpectancy(macro: MacroState): number {
+    const base = macro.lifeExpectancy;
+    const hasImmortality = macro.achievedMilestones.includes('immortality');
+    const policyDecision = macro.policyDecisions?.get('life_extension_available_for_all');
+    const universalExtension = policyDecision?.outcome === 'yes';
+
+    if (hasImmortality && universalExtension) {
+        return base + LIFE_EXPECTANCY_UNIVERSAL_EXTENSION;
+    }
+    if (hasImmortality) {
+        return base + LIFE_EXPECTANCY_WITH_IMMORTALITY;
+    }
+    return base;
+}
+
 /**
  * Update effective interest rate based on lagged history
  * Interest rate changes take 12-18 months to fully impact the economy

@@ -34,18 +34,22 @@ export const AI_INFRASTRUCTURE_PERCENT = 0.05;
 export const MAX_HISTORY_DAYS = 1825;
 
 /** Hard cap on macro history array length to avoid worker OOM in long games */
-export const MAX_MACRO_HISTORY_ENTRIES = 200;
+export const MAX_MACRO_HISTORY_ENTRIES = 100;
 
-/** Max macro history entries sent in WebSocket broadcast (reduces payload and client memory) */
-export const BROADCAST_MACRO_HISTORY_ENTRIES = 150;
+/** Max macro history entries sent in WebSocket broadcast. Must be 100 to include full 5-year chart data. */
+export const BROADCAST_MACRO_HISTORY_ENTRIES = 100;
 
 /** Recent entries keep full companySharePrices for share price charts; older entries strip to reduce memory */
-export const RECENT_FULL_MACRO_ENTRIES = 50;
+export const RECENT_FULL_MACRO_ENTRIES = 30;
 
-/** Granularity thresholds for macro history sampling */
-export const RECENT_YEAR_DAYS = 365; // Most recent year uses weekly granularity
-export const WEEKLY_GRANULARITY_DAYS = 7; // Record weekly for most recent year
-export const MONTHLY_GRANULARITY_DAYS = 30; // Record monthly for years 2-5
+/** Macro history: 10 for last month (3-day) + 12 for last year (monthly) + 5 for last 5 years (yearly) = 27 */
+export const RECENT_MONTH_DAYS = 30;
+export const RECENT_YEAR_DAYS = 365;
+export const RECENT_MONTH_GRANULARITY_DAYS = 3; // Every 3 days → 10 points for Last Month
+export const MONTHLY_GRANULARITY_DAYS = 30; // Every 30 days → 12 points for Last Year
+export const YEARLY_GRANULARITY_DAYS = 365; // Every 365 days → 5 points for Last 5 Years
+export const MAX_RECENT_MONTH_ENTRIES = 10;
+export const DAILY_GRANULARITY_UNTIL_ENTRIES = 10; // First 10 entries: daily for new-game "Last Month"
 
 /** R&D base cost for 1% progress ($10M) */
 export const RD_BASE_COST_PER_PERCENT = 10_000_000;
@@ -84,7 +88,7 @@ export const PROPOSAL_EXPIRATION_DAYS = 7;
 export const PROPOSAL_PRUNE_DAYS = 90;
 
 /** Maximum policy decisions to retain (prevents unbounded growth in long games) */
-export const MAX_POLICY_DECISIONS = 100;
+export const MAX_POLICY_DECISIONS = 80;
 
 /** Policy vote timeout in real time (ms). Time is paused until this expires or all vote. */
 export const POLICY_VOTE_TIMEOUT_MS = 60 * 1000;
@@ -93,7 +97,7 @@ export const POLICY_VOTE_TIMEOUT_MS = 60 * 1000;
 export const FIRST_MOVER_BONUS = 0.2;
 
 /** Maximum event log size (keep only recent events) */
-export const MAX_EVENT_LOG_SIZE = 200;
+export const MAX_EVENT_LOG_SIZE = 100;
 
 /**
  * Market share redistribution (weekly, per industry).

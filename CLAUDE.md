@@ -124,6 +124,6 @@ VITE_ADSENSE_ENABLED=true                          # Enable/disable ads
 - **Workspace Commands**: Use `-w <package-name>` flag for package-specific operations
 - **Worker Dependency**: Games won't function without the WebSocket worker running
 - **Worker restart**: `wrangler dev` often hangs on Ctrl-C and may not exit. From another terminal run `npm run dev:websocket:restart` to kill the stuck worker and start a new one.
-- **Worker OOM**: Long or fast-running games can hit "JavaScript heap out of memory" in the worker. Macro history and broadcast payloads are capped (MAX_MACRO_HISTORY_ENTRIES, BROADCAST_MACRO_HISTORY_ENTRIES). For local dev, increase Node heap before starting the worker: `NODE_OPTIONS=--max-old-space-size=4096 npm run dev:worker` (or run dev:full from the game package with that env set).
+- **Worker OOM**: Long or fast-running games can hit "JavaScript heap out of memory" in the worker. The production worker has ~128MB heap; don't increase NODE_OPTIONS locally or you'll hide memory leaks. Macro history and broadcast payloads are capped (MAX_MACRO_HISTORY_ENTRIES, BROADCAST_MACRO_HISTORY_ENTRIES) to keep payloads small.
 - **License**: AGPL-3.0-only - network services must provide source code
 - **Framework Focus**: Aim for generic, reusable multiplayer game patterns
