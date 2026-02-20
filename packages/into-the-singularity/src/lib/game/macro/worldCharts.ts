@@ -49,12 +49,23 @@ export function buildWorldCharts(input: WorldChartsInput): WorldChartsResult {
             d => d.indicators.gdpGrowthRate * 100,
             DEFAULT_CHART_COLOR
         ),
-        globalGdpChartData: singleSeries(
-            historyData,
-            'Global GDP ($T)',
-            d => (d.indicators.globalGdp ?? 100_000_000_000_000) / 1e12,
-            DEFAULT_CHART_COLOR
-        ),
+        globalGdpChartData: isBitcoin
+            ? singleSeries(
+                  historyData,
+                  'Global GDP (₿)',
+                  d => {
+                      const gdp = d.indicators.globalGdp ?? 100_000_000_000_000;
+                      const btcPrice = d.indicators.assetPrices?.bitcoin || 1;
+                      return gdp / btcPrice;
+                  },
+                  DEFAULT_CHART_COLOR
+              )
+            : singleSeries(
+                  historyData,
+                  'Global GDP ($T)',
+                  d => (d.indicators.globalGdp ?? 100_000_000_000_000) / 1e12,
+                  DEFAULT_CHART_COLOR
+              ),
         inflationChartData: singleSeries(
             historyData,
             isBitcoin ? 'Deflation Rate' : 'Inflation Rate',

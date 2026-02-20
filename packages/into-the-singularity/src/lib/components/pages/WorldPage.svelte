@@ -211,7 +211,9 @@
                             height={ECONOMIC_INDICATOR_CHART_HEIGHT}
                             animate={false}
                             showLegend={false}
-                            yAxisFormat={(v) => formatCompactCurrency(v * 1e12)}
+                            yAxisFormat={macro.monetaryStandard === 'bitcoin'
+                                ? (v) => '₿' + formatCompactNumber(v)
+                                : (v) => formatCompactCurrency(v * 1e12)}
                         />
                     </div>
 
@@ -266,6 +268,7 @@
                         />
                     </div>
 
+                    {#if macro.monetaryStandard !== 'bitcoin'}
                     <!-- Bitcoin Adoption -->
                     <div class="flex flex-col">
                         <LineChart
@@ -290,6 +293,7 @@
                             showLegend={false}
                         />
                     </div>
+                    {/if}
 
                     <!-- AI Workforce Percentage -->
                     <div class="flex flex-col">

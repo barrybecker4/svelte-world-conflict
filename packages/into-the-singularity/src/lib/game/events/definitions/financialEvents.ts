@@ -7,11 +7,11 @@ const INFLATION_SPIKE_EVENT: BlackSwanEvent = {
     description: 'Loss of confidence in fiat currency drives a temporary surge in inflation.',
     baseProbability: 0,
     severity: 3,
-    duration: { type: 'months', count: 6 },
+    duration: { type: 'months', count: 8 },
     assetsAffected: ['bond_index'],
     primaryEffects: [
         { type: 'inflation_change', absolute: 0.04, description: 'Inflation increases 4%' },
-        { type: 'fiat_confidence_change', absolute: -5, description: 'Fiat confidence drops 5 points' },
+        { type: 'fiat_confidence_change', absolute: -8, description: 'Fiat confidence drops 8 points' },
         { type: 'market_sentiment_change', absolute: -15, description: 'Market sentiment drops 15 points' }
     ],
     secondaryEffects: [],
