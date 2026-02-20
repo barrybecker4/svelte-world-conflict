@@ -68,7 +68,8 @@ export function runPeriodicGameChecks(
     }
 
     const currentEventCount = gameStateData.macro.activeEvents.length;
-    if (currentEventCount > state.lastEventCount) {
+    // lastEventCount < 0 = uninitialized (first sync) - don't show pre-existing events on join-in-progress
+    if (state.lastEventCount >= 0 && currentEventCount > state.lastEventCount) {
         const newEvents = gameStateData.macro.activeEvents.slice(state.lastEventCount);
         if (newEvents.length > 0) {
             result.blackSwanEvent = newEvents[0];

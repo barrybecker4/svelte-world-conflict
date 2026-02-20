@@ -165,9 +165,13 @@ function queueCascadeEvent(cascade: Pick<CascadeTrigger, 'targetEvent' | 'delay'
 }
 
 /**
- * Check for pending cascade events that should trigger
+ * Check for pending cascade events that should trigger.
+ * Cascades also respect the grace period - no events (including cascades) fire in the first month.
  */
 function checkPendingCascades(state: GameState): void {
+    const daysSinceStart = daysBetween(state.config.startDate, state.currentDate);
+    if (daysSinceStart < BLACK_SWAN_GRACE_PERIOD_DAYS) return;
+
     const now = state.currentDate;
     const toTrigger: PendingCascade[] = [];
 

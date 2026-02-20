@@ -10,7 +10,6 @@ import {
     RECENT_YEAR_DAYS,
     MONTHLY_GRANULARITY_DAYS,
     YEARLY_GRANULARITY_DAYS,
-    MAX_RECENT_MONTH_ENTRIES,
     DAILY_GRANULARITY_UNTIL_ENTRIES
 } from '../constants/gameConstants';
 import { calculateAIWorkforcePercentage } from '../macro/macroIndicators';
@@ -104,20 +103,19 @@ export function hasSignificantChanges(previous: MacroHistorySnapshot, current: M
 }
 
 /**
- * Record at fixed intervals: 10 (3-day) + 12 (monthly) + 5 (yearly) = 27 points for 5 years.
+ * Record at fixed intervals. Trimming (MAX_MACRO_HISTORY_ENTRIES) caps total array size.
  *
- * - Last 30 days: every 3 days (10 points for Last Month chart)
- * - Days 31-365: every 30 days (12 points for Last Year chart)
+ * - First 10 entries: daily (bootstrap new-game "Last Month" chart)
+ * - Last 30 days: every 3 days (~10 points for Last Month chart)
+ * - Days 31-365: every 30 days (~12 points for Last Year chart)
  * - 365+ days: every 365 days (5 points for Last 5 Years chart)
- *
- * Cap: once we have 10 entries in the last 30 days, use monthly for new records.
  */
 export function shouldRecordByGranularity(
     previous: MacroHistoryEntry | null,
     currentDate: Date,
-    valuesChanged: boolean,
+    _valuesChanged: boolean,
     historyLength: number,
-    entriesInLast30Days: number
+    _entriesInLast30Days: number
 ): boolean {
     if (!previous) {
         return true;
@@ -131,13 +129,13 @@ export function shouldRecordByGranularity(
 
     const gap = Math.abs(daysBetween(previous.date, currentDate));
 
-    // First 10 entries: daily so "Last Month" fills quickly in new games
+    // First 10 entries: daily so "Last Month" chart fills quickly in new games
     if (historyLength < DAILY_GRANULARITY_UNTIL_ENTRIES) {
         return gap >= 1;
     }
 
-    // Last 30 days: every 3 days, but cap at 10 entries in that window
-    if (gap <= RECENT_MONTH_DAYS && entriesInLast30Days < MAX_RECENT_MONTH_ENTRIES) {
+    // Last 30 days: every 3 days (trimming caps total entries, no per-window cap needed)
+    if (gap <= RECENT_MONTH_DAYS) {
         return gap >= RECENT_MONTH_GRANULARITY_DAYS;
     }
 
