@@ -63,7 +63,7 @@ export function getHistoryForPeriod(
                 toEntryDate(history[0])
             );
             startDate = fiveYearsAgo > earliestDate ? fiveYearsAgo : earliestDate;
-            return aggregateMonthlyData(history, startDate, endDate);
+            return aggregateYearlyData(history, startDate, endDate);
         }
         default: {
             const _exhaustive: never = period;
@@ -120,34 +120,31 @@ function aggregateWeeklyData(history: MacroHistoryEntry[], startDate: Date, endD
 }
 
 /**
- * Aggregate monthly data points for last 5 years
- * Groups data by month and averages values
+ * Aggregate yearly data points for last 5 years.
+ * One point per year to reduce memory and keep 5-year view readable with limited history.
  */
-function aggregateMonthlyData(history: MacroHistoryEntry[], startDate: Date, endDate: Date): AggregatedDataPoint[] {
+function aggregateYearlyData(history: MacroHistoryEntry[], startDate: Date, endDate: Date): AggregatedDataPoint[] {
     const filtered = filterHistoryByDateRange(history, startDate, endDate);
     if (filtered.length === 0) return [];
 
-    const monthlyGroups = new Map<string, MacroHistoryEntry[]>();
+    const yearlyGroups = new Map<number, MacroHistoryEntry[]>();
     for (const entry of filtered) {
-        const entryDate = toEntryDate(entry);
-        const monthKey = `${entryDate.getFullYear()}-${String(entryDate.getMonth() + 1).padStart(2, '0')}`;
-        if (!monthlyGroups.has(monthKey)) monthlyGroups.set(monthKey, []);
-        monthlyGroups.get(monthKey)!.push(entry);
+        const year = toEntryDate(entry).getFullYear();
+        if (!yearlyGroups.has(year)) yearlyGroups.set(year, []);
+        yearlyGroups.get(year)!.push(entry);
     }
 
     const aggregated: AggregatedDataPoint[] = [];
-    for (const [monthKey, entries] of monthlyGroups.entries()) {
-        const [year, month] = monthKey.split('-').map(Number);
-        const monthStart = new Date(year, month - 1, 1);
+    for (const [year, entries] of yearlyGroups.entries()) {
+        const yearStart = new Date(year, 0, 1);
         const averaged = averageIndicatorSnapshots(entries.map(e => e.indicators));
         aggregated.push({
-            date: monthStart,
+            date: yearStart,
             indicators: averaged,
-            label: formatDateLabel(monthStart, 'month')
+            label: formatDateLabel(yearStart, 'year')
         });
     }
 
-    // Sort by date
     aggregated.sort((a, b) => a.date.getTime() - b.date.getTime());
     return aggregated;
 }
@@ -243,7 +240,7 @@ function getWeekStart(date: Date): Date {
 /**
  * Format date label based on granularity
  */
-function formatDateLabel(date: Date, granularity: 'day' | 'week' | 'month'): string {
+function formatDateLabel(date: Date, granularity: 'day' | 'week' | 'month' | 'year'): string {
     switch (granularity) {
         case 'day':
             return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
@@ -251,6 +248,8 @@ function formatDateLabel(date: Date, granularity: 'day' | 'week' | 'month'): str
             return `Week ${getWeekNumber(date)}`;
         case 'month':
             return date.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+        case 'year':
+            return date.getFullYear().toString();
     }
 }
 

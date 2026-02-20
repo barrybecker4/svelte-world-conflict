@@ -96,19 +96,14 @@ export function hasSignificantChanges(previous: MacroHistorySnapshot, current: M
 
 /**
  * Check if we should record based on granularity rules:
- * - Most recent year (last 365 days from current date): weekly (7+ days) or significant change
- * - Years 2-5 (older than 365 days): monthly (30+ days) or significant change
+ * - Most recent year: weekly (7+ days) - enforced even on significant change to retain 5y in 200 entries
+ * - Years 2-5: monthly (30+ days) - enforced even on significant change
  */
 export function shouldRecordByGranularity(
     previous: MacroHistoryEntry | null,
     currentDate: Date,
     valuesChanged: boolean
 ): boolean {
-    // Always record if values changed significantly
-    if (valuesChanged) {
-        return true;
-    }
-
     if (!previous) {
         return true;
     }
@@ -118,11 +113,11 @@ export function shouldRecordByGranularity(
     // Check if the previous entry is within the most recent year (365 days from current date)
     const isWithinRecentYear = daysSinceLastEntry <= RECENT_YEAR_DAYS;
 
-    // Most recent year: weekly granularity (7+ days since last entry)
+    // Enforce granularity always - never record more than weekly/monthly.
+    // Without this, significant-change bypass fills 200 entries in ~7 months, losing 5-year view.
     if (isWithinRecentYear) {
         return daysSinceLastEntry >= WEEKLY_GRANULARITY_DAYS;
     }
 
-    // Years 2-5: monthly granularity (30+ days since last entry)
     return daysSinceLastEntry >= MONTHLY_GRANULARITY_DAYS;
 }

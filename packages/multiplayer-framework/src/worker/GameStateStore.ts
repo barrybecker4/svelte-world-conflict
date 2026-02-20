@@ -27,6 +27,26 @@ const META_KEY_SUFFIX = '_meta';
 /** Log at most every N full GET/PUT to reduce heap churn on long-lived DO (e.g. tab open overnight) */
 const STATE_LOG_EVERY_N = 60;
 
+/**
+ * Attempt to log worker heap usage. Works in wrangler local dev (Node.js process);
+ * silently no-ops in production Cloudflare Workers (no process global).
+ */
+function logWorkerHeapIfAvailable(context: string): void {
+    try {
+        const proc = (globalThis as unknown as { process?: { memoryUsage?: () => { heapUsed: number; heapTotal: number; rss: number } } }).process;
+        if (proc?.memoryUsage) {
+            const mu = proc.memoryUsage();
+            const heapMb = (mu.heapUsed / 1024 / 1024).toFixed(0);
+            const totalMb = (mu.heapTotal / 1024 / 1024).toFixed(0);
+            const rssMb = (mu.rss / 1024 / 1024).toFixed(0);
+            const pct = ((mu.heapUsed / mu.heapTotal) * 100).toFixed(0);
+            console.log(`[DO] Worker heap ${context}: ${heapMb}/${totalMb}MB (${pct}%) rss=${rssMb}MB`);
+        }
+    } catch {
+        // Not available in production runtime
+    }
+}
+
 export class GameStateStore {
     private readonly corsHeaders: Record<string, string>;
     private readonly metaKey: string;
@@ -112,6 +132,7 @@ export class GameStateStore {
         this.requestCount++;
         if (this.requestCount % STATE_LOG_EVERY_N === 0) {
             console.log(`[DO] /state GET full size=${sizeKB}KB (logged every ${STATE_LOG_EVERY_N})`);
+            logWorkerHeapIfAvailable(`after GET #${this.requestCount}`);
         }
 
         return new Response(body, {
@@ -171,6 +192,7 @@ export class GameStateStore {
             console.log(
                 `[DO] /state PUT size=${sizeKB}KB lastUpdateAt=${lastUpdateAt} (logged every ${STATE_LOG_EVERY_N})`
             );
+            logWorkerHeapIfAvailable(`after PUT #${this.requestCount}`);
         }
 
         return new Response(JSON.stringify({ success: true, lastUpdateAt }), {

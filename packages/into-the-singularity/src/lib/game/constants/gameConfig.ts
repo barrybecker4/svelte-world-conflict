@@ -1,6 +1,7 @@
 // Game constants: Industries, Locations, Starting Tiers, AI Tiers
 
 import type { Industry, Location, StartingTier } from '$lib/game/types';
+import { DEFAULT_BITCOIN_PRICE } from './bitcoinConstants';
 
 export interface IndustryConfig {
     name: string;
@@ -270,7 +271,7 @@ export const DEFAULT_INITIAL_ASSET_PRICES = {
     stockIndex: 5000,
     bondIndex: 100,
     goldPerOz: 2800,
-    bitcoinPrice: 90000,
+    bitcoinPrice: DEFAULT_BITCOIN_PRICE,
     realEstateIndex: 400
 } as const;
 

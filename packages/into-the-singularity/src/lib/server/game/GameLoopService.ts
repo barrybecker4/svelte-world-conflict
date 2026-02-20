@@ -132,7 +132,13 @@ export async function processGameTick(gameId: string, storage: GameStorage): Pro
     game.lastTickAt = now;
     if (stateChanged) game.gameState = currentState;
 
-    await persistTickState(gameId, game, storage, active, now, stateChanged);
+    const saveSucceeded = await persistTickState(gameId, game, storage, active, now, stateChanged);
+    if (!saveSucceeded) {
+        // Version conflict: our state is stale (e.g. player bought bitcoin via API). Reload fresh
+        // state so we return correct data; we already avoided broadcasting our stale state.
+        const fresh = await storage.getGame(gameId);
+        if (fresh) return fresh;
+    }
 
     if (gameCompleted) {
         WebSocketNotifications.gameEnded(game.gameId, game).catch(() => {});
@@ -177,6 +183,11 @@ function processDaysWithEndYearCheck(
     }
 }
 
+/**
+ * Persist tick state and broadcast. Returns false if save failed due to version conflict
+ * (our state is stale - another request e.g. asset_trade saved first). Caller should reload
+ * and return fresh state so clients don't receive stale data that would overwrite correct state.
+ */
 async function persistTickState(
     gameId: string,
     game: GameRecord,
@@ -184,16 +195,16 @@ async function persistTickState(
     active: { loop: GameLoop; lastBroadcast: number },
     now: number,
     stateChanged: boolean
-): Promise<void> {
+): Promise<boolean> {
     try {
         await storage.saveGame(game, game.lastUpdateAt || 0);
         // lastUpdateAt is already set by saveGame from the DO PUT response; avoid extra GET /state
     } catch (error) {
         if (error instanceof Error && error.name === 'VersionConflictError') {
             logger.debug(`[GameLoopService] Version conflict for ${gameId}, will retry on next tick`);
-        } else {
-            throw error;
+            return false;
         }
+        throw error;
     }
 
     const shouldBroadcast = stateChanged || now - active.lastBroadcast >= BROADCAST_INTERVAL_MS;
@@ -202,6 +213,7 @@ async function persistTickState(
         game.gameState = active.loop.getState();
         WebSocketNotifications.gameUpdate(game).catch(() => {});
     }
+    return true;
 }
 
 /**

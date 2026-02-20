@@ -158,6 +158,9 @@ export function executeAction(ctx: ActionContext): string | null {
             if (side !== 'buy' && side !== 'sell') return 'Invalid trade side';
             const validAssets = ['stock_index', 'bond_index', 'gold', 'bitcoin', 'real_estate'];
             if (typeof asset !== 'string' || !validAssets.includes(asset)) return 'Invalid asset';
+            if (side === 'buy' && asset === 'bitcoin' && macro.monetaryStandard === 'bitcoin') {
+                return 'Cannot buy bitcoin under bitcoin standard';
+            }
             if (typeof amount !== 'number' || amount <= 0) return 'Invalid amount';
             const result = executeImmediateAssetTrade(
                 company,

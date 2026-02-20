@@ -67,7 +67,7 @@ describe('getHistoryForPeriod', () => {
         expect(result.length).toBeLessThanOrEqual(history.length);
     });
 
-    it('returns monthly aggregated data for 5years period', () => {
+    it('returns yearly aggregated data for 5years period', () => {
         const now = new Date('2025-06-15');
         const history: MacroHistoryEntry[] = [];
         for (let m = 0; m < 24; m++) {
@@ -76,6 +76,7 @@ describe('getHistoryForPeriod', () => {
         }
         const result = getHistoryForPeriod(history, '5years', now);
         expect(result.length).toBeGreaterThan(0);
+        expect(result.length).toBeLessThanOrEqual(5);
     });
 });
 

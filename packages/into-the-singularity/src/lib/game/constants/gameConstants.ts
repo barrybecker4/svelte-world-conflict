@@ -34,10 +34,13 @@ export const AI_INFRASTRUCTURE_PERCENT = 0.05;
 export const MAX_HISTORY_DAYS = 1825;
 
 /** Hard cap on macro history array length to avoid worker OOM in long games */
-export const MAX_MACRO_HISTORY_ENTRIES = 500;
+export const MAX_MACRO_HISTORY_ENTRIES = 200;
 
 /** Max macro history entries sent in WebSocket broadcast (reduces payload and client memory) */
-export const BROADCAST_MACRO_HISTORY_ENTRIES = 400;
+export const BROADCAST_MACRO_HISTORY_ENTRIES = 150;
+
+/** Recent entries keep full companySharePrices for share price charts; older entries strip to reduce memory */
+export const RECENT_FULL_MACRO_ENTRIES = 50;
 
 /** Granularity thresholds for macro history sampling */
 export const RECENT_YEAR_DAYS = 365; // Most recent year uses weekly granularity
@@ -90,7 +93,7 @@ export const POLICY_VOTE_TIMEOUT_MS = 60 * 1000;
 export const FIRST_MOVER_BONUS = 0.2;
 
 /** Maximum event log size (keep only recent events) */
-export const MAX_EVENT_LOG_SIZE = 500;
+export const MAX_EVENT_LOG_SIZE = 200;
 
 /**
  * Market share redistribution (weekly, per industry).
@@ -116,40 +119,4 @@ export const REST_OF_MARKET_COMPETITIVENESS = 100;
  */
 export const BROADCAST_EVENT_LOG_ENTRIES = 50;
 
-/** Theoretical Bitcoin supply cap (21M). Mined gradually; some lost; after ~2028 lost ~= mined. */
-export const BTC_MAX_SUPPLY = 21_000_000;
-
-/** Available supply for game dynamics. Safe approximation: ~18.7M (accounts for unmined + lost). */
-export const BTC_AVAILABLE_SUPPLY = 18_700_000;
-
-/** Fraction of circulating supply held by external market (retail, institutions, hodlers).
- * Game companies compete for the remaining (1 - EXTERNAL_BTC_HOLDING_FRACTION).
- */
-export const EXTERNAL_BTC_HOLDING_FRACTION = 0.75;
-
-/** When allocable supply gets scarce, price escalates. Base multiplier at utilization=1. */
-export const BTC_SCARCITY_BASE_MULTIPLIER = 75;
-
-/** Scarcity price exponent: multiplier = base * (totalHeld/maxGameHoldings)^exponent. */
-export const BTC_SCARCITY_EXPONENT = 3;
-
-/** Utilization above which an extra critical multiplier applies (near-exhaustion). */
-export const BTC_SCARCITY_CRITICAL_UTILIZATION = 0.9;
-
-/** Extra price multiplier when utilization >= BTC_SCARCITY_CRITICAL_UTILIZATION. */
-export const BTC_SCARCITY_CRITICAL_MULTIPLIER = 8;
-
-/** Minimum quantity (coins) for a trade to have material impact on price. */
-export const LARGE_BTC_TRADE_THRESHOLD = 1_000;
-
-/** Price impact per each LARGE_BTC_TRADE_THRESHOLD-sized chunk. Applied when quantity >= threshold. */
-export const BTC_TRADE_IMPACT_PER_THRESHOLD = 0.02;
-
-/** Max price impact per single trade (cap at ±25%). */
-export const BTC_MAX_TRADE_IMPACT = 0.25;
-
-/** Utilization above which price impact is boosted (0.5 = 50% of allocable supply held). */
-export const BTC_UTILIZATION_IMPACT_BOOST_THRESHOLD = 0.5;
-
-/** When utilization > threshold, impact multiplied by 1 + (utilization - threshold) * this. */
-export const BTC_UTILIZATION_IMPACT_BOOST_STRENGTH = 2;
+export * from './bitcoinConstants';

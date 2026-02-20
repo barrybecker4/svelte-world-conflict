@@ -248,6 +248,15 @@ describe('investments - executeImmediateAssetTrade validation', () => {
         expect(result.error).toBe('Invalid amount');
     });
 
+    it('rejects bitcoin buy under bitcoin standard', () => {
+        const company = makeCompany({ cash: 1e15 });
+        const companies = new Map<string, Company>([[company.id, company]]);
+        const macro = makeMacro({ monetaryStandard: 'bitcoin' });
+        const result = executeImmediateAssetTrade(company, 'buy', 'bitcoin', 1_000_000, macro, companies);
+        expect(result.success).toBe(false);
+        expect(result.error).toBe('Cannot buy bitcoin under bitcoin standard');
+    });
+
     it('rejects insufficient cash on buy', () => {
         const company = makeCompany({ cash: 100 });
         const companies = new Map<string, Company>([[company.id, company]]);
