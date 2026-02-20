@@ -195,6 +195,11 @@ export function createInitialGameStateFromSlots(
 
             if (setup) {
                 const company = createCompany(setup, config, player.playerId);
+                if (player.isAI) {
+                    const aiSlot = playerSlots.find(s => s.slotIndex === player.slotIndex && s.type === 'AI');
+                    company.isAI = true;
+                    company.aiDifficulty = aiSlot?.difficulty ?? config.aiDifficulty ?? 'medium';
+                }
                 companies.set(company.id, company);
                 player.companyId = company.id;
                 // Set initial player vote only for human players (AI players don't vote on time rate)

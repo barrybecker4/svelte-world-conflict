@@ -119,6 +119,10 @@ export interface Company {
     name: string;
     founderId: string;
     industry: Industry;
+    /** True when company is controlled by AI; set at creation */
+    isAI?: boolean;
+    /** AI difficulty for budget decisions; set at creation for AI companies */
+    aiDifficulty?: 'easy' | 'medium' | 'hard';
     location: Location;
     status: 'active' | 'bankrupt' | 'acquired';
     bankruptcyCause?: BankruptcyCause; // Set when company goes bankrupt
