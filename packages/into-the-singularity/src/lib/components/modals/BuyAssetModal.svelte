@@ -159,9 +159,11 @@ import { formatBitcoinAmount } from '$lib/game/utils/currencyDisplay';
 
             {#if cashAmount > 0 && price > 0}
                 <p class="text-sm text-gray-400">
-                    You will receive: {selectedAsset === 'bitcoin'
-                        ? formatBitcoinAmount(quantityPreview)
-                        : quantityPreview.toFixed(4)} {selectedAsset === 'bitcoin' ? '' : selectedAsset === 'gold' ? 'oz' : selectedAsset === 'real_estate' ? 'units' : 'shares'}
+                    You will receive: {#if selectedAsset === 'bitcoin'}
+                        <CurrencyAmount value={formatBitcoinAmount(quantityPreview)} />
+                    {:else}
+                        {quantityPreview.toFixed(4)} {selectedAsset === 'gold' ? 'oz' : selectedAsset === 'real_estate' ? 'units' : 'shares'}
+                    {/if}
                 </p>
             {/if}
 

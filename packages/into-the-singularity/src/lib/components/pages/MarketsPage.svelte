@@ -157,7 +157,7 @@
                             Bitcoin
                             <MetricTooltip text="Liquid bitcoin: cash reserves plus bitcoin holdings. Under bitcoin standard there is no separate fiat." />
                         </div>
-                        <div class="text-lg font-semibold">{formatBitcoinAmount(liquidBitcoin)}</div>
+                        <div class="text-lg font-semibold"><CurrencyAmount value={formatBitcoinAmount(liquidBitcoin)} /></div>
                         <div class="text-xs text-gray-500">—</div>
                     </div>
                 {:else}
@@ -200,7 +200,7 @@
                             Bitcoin
                             <MetricTooltip text="Amount of Bitcoin owned by your company. The value below shows the total market value of these holdings." />
                         </div>
-                        <div class="text-lg font-semibold">{formatBitcoinAmount(company.portfolio.bitcoin)}</div>
+                        <div class="text-lg font-semibold"><CurrencyAmount value={formatBitcoinAmount(company.portfolio.bitcoin)} /></div>
                         <div class="text-xs text-gray-500"><CurrencyAmount value={formatCurrency(company.portfolio.bitcoin * macro.assetPrices.bitcoin)} /></div>
                     </div>
                 {/if}

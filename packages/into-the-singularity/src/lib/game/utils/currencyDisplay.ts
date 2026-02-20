@@ -59,12 +59,21 @@ function formatScaledUSD(rounded: number): string | null {
     return null;
 }
 
+const SATOSHI_PER_BTC = 100_000_000;
+const SATOSHI_THRESHOLD_BTC = 0.001;
+
 /**
  * Format a raw BTC amount for display: at most 5 significant digits,
  * with thousands/millions comma delimiters when the amount is large.
+ * For amounts less than 0.001 BTC, displays in satoshis (e.g. "1,234 sat").
  */
 export function formatBitcoinAmount(btc: number | null | undefined): string {
     if (btc == null || isNaN(btc)) return '₿0';
+    if (btc < SATOSHI_THRESHOLD_BTC && btc > 0) {
+        const sats = Math.round(btc * SATOSHI_PER_BTC);
+        const formatted = sats.toLocaleString('en-US', { maximumFractionDigits: 0 });
+        return `${formatted} sat`;
+    }
     const rounded = toMaxSignificantDigits(btc);
     return '₿' + formatNumberWithCommas(rounded);
 }
