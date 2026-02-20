@@ -59,7 +59,6 @@ function makeCompany(overrides: Partial<Company>): Company {
             lobbyingPercent: 5,
             engineeringPercent: 0,
             manufacturingPercent: 0,
-            reservePercent: 0,
             aiPayrollPercent: 0,
             hiringPlan: { humans: 0, aiAssistants: 0, aiWorkers: 0, aiManagers: 0, aiExecutives: 0 },
             investmentOrders: [],
@@ -323,7 +322,6 @@ describe('investments - processInvestmentOrders', () => {
                 lobbyingPercent: 0,
                 engineeringPercent: 0,
                 manufacturingPercent: 0,
-                reservePercent: 0,
                 aiPayrollPercent: 0,
                 hiringPlan: { humans: 0, aiAssistants: 0, aiWorkers: 0, aiManagers: 0, aiExecutives: 0 },
                 investmentOrders: [{ asset: 'bitcoin', type: 'market', side: 'buy', amount: 50_000 }],
@@ -349,7 +347,6 @@ describe('investments - processInvestmentOrders', () => {
                 lobbyingPercent: 0,
                 engineeringPercent: 0,
                 manufacturingPercent: 0,
-                reservePercent: 0,
                 aiPayrollPercent: 0,
                 hiringPlan: { humans: 0, aiAssistants: 0, aiWorkers: 0, aiManagers: 0, aiExecutives: 0 },
                 investmentOrders: [

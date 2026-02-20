@@ -20,9 +20,9 @@ import { INDUSTRY_MILESTONE_ORDER } from './aiConstants';
 export type { AIDifficulty } from './AiDecisionHeuristics';
 
 /**
- * Scale five budget percentages to sum to 100 and set reserve to the remainder.
+ * Scale five budget percentages to sum to at most 100. Reserve is always derived as leftover.
  */
-function scaleBudgetPercentagesAndReserve(budget: WeeklyBudget): void {
+function scaleBudgetPercentages(budget: WeeklyBudget): void {
     const sumFive =
         budget.rdPercent +
         budget.marketingPercent +
@@ -37,15 +37,6 @@ function scaleBudgetPercentagesAndReserve(budget: WeeklyBudget): void {
         budget.engineeringPercent *= scale;
         budget.manufacturingPercent *= scale;
     }
-    budget.reservePercent = Math.max(
-        0,
-        100 -
-            budget.rdPercent -
-            budget.marketingPercent -
-            budget.lobbyingPercent -
-            budget.engineeringPercent -
-            budget.manufacturingPercent
-    );
 }
 
 /**
@@ -66,7 +57,6 @@ export function generateAIBudget(company: Company, state: GameState, difficulty:
         lobbyingPercent: decideLobbyingPercent(context),
         engineeringPercent: decideEngineeringPercent(context),
         manufacturingPercent: decideManufacturingPercent(context),
-        reservePercent: 0,
         aiPayrollPercent: decideAiPayrollPercent(context),
         hiringPlan: decideHiringPlan(context),
         investmentOrders: decideInvestments(context),
@@ -74,7 +64,7 @@ export function generateAIBudget(company: Company, state: GameState, difficulty:
         loanRepayment: decideLoanRepayment(context)
     };
 
-    scaleBudgetPercentagesAndReserve(budget);
+    scaleBudgetPercentages(budget);
     return budget;
 }
 

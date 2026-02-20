@@ -52,7 +52,6 @@ function makeCompany(overrides: Partial<Company> & { industry: Industry }): Comp
             lobbyingPercent: 5,
             engineeringPercent: 0,
             manufacturingPercent: 0,
-            reservePercent: 0,
             aiPayrollPercent: 0,
             hiringPlan: { humans: 0, aiAssistants: 0, aiWorkers: 0, aiManagers: 0, aiExecutives: 0 },
             investmentOrders: [],

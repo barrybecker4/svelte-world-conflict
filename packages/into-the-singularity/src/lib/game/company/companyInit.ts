@@ -48,7 +48,6 @@ export function buildInitialWeeklyBudget(industry: Industry): WeeklyBudget {
         lobbyingPercent: 5,
         engineeringPercent,
         manufacturingPercent,
-        reservePercent: 0,
         aiPayrollPercent: 0,
         hiringPlan: {
             humans: 0,

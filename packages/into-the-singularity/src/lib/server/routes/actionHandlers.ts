@@ -114,16 +114,6 @@ export function executeAction(ctx: ActionContext): string | null {
         case 'budget_update': {
             if (company.status !== 'active') return 'Company is not active';
             company.weeklyBudget = data as WeeklyBudget;
-            const wb = company.weeklyBudget;
-            wb.reservePercent = Math.max(
-                0,
-                100 -
-                    (wb.rdPercent +
-                        wb.marketingPercent +
-                        wb.lobbyingPercent +
-                        wb.engineeringPercent +
-                        wb.manufacturingPercent)
-            );
             break;
         }
 

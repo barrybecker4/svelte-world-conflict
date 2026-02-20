@@ -30,7 +30,6 @@ import { WEEKS_PER_YEAR } from '$lib/game/constants/gameConstants';
         lobbyingPercent: 0,
         engineeringPercent: 0,
         manufacturingPercent: 0,
-        reservePercent: 0,
         aiPayrollPercent: 0,
         hiringPlan: {
             humans: 0,
@@ -63,10 +62,8 @@ import { WEEKS_PER_YEAR } from '$lib/game/constants/gameConstants';
             // 4. We didn't just submit (justSubmitted prevents overwriting with stale company.weeklyBudget)
             if (lastCompanyId === null || lastCompanyId !== currentCompanyId || (!hasUserModified && !justSubmitted)) {
                 const wb = company.weeklyBudget;
-                const sumFive = wb.rdPercent + wb.marketingPercent + wb.lobbyingPercent + wb.engineeringPercent + wb.manufacturingPercent;
                 budget = {
                     ...wb,
-                    reservePercent: Math.max(0, 100 - sumFive),
                     aiPayrollPercent: wb.aiPayrollPercent ?? 0
                 };
                 lastCompanyId = currentCompanyId;
@@ -141,8 +138,6 @@ import { WEEKS_PER_YEAR } from '$lib/game/constants/gameConstants';
 
     async function submitBudget() {
         if (!company || !gameId || !playerId) return;
-
-        budget.reservePercent = Math.max(0, 100 - allocatedPercent);
 
         isSubmitting = true;
         try {
