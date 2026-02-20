@@ -1,6 +1,7 @@
 <script lang="ts">
     import { currentCompany, macroState, formatGameDate } from '$lib/stores/gameState';
     import { currencyMode } from '$lib/stores/currencyDisplay';
+    import { INDUSTRIES, LOCATIONS } from '$lib/game/constants';
     import { calculateLoanCost, calculateCreditAvailability } from '$lib/game/market/loans';
     import { formatCurrency as formatCurrencyUtil, formatSharePrice as formatSharePriceUtil, formatLargeCurrency } from '$lib/utils/currencyFormatting';
     import { formatBitcoinAmount } from '$lib/game/utils/currencyDisplay';
@@ -28,11 +29,11 @@
                 </div>
                 <div>
                     <div class="text-sm text-gray-400">Industry</div>
-                    <div class="text-lg font-semibold">{company.industry}</div>
+                    <div class="text-lg font-semibold">{INDUSTRIES[company.industry]?.name || company.industry}</div>
                 </div>
                 <div>
                     <div class="text-sm text-gray-400">Location</div>
-                    <div class="text-lg font-semibold">{company.location}</div>
+                    <div class="text-lg font-semibold">{LOCATIONS[company.location]?.name || company.location}</div>
                 </div>
                 <div>
                     <div class="text-sm text-gray-400">Status</div>
