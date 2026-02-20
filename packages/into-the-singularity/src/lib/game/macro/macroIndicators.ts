@@ -170,24 +170,28 @@ export function updateGDPGrowth(macro: MacroState): void {
  * Includes wage pressure from low unemployment (scaled by human workforce percentage)
  */
 export function updateInflation(macro: MacroState): void {
+    if (macro.monetaryStandard === 'bitcoin') {
+        // Bitcoin: deflation = g/(1+g) where g = GDP growth (fixed supply → prices 1/(1+g); e.g. 100% growth → 50% deflation)
+        const g = Math.max(-0.999, macro.gdpGrowthRate);
+        macro.btcDeflationRate = g / (1 + g);
+        macro.inflationRate = -macro.btcDeflationRate; // Negative = deflation
+        return;
+    }
+
+    // Fiat and transitional: still denominated in fiat; same drivers (wage pressure, confidence, etc.)
+    const baseInflation = 0.03; // 3%
+    const growthAdjustment = macro.gdpGrowthRate * 0.2;
+
+    const baseWagePressure = Math.max(0, (0.04 - macro.unemploymentRate) * 0.5);
+    const humanWorkforcePct = 1 - calculateAIWorkforcePercentage(macro);
+    const wagePressure = baseWagePressure * humanWorkforcePct;
+    const wagePressureComponent = wagePressure * 0.3;
+
+    const randomChange = (Math.random() - 0.5) * 0.01;
+
     if (macro.monetaryStandard === 'fiat') {
-        // Fiat: 2-8% inflation, varies with economic conditions
-        const baseInflation = 0.03; // 3%
-        const growthAdjustment = macro.gdpGrowthRate * 0.2;
-
-        // Wage pressure from low unemployment (scaled by human workforce percentage)
-        // Low unemployment (< 4%) creates wage pressure that feeds into inflation
-        const baseWagePressure = Math.max(0, (0.04 - macro.unemploymentRate) * 0.5);
-        const humanWorkforcePct = 1 - calculateAIWorkforcePercentage(macro);
-        const wagePressure = baseWagePressure * humanWorkforcePct;
-        // As AI becomes majority of workforce, wage pressure diminishes (e.g., 80% AI → 20% wage pressure impact)
-        const wagePressureComponent = wagePressure * 0.3;
-
-        // Low fiat confidence raises inflation (loss of confidence in currency)
+        // Fiat: 2-8% inflation; mild impact from low confidence
         const fiatConfidenceImpact = macro.fiatConfidence < 50 ? (50 - Math.max(0, macro.fiatConfidence)) * 0.001 : 0;
-
-        // Add small random monthly fluctuation (-0.5% to +0.5%)
-        const randomChange = (Math.random() - 0.5) * 0.01;
         macro.inflationRate = Math.max(
             0.02,
             Math.min(
@@ -195,17 +199,14 @@ export function updateInflation(macro: MacroState): void {
                 baseInflation + growthAdjustment + wagePressureComponent + fiatConfidenceImpact + randomChange
             )
         );
-    } else if (macro.monetaryStandard === 'bitcoin') {
-        // Bitcoin: 5-15% deflation (purchasing power gain)
-        const baseDeflation = 0.1; // 10%
-        const adoptionFactor = macro.bitcoinAdoption / 100;
-        macro.btcDeflationRate = Math.max(0.05, Math.min(0.15, baseDeflation * (0.5 + adoptionFactor * 0.5)));
-        macro.inflationRate = -macro.btcDeflationRate; // Negative = deflation
-    } else {
-        // Transitional: mix of both
-        macro.inflationRate = 0.01; // Low inflation
-        macro.btcDeflationRate = 0.05;
+        return;
     }
+
+    // Transitional: fiat breaking down; runaway inflation as confidence collapses (no artificial cap)
+    const runawayImpact = (100 - Math.max(0, macro.fiatConfidence)) * 0.004; // e.g. 0 confidence → +40%
+    const raw = baseInflation + growthAdjustment + wagePressureComponent + runawayImpact + randomChange;
+    macro.inflationRate = Math.max(0.02, Math.min(1.5, raw)); // Floor 2%, cap 150% for sanity
+    macro.btcDeflationRate = 0;
 }
 
 /**
@@ -359,11 +360,14 @@ export function updateFiatConfidence(macro: MacroState, gameState?: GameState): 
     }
 
     const randomFluctuation = (Math.random() - 0.5) * 10;
-    const inflationImpact = macro.monetaryStandard === 'fiat' ? (macro.inflationRate - 0.03) * -100 : 0;
+    const inflationImpact =
+        macro.monetaryStandard === 'fiat' || macro.monetaryStandard === 'transitional'
+            ? (macro.inflationRate - 0.03) * -100
+            : 0;
 
     let baseFiatConfidence = inverseCorrelation + randomFluctuation + inflationImpact;
 
-    if (macro.monetaryStandard === 'fiat') {
+    if (macro.monetaryStandard === 'fiat' || macro.monetaryStandard === 'transitional') {
         if (macro.unemploymentRate > 0.05) {
             baseFiatConfidence -= (macro.unemploymentRate - 0.05) * 50;
         }

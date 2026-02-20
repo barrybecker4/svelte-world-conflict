@@ -101,8 +101,8 @@ export function updateMacroEconomy(macro: MacroState, gameState: GameState): voi
     // Check for monetary standard transitions
     checkMonetaryStandardTransition(macro, gameState);
 
-    // Update cumulative inflation
-    if (macro.monetaryStandard === 'fiat') {
+    // Update cumulative inflation (transitional still denominated in fiat, so it accumulates)
+    if (macro.monetaryStandard === 'fiat' || macro.monetaryStandard === 'transitional') {
         macro.cumulativeInflation += macro.inflationRate / 365;
     } else if (macro.monetaryStandard === 'bitcoin') {
         macro.yearsOnBtcStandard += 1 / 365;
