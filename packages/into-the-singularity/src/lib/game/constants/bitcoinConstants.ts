@@ -40,3 +40,6 @@ export const BTC_UTILIZATION_IMPACT_BOOST_STRENGTH = 2;
 
 /** Default initial Bitcoin price ($) for new games. */
 export const DEFAULT_BITCOIN_PRICE = 80_000;
+
+/** When allocable supply exhausted, minimum BTC per buy order (trickle at astronomical price). */
+export const BTC_MIN_FILL_WHEN_EXHAUSTED = 1;

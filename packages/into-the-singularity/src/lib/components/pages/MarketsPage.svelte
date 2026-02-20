@@ -369,6 +369,7 @@
             {playerId}
             {company}
             {macro}
+            companies={gameStateData?.companies ?? new Map()}
             {formatCurrency}
             onclose={() => (showBuyModal = false)}
         />

@@ -4,8 +4,9 @@
     import CurrencyAmount from '$lib/components/CurrencyAmount.svelte';
     import type { Company, MacroState } from '$lib/game/types';
     import type { TradableAsset } from '$lib/game/types/events';
-import { getAssetName } from '$lib/game/market/MarketUpdater';
-import { formatBitcoinAmount } from '$lib/game/utils/currencyDisplay';
+    import { getAssetName } from '$lib/game/market/MarketUpdater';
+    import { applyBtcScarcityPricing, getBtcSupplyInfo } from '$lib/game/market/bitcoin';
+    import { formatBitcoinAmount } from '$lib/game/utils/currencyDisplay';
     import { logger } from 'multiplayer-framework/shared';
 
     const ALL_TRADABLE_ASSETS: TradableAsset[] = [
@@ -34,6 +35,7 @@ import { formatBitcoinAmount } from '$lib/game/utils/currencyDisplay';
         playerId: string | null;
         company: Company | null;
         macro: MacroState | null;
+        companies: Map<string, Company>;
         formatCurrency: (amount: number | null | undefined) => string;
         onclose: () => void;
     }
@@ -44,6 +46,7 @@ import { formatBitcoinAmount } from '$lib/game/utils/currencyDisplay';
         playerId,
         company,
         macro,
+        companies,
         formatCurrency,
         onclose,
     }: Props = $props();
@@ -66,7 +69,39 @@ import { formatBitcoinAmount } from '$lib/game/utils/currencyDisplay';
     let isSubmitting = $state(false);
 
     const price = $derived(macro ? getPrice(selectedAsset, macro) : 0);
-    const quantityPreview = $derived(price > 0 && cashAmount > 0 ? cashAmount / price : 0);
+    const btcPreview = $derived.by(() => {
+        if (selectedAsset !== 'bitcoin' || !macro || cashAmount <= 0) return null;
+        const basePrice = price;
+        if (basePrice <= 0) return null;
+        const scarcity = applyBtcScarcityPricing(basePrice, cashAmount, macro, companies);
+        let qty = scarcity.quantity;
+        qty = Math.min(qty, Math.floor(cashAmount / scarcity.price));
+        if (qty < 1 && cashAmount > 0) {
+            qty = 1;
+        }
+        const effectivePrice = qty >= 1 && qty * scarcity.price > cashAmount ? cashAmount / qty : scarcity.price;
+        return { quantity: qty, effectivePrice };
+    });
+    const quantityPreview = $derived(
+        price > 0 && cashAmount > 0
+            ? selectedAsset === 'bitcoin' && btcPreview
+                ? btcPreview.quantity
+                : cashAmount / price
+            : 0
+    );
+    const naiveQuantity = $derived(price > 0 && cashAmount > 0 ? cashAmount / price : 0);
+    const btcUtilization = $derived.by(() => {
+        if (selectedAsset !== 'bitcoin' || !macro) return 0;
+        const { totalHeld, maxGameHoldings } = getBtcSupplyInfo(macro, companies);
+        return maxGameHoldings > 0 ? totalHeld / maxGameHoldings : 0;
+    });
+    const isPartialFill = $derived(
+        selectedAsset === 'bitcoin' &&
+            btcUtilization >= 0.4 &&
+            btcPreview &&
+            btcPreview.quantity > 0 &&
+            btcPreview.quantity < naiveQuantity
+    );
     const canSubmit = $derived(
         company &&
         macro &&
@@ -159,10 +194,18 @@ import { formatBitcoinAmount } from '$lib/game/utils/currencyDisplay';
 
             {#if cashAmount > 0 && price > 0}
                 <p class="text-sm text-gray-400">
-                    You will receive: {#if selectedAsset === 'bitcoin'}
-                        <CurrencyAmount value={formatBitcoinAmount(quantityPreview)} />
+                    {#if selectedAsset === 'bitcoin' && isPartialFill && btcPreview}
+                        Due to limited supply, your order will only be partially filled. You will get
+                        <CurrencyAmount value={formatBitcoinAmount(btcPreview.quantity)} />
+                        for
+                        <CurrencyAmount value={formatCurrency(btcPreview.effectivePrice * btcPreview.quantity)} />
+                        (<CurrencyAmount value={formatCurrency(btcPreview.effectivePrice)} /> per ฿)
                     {:else}
-                        {quantityPreview.toFixed(4)} {selectedAsset === 'gold' ? 'oz' : selectedAsset === 'real_estate' ? 'units' : 'shares'}
+                        You will receive: {#if selectedAsset === 'bitcoin'}
+                            <CurrencyAmount value={formatBitcoinAmount(quantityPreview)} />
+                        {:else}
+                            {quantityPreview.toFixed(4)} {selectedAsset === 'gold' ? 'oz' : selectedAsset === 'real_estate' ? 'units' : 'shares'}
+                        {/if}
                     {/if}
                 </p>
             {/if}

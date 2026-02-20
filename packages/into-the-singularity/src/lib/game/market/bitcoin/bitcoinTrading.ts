@@ -12,7 +12,8 @@ import {
     BTC_TRADE_IMPACT_PER_THRESHOLD,
     BTC_MAX_TRADE_IMPACT,
     BTC_UTILIZATION_IMPACT_BOOST_THRESHOLD,
-    BTC_UTILIZATION_IMPACT_BOOST_STRENGTH
+    BTC_UTILIZATION_IMPACT_BOOST_STRENGTH,
+    BTC_MIN_FILL_WHEN_EXHAUSTED
 } from '$lib/game/constants/gameConstants';
 
 export function getTotalBitcoinHeld(companies: Map<string, Company>): number {
@@ -34,7 +35,18 @@ export function getBtcSupplyInfo(
     return { available, maxGameHoldings, totalHeld };
 }
 
-/** Trade execution scarcity multiplier. MarketUpdater uses a different formula for daily return premium. */
+/**
+ * Fill fraction of order based on remaining allocable supply.
+ * 60% supply remains -> ~90% fill; 10% remains -> ~2% fill; 0% -> min 1 BTC trickle.
+ */
+function getScarcityFillFraction(availableRatio: number): number {
+    if (availableRatio >= 0.6) return 0.9 + (availableRatio - 0.6) * 0.25;
+    if (availableRatio >= 0.1) return 0.02 + (availableRatio - 0.1) * 1.76;
+    if (availableRatio > 0) return availableRatio * 0.2;
+    return 0;
+}
+
+/** Trade execution: fractional fills and scarcity pricing. Price rises as supply depletes; exhausted allows min 1 BTC at astronomical price. */
 export function applyBtcScarcityPricing(
     basePrice: number,
     orderAmount: number,
@@ -43,11 +55,27 @@ export function applyBtcScarcityPricing(
 ): { price: number; quantity: number } {
     const { available, maxGameHoldings, totalHeld } = getBtcSupplyInfo(macro, companies);
     const utilization = maxGameHoldings > 0 ? Math.min(1, totalHeld / maxGameHoldings) : 0;
+    const availableRatio = maxGameHoldings > 0 ? available / maxGameHoldings : 0;
+
     const scarcityMultiplier = Math.max(1, BTC_SCARCITY_BASE_MULTIPLIER * Math.pow(utilization, BTC_SCARCITY_EXPONENT));
     const criticalMultiplier = utilization >= BTC_SCARCITY_CRITICAL_UTILIZATION ? BTC_SCARCITY_CRITICAL_MULTIPLIER : 1;
-    const price = basePrice * scarcityMultiplier * criticalMultiplier;
-    let quantity = orderAmount / price;
-    if (available > 0) quantity = Math.min(quantity, available);
+    let price = basePrice * scarcityMultiplier * criticalMultiplier;
+
+    let quantity: number;
+    if (available > 0) {
+        const rawQuantity = orderAmount / price;
+        const fillFraction = getScarcityFillFraction(availableRatio);
+        quantity = Math.min(rawQuantity * fillFraction, available);
+    } else {
+        quantity = BTC_MIN_FILL_WHEN_EXHAUSTED;
+        price = orderAmount / quantity;
+    }
+
+    if (quantity < 1 && orderAmount > 0) {
+        quantity = BTC_MIN_FILL_WHEN_EXHAUSTED;
+        price = orderAmount / quantity;
+    }
+
     return { price, quantity };
 }
 
