@@ -90,6 +90,53 @@ describe('decideLoanRequest', () => {
         const ctx = { ...baseContext, company: unprofitable };
         expect(decideLoanRequest(ctx)).toBe(0);
     });
+
+    it('returns 0 when debt ratio >= 0.2', () => {
+        const leveraged = minimalCompany({
+            id: 'c1',
+            cash: 50_000,
+            valuation: 1_000_000,
+            totalDebt: 250_000,
+            creditLine: 500_000,
+            creditUsed: 200_000,
+            dailyRevenue: 20_000,
+            dailyCosts: { ...baseContext.company.dailyCosts, total: 10_000 }
+        });
+        const ctx = { ...baseContext, company: leveraged };
+        expect(decideLoanRequest(ctx)).toBe(0);
+    });
+
+    it('returns 0 when monetary standard is bitcoin', () => {
+        const bitcoinMacro = { ...baseContext.macro, monetaryStandard: 'bitcoin' as const };
+        const company = minimalCompany({
+            id: 'c1',
+            cash: 50_000,
+            valuation: 1_000_000,
+            totalDebt: 0,
+            creditLine: 500_000,
+            creditUsed: 0,
+            dailyRevenue: 20_000,
+            dailyCosts: { ...baseContext.company.dailyCosts, total: 10_000 }
+        });
+        const ctx = { ...baseContext, company, macro: bitcoinMacro };
+        expect(decideLoanRequest(ctx)).toBe(0);
+    });
+
+    it('returns positive when conditions met (fiat, low debt, remaining credit)', () => {
+        const company = minimalCompany({
+            id: 'c1',
+            cash: 50_000,
+            valuation: 1_000_000,
+            totalDebt: 50_000,
+            creditLine: 500_000,
+            creditUsed: 50_000,
+            dailyRevenue: 20_000,
+            dailyCosts: { ...baseContext.company.dailyCosts, total: 10_000, debtService: 500 }
+        });
+        const ctx = { ...baseContext, company };
+        const result = decideLoanRequest(ctx);
+        expect(result).toBeGreaterThan(0);
+    });
 });
 
 describe('decideLoanRepayment', () => {

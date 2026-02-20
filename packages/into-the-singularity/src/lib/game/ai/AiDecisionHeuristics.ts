@@ -338,7 +338,7 @@ export function decideInvestments(context: AIDecisionContext): WeeklyBudget['inv
 }
 
 /**
- * Decide loan request. Do not take loans when nearly insolvent.
+ * Decide loan request. Conservative: avoid over-leveraging that leads to bankruptcy.
  */
 export function decideLoanRequest(context: AIDecisionContext): number {
     const { company, macro, difficulty } = context;
@@ -350,13 +350,39 @@ export function decideLoanRequest(context: AIDecisionContext): number {
         return 0;
     }
 
-    const availableCredit = calculateCreditAvailability(company, macro);
-    const requestAmount = availableCredit * 0.5;
+    // Do not add debt when already heavily leveraged (debt > 20% of valuation)
+    const debtRatio = company.valuation > 0 ? company.totalDebt / company.valuation : 0;
+    if (debtRatio >= 0.2) {
+        return 0;
+    }
+
+    // Do not add debt when debt service already burdensome (>15% of revenue)
+    const debtServiceRatio =
+        company.dailyRevenue > 0 ? company.dailyCosts.debtService / company.dailyRevenue : 0;
+    if (debtServiceRatio >= 0.15) {
+        return 0;
+    }
+
+    // Under Bitcoin standard, borrowing is expensive (real cost includes BTC appreciation)
+    if (macro.monetaryStandard === 'bitcoin') {
+        return 0;
+    }
+
+    const creditLine = company.creditLine ?? calculateCreditAvailability(company, macro);
+    const creditUsed = company.creditUsed ?? 0;
+    const remainingCredit = Math.max(0, creditLine - creditUsed);
+
+    if (remainingCredit <= 0) {
+        return 0;
+    }
+
+    // Request a small fraction of remaining credit (was 50% of full line; now 15% of remaining)
+    const requestAmount = remainingCredit * 0.15;
 
     const difficultyMultiplier = getDifficultyMultiplier(difficulty, {
-        easy: 0.3,
-        medium: 0.5,
-        hard: 0.7
+        easy: 0.2,
+        medium: 0.35,
+        hard: 0.5
     });
 
     return requestAmount * difficultyMultiplier;
