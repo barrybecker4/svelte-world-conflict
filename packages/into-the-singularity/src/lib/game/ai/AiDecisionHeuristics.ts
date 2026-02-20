@@ -3,6 +3,12 @@
 import type { Company, WeeklyBudget, GameState, AiDifficulty } from '../types';
 import { calculateCreditAvailability } from '$lib/game/market/loans';
 import {
+    INDUSTRY_BUDGET_PREFERENCES,
+    getMinAdvisable
+} from '$lib/game/constants/industryBudgetPreferences';
+import { CorporateCalculator } from '$lib/game/company/CorporateCalculator';
+import { getEffectiveHumanSalary } from '$lib/game/company/formulas';
+import {
     getWeeklyFinancials,
     isInHiringDistress,
     buildDistressLayoffPlan,
@@ -152,6 +158,99 @@ export function decideLobbyingPercent(context: AIDecisionContext): number {
 }
 
 /**
+ * Decide engineering percentage based on industry and difficulty
+ */
+export function decideEngineeringPercent(context: AIDecisionContext): number {
+    const { company, difficulty } = context;
+    const prefs = INDUSTRY_BUDGET_PREFERENCES[company.industry];
+    const guidance = prefs.engineeringGuidance;
+    const minAdvisable = getMinAdvisable(guidance, 5);
+    const optimal = guidance ? guidance[2] : 15;
+
+    const cashRatio = calculateCashRatio(company);
+    if (cashRatio < 0.1) {
+        return minAdvisable;
+    }
+
+    const difficultyTarget = getDifficultyMultiplier(difficulty, {
+        easy: 0,
+        medium: 0.5,
+        hard: 1.0
+    });
+    const target = minAdvisable + (optimal - minAdvisable) * difficultyTarget;
+    return Math.max(minAdvisable, Math.min(optimal, Math.round(target)));
+}
+
+/**
+ * Decide manufacturing percentage based on industry and difficulty
+ */
+export function decideManufacturingPercent(context: AIDecisionContext): number {
+    const { company, difficulty } = context;
+    const prefs = INDUSTRY_BUDGET_PREFERENCES[company.industry];
+    const guidance = prefs.manufacturingGuidance;
+    const minAdvisable = getMinAdvisable(guidance, 5);
+    const optimal = guidance ? guidance[2] : 15;
+
+    const cashRatio = calculateCashRatio(company);
+    if (cashRatio < 0.1) {
+        return minAdvisable;
+    }
+
+    const difficultyTarget = getDifficultyMultiplier(difficulty, {
+        easy: 0,
+        medium: 0.5,
+        hard: 1.0
+    });
+    const target = minAdvisable + (optimal - minAdvisable) * difficultyTarget;
+    return Math.max(minAdvisable, Math.min(optimal, Math.round(target)));
+}
+
+/**
+ * Decide AI payroll percentage. Increases over time as AI gets better and cheaper.
+ * Hard AI adopts aggressively; easy stays human-heavy.
+ */
+export function decideAiPayrollPercent(context: AIDecisionContext): number {
+    const { company, macro, difficulty, gameYear } = context;
+    const cashRatio = calculateCashRatio(company);
+    const financials = getWeeklyFinancials(company);
+
+    if (cashRatio < 0.15 || isInHiringDistress(financials, company)) {
+        return 0;
+    }
+
+    const effectiveAICostAnnual = CorporateCalculator.calculateEffectiveAICostPerHumanEquivalent(
+        company,
+        macro
+    ) * 12;
+    const humanSalary = getEffectiveHumanSalary(company, macro);
+    const aiCostEffective = effectiveAICostAnnual < humanSalary * 1.2;
+
+    if (difficulty === 'easy') {
+        return gameYear >= 2027 && aiCostEffective ? 5 : 0;
+    }
+
+    if (difficulty === 'medium') {
+        if (!aiCostEffective) return 0;
+        if (gameYear < 2027) return 5;
+        if (gameYear < 2028) return 10;
+        if (gameYear < 2032) return 10 + ((gameYear - 2028) / 4) * 15;
+        if (gameYear < 2040) return 25 + ((gameYear - 2032) / 8) * 15;
+        return 40;
+    }
+
+    if (difficulty === 'hard') {
+        if (gameYear < 2024) return 0;
+        if (gameYear < 2027) return 5 + ((gameYear - 2024) / 3) * 10;
+        if (gameYear < 2030) return 15 + ((gameYear - 2027) / 3) * 20;
+        if (gameYear < 2035) return 35 + ((gameYear - 2030) / 5) * 25;
+        if (gameYear < 2045) return 60 + ((gameYear - 2035) / 10) * 20;
+        return 80;
+    }
+
+    return 0;
+}
+
+/**
  * Decide hiring plan
  */
 export function decideHiringPlan(context: AIDecisionContext): WeeklyBudget['hiringPlan'] {
@@ -180,72 +279,78 @@ export function decideHiringPlan(context: AIDecisionContext): WeeklyBudget['hiri
 }
 
 /**
- * Decide investment orders
+ * Decide investment orders. Conservative and difficulty-aware.
+ * Sells assets when cash-poor to avoid bankruptcy.
  */
 export function decideInvestments(context: AIDecisionContext): WeeklyBudget['investmentOrders'] {
     const { company, macro, difficulty } = context;
-
     const orders: WeeklyBudget['investmentOrders'] = [];
-
-    // Only invest if cash rich
     const cashRatio = calculateCashRatio(company);
-    if (cashRatio < 0.15) {
+
+    if (cashRatio < 0.08) {
+        const portfolio = company.portfolio;
+        if (portfolio.bitcoin > 0 && macro.assetPrices.bitcoin > 0) {
+            const sellQty = Math.floor(portfolio.bitcoin * 0.5);
+            if (sellQty > 0) {
+                orders.push({ asset: 'bitcoin', type: 'market', side: 'sell', amount: sellQty });
+            }
+        }
+        if (portfolio.stock_index > 0 && macro.assetPrices.stockIndex > 0) {
+            const sellQty = Math.floor(portfolio.stock_index * 0.5);
+            if (sellQty > 0) {
+                orders.push({ asset: 'stock_index', type: 'market', side: 'sell', amount: sellQty });
+            }
+        }
         return orders;
     }
 
-    // Invest in Bitcoin if adoption is rising
-    if (macro.bitcoinAdoption > 0.3 && macro.assetPrices.bitcoin > 0) {
-        const btcAmount = company.cash * 0.1; // 10% of cash
-        orders.push({
-            asset: 'bitcoin',
-            type: 'market',
-            side: 'buy',
-            amount: btcAmount
-        });
+    if (cashRatio < 0.25) {
+        return orders;
     }
 
-    // Invest in stocks if market sentiment is positive (0-1 scale)
-    if (macro.marketSentiment > 0.2) {
-        const stockAmount = company.cash * 0.15;
-        orders.push({
-            asset: 'stock_index',
-            type: 'market',
-            side: 'buy',
-            amount: stockAmount
-        });
+    const investCapPct = getDifficultyMultiplier(difficulty, { easy: 0.05, medium: 0.1, hard: 0.15 });
+    const maxInvestTotal = company.cash * investCapPct;
+    let investedSoFar = 0;
+
+    if (
+        macro.bitcoinAdoption > 0.4 &&
+        macro.assetPrices.bitcoin > 0 &&
+        investedSoFar < maxInvestTotal
+    ) {
+        const btcAmount = Math.min(maxInvestTotal - investedSoFar, company.cash * 0.05);
+        if (btcAmount > 100) {
+            orders.push({ asset: 'bitcoin', type: 'market', side: 'buy', amount: btcAmount });
+            investedSoFar += btcAmount;
+        }
     }
 
-    // Difficulty adjustments
-    const difficultyMultiplier = getDifficultyMultiplier(difficulty, {
-        easy: 0.5,
-        medium: 1.0,
-        hard: 1.5
-    });
-
-    for (const order of orders) {
-        order.amount *= difficultyMultiplier;
+    if (
+        macro.marketSentiment > 0.4 &&
+        investedSoFar < maxInvestTotal
+    ) {
+        const stockAmount = Math.min(maxInvestTotal - investedSoFar, company.cash * 0.08);
+        if (stockAmount > 100) {
+            orders.push({ asset: 'stock_index', type: 'market', side: 'buy', amount: stockAmount });
+        }
     }
 
     return orders;
 }
 
 /**
- * Decide loan request
+ * Decide loan request. Do not take loans when nearly insolvent.
  */
 export function decideLoanRequest(context: AIDecisionContext): number {
     const { company, macro, difficulty } = context;
 
-    // Only take loans if cash poor and profitable
     const cashRatio = calculateCashRatio(company);
     const isProfitable = company.dailyRevenue > company.dailyCosts.total;
 
-    if (cashRatio > 0.2 || !isProfitable) {
+    if (cashRatio > 0.2 || !isProfitable || cashRatio < 0.02) {
         return 0;
     }
 
     const availableCredit = calculateCreditAvailability(company, macro);
-
-    // Request up to 50% of available credit
     const requestAmount = availableCredit * 0.5;
 
     const difficultyMultiplier = getDifficultyMultiplier(difficulty, {
@@ -258,24 +363,21 @@ export function decideLoanRequest(context: AIDecisionContext): number {
 }
 
 /**
- * Decide loan repayment
+ * Decide loan repayment. Do not repay when cash ratio is low.
  */
 export function decideLoanRepayment(context: AIDecisionContext): number {
     const { company, difficulty } = context;
 
-    // Repay if cash rich and have debt
     if (company.totalDebt === 0) {
         return 0;
     }
 
     const cashRatio = calculateCashRatio(company);
-    if (cashRatio < 0.3) {
+    if (cashRatio < 0.2) {
         return 0;
     }
 
-    // Repay 10% of debt per week if cash rich
     const repayment = company.totalDebt * 0.1;
-
     const difficultyMultiplier = getDifficultyMultiplier(difficulty, {
         easy: 0.05,
         medium: 0.1,

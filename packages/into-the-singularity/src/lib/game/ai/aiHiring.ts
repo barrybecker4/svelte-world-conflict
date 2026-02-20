@@ -22,7 +22,10 @@ export function getWeeklyFinancials(company: Company): WeeklyFinancials {
 
 /** True if company should consider layoffs instead of hiring */
 export function isInHiringDistress(financials: WeeklyFinancials, company: Company): boolean {
-    return financials.weeklyRevenue < financials.weeklyCosts && financials.availableCash < company.valuation * 0.1;
+    return (
+        financials.weeklyCosts > financials.weeklyRevenue * 1.1 &&
+        financials.availableCash < company.valuation * 0.1
+    );
 }
 
 export function buildDistressLayoffPlan(company: Company): WeeklyBudget['hiringPlan'] {
@@ -35,6 +38,12 @@ export function buildDistressLayoffPlan(company: Company): WeeklyBudget['hiringP
     };
     if (company.humanEmployees > 10) {
         plan.humans = -Math.floor(company.humanEmployees * 0.05);
+    }
+    if (company.aiEmployees.assistants > 20) {
+        plan.aiAssistants = -Math.floor(company.aiEmployees.assistants * 0.1);
+    }
+    if (company.aiEmployees.workers > 10) {
+        plan.aiWorkers = -Math.floor(company.aiEmployees.workers * 0.08);
     }
     return plan;
 }
@@ -57,8 +66,8 @@ function weeklyCostForTier(tier: keyof typeof AI_TIERS, gameYear: number): numbe
 export function addAssistantHiring(plan: WeeklyBudget['hiringPlan'], gameYear: number, company: Company): void {
     if (gameYear < AI_TIERS.assistant.availableFrom) return;
     const cost = weeklyCostForTier('assistant', gameYear);
-    if (company.cash > cost * 10) {
-        plan.aiAssistants = Math.floor(company.cash / cost / 10);
+    if (company.cash > cost * 20) {
+        plan.aiAssistants = Math.floor(company.cash / cost / 20);
     }
 }
 
@@ -66,7 +75,7 @@ export function addWorkerHiring(plan: WeeklyBudget['hiringPlan'], gameYear: numb
     if (gameYear < AI_TIERS.worker.availableFrom) return;
     if (company.aiEmployees.assistants <= 50) return;
     const cost = weeklyCostForTier('worker', gameYear);
-    if (company.cash > cost * 10) {
+    if (company.cash > cost * 20) {
         plan.aiWorkers = Math.floor(company.cash / cost / 20);
     }
 }
@@ -75,7 +84,7 @@ export function addManagerHiring(plan: WeeklyBudget['hiringPlan'], gameYear: num
     if (gameYear < AI_TIERS.manager.availableFrom) return;
     if (company.aiEmployees.workers <= 20) return;
     const cost = weeklyCostForTier('manager', gameYear);
-    if (company.cash > cost * 10) {
+    if (company.cash > cost * 20) {
         plan.aiManagers = Math.floor(company.cash / cost / 30);
     }
 }
@@ -84,7 +93,7 @@ export function addExecutiveHiring(plan: WeeklyBudget['hiringPlan'], gameYear: n
     if (gameYear < AI_TIERS.executive.availableFrom) return;
     if (company.aiEmployees.managers <= 5) return;
     const cost = weeklyCostForTier('executive', gameYear);
-    if (company.cash > cost * 10) {
+    if (company.cash > cost * 20) {
         plan.aiExecutives = Math.floor(company.cash / cost / 50);
     }
 }

@@ -23,6 +23,7 @@ import {
     getMarketingOutlierBelow,
     getEngMfgOutlierBelow
 } from '$lib/game/constants/industryBudgetPreferences';
+import { generateAIBudget, decideRDFocus } from '$lib/game/ai/AIDecisionEngine';
 
 /**
  * Process weekly updates for all active companies
@@ -30,6 +31,13 @@ import {
 export function processWeeklyUpdates(state: GameState): void {
     for (const company of state.companies.values()) {
         if (company.status !== 'active') continue;
+
+        if (company.isAI) {
+            const difficulty = company.aiDifficulty ?? state.config.aiDifficulty ?? 'medium';
+            company.weeklyBudget = generateAIBudget(company, state, difficulty);
+            const rdFocus = decideRDFocus(company, state.macro);
+            company.techState.rdFocus = rdFocus;
+        }
 
         // 1. Process hiring/firing
         processWorkforceChanges(company, state);
