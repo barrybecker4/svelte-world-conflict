@@ -342,14 +342,42 @@ export function updateMarketSentiment(macro: MacroState): void {
 
 /**
  * Update fiat confidence
- * Roughly inversely correlated with bitcoin adoption, with active event effects.
+ * Zero under Bitcoin standard. Otherwise roughly inversely correlated with bitcoin adoption
+ * (steeper erosion above 50% adoption), with inflation, instability, and event effects.
  */
 export function updateFiatConfidence(macro: MacroState, gameState?: GameState): void {
-    const inverseCorrelation = 100 - macro.bitcoinAdoption * 0.5;
+    if (macro.monetaryStandard === 'bitcoin') {
+        macro.fiatConfidence = 0;
+        return;
+    }
+
+    let inverseCorrelation: number;
+    if (macro.bitcoinAdoption <= 50) {
+        inverseCorrelation = 100 - macro.bitcoinAdoption * 0.4;
+    } else {
+        inverseCorrelation = 80 - (macro.bitcoinAdoption - 50) * 1.6;
+    }
+
     const randomFluctuation = (Math.random() - 0.5) * 10;
     const inflationImpact = macro.monetaryStandard === 'fiat' ? (macro.inflationRate - 0.03) * -100 : 0;
 
     let baseFiatConfidence = inverseCorrelation + randomFluctuation + inflationImpact;
+
+    if (macro.monetaryStandard === 'fiat') {
+        if (macro.unemploymentRate > 0.05) {
+            baseFiatConfidence -= (macro.unemploymentRate - 0.05) * 50;
+        }
+        const fear = typeof macro.fearIndex === 'number' ? macro.fearIndex : 0;
+        baseFiatConfidence -= fear * 0.1;
+        const stability =
+            typeof macro.politicalStability === 'number'
+                ? macro.politicalStability > 1
+                    ? macro.politicalStability / 100
+                    : macro.politicalStability
+                : 1;
+        baseFiatConfidence -= (1 - stability) * 20;
+    }
+
     if (gameState) {
         baseFiatConfidence += sumFiatConfidenceFromEvents(macro.activeEvents, gameState.currentDate);
     }
@@ -366,8 +394,10 @@ export function checkMonetaryStandardTransition(macro: MacroState, gameState: Ga
     // Full adoption (e.g. 100%) always means bitcoin standard regardless of fiat confidence
     if (macro.bitcoinAdoption >= 99) {
         macro.monetaryStandard = 'bitcoin';
+        macro.fiatConfidence = 0;
     } else if (macro.bitcoinAdoption > 60 && macro.fiatConfidence < 40) {
         macro.monetaryStandard = 'bitcoin';
+        macro.fiatConfidence = 0;
     } else if (macro.bitcoinAdoption > 30 || macro.fiatConfidence < 60) {
         macro.monetaryStandard = 'transitional';
     } else {
