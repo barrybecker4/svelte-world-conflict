@@ -5,7 +5,8 @@
     import { loadGameCreator } from '$lib/client/stores/clientStorage';
     import { LineChart } from 'shared-ui';
     import type { Dataset } from 'shared-ui';
-    import { getHistoryForPeriod, type TimePeriod } from '$lib/game/macro/macroHistory';
+    import { getHistoryForPeriod, type TimePeriod, type AggregatedDataPoint } from '$lib/game/macro/macroHistory';
+    import { deserializeDate } from '$lib/game/utils/serializationUtils';
     import { formatCurrency as formatCurrencyUtil } from '$lib/utils/currencyFormatting';
     import { formatBitcoinAmount, CurrencyDisplay } from '$lib/game/utils/currencyDisplay';
     import { formatCompactNumber } from '$lib/utils/compactNumberFormatting';
@@ -43,6 +44,41 @@
         ? getHistoryForPeriod(gameStateData.macroHistory, timePeriod, gameStateData.currentDate)
         : []);
 
+    // Use real history when available; when macroHistory is empty at game start, show current
+    // prices as a single point so charts appear immediately (avoid needing a page refresh)
+    let chartHistoryData = $derived.by((): AggregatedDataPoint[] => {
+        if (historyData.length > 0) return historyData;
+        if (!macro || !gameStateData) return [];
+        const date = deserializeDate(gameStateData.currentDate);
+        const ap = macro.assetPrices;
+        return [
+            {
+                date,
+                indicators: {
+                    gdpGrowthRate: 0,
+                    globalGdp: macro.globalGdp ?? 0,
+                    inflationRate: 0,
+                    unemploymentRate: 0,
+                    interestRate: 0,
+                    marketSentiment: 0,
+                    bitcoinAdoption: 0,
+                    fiatConfidence: 0,
+                    btcDeflationRate: 0,
+                    aiWorkforcePercentage: 0,
+                    assetPrices: {
+                        stockIndex: ap?.stockIndex ?? 0,
+                        bondIndex: ap?.bondIndex ?? 0,
+                        gold: ap?.gold ?? 0,
+                        bitcoin: ap?.bitcoin ?? 0,
+                        realEstate: ap?.realEstate ?? 0
+                    },
+                    companySharePrices: {}
+                },
+                label: date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+            }
+        ];
+    });
+
     const MARKET_TIME_SERIES_CHART_HEIGHT_PX = 160; // 30% less than previous 200px
 
     // Chart colors
@@ -57,10 +93,10 @@
     // Prepare chart data for each asset
     // Use current prices as fallback for entries without assetPrices (backward compatibility)
     let stockChartData = $derived({
-        labels: historyData.map(d => d.label),
+        labels: chartHistoryData.map(d => d.label),
         datasets: [{
             label: 'Stock Index',
-            data: historyData.map(d => {
+            data: chartHistoryData.map(d => {
                 const price = d.indicators.assetPrices?.stockIndex;
                 return price != null && price > 0 ? price : (macro?.assetPrices?.stockIndex || 0);
             }),
@@ -69,10 +105,10 @@
     });
 
     let bondChartData = $derived({
-        labels: historyData.map(d => d.label),
+        labels: chartHistoryData.map(d => d.label),
         datasets: [{
             label: 'Bond Index',
-            data: historyData.map(d => {
+            data: chartHistoryData.map(d => {
                 const price = d.indicators.assetPrices?.bondIndex;
                 return price != null && price > 0 ? price : (macro?.assetPrices?.bondIndex || 0);
             }),
@@ -81,10 +117,10 @@
     });
 
     let goldChartData = $derived({
-        labels: historyData.map(d => d.label),
+        labels: chartHistoryData.map(d => d.label),
         datasets: [{
             label: 'Gold (oz)',
-            data: historyData.map(d => {
+            data: chartHistoryData.map(d => {
                 const price = d.indicators.assetPrices?.gold;
                 return price != null && price > 0 ? price : (macro?.assetPrices?.gold || 0);
             }),
@@ -93,10 +129,10 @@
     });
 
     let bitcoinChartData = $derived({
-        labels: historyData.map(d => d.label),
+        labels: chartHistoryData.map(d => d.label),
         datasets: [{
             label: 'Bitcoin',
-            data: historyData.map(d => {
+            data: chartHistoryData.map(d => {
                 const price = d.indicators.assetPrices?.bitcoin;
                 return price != null && price > 0 ? price : (macro?.assetPrices?.bitcoin || 0);
             }),
@@ -105,10 +141,10 @@
     });
 
     let realEstateChartData = $derived({
-        labels: historyData.map(d => d.label),
+        labels: chartHistoryData.map(d => d.label),
         datasets: [{
             label: 'Real Estate',
-            data: historyData.map(d => {
+            data: chartHistoryData.map(d => {
                 const price = d.indicators.assetPrices?.realEstate;
                 return price != null && price > 0 ? price : (macro?.assetPrices?.realEstate || 0);
             }),
@@ -266,7 +302,7 @@
         </div>
 
         <!-- Time Series Charts -->
-        {#if historyData.length > 0}
+        {#if chartHistoryData.length > 0}
             <div class="game-panel p-6 flex-1 flex flex-col min-h-0">
                 <div class="flex items-center justify-between mb-4 flex-shrink-0">
                     <h3 class="text-xl font-semibold">Market Prices - Time Series</h3>
