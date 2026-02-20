@@ -308,17 +308,24 @@ describe('applyGameEndChecks', () => {
         expect(record.winnerCompanyId).toBe('x');
     });
 
-    it('completes game with singularity and does not set endReason or winner', () => {
+    it('completes game with singularity and sets winner by net worth', () => {
         const record = gameRecord();
-        const state = gameState({ macro: { singularityReached: true } as GameState['macro'] });
+        const state = gameState({
+            macro: { singularityReached: true } as GameState['macro'],
+            companies: new Map([
+                ['a', company({ id: 'a', status: 'active', netWorth: 100 })],
+                ['b', company({ id: 'b', status: 'active', netWorth: 500 })],
+                ['c', company({ id: 'c', status: 'active', netWorth: 200 })]
+            ])
+        });
         const before = record.completedAt;
         const changed = applyGameEndChecks(record, state);
         expect(changed).toBe(true);
         expect(record.status).toBe('COMPLETED');
         expect(record.completedAt).toBeDefined();
         expect(record.completedAt).toBeGreaterThanOrEqual(before ?? 0);
-        expect(record.endReason).toBeUndefined();
-        expect(record.winnerCompanyId).toBeUndefined();
+        expect(record.endReason).toBe('singularity');
+        expect(record.winnerCompanyId).toBe('b');
     });
 
     it('completes game with endReason tie when all companies are bankrupt', () => {
@@ -465,7 +472,8 @@ describe('applyGameEndChecks', () => {
         const changed = applyGameEndChecks(record, state);
         expect(changed).toBe(true);
         expect(record.status).toBe('COMPLETED');
-        expect(record.endReason).toBeUndefined();
+        expect(record.endReason).toBe('singularity');
+        expect(record.winnerCompanyId).toBeUndefined();
     });
 
     it('all-bankrupt is checked before endYear', () => {
