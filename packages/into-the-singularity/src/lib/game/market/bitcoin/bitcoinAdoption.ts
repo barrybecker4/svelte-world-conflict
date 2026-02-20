@@ -7,7 +7,7 @@ import { getBtcSupplyInfo } from './bitcoinTrading';
 /** Annual decay rate for BTC circulating supply (lost keys, etc.) */
 const BTC_SUPPLY_DECAY_RATE = 0.005; // 0.5% per year
 
-/** use 0.01 or higher during testing, but probably 0.001 is more realistic */
+/** use 0.1 or higher during testing, but probably 0.001 is more realistic */
 const MONTHLY_BASE_ADOPTION_RATE = 0.01
 
 /**

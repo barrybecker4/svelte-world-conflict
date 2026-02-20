@@ -98,6 +98,9 @@
     const plainTitle = plain.title;
     const plainLabels = plain.labels;
 
+    // Store format function in a variable to break any reactive chain (used by both y-axis and tooltip)
+    const formatFn = yAxisFormat;
+
     // Create Chart.js dataset format from plain values
     const plainDatasets = plain.datasets.map((ds, index) => {
       const isHighlighted = plain.hoveredIndex === null || plain.hoveredIndex === index;
@@ -140,7 +143,23 @@
           borderColor: '#475569',
           borderWidth: 1,
           padding: 10,
-          cornerRadius: 6
+          cornerRadius: 6,
+          callbacks: formatFn
+            ? {
+                label: (context: { dataset: { label: string }; parsed: { y: number } }) => {
+                  const label = context.dataset?.label || '';
+                  const value = context.parsed?.y;
+                  if (value != null && label) {
+                    try {
+                      return `${label}: ${formatFn(value)}`;
+                    } catch {
+                      return `${label}: ${value}`;
+                    }
+                  }
+                  return '';
+                }
+              }
+            : undefined
         }
       },
       scales: {
@@ -176,9 +195,7 @@
     };
 
     // Only add callback if provided, and ensure it's completely isolated
-    if (yAxisFormat) {
-      // Store format function in a variable to break any reactive chain
-      const formatFn = yAxisFormat;
+    if (formatFn) {
       plainOptions.scales.y.ticks.callback = function(value: string | number): string | number {
         if (typeof value === 'number') {
           try {
