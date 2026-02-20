@@ -46,7 +46,7 @@ describe('CurrencyDisplay', () => {
             const display = new CurrencyDisplay('bitcoin');
             expect(display.format(1000, btcPrice)).toBe('₿0.01');
             expect(display.format(100_000, btcPrice)).toBe('₿1');
-            expect(display.format(10, btcPrice)).toBe('₿0.0001');
+            expect(display.format(10, btcPrice)).toBe('10,000 sat'); // 0.0001 BTC < 0.001, shown in sats
         });
 
         it('should use at most 5 significant digits for BTC', () => {
@@ -63,11 +63,21 @@ describe('CurrencyDisplay', () => {
         });
 
         it('should never use exponential notation for BTC (max 21M, no very large numbers)', () => {
-            expect(formatBitcoinAmount(0.00001)).not.toMatch(/e/i);
-            expect(formatBitcoinAmount(0.000001)).not.toMatch(/e/i);
-            expect(formatBitcoinAmount(1e-7)).not.toMatch(/e/i);
+            expect(formatBitcoinAmount(0.01)).not.toMatch(/e/i);
             expect(formatBitcoinAmount(21_000_000)).not.toMatch(/e/i);
-            expect(formatBitcoinAmount(0.00001)).toBe('₿0.00001');
+            expect(formatBitcoinAmount(0.01)).toBe('₿0.01');
+        });
+
+        it('should display satoshis for amounts less than 0.001 BTC', () => {
+            expect(formatBitcoinAmount(0.00001)).toBe('1,000 sat'); // 0.00001 BTC = 1000 sats
+            expect(formatBitcoinAmount(0.000001)).toBe('100 sat');
+            expect(formatBitcoinAmount(0.0001)).toBe('10,000 sat');
+            expect(formatBitcoinAmount(0.000999)).toBe('99,900 sat');
+        });
+
+        it('should display BTC (not sat) for amounts >= 0.001', () => {
+            expect(formatBitcoinAmount(0.001)).toBe('₿0.001');
+            expect(formatBitcoinAmount(0.01)).toBe('₿0.01');
         });
     });
 

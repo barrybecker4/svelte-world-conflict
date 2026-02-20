@@ -174,7 +174,7 @@ import { formatBitcoinAmount } from '$lib/game/utils/currencyDisplay';
                                     error = null;
                                 }}
                             >
-                                {getAssetName(asset)} ({formatQuantity(asset, h)})
+                                {getAssetName(asset)} (<CurrencyAmount value={formatQuantity(asset, h)} />)
                             </button>
                         {/each}
                     </div>
@@ -189,7 +189,7 @@ import { formatBitcoinAmount } from '$lib/game/utils/currencyDisplay';
                     <div>
                         <label for="sell-quantity" class="text-sm text-gray-400 flex justify-between mb-2">
                             <span>Quantity to sell</span>
-                            <span class="text-white">{formatQuantity(selectedAsset, quantityToSell)}</span>
+                            <span class="text-white"><CurrencyAmount value={formatQuantity(selectedAsset, quantityToSell)} /></span>
                         </label>
                         <input
                             id="sell-quantity"
@@ -207,7 +207,7 @@ import { formatBitcoinAmount } from '$lib/game/utils/currencyDisplay';
                         />
                         <div class="flex justify-between text-xs text-gray-500 mt-1">
                             <span>0</span>
-                            <span>Max: {formatQuantity(selectedAsset, holdings)}</span>
+                            <span>Max: <CurrencyAmount value={formatQuantity(selectedAsset, holdings)} /></span>
                         </div>
                     </div>
 
