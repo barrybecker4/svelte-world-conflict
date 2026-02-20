@@ -93,7 +93,7 @@ export function buildWorldCharts(input: WorldChartsInput): WorldChartsResult {
               ),
         inflationChartData: singleSeries(
             historyData,
-            isBitcoin ? 'Deflation Rate' : 'Inflation Rate',
+            'Inflation Rate',
             d => (isBitcoin ? -d.indicators.btcDeflationRate * 100 : d.indicators.inflationRate * 100),
             DEFAULT_CHART_COLOR,
             inflationCurrent

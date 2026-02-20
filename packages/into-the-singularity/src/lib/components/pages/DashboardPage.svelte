@@ -273,9 +273,9 @@
                 </div>
                 <div>
                     <div class="text-sm text-gray-400 flex items-center">
-                        {macro.monetaryStandard === 'bitcoin' ? 'Deflation' : 'Inflation'}
+                        Inflation
                         <MetricTooltip text={macro.monetaryStandard === 'bitcoin' 
-                            ? "The rate at which prices decrease under Bitcoin standard. Bitcoin's fixed supply causes deflation as the economy grows, making money more valuable over time."
+                            ? "The rate of price change. Under Bitcoin standard, inflation is typically negative (prices decrease) as the fixed supply makes money more valuable over time."
                             : "The rate at which prices increase. Inflation erodes purchasing power, making money less valuable over time."} />
                     </div>
                     <div class="text-lg font-semibold">
