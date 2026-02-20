@@ -52,6 +52,9 @@ Events that change fiat confidence or Bitcoin adoption are defined by their effe
 
 ### 6.5 Economic Behavior Under Bitcoin Standard
 
+Under Bitcoin standard, deflation is tied to global GDP growth: **deflation = g/(1+g)** where g = GDP growth rate (fixed money supply implies prices fall to 1/(1+g); e.g. 100% growth → 50% deflation, things cost half as much). 
+During **transitional** (mixed system, still displayed in fiat), inflation is not capped: the same fiat-style drivers apply but with a stronger loss-of-confidence term so inflation can run away as the fiat system breaks down; 
+cumulative inflation is accumulated so displayed fiat values reflect that. 
 Behavioral differences (inflation vs deflation, wages, borrowing, valuations) are implemented where formulas branch on `macro.monetaryStandard`: **`src/lib/game/company/formulas.ts`**, **`src/lib/game/market/loans.ts`**, **`src/lib/game/macro/macroIndicators.ts`**, **`src/lib/game/company/CorporateCalculator.ts`**.
 
 ### 6.6 Lending & Borrowing Mechanics

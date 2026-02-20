@@ -4,6 +4,7 @@ import {
     getMaxGdpGrowthCap,
     updateUnemployment,
     updateInterestRates,
+    updateInflation,
     calculateAIWorkforcePercentage,
     calculateAggregateWealth,
     updateGDPGrowth,
@@ -275,6 +276,50 @@ describe('calculateAggregateWealth', () => {
         const wealth = calculateAggregateWealth(macro);
         expect(wealth).toBeGreaterThan(0);
         expect(wealth).toBe((100 * 0.5 + 100 * 0.3 + 100 * 0.8 + 100 * 0.2 + 100 * 0.2) * 1_000_000);
+    });
+});
+
+describe('updateInflation', () => {
+    it('under bitcoin standard sets btcDeflationRate = g/(1+g) for 100% growth', () => {
+        const macro = minimalMacro({
+            monetaryStandard: 'bitcoin',
+            gdpGrowthRate: 1
+        }) as MacroState;
+        updateInflation(macro);
+        expect(macro.btcDeflationRate).toBe(0.5);
+        expect(macro.inflationRate).toBe(-0.5);
+    });
+
+    it('under bitcoin standard sets btcDeflationRate = g/(1+g) for 20% growth', () => {
+        const macro = minimalMacro({
+            monetaryStandard: 'bitcoin',
+            gdpGrowthRate: 0.2
+        }) as MacroState;
+        updateInflation(macro);
+        expect(macro.btcDeflationRate).toBeCloseTo(0.2 / 1.2, 10);
+        expect(macro.inflationRate).toBeCloseTo(-0.2 / 1.2, 10);
+    });
+
+    it('under bitcoin standard gives negative deflation (inflation) when GDP growth is negative', () => {
+        const macro = minimalMacro({
+            monetaryStandard: 'bitcoin',
+            gdpGrowthRate: -0.05
+        }) as MacroState;
+        updateInflation(macro);
+        expect(macro.btcDeflationRate).toBeCloseTo(-0.05 / 0.95, 10);
+        expect(macro.btcDeflationRate).toBeLessThan(0);
+        expect(macro.inflationRate).toBeGreaterThan(0);
+    });
+
+    it('under transitional allows runaway inflation when fiat confidence is low', () => {
+        const macro = minimalMacro({
+            monetaryStandard: 'transitional',
+            fiatConfidence: 0,
+            gdpGrowthRate: 0.02
+        }) as MacroState;
+        updateInflation(macro);
+        expect(macro.btcDeflationRate).toBe(0);
+        expect(macro.inflationRate).toBeGreaterThan(0.08);
     });
 });
 
