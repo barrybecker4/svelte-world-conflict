@@ -8,7 +8,7 @@ import { getAssetName } from '$lib/game/market/MarketUpdater';
 import { formatBitcoinAmount } from '$lib/game/utils/currencyDisplay';
     import { logger } from 'multiplayer-framework/shared';
 
-    const TRADABLE_ASSETS: TradableAsset[] = [
+    const ALL_TRADABLE_ASSETS: TradableAsset[] = [
         'stock_index',
         'bond_index',
         'gold',
@@ -48,7 +48,19 @@ import { formatBitcoinAmount } from '$lib/game/utils/currencyDisplay';
         onclose,
     }: Props = $props();
 
+    const tradableAssets = $derived(
+        macro?.monetaryStandard === 'bitcoin'
+            ? (ALL_TRADABLE_ASSETS.filter((a) => a !== 'bitcoin') as TradableAsset[])
+            : ALL_TRADABLE_ASSETS
+    );
+
     let selectedAsset = $state<TradableAsset>('stock_index');
+
+    $effect(() => {
+        if (macro?.monetaryStandard === 'bitcoin' && selectedAsset === 'bitcoin') {
+            selectedAsset = 'stock_index';
+        }
+    });
     let cashAmount = $state<number>(0);
     let error = $state<string | null>(null);
     let isSubmitting = $state(false);
@@ -117,7 +129,7 @@ import { formatBitcoinAmount } from '$lib/game/utils/currencyDisplay';
             <div>
                 <p class="text-sm text-gray-400 block mb-2">Asset</p>
                 <div class="flex flex-wrap gap-2">
-                    {#each TRADABLE_ASSETS as asset}
+                    {#each tradableAssets as asset}
                         <button
                             type="button"
                             class="px-3 py-2 rounded text-sm transition-colors {selectedAsset === asset

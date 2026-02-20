@@ -65,6 +65,9 @@ export function executeImmediateAssetTrade(
 ): { success: boolean; error?: string } {
     if (!isTradableAsset(asset)) return { success: false, error: 'Invalid asset' };
     if (typeof amount !== 'number' || amount <= 0) return { success: false, error: 'Invalid amount' };
+    if (side === 'buy' && asset === 'bitcoin' && macro.monetaryStandard === 'bitcoin') {
+        return { success: false, error: 'Cannot buy bitcoin under bitcoin standard' };
+    }
     if (!macro.assetPrices || getAssetPrice(asset as TradableAsset, macro) <= 0) {
         return { success: false, error: 'Asset price not available' };
     }
@@ -98,8 +101,9 @@ function executeBuy(
     quantity: number,
     portfolio: Portfolio
 ): { error?: string } {
-    const cost = quantity * price;
-    if (company.cash < cost) return { error: 'Insufficient cash' };
+    // Use min(quantity*price, company.cash) to guard against floating-point overshoot.
+    const cost = Math.min(quantity * price, company.cash);
+    if (cost <= 0) return { error: 'Insufficient cash' };
     company.cash -= cost;
     if (typeof order.asset === 'string') {
         portfolio[order.asset] += quantity;
@@ -144,9 +148,13 @@ function executeMarketOrder(
     const portfolio = company.portfolio as Portfolio;
 
     if (order.side === 'buy') {
-        quantity = order.amount / price;
+        // Cap spend to available cash so we always do a partial purchase rather than reject.
+        const spendAmount = Math.min(order.amount, company.cash);
+        if (spendAmount <= 0) return { success: false, error: 'Insufficient cash' };
+
+        quantity = spendAmount / price;
         if (typeof order.asset === 'string' && order.asset === 'bitcoin') {
-            const scarcity = applyBtcScarcityPricing(price, order.amount, macro, companies);
+            const scarcity = applyBtcScarcityPricing(price, spendAmount, macro, companies);
             price = scarcity.price;
             quantity = scarcity.quantity;
         }

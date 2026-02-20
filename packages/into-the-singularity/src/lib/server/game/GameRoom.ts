@@ -300,7 +300,9 @@ export class GameRoom {
         if (this.gameLoop) {
             logIfMemoryPressure(this.gameLoop.getState(), this.gameId);
         }
-        if (stateChanged && now % 5000 < this.TICK_INTERVAL_MS) {
+        // Save every tick when state changed (was every ~5s). Faster saves mean version conflicts
+        // from player actions are detected within 1 tick, preventing stale state broadcasts.
+        if (stateChanged) {
             await this.saveGameState();
         }
         if (this.gameLoop!.shouldBroadcast()) {
@@ -372,9 +374,13 @@ export class GameRoom {
      * Broadcast game state update to all connected clients
      */
     private async broadcastUpdate(): Promise<void> {
-        if (!this.gameRecord) {
+        if (!this.gameRecord || !this.gameLoop) {
             return;
         }
+
+        // Always sync from the live loop state before broadcasting so clients never
+        // receive a state older than the last tick.
+        this.gameRecord.gameState = this.gameLoop.getState();
 
         try {
             await WebSocketNotifications.gameUpdate(this.gameRecord);

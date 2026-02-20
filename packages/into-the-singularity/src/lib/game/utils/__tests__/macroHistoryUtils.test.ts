@@ -79,12 +79,12 @@ describe('shouldRecordByGranularity', () => {
         expect(shouldRecordByGranularity(null, new Date(2025, 5, 15), false)).toBe(true);
     });
 
-    it('returns true when values changed', () => {
+    it('returns false when values changed but within granularity window (enforces 7-day min for recent year)', () => {
         const previous: MacroHistoryEntry = {
             date: new Date(2025, 5, 1),
             indicators: snap()
         };
-        expect(shouldRecordByGranularity(previous, new Date(2025, 5, 2), true)).toBe(true);
+        expect(shouldRecordByGranularity(previous, new Date(2025, 5, 2), true)).toBe(false);
     });
 
     it('returns true when within recent year and 7+ days since last entry', () => {
