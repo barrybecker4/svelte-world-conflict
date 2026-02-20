@@ -4,9 +4,18 @@
  */
 
 import type { MacroState, MacroHistoryEntry, MacroHistorySnapshot, GameState } from '../types';
-import { RECENT_YEAR_DAYS, WEEKLY_GRANULARITY_DAYS, MONTHLY_GRANULARITY_DAYS } from '../constants/gameConstants';
+import {
+    RECENT_MONTH_DAYS,
+    RECENT_MONTH_GRANULARITY_DAYS,
+    RECENT_YEAR_DAYS,
+    MONTHLY_GRANULARITY_DAYS,
+    YEARLY_GRANULARITY_DAYS,
+    MAX_RECENT_MONTH_ENTRIES,
+    DAILY_GRANULARITY_UNTIL_ENTRIES
+} from '../constants/gameConstants';
 import { calculateAIWorkforcePercentage } from '../macro/macroIndicators';
 import { daysBetween } from './dateUtils';
+import { deserializeDate } from './serializationUtils';
 
 /**
  * Create a snapshot of current macro indicators from MacroState.
@@ -95,29 +104,48 @@ export function hasSignificantChanges(previous: MacroHistorySnapshot, current: M
 }
 
 /**
- * Check if we should record based on granularity rules:
- * - Most recent year: weekly (7+ days) - enforced even on significant change to retain 5y in 200 entries
- * - Years 2-5: monthly (30+ days) - enforced even on significant change
+ * Record at fixed intervals: 10 (3-day) + 12 (monthly) + 5 (yearly) = 27 points for 5 years.
+ *
+ * - Last 30 days: every 3 days (10 points for Last Month chart)
+ * - Days 31-365: every 30 days (12 points for Last Year chart)
+ * - 365+ days: every 365 days (5 points for Last 5 Years chart)
+ *
+ * Cap: once we have 10 entries in the last 30 days, use monthly for new records.
  */
 export function shouldRecordByGranularity(
     previous: MacroHistoryEntry | null,
     currentDate: Date,
-    valuesChanged: boolean
+    valuesChanged: boolean,
+    historyLength: number,
+    entriesInLast30Days: number
 ): boolean {
     if (!previous) {
         return true;
     }
 
-    const daysSinceLastEntry = Math.abs(daysBetween(previous.date, currentDate));
-
-    // Check if the previous entry is within the most recent year (365 days from current date)
-    const isWithinRecentYear = daysSinceLastEntry <= RECENT_YEAR_DAYS;
-
-    // Enforce granularity always - never record more than weekly/monthly.
-    // Without this, significant-change bypass fills 200 entries in ~7 months, losing 5-year view.
-    if (isWithinRecentYear) {
-        return daysSinceLastEntry >= WEEKLY_GRANULARITY_DAYS;
+    // Always record when we cross a year boundary (ensures 5-year chart gets one point per year)
+    const prevYear = deserializeDate(previous.date as Date | string).getFullYear();
+    if (currentDate.getFullYear() !== prevYear) {
+        return true;
     }
 
-    return daysSinceLastEntry >= MONTHLY_GRANULARITY_DAYS;
+    const gap = Math.abs(daysBetween(previous.date, currentDate));
+
+    // First 10 entries: daily so "Last Month" fills quickly in new games
+    if (historyLength < DAILY_GRANULARITY_UNTIL_ENTRIES) {
+        return gap >= 1;
+    }
+
+    // Last 30 days: every 3 days, but cap at 10 entries in that window
+    if (gap <= RECENT_MONTH_DAYS && entriesInLast30Days < MAX_RECENT_MONTH_ENTRIES) {
+        return gap >= RECENT_MONTH_GRANULARITY_DAYS;
+    }
+
+    // Last year (31-365 days): every 30 days
+    if (gap <= RECENT_YEAR_DAYS) {
+        return gap >= MONTHLY_GRANULARITY_DAYS;
+    }
+
+    // Years 2-5: every 365 days
+    return gap >= YEARLY_GRANULARITY_DAYS;
 }

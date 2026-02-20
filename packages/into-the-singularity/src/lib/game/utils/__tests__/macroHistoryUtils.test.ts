@@ -76,15 +76,23 @@ describe('hasSignificantChanges', () => {
 
 describe('shouldRecordByGranularity', () => {
     it('returns true when no previous entry', () => {
-        expect(shouldRecordByGranularity(null, new Date(2025, 5, 15), false)).toBe(true);
+        expect(shouldRecordByGranularity(null, new Date(2025, 5, 15), false, 0, 0)).toBe(true);
     });
 
-    it('returns false when values changed but within granularity window (enforces 7-day min for recent year)', () => {
+    it('records daily for first 10 entries (new game)', () => {
         const previous: MacroHistoryEntry = {
             date: new Date(2025, 5, 1),
             indicators: snap()
         };
-        expect(shouldRecordByGranularity(previous, new Date(2025, 5, 2), true)).toBe(false);
+        expect(shouldRecordByGranularity(previous, new Date(2025, 5, 2), false, 1, 1)).toBe(true);
+    });
+
+    it('returns false when 1 day gap after first 10 entries (uses 3-day tier)', () => {
+        const previous: MacroHistoryEntry = {
+            date: new Date(2025, 5, 1),
+            indicators: snap()
+        };
+        expect(shouldRecordByGranularity(previous, new Date(2025, 5, 2), true, 10, 5)).toBe(false);
     });
 
     it('returns true when within recent year and 7+ days since last entry', () => {
@@ -93,26 +101,90 @@ describe('shouldRecordByGranularity', () => {
             indicators: snap()
         };
         const currentDate = new Date(2025, 5, 10); // 9 days later
-        expect(shouldRecordByGranularity(previous, currentDate, false)).toBe(true);
+        expect(shouldRecordByGranularity(previous, currentDate, false, 10, 5)).toBe(true);
     });
 
-    it('returns false when within recent year and fewer than 7 days since last entry', () => {
+    it('returns false when within last 30 days and fewer than 3 days since last entry', () => {
+        const previous: MacroHistoryEntry = {
+            date: new Date(2025, 5, 10),
+            indicators: snap()
+        };
+        const currentDate = new Date(2025, 5, 11); // 1 day later
+        expect(shouldRecordByGranularity(previous, currentDate, false, 10, 5)).toBe(false);
+    });
+
+    it('returns true when within last 30 days and 3+ days since last entry', () => {
         const previous: MacroHistoryEntry = {
             date: new Date(2025, 5, 10),
             indicators: snap()
         };
         const currentDate = new Date(2025, 5, 14); // 4 days later
-        expect(shouldRecordByGranularity(previous, currentDate, false)).toBe(false);
+        expect(shouldRecordByGranularity(previous, currentDate, false, 10, 5)).toBe(true);
     });
 
-    it('returns true when older than recent year and 30+ days since last entry', () => {
+    it('returns true when 31-365 days since last entry and 7+ days gap (weekly tier)', () => {
         const previous: MacroHistoryEntry = {
-            date: new Date(2024, 0, 1),
+            date: new Date(2025, 0, 1),
             indicators: snap()
         };
-        const currentDate = new Date(2025, 5, 15); // well over 365 days
-        expect(shouldRecordByGranularity(previous, currentDate, false)).toBe(true);
+        const currentDate = new Date(2025, 1, 15); // 45 days later - weekly tier when history < 58
+        expect(shouldRecordByGranularity(previous, currentDate, false, 10, 5)).toBe(true);
     });
+
+    it('uses 3-day in year 1 when previous < 7 days ago and fewer than 10 in last 30 days', () => {
+        const previous: MacroHistoryEntry = {
+            date: new Date(2025, 2, 1),
+            indicators: snap()
+        };
+        const currentDate = new Date(2025, 2, 5); // 4 days - year 1 (history 57), 4 >= 3
+        expect(shouldRecordByGranularity(previous, currentDate, false, 57, 5)).toBe(true);
+    });
+
+    it('does not record when cap reached (10 in last 30 days) and gap < 30 days', () => {
+        const previous: MacroHistoryEntry = {
+            date: new Date(2025, 2, 1),
+            indicators: snap()
+        };
+        const currentDate = new Date(2025, 2, 5); // 4 days - cap reached, monthly requires 30
+        expect(shouldRecordByGranularity(previous, currentDate, false, 58, 10)).toBe(false);
+    });
+
+    it('does not record when cap reached and 14-day gap (monthly requires 30)', () => {
+        const previous: MacroHistoryEntry = {
+            date: new Date(2025, 2, 1),
+            indicators: snap()
+        };
+        const currentDate = new Date(2025, 2, 15); // 14 days - cap reached, monthly requires 30
+        expect(shouldRecordByGranularity(previous, currentDate, false, 58, 10)).toBe(false);
+    });
+
+    it('uses monthly when 10+ entries in last 30 days (cap reached) and 31+ day gap', () => {
+        const previous: MacroHistoryEntry = {
+            date: new Date(2025, 2, 1),
+            indicators: snap()
+        };
+        const currentDate = new Date(2025, 2, 15); // 14 days - entriesInLast30Days=10, cap reached
+        expect(shouldRecordByGranularity(previous, currentDate, false, 58, 10)).toBe(false);
+    });
+
+    it('uses monthly for 31+ day gaps', () => {
+        const previous: MacroHistoryEntry = {
+            date: new Date(2025, 2, 1),
+            indicators: snap()
+        };
+        const currentDate = new Date(2025, 4, 5); // 64 days - last-year tier, 64 >= 30
+        expect(shouldRecordByGranularity(previous, currentDate, false, 58, 5)).toBe(true);
+    });
+
+    it('records when crossing year boundary (for 5-year chart)', () => {
+        const previous: MacroHistoryEntry = {
+            date: new Date(2024, 11, 31),
+            indicators: snap()
+        };
+        const currentDate = new Date(2025, 0, 1); // Jan 1 - new year
+        expect(shouldRecordByGranularity(previous, currentDate, false, 58, 10)).toBe(true);
+    });
+
 });
 
 describe('createMacroSnapshotFromMacro', () => {
