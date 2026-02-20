@@ -28,10 +28,10 @@ export const CATASTROPHIC_EVENTS: BlackSwanEvent[] = [
     {
         id: 'asteroid_impact',
         name: 'Asteroid Impact',
-        description: 'A near-Earth object collides with Earth, causing regional devastation and global economic shock.',
-        baseProbability: 0.002,
+        description: 'A kilometer-wide asteroid collides with Earth, causing regional devastation and global economic shock.',
+        baseProbability: 0.0015,
         severity: 5,
-        duration: { type: 'years', count: 1 },
+        duration: { type: 'years', count: 2 },
         assetsAffected: ['stock_index'],
         primaryEffects: [
             { type: 'stock_change', factor: 0.6, description: 'Stock markets drop 40%' },
@@ -40,14 +40,19 @@ export const CATASTROPHIC_EVENTS: BlackSwanEvent[] = [
             {
                 type: 'industry_tam_multiply',
                 target: 'defense',
-                factor: 1.6,
-                description: 'Defense industry TAM increases 60% (planetary defense)'
+                factor: 1.4,
+                description: 'Defense industry TAM increases 40% (planetary defense)'
             },
             { type: 'market_sentiment_change', absolute: -70, description: 'Market sentiment drops 70 points' },
             { type: 'fear_index_change', absolute: 85, description: 'Fear index increases 85 points' }
         ],
         secondaryEffects: [],
-        cascadeTriggers: [{ targetEvent: 'major_war', probability: 0.2, delay: { type: 'months', count: 12 } }]
+        cascadeTriggers: [
+            { targetEvent: 'climate_catastrophe', probability: 0.5, delay: { type: 'months', count: 1 } },
+            { targetEvent: 'major_war', probability: 0.1, delay: { type: 'months', count: 6 } },
+            { targetEvent: 'pandemic', probability: 0.05, delay: { type: 'months', count: 9 } },
+            { targetEvent: 'humanity_wipeout', probability: 0.05, delay: { type: 'months', count: 12 } }
+        ]
     },
     {
         id: 'quantum_cryptography_break',
