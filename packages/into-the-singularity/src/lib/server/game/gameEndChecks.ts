@@ -70,8 +70,13 @@ export function applyGameEndChecks(gameRecord: GameRecord, currentState: GameSta
     if (gameRecord.status !== 'ACTIVE') return false;
 
     if (currentState.macro?.singularityReached) {
+        const result = getWinnerByNetWorth(currentState.companies);
         gameRecord.status = 'COMPLETED';
         gameRecord.completedAt = Date.now();
+        gameRecord.endReason = 'singularity';
+        if ('winnerCompanyId' in result) {
+            gameRecord.winnerCompanyId = result.winnerCompanyId;
+        }
         return true;
     }
 
