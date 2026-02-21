@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { onMount } from 'svelte';
+    import { onMount, onDestroy } from 'svelte';
     import { page } from '$app/stores';
     import { macroState, formatGameDate, gameState, updateGameState } from '$lib/stores/gameState';
     import { currencyMode } from '$lib/stores/currencyDisplay';
@@ -13,6 +13,7 @@
     import { deserializeDate } from '$lib/game/utils/serializationUtils';
     import MetricTooltip from '$lib/components/MetricTooltip.svelte';
     import type { GameStateData, GameState } from '$lib/game/types';
+    import { fetchMacroHistory, getRefreshIntervalMs } from '$lib/composables/useMacroHistory';
 
     let macro = $derived($macroState);
     let gameStateData = $derived($gameState);
@@ -21,13 +22,26 @@
     // Time period selector
     let timePeriod = $state<TimePeriod>('month');
 
+    // Macro history from API (on-demand, period-based refresh). Fallback to broadcast data.
+    let macroHistoryForCharts = $state<{ macroHistory: import('$lib/game/types').MacroHistoryEntry[]; currentDate: Date | string } | null>(null);
+    let refreshIntervalId: ReturnType<typeof setInterval> | null = null;
+
+    const chartMacroHistory = $derived(
+        macroHistoryForCharts?.macroHistory ?? gameStateData?.macroHistory ?? []
+    );
+    const chartCurrentDate = $derived(
+        macroHistoryForCharts?.currentDate ?? gameStateData?.currentDate ?? new Date()
+    );
+
     // Reactive currency formatter - updates when mode changes
     let formatCurrency = $derived((amount: number | null | undefined) => formatCurrencyUtil(amount, macro, mode));
 
     // Get aggregated history data for selected time period
-    let historyData = $derived(gameStateData && gameStateData.macroHistory && macro
-        ? getHistoryForPeriod(gameStateData.macroHistory, timePeriod, gameStateData.currentDate)
-        : []);
+    let historyData = $derived(
+        chartMacroHistory.length > 0 && macro
+            ? getHistoryForPeriod(chartMacroHistory, timePeriod, deserializeDate(chartCurrentDate))
+            : []
+    );
 
     // Use real history when available; when macroHistory is empty at game start, show current
     // economic indicators as a single point so charts appear immediately without a page refresh
@@ -71,7 +85,19 @@
 
     const gameId = $derived($page.params?.gameId ?? null);
 
-    // Fetch full state on mount - tick/WebSocket can miss macro history during policy dialogs
+    async function refetchMacroHistory() {
+        if (!gameId) return;
+        const result = await fetchMacroHistory(gameId);
+        if (result) macroHistoryForCharts = result;
+    }
+
+    function setupRefreshInterval() {
+        if (refreshIntervalId) clearInterval(refreshIntervalId);
+        if (!gameId || typeof setInterval === 'undefined') return;
+        const ms = getRefreshIntervalMs(timePeriod);
+        refreshIntervalId = setInterval(refetchMacroHistory, ms);
+    }
+
     onMount(() => {
         if (!gameId || typeof fetch === 'undefined') return;
         fetch(`/api/game/${gameId}/state`, { cache: 'no-store' })
@@ -81,6 +107,17 @@
                 if (d?.gameState) updateGameState(d.gameState);
             })
             .catch(() => {});
+        refetchMacroHistory();
+        setupRefreshInterval();
+    });
+
+    $effect(() => {
+        timePeriod;
+        if (gameId && refreshIntervalId !== null) setupRefreshInterval();
+    });
+
+    onDestroy(() => {
+        if (refreshIntervalId) clearInterval(refreshIntervalId);
     });
 </script>
 
@@ -241,7 +278,7 @@
                 </div>
 
                 <!-- Key forces remount when macro history grows so charts show new data (avoids stuck at 1-2 pts) -->
-                {#key gameStateData?.macroHistory?.length ?? 0}
+                {#key chartMacroHistory?.length ?? 0}
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-3 auto-rows-min content-start">
                     <!-- GDP Growth Rate -->
                     <div class="flex flex-col">

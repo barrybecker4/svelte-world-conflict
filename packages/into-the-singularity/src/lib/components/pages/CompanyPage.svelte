@@ -1,10 +1,12 @@
 <script lang="ts">
+    import { onMount, onDestroy } from 'svelte';
     import { gameState, currentCompany, macroState, formatGameDate } from '$lib/stores/gameState';
     import { currencyMode } from '$lib/stores/currencyDisplay';
     import { INDUSTRIES, LOCATIONS } from '$lib/game/constants';
     import { page } from '$app/stores';
     import { loadGameCreator } from '$lib/client/stores/clientStorage';
     import type { Company, GameState, MacroState, PlayerRecord } from '$lib/game/types';
+    import { fetchMacroHistory, getRefreshIntervalMs } from '$lib/composables/useMacroHistory';
     import type { CurrencyMode } from '$lib/game/utils/currencyDisplay';
     import { formatCurrency as formatCurrencyUtil, formatSharePrice as formatSharePriceUtil } from '$lib/utils/currencyFormatting';
     import MetricTooltip from '$lib/components/MetricTooltip.svelte';
@@ -13,6 +15,7 @@
     import { PieChart, LineChart } from 'shared-ui';
     import type { Dataset } from 'shared-ui';
     import { getHistoryForPeriod, type TimePeriod } from '$lib/game/macro/macroHistory';
+    import { deserializeDate } from '$lib/game/utils/serializationUtils';
     import { buildSharePriceChartData } from '$lib/game/charts/sharePriceChartData';
     import { logger } from 'multiplayer-framework/shared';
     import CompanySelector from '$lib/components/pages/CompanySelector.svelte';
@@ -219,6 +222,17 @@
     // Time period selector for share price chart
     let timePeriod = $state<TimePeriod>('month');
 
+    // Macro history from API (on-demand, period-based refresh). Fallback to broadcast data.
+    let macroHistoryForCharts = $state<{ macroHistory: import('$lib/game/types').MacroHistoryEntry[]; currentDate: Date | string } | null>(null);
+    let refreshIntervalId: ReturnType<typeof setInterval> | null = null;
+
+    const chartMacroHistory = $derived(
+        (macroHistoryForCharts?.macroHistory ?? (gameStateSnapshot as GameState | null)?.macroHistory ?? []) as import('$lib/game/types').MacroHistoryEntry[]
+    );
+    const chartCurrentDate = $derived(
+        macroHistoryForCharts?.currentDate ?? (gameStateSnapshot as GameState | null)?.currentDate ?? new Date()
+    );
+
     // Pie chart data for Daily Cost Breakdown - always show all 7 categories in fixed order so the chart does not jump
     const costBreakdownData = $derived.by(() => {
         if (!selectedCompany) return { labels: [], data: [], colors: [] };
@@ -243,8 +257,8 @@
 
     // Get aggregated history data for selected time period
     const historyData = $derived.by(() => {
-        if (!gameStateSnapshot || !gameStateSnapshot.macroHistory || !macro) return [];
-        return getHistoryForPeriod(gameStateSnapshot.macroHistory, timePeriod, gameStateSnapshot.currentDate);
+        if (!chartMacroHistory.length || !macro) return [];
+        return getHistoryForPeriod(chartMacroHistory, timePeriod, deserializeDate(chartCurrentDate));
     });
 
     const sharePriceChartData = $derived.by((): { labels: string[]; datasets: Dataset[] } => {
@@ -255,6 +269,34 @@
             historyData,
             selectedCompany
         }) as { labels: string[]; datasets: Dataset[] };
+        });
+
+    async function refetchMacroHistory() {
+        if (!gameId) return;
+        const result = await fetchMacroHistory(gameId);
+        if (result) macroHistoryForCharts = result;
+    }
+
+    function setupRefreshInterval() {
+        if (refreshIntervalId) clearInterval(refreshIntervalId);
+        if (!gameId || typeof setInterval === 'undefined') return;
+        const ms = getRefreshIntervalMs(timePeriod);
+        refreshIntervalId = setInterval(refetchMacroHistory, ms);
+    }
+
+    onMount(() => {
+        if (!gameId) return;
+        refetchMacroHistory();
+        setupRefreshInterval();
+    });
+
+    $effect(() => {
+        timePeriod;
+        if (gameId && refreshIntervalId !== null) setupRefreshInterval();
+    });
+
+    onDestroy(() => {
+        if (refreshIntervalId) clearInterval(refreshIntervalId);
     });
 </script>
 

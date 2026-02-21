@@ -60,6 +60,18 @@ export class GameStorage {
     }
 
     /**
+     * Load only lastUpdateAt (GET /state?meta=1).
+     * Avoids loading full game record; use when only version/timestamp is needed.
+     */
+    async getGameMeta(gameId: string): Promise<{ lastUpdateAt: number } | null> {
+        try {
+            return await this.remoteStore.loadGameMeta(gameId);
+        } catch {
+            return null;
+        }
+    }
+
+    /**
      * Get a game by ID
      *
      * Storage strategy:

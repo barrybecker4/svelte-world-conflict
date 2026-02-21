@@ -284,8 +284,8 @@ export const DEFAULT_WEALTH_WEIGHT = 0.7;
 /** Default humanity weight for victory calculation (0.0 - 1.0) */
 export const DEFAULT_HUMANITY_WEIGHT = 0.3;
 
-/** Timeout for stale open games (30 minutes) - games not joined within this time are automatically deleted */
-export const STALE_GAME_TIMEOUT_MS = 30 * 60 * 1000;
+/** Age after which PENDING games are pruned from KV (24h). Reduces local dev accumulation. */
+export const STALE_GAME_TIMEOUT_MS = 24 * 60 * 60 * 1000;
 
 /** Allowed end years for game setup (null = unlimited). UI should filter to current year and later.
  *  Semantics: game ends at the start of the chosen year (e.g. 2028 = first day of 2028). */
