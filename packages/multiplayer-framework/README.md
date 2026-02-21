@@ -440,7 +440,7 @@ The worker logs payload and response sizes to help diagnose memory pressure (e.g
 
 If the worker hits OOM, check these logs before the crash to see which operations had the largest payloads.
 
-**Local dev (wrangler dev):** The worker runs in a single Node process. The root script `dev:websocket` sets `NODE_OPTIONS=--max-old-space-size=3072` so the process has a 3GB heap and is less likely to hit "JavaScript heap out of memory" after long runs. Verbose per-connection and per-message logging is disabled by default to reduce heap churn; set `DEBUG_WEBSOCKET=1` when needed (e.g. `DEBUG_WEBSOCKET=1 npm run dev:websocket`).
+**Local dev (wrangler dev):** The worker runs in a single Node process. We avoid increasing `NODE_OPTIONS` locally so OOM issues surface and get fixed rather than masked. The GameLoopService caches the game record between ticks to minimize `GET /state` frequency (which was the main cause of worker heap growth for long-idle games). Verbose per-connection and per-message logging is disabled by default to reduce heap churn; set `DEBUG_WEBSOCKET=1` when needed (e.g. `DEBUG_WEBSOCKET=1 npm run dev:websocket`).
 
 ## Development
 
