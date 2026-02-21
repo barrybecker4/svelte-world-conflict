@@ -7,7 +7,11 @@ import {
     applyLargeBtcTradeImpact
 } from '../bitcoinTrading';
 import { createEmptyPortfolio } from '../../investments';
-import { BTC_AVAILABLE_SUPPLY, EXTERNAL_BTC_HOLDING_FRACTION } from '$lib/game/constants/gameConstants';
+import {
+    BTC_AVAILABLE_SUPPLY,
+    EXTERNAL_BTC_HOLDING_FRACTION,
+    BTC_LIQUIDITY_FLOOR
+} from '$lib/game/constants/gameConstants';
 
 function makeCompany(overrides: Partial<Company>): Company {
     return {
@@ -66,6 +70,17 @@ describe('getBtcSupplyInfo', () => {
         const info = getBtcSupplyInfo(macro, companies);
         expect(info.totalHeld).toBe(held);
         expect(info.available).toBe(maxGameHoldings - held);
+    });
+
+    it('floors available at BTC_LIQUIDITY_FLOOR when supply exhausted', () => {
+        const supply = BTC_AVAILABLE_SUPPLY;
+        const maxGameHoldings = supply * (1 - EXTERNAL_BTC_HOLDING_FRACTION);
+        const company = makeCompany({ portfolio: { ...createEmptyPortfolio(), bitcoin: maxGameHoldings } });
+        const companies = new Map([['c1', company]]);
+        const macro = makeMacro({ btcCirculatingSupply: supply });
+        const info = getBtcSupplyInfo(macro, companies);
+        expect(info.totalHeld).toBe(maxGameHoldings);
+        expect(info.available).toBe(BTC_LIQUIDITY_FLOOR);
     });
 });
 

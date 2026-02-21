@@ -10,6 +10,8 @@ export {
     getTotalBitcoinHeld,
     getBtcSupplyInfo,
     applyBtcScarcityPricing,
-    applyLargeBtcTradeImpact
+    applyLargeBtcTradeImpact,
+    getBtcEffectiveBasePriceForBuy,
+    computeBtcTradeImpact
 } from './bitcoinTrading';
 export { updateBitcoinAdoption, decayBtcCirculatingSupply } from './bitcoinAdoption';

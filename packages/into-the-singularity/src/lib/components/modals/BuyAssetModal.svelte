@@ -5,7 +5,7 @@
     import type { Company, MacroState } from '$lib/game/types';
     import type { TradableAsset } from '$lib/game/types/events';
     import { getAssetName } from '$lib/game/market/MarketUpdater';
-    import { applyBtcScarcityPricing, getBtcSupplyInfo } from '$lib/game/market/bitcoin';
+    import { applyBtcScarcityPricing, getBtcEffectiveBasePriceForBuy, getBtcSupplyInfo } from '$lib/game/market/bitcoin';
     import { formatBitcoinAmount } from '$lib/game/utils/currencyDisplay';
     import { logger } from 'multiplayer-framework/shared';
 
@@ -73,7 +73,8 @@
         if (selectedAsset !== 'bitcoin' || !macro || cashAmount <= 0) return null;
         const basePrice = price;
         if (basePrice <= 0) return null;
-        const scarcity = applyBtcScarcityPricing(basePrice, cashAmount, macro, companies);
+        const effectiveBasePrice = getBtcEffectiveBasePriceForBuy(basePrice, cashAmount, macro, companies);
+        const scarcity = applyBtcScarcityPricing(effectiveBasePrice, cashAmount, macro, companies);
         let qty = scarcity.quantity;
         qty = Math.min(qty, Math.floor(cashAmount / scarcity.price));
         if (qty < 1 && cashAmount > 0) {

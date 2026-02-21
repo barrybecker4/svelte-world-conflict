@@ -42,6 +42,8 @@ import {
     RETURN_BTC_MEAN_REVERSION_RATIO_THRESHOLD,
     RETURN_BTC_MEAN_REVERSION_CAP,
     RETURN_BTC_MEAN_REVERSION_SLOPE,
+    RETURN_MEAN_REVERSION_UTILIZATION_THRESHOLD,
+    RETURN_MEAN_REVERSION_UTILIZATION_BLEND,
     RETURN_DEFAULT_GLOBAL_GDP,
     RETURN_WEALTH_TO_GDP_MULTIPLIER,
     RETURN_WEALTH_ANCHOR_MIN_ADOPTION,
@@ -126,7 +128,7 @@ export function calculateBitcoinReturnAdjustment(
     const aiDemandPremium = Math.pow(aiWorkforcePct, RETURN_AI_DEMAND_EXPONENT) * AI_DEMAND_PREMIUM_CAP;
     const btcInflationAdjusted = RETURN_BTC_BASELINE_PRICE * (1 + macro.cumulativeInflation);
     const btcPriceRatio = currentPrice / btcInflationAdjusted;
-    const btcMeanReversion =
+    let btcMeanReversion =
         btcPriceRatio > RETURN_BTC_MEAN_REVERSION_RATIO_THRESHOLD
             ? Math.max(
                   RETURN_BTC_MEAN_REVERSION_CAP,
@@ -152,6 +154,12 @@ export function calculateBitcoinReturnAdjustment(
     const maxGameHoldings = supply * (1 - EXTERNAL_BTC_HOLDING_FRACTION);
     const utilization = maxGameHoldings > 0 ? (macro.companyBtcHoldings ?? 0) / maxGameHoldings : 0;
     const scarcityUtilizationPremium = getBtcScarcityUtilizationPremium(utilization);
+
+    const utilizationBlend = Math.min(
+        1,
+        Math.max(0, (utilization - RETURN_MEAN_REVERSION_UTILIZATION_THRESHOLD) * RETURN_MEAN_REVERSION_UTILIZATION_BLEND)
+    );
+    btcMeanReversion *= 1 - utilizationBlend;
 
     return Math.max(
         RETURN_ADJUSTMENT_FLOOR,
