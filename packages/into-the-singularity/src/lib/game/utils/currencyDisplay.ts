@@ -61,17 +61,32 @@ function formatScaledUSD(rounded: number): string | null {
 
 const SATOSHI_PER_BTC = 100_000_000;
 const SATOSHI_THRESHOLD_BTC = 0.001;
+const SATS_SIGNIFICANT_DIGITS_THRESHOLD = 100;
+const SATS_MIN_SIG_DIGITS = 4;
 
 /**
  * Format a raw BTC amount for display: at most 5 significant digits,
  * with thousands/millions comma delimiters when the amount is large.
- * For amounts less than 0.001 BTC, displays in satoshis (e.g. "1,234 sat").
+ * For amounts less than 0.001 BTC, displays in satoshis (e.g. "2.134 sat", "1,234 sat").
+ * Values under 100 sats use significant-digit formatting to avoid rounding to "0 sat".
  */
 export function formatBitcoinAmount(btc: number | null | undefined): string {
     if (btc == null || isNaN(btc)) return '₿0';
     if (btc < SATOSHI_THRESHOLD_BTC && btc > 0) {
-        const sats = Math.round(btc * SATOSHI_PER_BTC);
-        const formatted = sats.toLocaleString('en-US', { maximumFractionDigits: 0 });
+        const sats = btc * SATOSHI_PER_BTC;
+        let formatted: string;
+        if (sats < SATS_SIGNIFICANT_DIGITS_THRESHOLD) {
+            formatted = sats
+                .toPrecision(SATS_MIN_SIG_DIGITS)
+                .replace(/0+$/, '')
+                .replace(/\.$/, '');
+        } else {
+            const rounded = toMaxSignificantDigits(sats);
+            formatted =
+                rounded >= 1000
+                    ? rounded.toLocaleString('en-US', { maximumFractionDigits: 0 })
+                    : String(Math.round(rounded));
+        }
         return `${formatted} sat`;
     }
     const rounded = toMaxSignificantDigits(btc);

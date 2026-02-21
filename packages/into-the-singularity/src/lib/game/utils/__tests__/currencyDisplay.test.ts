@@ -75,6 +75,22 @@ describe('CurrencyDisplay', () => {
             expect(formatBitcoinAmount(0.000999)).toBe('99,900 sat');
         });
 
+        it('should use significant digits for sats under 100 (avoid rounding to 0)', () => {
+            expect(formatBitcoinAmount(0.00000002134)).toContain('2.134');
+            expect(formatBitcoinAmount(0.00000002134)).toContain(' sat');
+            expect(formatBitcoinAmount(0.0000002134)).toContain('21.34');
+            expect(formatBitcoinAmount(0.0000002134)).toContain(' sat');
+            expect(formatBitcoinAmount(0.000000005)).toMatch(/0\.5.*sat/); // 0.5 sat
+            expect(formatBitcoinAmount(0.000000001)).toMatch(/0\.1.*sat/); // 0.1 sat
+        });
+
+        it('should never show 0 sat for positive BTC amounts', () => {
+            const tinyBtc = 0.0000000001; // 0.01 sat
+            const result = formatBitcoinAmount(tinyBtc);
+            expect(result).not.toBe('0 sat');
+            expect(result).toContain('sat');
+        });
+
         it('should display BTC (not sat) for amounts >= 0.001', () => {
             expect(formatBitcoinAmount(0.001)).toBe('₿0.001');
             expect(formatBitcoinAmount(0.01)).toBe('₿0.01');
