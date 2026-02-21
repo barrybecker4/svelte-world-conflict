@@ -21,6 +21,7 @@ const activeLoops = new Map<
     string,
     {
         loop: GameLoop;
+        game: GameRecord;
         lastTick: number;
         lastBroadcast: number;
         accumulatedDays: number; // Track fractional days across ticks
@@ -58,6 +59,7 @@ export async function startGameLoop(gameId: string, storage: GameStorage): Promi
     const gameLoop = new GameLoop(gameState);
     activeLoops.set(gameId, {
         loop: gameLoop,
+        game,
         lastTick: Date.now(),
         lastBroadcast: Date.now(),
         accumulatedDays: 0
@@ -79,10 +81,24 @@ export function stopGameLoop(gameId: string): void {
  * Process a single tick for a game.
  * Returns the (possibly updated) game record so callers don't need a second storage.getGame() call.
  * Returns null if the game was not found or already completed.
+ *
+ * Caches the game record in activeLoops to avoid GET /state every tick (reduces worker heap pressure
+ * and OOM risk for long-idle games). Only loads from storage when starting a new loop or on save conflict.
  */
 export async function processGameTick(gameId: string, storage: GameStorage): Promise<GameRecord | null> {
-    const game = await storage.getGame(gameId);
-    if (!game || !game.gameState || game.status === 'COMPLETED') {
+    const existing = activeLoops.get(gameId);
+    let game: GameRecord | null;
+
+    if (existing) {
+        game = existing.game;
+    } else {
+        game = await storage.getGame(gameId);
+        if (!game || !game.gameState || game.status === 'COMPLETED') {
+            return null;
+        }
+    }
+
+    if (!game.gameState || game.status === 'COMPLETED') {
         return null;
     }
 
@@ -96,7 +112,7 @@ export async function processGameTick(gameId: string, storage: GameStorage): Pro
     const effectiveElapsedMs = game.lastTickAt != null && elapsedMs < MIN_TICK_INTERVAL_MS ? 0 : elapsedMs;
     const elapsedSeconds = effectiveElapsedMs / 1000;
 
-    const active = getOrCreateActiveLoop(gameId, gameState);
+    const active = getOrCreateActiveLoop(gameId, gameState, game);
     active.lastTick = now;
 
     const { daysThisTick, humanPlayerIds } = processTimeControl(gameState, elapsedSeconds, game.players);
@@ -137,7 +153,15 @@ export async function processGameTick(gameId: string, storage: GameStorage): Pro
         // Version conflict: our state is stale (e.g. player bought bitcoin via API). Reload fresh
         // state so we return correct data; we already avoided broadcasting our stale state.
         const fresh = await storage.getGame(gameId);
-        if (fresh) return fresh;
+        if (fresh) {
+            if (fresh.status === 'COMPLETED') {
+                activeLoops.delete(gameId);
+            } else if (active && fresh.gameState) {
+                active.game = fresh;
+                active.loop = new GameLoop(deserializeGameState(fresh.gameState));
+            }
+            return fresh;
+        }
     }
 
     if (gameCompleted) {
@@ -150,17 +174,20 @@ export async function processGameTick(gameId: string, storage: GameStorage): Pro
 
 function getOrCreateActiveLoop(
     gameId: string,
-    gameState: GameState
-): { loop: GameLoop; lastTick: number; lastBroadcast: number; accumulatedDays: number } {
+    gameState: GameState,
+    game: GameRecord
+): { loop: GameLoop; game: GameRecord; lastTick: number; lastBroadcast: number; accumulatedDays: number } {
     const now = Date.now();
     const existing = activeLoops.get(gameId);
     if (existing) {
-        existing.loop = new GameLoop(gameState);
+        existing.loop = new GameLoop(existing.loop.getState());
+        existing.game = game;
         existing.lastTick = now;
         return existing;
     }
     const active = {
         loop: new GameLoop(gameState),
+        game,
         lastTick: now,
         lastBroadcast: now,
         accumulatedDays: 0
