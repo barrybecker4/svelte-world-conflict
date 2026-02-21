@@ -162,7 +162,12 @@ function updateSingleAssetPrice(asset: TradableAsset, macro: MacroState, now: Da
         newPrice = Math.max(MIN_BOND_PRICE, newPrice);
     }
 
-    macro.assetPrices[priceKey] = Math.max(0.01, newPrice);
+    if (asset === 'bitcoin') {
+        const blended = currentPrice * 0.2 + newPrice * 0.8;
+        macro.assetPrices[priceKey] = Math.max(0.01, blended);
+    } else {
+        macro.assetPrices[priceKey] = Math.max(0.01, newPrice);
+    }
 }
 
 /**

@@ -106,64 +106,77 @@
         realEstate: '#8b5cf6', // purple
     };
 
-    // Prepare chart data for each asset
-    // Use current prices as fallback for entries without assetPrices (backward compatibility)
+    const chartLabelsWithNow = $derived(
+        chartHistoryData.map(d => d.label).concat(macro ? ['Now'] : [])
+    );
+
+    // Prepare chart data for each asset; append "Now" with current price so chart reflects live price after trades
     let stockChartData = $derived({
-        labels: chartHistoryData.map(d => d.label),
+        labels: chartLabelsWithNow,
         datasets: [{
             label: 'Stock Index',
-            data: chartHistoryData.map(d => {
-                const price = d.indicators.assetPrices?.stockIndex;
-                return price != null && price > 0 ? price : (macro?.assetPrices?.stockIndex || 0);
-            }),
+            data: chartHistoryData
+                .map(d => {
+                    const price = d.indicators.assetPrices?.stockIndex;
+                    return price != null && price > 0 ? price : (macro?.assetPrices?.stockIndex || 0);
+                })
+                .concat(macro ? [macro.assetPrices?.stockIndex ?? 0] : []),
             color: CHART_COLORS.stockIndex
         }] as Dataset[]
     });
 
     let bondChartData = $derived({
-        labels: chartHistoryData.map(d => d.label),
+        labels: chartLabelsWithNow,
         datasets: [{
             label: 'Bond Index',
-            data: chartHistoryData.map(d => {
-                const price = d.indicators.assetPrices?.bondIndex;
-                return price != null && price > 0 ? price : (macro?.assetPrices?.bondIndex || 0);
-            }),
+            data: chartHistoryData
+                .map(d => {
+                    const price = d.indicators.assetPrices?.bondIndex;
+                    return price != null && price > 0 ? price : (macro?.assetPrices?.bondIndex || 0);
+                })
+                .concat(macro ? [macro.assetPrices?.bondIndex ?? 0] : []),
             color: CHART_COLORS.bondIndex
         }] as Dataset[]
     });
 
     let goldChartData = $derived({
-        labels: chartHistoryData.map(d => d.label),
+        labels: chartLabelsWithNow,
         datasets: [{
             label: 'Gold (oz)',
-            data: chartHistoryData.map(d => {
-                const price = d.indicators.assetPrices?.gold;
-                return price != null && price > 0 ? price : (macro?.assetPrices?.gold || 0);
-            }),
+            data: chartHistoryData
+                .map(d => {
+                    const price = d.indicators.assetPrices?.gold;
+                    return price != null && price > 0 ? price : (macro?.assetPrices?.gold || 0);
+                })
+                .concat(macro ? [macro.assetPrices?.gold ?? 0] : []),
             color: CHART_COLORS.gold
         }] as Dataset[]
     });
 
     let bitcoinChartData = $derived({
-        labels: chartHistoryData.map(d => d.label),
+        labels: chartLabelsWithNow,
         datasets: [{
             label: 'Bitcoin',
-            data: chartHistoryData.map(d => {
-                const price = d.indicators.assetPrices?.bitcoin;
-                return price != null && price > 0 ? price : (macro?.assetPrices?.bitcoin || 0);
-            }),
+            data: chartHistoryData
+                .map(d => {
+                    const price = d.indicators.assetPrices?.bitcoin;
+                    return price != null && price > 0 ? price : (macro?.assetPrices?.bitcoin || 0);
+                })
+                .concat(macro ? [macro.assetPrices?.bitcoin ?? 0] : []),
             color: CHART_COLORS.bitcoin
         }] as Dataset[]
     });
 
     let realEstateChartData = $derived({
-        labels: chartHistoryData.map(d => d.label),
+        labels: chartLabelsWithNow,
         datasets: [{
             label: 'Real Estate',
-            data: chartHistoryData.map(d => {
-                const price = d.indicators.assetPrices?.realEstate;
-                return price != null && price > 0 ? price : (macro?.assetPrices?.realEstate || 0);
-            }),
+            data: chartHistoryData
+                .map(d => {
+                    const price = d.indicators.assetPrices?.realEstate;
+                    return price != null && price > 0 ? price : (macro?.assetPrices?.realEstate || 0);
+                })
+                .concat(macro ? [macro.assetPrices?.realEstate ?? 0] : []),
             color: CHART_COLORS.realEstate
         }] as Dataset[]
     });
