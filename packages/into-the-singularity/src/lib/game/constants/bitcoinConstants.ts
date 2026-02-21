@@ -32,6 +32,12 @@ export const BTC_TRADE_IMPACT_PER_THRESHOLD = 0.03;
 /** Max price impact per single trade (cap at ±30%). */
 export const BTC_MAX_TRADE_IMPACT = 0.30;
 
+/** Fraction of trade impact applied before execution (0.5 = 50% pre-trade, 50% post-trade). Reduces manipulation. */
+export const BTC_PRE_TRADE_IMPACT_FRACTION = 0.5;
+
+/** Liquidity floor: minimum BTC always available. Allows totalHeld to exceed maxGameHoldings by up to this. */
+export const BTC_LIQUIDITY_FLOOR = 500;
+
 /** Utilization above which price impact is boosted (0.4 = 40% of allocable supply held). */
 export const BTC_UTILIZATION_IMPACT_BOOST_THRESHOLD = 0.4;
 

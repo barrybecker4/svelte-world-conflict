@@ -11,9 +11,11 @@ import {
     LARGE_BTC_TRADE_THRESHOLD,
     BTC_TRADE_IMPACT_PER_THRESHOLD,
     BTC_MAX_TRADE_IMPACT,
+    BTC_PRE_TRADE_IMPACT_FRACTION,
     BTC_UTILIZATION_IMPACT_BOOST_THRESHOLD,
     BTC_UTILIZATION_IMPACT_BOOST_STRENGTH,
-    BTC_MIN_FILL_WHEN_EXHAUSTED
+    BTC_MIN_FILL_WHEN_EXHAUSTED,
+    BTC_LIQUIDITY_FLOOR
 } from '$lib/game/constants/gameConstants';
 
 export function getTotalBitcoinHeld(companies: Map<string, Company>): number {
@@ -31,7 +33,7 @@ export function getBtcSupplyInfo(
     const supply = macro.btcCirculatingSupply ?? BTC_AVAILABLE_SUPPLY;
     const maxGameHoldings = supply * (1 - EXTERNAL_BTC_HOLDING_FRACTION);
     const totalHeld = getTotalBitcoinHeld(companies);
-    const available = Math.max(0, maxGameHoldings - totalHeld);
+    const available = Math.max(BTC_LIQUIDITY_FLOOR, maxGameHoldings - totalHeld);
     return { available, maxGameHoldings, totalHeld };
 }
 
@@ -61,15 +63,9 @@ export function applyBtcScarcityPricing(
     const criticalMultiplier = utilization >= BTC_SCARCITY_CRITICAL_UTILIZATION ? BTC_SCARCITY_CRITICAL_MULTIPLIER : 1;
     let price = basePrice * scarcityMultiplier * criticalMultiplier;
 
-    let quantity: number;
-    if (available > 0) {
-        const rawQuantity = orderAmount / price;
-        const fillFraction = getScarcityFillFraction(availableRatio);
-        quantity = Math.min(rawQuantity * fillFraction, available);
-    } else {
-        quantity = BTC_MIN_FILL_WHEN_EXHAUSTED;
-        price = orderAmount / quantity;
-    }
+    const rawQuantity = orderAmount / price;
+    const fillFraction = getScarcityFillFraction(availableRatio);
+    let quantity = Math.min(rawQuantity * fillFraction, available);
 
     if (quantity < 1 && orderAmount > 0) {
         quantity = BTC_MIN_FILL_WHEN_EXHAUSTED;
@@ -79,13 +75,17 @@ export function applyBtcScarcityPricing(
     return { price, quantity };
 }
 
-export function applyLargeBtcTradeImpact(
+/**
+ * Compute the price impact fraction (0 to BTC_MAX_TRADE_IMPACT) for a trade of given quantity.
+ * Uses pre-trade holdings for utilization (buy: totalHeld - quantity, sell: totalHeld + quantity).
+ */
+export function computeBtcTradeImpact(
     side: 'buy' | 'sell',
     quantity: number,
     macro: MacroState,
     companies: Map<string, Company>
-): void {
-    if (quantity < LARGE_BTC_TRADE_THRESHOLD) return;
+): number {
+    if (quantity < LARGE_BTC_TRADE_THRESHOLD) return 0;
     const { maxGameHoldings } = getBtcSupplyInfo(macro, companies);
     const totalHeldNow = getTotalBitcoinHeld(companies);
     const preTradeHeld = side === 'buy' ? totalHeldNow - quantity : totalHeldNow + quantity;
@@ -94,15 +94,45 @@ export function applyLargeBtcTradeImpact(
         utilization > BTC_UTILIZATION_IMPACT_BOOST_THRESHOLD
             ? 1 + (utilization - BTC_UTILIZATION_IMPACT_BOOST_THRESHOLD) * BTC_UTILIZATION_IMPACT_BOOST_STRENGTH
             : 1;
-    const clampedImpact = Math.min(
+    return Math.min(
         (quantity / LARGE_BTC_TRADE_THRESHOLD) * BTC_TRADE_IMPACT_PER_THRESHOLD * utilizationBoost,
         BTC_MAX_TRADE_IMPACT
     );
+}
+
+/**
+ * Effective base price for a buy order including pre-trade impact.
+ * Use this so large orders see price rise before execution (reduces manipulation).
+ */
+export function getBtcEffectiveBasePriceForBuy(
+    basePrice: number,
+    spendAmount: number,
+    macro: MacroState,
+    companies: Map<string, Company>
+): number {
+    if (basePrice <= 0) return basePrice;
+    const estimatedQuantity = spendAmount / basePrice;
+    if (estimatedQuantity < LARGE_BTC_TRADE_THRESHOLD) return basePrice;
+    const preImpact = computeBtcTradeImpact('buy', estimatedQuantity, macro, companies) * BTC_PRE_TRADE_IMPACT_FRACTION;
+    return basePrice * (1 + preImpact);
+}
+
+export function applyLargeBtcTradeImpact(
+    side: 'buy' | 'sell',
+    quantity: number,
+    macro: MacroState,
+    companies: Map<string, Company>,
+    postFraction = 1
+): void {
+    if (quantity < LARGE_BTC_TRADE_THRESHOLD) return;
+    const fullImpact = computeBtcTradeImpact(side, quantity, macro, companies);
+    const impact = fullImpact * postFraction;
+    if (impact <= 0) return;
     const currentBtcPrice = macro.assetPrices.bitcoin ?? 0;
     if (currentBtcPrice <= 0) return;
     if (side === 'buy') {
-        macro.assetPrices.bitcoin = currentBtcPrice * (1 + clampedImpact);
+        macro.assetPrices.bitcoin = currentBtcPrice * (1 + impact);
     } else {
-        macro.assetPrices.bitcoin = Math.max(0.01, currentBtcPrice * (1 - clampedImpact));
+        macro.assetPrices.bitcoin = Math.max(0.01, currentBtcPrice * (1 - impact));
     }
 }

@@ -97,6 +97,11 @@ export const RETURN_BTC_MEAN_REVERSION_CAP = -0.2;
 /** Mean reversion slope: for each unit of ratio above threshold, add this to annual return. */
 export const RETURN_BTC_MEAN_REVERSION_SLOPE = -0.04;
 
+/** Utilization above which mean reversion is dampened (supply scarce -> price stays elevated until selling). */
+export const RETURN_MEAN_REVERSION_UTILIZATION_THRESHOLD = 0.5;
+/** Blend factor: (util - threshold) * this; at 1.0 util, mean reversion = 0. */
+export const RETURN_MEAN_REVERSION_UTILIZATION_BLEND = 2;
+
 /** Default global GDP ($) when macro does not provide it; used for wealth-share target. */
 export const RETURN_DEFAULT_GLOBAL_GDP = 100_000_000_000_000;
 /** Global wealth estimate = GDP * this (rough multiple of GDP for total wealth). */

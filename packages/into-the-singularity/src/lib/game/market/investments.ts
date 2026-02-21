@@ -4,9 +4,12 @@ import type { Company, MacroState, InvestmentOrder, Portfolio } from '$lib/game/
 import type { TradableAsset } from '$lib/game/types/events';
 import { getCompanyByFounderId } from '$lib/game/utils/companyUtils';
 import { isTradableAsset, getAssetPrice } from './assetKeys';
+import { BTC_PRE_TRADE_IMPACT_FRACTION } from '$lib/game/constants/gameConstants';
 import {
     applyBtcScarcityPricing,
-    applyLargeBtcTradeImpact
+    applyLargeBtcTradeImpact,
+    getBtcEffectiveBasePriceForBuy,
+    computeBtcTradeImpact
 } from './bitcoin';
 
 /**
@@ -147,15 +150,21 @@ function executeMarketOrder(
 
     const portfolio = company.portfolio as Portfolio;
 
+    const postImpactFraction = 1 - BTC_PRE_TRADE_IMPACT_FRACTION;
+
     if (order.side === 'buy') {
         // Cap spend to available cash so we always do a partial purchase rather than reject.
         const spendAmount = Math.min(order.amount, company.cash);
         if (spendAmount <= 0) return { success: false, error: 'Insufficient cash' };
 
         const basePrice = price;
-        quantity = spendAmount / price;
+        let btcBasePrice = price;
         if (typeof order.asset === 'string' && order.asset === 'bitcoin') {
-            const scarcity = applyBtcScarcityPricing(price, spendAmount, macro, companies);
+            btcBasePrice = getBtcEffectiveBasePriceForBuy(price, spendAmount, macro, companies);
+        }
+        quantity = spendAmount / btcBasePrice;
+        if (typeof order.asset === 'string' && order.asset === 'bitcoin') {
+            const scarcity = applyBtcScarcityPricing(btcBasePrice, spendAmount, macro, companies);
             price = scarcity.price;
             quantity = scarcity.quantity;
             quantity = Math.min(quantity, Math.floor(spendAmount / price));
@@ -175,12 +184,16 @@ function executeMarketOrder(
         }
     } else {
         quantity = order.amount;
+        if (typeof order.asset === 'string' && order.asset === 'bitcoin') {
+            const preImpact = computeBtcTradeImpact('sell', quantity, macro, companies) * BTC_PRE_TRADE_IMPACT_FRACTION;
+            price = price * (1 - preImpact);
+        }
         const sellResult = executeSell(company, order, price, quantity, portfolio);
         if (sellResult.error) return { success: false, error: sellResult.error };
     }
 
     if (typeof order.asset === 'string' && order.asset === 'bitcoin') {
-        applyLargeBtcTradeImpact(order.side, quantity, macro, companies);
+        applyLargeBtcTradeImpact(order.side, quantity, macro, companies, postImpactFraction);
     }
 
     return { success: true, executedPrice: price, quantity };
