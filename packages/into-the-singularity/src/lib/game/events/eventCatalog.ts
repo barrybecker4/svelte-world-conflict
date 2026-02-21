@@ -5,6 +5,15 @@ import { BLACK_SWAN_EVENTS } from './eventDefinitions';
 
 export { BLACK_SWAN_EVENTS };
 
+/** Events that do not occur under Bitcoin standard (no fiat inflation/debt, or adoption already achieved). */
+export const EVENTS_DISABLED_UNDER_BITCOIN_STANDARD: readonly string[] = [
+    'inflation_spike',
+    'sovereign_debt_crisis',
+    'financial_crisis',
+    'nation_btc_reserve',
+    'nation_btc_legal_tender'
+];
+
 /** Minimum unemployment rate (0–1) required for the unemployment-based event prerequisite (e.g. civil_unrest). */
 const UNEMPLOYMENT_PREREQ_THRESHOLD = 0.16;
 
@@ -24,13 +33,21 @@ export function prerequisiteMet(
 }
 
 /**
- * Get all events that match prerequisites
+ * Get all events that match prerequisites and are allowed under the current monetary standard.
+ * Under Bitcoin standard, fiat/debt events and BTC adoption events are excluded.
  */
 export function getAvailableEvents(
-    macro: { achievedMilestones: string[]; unemploymentRate: number },
+    macro: {
+        achievedMilestones: string[];
+        unemploymentRate: number;
+        monetaryStandard?: 'fiat' | 'transitional' | 'bitcoin';
+    },
     gameYear: number
 ): BlackSwanEvent[] {
     return BLACK_SWAN_EVENTS.filter(event => {
+        if (macro.monetaryStandard === 'bitcoin' && EVENTS_DISABLED_UNDER_BITCOIN_STANDARD.includes(event.id)) {
+            return false;
+        }
         if (!event.prerequisites) return true;
         return event.prerequisites.every(prereq => prerequisiteMet(prereq, macro));
     });

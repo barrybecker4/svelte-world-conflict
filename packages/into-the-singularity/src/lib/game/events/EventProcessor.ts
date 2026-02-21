@@ -2,7 +2,7 @@
 
 import type { GameState, ActiveEvent, PendingCascade, BlackSwanEvent, CascadeTrigger } from '../types';
 import type { EventEffect } from '../types';
-import { BLACK_SWAN_EVENTS, getAvailableEvents } from './eventCatalog';
+import { BLACK_SWAN_EVENTS, EVENTS_DISABLED_UNDER_BITCOIN_STANDARD, getAvailableEvents } from './eventCatalog';
 import { applyEventEffect } from './eventEffectHandlers';
 import { calculateEndDate, daysBetween } from '../utils/dateUtils';
 import { DAYS_PER_YEAR, BLACK_SWAN_GRACE_PERIOD_DAYS } from '../constants/gameConstants';
@@ -105,7 +105,8 @@ export function processBlackSwanEvents(state: GameState): ActiveEvent[] {
     const availableEvents = getAvailableEvents(
         {
             achievedMilestones: state.macro.achievedMilestones,
-            unemploymentRate: state.macro.unemploymentRate
+            unemploymentRate: state.macro.unemploymentRate,
+            monetaryStandard: state.macro.monetaryStandard
         },
         gameYear
     );
@@ -183,7 +184,11 @@ function checkPendingCascades(state: GameState): void {
         c => !toTrigger.some(t => t.eventId === c.eventId && t.triggerDate.getTime() === c.triggerDate.getTime())
     );
 
+    const isBitcoinStandard = state.macro.monetaryStandard === 'bitcoin';
     for (const cascade of toTrigger) {
+        if (isBitcoinStandard && EVENTS_DISABLED_UNDER_BITCOIN_STANDARD.includes(cascade.eventId)) {
+            continue;
+        }
         const event = BLACK_SWAN_EVENTS.find(e => e.id === cascade.eventId);
         if (event && !state.macro.activeEvents.some(e => e.id === event.id)) {
             const activeEvent = triggerEvent(event, state);
