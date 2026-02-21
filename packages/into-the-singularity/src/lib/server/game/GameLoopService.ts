@@ -12,7 +12,8 @@ import { logger } from 'multiplayer-framework/shared';
 import { processTimeControl } from './TimeControlProcessor';
 import { getActiveHumanPlayerIds, hasUnvotedPendingPolicy } from '$lib/game/policy/policyQueue';
 import { hasPendingProposalsInvolvingHumans } from '$lib/game/proposals/proposals';
-import { applyGameEndChecks, getCurrentGameYear } from './gameEndChecks';
+import { applyGameEndChecks } from './gameEndChecks';
+import { processDaysWithEndYearCheck } from './timeControlUtils';
 import { logIfMemoryPressure } from './memoryPressureLogger';
 
 // In-memory cache of running game loops
@@ -120,8 +121,7 @@ export async function processGameTick(gameId: string, storage: GameStorage): Pro
 
     if (daysToProcess > 0) {
         stateChanged = true;
-        processDaysWithEndYearCheck(active.loop, gameState, daysToProcess, activeHumanIds);
-        logger.debug(`[GameLoopService] Processed ${daysToProcess} day(s) for game ${gameId}`);
+        processDaysWithEndYearCheck(active.loop, daysToProcess, activeHumanIds);
     }
 
     const currentState = active.loop.getState();
@@ -169,20 +169,6 @@ function getOrCreateActiveLoop(
     return active;
 }
 
-function processDaysWithEndYearCheck(
-    loop: GameLoop,
-    gameState: GameState,
-    daysToProcess: number,
-    humanPlayerIds: Set<string> | undefined
-): void {
-    const endYear = gameState.config?.endCondition?.type === 'endYear' ? gameState.config.endCondition.year : null;
-
-    for (let i = 0; i < daysToProcess; i++) {
-        loop.processDayTick(humanPlayerIds);
-        if (endYear != null && getCurrentGameYear(loop.getState()) >= endYear) break;
-    }
-}
-
 /**
  * Persist tick state and broadcast. Returns false if save failed due to version conflict
  * (our state is stale - another request e.g. asset_trade saved first). Caller should reload
@@ -201,7 +187,6 @@ async function persistTickState(
         // lastUpdateAt is already set by saveGame from the DO PUT response; avoid extra GET /state
     } catch (error) {
         if (error instanceof Error && error.name === 'VersionConflictError') {
-            logger.debug(`[GameLoopService] Version conflict for ${gameId}, will retry on next tick`);
             return false;
         }
         throw error;

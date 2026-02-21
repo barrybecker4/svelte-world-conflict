@@ -13,19 +13,14 @@ import type {
 } from 'multiplayer-framework/shared';
 import { logger, getWorkerHttpUrl, isLocalDevelopment, getLobbyGameId } from 'multiplayer-framework/shared';
 import { isConnectionError } from '../networkUtils';
+import { isLocalNodeDev } from '../runtimeUtils';
 import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
 import { serializeGameState, serializeGameStateForBroadcast } from '$lib/game/state/gameStateSerializer';
 import { getWinnerCompanyName } from '$lib/server/game/getWinnerCompanyName';
 
 function shouldUseLocalWorker(): boolean {
-    // Browser: use hostname-based detection.
     const browserLocal = isLocalDevelopment();
-
-    // Server (Node): rely on build flag.
-    const maybeProcess = (globalThis as any).process as any;
-    const isNode = !!maybeProcess?.versions?.node;
-    const nodeLocal = isNode && (import.meta.env.DEV ?? false);
-
+    const nodeLocal = isLocalNodeDev();
     return (browserLocal || nodeLocal) && !!WEBSOCKET_CONFIG.localHost;
 }
 

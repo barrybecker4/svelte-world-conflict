@@ -9,14 +9,51 @@ import { KVStorageAdapter } from 'multiplayer-framework/server';
 import type { GameRecord, PlayerRecord, GameState, GameStateData } from '$lib/game/types';
 import { logger } from 'multiplayer-framework/shared';
 import { isConnectionError } from '../networkUtils';
+import { isLocalNodeDev } from '../runtimeUtils';
 import { deserializeGameState } from '$lib/game/state/gameStateDeserializer';
 import { serializeGameState } from '$lib/game/state/gameStateSerializer';
 import { WebSocketWorkerGameRecordStore } from './WebSocketWorkerGameRecordStore';
 import { GameStatsService } from './GameStatsService';
+import { isRemoteVersionConflictError } from './versionConflict';
 
-interface StoredGameRecord extends Omit<GameRecord, 'gameState' | 'playerSetups'> {
+export interface StoredGameRecord extends Omit<GameRecord, 'gameState' | 'playerSetups'> {
     gameState?: GameState | GameStateData | null;
     playerSetups?: Record<number, unknown> | Map<number, unknown>;
+}
+
+/** Build KV-serializable record for PENDING writes and local-dev fallback. */
+export function toStoredGameRecord(game: GameRecord): StoredGameRecord {
+    return {
+        ...game,
+        lastUpdateAt: game.lastUpdateAt || Date.now(),
+        gameState: game.gameState ? serializeGameState(game.gameState) : null,
+        playerSetups: game.playerSetups ? Object.fromEntries(game.playerSetups) : undefined
+    };
+}
+
+/**
+ * If error is a remote version conflict, throw VersionConflictError. Otherwise do nothing.
+ */
+export function throwIfVersionConflict(
+    error: unknown,
+    gameId: string,
+    expectedLastUpdateAt?: number
+): void {
+    if (isRemoteVersionConflictError(error)) {
+        throw new VersionConflictError(
+            gameId,
+            error.expectedLastUpdateAt ?? expectedLastUpdateAt ?? 0,
+            error.actualLastUpdateAt ?? 0,
+            'Game was modified by another request. Please retry.'
+        );
+    }
+}
+
+/** True only in local Node dev when ALLOW_KV_FALLBACK is set; otherwise fail fast. */
+function allowKVFallback(): boolean {
+    if (!isLocalNodeDev()) return false;
+    const env = typeof globalThis !== 'undefined' ? (globalThis as unknown as { process?: { env?: Record<string, string> } }).process?.env : undefined;
+    return env?.ALLOW_KV_FALLBACK === 'true';
 }
 
 export class VersionConflictError extends Error {
@@ -136,17 +173,8 @@ export class GameStorage {
             previousStatus = existingGame?.status;
         }
 
-        // PENDING games: write to KV only
         if (game.status === 'PENDING') {
-            const recordToSave: StoredGameRecord = {
-                ...game,
-                lastUpdateAt: game.lastUpdateAt || Date.now(),
-                // KV storage requires JSON-serializable data (Maps/Dates must be serialized)
-                gameState: game.gameState ? serializeGameState(game.gameState) : null,
-                // Serialize playerSetups Map to object
-                playerSetups: game.playerSetups ? Object.fromEntries(game.playerSetups) : undefined
-            };
-            await this.storage.put<StoredGameRecord>(`its_game:${game.gameId}`, recordToSave);
+            await this.storage.put<StoredGameRecord>(`its_game:${game.gameId}`, toStoredGameRecord(game));
             return;
         }
 
@@ -177,59 +205,27 @@ export class GameStorage {
                 await statsService?.recordGameCompleted(game);
             }
         } catch (error) {
-            // Check for version conflicts first - these should be handled properly even in local dev
-            // Version conflicts indicate real concurrency issues that should be retried, not silently
-            // fall back to KV (which loses optimistic locking protection).
-            if (error instanceof Error && (error as any).name === 'RemoteVersionConflict') {
-                throw new VersionConflictError(
-                    game.gameId,
-                    (error as any).expectedLastUpdateAt ?? expectedLastUpdateAt ?? 0,
-                    (error as any).actualLastUpdateAt ?? 0,
-                    'Game was modified by another request. Please retry.'
-                );
-            }
+            throwIfVersionConflict(error, game.gameId, expectedLastUpdateAt);
 
-            // Local dev fallback: if the WebSocket worker/DO isn't running, keep ACTIVE games in KV
-            // so gameplay can still function via polling/ticks.
-            // This should only happen for connection/timeout errors, not version conflicts.
-            const maybeProcess = (globalThis as any).process as any;
-            const isNode = !!maybeProcess?.versions?.node;
-            const isLocalNodeDev = isNode && (import.meta.env.DEV ?? false);
-
-            if (isLocalNodeDev) {
-                // Only log at debug level for expected connection errors (worker not running)
+            // Optional KV fallback only when explicitly enabled (ALLOW_KV_FALLBACK=true) in local Node dev.
+            // Default is fail fast so DO unavailability surfaces immediately.
+            if (allowKVFallback()) {
                 if (isConnectionError(error)) {
                     logger.debug(
-                        `[GameStorage] DO not available for ${game.gameId} in local dev, using KV fallback. ` +
+                        `[GameStorage] DO not available for ${game.gameId}, using KV fallback. ` +
                             `Start the websocket worker (npm run dev:websocket) for strongly-consistent storage.`
                     );
                 } else {
-                    // Log unexpected errors at warn level
-                    logger.warn(
-                        `[GameStorage] DO save failed for ${game.gameId} in local dev, falling back to KV.`,
-                        error
-                    );
+                    logger.warn(`[GameStorage] DO save failed for ${game.gameId}, falling back to KV.`, error);
                 }
-
-                const recordToSave: StoredGameRecord = {
-                    ...game,
-                    lastUpdateAt: game.lastUpdateAt || Date.now(),
-                    gameState: game.gameState ? serializeGameState(game.gameState) : null,
-                    playerSetups: game.playerSetups ? Object.fromEntries(game.playerSetups) : undefined
-                };
-
-                await this.storage.put<StoredGameRecord>(`its_game:${game.gameId}`, recordToSave);
-
-                // Record stats on status transition (best-effort)
+                await this.storage.put<StoredGameRecord>(`its_game:${game.gameId}`, toStoredGameRecord(game));
                 if (previousStatus !== 'COMPLETED' && game.status === 'COMPLETED') {
                     const statsService = this.getStatsService();
                     await statsService?.recordGameCompleted(game);
                 }
-
                 return;
             }
 
-            // Fail fast - no fallbacks
             throw error;
         }
     }

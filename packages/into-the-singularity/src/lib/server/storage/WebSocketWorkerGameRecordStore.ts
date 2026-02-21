@@ -14,6 +14,8 @@
 import type { GameRecord } from '$lib/game/types';
 import { logger, getWorkerHttpUrl } from 'multiplayer-framework/shared';
 import { isConnectionError, isTimeoutError } from '../networkUtils';
+import { isLocalNodeDev } from '../runtimeUtils';
+import { RemoteVersionConflictError } from './versionConflict';
 import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
 
 const LOAD_TIMEOUT_MS = 5000;
@@ -22,13 +24,7 @@ const SAVE_MAX_RETRIES = 2;
 
 export class WebSocketWorkerGameRecordStore {
     private getWorkerBaseUrl(): string {
-        // Prefer local worker only when running under Node (SvelteKit dev server).
-        // In Cloudflare Worker runtimes (including `wrangler` dev for the app), `localhost`
-        // is not reachable in the same way, so we must use the configured workerUrl.
-        const maybeProcess = (globalThis as any).process as any;
-        const isNode = !!maybeProcess?.versions?.node;
-        const isLocal = isNode && (import.meta.env.DEV ?? false);
-        return getWorkerHttpUrl(WEBSOCKET_CONFIG, isLocal);
+        return getWorkerHttpUrl(WEBSOCKET_CONFIG, isLocalNodeDev());
     }
 
     /**
@@ -117,11 +113,11 @@ export class WebSocketWorkerGameRecordStore {
                         expectedLastUpdateAt?: number;
                         actualLastUpdateAt?: number;
                     };
-                    const err = new Error('Version conflict');
-                    (err as any).name = 'RemoteVersionConflict';
-                    (err as any).expectedLastUpdateAt = conflictBody.expectedLastUpdateAt ?? expectedLastUpdateAt;
-                    (err as any).actualLastUpdateAt = conflictBody.actualLastUpdateAt;
-                    throw err;
+                    throw new RemoteVersionConflictError(
+                        'Version conflict',
+                        conflictBody.expectedLastUpdateAt ?? expectedLastUpdateAt,
+                        conflictBody.actualLastUpdateAt
+                    );
                 }
 
                 if (!res.ok) {
@@ -137,7 +133,7 @@ export class WebSocketWorkerGameRecordStore {
                 gameRecord.lastUpdateAt = data.lastUpdateAt;
                 return gameRecord;
             } catch (error) {
-                if (error instanceof Error && error.name === 'RemoteVersionConflict') {
+                if (error instanceof RemoteVersionConflictError) {
                     throw error;
                 }
                 lastError = error;
