@@ -39,6 +39,13 @@ export const MAX_MACRO_HISTORY_ENTRIES = 100;
 /** Max macro history entries sent in WebSocket broadcast. Must be 100 to include full 5-year chart data. */
 export const BROADCAST_MACRO_HISTORY_ENTRIES = 100;
 
+/** Recent entries sent in broadcast for "current" displays. Chart data fetched on-demand via macro-history API. */
+export const BROADCAST_MACRO_HISTORY_RECENT_ENTRIES = 7;
+
+/** Macro history refresh intervals when on chart page (ms). */
+export const MACRO_HISTORY_REFRESH_MS_WEEK_MONTH_YEAR = 2000;
+export const MACRO_HISTORY_REFRESH_MS_5YEARS = 10000;
+
 /** Recent entries keep full companySharePrices for share price charts; older entries strip to reduce memory */
 export const RECENT_FULL_MACRO_ENTRIES = 30;
 

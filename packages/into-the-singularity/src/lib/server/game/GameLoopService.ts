@@ -27,7 +27,7 @@ const activeLoops = new Map<
 >();
 
 const TICK_INTERVAL_MS = 1000; // Process ticks every 1 second (client requests at this interval)
-const BROADCAST_INTERVAL_MS = 2000; // Broadcast every 2 seconds
+const BROADCAST_INTERVAL_MS = 3000; // Larger interval reduces worker allocation rate
 
 /**
  * Minimum real-time interval between game ticks.
