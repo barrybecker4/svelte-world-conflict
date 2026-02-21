@@ -118,6 +118,7 @@ describe('investments - Bitcoin supply cap', () => {
         expect(result.success).toBe(true);
         expect(company.portfolio.bitcoin).toBe(1);
         expect(company.cash).toBe(1e15 - spendAmount);
+        expect(macro.assetPrices.bitcoin).toBe(spendAmount);
     });
 
     it('partial fill when available supply less than requested', () => {

@@ -97,35 +97,13 @@ export function recordSnapshot(state: GameState): void {
     }
 }
 
-function isSameCalendarDay(a: Date, b: Date): boolean {
-    return (
-        a.getFullYear() === b.getFullYear() &&
-        a.getMonth() === b.getMonth() &&
-        a.getDate() === b.getDate()
-    );
-}
-
 /**
- * Update asset prices in the most recent history entry.
- * Only updates when the last entry was recorded today (we just added it this tick).
- * Avoids overwriting historical entries when we skip recording due to granularity.
+ * Ensure macro history has an entry when empty (e.g. game start).
+ * We do not overwrite the last entry's assetPrices with post-updateMarketPrices values;
+ * the last entry keeps the snapshot-from-start-of-tick so trade impact and chart history stay consistent.
  */
 export function updateAssetPrices(state: GameState): void {
-    const assetPrices = {
-        stockIndex: state.macro.assetPrices.stockIndex || 0,
-        bondIndex: state.macro.assetPrices.bondIndex || 0,
-        gold: state.macro.assetPrices.gold || 0,
-        bitcoin: state.macro.assetPrices.bitcoin || 0,
-        realEstate: state.macro.assetPrices.realEstate || 0
-    };
-
-    const currentDate = new Date(state.currentDate);
-    const lastEntry = state.macroHistory.length > 0 ? state.macroHistory[state.macroHistory.length - 1] : null;
-
-    if (lastEntry && isSameCalendarDay(deserializeDate(lastEntry.date as Date | string), currentDate)) {
-        lastEntry.indicators.assetPrices = assetPrices;
-    } else if (state.macroHistory.length === 0) {
-        // If no history exists, create an entry with current asset prices
+    if (state.macroHistory.length === 0) {
         state.macroHistory.push({
             date: new Date(state.currentDate),
             indicators: createMacroSnapshotFromGameState(state)

@@ -152,6 +152,7 @@ function executeMarketOrder(
         const spendAmount = Math.min(order.amount, company.cash);
         if (spendAmount <= 0) return { success: false, error: 'Insufficient cash' };
 
+        const basePrice = price;
         quantity = spendAmount / price;
         if (typeof order.asset === 'string' && order.asset === 'bitcoin') {
             const scarcity = applyBtcScarcityPricing(price, spendAmount, macro, companies);
@@ -165,6 +166,13 @@ function executeMarketOrder(
         }
         const buyResult = executeBuy(company, order, price, quantity, portfolio);
         if (buyResult.error) return { success: false, error: buyResult.error };
+
+        if (typeof order.asset === 'string' && order.asset === 'bitcoin') {
+            const scarcityDriven = quantity <= 1 || price > basePrice * 2;
+            if (scarcityDriven) {
+                macro.assetPrices.bitcoin = price;
+            }
+        }
     } else {
         quantity = order.amount;
         const sellResult = executeSell(company, order, price, quantity, portfolio);
