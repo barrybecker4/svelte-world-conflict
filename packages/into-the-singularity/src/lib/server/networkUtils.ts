@@ -14,10 +14,10 @@ export function isConnectionError(error: unknown): boolean {
         err.name === 'AbortError' ||
         msg.includes('aborted due to timeout') ||
         msg.includes('operation was aborted') ||
-        err.message.includes('fetch failed') ||
-        err.message.includes('ECONNREFUSED') ||
-        err.message.includes('ENOTFOUND') ||
-        err.message.includes('Cannot connect to worker') ||
+        msg.includes('fetch failed') ||
+        msg.includes('econnrefused') ||
+        msg.includes('enotfound') ||
+        msg.includes('cannot connect to worker') ||
         (err.cause != null &&
             typeof err.cause === 'object' &&
             'code' in err.cause &&

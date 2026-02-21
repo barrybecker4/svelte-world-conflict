@@ -1,0 +1,113 @@
+import { describe, it, expect } from 'vitest';
+import { executeAction } from '../actionHandlers';
+import type { GameRecord } from '$lib/game/types';
+import { createInitialGameState } from '$lib/game/state/gameStateFactory';
+import type { GameConfiguration, PlayerSetup } from '$lib/game/types';
+
+function minimalConfig(overrides: Partial<GameConfiguration> = {}): GameConfiguration {
+    return {
+        maxPlayers: 4,
+        aiPlayerCount: 0,
+        aiDifficulty: 'medium',
+        startDate: new Date('2030-01-01'),
+        endCondition: { type: 'lastPlayerStanding' },
+        baseTimeRate: 1,
+        startingTier: 'seed',
+        startingCapitalRange: [0, 0],
+        startingEmployeeRange: [0, 0],
+        initialAssetPrices: {
+            stockIndex: 100,
+            bondIndex: 100,
+            goldPerOz: 2000,
+            bitcoinPrice: 50000,
+            realEstateIndex: 100
+        },
+        blackSwanMultiplier: 1,
+        wealthWeight: 0.7,
+        humanityWeight: 0.3,
+        ...overrides
+    } as GameConfiguration;
+}
+
+function minimalSetup(overrides: Partial<PlayerSetup> = {}): PlayerSetup {
+    return {
+        companyName: 'Test Co',
+        industry: 'ai_ml',
+        location: 'san_francisco',
+        startingTier: 'seed',
+        ...overrides
+    };
+}
+
+function gameWithPlayer(playerId: string): GameRecord {
+    const config = minimalConfig();
+    const setup = minimalSetup();
+    const gameState = createInitialGameState(config, setup, playerId);
+    return {
+        gameId: 'g1',
+        status: 'ACTIVE',
+        players: [{ playerId, name: 'P1', isAI: false, joinedAt: 0, slotIndex: 0 }],
+        gameState,
+        createdAt: 0,
+        lastUpdateAt: 0
+    };
+}
+
+describe('executeAction', () => {
+    const playerId = 'player-1';
+
+    it('returns error when game state is missing', () => {
+        const game = gameWithPlayer(playerId);
+        game.gameState = null;
+        expect(executeAction({ game, playerId, action: 'budget_update', data: {} })).toBe('Game not found');
+    });
+
+    it('returns error when company not found for player', () => {
+        const game = gameWithPlayer(playerId);
+        const otherId = 'player-2';
+        expect(executeAction({ game, playerId: otherId, action: 'budget_update', data: {} })).toBe('Company not found');
+    });
+
+    it('returns error for invalid action', () => {
+        const game = gameWithPlayer(playerId);
+        expect(executeAction({ game, playerId, action: 'invalid_action' as any, data: {} })).toBe('Invalid action');
+    });
+
+    it('succeeds for budget_update with valid data', () => {
+        const game = gameWithPlayer(playerId);
+        const budget = {
+            rdPercent: 10,
+            marketingPercent: 20,
+            lobbyingPercent: 0,
+            engineeringPercent: 30,
+            manufacturingPercent: 30,
+            aiPayrollPercent: 50,
+            hiringPlan: { humans: 0, aiAssistants: 0, aiWorkers: 0, aiManagers: 0, aiExecutives: 0 },
+            investmentOrders: [],
+            loanRequest: 0,
+            loanRepayment: 0
+        };
+        expect(executeAction({ game, playerId, action: 'budget_update', data: budget })).toBeNull();
+        expect(game.gameState!.companies.get(Array.from(game.gameState!.companies.keys())[0])!.weeklyBudget.rdPercent).toBe(10);
+    });
+
+    it('succeeds for time_vote with valid rate', () => {
+        const game = gameWithPlayer(playerId);
+        expect(executeAction({ game, playerId, action: 'time_vote', data: { rate: 5 } })).toBeNull();
+    });
+
+    it('returns error for time_vote out of range', () => {
+        const game = gameWithPlayer(playerId);
+        expect(executeAction({ game, playerId, action: 'time_vote', data: { rate: 11 } })).toBe(
+            'Time vote must be between 0 and 10'
+        );
+    });
+
+    it('succeeds for declare_bankruptcy and marks company bankrupt', () => {
+        const game = gameWithPlayer(playerId);
+        const company = Array.from(game.gameState!.companies.values())[0];
+        expect(company.status).toBe('active');
+        expect(executeAction({ game, playerId, action: 'declare_bankruptcy', data: {} })).toBeNull();
+        expect(company.status).toBe('bankrupt');
+    });
+});

@@ -3,7 +3,7 @@
  * Processes simulation ticks and updates game state
  */
 
-import type { GameState, GameEvent } from '$lib/game/types';
+import type { GameState } from '$lib/game/types';
 import { updateMarketPrices, decayStructuralRegimeShifts } from '$lib/game/market/MarketUpdater';
 import { updateMacroEconomy, updateGlobalAIPopulation } from '$lib/game/macro/macroEconomy';
 import { advanceGlobalTech, getMilestone } from '$lib/game/techTree/techTree';
@@ -12,6 +12,7 @@ import { BLACK_SWAN_EVENTS } from '$lib/game/events/eventCatalog';
 import { appendEvent } from '$lib/game/utils/eventLogUtils';
 import { logger } from 'multiplayer-framework/shared';
 import { v4 as uuidv4 } from 'uuid';
+import { getDayOfYear } from '$lib/game/utils/dateUtils';
 import { recordSnapshot, updateAssetPrices } from './MacroHistoryManager';
 import { updateCompany } from './CompanyUpdater';
 import { processWeeklyUpdates } from './WeeklyUpdateProcessor';
@@ -70,32 +71,46 @@ export class GameLoop {
      * @param humanPlayerIds Optional set of human player IDs for policy resolution
      */
     processDayTick(humanPlayerIds?: Set<string>): void {
-        // Pause game time when there are pending policy questions awaiting human votes
-        // (At high time rates, 14 game days can pass in ~1.4 sec, so players never see the modal)
         this.ensurePolicyState();
-        const hasHumans = humanPlayerIds && humanPlayerIds.size > 0;
-        if (hasHumans) {
-            const unvoted = this.state.macro.pendingPolicyQuestions.find(pq => {
-                if (pq.resolved) return false;
-                for (const pid of humanPlayerIds!) {
-                    const voted = pq.votes instanceof Map ? pq.votes.has(pid) : pid in (pq.votes || {});
-                    if (!voted) return true;
-                }
-                return false;
-            });
-            if (unvoted) {
-                logger.debug(
-                    `[GameLoop] Pausing game time - pending policy question "${unvoted.question.id}" awaits votes`
-                );
-                return;
-            }
+        if (this.maybePauseForPendingPolicy(humanPlayerIds)) return;
+
+        this.advanceMacroAndRecordSnapshot();
+        this.processBlackSwanAndTechMilestones();
+        this.updateCompaniesDaily();
+        generatePeriodicEvents(this.state);
+
+        const dayOfWeek = this.state.currentDate.getDay();
+        if (dayOfWeek === 0) {
+            processWeeklyUpdates(this.state);
+            updateGlobalPopulation(this.state.macro, this.state.currentDate);
+        }
+        if (getDayOfYear(this.state.currentDate) === 1) {
+            this.processYearlyUpdates();
         }
 
-        // 1. Update macro economy (may trigger events)
+        this.state.currentDate = new Date(this.state.currentDate);
+        this.state.currentDate.setDate(this.state.currentDate.getDate() + 1);
+        this.state.tickCount++;
+    }
+
+    /** Returns true if time should be paused (pending policy votes). */
+    private maybePauseForPendingPolicy(humanPlayerIds?: Set<string>): boolean {
+        const hasHumans = humanPlayerIds && humanPlayerIds.size > 0;
+        if (!hasHumans) return false;
+        const unvoted = this.state.macro.pendingPolicyQuestions.find(pq => {
+            if (pq.resolved) return false;
+            for (const pid of humanPlayerIds!) {
+                const voted = pq.votes instanceof Map ? pq.votes.has(pid) : pid in (pq.votes || {});
+                if (!voted) return true;
+            }
+            return false;
+        });
+        return !!unvoted;
+    }
+
+    private advanceMacroAndRecordSnapshot(): void {
         const previousInterestRate = this.state.macro.interestRate;
         updateMacroEconomy(this.state.macro, this.state);
-
-        // Check for interest rate change and log event
         if (Math.abs(this.state.macro.interestRate - previousInterestRate) > 0.001) {
             const oldPct = (previousInterestRate * 100).toFixed(2);
             const newPct = (this.state.macro.interestRate * 100).toFixed(2);
@@ -111,20 +126,14 @@ export class GameLoop {
                 data: { oldRate: previousInterestRate, newRate: this.state.macro.interestRate }
             });
         }
-
-        // Record macro history snapshot
         recordSnapshot(this.state);
-
-        // 2. Update market prices (normal daily market movement)
         updateMarketPrices(this.state.macro, this.state.currentDate);
-
-        // Update asset prices in history
         updateAssetPrices(this.state);
+    }
 
-        // 3. Process black swan events (apply price effects after market update so they persist)
+    private processBlackSwanAndTechMilestones(): void {
         const newBlackSwanEvents = processBlackSwanEvents(this.state);
         if (newBlackSwanEvents.length > 0) {
-            logger.debug(`[GameLoop] ${newBlackSwanEvents.length} new black swan events triggered`);
             for (const event of newBlackSwanEvents) {
                 appendEvent(this.state, {
                     id: uuidv4(),
@@ -136,16 +145,12 @@ export class GameLoop {
                     data: { eventId: event.id }
                 });
             }
-            // Update asset prices in history again after event effects
             updateAssetPrices(this.state);
         }
-
-        // If a humanity wipeout or nuclear war extinction event triggers, mark game as ended.
         if (newBlackSwanEvents.some(e => e.id === 'humanity_wipeout' || e.id === 'nuclear_war_extinction')) {
             this.state.macro.singularityReached = true;
         }
 
-        // 4. Advance global tech (may trigger tech unlock events)
         const previousMilestones = [...this.state.macro.achievedMilestones];
         advanceGlobalTech(this.state.macro, this.state.currentDate);
         const newMilestones = this.state.macro.achievedMilestones.filter(m => !previousMilestones.includes(m));
@@ -156,29 +161,25 @@ export class GameLoop {
             const ramifications = m?.effects?.length
                 ? ' Ramifications: may unlock new capabilities, expand addressable markets, or shift macro conditions.'
                 : '';
-            const description = baseDesc + ramifications;
             appendEvent(this.state, {
                 id: uuidv4(),
                 type: 'tech_unlock',
                 timestamp: new Date(this.state.currentDate),
                 title,
-                description,
+                description: baseDesc + ramifications,
                 data: { milestone }
             });
-            // Queue policy questions for the new milestone
             this.ensurePolicyState();
             queuePolicyQuestionsForMilestone(this.state.macro, milestone, this.state.currentDate, Date.now());
-            logger.debug(`[GameLoop] Milestone "${milestone}" achieved`);
         }
 
-        // 5. Update global AI population
         const gameYear = this.state.currentDate.getFullYear();
         updateGlobalAIPopulation(this.state.macro, gameYear);
+    }
 
-        // 6. Update each company (may trigger company events)
-        // Share price warning threshold: 0.99 to avoid floating-point false positives (e.g. 0.999999)
+    private updateCompaniesDaily(): void {
         const SHARE_PRICE_WARNING_THRESHOLD = 0.99;
-        const GRACE_PERIOD_DAYS = 7; // Skip warning in first week while valuation model settles
+        const GRACE_PERIOD_DAYS = 7;
         for (const company of this.state.companies.values()) {
             if (company.status === 'active') {
                 const prevPrice = this.previousSharePriceByCompany.get(company.id) ?? company.sharePrice;
@@ -203,28 +204,6 @@ export class GameLoop {
                 this.previousSharePriceByCompany.set(company.id, company.sharePrice);
             }
         }
-
-        // 7. Generate periodic events (unemployment releases, world events)
-        generatePeriodicEvents(this.state);
-
-        // 8. Check for weekly boundary
-        const dayOfWeek = this.state.currentDate.getDay();
-        if (dayOfWeek === 0) {
-            // Sunday = start of week
-            processWeeklyUpdates(this.state);
-            updateGlobalPopulation(this.state.macro, this.state.currentDate);
-        }
-
-        // 9. Check for yearly boundary
-        const dayOfYear = this.getDayOfYear(this.state.currentDate);
-        if (dayOfYear === 1) {
-            this.processYearlyUpdates();
-        }
-
-        // 10. Advance date
-        this.state.currentDate = new Date(this.state.currentDate);
-        this.state.currentDate.setDate(this.state.currentDate.getDate() + 1);
-        this.state.tickCount++;
     }
 
     /**
@@ -326,15 +305,6 @@ export class GameLoop {
 
             this.state.workforceSnapshots[company.id] = { human: currentHuman, ai: currentAI };
         }
-    }
-
-    /**
-     * Get day of year (1-365/366)
-     */
-    private getDayOfYear(date: Date): number {
-        const start = new Date(date.getFullYear(), 0, 0);
-        const diff = date.getTime() - start.getTime();
-        return Math.floor(diff / (1000 * 60 * 60 * 24));
     }
 
     /**

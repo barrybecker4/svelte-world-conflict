@@ -8,11 +8,13 @@ import type { GameRecord } from '$lib/game/types';
 import { GameLoop } from './GameLoop';
 import { deserializeGameState } from '$lib/game/state/gameStateDeserializer';
 import { serializeGameState } from '$lib/game/state/gameStateSerializer';
-import { GameStorage, VersionConflictError } from '../storage/GameStorage';
+import { GameStorage } from '../storage/GameStorage';
 import { WebSocketNotifications } from '../websocket/WebSocketNotifications';
 import { logger } from 'multiplayer-framework/shared';
 import { processTimeControl } from './TimeControlProcessor';
-import { applyGameEndChecks, getCurrentGameYear } from './gameEndChecks';
+import { processDaysWithEndYearCheck } from './timeControlUtils';
+import { applyGameEndChecks } from './gameEndChecks';
+import { saveGameWithVersionRetry } from './gameRoomPersistence';
 import { getActiveHumanPlayerIds, hasUnvotedPendingPolicy } from '$lib/game/policy/policyQueue';
 import { hasPendingProposalsInvolvingHumans } from '$lib/game/proposals/proposals';
 import { logIfMemoryPressure } from './memoryPressureLogger';
@@ -199,12 +201,8 @@ export class GameRoom {
         });
     }
 
-    /**
-     * Cleanup on Durable Object eviction
-     */
-    async alarm(): Promise<void> {
-        // Handle alarms if needed for scheduled tasks
-    }
+    /** Durable Object alarm hook; unused (no scheduled tasks). */
+    async alarm(): Promise<void> {}
 
     /**
      * Start the tick loop
@@ -252,7 +250,8 @@ export class GameRoom {
 
         let stateChanged = false;
         if (daysToProcess > 0) {
-            stateChanged = this.processDaysWithEndYearCheck(daysToProcess, activeHumanIds);
+            processDaysWithEndYearCheck(this.gameLoop!, daysToProcess, activeHumanIds);
+            stateChanged = true;
         }
 
         const currentState = this.gameLoop!.getState();
@@ -266,21 +265,6 @@ export class GameRoom {
         }
 
         await this.maybePeriodicSaveAndBroadcast(now, stateChanged);
-    }
-
-    private processDaysWithEndYearCheck(daysToProcess: number, humanPlayerIds: Set<string> | undefined): boolean {
-        const gameState = this.gameLoop!.getState();
-        const endCondition = gameState.config?.endCondition;
-        const endYear = endCondition?.type === 'endYear' ? endCondition.year : null;
-
-        for (let i = 0; i < daysToProcess; i++) {
-            this.gameLoop!.processDayTick(humanPlayerIds);
-            if (endYear != null) {
-                const state = this.gameLoop!.getState();
-                if (getCurrentGameYear(state) >= endYear) break;
-            }
-        }
-        return true;
     }
 
     private async handleGameCompleted(stateChanged: boolean): Promise<void> {
@@ -329,45 +313,22 @@ export class GameRoom {
     }
 
     /**
-     * Save game state to storage with optimistic locking
+     * Save game state to storage with optimistic locking (single retry on version conflict).
      */
     private async saveGameState(): Promise<void> {
-        if (!this.gameLoop || !this.gameRecord) {
-            return;
-        }
+        if (!this.gameLoop || !this.gameRecord) return;
 
-        const gameState = this.gameLoop.getState();
-        this.gameRecord.gameState = gameState;
-
-        // Use optimistic locking to prevent lost updates
-        const expectedLastUpdateAt = this.gameRecord.lastUpdateAt || 0;
-
-        try {
-            await this.gameStorage.saveGame(this.gameRecord, expectedLastUpdateAt);
-            // lastUpdateAt is set by GameStorage.saveGame from the DO response (avoids GET full state)
-        } catch (error) {
-            // If version conflict, reload and retry once
-            if (error instanceof Error && error.name === 'VersionConflictError') {
-                logger.warn(`[GameRoom] Version conflict saving ${this.gameId}, reloading and retrying...`);
-                const reloaded = await this.gameStorage.getGame(this.gameId);
-                if (reloaded) {
-                    this.gameRecord = reloaded;
-                    // Update game loop with latest state
-                    if (reloaded.gameState) {
-                        const deserialized = deserializeGameState(reloaded.gameState);
-                        this.gameLoop = new GameLoop(deserialized);
-                    }
-                    // Retry once with new lastUpdateAt
-                    const retryGameState = this.gameLoop.getState();
-                    this.gameRecord.gameState = retryGameState;
-                    await this.gameStorage.saveGame(this.gameRecord, this.gameRecord.lastUpdateAt);
-                } else {
-                    throw error;
+        await saveGameWithVersionRetry(
+            this.gameStorage,
+            () => this.gameRecord!,
+            () => this.gameLoop!.getState(),
+            reloaded => {
+                this.gameRecord = reloaded;
+                if (reloaded.gameState) {
+                    this.gameLoop = new GameLoop(deserializeGameState(reloaded.gameState));
                 }
-            } else {
-                throw error;
             }
-        }
+        );
     }
 
     /**
