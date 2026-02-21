@@ -56,11 +56,50 @@ export function getMinAdvisable(guidance: BudgetGuidance | undefined, fallback: 
     return guidance[1];
 }
 
+/** Spending effectiveness: 1.0 when percent >= minOrAdequate, else scales linearly. Used to reduce quality/brand gains when allocation is below industry norms. */
+export function getSpendingEffectivenessMultiplier(percent: number, minOrAdequate: number): number {
+    if (minOrAdequate <= 0) return 1;
+    return Math.min(1, percent / minOrAdequate);
+}
+
+const QUALITY_BRAND_CAP_BASE = 50;
+
+/** Max achievable product quality (50-100) based on eng, mfg, and R&D allocations. Minimal allocations cap at ~50-60. */
+export function getMaxAchievableQuality(
+    budget: {
+        engineeringPercent: number;
+        manufacturingPercent: number;
+        rdPercent: number;
+    },
+    industry: Industry
+): number {
+    const prefs = INDUSTRY_BUDGET_PREFERENCES[industry];
+    const engAdequate = getEngineeringAdequatePercent(prefs);
+    const mfgAdequate = getManufacturingAdequatePercent(prefs);
+    const rdMin = getMinAdvisable(prefs.rdGuidance, prefs.rdMin ?? 10);
+    const engRatio = Math.min(1, budget.engineeringPercent / engAdequate);
+    const mfgRatio = Math.min(1, budget.manufacturingPercent / mfgAdequate);
+    const rdRatio = Math.min(1, budget.rdPercent / rdMin);
+    const effectiveAllocation = (engRatio + mfgRatio + rdRatio) / 3;
+    return QUALITY_BRAND_CAP_BASE + 50 * Math.min(1, effectiveAllocation);
+}
+
+/** Max achievable brand strength (50-100) based on marketing allocation. Minimal allocations cap at ~50-60. */
+export function getMaxAchievableBrand(
+    budget: { marketingPercent: number },
+    industry: Industry
+): number {
+    const prefs = INDUSTRY_BUDGET_PREFERENCES[industry];
+    const mktMin = getMinAdvisable(prefs.marketingGuidance, 5);
+    const ratio = Math.min(1, budget.marketingPercent / mktMin);
+    return QUALITY_BRAND_CAP_BASE + 50 * ratio;
+}
+
 export function getManufacturingEfficiencyMultiplier(industry: Industry, manufacturingPercent: number): number {
     const prefs = INDUSTRY_BUDGET_PREFERENCES[industry];
     const adequate = getManufacturingAdequatePercent(prefs);
     if (manufacturingPercent < adequate) {
-        return 0.3 + (manufacturingPercent / adequate) * 0.6;
+        return 0.2 + (manufacturingPercent / adequate) * 0.7;
     }
     return 0.9 + ((manufacturingPercent - adequate) / (100 - adequate)) * 0.2;
 }
@@ -69,7 +108,7 @@ export function getEngineeringEfficiencyMultiplier(industry: Industry, engineeri
     const prefs = INDUSTRY_BUDGET_PREFERENCES[industry];
     const adequate = getEngineeringAdequatePercent(prefs);
     if (engineeringPercent < adequate) {
-        return 0.4 + (engineeringPercent / adequate) * 0.5;
+        return 0.25 + (engineeringPercent / adequate) * 0.65;
     }
     return 0.9 + ((engineeringPercent - adequate) / (100 - adequate)) * 0.15;
 }
@@ -151,9 +190,9 @@ export const INDUSTRY_BUDGET_PREFERENCES: Record<Industry, IndustryBudgetPrefere
 };
 
 function applyReservePenalty(reservePercent: number): number {
-    if (reservePercent > 70) return 0.1 + ((reservePercent - 70) / 100) * 0.15;
-    if (reservePercent > 50) return 0.05 + ((reservePercent - 50) / 20) * 0.05;
-    if (reservePercent > 30) return ((reservePercent - 30) / 20) * 0.05;
+    if (reservePercent > 70) return 0.15 + ((reservePercent - 70) / 100) * 0.2;
+    if (reservePercent > 50) return 0.08 + ((reservePercent - 50) / 20) * 0.07;
+    if (reservePercent > 30) return ((reservePercent - 30) / 20) * 0.08;
     if (reservePercent < 5) return 0.03;
     return 0;
 }
@@ -258,6 +297,8 @@ function applyGuidanceBonuses(
     return bonus;
 }
 
+const DEFAULT_EFFICIENCY_FLOOR = 0.35;
+
 export function calculateBudgetAllocationEfficiency(
     budget: {
         rdPercent: number;
@@ -266,7 +307,8 @@ export function calculateBudgetAllocationEfficiency(
         engineeringPercent: number;
         lobbyingPercent?: number;
     },
-    industry: Industry
+    industry: Industry,
+    options?: { efficiencyFloor?: number }
 ): number {
     const prefs = INDUSTRY_BUDGET_PREFERENCES[industry];
     const lobbyingPercent = budget.lobbyingPercent ?? 0;
@@ -282,5 +324,6 @@ export function calculateBudgetAllocationEfficiency(
     efficiency -= applyLobbyingPenalty(lobbyingPercent, prefs);
     efficiency -= applyBalancePenalty({ ...budget, lobbyingPercent });
     efficiency += applyGuidanceBonuses(budget, prefs);
-    return Math.max(0.35, Math.min(1.3, efficiency));
+    const floor = options?.efficiencyFloor ?? DEFAULT_EFFICIENCY_FLOOR;
+    return Math.max(floor, Math.min(1.3, efficiency));
 }

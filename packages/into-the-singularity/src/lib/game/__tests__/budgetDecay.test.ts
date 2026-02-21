@@ -8,7 +8,10 @@ import {
     getEngMfgOutlierBelow,
     getManufacturingAdequatePercent,
     getEngineeringAdequatePercent,
-    calculateBudgetAllocationEfficiency
+    calculateBudgetAllocationEfficiency,
+    getSpendingEffectivenessMultiplier,
+    getMaxAchievableQuality,
+    getMaxAchievableBrand
 } from '$lib/game/constants/industryBudgetPreferences';
 import { getWeeklyBrandDecay, getWeeklyQualityDecay } from '$lib/server/game/WeeklyUpdateProcessor';
 import {
@@ -105,8 +108,8 @@ function makeCompanyForDecay(overrides: {
 }
 
 describe('Budget allocation consequences - efficiency curves', () => {
-    it('manufacturing efficiency is 0.3 at 0% for default industry', () => {
-        expect(getManufacturingEfficiencyMultiplier('ai_ml', 0)).toBe(0.3);
+    it('manufacturing efficiency is 0.2 at 0% for default industry', () => {
+        expect(getManufacturingEfficiencyMultiplier('ai_ml', 0)).toBe(0.2);
     });
 
     it('manufacturing efficiency is 0.9 at adequate percent (default 5%) for ai_ml', () => {
@@ -120,8 +123,8 @@ describe('Budget allocation consequences - efficiency curves', () => {
         expect(eff).toBeCloseTo(1.1, 10);
     });
 
-    it('engineering efficiency is 0.4 at 0% for default industry', () => {
-        expect(getEngineeringEfficiencyMultiplier('ai_ml', 0)).toBe(0.4);
+    it('engineering efficiency is 0.25 at 0% for default industry', () => {
+        expect(getEngineeringEfficiencyMultiplier('ai_ml', 0)).toBe(0.25);
     });
 
     it('engineering efficiency is 0.9 at adequate percent (default 7%) for ai_ml', () => {
@@ -138,7 +141,7 @@ describe('Budget allocation consequences - efficiency curves', () => {
     it('semiconductors uses higher adequate thresholds', () => {
         expect(getManufacturingAdequatePercent(INDUSTRY_BUDGET_PREFERENCES.semiconductors)).toBe(8);
         expect(getEngineeringAdequatePercent(INDUSTRY_BUDGET_PREFERENCES.semiconductors)).toBe(10);
-        expect(getManufacturingEfficiencyMultiplier('semiconductors', 0)).toBe(0.3);
+        expect(getManufacturingEfficiencyMultiplier('semiconductors', 0)).toBe(0.2);
         expect(getManufacturingEfficiencyMultiplier('semiconductors', 8)).toBeCloseTo(0.9, 10);
         expect(getEngineeringEfficiencyMultiplier('semiconductors', 10)).toBeCloseTo(0.9, 10);
     });
@@ -184,16 +187,19 @@ describe('Budget allocation consequences - quality decay', () => {
         expect(getWeeklyQualityDecay(company)).toBeGreaterThan(0);
     });
 
-    it('returns zero decay when eng+mfg at or above outlier threshold', () => {
-        const company = makeCompanyForDecay({ engineeringPercent: 4, manufacturingPercent: 4 });
-        expect(getWeeklyQualityDecay(company)).toBe(0);
-        const companyAbove = makeCompanyForDecay({ engineeringPercent: 5, manufacturingPercent: 5 });
+    it('returns zero decay when eng+mfg at or above combined minAdvisable threshold', () => {
+        const companyAtThreshold = makeCompanyForDecay({ engineeringPercent: 7, manufacturingPercent: 6 });
+        expect(getWeeklyQualityDecay(companyAtThreshold)).toBe(0);
+        const companyAbove = makeCompanyForDecay({ engineeringPercent: 10, manufacturingPercent: 5 });
         expect(getWeeklyQualityDecay(companyAbove)).toBe(0);
     });
 
     it('quality decay scales with how far below threshold (0 eng+0 mfg gives base * mult * scale)', () => {
         const company = makeCompanyForDecay({ engineeringPercent: 0, manufacturingPercent: 0 });
-        const threshold = getEngMfgOutlierBelow(INDUSTRY_BUDGET_PREFERENCES.ai_ml);
+        const engMin = 10;
+        const mfgMin = 3;
+        const combinedMin = engMin + mfgMin;
+        const threshold = Math.max(getEngMfgOutlierBelow(INDUSTRY_BUDGET_PREFERENCES.ai_ml), combinedMin);
         const belowThresholdScale = 1 + (threshold - 0) / Math.max(1, threshold);
         const expected =
             (QUALITY_DECAY_PER_MONTH * QUALITY_DECAY_MULTIPLIER_WHEN_LOW_ENG_MFG * belowThresholdScale) /
@@ -233,6 +239,39 @@ describe('Budget allocation consequences - multi-week impact', () => {
         }
         expect(quality).toBeLessThan(90);
         expect(quality).toBeGreaterThan(0);
+    });
+});
+
+describe('Budget allocation consequences - spending effectiveness', () => {
+    it('getSpendingEffectivenessMultiplier returns 1 when at or above threshold', () => {
+        expect(getSpendingEffectivenessMultiplier(10, 10)).toBe(1);
+        expect(getSpendingEffectivenessMultiplier(15, 10)).toBe(1);
+    });
+
+    it('getSpendingEffectivenessMultiplier scales linearly below threshold', () => {
+        expect(getSpendingEffectivenessMultiplier(5, 10)).toBe(0.5);
+        expect(getSpendingEffectivenessMultiplier(2.1, 7)).toBeCloseTo(0.3, 5);
+    });
+});
+
+describe('Budget allocation consequences - allocation caps', () => {
+    it('getMaxAchievableBrand caps at ~57 for 0.7% marketing vs 5% minAdvisable', () => {
+        const cap = getMaxAchievableBrand({ marketingPercent: 0.7 }, 'ai_ml');
+        expect(cap).toBeCloseTo(57, 0);
+    });
+
+    it('getMaxAchievableBrand returns 100 when marketing at or above minAdvisable', () => {
+        expect(getMaxAchievableBrand({ marketingPercent: 5 }, 'ai_ml')).toBe(100);
+        expect(getMaxAchievableBrand({ marketingPercent: 10 }, 'ai_ml')).toBe(100);
+    });
+
+    it('getMaxAchievableQuality caps low for minimal eng/mfg/rd allocations', () => {
+        const cap = getMaxAchievableQuality(
+            { engineeringPercent: 2.1, manufacturingPercent: 3.1, rdPercent: 2.7 },
+            'ai_ml'
+        );
+        expect(cap).toBeLessThan(75);
+        expect(cap).toBeGreaterThan(50);
     });
 });
 

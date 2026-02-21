@@ -21,9 +21,16 @@ import { cleanupExpiredProposals, pruneOldProposals } from '$lib/game/proposals/
 import {
     INDUSTRY_BUDGET_PREFERENCES,
     getMarketingOutlierBelow,
-    getEngMfgOutlierBelow
+    getEngMfgOutlierBelow,
+    getSpendingEffectivenessMultiplier,
+    getMinAdvisable,
+    getEngineeringAdequatePercent,
+    getManufacturingAdequatePercent,
+    getMaxAchievableQuality,
+    getMaxAchievableBrand
 } from '$lib/game/constants/industryBudgetPreferences';
 import { generateAIBudget, decideRDFocus } from '$lib/game/ai/AIDecisionEngine';
+import { getPurchasingPowerMultiplier } from '$lib/game/company/purchasingPower';
 
 /**
  * Process weekly updates for all active companies
@@ -45,18 +52,35 @@ export function processWeeklyUpdates(state: GameState): void {
         // 2. Apply R&D spending
         const weeklyRD = calculateWeeklySpending(company, 'rd');
         if (weeklyRD > 0) {
-            CorporateCalculator.updateProductQuality(company, weeklyRD);
-            // Apply R&D to tech tree if target is set
+            const prefs = INDUSTRY_BUDGET_PREFERENCES[company.industry];
+            const rdMin = getMinAdvisable(prefs.rdGuidance, prefs.rdMin ?? 10);
+            const rdEffectiveness = getSpendingEffectivenessMultiplier(
+                company.weeklyBudget.rdPercent,
+                rdMin
+            );
+            CorporateCalculator.updateProductQuality(company, weeklyRD * rdEffectiveness, state.macro);
             if (company.techState.rdFocus) {
                 applyRDInvestment(company, weeklyRD, company.techState.rdFocus, state.macro);
             }
-            applyRDToPatents(company, weeklyRD, RD_BASE_COST_PER_PATENT);
+            const costPerPatent =
+                RD_BASE_COST_PER_PATENT * getPurchasingPowerMultiplier(state.macro);
+            applyRDToPatents(company, weeklyRD, costPerPatent);
         }
 
         // 3. Apply marketing spending
         const weeklyMarketing = calculateWeeklySpending(company, 'marketing');
         if (weeklyMarketing > 0) {
-            CorporateCalculator.updateBrandStrength(company, weeklyMarketing);
+            const prefs = INDUSTRY_BUDGET_PREFERENCES[company.industry];
+            const mktMin = getMinAdvisable(prefs.marketingGuidance, 5);
+            const mktEffectiveness = getSpendingEffectivenessMultiplier(
+                company.weeklyBudget.marketingPercent,
+                mktMin
+            );
+            CorporateCalculator.updateBrandStrength(
+                company,
+                weeklyMarketing * mktEffectiveness,
+                state.macro
+            );
         }
         const brandDecay = getWeeklyBrandDecay(company);
         if (brandDecay > 0) {
@@ -85,6 +109,11 @@ export function processWeeklyUpdates(state: GameState): void {
             company.productQuality = Math.max(0, company.productQuality - qualityDecay);
         }
 
+        const qualityCap = getMaxAchievableQuality(company.weeklyBudget, company.industry);
+        company.productQuality = Math.min(company.productQuality, qualityCap);
+        const brandCap = getMaxAchievableBrand(company.weeklyBudget, company.industry);
+        company.brandStrength = Math.min(company.brandStrength, brandCap);
+
         // 7. Process investment orders
         if (company.weeklyBudget.investmentOrders.length > 0) {
             processInvestmentOrders(company, state.macro, state.companies);
@@ -111,7 +140,8 @@ export function processWeeklyUpdates(state: GameState): void {
 
 export function getWeeklyBrandDecay(company: Company): number {
     const prefs = INDUSTRY_BUDGET_PREFERENCES[company.industry];
-    const threshold = getMarketingOutlierBelow(prefs);
+    const minAdvisable = getMinAdvisable(prefs.marketingGuidance, 5);
+    const threshold = Math.max(getMarketingOutlierBelow(prefs), minAdvisable);
     if (company.weeklyBudget.marketingPercent >= threshold) return 0;
     let base = BRAND_DECAY_PER_MONTH / WEEKS_PER_MONTH;
     if (company.weeklyBudget.marketingPercent === 0) {
@@ -124,7 +154,10 @@ export function getWeeklyBrandDecay(company: Company): number {
 
 export function getWeeklyQualityDecay(company: Company): number {
     const prefs = INDUSTRY_BUDGET_PREFERENCES[company.industry];
-    const threshold = getEngMfgOutlierBelow(prefs);
+    const engMin = getMinAdvisable(prefs.engineeringGuidance, 10);
+    const mfgMin = getMinAdvisable(prefs.manufacturingGuidance, 3);
+    const combinedMin = engMin + mfgMin;
+    const threshold = Math.max(getEngMfgOutlierBelow(prefs), combinedMin);
     const engMfgSum = company.weeklyBudget.engineeringPercent + company.weeklyBudget.manufacturingPercent;
     if (engMfgSum >= threshold) return 0;
     const base = QUALITY_DECAY_PER_MONTH / WEEKS_PER_MONTH;
@@ -175,10 +208,16 @@ function applyLobbyingEffects(company: Company, lobbyingSpend: number, state: Ga
 }
 
 /**
- * Apply engineering spending effects
+ * Apply engineering spending effects (quality gain scaled by allocation adequacy)
  */
 function applyEngineeringEffects(company: Company, engineeringSpend: number): void {
-    const rawQualityIncrease = (engineeringSpend / 1_000_000) * 0.8;
+    const prefs = INDUSTRY_BUDGET_PREFERENCES[company.industry];
+    const engAdequate = getEngineeringAdequatePercent(prefs);
+    const engEffectiveness = getSpendingEffectivenessMultiplier(
+        company.weeklyBudget.engineeringPercent,
+        engAdequate
+    );
+    const rawQualityIncrease = (engineeringSpend / 1_000_000) * 0.8 * engEffectiveness;
     const effective = CorporateCalculator.effectiveQualityGain(
         company.productQuality,
         rawQualityIncrease
@@ -187,17 +226,23 @@ function applyEngineeringEffects(company: Company, engineeringSpend: number): vo
 }
 
 /**
- * Apply manufacturing spending effects
+ * Apply manufacturing spending effects (quality and brand gains scaled by allocation adequacy)
  */
 function applyManufacturingEffects(company: Company, manufacturingSpend: number): void {
-    const rawQualityIncrease = (manufacturingSpend / 1_000_000) * 0.5;
+    const prefs = INDUSTRY_BUDGET_PREFERENCES[company.industry];
+    const mfgAdequate = getManufacturingAdequatePercent(prefs);
+    const mfgEffectiveness = getSpendingEffectivenessMultiplier(
+        company.weeklyBudget.manufacturingPercent,
+        mfgAdequate
+    );
+    const rawQualityIncrease = (manufacturingSpend / 1_000_000) * 0.5 * mfgEffectiveness;
     const effectiveQuality = CorporateCalculator.effectiveQualityGain(
         company.productQuality,
         rawQualityIncrease
     );
     company.productQuality = Math.min(100, company.productQuality + effectiveQuality);
 
-    const rawBrandIncrease = (manufacturingSpend / 1_000_000) * 0.3;
+    const rawBrandIncrease = (manufacturingSpend / 1_000_000) * 0.3 * mfgEffectiveness;
     const effectiveBrand = CorporateCalculator.effectiveBrandGain(
         company.brandStrength,
         rawBrandIncrease
