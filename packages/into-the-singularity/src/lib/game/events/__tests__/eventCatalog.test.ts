@@ -1,7 +1,17 @@
 import { describe, it, expect } from 'vitest';
-import { getAvailableEvents, prerequisiteMet } from '$lib/game/events/eventCatalog';
+import {
+    EVENTS_DISABLED_UNDER_BITCOIN_STANDARD,
+    getAvailableEvents,
+    prerequisiteMet
+} from '$lib/game/events/eventCatalog';
 
-const macro = (overrides: { achievedMilestones?: string[]; unemploymentRate?: number } = {}) => ({
+const macro = (
+    overrides: {
+        achievedMilestones?: string[];
+        unemploymentRate?: number;
+        monetaryStandard?: 'fiat' | 'transitional' | 'bitcoin';
+    } = {}
+) => ({
     achievedMilestones: [] as string[],
     unemploymentRate: 0,
     ...overrides
@@ -65,5 +75,21 @@ describe('getAvailableEvents', () => {
         const result = getAvailableEvents(macro(), 2030);
         expect(result.find(e => e.id === 'flash_crash')).toBeDefined();
         expect(result.find(e => e.id === 'major_war')).toBeDefined();
+    });
+
+    it('excludes Bitcoin-standard-disabled events when monetaryStandard is bitcoin', () => {
+        const result = getAvailableEvents(macro({ monetaryStandard: 'bitcoin' }), 2030);
+        for (const id of EVENTS_DISABLED_UNDER_BITCOIN_STANDARD) {
+            expect(result.find(e => e.id === id), `expected ${id} to be excluded under Bitcoin standard`).toBeUndefined();
+        }
+    });
+
+    it('includes Bitcoin-standard-disabled events when monetaryStandard is fiat', () => {
+        const result = getAvailableEvents(macro({ monetaryStandard: 'fiat' }), 2030);
+        expect(result.find(e => e.id === 'inflation_spike')).toBeDefined();
+        expect(result.find(e => e.id === 'financial_crisis')).toBeDefined();
+        expect(result.find(e => e.id === 'sovereign_debt_crisis')).toBeDefined();
+        expect(result.find(e => e.id === 'nation_btc_reserve')).toBeDefined();
+        expect(result.find(e => e.id === 'nation_btc_legal_tender')).toBeDefined();
     });
 });

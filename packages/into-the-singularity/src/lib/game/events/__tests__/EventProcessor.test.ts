@@ -174,4 +174,21 @@ describe('processBlackSwanEvents', () => {
         expect(state.macro.activeEvents).toHaveLength(0);
         expect(state.macro.pendingCascades).toHaveLength(1);
     });
+
+    it('does not fire pending cascade for Bitcoin-standard-disabled event when monetaryStandard is bitcoin', () => {
+        const startDate = new Date('2030-01-01');
+        const afterGrace = new Date('2030-02-15');
+        const state = minimalGameState({
+            config: { blackSwanMultiplier: 1, startDate } as GameState['config'],
+            currentDate: afterGrace,
+            macro: {
+                ...minimalGameState().macro,
+                monetaryStandard: 'bitcoin',
+                pendingCascades: [{ eventId: 'inflation_spike', triggerDate: afterGrace }]
+            } as unknown as MacroState
+        });
+        processBlackSwanEvents(state);
+        expect(state.macro.activeEvents).toHaveLength(0);
+        expect(state.macro.pendingCascades).toHaveLength(0);
+    });
 });
