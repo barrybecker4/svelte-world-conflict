@@ -16,7 +16,8 @@ import { getMilestone } from '$lib/game/techTree/techTreeMilestones';
 import { getPatent, isPatentId } from '$lib/game/patents/patents';
 import {
     getManufacturingEfficiencyMultiplier,
-    getEngineeringEfficiencyMultiplier
+    getEngineeringEfficiencyMultiplier,
+    calculateBudgetAllocationEfficiency
 } from '$lib/game/constants/industryBudgetPreferences';
 
 /**
@@ -39,7 +40,7 @@ function getBrandMultiplier(company: Company): number {
 function getReserveGrowthPenalty(weeklyBudget: WeeklyBudget): number {
     const reserve = getReservePercent(weeklyBudget);
     if (reserve <= 30) return 1.0;
-    return 1 - ((reserve - 30) / 70) * 0.2;
+    return 1 - ((reserve - 30) / 70) * 0.35;
 }
 
 function getLocationRevenueMultiplier(company: Company, location: LocationConfig): number {
@@ -72,8 +73,12 @@ export function calculateDailyRevenue(company: Company, macro: MacroState): numb
     const reserveGrowthPenalty = getReserveGrowthPenalty(company.weeklyBudget);
     const economyMultiplier = 1 + macro.gdpGrowthRate;
     const totalLocationMultiplier = getLocationRevenueMultiplier(company, location);
-    const budgetEfficiency = CorporateCalculator.calculateBudgetAllocationEfficiency(company);
-    const allocationRevenueMultiplier = 0.65 + 0.35 * budgetEfficiency;
+    const budgetEfficiencyForRevenue = calculateBudgetAllocationEfficiency(
+        company.weeklyBudget,
+        company.industry,
+        { efficiencyFloor: 0.2 }
+    );
+    const allocationRevenueMultiplier = 0.4 + 0.6 * budgetEfficiencyForRevenue;
 
     let standardMultiplier = 1.0;
     if (macro.monetaryStandard === 'bitcoin') {

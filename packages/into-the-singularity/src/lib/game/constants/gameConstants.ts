@@ -63,11 +63,11 @@ export const RD_BASE_COST_PER_PERCENT = 10_000_000;
 /** R&D cost to unlock one industry patent ($5M) */
 export const RD_BASE_COST_PER_PATENT = 5_000_000;
 
-/** R&D spend (dollars) required per 1 point of product quality improvement (base; diminishing above 85) */
-export const RND_DOLLARS_PER_QUALITY_POINT = 2_500_000;
+/** R&D spend (dollars) required per 1 point of product quality improvement (base; diminishing above 75) */
+export const RND_DOLLARS_PER_QUALITY_POINT = 4_000_000;
 
-/** Marketing spend (dollars) required per 1 point of brand improvement (base; diminishing above 85) */
-export const MARKETING_DOLLARS_PER_BRAND_POINT = 1_250_000;
+/** Marketing spend (dollars) required per 1 point of brand improvement (base; diminishing above 75) */
+export const MARKETING_DOLLARS_PER_BRAND_POINT = 2_000_000;
 
 /** Starting product quality for new companies (0–100). Fluctuates with R&D and eng/mfg allocations. */
 export const INITIAL_PRODUCT_QUALITY = 60;
@@ -76,16 +76,16 @@ export const INITIAL_PRODUCT_QUALITY = 60;
 export const INITIAL_BRAND_STRENGTH = 60;
 
 /** Quality decay per month when eng+mfg are below threshold (points) */
-export const QUALITY_DECAY_PER_MONTH = 4;
+export const QUALITY_DECAY_PER_MONTH = 8;
 
 /** Brand decay per month when marketing is below threshold (points) */
-export const BRAND_DECAY_PER_MONTH = 4;
+export const BRAND_DECAY_PER_MONTH = 8;
 
 /** Extra brand decay per month when marketing is exactly 0% (added to BRAND_DECAY_PER_MONTH) */
-export const BRAND_DECAY_EXTRA_WHEN_ZERO_PER_MONTH = 3;
+export const BRAND_DECAY_EXTRA_WHEN_ZERO_PER_MONTH = 4;
 
 /** Multiplier applied to quality decay when eng+mfg are below threshold (R&D alone cannot keep quality at 100) */
-export const QUALITY_DECAY_MULTIPLIER_WHEN_LOW_ENG_MFG = 1.5;
+export const QUALITY_DECAY_MULTIPLIER_WHEN_LOW_ENG_MFG = 2.0;
 
 /** Proposal expiration days */
 export const PROPOSAL_EXPIRATION_DAYS = 7;

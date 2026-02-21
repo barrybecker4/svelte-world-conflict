@@ -9,6 +9,7 @@ import {
     RND_DOLLARS_PER_QUALITY_POINT,
     MARKETING_DOLLARS_PER_BRAND_POINT
 } from '$lib/game/constants/gameConstants';
+import { getPurchasingPowerMultiplier } from '$lib/game/company/purchasingPower';
 import { redistributeMarketShareByIndustry as doRedistributeMarketShare } from '$lib/game/company/marketShareRedistribution';
 
 export class CorporateCalculator {
@@ -253,37 +254,41 @@ export class CorporateCalculator {
     }
 
     /**
-     * Diminishing returns for quality gains above 85; last stretch to 100 is much harder.
+     * Diminishing returns: full gains below 75; 75-90 scale down; above 90 very slow. Reaching 100 is costly.
      */
     static effectiveQualityGain(currentQuality: number, rawGain: number): number {
         if (currentQuality >= 100 || rawGain <= 0) return 0;
-        if (currentQuality < 85) return rawGain;
-        if (currentQuality < 95) {
-            const factor = 1 - ((currentQuality - 85) / 10) * 0.6;
+        if (currentQuality < 75) return rawGain;
+        if (currentQuality < 90) {
+            const factor = 1 - ((currentQuality - 75) / 15) * 0.7;
             return rawGain * factor;
         }
-        return rawGain * 0.25;
+        return rawGain * 0.2;
     }
 
     /**
-     * Diminishing returns for brand gains above 85; last stretch to 100 is much harder.
+     * Diminishing returns: full gains below 75; 75-90 scale down; above 90 very slow. Reaching 100 is costly.
      */
     static effectiveBrandGain(currentBrand: number, rawGain: number): number {
         if (currentBrand >= 100 || rawGain <= 0) return 0;
-        if (currentBrand < 85) return rawGain;
-        if (currentBrand < 95) {
-            const factor = 1 - ((currentBrand - 85) / 10) * 0.6;
+        if (currentBrand < 75) return rawGain;
+        if (currentBrand < 90) {
+            const factor = 1 - ((currentBrand - 75) / 15) * 0.7;
             return rawGain * factor;
         }
-        return rawGain * 0.25;
+        return rawGain * 0.2;
     }
 
     /**
-     * Update product quality based on R&D spending
-     * Called weekly when budget is applied
+     * Update product quality based on R&D spending.
+     * When macro is provided, dollars-per-point is adjusted for inflation/deflation.
      */
-    static updateProductQuality(company: Company, rdSpend: number): void {
-        const rawIncrease = rdSpend / RND_DOLLARS_PER_QUALITY_POINT;
+    static updateProductQuality(company: Company, rdSpend: number, macro?: MacroState): void {
+        const dollarsPerPoint =
+            macro !== undefined
+                ? RND_DOLLARS_PER_QUALITY_POINT * getPurchasingPowerMultiplier(macro)
+                : RND_DOLLARS_PER_QUALITY_POINT;
+        const rawIncrease = rdSpend / dollarsPerPoint;
         const effectiveIncrease = CorporateCalculator.effectiveQualityGain(
             company.productQuality,
             rawIncrease
@@ -292,11 +297,15 @@ export class CorporateCalculator {
     }
 
     /**
-     * Update brand strength based on marketing spending
-     * Called weekly when budget is applied
+     * Update brand strength based on marketing spending.
+     * When macro is provided, dollars-per-point is adjusted for inflation/deflation.
      */
-    static updateBrandStrength(company: Company, marketingSpend: number): void {
-        const rawIncrease = marketingSpend / MARKETING_DOLLARS_PER_BRAND_POINT;
+    static updateBrandStrength(company: Company, marketingSpend: number, macro?: MacroState): void {
+        const dollarsPerPoint =
+            macro !== undefined
+                ? MARKETING_DOLLARS_PER_BRAND_POINT * getPurchasingPowerMultiplier(macro)
+                : MARKETING_DOLLARS_PER_BRAND_POINT;
+        const rawIncrease = marketingSpend / dollarsPerPoint;
         const effectiveIncrease = CorporateCalculator.effectiveBrandGain(
             company.brandStrength,
             rawIncrease
