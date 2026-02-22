@@ -13,7 +13,7 @@ import { appendEvent } from '$lib/game/utils/eventLogUtils';
 import { logger } from 'multiplayer-framework/shared';
 import { v4 as uuidv4 } from 'uuid';
 import { getDayOfYear } from '$lib/game/utils/dateUtils';
-import { recordSnapshot, updateAssetPrices } from './MacroHistoryManager';
+import { recordSnapshot, updateAssetPrices, updateLastSnapshotAfterEvents } from './MacroHistoryManager';
 import { updateCompany } from './CompanyUpdater';
 import { processWeeklyUpdates } from './WeeklyUpdateProcessor';
 import { updateGlobalPopulation } from '$lib/game/macro/macroPopulation';
@@ -145,6 +145,7 @@ export class GameLoop {
                     data: { eventId: event.id }
                 });
             }
+            updateLastSnapshotAfterEvents(this.state);
             updateAssetPrices(this.state);
         }
         if (newBlackSwanEvents.some(e => e.id === 'humanity_wipeout' || e.id === 'nuclear_war_extinction')) {

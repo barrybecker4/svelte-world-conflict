@@ -110,3 +110,48 @@ export function updateAssetPrices(state: GameState): void {
         });
     }
 }
+
+function isSameCalendarDay(a: Date, b: Date): boolean {
+    return (
+        a.getFullYear() === b.getFullYear() &&
+        a.getMonth() === b.getMonth() &&
+        a.getDate() === b.getDate()
+    );
+}
+
+/**
+ * Update macro history so the current day's snapshot reflects event-driven price changes
+ * (and any other instant effects). Called after black swan events are applied so charts
+ * show sharp moves (e.g. exchange hack -20% Bitcoin) on the correct day.
+ */
+export function updateLastSnapshotAfterEvents(state: GameState): void {
+    const snapshot = createMacroSnapshotFromGameState(state);
+    const today = new Date(state.currentDate);
+
+    if (state.macroHistory.length > 0) {
+        const last = state.macroHistory[state.macroHistory.length - 1];
+        const lastDate = deserializeDate(last.date as Date | string);
+        if (isSameCalendarDay(lastDate, today)) {
+            state.macroHistory[state.macroHistory.length - 1] = { ...last, indicators: snapshot };
+            return;
+        }
+    }
+
+    state.macroHistory.push({ date: today, indicators: snapshot });
+
+    const maxEntries = Math.min(MAX_HISTORY_DAYS, MAX_MACRO_HISTORY_ENTRIES);
+    if (state.macroHistory.length > maxEntries) {
+        state.macroHistory = trimMacroHistoryPreservingYearlyAnchors(
+            state.macroHistory,
+            today,
+            maxEntries
+        );
+    }
+
+    const keepFullCount = Math.min(RECENT_FULL_MACRO_ENTRIES, state.macroHistory.length);
+    if (state.macroHistory.length > keepFullCount) {
+        for (let i = 0; i < state.macroHistory.length - keepFullCount; i++) {
+            state.macroHistory[i].indicators.companySharePrices = {};
+        }
+    }
+}
