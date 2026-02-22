@@ -12,7 +12,7 @@ Company financials, daily costs, and weekly budget structure are defined in **`s
 
 ### 5.3 Revenue Calculation
 
-Daily revenue formula (TAM, quality/brand multipliers, location, monetary standard, variance) is implemented in **`src/lib/game/company/formulas.ts`**. TAM and industry logic: **`src/lib/game/company/CorporateCalculator.ts`** (`calculateCurrentTAM` and related).
+Daily revenue formula (TAM, quality/brand multipliers, location, monetary standard, variance) is implemented in **`src/lib/game/company/formulas.ts`**. TAM and industry logic: **`src/lib/game/company/CorporateCalculator.ts`** (`calculateCurrentTAM` and related). TAM is nominal under fiat/transitional (scaled by cumulative inflation); under Bitcoin standard it is not inflation-adjusted. Financial services TAM is reduced at high bitcoin adoption (down to about 10% at full adoption) to reflect less borrowing, lending, and financialization in a deflationary environment.
 
 ### 5.3.1 Market Share (Dynamic)
 
