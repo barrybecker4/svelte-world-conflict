@@ -45,15 +45,11 @@ export const GET: RequestHandler = async ({ platform }) => {
  * Clean up expired games from storage (helps keep storage clean)
  */
 async function cleanupOldGames(expiredGames: GameRecord[], gameStorage: GameStorage) {
-    if (expiredGames.length > 0) {
-        logger.debug(`Cleaning up ${expiredGames.length} expired Into the Singularity games from storage`);
-        for (const expiredGame of expiredGames) {
-            try {
-                await gameStorage.deleteGame(expiredGame.gameId);
-                logger.debug(`Deleted expired game: ${expiredGame.gameId}`);
-            } catch (error) {
-                logger.error(`Failed to delete expired game ${expiredGame.gameId}:`, error);
-            }
+    for (const expiredGame of expiredGames) {
+        try {
+            await gameStorage.deleteGame(expiredGame.gameId);
+        } catch (error) {
+            logger.error(`Failed to delete expired game ${expiredGame.gameId}:`, error);
         }
     }
 }

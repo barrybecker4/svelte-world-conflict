@@ -5,20 +5,18 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { GameStorage } from '$lib/server/storage/GameStorage';
-import { handleApiError, requirePlatform } from '$lib/server/api-utils';
+import { handleApiError, requirePlatform, validateGameId } from '$lib/server/api-utils';
 import { getWinnerCompanyName } from '$lib/server/game/getWinnerCompanyName';
 
 export const GET: RequestHandler = async ({ params, platform }) => {
     try {
         const validPlatform = requirePlatform(platform);
 
-        const { gameId } = params;
-
-        // Validate gameId format (should start with 'its-')
-        if (!gameId.startsWith('its-')) {
+        const gameId = validateGameId(params.gameId);
+        if (!gameId) {
             return json(
                 {
-                    error: `Invalid game ID format. Expected game ID starting with 'its-', got: ${gameId}`
+                    error: `Invalid game ID format. Expected game ID starting with 'its-', got: ${params.gameId ?? '(empty)'}`
                 },
                 { status: 400 }
             );

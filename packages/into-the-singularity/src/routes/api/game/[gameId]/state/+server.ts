@@ -5,7 +5,12 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { GameStorage } from '$lib/server/storage/GameStorage';
-import { handleApiError, requirePlatform, serializeGameStateForResponse } from '$lib/server/api-utils';
+import {
+    getHumanPlayerIds,
+    handleApiError,
+    requirePlatform,
+    serializeGameStateForResponse
+} from '$lib/server/api-utils';
 
 export const GET: RequestHandler = async ({ params, platform }) => {
     try {
@@ -23,9 +28,7 @@ export const GET: RequestHandler = async ({ params, platform }) => {
             return json({ error: 'Game state not initialized' }, { status: 500 });
         }
 
-        // Get human player IDs (exclude AI players from time rate calculation)
-        const humanPlayerIds = new Set(game.players.filter(p => !p.isAI).map(p => p.playerId));
-
+        const humanPlayerIds = getHumanPlayerIds(game);
         return json({
             gameId,
             status: game.status,

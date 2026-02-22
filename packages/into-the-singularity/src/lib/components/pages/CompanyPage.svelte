@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { browser } from '$app/environment';
     import { onMount, onDestroy } from 'svelte';
     import { gameState, currentCompany, macroState, formatGameDate } from '$lib/stores/gameState';
     import { currencyMode } from '$lib/stores/currencyDisplay';
@@ -59,37 +60,36 @@
     let playerIsAIMap = $state<Map<string, boolean>>(new Map());
     let playerLoadError = $state<string | null>(null);
 
-    // Update AI map when game state changes (companies are available)
+    // Update AI map when game state changes (companies are available). Browser only — avoid fetch during SSR.
     $effect(() => {
-        if (gameStateSnapshot && gameId && typeof window !== 'undefined') {
-            const snapshot = gameStateSnapshot;
-            playerLoadError = null;
-            fetch(`/api/game/${gameId}`)
-                .then(async (res) => {
-                    if (!res.ok) {
-                        playerLoadError = `Failed to load player info: ${res.status}`;
-                        return null;
-                    }
-                    return (await res.json()) as { players?: PlayerRecord[] };
-                })
-                .then((data) => {
-                    if (data?.players && snapshot) {
-                        const map = new Map<string, boolean>();
-                        for (const player of data.players) {
-                            for (const company of snapshot.companies.values()) {
-                                if (company.founderId === player.playerId) {
-                                    map.set(company.founderId, player.isAI);
-                                }
+        if (!browser || !gameStateSnapshot || !gameId) return;
+        const snapshot = gameStateSnapshot;
+        playerLoadError = null;
+        fetch(`/api/game/${gameId}`)
+            .then(async (res) => {
+                if (!res.ok) {
+                    playerLoadError = `Failed to load player info: ${res.status}`;
+                    return null;
+                }
+                return (await res.json()) as { players?: PlayerRecord[] };
+            })
+            .then((data) => {
+                if (data?.players && snapshot) {
+                    const map = new Map<string, boolean>();
+                    for (const player of data.players) {
+                        for (const company of snapshot.companies.values()) {
+                            if (company.founderId === player.playerId) {
+                                map.set(company.founderId, player.isAI);
                             }
                         }
-                        playerIsAIMap = map;
                     }
-                })
-                .catch((err) => {
-                    logger.warn('Failed to update player AI map:', err);
-                    playerLoadError = 'Failed to load player info.';
-                });
-        }
+                    playerIsAIMap = map;
+                }
+            })
+            .catch((err) => {
+                logger.warn('Failed to update player AI map:', err);
+                playerLoadError = 'Failed to load player info.';
+            });
     });
 
     // Get all companies and current player's company

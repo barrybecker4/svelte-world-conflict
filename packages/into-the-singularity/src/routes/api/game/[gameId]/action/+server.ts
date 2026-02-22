@@ -4,9 +4,9 @@
 
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { GameStorage, VersionConflictError } from '$lib/server/storage/GameStorage';
+import { GameStorage } from '$lib/server/storage/GameStorage';
 import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifications';
-import { handleApiError, requirePlatform } from '$lib/server/api-utils';
+import { handleApiError, requirePlatform, saveGameWithConflictHandling } from '$lib/server/api-utils';
 import { executeAction } from '$lib/server/routes/actionHandlers';
 import { logger } from 'multiplayer-framework/shared';
 
@@ -35,22 +35,8 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             return json({ error }, { status });
         }
 
-        try {
-            await storage.saveGame(game, expectedLastUpdateAt);
-        } catch (err) {
-            if (err instanceof VersionConflictError) {
-                return json(
-                    {
-                        error: 'Game was modified by another request. Please retry.',
-                        code: 'VERSION_CONFLICT',
-                        expectedLastUpdateAt: err.expectedLastUpdateAt,
-                        actualLastUpdateAt: err.actualLastUpdateAt
-                    },
-                    { status: 409 }
-                );
-            }
-            throw err;
-        }
+        const conflictResponse = await saveGameWithConflictHandling(storage, game, expectedLastUpdateAt);
+        if (conflictResponse) return conflictResponse;
 
         WebSocketNotifications.gameUpdate(game).catch(err => {
             if (!(err instanceof Error && (err.name === 'AbortError' || err.message.includes('fetch failed')))) {

@@ -8,6 +8,7 @@
     import GameView from '$lib/components/GameView.svelte';
     import WaitingRoom from '$lib/components/waitingRoom/WaitingRoom.svelte';
     import { logger } from 'multiplayer-framework/shared';
+    import { validateGameId } from '$lib/utils/gameId';
 
     let loading = $state(true);
     let error: string | null = $state(null);
@@ -22,8 +23,8 @@
     const gameId = $derived($page.params.gameId);
 
     onMount(async () => {
-        if (!gameId || !gameId.startsWith('its-')) {
-            error = `Invalid game ID: ${gameId}. Game IDs for Into the Singularity should start with 'its-'`;
+        if (!validateGameId(gameId)) {
+            error = `Invalid game ID: ${gameId ?? '(empty)'}. Game IDs for Into the Singularity should start with 'its-'`;
             loading = false;
             return;
         }
