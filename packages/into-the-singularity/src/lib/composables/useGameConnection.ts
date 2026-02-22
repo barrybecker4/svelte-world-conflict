@@ -45,6 +45,7 @@ export function useGameConnection() {
             tickInterval = null;
         }
         tickInterval = setInterval(async () => {
+            if (typeof document !== 'undefined' && document.hidden) return;
             try {
                 const response = await fetch(`/api/game/${gameId}/tick`, { method: 'POST' });
                 const result = (await response.json()) as {
@@ -54,6 +55,9 @@ export function useGameConnection() {
                     winnerCompanyName?: string;
                     endReason?: string;
                 };
+                if (result?.status === 'COMPLETED') {
+                    stopTickPolling();
+                }
                 if (result?.gameState) {
                     const record =
                         result.status != null ||
@@ -68,9 +72,6 @@ export function useGameConnection() {
                               }
                             : undefined;
                     onGameUpdate(result.gameState, record);
-                    if (result.status === 'COMPLETED') {
-                        stopTickPolling();
-                    }
                 }
             } catch {
                 // Silently fail - server may not be processing ticks yet
