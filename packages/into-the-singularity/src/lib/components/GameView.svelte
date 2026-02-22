@@ -62,7 +62,7 @@
     let requestedTimeRate = $state(1);
     let voteUpdateCounter = $state(0);
     let currentPage = $state<PageId>('dashboard');
-    let blackSwanEvent = $state<ActiveEvent | null>(null);
+    let blackSwanPending = $state<ActiveEvent[]>([]);
     let lastEventCount = -1; // -1 = uninitialized, don't show pre-existing events on join-in-progress
     let lastPolicyDebugLog = 0;
     let policyQuestionsPrompted = $state<Set<string>>(new Set());
@@ -414,9 +414,10 @@
                 lastEventCount = res.lastEventCount;
                 lastPolicyDebugLog = res.lastPolicyDebugLog;
                 previousCompanyStatus = res.previousCompanyStatus;
-                if (res.blackSwanEvent) {
-                    blackSwanEvent = res.blackSwanEvent;
-                    audioSystem.playSound(SOUNDS.BLACK_SWAN_ALARM).catch(() => {});
+                if (res.blackSwanEvents?.length) {
+                    const hadNone = blackSwanPending.length === 0;
+                    blackSwanPending = [...blackSwanPending, ...res.blackSwanEvents];
+                    if (hadNone) audioSystem.playSound(SOUNDS.BLACK_SWAN_ALARM).catch(() => {});
                 }
                 if (res.bankruptCompany) bankruptCompany = res.bankruptCompany;
                 if (res.otherPlayerBankruptEvent) otherPlayerBankruptEvent = res.otherPlayerBankruptEvent;
@@ -617,7 +618,13 @@
             </div>
         </div>
 
-        <BlackSwanEventDialog event={blackSwanEvent} onClose={() => { playClick(); blackSwanEvent = null; }} />
+        <BlackSwanEventDialog
+            event={blackSwanPending[0] ?? null}
+            onClose={() => {
+                playClick();
+                blackSwanPending = blackSwanPending.slice(1);
+            }}
+        />
 
         <BankruptcyDialog company={bankruptCompany} onClose={() => { playClick(); bankruptCompany = null; }} />
 
