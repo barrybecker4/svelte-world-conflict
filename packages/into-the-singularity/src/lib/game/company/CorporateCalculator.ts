@@ -12,10 +12,15 @@ import {
 import { getPurchasingPowerMultiplier } from '$lib/game/company/purchasingPower';
 import { redistributeMarketShareByIndustry as doRedistributeMarketShare } from '$lib/game/company/marketShareRedistribution';
 
+/** Finance TAM at full bitcoin adoption (100%) as fraction of pre-adoption; 0.1 = 90% drop. */
+const FINANCE_TAM_AT_FULL_BTC_STANDARD = 0.1;
+
 export class CorporateCalculator {
     /**
      * Calculate current Total Addressable Market (TAM) for an industry
-     * TAM grows over time based on economic growth, tech milestones, and events
+     * TAM grows over time based on economic growth, tech milestones, and events.
+     * Under fiat/transitional, nominal TAM scales with cumulative inflation.
+     * Financial services TAM shrinks as bitcoin adoption rises (less borrowing/lending, deflation).
      */
     static calculateCurrentTAM(industry: Industry, macro: MacroState): number {
         const industryConfig = INDUSTRIES[industry];
@@ -25,10 +30,24 @@ export class CorporateCalculator {
         const yearsElapsed = macro.yearsElapsed;
         const cumulativeGrowth = Math.pow(1 + macro.gdpGrowthRate, yearsElapsed);
 
-        // Apply event-based TAM modifiers (Phase 5)
+        // Apply event-based TAM modifiers (events + tech milestones)
         const eventModifier = macro.industryTAMModifiers?.[industry] || 1.0;
 
-        return baseTAM * cumulativeGrowth * eventModifier;
+        let tam = baseTAM * cumulativeGrowth * eventModifier;
+
+        // Nominal TAM grows with inflation under fiat/transitional (revenue aligns with cost inflation)
+        if (macro.monetaryStandard === 'fiat' || macro.monetaryStandard === 'transitional') {
+            tam *= 1 + macro.cumulativeInflation;
+        }
+
+        // Financial services TAM falls as bitcoin adoption rises (90% drop at full bitcoin standard)
+        if (industry === 'finance') {
+            const financeMultiplier =
+                1 - (macro.bitcoinAdoption / 100) * (1 - FINANCE_TAM_AT_FULL_BTC_STANDARD);
+            tam *= financeMultiplier;
+        }
+
+        return tam;
     }
 
     /**

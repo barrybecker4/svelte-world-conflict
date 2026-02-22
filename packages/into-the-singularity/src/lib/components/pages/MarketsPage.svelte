@@ -489,7 +489,7 @@ import { INDUSTRIES } from '$lib/game/constants';
         <div class="game-panel p-6">
             <h3 class="text-xl font-semibold mb-4 flex items-center gap-2">
                 Total Addressable Market (TAM) by Industry
-                <MetricTooltip text="Current total addressable market size per industry. TAM grows with GDP over time and is modified by events and tech milestones. Company revenue is a share of their industry's TAM." />
+                <MetricTooltip text="Current total addressable market size per industry. TAM grows with GDP over time and is modified by technology unlocks and events. Under fiat or transitional monetary systems, TAM also grows with inflation. Financial services TAM shrinks as bitcoin adoption increases (down to about 10% at full bitcoin standard). Company revenue is a share of their industry's TAM." />
             </h3>
             <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
                 {#each Object.entries(INDUSTRIES) as [industryKey, config]}
