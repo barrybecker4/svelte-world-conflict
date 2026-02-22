@@ -39,12 +39,13 @@ export function getBtcSupplyInfo(
 
 /**
  * Fill fraction of order based on remaining allocable supply.
- * 60% supply remains -> ~90% fill; 10% remains -> ~2% fill; 0% -> min 1 BTC trickle.
+ * Scarcity ramps down earlier: 70% supply remains -> ~85% fill; 30% remains -> ~40% fill; 10% -> ~5% fill.
  */
 function getScarcityFillFraction(availableRatio: number): number {
-    if (availableRatio >= 0.6) return 0.9 + (availableRatio - 0.6) * 0.25;
-    if (availableRatio >= 0.1) return 0.02 + (availableRatio - 0.1) * 1.76;
-    if (availableRatio > 0) return availableRatio * 0.2;
+    if (availableRatio >= 0.7) return 0.85 + (availableRatio - 0.7) * 0.5;
+    if (availableRatio >= 0.3) return 0.25 + (availableRatio - 0.3) * 1.5;
+    if (availableRatio >= 0.1) return 0.05 + (availableRatio - 0.1) * 1.0;
+    if (availableRatio > 0) return availableRatio * 0.5;
     return 0;
 }
 
