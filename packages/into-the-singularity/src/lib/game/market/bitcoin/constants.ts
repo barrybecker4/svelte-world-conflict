@@ -91,11 +91,11 @@ export const RETURN_AI_DEMAND_EXPONENT = 0.7;
 /** Baseline BTC price ($) for inflation-adjusted mean reversion. */
 export const RETURN_BTC_BASELINE_PRICE = 100_000;
 /** Price ratio (current / inflation-adjusted baseline) above which mean reversion applies. */
-export const RETURN_BTC_MEAN_REVERSION_RATIO_THRESHOLD = 5;
+export const RETURN_BTC_MEAN_REVERSION_RATIO_THRESHOLD = 7;
 /** Max annual mean-reversion drag when price is very high. */
-export const RETURN_BTC_MEAN_REVERSION_CAP = -0.2;
+export const RETURN_BTC_MEAN_REVERSION_CAP = -0.1;
 /** Mean reversion slope: for each unit of ratio above threshold, add this to annual return. */
-export const RETURN_BTC_MEAN_REVERSION_SLOPE = -0.04;
+export const RETURN_BTC_MEAN_REVERSION_SLOPE = -0.03;
 
 /** Utilization above which mean reversion is dampened (supply scarce -> price stays elevated until selling). */
 export const RETURN_MEAN_REVERSION_UTILIZATION_THRESHOLD = 0.5;
