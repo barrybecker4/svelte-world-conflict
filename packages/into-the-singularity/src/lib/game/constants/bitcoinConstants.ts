@@ -14,14 +14,14 @@ export const EXTERNAL_BTC_HOLDING_FRACTION = 0.9;
 /** When allocable supply gets scarce, price escalates. Base multiplier at utilization=1. */
 export const BTC_SCARCITY_BASE_MULTIPLIER = 75;
 
-/** Scarcity price exponent: multiplier = base * (totalHeld/maxGameHoldings)^exponent. */
-export const BTC_SCARCITY_EXPONENT = 3;
+/** Scarcity price exponent: multiplier = base * (totalHeld/maxGameHoldings)^exponent. Higher = price rises sooner as supply depletes. */
+export const BTC_SCARCITY_EXPONENT = 4;
 
-/** Utilization above which an extra critical multiplier applies (near-exhaustion). */
-export const BTC_SCARCITY_CRITICAL_UTILIZATION = 0.9;
+/** Utilization above which an extra critical multiplier applies (scarcity zone). Lower = scarcity dynamics kick in sooner. */
+export const BTC_SCARCITY_CRITICAL_UTILIZATION = 0.45;
 
 /** Extra price multiplier when utilization >= BTC_SCARCITY_CRITICAL_UTILIZATION. */
-export const BTC_SCARCITY_CRITICAL_MULTIPLIER = 8;
+export const BTC_SCARCITY_CRITICAL_MULTIPLIER = 6;
 
 /** Minimum quantity (coins) for a trade to have material impact on price. */
 export const LARGE_BTC_TRADE_THRESHOLD = 1_000;
