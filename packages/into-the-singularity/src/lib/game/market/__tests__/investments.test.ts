@@ -13,7 +13,8 @@ import {
     LARGE_BTC_TRADE_THRESHOLD,
     BTC_TRADE_IMPACT_PER_THRESHOLD,
     BTC_MAX_TRADE_IMPACT,
-    BTC_PRE_TRADE_IMPACT_FRACTION
+    BTC_PRE_TRADE_IMPACT_FRACTION,
+    BTC_TRADE_FEE_RATE
 } from '$lib/game/constants/gameConstants';
 
 function makeCompany(overrides: Partial<Company>): Company {
@@ -119,7 +120,7 @@ describe('investments - Bitcoin supply cap', () => {
         expect(result.success).toBe(true);
         expect(company.portfolio.bitcoin).toBe(1);
         expect(company.cash).toBe(1e15 - spendAmount);
-        expect(macro.assetPrices.bitcoin).toBe(spendAmount);
+        expect(macro.assetPrices.bitcoin).toBe(spendAmount * (1 - BTC_TRADE_FEE_RATE));
     });
 
     it('partial fill when available supply less than requested', () => {
@@ -158,12 +159,32 @@ describe('investments - Bitcoin supply cap', () => {
         const macro = makeMacro({});
         const btcPrice = macro.assetPrices.bitcoin;
         const buyAmount = 1_000_000; // $1M
-        const expectedQty = buyAmount / btcPrice;
+        const expectedQty = Math.floor((buyAmount * (1 - BTC_TRADE_FEE_RATE)) / btcPrice);
 
         const result = executeImmediateAssetTrade(company, 'buy', 'bitcoin', buyAmount, macro, companies);
         expect(result.success).toBe(true);
         expect(company.portfolio.bitcoin).toBe(expectedQty);
         expect(company.cash).toBe(1e15 - buyAmount);
+    });
+});
+
+describe('investments - Bitcoin transaction fee', () => {
+    it('sell deducts 0.5% fee from proceeds', () => {
+        const btcPrice = 50_000;
+        const quantity = 100;
+        const company = makeCompany({
+            cash: 0,
+            portfolio: { ...createEmptyPortfolio(), bitcoin: quantity }
+        });
+        const companies = new Map<string, Company>([[company.id, company]]);
+        const macro = makeMacro({
+            assetPrices: { stockIndex: 100, bondIndex: 100, gold: 2000, bitcoin: btcPrice, realEstate: 300_000 }
+        });
+
+        const result = executeImmediateAssetTrade(company, 'sell', 'bitcoin', quantity, macro, companies);
+        expect(result.success).toBe(true);
+        const expectedProceeds = quantity * btcPrice * (1 - BTC_TRADE_FEE_RATE);
+        expect(company.cash).toBeCloseTo(expectedProceeds, 0);
     });
 });
 

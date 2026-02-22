@@ -6,6 +6,7 @@
     import type { TradableAsset } from '$lib/game/types/events';
     import { getAssetName } from '$lib/game/market/MarketUpdater';
     import { applyBtcScarcityPricing, getBtcEffectiveBasePriceForBuy, getBtcSupplyInfo } from '$lib/game/market/bitcoin';
+    import { BTC_TRADE_FEE_RATE } from '$lib/game/constants/gameConstants';
     import { formatBitcoinAmount } from '$lib/game/utils/currencyDisplay';
     import { logger } from 'multiplayer-framework/shared';
 
@@ -69,18 +70,22 @@
     let isSubmitting = $state(false);
 
     const price = $derived(macro ? getPrice(selectedAsset, macro) : 0);
+    const cashAfterFee = $derived(
+        selectedAsset === 'bitcoin' && cashAmount > 0 ? cashAmount * (1 - BTC_TRADE_FEE_RATE) : cashAmount
+    );
     const btcPreview = $derived.by(() => {
         if (selectedAsset !== 'bitcoin' || !macro || cashAmount <= 0) return null;
         const basePrice = price;
         if (basePrice <= 0) return null;
-        const effectiveBasePrice = getBtcEffectiveBasePriceForBuy(basePrice, cashAmount, macro, companies);
-        const scarcity = applyBtcScarcityPricing(effectiveBasePrice, cashAmount, macro, companies);
+        const spendForBtc = cashAfterFee;
+        const effectiveBasePrice = getBtcEffectiveBasePriceForBuy(basePrice, spendForBtc, macro, companies);
+        const scarcity = applyBtcScarcityPricing(effectiveBasePrice, spendForBtc, macro, companies);
         let qty = scarcity.quantity;
-        qty = Math.min(qty, Math.floor(cashAmount / scarcity.price));
-        if (qty < 1 && cashAmount > 0) {
+        qty = Math.min(qty, Math.floor(spendForBtc / scarcity.price));
+        if (qty < 1 && spendForBtc > 0) {
             qty = 1;
         }
-        const effectivePrice = qty >= 1 && qty * scarcity.price > cashAmount ? cashAmount / qty : scarcity.price;
+        const effectivePrice = qty >= 1 && qty * scarcity.price > spendForBtc ? spendForBtc / qty : scarcity.price;
         return { quantity: qty, effectivePrice };
     });
     const quantityPreview = $derived(
@@ -90,7 +95,13 @@
                 : cashAmount / price
             : 0
     );
-    const naiveQuantity = $derived(price > 0 && cashAmount > 0 ? cashAmount / price : 0);
+    const naiveQuantity = $derived(
+        price > 0 && cashAmount > 0
+            ? selectedAsset === 'bitcoin'
+                ? cashAfterFee / price
+                : cashAmount / price
+            : 0
+    );
     const btcUtilization = $derived.by(() => {
         if (selectedAsset !== 'bitcoin' || !macro) return 0;
         const { totalHeld, maxGameHoldings } = getBtcSupplyInfo(macro, companies);
@@ -209,6 +220,9 @@
                         {/if}
                     {/if}
                 </p>
+                {#if selectedAsset === 'bitcoin' && cashAmount > 0}
+                    <p class="text-xs text-gray-500">0.5% fee applies to Bitcoin trades.</p>
+                {/if}
             {/if}
 
             {#if error}
