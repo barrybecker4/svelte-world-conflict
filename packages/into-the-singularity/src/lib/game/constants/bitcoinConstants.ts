@@ -35,6 +35,9 @@ export const BTC_MAX_TRADE_IMPACT = 0.30;
 /** Fraction of trade impact applied before execution (0.5 = 50% pre-trade, 50% post-trade). Reduces manipulation. */
 export const BTC_PRE_TRADE_IMPACT_FRACTION = 0.5;
 
+/** Transaction fee rate on Bitcoin buy/sell (0.5%). Reduces frequent trading to manipulate price. */
+export const BTC_TRADE_FEE_RATE = 0.005;
+
 /** Liquidity floor: minimum BTC always available. Allows totalHeld to exceed maxGameHoldings by up to this. */
 export const BTC_LIQUIDITY_FLOOR = 500;
 

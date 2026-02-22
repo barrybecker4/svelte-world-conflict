@@ -4,7 +4,10 @@ import type { Company, MacroState, InvestmentOrder, Portfolio } from '$lib/game/
 import type { TradableAsset } from '$lib/game/types/events';
 import { getCompanyByFounderId } from '$lib/game/utils/companyUtils';
 import { isTradableAsset, getAssetPrice } from './assetKeys';
-import { BTC_PRE_TRADE_IMPACT_FRACTION } from '$lib/game/constants/gameConstants';
+import {
+    BTC_PRE_TRADE_IMPACT_FRACTION,
+    BTC_TRADE_FEE_RATE
+} from '$lib/game/constants/gameConstants';
 import {
     applyBtcScarcityPricing,
     applyLargeBtcTradeImpact,
@@ -157,24 +160,33 @@ function executeMarketOrder(
         const spendAmount = Math.min(order.amount, company.cash);
         if (spendAmount <= 0) return { success: false, error: 'Insufficient cash' };
 
+        const spendAfterFee =
+            typeof order.asset === 'string' && order.asset === 'bitcoin'
+                ? spendAmount * (1 - BTC_TRADE_FEE_RATE)
+                : spendAmount;
+
         const basePrice = price;
         let btcBasePrice = price;
         if (typeof order.asset === 'string' && order.asset === 'bitcoin') {
-            btcBasePrice = getBtcEffectiveBasePriceForBuy(price, spendAmount, macro, companies);
+            btcBasePrice = getBtcEffectiveBasePriceForBuy(price, spendAfterFee, macro, companies);
         }
-        quantity = spendAmount / btcBasePrice;
+        quantity = spendAfterFee / btcBasePrice;
         if (typeof order.asset === 'string' && order.asset === 'bitcoin') {
-            const scarcity = applyBtcScarcityPricing(btcBasePrice, spendAmount, macro, companies);
+            const scarcity = applyBtcScarcityPricing(btcBasePrice, spendAfterFee, macro, companies);
             price = scarcity.price;
             quantity = scarcity.quantity;
-            quantity = Math.min(quantity, Math.floor(spendAmount / price));
-            if (quantity < 1 && spendAmount > 0) {
+            quantity = Math.min(quantity, Math.floor(spendAfterFee / price));
+            if (quantity < 1 && spendAfterFee > 0) {
                 quantity = 1;
-                price = spendAmount;
+                price = spendAfterFee;
             }
         }
         const buyResult = executeBuy(company, order, price, quantity, portfolio);
         if (buyResult.error) return { success: false, error: buyResult.error };
+
+        if (typeof order.asset === 'string' && order.asset === 'bitcoin') {
+            company.cash -= spendAmount - quantity * price;
+        }
 
         if (typeof order.asset === 'string' && order.asset === 'bitcoin') {
             const scarcityDriven = quantity <= 1 || price > basePrice * 2;
@@ -190,6 +202,10 @@ function executeMarketOrder(
         }
         const sellResult = executeSell(company, order, price, quantity, portfolio);
         if (sellResult.error) return { success: false, error: sellResult.error };
+
+        if (typeof order.asset === 'string' && order.asset === 'bitcoin') {
+            company.cash -= quantity * price * BTC_TRADE_FEE_RATE;
+        }
     }
 
     if (typeof order.asset === 'string' && order.asset === 'bitcoin') {

@@ -4,6 +4,7 @@
     import type { Company, MacroState } from '$lib/game/types';
     import type { TradableAsset } from '$lib/game/types/events';
 import { getAssetName } from '$lib/game/market/MarketUpdater';
+import { BTC_TRADE_FEE_RATE } from '$lib/game/constants/gameConstants';
 import { formatBitcoinAmount } from '$lib/game/utils/currencyDisplay';
     import { formatCompactNumber } from '$lib/utils/compactNumberFormatting';
     import { logger } from 'multiplayer-framework/shared';
@@ -71,7 +72,14 @@ import { formatBitcoinAmount } from '$lib/game/utils/currencyDisplay';
         selectedAsset && macro ? getPrice(selectedAsset, macro) : 0,
     );
 
-    const cashPreview = $derived(quantityToSell > 0 && price > 0 ? quantityToSell * price : 0);
+    const cashPreview = $derived.by(() => {
+        if (quantityToSell <= 0 || price <= 0) return 0;
+        const gross = quantityToSell * price;
+        if (selectedAsset === 'bitcoin') {
+            return gross * (1 - BTC_TRADE_FEE_RATE);
+        }
+        return gross;
+    });
 
     const canSubmit = $derived(
         company &&
@@ -215,6 +223,9 @@ import { formatBitcoinAmount } from '$lib/game/utils/currencyDisplay';
                         <p class="text-sm text-gray-400">
                             You will receive: <CurrencyAmount value={formatCurrency(cashPreview)} />
                         </p>
+                        {#if selectedAsset === 'bitcoin'}
+                            <p class="text-xs text-gray-500">0.5% fee applies to Bitcoin trades.</p>
+                        {/if}
                     {/if}
                 {/if}
 
