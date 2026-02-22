@@ -8,14 +8,16 @@
     import type { Dataset } from 'shared-ui';
     import { getHistoryForPeriod, type TimePeriod, type AggregatedDataPoint } from '$lib/game/macro/macroHistory';
     import { deserializeDate } from '$lib/game/utils/serializationUtils';
-    import { formatCurrency as formatCurrencyUtil } from '$lib/utils/currencyFormatting';
+    import { formatCurrency as formatCurrencyUtil, formatLargeCurrency } from '$lib/utils/currencyFormatting';
     import { formatBitcoinAmount, CurrencyDisplay } from '$lib/game/utils/currencyDisplay';
     import { formatCompactNumber } from '$lib/utils/compactNumberFormatting';
     import MetricTooltip from '$lib/components/MetricTooltip.svelte';
     import CurrencyAmount from '$lib/components/CurrencyAmount.svelte';
     import BuyAssetModal from '$lib/components/modals/BuyAssetModal.svelte';
     import SellAssetModal from '$lib/components/modals/SellAssetModal.svelte';
-    import type { GameStateData, GameState } from '$lib/game/types';
+    import type { GameStateData, GameState, Industry } from '$lib/game/types';
+import { CorporateCalculator } from '$lib/game/company/CorporateCalculator';
+import { INDUSTRIES } from '$lib/game/constants';
     import { fetchMacroHistory, getRefreshIntervalMs } from '$lib/composables/useMacroHistory';
 
     let company = $derived($currentCompany);
@@ -482,6 +484,24 @@
                 </div>
             </div>
         {/if}
+
+        <!-- TAM by Industry -->
+        <div class="game-panel p-6">
+            <h3 class="text-xl font-semibold mb-4 flex items-center gap-2">
+                Total Addressable Market (TAM) by Industry
+                <MetricTooltip text="Current total addressable market size per industry. TAM grows with GDP over time and is modified by events and tech milestones. Company revenue is a share of their industry's TAM." />
+            </h3>
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                {#each Object.entries(INDUSTRIES) as [industryKey, config]}
+                    {@const industry = industryKey as Industry}
+                    {@const tam = macro ? CorporateCalculator.calculateCurrentTAM(industry, macro) : 0}
+                    <div>
+                        <div class="text-sm text-gray-400">{config.name}</div>
+                        <div class="text-lg font-semibold">{formatLargeCurrency(tam, macro, mode)}</div>
+                    </div>
+                {/each}
+            </div>
+        </div>
 
         <BuyAssetModal
             isOpen={showBuyModal}

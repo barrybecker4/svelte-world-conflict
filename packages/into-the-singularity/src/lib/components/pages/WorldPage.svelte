@@ -263,6 +263,20 @@
                         </div>
                         <div class="text-lg font-semibold">{(currentAIWorkforcePct * 100).toFixed(1)}%</div>
                     </div>
+                    <div>
+                        <div class="text-sm text-gray-400 flex items-center">
+                            Political Stability
+                            <MetricTooltip text="Measures societal and institutional stability on a scale of 0-100. Events and policy decisions can raise or lower it; low stability increases risk and can affect markets." />
+                        </div>
+                        <div class="text-lg font-semibold">{Math.round(macro.politicalStability <= 1 ? macro.politicalStability * 100 : macro.politicalStability)}/100</div>
+                    </div>
+                    <div>
+                        <div class="text-sm text-gray-400 flex items-center">
+                            Fear Index
+                            <MetricTooltip text="Market fear indicator 0-100; high values increase risk-off behavior and affect asset correlations. Events and crises can spike the fear index." />
+                        </div>
+                        <div class="text-lg font-semibold">{Math.round(macro.fearIndex)}/100</div>
+                    </div>
                 </div>
             </div>
         </div>
