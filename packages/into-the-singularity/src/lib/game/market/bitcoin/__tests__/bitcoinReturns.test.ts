@@ -4,6 +4,7 @@ import {
     getHalvingCycleBoost,
     calculateBitcoinReturnAdjustment
 } from '../bitcoinReturns';
+import { RETURN_BTC_BASELINE_PRICE } from '../constants';
 import type { MacroState } from '$lib/game/types';
 
 function makeMacro(overrides: Partial<MacroState> = {}): MacroState {
@@ -101,5 +102,84 @@ describe('calculateBitcoinReturnAdjustment', () => {
         const zeroAi = calculateBitcoinReturnAdjustment(makeMacro(), 100_000, 2028, 0);
         const highAi = calculateBitcoinReturnAdjustment(makeMacro(), 100_000, 2028, 0.8);
         expect(highAi).toBeGreaterThan(zeroAi);
+    });
+
+    describe('mean reversion (RETURN_BTC_MEAN_REVERSION_*)', () => {
+        const baselinePrice = RETURN_BTC_BASELINE_PRICE;
+
+        it('ratio 6 is below threshold 7: no mean reversion; ratio 8 is above: has drag', () => {
+            const priceRatio6 = baselinePrice * 6;
+            const priceRatio8 = baselinePrice * 8;
+            const adj6 = calculateBitcoinReturnAdjustment(
+                makeMacro({ companyBtcHoldings: 0 }),
+                priceRatio6,
+                2028,
+                0
+            );
+            const adj8 = calculateBitcoinReturnAdjustment(
+                makeMacro({ companyBtcHoldings: 0 }),
+                priceRatio8,
+                2028,
+                0
+            );
+            expect(adj8).toBeLessThan(adj6);
+            expect(adj6 - adj8).toBeCloseTo(0.03, 2);
+        });
+
+        it('at ratio 8, mean reversion drag is slope * 1 = -0.03', () => {
+            const priceRatio7 = baselinePrice * 7;
+            const priceRatio8 = baselinePrice * 8;
+            const adj7 = calculateBitcoinReturnAdjustment(
+                makeMacro({ companyBtcHoldings: 0 }),
+                priceRatio7,
+                2028,
+                0
+            );
+            const adj8 = calculateBitcoinReturnAdjustment(
+                makeMacro({ companyBtcHoldings: 0 }),
+                priceRatio8,
+                2028,
+                0
+            );
+            expect(adj8 - adj7).toBeCloseTo(-0.03, 2);
+        });
+
+        it('at very high ratio, mean reversion is capped at -0.1; delta in [0.09, 0.15]', () => {
+            const priceRatio7 = baselinePrice * 7;
+            const priceRatio20 = baselinePrice * 20;
+            const adj7 = calculateBitcoinReturnAdjustment(
+                makeMacro({ companyBtcHoldings: 0 }),
+                priceRatio7,
+                2028,
+                0
+            );
+            const adj20 = calculateBitcoinReturnAdjustment(
+                makeMacro({ companyBtcHoldings: 0 }),
+                priceRatio20,
+                2028,
+                0
+            );
+            const delta = adj7 - adj20;
+            expect(delta).toBeGreaterThanOrEqual(0.09);
+            expect(delta).toBeLessThanOrEqual(0.15);
+        });
+
+        it('threshold at 7: ratio 6.5 has no drag, ratio 8 has slope * 1 drag', () => {
+            const priceRatio6_5 = baselinePrice * 6.5;
+            const priceRatio8 = baselinePrice * 8;
+            const adj6_5 = calculateBitcoinReturnAdjustment(
+                makeMacro({ companyBtcHoldings: 0 }),
+                priceRatio6_5,
+                2028,
+                0
+            );
+            const adj8 = calculateBitcoinReturnAdjustment(
+                makeMacro({ companyBtcHoldings: 0 }),
+                priceRatio8,
+                2028,
+                0
+            );
+            expect(adj6_5 - adj8).toBeCloseTo(0.03, 2);
+        });
     });
 });
