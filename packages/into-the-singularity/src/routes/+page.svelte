@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { browser } from '$app/environment';
     import { onMount } from 'svelte';
     import { goto } from '$app/navigation';
     import { GameInstructionsModal, Lobby, useLobbyWebSocket } from 'shared-ui';
@@ -7,14 +8,21 @@
     import JoinGameDialog from '$lib/components/lobby/JoinGameDialog.svelte';
     import NameInputDialog from '$lib/components/lobby/NameInputDialog.svelte';
     import GameCard from '$lib/components/lobby/GameCard.svelte';
-import { loadPlayerName, saveGameCreator, savePlayerName } from '$lib/client/stores/clientStorage';
-import { TUTORIAL_CARDS } from '$lib/game/constants/tutorialContent';
-import { VERSION } from '$lib/version';
-import { getErrorMessageFromJson, isRecord } from '$lib/utils/apiResponse';
-import { logger } from 'multiplayer-framework/shared';
-import type { PlayerSetup } from '$lib/game/types';
+    import {
+        createGame,
+        fetchGamesList,
+        joinGame,
+        sortGamesByCreatedAt,
+        type GameCreatedPayload,
+        type LobbyGame
+    } from '$lib/client/lobby/lobbyApi';
+    import { loadPlayerName, saveGameCreator, savePlayerName } from '$lib/client/stores/clientStorage';
+    import { TUTORIAL_CARDS } from '$lib/game/constants/tutorialContent';
+    import { VERSION } from '$lib/version';
+    import type { PlayerSetup } from '$lib/game/types';
     import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
     import type { LobbyUpdateMessage } from 'multiplayer-framework/shared';
+    import { logger } from 'multiplayer-framework/shared';
 
     type View = 'home' | 'lobby' | 'configure';
 
@@ -22,16 +30,7 @@ import type { PlayerSetup } from '$lib/game/types';
     let previousView = $state<View>('home');
     let showInstructionsModal = $state(false);
     let userName = $state('');
-    let games: {
-        gameId: string;
-        status: string;
-        playerCount: number;
-        maxPlayers: number;
-        createdAt: number;
-        players?: unknown[];
-        pendingConfiguration?: unknown;
-        [key: string]: unknown;
-    }[] = $state([]);
+    let games = $state<LobbyGame[]>([]);
     let loading = $state(true);
     let error: string | null = $state(null);
     let playerName = $state('');
@@ -51,17 +50,16 @@ import type { PlayerSetup } from '$lib/game/types';
         }
     });
 
-    // Load games when entering lobby
+    // Load games when entering lobby (browser only — avoid fetch during SSR)
     $effect(() => {
-        if (currentView === 'lobby' && !showNameInput) {
-            loadGames();
-        }
+        if (!browser || currentView !== 'lobby' || showNameInput) return;
+        loadGames();
     });
 
     // Fallback polling: refresh list every 4s when in lobby (WebSocket push can fail to arrive)
     const LOBBY_POLL_MS = 4000;
     $effect(() => {
-        if (currentView !== 'lobby' || showNameInput) return;
+        if (!browser || currentView !== 'lobby' || showNameInput) return;
         const id = setInterval(() => loadGames(), LOBBY_POLL_MS);
         return () => clearInterval(id);
     });
@@ -75,54 +73,23 @@ import type { PlayerSetup } from '$lib/game/types';
     });
 
     function handleLobbyUpdate(message?: LobbyUpdateMessage) {
-        if (message?.event === 'gameCreated' && message?.game) {
-            const g = message.game;
-            const newGame = {
-                gameId: g.gameId,
-                status: g.status,
-                playerCount: g.playerCount,
-                maxPlayers: g.maxPlayers,
-                createdAt: g.createdAt,
-                players: g.players,
-                pendingConfiguration: g.pendingConfiguration
-            };
-            const exists = games.some((x) => x.gameId === newGame.gameId);
-            if (!exists) {
-                const now = Date.now();
-                games = [
-                    newGame,
-                    ...games
-                ].sort((a, b) => (now - (a.createdAt || 0)) - (now - (b.createdAt || 0)));
-            }
-        }
-        loadGames(
+        const optimisticGame =
             message?.event === 'gameCreated' && message?.game
-                ? (message.game as (typeof games)[0])
-                : undefined
-        );
+                ? (message.game as LobbyGame)
+                : undefined;
+        if (optimisticGame && !games.some(x => x.gameId === optimisticGame.gameId)) {
+            games = sortGamesByCreatedAt([optimisticGame, ...games]);
+        }
+        loadGames(optimisticGame);
     }
 
-    async function loadGames(optimisticGame?: (typeof games)[0]) {
-        // Only show loading indicator on initial load, not on subsequent polls
-        if (isInitialLoad) {
-            loading = true;
-        }
+    async function loadGames(optimisticGame?: LobbyGame) {
+        if (isInitialLoad) loading = true;
         error = null;
         try {
-            const response = await fetch('/api/game/list');
-            const data: unknown = await response.json().catch(() => null);
-            let loadedGames = isRecord(data) && Array.isArray(data.games)
-                ? (data.games as typeof games)
-                : [];
-            if (optimisticGame && !loadedGames.some((x) => x.gameId === optimisticGame.gameId)) {
-                loadedGames = [optimisticGame, ...loadedGames];
-            }
-            const now = Date.now();
-            games = loadedGames.sort((a, b) => {
-                const durationA = now - (a.createdAt || 0);
-                const durationB = now - (b.createdAt || 0);
-                return durationA - durationB;
-            });
+            const result = await fetchGamesList(optimisticGame);
+            games = result.games;
+            error = result.error;
         } catch (err) {
             error = err instanceof Error ? err.message : 'Failed to load games';
             logger.error('Failed to load games:', err);
@@ -139,50 +106,25 @@ import type { PlayerSetup } from '$lib/game/types';
     }
 
     async function handleJoinDialogSubmit(playerSetup: PlayerSetup) {
-        if (!pendingJoinGameId || pendingJoinSlotIndex === null) {
-            return;
-        }
+        if (!pendingJoinGameId || pendingJoinSlotIndex === null) return;
 
         const gameId = pendingJoinGameId;
         const slotIndex = pendingJoinSlotIndex;
         showJoinDialog = false;
 
         try {
-            const name = playerName || 'Player';
-            const response = await fetch(`/api/game/${gameId}/join`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    playerName: name,
-                    playerSetup,
-                    slotIndex
-                })
-            });
-
-            if (!response.ok) {
-                const errorData: unknown = await response.json().catch(() => null);
-                throw new Error(getErrorMessageFromJson(errorData) ?? 'Failed to join game');
-            }
-
-            const data: unknown = await response.json().catch(() => null);
-            if (!isRecord(data)) throw new Error('Invalid join response');
-
-            const playerId =
-                typeof data.playerId === 'string'
-                    ? data.playerId
-                    : typeof data.playerSlotIndex === 'number'
-                        ? String(data.playerSlotIndex)
-                        : '';
-
-            const playerSlotIndex = typeof data.playerSlotIndex === 'number' ? data.playerSlotIndex : slotIndex;
-
+            const { playerId, playerSlotIndex } = await joinGame(
+                gameId,
+                slotIndex,
+                playerName,
+                playerSetup
+            );
             saveGameCreator(gameId, {
                 playerId,
                 playerSlotIndex,
-                playerName: name,
+                playerName: playerName || 'Player',
                 isCreator: false
             });
-
             await goto(`/game/${gameId}`);
         } catch (err) {
             error = err instanceof Error ? err.message : 'Failed to join game';
@@ -234,50 +176,22 @@ import type { PlayerSetup } from '$lib/game/types';
         currentView = previousView === 'configure' ? 'home' : previousView;
     }
 
-    async function handleGameCreated(payload: { playerSlots: any[]; config: any; playerSetup: any }) {
+    async function handleGameCreated(payload: GameCreatedPayload) {
         try {
+            const result = await createGame(payload);
             const companyName =
                 payload?.playerSetup?.companyName && String(payload.playerSetup.companyName).trim()
                     ? String(payload.playerSetup.companyName).trim()
                     : 'Player';
 
-            const response = await fetch('/api/game/new', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    playerName: companyName,
-                    playerSetup: payload.playerSetup,
-                    config: payload.config,
-                    playerSlots: payload.playerSlots
-                })
-            });
-
-            const data: unknown = await response.json().catch(() => null);
-            if (!response.ok) {
-                throw new Error(getErrorMessageFromJson(data) ?? 'Failed to create game');
-            }
-            if (!isRecord(data)) throw new Error('Invalid create game response');
-
-            const gameId = typeof data.gameId === 'string' ? data.gameId : '';
-            const playerSlotIndex = typeof data.playerSlotIndex === 'number' ? data.playerSlotIndex : 0;
-            const playerId = typeof data.playerId === 'string' ? data.playerId : '';
-
-            if (!gameId || !gameId.startsWith('its-')) {
-                throw new Error(`Invalid game ID format: ${gameId || '(empty)'}`);
-            }
-
-            saveGameCreator(gameId, {
-                playerId,
-                playerSlotIndex,
+            saveGameCreator(result.gameId, {
+                playerId: result.playerId,
+                playerSlotIndex: result.playerSlotIndex,
                 playerName: companyName,
                 isCreator: true
             });
-
-            if (typeof window !== 'undefined') {
-                localStorage.setItem('its_player_setup', JSON.stringify(payload.playerSetup));
-            }
-
-            await goto(`/game/${gameId}`);
+            localStorage.setItem('its_player_setup', JSON.stringify(payload.playerSetup));
+            await goto(`/game/${result.gameId}`);
         } catch (err) {
             const message = err instanceof Error ? err.message : String(err);
             logger.error('Failed to create game:', err);

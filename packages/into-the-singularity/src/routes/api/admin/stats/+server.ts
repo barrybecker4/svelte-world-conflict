@@ -1,10 +1,9 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
+import { handleApiError, requirePlatform } from '$lib/server/api-utils';
 import { GameStatsService } from '$lib/server/storage/GameStatsService';
-import { logger } from 'multiplayer-framework/shared';
 import { VERSION } from '$lib/version';
 
-// Stats fix version - increment this when making stats-related fixes
 const STATS_FIX_VERSION = '2026-01-21-v1';
 
 /**
@@ -15,15 +14,10 @@ const STATS_FIX_VERSION = '2026-01-21-v1';
  */
 export const GET: RequestHandler = async ({ url, platform }) => {
     try {
-        if (!platform) {
-            logger.warn('Platform not available for stats endpoint');
-            return json({ error: 'Platform not available', stats: [] }, { status: 503 });
-        }
-
-        const statsService = GameStatsService.create(platform);
+        const validPlatform = requirePlatform(platform);
+        const statsService = GameStatsService.create(validPlatform);
 
         const days = parseInt(url.searchParams.get('days') || '1');
-
         if (days > 1) {
             const stats = await statsService.getStatsForLastNDays(days);
             return json({ stats: stats || [] });
@@ -38,7 +32,6 @@ export const GET: RequestHandler = async ({ url, platform }) => {
             ...(stats || { error: 'No stats found for this date', date })
         });
     } catch (error) {
-        logger.error('Error getting stats:', error);
-        return json({ error: 'Failed to get stats', stats: [] }, { status: 500 });
+        return handleApiError(error, 'getting stats', { platform });
     }
 };

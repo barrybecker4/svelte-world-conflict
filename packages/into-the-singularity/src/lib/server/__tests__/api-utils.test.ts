@@ -1,5 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { validateGameConfig, validatePlayerSetup } from '../api-utils';
+import {
+    validateGameConfig,
+    validatePlayerSetup,
+    versionConflictResponse,
+    getHumanPlayerIds
+} from '../api-utils';
+import { VersionConflictError } from '../storage/GameStorage';
 
 describe('validateGameConfig', () => {
     const validConfig = {
@@ -108,5 +114,43 @@ describe('validatePlayerSetup', () => {
             valid: false,
             error: 'Invalid starting tier'
         });
+    });
+});
+
+describe('versionConflictResponse', () => {
+    it('returns 409 response with conflict details', async () => {
+        const err = new VersionConflictError('its-x', 100, 200, 'Game was modified');
+        const response = versionConflictResponse(err);
+        expect(response.status).toBe(409);
+        const body = (await response.json()) as {
+            code: string;
+            expectedLastUpdateAt: number;
+            actualLastUpdateAt: number;
+        };
+        expect(body.code).toBe('VERSION_CONFLICT');
+        expect(body.expectedLastUpdateAt).toBe(100);
+        expect(body.actualLastUpdateAt).toBe(200);
+    });
+});
+
+describe('getHumanPlayerIds', () => {
+    it('returns human player IDs only', () => {
+        const game = {
+            players: [
+                { playerId: 'p1', isAI: false },
+                { playerId: 'p2', isAI: true },
+                { playerId: 'p3', isAI: false }
+            ]
+        } as any;
+        const ids = getHumanPlayerIds(game);
+        expect(ids.size).toBe(2);
+        expect(ids.has('p1')).toBe(true);
+        expect(ids.has('p3')).toBe(true);
+        expect(ids.has('p2')).toBe(false);
+    });
+
+    it('returns empty set when no human players', () => {
+        const game = { players: [{ playerId: 'ai1', isAI: true }] } as any;
+        expect(getHumanPlayerIds(game).size).toBe(0);
     });
 });

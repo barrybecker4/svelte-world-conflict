@@ -4,7 +4,12 @@
 
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { handleApiError, requirePlatform, serializeGameStateForResponse } from '$lib/server/api-utils';
+import {
+    getHumanPlayerIds,
+    handleApiError,
+    requirePlatform,
+    serializeGameStateForResponse
+} from '$lib/server/api-utils';
 import { GameStorage } from '$lib/server/storage/GameStorage';
 import { processGameTick } from '$lib/server/game/GameLoopService';
 import { getWinnerCompanyName } from '$lib/server/game/getWinnerCompanyName';
@@ -31,10 +36,8 @@ export const POST: RequestHandler = async ({ params, platform }) => {
         // getGame should deserialize it, but be defensive
         let serializedState: GameStateData | undefined = undefined;
         if (updatedState && updatedGame) {
-            // deserializeGameState is safe to call on already-deserialized data
             const deserialized = deserializeGameState(updatedState as any);
-            // Get human player IDs (exclude AI players from time rate calculation)
-            const humanPlayerIds = new Set(updatedGame.players.filter(p => !p.isAI).map(p => p.playerId));
+            const humanPlayerIds = getHumanPlayerIds(updatedGame);
             serializedState = serializeGameStateForResponse(
                 deserialized,
                 humanPlayerIds.size > 0 ? humanPlayerIds : undefined

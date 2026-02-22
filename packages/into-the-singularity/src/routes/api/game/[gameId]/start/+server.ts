@@ -5,7 +5,8 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { GameStorage } from '$lib/server/storage/GameStorage';
-import { handleApiError, requirePlatform } from '$lib/server/api-utils';
+import { handleApiError, requirePlatform, validateGameId } from '$lib/server/api-utils';
+import type { GameRecord, PlayerSlot } from '$lib/game/types';
 import { startGameLoop } from '$lib/server/game/GameLoopService';
 import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifications';
 import { logger } from 'multiplayer-framework/shared';
@@ -18,18 +19,14 @@ import {
 
 export const POST: RequestHandler = async ({ params, platform }) => {
     try {
-        const { gameId } = params;
-
-        // Validate gameId format
-        if (!gameId || !gameId.startsWith('its-')) {
-            return json({ error: `Invalid game ID format: ${gameId}` }, { status: 400 });
+        const validGameId = validateGameId(params.gameId);
+        if (!validGameId) {
+            return json({ error: `Invalid game ID format: ${params.gameId}` }, { status: 400 });
         }
 
         const validPlatform = requirePlatform(platform);
         const gameStorage = GameStorage.create(validPlatform);
-
-        // Reload game fresh from storage to avoid stale data
-        const game = await gameStorage.getGame(gameId);
+        const game = await gameStorage.getGame(validGameId);
 
         if (!game) {
             return json({ error: 'Game not found' }, { status: 404 });
@@ -54,16 +51,16 @@ export const POST: RequestHandler = async ({ params, platform }) => {
         await gameStorage.saveGame(game);
 
         // Start game loop (fail fast)
-        await startGameLoop(gameId, gameStorage);
+        await startGameLoop(validGameId, gameStorage);
 
         // Notify clients
-        await WebSocketNotifications.gameStarted(gameId, game);
+        await WebSocketNotifications.gameStarted(validGameId, game);
 
-        logger.info(`Game ${gameId} started with ${activeSlots.length} players`);
+        logger.info(`Game ${validGameId} started with ${activeSlots.length} players`);
 
         return json({
             success: true,
-            gameId,
+            gameId: validGameId,
             status: 'ACTIVE'
         });
     } catch (error) {
@@ -72,9 +69,9 @@ export const POST: RequestHandler = async ({ params, platform }) => {
 };
 
 /**
- * Validate start request (throws on error, removes complex fallback logic)
+ * Validate start request (throws on error)
  */
-function validateStartRequest(game: any): void {
+function validateStartRequest(game: GameRecord): void {
     if (game.status !== 'PENDING') {
         throw new Error(`Game is not in PENDING status (current: ${game.status})`);
     }
@@ -87,7 +84,7 @@ function validateStartRequest(game: any): void {
 /**
  * Prepare active slots from game configuration
  */
-function prepareActiveSlots(game: any): any[] {
+function prepareActiveSlots(game: GameRecord): PlayerSlot[] {
     if (!game.pendingConfiguration) {
         throw new Error('Game configuration not found');
     }

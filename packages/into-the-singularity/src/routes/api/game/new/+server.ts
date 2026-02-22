@@ -15,16 +15,13 @@ import {
     serializeGameStateForResponse
 } from '$lib/server/api-utils';
 import { getRandomAISetup } from '$lib/game/ai/aiSetup';
-import { createInitialGameState, createInitialGameStateFromSlots } from '$lib/game/state/gameStateFactory';
 import { startGameLoop } from '$lib/server/game/GameLoopService';
-import type {
-    GameConfiguration,
-    PlayerSetup,
-    GameRecord,
-    PlayerRecord,
-    PlayerSlot,
-    PendingGameConfiguration
-} from '$lib/game/types';
+import {
+    createGameRecord,
+    createGameStateIfActive,
+    createPlayersFromSlots
+} from '$lib/server/game/newGameHelpers';
+import type { GameConfiguration, PlayerSetup, PlayerSlot } from '$lib/game/types';
 import type { PlayerLike } from 'multiplayer-framework/shared';
 import { logger, findDuplicatePlayerName } from 'multiplayer-framework/shared';
 import { DEFAULT_MIN_PLAYERS } from '$lib/game/constants';
@@ -162,102 +159,3 @@ export const POST: RequestHandler = async ({ request, platform }) => {
         return handleApiError(error, 'creating game', { platform });
     }
 };
-
-/**
- * Create players from player slots
- */
-function createPlayersFromSlots(
-    playerSlots: PlayerSlot[],
-    playerName: string,
-    creatorPlayerId: string
-): PlayerRecord[] {
-    const players: PlayerRecord[] = [];
-    let creatorAdded = false;
-
-    for (const slot of playerSlots) {
-        if (slot.type === 'Set') {
-            const name = !creatorAdded ? playerName.trim() : slot.name || `Player ${slot.slotIndex + 1}`;
-            players.push({
-                playerId: !creatorAdded ? creatorPlayerId : generatePlayerId(),
-                name,
-                isAI: false,
-                joinedAt: Date.now(),
-                slotIndex: slot.slotIndex
-            });
-            if (!creatorAdded) {
-                creatorAdded = true;
-            }
-        } else if (slot.type === 'AI') {
-            players.push({
-                playerId: generatePlayerId(),
-                name: slot.name || `AI ${slot.slotIndex + 1}`,
-                isAI: true,
-                joinedAt: Date.now(),
-                slotIndex: slot.slotIndex
-            });
-        }
-    }
-
-    return players;
-}
-
-/**
- * Create game state if game is active
- */
-function createGameStateIfActive(
-    gameStatus: 'PENDING' | 'ACTIVE',
-    config: GameConfiguration,
-    playerSlots: PlayerSlot[],
-    players: PlayerRecord[],
-    playerSetups: Map<number, PlayerSetup>,
-    playerSetup: PlayerSetup,
-    playerId: string
-) {
-    if (gameStatus !== 'ACTIVE') {
-        return null;
-    }
-
-    // If there are multiple players (including AI), use createInitialGameStateFromSlots
-    if (players.length > 1) {
-        return createInitialGameStateFromSlots(
-            config,
-            playerSlots.filter(s => s.type !== 'Open'), // Only active slots
-            players,
-            playerSetups
-        );
-    } else {
-        // Single player game - use simple initializer
-        return createInitialGameState(config, playerSetup, playerId);
-    }
-}
-
-/**
- * Create game record
- */
-function createGameRecord(
-    gameId: string,
-    gameStatus: 'PENDING' | 'ACTIVE',
-    players: PlayerRecord[],
-    gameState: any,
-    playerSlots: PlayerSlot[],
-    config: GameConfiguration,
-    gameType: 'MULTIPLAYER' | 'AI',
-    playerSetups: Map<number, PlayerSetup>
-): GameRecord {
-    const pendingConfiguration: PendingGameConfiguration = {
-        playerSlots,
-        settings: config
-    };
-
-    return {
-        gameId,
-        status: gameStatus,
-        players,
-        gameState,
-        createdAt: Date.now(),
-        lastUpdateAt: Date.now(),
-        pendingConfiguration: gameStatus === 'PENDING' ? pendingConfiguration : undefined,
-        gameType,
-        playerSetups: gameStatus === 'PENDING' ? playerSetups : undefined
-    };
-}

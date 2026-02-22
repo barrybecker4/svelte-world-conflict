@@ -7,8 +7,13 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { logger } from 'multiplayer-framework/shared';
-import { GameStorage, VersionConflictError } from '$lib/server/storage/GameStorage';
-import { handleApiError, requirePlatform } from '$lib/server/api-utils';
+import { GameStorage } from '$lib/server/storage/GameStorage';
+import {
+    handleApiError,
+    requirePlatform,
+    saveGameWithConflictHandling,
+    validateGameId
+} from '$lib/server/api-utils';
 import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifications';
 import { deserializeGameState } from '$lib/game/state/gameStateDeserializer';
 
@@ -22,7 +27,8 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {
         const validPlatform = requirePlatform(platform);
         const { gameId } = params;
-        if (!gameId || !gameId.startsWith('its-')) {
+        const validGameId = validateGameId(gameId);
+        if (!validGameId) {
             return json({ error: `Invalid game ID format: ${gameId}` }, { status: 400 });
         }
 
@@ -35,16 +41,15 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         }
 
         if (body.type === 'reconnect') {
-            return await handleReconnect(validPlatform, gameId, body.playerId);
+            return await handleReconnect(validPlatform, validGameId, body.playerId);
         }
 
         if (body.type !== 'disconnect') {
             return json({ success: true, message: 'Player event acknowledged' });
         }
 
-        return await handleDisconnect(validPlatform, gameId, body.playerId);
+        return await handleDisconnect(validPlatform, validGameId, body.playerId);
     } catch (error) {
-        logger.error('[PlayerEvent] Error handling player event:', error);
         return handleApiError(error, 'handling player event', { gameId: params.gameId, platform });
     }
 };
@@ -70,22 +75,8 @@ async function handleReconnect(platform: App.Platform, gameId: string, playerId:
     game.gameState = gameState;
 
     const expectedLastUpdateAt = game.lastUpdateAt || 0;
-    try {
-        await storage.saveGame(game, expectedLastUpdateAt);
-    } catch (error) {
-        if (error instanceof VersionConflictError) {
-            return json(
-                {
-                    error: 'Game was modified by another request. Please retry.',
-                    code: 'VERSION_CONFLICT',
-                    expectedLastUpdateAt: (error as VersionConflictError).expectedLastUpdateAt,
-                    actualLastUpdateAt: (error as VersionConflictError).actualLastUpdateAt
-                },
-                { status: 409 }
-            );
-        }
-        throw error;
-    }
+    const conflictResponse = await saveGameWithConflictHandling(storage, game, expectedLastUpdateAt);
+    if (conflictResponse) return conflictResponse;
 
     WebSocketNotifications.gameUpdate(game).catch(() => {});
     return json({ success: true, message: 'Reconnect processed; away state cleared' });
@@ -100,7 +91,6 @@ async function handleDisconnect(platform: App.Platform, gameId: string, playerId
 
     // PENDING games: remove player on disconnect (same as before); if all humans left, delete game.
     if (game.status === 'PENDING') {
-        const beforeCount = game.players.length;
         game.players = game.players.filter(p => p.playerId !== playerId);
         const remainingHumans = game.players.filter(p => !p.isAI).length;
         if (remainingHumans === 0) {
@@ -108,22 +98,8 @@ async function handleDisconnect(platform: App.Platform, gameId: string, playerId
             return json({ success: true, removed: true, message: 'All humans left pending game; game deleted' });
         }
         const expectedLastUpdateAt = game.lastUpdateAt || 0;
-        try {
-            await storage.saveGame(game, expectedLastUpdateAt);
-        } catch (e) {
-            if (e instanceof VersionConflictError) {
-                return json(
-                    {
-                        error: 'Version conflict',
-                        code: 'VERSION_CONFLICT',
-                        expectedLastUpdateAt: (e as VersionConflictError).expectedLastUpdateAt,
-                        actualLastUpdateAt: (e as VersionConflictError).actualLastUpdateAt
-                    },
-                    { status: 409 }
-                );
-            }
-            throw e;
-        }
+        const conflictResponse = await saveGameWithConflictHandling(storage, game, expectedLastUpdateAt);
+        if (conflictResponse) return conflictResponse;
         WebSocketNotifications.gameUpdate(game).catch(() => {});
         return json({ success: true, removed: true, message: 'Player removed from pending game' });
     }
@@ -155,22 +131,8 @@ async function handleDisconnect(platform: App.Platform, gameId: string, playerId
     game.gameState = gameState;
 
     const expectedLastUpdateAt = game.lastUpdateAt || 0;
-    try {
-        await storage.saveGame(game, expectedLastUpdateAt);
-    } catch (error) {
-        if (error instanceof VersionConflictError) {
-            return json(
-                {
-                    error: 'Game was modified by another request. Please retry.',
-                    code: 'VERSION_CONFLICT',
-                    expectedLastUpdateAt: (error as VersionConflictError).expectedLastUpdateAt,
-                    actualLastUpdateAt: (error as VersionConflictError).actualLastUpdateAt
-                },
-                { status: 409 }
-            );
-        }
-        throw error;
-    }
+    const conflictResponse = await saveGameWithConflictHandling(storage, game, expectedLastUpdateAt);
+    if (conflictResponse) return conflictResponse;
 
     WebSocketNotifications.gameUpdate(game).catch(() => {});
 

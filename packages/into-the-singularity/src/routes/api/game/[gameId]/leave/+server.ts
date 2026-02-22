@@ -6,13 +6,12 @@ import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { GameStorage } from '$lib/server/storage/GameStorage';
 import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifications';
-import { handleApiError, requirePlatform } from '$lib/server/api-utils';
+import { handleApiError, requirePlatform, validateGameId } from '$lib/server/api-utils';
 import { logger } from 'multiplayer-framework/shared';
 import type { GameRecord, PlayerRecord } from '$lib/game/types';
 
 interface QuitGameRequest {
     playerId: string;
-    reason?: 'RESIGN' | 'DISCONNECT' | 'TIMEOUT';
 }
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
@@ -22,7 +21,8 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         const body = (await request.json()) as QuitGameRequest;
         const { playerId } = body;
 
-        if (!gameId || !gameId.startsWith('its-')) {
+        const validGameId = validateGameId(gameId);
+        if (!validGameId) {
             return json({ error: `Invalid game ID format: ${gameId}` }, { status: 400 });
         }
 
@@ -31,7 +31,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         }
 
         const storage = GameStorage.create(validPlatform);
-        const game = await storage.getGame(gameId);
+        const game = await storage.getGame(validGameId);
 
         if (!game) {
             return json({ error: 'Game not found' }, { status: 404 });
@@ -51,8 +51,8 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
 
         // If all humans leave a pending game, delete it (counts as abandoned).
         if (remainingHumans === 0) {
-            await storage.deleteGame(gameId);
-            logger.info(`Deleted pending game ${gameId} - all humans left`);
+            await storage.deleteGame(validGameId);
+            logger.info(`Deleted pending game ${validGameId} - all humans left`);
 
             return json({
                 success: true,
@@ -69,10 +69,9 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             };
 
             await storage.saveGame(updatedGame);
-            logger.info(`Player ${player.name} left pending game ${gameId}`);
+            logger.info(`Player ${player.name} left pending game ${validGameId}`);
 
-            // Notify clients via WebSocket - send playerLeft with full game data
-            await WebSocketNotifications.playerLeft(gameId, playerId, updatedGame);
+            await WebSocketNotifications.playerLeft(validGameId, playerId, updatedGame);
 
             return json({
                 success: true,
