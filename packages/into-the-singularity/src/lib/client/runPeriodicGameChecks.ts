@@ -11,7 +11,7 @@ export interface PeriodicChecksState {
 }
 
 export interface PeriodicChecksResult {
-    blackSwanEvent: ActiveEvent | null;
+    blackSwanEvents: ActiveEvent[];
     bankruptCompany: Company | null;
     otherPlayerBankruptEvent: GameEvent | null;
     stockPriceWarningEvent: GameEvent | null;
@@ -47,7 +47,7 @@ export function runPeriodicGameChecks(
     const shouldLogPolicy = now - state.lastPolicyDebugLog > 30000;
 
     const result: PeriodicChecksResult = {
-        blackSwanEvent: null,
+        blackSwanEvents: [],
         bankruptCompany: null,
         otherPlayerBankruptEvent: null,
         stockPriceWarningEvent: null,
@@ -70,10 +70,7 @@ export function runPeriodicGameChecks(
     const currentEventCount = gameStateData.macro.activeEvents.length;
     // lastEventCount < 0 = uninitialized (first sync) - don't show pre-existing events on join-in-progress
     if (state.lastEventCount >= 0 && currentEventCount > state.lastEventCount) {
-        const newEvents = gameStateData.macro.activeEvents.slice(state.lastEventCount);
-        if (newEvents.length > 0) {
-            result.blackSwanEvent = newEvents[0];
-        }
+        result.blackSwanEvents = gameStateData.macro.activeEvents.slice(state.lastEventCount);
     }
     result.lastEventCount = currentEventCount;
 
