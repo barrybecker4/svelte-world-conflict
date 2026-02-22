@@ -14,6 +14,8 @@ import {
     updateInterestRates,
     updateUnemployment,
     updateMarketSentiment,
+    updateFearIndexMeanReversion,
+    updatePoliticalStabilityMeanReversion,
     updateBitcoinAdoption,
     updateFiatConfidence,
     checkMonetaryStandardTransition,
@@ -85,6 +87,10 @@ export function updateMacroEconomy(macro: MacroState, gameState: GameState): voi
 
     // Update market sentiment daily with small random changes (0-3%)
     updateMarketSentiment(macro);
+
+    // Mean-revert fear index and political stability toward baseline over time
+    updateFearIndexMeanReversion(macro);
+    updatePoliticalStabilityMeanReversion(macro);
 
     // Update Bitcoin adoption slowly (monotonically increasing, but can accelerate with events)
     updateBitcoinAdoption(macro, gameState);

@@ -365,6 +365,39 @@ export function updateMarketSentiment(macro: MacroState): void {
     macro.marketSentiment = Math.max(0, Math.min(1, newSentiment));
 }
 
+/** Daily mean-reversion rate: ~0.2% of gap per day (half-life ~1 year) */
+const FEAR_INDEX_MEAN_REVERSION_RATE = 0.002;
+/** Baseline fear when no crisis (0-100). */
+const FEAR_INDEX_BASELINE = 20;
+
+/**
+ * Mean-revert fear index toward baseline over time so post-crisis fear eventually subsides.
+ */
+export function updateFearIndexMeanReversion(macro: MacroState): void {
+    const current = typeof macro.fearIndex === 'number' ? macro.fearIndex : FEAR_INDEX_BASELINE;
+    const gap = FEAR_INDEX_BASELINE - current;
+    macro.fearIndex = Math.max(0, Math.min(100, current + gap * FEAR_INDEX_MEAN_REVERSION_RATE));
+}
+
+/** Daily mean-reversion rate for political stability (~0.2% of gap per day). */
+const POLITICAL_STABILITY_MEAN_REVERSION_RATE = 0.002;
+/** Baseline stability in 0-1 scale; equivalent to 80 in 0-100. */
+const POLITICAL_STABILITY_BASELINE_NORMALIZED = 0.8;
+
+/**
+ * Mean-revert political stability toward baseline over time so post-crisis stability recovers.
+ * Handles both 0-1 and 0-100 storage conventions.
+ */
+export function updatePoliticalStabilityMeanReversion(macro: MacroState): void {
+    const raw = typeof macro.politicalStability === 'number' ? macro.politicalStability : POLITICAL_STABILITY_BASELINE_NORMALIZED;
+    const isZeroToOne = raw <= 1;
+    const current = isZeroToOne ? raw : raw / 100;
+    const target = POLITICAL_STABILITY_BASELINE_NORMALIZED;
+    const gap = target - current;
+    const newNormalized = Math.max(0, Math.min(1, current + gap * POLITICAL_STABILITY_MEAN_REVERSION_RATE));
+    macro.politicalStability = isZeroToOne ? newNormalized : newNormalized * 100;
+}
+
 /**
  * Update fiat confidence
  * Zero under Bitcoin standard. Otherwise roughly inversely correlated with bitcoin adoption

@@ -10,7 +10,9 @@ import {
     updateGDPGrowth,
     updateBitcoinAdoption,
     updateFiatConfidence,
-    checkMonetaryStandardTransition
+    checkMonetaryStandardTransition,
+    updateFearIndexMeanReversion,
+    updatePoliticalStabilityMeanReversion
 } from '../macroIndicators';
 import type { MacroState, GameState } from '../../types';
 import type { Company } from '../../types';
@@ -458,5 +460,35 @@ describe('updateInterestRates', () => {
         }) as MacroState;
         updateInterestRates(macro);
         expect(macro.interestRate).toBe(0);
+    });
+});
+
+describe('mean reversion (fear index and political stability)', () => {
+    it('moves fear index toward baseline 20 when above baseline', () => {
+        const macro = minimalMacro({ fearIndex: 80 }) as MacroState;
+        updateFearIndexMeanReversion(macro);
+        expect(macro.fearIndex).toBeLessThan(80);
+        expect(macro.fearIndex).toBeGreaterThanOrEqual(19);
+    });
+
+    it('moves fear index toward baseline 20 when below baseline', () => {
+        const macro = minimalMacro({ fearIndex: 5 }) as MacroState;
+        updateFearIndexMeanReversion(macro);
+        expect(macro.fearIndex).toBeGreaterThan(5);
+        expect(macro.fearIndex).toBeLessThanOrEqual(21);
+    });
+
+    it('moves political stability (0-1) toward 0.8 when low', () => {
+        const macro = minimalMacro({ politicalStability: 0.3 }) as MacroState;
+        updatePoliticalStabilityMeanReversion(macro);
+        expect(macro.politicalStability).toBeGreaterThan(0.3);
+        expect(macro.politicalStability).toBeLessThanOrEqual(1);
+    });
+
+    it('moves political stability (0-100) toward 80 when low', () => {
+        const macro = minimalMacro({ politicalStability: 30 }) as MacroState;
+        updatePoliticalStabilityMeanReversion(macro);
+        expect(macro.politicalStability).toBeGreaterThan(30);
+        expect(macro.politicalStability).toBeLessThanOrEqual(100);
     });
 });
