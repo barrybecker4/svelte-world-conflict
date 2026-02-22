@@ -114,7 +114,8 @@
     let weWon = $derived.by(() =>
         computeWeWon(weWonLastStanding, gameStatus, gameWinnerCompanyId, company?.id)
     );
-    let showLeaveActions = $derived(computeShowLeaveActions(hasQuitGame, company?.status, weWon));
+    let gameEnded = $derived(gameStatus === 'COMPLETED');
+    let showLeaveActions = $derived(computeShowLeaveActions(hasQuitGame, company?.status, weWon, gameEnded));
 
     let gameOverWinnerName = $derived.by(() => {
         if (gameWinnerCompanyName) return gameWinnerCompanyName;

@@ -44,9 +44,10 @@ export function computeWeWon(
 export function computeShowLeaveActions(
     hasQuitGame: boolean,
     companyStatus: string | undefined,
-    weWon: boolean
+    weWon: boolean,
+    gameEnded: boolean
 ): boolean {
-    return hasQuitGame || companyStatus !== 'active' || weWon;
+    return hasQuitGame || companyStatus !== 'active' || weWon || gameEnded;
 }
 
 export function updateGameEndFromRecord(
