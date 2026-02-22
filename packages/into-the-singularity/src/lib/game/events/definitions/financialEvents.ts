@@ -15,7 +15,9 @@ const INFLATION_SPIKE_EVENT: BlackSwanEvent = {
         { type: 'market_sentiment_change', absolute: -15, description: 'Market sentiment drops 15 points' }
     ],
     secondaryEffects: [],
-    cascadeTriggers: []
+    cascadeTriggers: [
+        { targetEvent: 'btc_quantum_proof', probability: 0.06, delay: { type: 'months', count: 5 } }
+    ]
 };
 
 export const FINANCIAL_EVENTS: BlackSwanEvent[] = [
@@ -39,7 +41,10 @@ export const FINANCIAL_EVENTS: BlackSwanEvent[] = [
             { type: 'fear_index_change', absolute: 25, description: 'Fear index increases 25 points' }
         ],
         secondaryEffects: [],
-        cascadeTriggers: [{ targetEvent: 'financial_crisis', probability: 0.15, delay: { type: 'months', count: 1 } }]
+        cascadeTriggers: [
+            { targetEvent: 'financial_crisis', probability: 0.15, delay: { type: 'months', count: 1 } },
+            { targetEvent: 'btc_quantum_proof', probability: 0.05, delay: { type: 'months', count: 6 } }
+        ]
     },
     {
         id: 'financial_crisis',
@@ -91,7 +96,8 @@ export const FINANCIAL_EVENTS: BlackSwanEvent[] = [
         ],
         cascadeTriggers: [
             { targetEvent: 'sovereign_debt_crisis', probability: 0.4, delay: { type: 'months', count: 6 } },
-            { targetEvent: 'inflation_spike', probability: 0.3, delay: { type: 'months', count: 3 } }
+            { targetEvent: 'inflation_spike', probability: 0.3, delay: { type: 'months', count: 3 } },
+            { targetEvent: 'btc_quantum_proof', probability: 0.25, delay: { type: 'months', count: 5 } }
         ]
     },
     {
@@ -137,7 +143,8 @@ export const FINANCIAL_EVENTS: BlackSwanEvent[] = [
             { targetEvent: 'inflation_spike', probability: 0.35, delay: { type: 'months', count: 2 } },
             { targetEvent: 'civil_unrest', probability: 0.3, delay: { type: 'months', count: 3 } },
             { targetEvent: 'authoritarian_rise', probability: 0.25, delay: { type: 'months', count: 6 } },
-            { targetEvent: 'major_war', probability: 0.2, delay: { type: 'months', count: 9 } }
+            { targetEvent: 'major_war', probability: 0.2, delay: { type: 'months', count: 9 } },
+            { targetEvent: 'btc_quantum_proof', probability: 0.1, delay: { type: 'months', count: 6 } }
         ]
     },
     INFLATION_SPIKE_EVENT
