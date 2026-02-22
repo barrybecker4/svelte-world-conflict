@@ -94,12 +94,27 @@
     function setupRefreshInterval() {
         if (refreshIntervalId) clearInterval(refreshIntervalId);
         if (!gameId || typeof setInterval === 'undefined') return;
+        if (typeof document !== 'undefined' && document.hidden) return;
         const ms = getRefreshIntervalMs(timePeriod);
-        refreshIntervalId = setInterval(refetchMacroHistory, ms);
+        refreshIntervalId = setInterval(() => {
+            if (typeof document !== 'undefined' && document.hidden) return;
+            refetchMacroHistory();
+        }, ms);
+    }
+
+    function onVisibilityChange() {
+        if (typeof document === 'undefined') return;
+        if (document.hidden && refreshIntervalId) {
+            clearInterval(refreshIntervalId);
+            refreshIntervalId = null;
+        } else if (!document.hidden && gameId) {
+            setupRefreshInterval();
+        }
     }
 
     onMount(() => {
-        if (!gameId || typeof fetch === 'undefined') return;
+        if (!gameId || typeof fetch === 'undefined' || (typeof document !== 'undefined' && document.hidden))
+            return;
         fetch(`/api/game/${gameId}/state`, { cache: 'no-store' })
             .then((r) => (r.ok ? r.json() : null))
             .then((data: unknown) => {
@@ -109,6 +124,7 @@
             .catch(() => {});
         refetchMacroHistory();
         setupRefreshInterval();
+        document.addEventListener('visibilitychange', onVisibilityChange);
     });
 
     $effect(() => {
@@ -117,6 +133,7 @@
     });
 
     onDestroy(() => {
+        if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', onVisibilityChange);
         if (refreshIntervalId) clearInterval(refreshIntervalId);
     });
 </script>

@@ -28,7 +28,16 @@ export const POST: RequestHandler = async ({ params, platform }) => {
         const storage = GameStorage.create(validPlatform);
         // processGameTick returns the (possibly updated) game record directly, avoiding a second
         // storage.getGame() call that would load the full game state into memory again.
-        const updatedGame = await processGameTick(gameId, storage);
+        // When it returns null (game completed or not found), load from storage so we can tell
+        // the client to stop polling — otherwise clients that were hidden when the game ended
+        // would poll indefinitely.
+        let updatedGame = await processGameTick(gameId, storage);
+        if (updatedGame === null) {
+            const completedGame = await storage.getGame(gameId);
+            if (completedGame?.status === 'COMPLETED') {
+                updatedGame = completedGame;
+            }
+        }
         const stateChanged = updatedGame !== null;
         const updatedState = updatedGame?.gameState;
 
