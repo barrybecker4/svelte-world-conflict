@@ -147,7 +147,7 @@ function triggerEvent(event: BlackSwanEvent, state: GameState): ActiveEvent {
         endDate,
         severity: event.severity,
         appliedEffects: [...event.primaryEffects],
-        positive: event.positive ?? false
+        isGood: event.isGood ?? false
     };
 
     state.macro.activeEvents.push(activeEvent);
@@ -209,9 +209,22 @@ function checkPendingCascades(state: GameState): void {
         if (!prereqsOk || !notBlocked) continue;
 
         const activeEvent = triggerEvent(event, state);
+        appendEvent(state, {
+            id: uuidv4(),
+            type: 'black_swan',
+            timestamp: new Date(state.currentDate),
+            title: event.name,
+            description: event.description,
+            severity: event.severity,
+            isGood: event.isGood ?? false,
+            data: { eventId: event.id }
+        });
         applyPrimaryEffectsForEvent(event, state);
         applySecondaryEffectsForEvent(event, state, activeEvent);
         queueCascadeTriggers(event, state);
+        if (event.id === 'singularity') {
+            state.macro.singularityReached = true;
+        }
     }
 }
 
@@ -236,7 +249,7 @@ export function triggerBitcoinStandardEvent(state: GameState): void {
         endDate: null,
         severity: event.severity,
         appliedEffects: [],
-        positive: event.positive ?? false
+        isGood: event.isGood ?? false
     };
     macro.activeEvents.push(activeEvent);
 
@@ -247,20 +260,62 @@ export function triggerBitcoinStandardEvent(state: GameState): void {
         title: event.name,
         description: event.description,
         severity: event.severity,
+        isGood: event.isGood ?? false,
         data: { eventId: 'bitcoin_standard' }
     });
 }
 
 /**
+ * Trigger the singularity_near event when the scheduled date is reached (1 week after singularity tech unlock).
+ * Pushes to activeEvents, appends to event log, and queues the cascade to singularity (1 week later).
+ * Called from GameLoop when singularityEventScheduledFor is reached.
+ */
+export function triggerSingularityNearEvent(state: GameState): void {
+    const event = BLACK_SWAN_EVENTS.find(e => e.id === 'singularity_near');
+    if (!event) return;
+    if (state.macro.activeEvents.some(e => e.id === 'singularity_near')) return;
+
+    const macro = state.macro;
+    if (!macro.occurredEventIds) macro.occurredEventIds = [];
+    macro.occurredEventIds.push('singularity_near');
+
+    const activeEvent: ActiveEvent = {
+        id: event.id,
+        name: event.name,
+        description: event.description,
+        startDate: new Date(state.currentDate),
+        endDate: null,
+        severity: event.severity,
+        appliedEffects: [],
+        isGood: event.isGood ?? false
+    };
+    macro.activeEvents.push(activeEvent);
+
+    appendEvent(state, {
+        id: uuidv4(),
+        type: 'black_swan',
+        timestamp: new Date(state.currentDate),
+        title: event.name,
+        description: event.description,
+        severity: event.severity,
+        isGood: event.isGood ?? false,
+        data: { eventId: 'singularity_near' }
+    });
+
+    queueCascadeTriggers(event, state);
+}
+
+/**
  * Remove expired events from active list and clear their stock index factors.
- * Exported for testing.
+ * Instant events (endDate === null) are kept in the list so clients receive them in the next
+ * broadcast and can show the green/red popup; they are not removed here.
  */
 export function cleanupExpiredEvents(state: GameState): void {
     const now = state.currentDate;
     const beforeIds = new Set(state.macro.activeEvents.map(e => e.id));
     state.macro.activeEvents = state.macro.activeEvents.filter(event => {
         if (event.endDate === null) {
-            return false; // Instant events are removed immediately
+            return true; // Keep instant events so clients can show popups
         }
         return event.endDate > now;
     });

@@ -7,7 +7,7 @@ import type { GameState } from '$lib/game/types';
 import { updateMarketPrices, decayStructuralRegimeShifts } from '$lib/game/market/MarketUpdater';
 import { updateMacroEconomy, updateGlobalAIPopulation } from '$lib/game/macro/macroEconomy';
 import { advanceGlobalTech, getMilestone } from '$lib/game/techTree/techTree';
-import { processBlackSwanEvents, triggerBitcoinStandardEvent } from '$lib/game/events/EventProcessor';
+import { processBlackSwanEvents, triggerBitcoinStandardEvent, triggerSingularityNearEvent } from '$lib/game/events/EventProcessor';
 import { BLACK_SWAN_EVENTS } from '$lib/game/events/eventCatalog';
 import { appendEvent } from '$lib/game/utils/eventLogUtils';
 import { logger } from 'multiplayer-framework/shared';
@@ -146,6 +146,7 @@ export class GameLoop {
                     title: event.name,
                     description: event.description,
                     severity: event.severity,
+                    isGood: event.isGood ?? false,
                     data: { eventId: event.id }
                 });
             }
@@ -182,6 +183,16 @@ export class GameLoop {
                 Date.now(),
                 this.state.config.policyVoteTimeoutMs
             );
+        }
+
+        const scheduled = this.state.macro.singularityEventScheduledFor;
+        if (
+            this.state.macro.achievedMilestones.includes('singularity') &&
+            scheduled &&
+            this.state.currentDate.getTime() >= scheduled.getTime()
+        ) {
+            triggerSingularityNearEvent(this.state);
+            delete this.state.macro.singularityEventScheduledFor;
         }
 
         const gameYear = this.state.currentDate.getFullYear();

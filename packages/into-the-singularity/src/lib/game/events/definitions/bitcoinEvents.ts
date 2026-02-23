@@ -12,7 +12,7 @@ export const BITCOIN_EVENTS: BlackSwanEvent[] = [
         primaryEffects: [],
         secondaryEffects: [],
         cascadeTriggers: [],
-        positive: true
+        isGood: true
     },
     {
         id: 'nation_btc_reserve',

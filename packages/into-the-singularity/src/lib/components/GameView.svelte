@@ -696,7 +696,8 @@
         <VictoryDialog
             isOpen={weWon && !victoryDialogDismissed}
             onClose={() => { playClick(); victoryDialogDismissed = true; }}
-            reason={gameEndReason === 'end_year' ? 'end_year' : 'last_standing'}
+            reason={gameEndReason}
+            endDate={gameStatus === 'COMPLETED' ? gameStateData?.currentDate : null}
         />
 
         <GameOverDialog
@@ -704,6 +705,8 @@
             onClose={() => { playClick(); gameOverDismissed = true; }}
             winnerName={gameOverWinnerName}
             isTie={gameEndReason === 'tie'}
+            endReason={gameEndReason}
+            endDate={gameStatus === 'COMPLETED' ? gameStateData?.currentDate : null}
             diagnosticMessage={gameOverWinnerDiagnostic}
         />
     </div>

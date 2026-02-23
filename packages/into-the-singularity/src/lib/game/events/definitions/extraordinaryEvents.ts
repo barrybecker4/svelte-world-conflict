@@ -65,5 +65,33 @@ export const EXTRAORDINARY_EVENTS: BlackSwanEvent[] = [
         primaryEffects: [],
         secondaryEffects: [],
         cascadeTriggers: []
+    },
+    {
+        id: 'singularity_near',
+        name: 'Approaching the Singularity',
+        description:
+            'The world is quickly approaching the technological singularity. Transformative change is imminent; the horizon of predictability is closing.',
+        baseProbability: 0,
+        prerequisites: ['singularity'],
+        severity: 3,
+        duration: { type: 'instant' },
+        primaryEffects: [],
+        secondaryEffects: [],
+        cascadeTriggers: [{ targetEvent: 'singularity', probability: 1, delay: { type: 'weeks', count: 1 } }],
+        isGood: true
+    },
+    {
+        id: 'singularity',
+        name: 'The Singularity',
+        description:
+            'The technological singularity has been reached! The game is over — what comes next is beyond prediction.',
+        baseProbability: 0,
+        prerequisites: ['singularity'],
+        severity: 3,
+        duration: { type: 'instant' },
+        primaryEffects: [],
+        secondaryEffects: [],
+        cascadeTriggers: [],
+        isGood: true
     }
 ];

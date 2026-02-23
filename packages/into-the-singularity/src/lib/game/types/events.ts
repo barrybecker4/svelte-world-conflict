@@ -65,7 +65,8 @@ export interface BlackSwanEvent {
     baseProbability: number; // Annual probability (0-1)
     prerequisites?: string[]; // Tech milestone IDs or conditions
     blockedByEvents?: string[]; // Event IDs that prevent this event if any have occurred
-    positive?: boolean; // If true, dialog uses green (good) theme instead of red
+    /** If true, event is considered good (e.g. green dialog and Events page). */
+    isGood?: boolean;
     severity: 1 | 2 | 3 | 4 | 5;
     duration: EventDuration;
     primaryEffects: EventEffect[];
@@ -83,7 +84,8 @@ export interface ActiveEvent {
     endDate: Date | null; // null for instant events
     severity: 1 | 2 | 3 | 4 | 5;
     appliedEffects: EventEffect[];
-    positive?: boolean; // If true, dialog uses green (good) theme instead of red
+    /** If true, event is considered good (e.g. green dialog and Events page). */
+    isGood?: boolean;
 }
 
 export interface PendingCascade {
@@ -95,7 +97,6 @@ export type GameEventType =
     | 'employee_change'
     | 'fed_rate_change'
     | 'monetary_standard_change'
-    | 'unemployment_release'
     | 'company_metric_change'
     | 'world_event'
     | 'macro_change'
@@ -114,5 +115,7 @@ export interface GameEvent {
     severity?: 1 | 2 | 3 | 4 | 5;
     companyId?: string;
     companyName?: string;
+    /** If true, event is considered positive/good (e.g. green in Events page). Set from BlackSwanEvent.isGood for black_swan. */
+    isGood?: boolean;
     data?: Record<string, unknown>;
 }

@@ -56,25 +56,9 @@ export function processCompanyEvents(
 }
 
 /**
- * Generate periodic events (unemployment releases, world events)
+ * Generate periodic events (world events, macro changes)
  */
 export function generatePeriodicEvents(state: GameState): void {
-    const dayOfWeek = state.currentDate.getDay();
-    const dayOfMonth = state.currentDate.getDate();
-
-    // Unemployment releases on first Friday of month
-    if (dayOfWeek === 5 && dayOfMonth <= 7) {
-        const ratePct = Math.min(100, Math.max(0, state.macro.unemploymentRate * 100)).toFixed(2);
-        appendEvent(state, {
-            id: uuidv4(),
-            type: 'unemployment_release',
-            timestamp: new Date(state.currentDate),
-            title: `Unemployment Rate: ${ratePct}%`,
-            description: 'Latest labor market report.',
-            data: { unemploymentRate: state.macro.unemploymentRate }
-        });
-    }
-
     // World events (political, strikes, etc.) - rare
     if (Math.random() < 0.001) {
         // 0.1% chance per day

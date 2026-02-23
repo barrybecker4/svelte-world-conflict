@@ -62,7 +62,7 @@ describe('cleanupExpiredEvents', () => {
         expect(state.macro.activeEvents.map(e => e.id)).toEqual(['still_active']);
     });
 
-    it('removes instant events (endDate null)', () => {
+    it('keeps instant events (endDate null) so clients can show popups', () => {
         const now = new Date('2030-06-15');
         const state = minimalGameState({
             currentDate: now,
@@ -78,7 +78,7 @@ describe('cleanupExpiredEvents', () => {
 
         cleanupExpiredEvents(state);
 
-        expect(state.macro.activeEvents.map(e => e.id)).toEqual(['duration_event']);
+        expect(state.macro.activeEvents.map(e => e.id)).toEqual(['instant_event', 'duration_event']);
     });
 
     it('removes expired event ids from stockIndexEventFactors', () => {

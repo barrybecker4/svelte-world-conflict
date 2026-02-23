@@ -119,6 +119,8 @@ export interface MacroState {
     // Game progress
     yearsElapsed: number;
     singularityReached: boolean;
+    /** When set, the singularity_near event will be triggered on this date (1 week after singularity tech unlock). */
+    singularityEventScheduledFor?: Date;
 
     // Away player (tab closed / disconnected) and boot voting
     awayPlayerId?: string | null;
