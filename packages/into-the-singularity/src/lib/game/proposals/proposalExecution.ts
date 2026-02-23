@@ -3,6 +3,7 @@
 import { v4 as uuidv4 } from 'uuid';
 import type { Proposal, ProposalTerms, Company, GameState, TradeItem } from '../types';
 import { addDays } from '../utils/dateUtils';
+import { getMaxHumanEmployeesPerCompany } from '$lib/game/constants/gameConstants';
 
 function addLicensedMilestones(licensee: Company, licensorId: string, milestoneIds: string[]): void {
     if (milestoneIds.length === 0) return;
@@ -116,6 +117,10 @@ function executeAcquisition(acquirer: Company, target: Company, terms: ProposalT
     acquirer.aiEmployees.managers += target.aiEmployees.managers;
     acquirer.aiEmployees.executives += target.aiEmployees.executives;
     acquirer.cash += target.cash;
+
+    const maxHuman = getMaxHumanEmployeesPerCompany(gameState.macro.globalPopulation);
+    acquirer.humanEmployees = Math.min(acquirer.humanEmployees, maxHuman);
+    acquirer.humanWorkforce.count = acquirer.humanEmployees;
 
     mergePortfoliosInto(acquirer, target);
     mergeTechStateInto(acquirer, target);
@@ -253,6 +258,9 @@ function executeBusinessUnitSale(buyer: Company, seller: Company, terms: Proposa
         seller.aiEmployees.executives = Math.floor(seller.aiEmployees.executives * factor);
         seller.humanWorkforce.count = seller.humanEmployees;
     }
+    const maxHuman = getMaxHumanEmployeesPerCompany(gameState.macro.globalPopulation);
+    seller.humanEmployees = Math.min(seller.humanEmployees, maxHuman);
+    seller.humanWorkforce.count = seller.humanEmployees;
 }
 
 /**

@@ -82,6 +82,8 @@ export interface MacroState {
     globalPopulation: number;
     /** Multiplier on baseline population growth rate (1.0 = normal; policy can change this). */
     populationGrowthRateMultiplier?: number;
+    /** When > 1, demand for human labor exceeds supply; effective salary scales by this so wages rise. */
+    humanLaborScarcityMultiplier?: number;
     lifeExpectancy: number;
     ubiAmount: number;
     politicalStability: number;

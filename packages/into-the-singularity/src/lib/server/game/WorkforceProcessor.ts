@@ -6,7 +6,12 @@ import type { GameState, Company } from '$lib/game/types';
 import { CorporateCalculator } from '$lib/game/company/CorporateCalculator';
 import { getEffectiveHumanSalary } from '$lib/game/company/formulas';
 import { LOCATIONS, getAIMonthlyCost } from '$lib/game/constants';
-import { DAYS_PER_WEEK, WEEKS_PER_YEAR, LABOR_AVAILABLE_TO_GAME_SHARE } from '$lib/game/constants/gameConstants';
+import {
+    DAYS_PER_WEEK,
+    WEEKS_PER_YEAR,
+    LABOR_AVAILABLE_TO_GAME_SHARE,
+    getMaxHumanEmployeesPerCompany
+} from '$lib/game/constants/gameConstants';
 import { getCurrentGameYear } from './gameEndChecks';
 
 export interface AITierCounts {
@@ -42,8 +47,9 @@ export function processWorkforceChanges(company: Company, state: GameState): voi
     const humanPayrollBudget = totalPayrollBudget * (1 - aiPayrollPercent / 100);
     const aiPayrollBudget = totalPayrollBudget * (aiPayrollPercent / 100);
 
+    const maxHumanPerCompany = getMaxHumanEmployeesPerCompany(state.macro.globalPopulation);
     let targetHumanCount = humanPayrollBudget > 0 ? Math.floor(humanPayrollBudget / weeklySalary) : 0;
-    targetHumanCount = Math.min(targetHumanCount, availableForCompany);
+    targetHumanCount = Math.min(targetHumanCount, availableForCompany, maxHumanPerCompany);
 
     const effectiveAICost = CorporateCalculator.calculateEffectiveAICostPerHumanEquivalent(company, state.macro);
     const weeklyAICost = (effectiveAICost * 12) / WEEKS_PER_YEAR; // Monthly to weekly
@@ -57,6 +63,9 @@ export function processWorkforceChanges(company: Company, state: GameState): voi
     const actualHumanChange = Math.max(-maxWeeklyChange, Math.min(maxWeeklyChange, humanChange));
 
     applyHumanEmployeeChanges(company, actualHumanChange, weeklySalary);
+
+    company.humanEmployees = Math.min(company.humanEmployees, maxHumanPerCompany);
+    company.humanWorkforce.count = company.humanEmployees;
 
     const currentAICount =
         company.aiEmployees.workers +
