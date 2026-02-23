@@ -36,6 +36,9 @@ export interface GameConfiguration {
     // Victory settings
     wealthWeight: number; // 0.0 - 1.0, default 0.7
     humanityWeight: number; // 0.0 - 1.0, default 0.3
+
+    // Policy decision vote timeout (real time)
+    policyVoteTimeoutMs?: number; // 30_000 - 300_000 (30s - 5m), default 60_000
 }
 
 export interface PlayerSetup {

@@ -99,6 +99,11 @@ export const MAX_POLICY_DECISIONS = 80;
 /** Policy vote timeout in real time (ms). Time is paused until this expires or all vote. */
 export const POLICY_VOTE_TIMEOUT_MS = 60 * 1000;
 
+/** Policy vote timeout slider: min 30s, max 5m, step 30s (ms) */
+export const POLICY_VOTE_TIMEOUT_MS_MIN = 30 * 1000;
+export const POLICY_VOTE_TIMEOUT_MS_MAX = 5 * 60 * 1000;
+export const POLICY_VOTE_TIMEOUT_MS_STEP = 30 * 1000;
+
 /** First mover bonus percentage (20%) */
 export const FIRST_MOVER_BONUS = 0.2;
 

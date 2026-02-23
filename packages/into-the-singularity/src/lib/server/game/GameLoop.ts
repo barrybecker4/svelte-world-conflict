@@ -175,7 +175,13 @@ export class GameLoop {
                 data: { milestone }
             });
             this.ensurePolicyState();
-            queuePolicyQuestionsForMilestone(this.state.macro, milestone, this.state.currentDate, Date.now());
+            queuePolicyQuestionsForMilestone(
+                this.state.macro,
+                milestone,
+                this.state.currentDate,
+                Date.now(),
+                this.state.config.policyVoteTimeoutMs
+            );
         }
 
         const gameYear = this.state.currentDate.getFullYear();

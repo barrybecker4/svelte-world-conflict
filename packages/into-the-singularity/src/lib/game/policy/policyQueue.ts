@@ -76,15 +76,18 @@ export function getActiveHumanPlayerIds(state: GameState, humanPlayerIds: Set<st
 /**
  * Queue policy questions for a newly achieved milestone
  * @param nowMs Real time (Unix ms) for vote deadline
+ * @param policyVoteTimeoutMs Optional override; defaults to POLICY_VOTE_TIMEOUT_MS
  */
 export function queuePolicyQuestionsForMilestone(
     macro: { policyDecisions: Map<string, PolicyDecision>; pendingPolicyQuestions: PendingPolicyQuestion[] },
     milestoneId: string,
     currentDate: Date,
-    nowMs: number = Date.now()
+    nowMs: number = Date.now(),
+    policyVoteTimeoutMs?: number
 ): void {
+    const timeoutMs = policyVoteTimeoutMs ?? POLICY_VOTE_TIMEOUT_MS;
     const questions = getPolicyQuestionsForMilestone(milestoneId, macro.policyDecisions);
-    const voteDeadlineAt = nowMs + POLICY_VOTE_TIMEOUT_MS;
+    const voteDeadlineAt = nowMs + timeoutMs;
     const deadline = new Date(voteDeadlineAt);
 
     const added: string[] = [];

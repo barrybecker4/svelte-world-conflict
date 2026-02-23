@@ -1,17 +1,39 @@
 <script lang="ts">
     import { END_YEAR_OPTIONS } from '$lib/game/constants';
+    import {
+        POLICY_VOTE_TIMEOUT_MS_MIN,
+        POLICY_VOTE_TIMEOUT_MS_MAX,
+        POLICY_VOTE_TIMEOUT_MS_STEP
+    } from '$lib/game/constants/gameConstants';
 
     interface Props {
         baseTimeRate: number;
         onBaseTimeRateChange: (rate: number) => void;
         endYear: number | null;
         onEndYearChange: (year: number | null) => void;
+        policyVoteTimeoutMs: number;
+        onPolicyVoteTimeoutMsChange: (ms: number) => void;
     }
 
-    let { baseTimeRate, onBaseTimeRateChange, endYear, onEndYearChange }: Props = $props();
+    let {
+        baseTimeRate,
+        onBaseTimeRateChange,
+        endYear,
+        onEndYearChange,
+        policyVoteTimeoutMs,
+        onPolicyVoteTimeoutMsChange
+    }: Props = $props();
 
     const currentYear = new Date().getFullYear();
     const availableEndYears = $derived([...END_YEAR_OPTIONS].filter((y) => y >= currentYear));
+
+    function formatPolicyTimeout(ms: number): string {
+        const s = ms / 1000;
+        if (s < 60) return `${s}s`;
+        const m = Math.floor(s / 60);
+        const sec = s % 60;
+        return sec === 0 ? `${m}m` : `${m}m ${sec}s`;
+    }
 </script>
 
 <section class="game-settings-section">
@@ -30,6 +52,22 @@
                 class="slider"
             />
             <span class="slider-value" aria-live="polite">{baseTimeRate.toFixed(1)}</span>
+        </div>
+    </div>
+    <div class="form-row form-row-slider">
+        <label for="policyVoteTimeout">Policy decision expiry</label>
+        <div class="slider-wrap">
+            <input
+                id="policyVoteTimeout"
+                type="range"
+                min={POLICY_VOTE_TIMEOUT_MS_MIN}
+                max={POLICY_VOTE_TIMEOUT_MS_MAX}
+                step={POLICY_VOTE_TIMEOUT_MS_STEP}
+                value={policyVoteTimeoutMs}
+                oninput={(e) => onPolicyVoteTimeoutMsChange(parseInt(e.currentTarget.value, 10))}
+                class="slider"
+            />
+            <span class="slider-value" aria-live="polite">{formatPolicyTimeout(policyVoteTimeoutMs)}</span>
         </div>
     </div>
     <div class="form-row">
