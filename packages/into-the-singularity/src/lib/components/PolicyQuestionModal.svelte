@@ -124,11 +124,11 @@
 
             <div class="space-y-4">
                 {#if !policyImageLoadFailed}
-                    <div class="w-full max-h-80 rounded-lg overflow-hidden bg-gray-700">
+                    <div class="w-full max-h-96 rounded-lg overflow-hidden bg-gray-700">
                         <img
                             src={getPolicyImagePath(pendingQuestion.question.id)}
                             alt={pendingQuestion.question.consequenceYes || pendingQuestion.question.questionText}
-                            class="w-full h-80 object-cover object-center"
+                            class="w-full h-96 object-cover object-center"
                             onerror={() => (policyImageLoadFailed = true)}
                         />
                     </div>
@@ -153,21 +153,6 @@
                     <p class="text-green-400">You have already voted on this question.</p>
                 {:else}
                     <div class="space-y-4">
-                        <div class="flex gap-4">
-                            <button
-                                class="px-6 py-2 rounded {selectedVote === 'yes' ? 'bg-green-600' : 'bg-gray-600'} hover:bg-green-700"
-                                onclick={() => selectedVote = 'yes'}
-                            >
-                                Yes
-                            </button>
-                            <button
-                                class="px-6 py-2 rounded {selectedVote === 'no' ? 'bg-red-600' : 'bg-gray-600'} hover:bg-red-700"
-                                onclick={() => selectedVote = 'no'}
-                            >
-                                No
-                            </button>
-                        </div>
-
                         <div>
                             <div class="flex justify-between mb-2">
                                 <label for="lobby-dollars" class="block text-sm text-gray-400">
@@ -192,17 +177,18 @@
 
                         <div class="flex justify-end gap-2">
                             <button
-                                class="px-4 py-2 bg-gray-600 rounded hover:bg-gray-500"
-                                onclick={handleClose}
+                                class="px-6 py-2 rounded bg-gray-600 hover:bg-green-700 disabled:opacity-50"
+                                disabled={!!lobbyError}
+                                onclick={() => { selectedVote = 'yes'; handleSubmit(); }}
                             >
-                                Close
+                                Yes
                             </button>
                             <button
-                                class="px-4 py-2 bg-cyan-600 rounded hover:bg-cyan-500 disabled:opacity-50"
-                                disabled={!selectedVote || !!lobbyError}
-                                onclick={handleSubmit}
+                                class="px-6 py-2 rounded bg-gray-600 hover:bg-red-700 disabled:opacity-50"
+                                disabled={!!lobbyError}
+                                onclick={() => { selectedVote = 'no'; handleSubmit(); }}
                             >
-                                Submit Vote
+                                No
                             </button>
                         </div>
                     </div>
