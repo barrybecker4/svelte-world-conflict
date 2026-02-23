@@ -193,7 +193,7 @@ function findRecentMacroEventCause(state: GameState): BankruptcyCause | null {
         .filter(
             e =>
                 isEventWithinDays(e.timestamp, state.currentDate, 7) &&
-                (e.type === 'fed_rate_change' || e.type === 'monetary_standard_change')
+                (e.type === 'monetary_standard_change')
         )
         .slice(-1);
     if (recentMacro.length > 0) {

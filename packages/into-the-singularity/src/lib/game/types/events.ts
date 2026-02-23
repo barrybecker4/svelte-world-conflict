@@ -94,10 +94,7 @@ export interface PendingCascade {
 }
 
 export type GameEventType =
-    | 'employee_change'
-    | 'fed_rate_change'
     | 'monetary_standard_change'
-    | 'company_metric_change'
     | 'world_event'
     | 'macro_change'
     | 'tech_unlock'

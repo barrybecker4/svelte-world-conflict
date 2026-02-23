@@ -2,58 +2,9 @@
  * Generates periodic and company-specific events
  */
 
-import type { GameState, Company } from '$lib/game/types';
+import type { GameState } from '$lib/game/types';
 import { appendEvent } from '$lib/game/utils/eventLogUtils';
 import { v4 as uuidv4 } from 'uuid';
-
-/**
- * Process company-specific events
- */
-export function processCompanyEvents(
-    company: Company,
-    state: GameState,
-    companyMetrics: Map<string, { productQuality: number; brandStrength: number }>
-): void {
-    // Track significant company metric changes
-    const prevMetrics = companyMetrics.get(company.id) || {
-        productQuality: company.productQuality,
-        brandStrength: company.brandStrength
-    };
-    const prevQuality = prevMetrics.productQuality;
-    const prevBrand = prevMetrics.brandStrength;
-
-    // Check for significant changes (5+ points)
-    if (Math.abs(company.productQuality - prevQuality) > 5) {
-        appendEvent(state, {
-            id: uuidv4(),
-            type: 'company_metric_change',
-            timestamp: new Date(state.currentDate),
-            title: `${company.name}: Product Quality Change`,
-            description: `Product quality changed from ${prevQuality.toFixed(1)} to ${company.productQuality.toFixed(1)}`,
-            companyId: company.id,
-            companyName: company.name,
-            data: { metric: 'productQuality', oldValue: prevQuality, newValue: company.productQuality }
-        });
-    }
-    if (Math.abs(company.brandStrength - prevBrand) > 5) {
-        appendEvent(state, {
-            id: uuidv4(),
-            type: 'company_metric_change',
-            timestamp: new Date(state.currentDate),
-            title: `${company.name}: Brand Strength Change`,
-            description: `Brand strength changed from ${prevBrand.toFixed(1)} to ${company.brandStrength.toFixed(1)}`,
-            companyId: company.id,
-            companyName: company.name,
-            data: { metric: 'brandStrength', oldValue: prevBrand, newValue: company.brandStrength }
-        });
-    }
-
-    // Update tracked metrics
-    companyMetrics.set(company.id, {
-        productQuality: company.productQuality,
-        brandStrength: company.brandStrength
-    });
-}
 
 /**
  * Generate periodic events (world events, macro changes)
