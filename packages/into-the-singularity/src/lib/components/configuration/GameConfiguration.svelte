@@ -11,6 +11,7 @@
         DEFAULT_HUMANITY_WEIGHT,
         STARTING_TIERS
     } from '$lib/game/constants';
+    import { POLICY_VOTE_TIMEOUT_MS } from '$lib/game/constants/gameConstants';
     import { getDefaultPlayerName } from '$lib/game/constants/playerDefaults';
     import type { Industry, Location, StartingTier } from '$lib/game/types';
     import PlayerSetupForm from './PlayerSetupForm.svelte';
@@ -66,6 +67,7 @@
     // Game settings
     let baseTimeRate = $state(DEFAULT_BASE_TIME_RATE);
     let endYear = $state<number | null>(DEFAULT_END_YEAR);
+    let policyVoteTimeoutMs = $state(POLICY_VOTE_TIMEOUT_MS);
 
     // Player slots
     let playerSlots: PlayerSlot[] = $state([]);
@@ -164,6 +166,7 @@
             blackSwanMultiplier: DEFAULT_BLACK_SWAN_MULTIPLIER,
             wealthWeight: DEFAULT_WEALTH_WEIGHT,
             humanityWeight: DEFAULT_HUMANITY_WEIGHT,
+            policyVoteTimeoutMs,
         };
 
         const playerSetup: PlayerSetup = {
@@ -215,6 +218,8 @@
                 onBaseTimeRateChange={(rate) => baseTimeRate = rate}
                 {endYear}
                 onEndYearChange={(year) => endYear = year}
+                {policyVoteTimeoutMs}
+                onPolicyVoteTimeoutMsChange={(ms) => policyVoteTimeoutMs = ms}
             />
 
             <PlayerSlotsManager

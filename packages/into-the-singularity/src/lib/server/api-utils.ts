@@ -132,6 +132,23 @@ export function validateGameConfig(config: unknown): { valid: boolean; error?: s
         }
     }
 
+    const POLICY_VOTE_MS_MIN = 30 * 1000;
+    const POLICY_VOTE_MS_MAX = 5 * 60 * 1000;
+    const POLICY_VOTE_MS_STEP = 30 * 1000;
+    if (cfg.policyVoteTimeoutMs !== undefined) {
+        if (
+            typeof cfg.policyVoteTimeoutMs !== 'number' ||
+            cfg.policyVoteTimeoutMs < POLICY_VOTE_MS_MIN ||
+            cfg.policyVoteTimeoutMs > POLICY_VOTE_MS_MAX ||
+            (cfg.policyVoteTimeoutMs - POLICY_VOTE_MS_MIN) % POLICY_VOTE_MS_STEP !== 0
+        ) {
+            return {
+                valid: false,
+                error: 'Policy vote timeout must be between 30s and 5m in 30s steps'
+            };
+        }
+    }
+
     return { valid: true };
 }
 
