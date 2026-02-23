@@ -64,6 +64,8 @@ export interface BlackSwanEvent {
     description: string;
     baseProbability: number; // Annual probability (0-1)
     prerequisites?: string[]; // Tech milestone IDs or conditions
+    blockedByEvents?: string[]; // Event IDs that prevent this event if any have occurred
+    positive?: boolean; // If true, dialog uses green (good) theme instead of red
     severity: 1 | 2 | 3 | 4 | 5;
     duration: EventDuration;
     primaryEffects: EventEffect[];
@@ -81,6 +83,7 @@ export interface ActiveEvent {
     endDate: Date | null; // null for instant events
     severity: 1 | 2 | 3 | 4 | 5;
     appliedEffects: EventEffect[];
+    positive?: boolean; // If true, dialog uses green (good) theme instead of red
 }
 
 export interface PendingCascade {

@@ -61,10 +61,10 @@ export const SOCIAL_EVENTS: BlackSwanEvent[] = [
         ],
         secondaryEffects: [
             {
-                probability: 0.25,
+                probability: 0.3,
                 effect: {
                     type: 'bitcoin_adoption_change',
-                    absolute: 4,
+                    absolute: 2,
                     description: 'Bitcoin adoption increases 4% as hedge'
                 },
                 description: 'Flight to neutral store of value'

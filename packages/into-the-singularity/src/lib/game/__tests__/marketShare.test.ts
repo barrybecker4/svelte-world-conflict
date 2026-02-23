@@ -134,6 +134,7 @@ function makeMacro(regulatoryOverrides?: Partial<Record<Industry, number>>): Mac
         regulatoryEnvironment,
         activeEvents: [],
         pendingCascades: [],
+        occurredEventIds: [],
         policyDecisions: new Map(),
         pendingPolicyQuestions: [],
         yearsElapsed: 0,

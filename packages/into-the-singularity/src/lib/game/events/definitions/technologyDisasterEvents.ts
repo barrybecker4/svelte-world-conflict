@@ -7,7 +7,7 @@ export const TECHNOLOGY_DISASTER_EVENTS: BlackSwanEvent[] = [
         description:
             'Self-replicating nanobots convert large regions into sludge, causing massive environmental and economic damage.',
         baseProbability: 0.01,
-        prerequisites: ['agi'],
+        prerequisites: ['agi', 'humanoid_1_per_10'],
         severity: 5,
         duration: { type: 'years', count: 2 },
         assetsAffected: ['stock_index', 'real_estate'],
@@ -56,7 +56,7 @@ export const TECHNOLOGY_DISASTER_EVENTS: BlackSwanEvent[] = [
         name: 'AI Takeover',
         description: 'An AI is given control over a major country, leading to unpredictable consequences.',
         baseProbability: 0.015,
-        prerequisites: ['agi'],
+        prerequisites: ['agi', 'humanoid_1_per_10'],
         severity: 5,
         duration: { type: 'years', count: 3 },
         assetsAffected: ['stock_index'],

@@ -2,10 +2,12 @@
 
 import type { GameState, ActiveEvent, PendingCascade, BlackSwanEvent, CascadeTrigger } from '../types';
 import type { EventEffect } from '../types';
-import { BLACK_SWAN_EVENTS, EVENTS_DISABLED_UNDER_BITCOIN_STANDARD, getAvailableEvents } from './eventCatalog';
+import { BLACK_SWAN_EVENTS, getAvailableEvents, prerequisiteMet } from './eventCatalog';
 import { applyEventEffect } from './eventEffectHandlers';
 import { calculateEndDate, daysBetween } from '../utils/dateUtils';
 import { DAYS_PER_YEAR, BLACK_SWAN_GRACE_PERIOD_DAYS } from '../constants/gameConstants';
+import { appendEvent } from '../utils/eventLogUtils';
+import { v4 as uuidv4 } from 'uuid';
 
 /**
  * Alien collaboration can unlock warp_speed or energy_free as a tech gift.
@@ -106,7 +108,7 @@ export function processBlackSwanEvents(state: GameState): ActiveEvent[] {
         {
             achievedMilestones: state.macro.achievedMilestones,
             unemploymentRate: state.macro.unemploymentRate,
-            monetaryStandard: state.macro.monetaryStandard
+            occurredEventIds: state.macro.occurredEventIds ?? []
         },
         gameYear
     );
@@ -144,10 +146,16 @@ function triggerEvent(event: BlackSwanEvent, state: GameState): ActiveEvent {
         startDate: new Date(state.currentDate),
         endDate,
         severity: event.severity,
-        appliedEffects: [...event.primaryEffects]
+        appliedEffects: [...event.primaryEffects],
+        positive: event.positive ?? false
     };
 
     state.macro.activeEvents.push(activeEvent);
+
+    if (!state.macro.occurredEventIds) {
+        state.macro.occurredEventIds = [];
+    }
+    state.macro.occurredEventIds.push(event.id);
 
     return activeEvent;
 }
@@ -168,6 +176,7 @@ function queueCascadeEvent(cascade: Pick<CascadeTrigger, 'targetEvent' | 'delay'
 /**
  * Check for pending cascade events that should trigger.
  * Cascades also respect the grace period - no events (including cascades) fire in the first month.
+ * Cascade target is only fired if its prerequisites and blockedByEvents are satisfied.
  */
 function checkPendingCascades(state: GameState): void {
     const daysSinceStart = daysBetween(state.config.startDate, state.currentDate);
@@ -184,19 +193,62 @@ function checkPendingCascades(state: GameState): void {
         c => !toTrigger.some(t => t.eventId === c.eventId && t.triggerDate.getTime() === c.triggerDate.getTime())
     );
 
-    const isBitcoinStandard = state.macro.monetaryStandard === 'bitcoin';
+    const occurredEventIds = state.macro.occurredEventIds ?? [];
+    const macro = {
+        achievedMilestones: state.macro.achievedMilestones,
+        unemploymentRate: state.macro.unemploymentRate
+    };
+
     for (const cascade of toTrigger) {
-        if (isBitcoinStandard && EVENTS_DISABLED_UNDER_BITCOIN_STANDARD.includes(cascade.eventId)) {
-            continue;
-        }
         const event = BLACK_SWAN_EVENTS.find(e => e.id === cascade.eventId);
-        if (event && !state.macro.activeEvents.some(e => e.id === event.id)) {
-            const activeEvent = triggerEvent(event, state);
-            applyPrimaryEffectsForEvent(event, state);
-            applySecondaryEffectsForEvent(event, state, activeEvent);
-            queueCascadeTriggers(event, state);
-        }
+        if (!event || state.macro.activeEvents.some(e => e.id === event.id)) continue;
+
+        const prereqsOk = !event.prerequisites || event.prerequisites.every(p => prerequisiteMet(p, macro));
+        const notBlocked =
+            !event.blockedByEvents || !event.blockedByEvents.some(id => occurredEventIds.includes(id));
+        if (!prereqsOk || !notBlocked) continue;
+
+        const activeEvent = triggerEvent(event, state);
+        applyPrimaryEffectsForEvent(event, state);
+        applySecondaryEffectsForEvent(event, state, activeEvent);
+        queueCascadeTriggers(event, state);
     }
+}
+
+/**
+ * Trigger the bitcoin_standard event when the game transitions to Bitcoin standard.
+ * Called from GameLoop after checkMonetaryStandardTransition. Pushes to occurredEventIds,
+ * adds ActiveEvent to activeEvents, and appends to event log so the client shows the popup.
+ */
+export function triggerBitcoinStandardEvent(state: GameState): void {
+    const macro = state.macro;
+    if (!macro.occurredEventIds) macro.occurredEventIds = [];
+    macro.occurredEventIds.push('bitcoin_standard');
+
+    const event = BLACK_SWAN_EVENTS.find(e => e.id === 'bitcoin_standard');
+    if (!event) return;
+
+    const activeEvent: ActiveEvent = {
+        id: event.id,
+        name: event.name,
+        description: event.description,
+        startDate: new Date(state.currentDate),
+        endDate: null,
+        severity: event.severity,
+        appliedEffects: [],
+        positive: event.positive ?? false
+    };
+    macro.activeEvents.push(activeEvent);
+
+    appendEvent(state, {
+        id: uuidv4(),
+        type: 'black_swan',
+        timestamp: new Date(state.currentDate),
+        title: event.name,
+        description: event.description,
+        severity: event.severity,
+        data: { eventId: 'bitcoin_standard' }
+    });
 }
 
 /**

@@ -30,6 +30,11 @@
     function getSeverityStars(severity: number): string {
         return '★'.repeat(severity);
     }
+
+    const isPositive = $derived(event?.positive === true);
+    const themeBorder = $derived(isPositive ? 'border-green-500' : 'border-red-500');
+    const themeTitle = $derived(isPositive ? 'text-green-400' : 'text-red-400');
+    const themeButton = $derived(isPositive ? 'bg-green-600 hover:bg-green-700' : 'bg-red-600 hover:bg-red-700');
 </script>
 
 {#if event}
@@ -42,7 +47,7 @@
         aria-label="Close dialog"
     >
         <div
-            class="bg-gray-800 rounded-lg p-6 max-w-2xl w-full mx-4 border-2 border-red-500"
+            class="bg-gray-800 rounded-lg p-6 max-w-2xl w-full mx-4 border-2 {themeBorder}"
             onclick={(e) => e.stopPropagation()}
             onkeydown={(e) => e.stopPropagation()}
             role="dialog"
@@ -51,7 +56,7 @@
             tabindex="0"
         >
             <div class="flex items-center justify-between mb-4">
-                <h2 id="black-swan-title" class="text-2xl font-bold text-red-400">{event.name}</h2>
+                <h2 id="black-swan-title" class="text-2xl font-bold {themeTitle}">{event.name}</h2>
                 <button
                     onclick={onClose}
                     class="text-gray-400 hover:text-white text-2xl"
@@ -102,7 +107,7 @@
                 <div class="flex justify-end pt-4">
                     <button
                         onclick={onClose}
-                        class="px-6 py-2 bg-red-600 hover:bg-red-700 rounded font-medium"
+                        class="px-6 py-2 {themeButton} rounded font-medium"
                     >
                         Acknowledge
                     </button>

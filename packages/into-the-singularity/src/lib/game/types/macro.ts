@@ -109,6 +109,8 @@ export interface MacroState {
     // Events
     activeEvents: ActiveEvent[];
     pendingCascades: PendingCascade[];
+    /** Event IDs that have ever been triggered (append when event fires; never remove). Defaults to [] if missing. */
+    occurredEventIds?: string[];
 
     // Policy decisions
     policyDecisions: Map<string, PolicyDecision>;

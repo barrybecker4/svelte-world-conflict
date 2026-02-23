@@ -111,6 +111,7 @@ function deserializeMacroState(macro: SerializedGameState['macro']): MacroState 
         initialStockIndex: typeof m.initialStockIndex === 'number' ? m.initialStockIndex : 5000,
         activeEvents: deserializeActiveEvents(m.activeEvents),
         pendingCascades: deserializePendingCascades(m.pendingCascades),
+        occurredEventIds: Array.isArray(m.occurredEventIds) ? (m.occurredEventIds as string[]) : [],
         lastGdpUpdate: deserializeOptionalDate(m.lastGdpUpdate),
         lastInflationUpdate: deserializeOptionalDate(m.lastInflationUpdate),
         lastUnemploymentUpdate: deserializeOptionalDate(m.lastUnemploymentUpdate),
