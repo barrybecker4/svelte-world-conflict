@@ -7,7 +7,7 @@ import type { GameState } from '$lib/game/types';
 import { updateMarketPrices, decayStructuralRegimeShifts } from '$lib/game/market/MarketUpdater';
 import { updateMacroEconomy, updateGlobalAIPopulation } from '$lib/game/macro/macroEconomy';
 import { advanceGlobalTech, getMilestone } from '$lib/game/techTree/techTree';
-import { processBlackSwanEvents } from '$lib/game/events/EventProcessor';
+import { processBlackSwanEvents, triggerBitcoinStandardEvent } from '$lib/game/events/EventProcessor';
 import { BLACK_SWAN_EVENTS } from '$lib/game/events/eventCatalog';
 import { appendEvent } from '$lib/game/utils/eventLogUtils';
 import { logger } from 'multiplayer-framework/shared';
@@ -110,7 +110,11 @@ export class GameLoop {
 
     private advanceMacroAndRecordSnapshot(): void {
         const previousInterestRate = this.state.macro.interestRate;
+        const oldStandard = this.state.macro.monetaryStandard;
         updateMacroEconomy(this.state.macro, this.state);
+        if (oldStandard !== 'bitcoin' && this.state.macro.monetaryStandard === 'bitcoin') {
+            triggerBitcoinStandardEvent(this.state);
+        }
         if (Math.abs(this.state.macro.interestRate - previousInterestRate) > 0.001) {
             const oldPct = (previousInterestRate * 100).toFixed(2);
             const newPct = (this.state.macro.interestRate * 100).toFixed(2);

@@ -82,7 +82,11 @@ export const CATASTROPHIC_EVENTS: BlackSwanEvent[] = [
             { type: 'fear_index_change', absolute: 65, description: 'Fear index increases 65 points' }
         ],
         secondaryEffects: [],
-        cascadeTriggers: [{ targetEvent: 'financial_crisis', probability: 0.4, delay: { type: 'months', count: 3 } }]
+        cascadeTriggers: [
+            { targetEvent: 'financial_crisis', probability: 0.4, delay: { type: 'months', count: 3 } },
+            { targetEvent: 'bitcoin_quantum_crack', probability: 0.3, delay: { type: 'months', count: 1 } }
+        ]
+
     },
     {
         id: 'resource_depletion',

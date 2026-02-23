@@ -86,6 +86,7 @@ function createInitialMacroState(config: GameConfiguration): MacroState {
         // Events
         activeEvents: [],
         pendingCascades: [],
+        occurredEventIds: [],
 
         // Policy decisions
         policyDecisions: new Map(),

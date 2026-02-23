@@ -9,6 +9,7 @@ const INFLATION_SPIKE_EVENT: BlackSwanEvent = {
     severity: 3,
     duration: { type: 'months', count: 8 },
     assetsAffected: ['bond_index'],
+    blockedByEvents: ['bitcoin_standard'],
     primaryEffects: [
         { type: 'inflation_change', absolute: 0.04, description: 'Inflation increases 4%' },
         { type: 'fiat_confidence_change', absolute: -8, description: 'Fiat confidence drops 8 points' },
@@ -54,6 +55,7 @@ export const FINANCIAL_EVENTS: BlackSwanEvent[] = [
         severity: 5,
         duration: { type: 'years', count: 2 },
         assetsAffected: ['stock_index', 'bond_index'],
+        blockedByEvents: ['bitcoin_standard'],
         primaryEffects: [
             { type: 'stock_change', factor: 0.6, description: 'Stock markets drop 40%' },
             {
@@ -108,6 +110,7 @@ export const FINANCIAL_EVENTS: BlackSwanEvent[] = [
         severity: 4,
         duration: { type: 'years', count: 1 },
         assetsAffected: ['stock_index', 'bond_index'],
+        blockedByEvents: ['bitcoin_standard'],
         primaryEffects: [
             { type: 'stock_change', target: 'bond_index', factor: 0.8, description: 'Bond markets drop 20%' },
             { type: 'stock_change', factor: 0.9, description: 'Stock markets drop 10%' },

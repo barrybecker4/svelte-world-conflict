@@ -2,12 +2,26 @@ import type { BlackSwanEvent } from '../../types';
 
 export const BITCOIN_EVENTS: BlackSwanEvent[] = [
     {
+        id: 'bitcoin_standard',
+        name: 'Bitcoin Standard Achieved',
+        description:
+            'The world has transitioned to Bitcoin as the monetary standard. Adoption and loss of fiat confidence crossed the threshold; the unit of account is now BTC.',
+        baseProbability: 0,
+        severity: 3,
+        duration: { type: 'instant' },
+        primaryEffects: [],
+        secondaryEffects: [],
+        cascadeTriggers: [],
+        positive: true
+    },
+    {
         id: 'nation_btc_reserve',
         name: 'Nation Adopts Bitcoin Reserve',
         description: 'A major nation adds Bitcoin to its reserves, driving adoption and price.',
         baseProbability: 0.03,
         severity: 2,
         duration: { type: 'instant' },
+        blockedByEvents: ['bitcoin_standard'],
         primaryEffects: [
             { type: 'bitcoin_price_change', factor: 1.3, description: 'Bitcoin price increases 30%' },
             { type: 'bitcoin_adoption_change', absolute: 12, description: 'Bitcoin adoption increases 12%' },
@@ -23,6 +37,7 @@ export const BITCOIN_EVENTS: BlackSwanEvent[] = [
         baseProbability: 0.025,
         severity: 3,
         duration: { type: 'instant' },
+        blockedByEvents: ['bitcoin_standard'],
         primaryEffects: [
             { type: 'bitcoin_price_change', factor: 1.5, description: 'Bitcoin price increases 50%' },
             { type: 'bitcoin_adoption_change', absolute: 16, description: 'Bitcoin adoption increases 16%' },
@@ -60,6 +75,49 @@ export const BITCOIN_EVENTS: BlackSwanEvent[] = [
             { type: 'bitcoin_adoption_change', absolute: -5, description: 'Bitcoin adoption decreases 5%' }
         ],
         secondaryEffects: [],
+        cascadeTriggers: [
+            { targetEvent: 'bitcoin_quantum_crack', probability: 0.1, delay: { type: 'months', count: 1 } }
+        ]
+    },
+    {
+        id: 'bitcoin_quantum_crack',
+        name: 'Bitcoin Quantum Crack',
+        description:
+            'An advanced quantum computer derives private keys from exposed public keys, stealing from the ~4 million Bitcoin with known outputs. Trust in Bitcoin security evaporates, triggering a massive sell-off. An emergency hard fork to quantum-resistant cryptography will likely to succeed within months, but price recovery could take many years.',
+        baseProbability: 0.02,
+        prerequisites: ['quantum_100k_qubits'],
+        blockedByEvents: ['btc_quantum_proof'],
+        severity: 4,
+        duration: { type: 'instant' },
+        primaryEffects: [
+            { type: 'bitcoin_price_change', factor: 0.01, description: 'Bitcoin price collapses 99%' },
+            { type: 'bitcoin_adoption_change', absolute: -40, description: 'Bitcoin adoption plummets 40 points' }
+        ],
+        secondaryEffects: [
+            {
+                probability: 0.95,
+                effect: {
+                    type: 'structural_regime_shift',
+                    target: 'bitcoin_quantum_crack',
+                    structuralRegimeShift: {
+                        durationYears: 5,
+                        decayRate: 0.2,
+                        assetMultipliers: { bitcoin: -0.12 }
+                    },
+                    description: 'Post-quantum hard fork succeeds; Bitcoin return depressed then recovers over 5 years'
+                },
+                description: 'Emergency hard fork to quantum-resistant crypto succeeds'
+            },
+            {
+                probability: 0.95,
+                effect: {
+                    type: 'bitcoin_price_change',
+                    factor: 1.1,
+                    description: 'Small bounce on hard fork path announcement'
+                },
+                description: 'Immediate confidence bounce from upgrade path'
+            }
+        ],
         cascadeTriggers: []
     }
 ];

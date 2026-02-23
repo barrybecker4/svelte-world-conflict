@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { processBlackSwanEvents, cleanupExpiredEvents } from '$lib/game/events/EventProcessor';
+import { processBlackSwanEvents, cleanupExpiredEvents, triggerBitcoinStandardEvent } from '$lib/game/events/EventProcessor';
 import type { GameState, ActiveEvent, MacroState } from '$lib/game/types';
 
 function minimalGameState(overrides: Partial<GameState> = {}): GameState {
@@ -7,6 +7,7 @@ function minimalGameState(overrides: Partial<GameState> = {}): GameState {
     const macro = {
         activeEvents: [],
         pendingCascades: [],
+        occurredEventIds: [] as string[],
         achievedMilestones: [],
         unemploymentRate: 0.05,
         assetPrices: { stockIndex: 100, bondIndex: 100, gold: 100, bitcoin: 100, realEstate: 100 },
@@ -175,7 +176,7 @@ describe('processBlackSwanEvents', () => {
         expect(state.macro.pendingCascades).toHaveLength(1);
     });
 
-    it('does not fire pending cascade for Bitcoin-standard-disabled event when monetaryStandard is bitcoin', () => {
+    it('does not fire pending cascade when target has blockedByEvents and blocker is in occurredEventIds', () => {
         const startDate = new Date('2030-01-01');
         const afterGrace = new Date('2030-02-15');
         const state = minimalGameState({
@@ -183,12 +184,28 @@ describe('processBlackSwanEvents', () => {
             currentDate: afterGrace,
             macro: {
                 ...minimalGameState().macro,
-                monetaryStandard: 'bitcoin',
+                occurredEventIds: ['bitcoin_standard'],
                 pendingCascades: [{ eventId: 'inflation_spike', triggerDate: afterGrace }]
             } as unknown as MacroState
         });
         processBlackSwanEvents(state);
         expect(state.macro.activeEvents).toHaveLength(0);
         expect(state.macro.pendingCascades).toHaveLength(0);
+    });
+
+    it('pushes event id to occurredEventIds when event is triggered', () => {
+        const startDate = new Date('2030-01-01');
+        const afterGrace = new Date('2030-02-15');
+        const state = minimalGameState({
+            config: { blackSwanMultiplier: 1, startDate } as GameState['config'],
+            currentDate: afterGrace,
+            macro: {
+                ...minimalGameState().macro,
+                occurredEventIds: []
+            } as unknown as MacroState
+        });
+        triggerBitcoinStandardEvent(state);
+        expect(state.macro.occurredEventIds).toContain('bitcoin_standard');
+        expect(state.macro.activeEvents.some(e => e.id === 'bitcoin_standard')).toBe(true);
     });
 });
