@@ -32,13 +32,6 @@
                     return getMilestone(d.milestone)?.name ?? d.milestone;
                 }
                 break;
-            case 'fed_rate_change':
-                if (typeof d?.oldRate === 'number' && typeof d?.newRate === 'number') {
-                    const oldPct = (d.oldRate * 100).toFixed(2);
-                    const newPct = (d.newRate * 100).toFixed(2);
-                    return `Federal Reserve changes interest rate from ${oldPct}% to ${newPct}%`;
-                }
-                break;
             case 'policy_resolved':
                 if (d?.questionText && typeof d.questionText === 'string' && d?.outcome) {
                     return `${d.questionText} ${String(d.outcome).toUpperCase()}`;
@@ -62,13 +55,6 @@
                     }
                 }
                 break;
-            case 'fed_rate_change':
-                if (typeof d?.oldRate === 'number' && typeof d?.newRate === 'number') {
-                    return d.newRate > d.oldRate
-                        ? 'This makes borrowing more restrictive.'
-                        : 'This makes borrowing more accommodative.';
-                }
-                break;
             case 'policy_resolved':
                 if (d?.consequence && typeof d.consequence === 'string') {
                     return d.consequence;
@@ -87,12 +73,6 @@
                 return 'bg-purple-500';
             case 'world_event':
                 return 'bg-orange-500';
-            case 'fed_rate_change':
-                return 'bg-yellow-500';
-            case 'company_metric_change':
-                return 'bg-blue-500';
-            case 'employee_change':
-                return 'bg-green-500';
             case 'policy_resolved':
                 return 'bg-cyan-500';
             case 'share_price_warning':
@@ -139,9 +119,6 @@
                         <option value="black_swan">Black Swan</option>
                         <option value="tech_unlock">Tech Unlock</option>
                         <option value="world_event">World Event</option>
-                        <option value="fed_rate_change">Fed Rate Change</option>
-                        <option value="company_metric_change">Company Metrics</option>
-                        <option value="employee_change">Employee Change</option>
                         <option value="macro_change">Macro Changes</option>
                         <option value="policy_resolved">Policy Decisions</option>
                         <option value="share_price_warning">Stock Price Warnings</option>

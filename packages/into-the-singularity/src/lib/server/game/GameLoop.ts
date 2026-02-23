@@ -17,19 +17,17 @@ import { recordSnapshot, updateAssetPrices, updateLastSnapshotAfterEvents } from
 import { updateCompany } from './CompanyUpdater';
 import { processWeeklyUpdates } from './WeeklyUpdateProcessor';
 import { updateGlobalPopulation } from '$lib/game/macro/macroPopulation';
-import { processCompanyEvents, generatePeriodicEvents } from './EventGenerator';
+import { generatePeriodicEvents } from './EventGenerator';
 import {
     queuePolicyQuestionsForMilestone,
     resolvePendingPolicyQuestionsByRealtimeDeadline,
     prunePolicyDecisions
 } from '$lib/game/policy/policyQueue';
-import { formatEmployeeCount } from '$lib/game/utils/companyUtils';
 
 export class GameLoop {
     private state: GameState;
     private lastBroadcastTime: number = 0;
     private readonly BROADCAST_INTERVAL_MS = 2000; // Broadcast every 2 seconds
-    private companyMetrics: Map<string, { productQuality: number; brandStrength: number }> = new Map();
     private previousSharePriceByCompany: Map<string, number> = new Map();
 
     constructor(state: GameState) {
@@ -39,29 +37,7 @@ export class GameLoop {
         if (this.state.events.length === 0) {
             this.state.events = BLACK_SWAN_EVENTS;
         }
-        // Initialize company metrics tracking
         for (const company of state.companies.values()) {
-            this.companyMetrics.set(company.id, {
-                productQuality: company.productQuality,
-                brandStrength: company.brandStrength
-            });
-        }
-        // Initialize workforce snapshots for employee_change events (enables first-year report)
-        if (!this.state.workforceSnapshots) {
-            this.state.workforceSnapshots = {};
-        }
-        for (const company of state.companies.values()) {
-            if (company.status === 'active' && !this.state.workforceSnapshots[company.id]) {
-                const aiTotal =
-                    company.aiEmployees.assistants +
-                    company.aiEmployees.workers +
-                    company.aiEmployees.managers +
-                    company.aiEmployees.executives;
-                this.state.workforceSnapshots[company.id] = {
-                    human: company.humanEmployees,
-                    ai: aiTotal
-                };
-            }
             this.previousSharePriceByCompany.set(company.id, company.sharePrice);
         }
     }
@@ -109,26 +85,10 @@ export class GameLoop {
     }
 
     private advanceMacroAndRecordSnapshot(): void {
-        const previousInterestRate = this.state.macro.interestRate;
         const oldStandard = this.state.macro.monetaryStandard;
         updateMacroEconomy(this.state.macro, this.state);
         if (oldStandard !== 'bitcoin' && this.state.macro.monetaryStandard === 'bitcoin') {
             triggerBitcoinStandardEvent(this.state);
-        }
-        if (Math.abs(this.state.macro.interestRate - previousInterestRate) > 0.001) {
-            const oldPct = (previousInterestRate * 100).toFixed(2);
-            const newPct = (this.state.macro.interestRate * 100).toFixed(2);
-            const isIncrease = this.state.macro.interestRate > previousInterestRate;
-            appendEvent(this.state, {
-                id: uuidv4(),
-                type: 'fed_rate_change',
-                timestamp: new Date(this.state.currentDate),
-                title: `Federal Reserve changes interest rate from ${oldPct}% to ${newPct}%`,
-                description: isIncrease
-                    ? 'This makes borrowing more restrictive.'
-                    : 'This makes borrowing more accommodative.',
-                data: { oldRate: previousInterestRate, newRate: this.state.macro.interestRate }
-            });
         }
         recordSnapshot(this.state);
         updateMarketPrices(this.state.macro, this.state.currentDate);
@@ -206,7 +166,6 @@ export class GameLoop {
             if (company.status === 'active') {
                 const prevPrice = this.previousSharePriceByCompany.get(company.id) ?? company.sharePrice;
                 updateCompany(company, this.state);
-                processCompanyEvents(company, this.state, this.companyMetrics);
                 if (
                     this.state.tickCount >= GRACE_PERIOD_DAYS &&
                     prevPrice >= 1 &&
@@ -256,76 +215,9 @@ export class GameLoop {
             }
         }
 
-        // Generate annual employee_change events
-        this.generateAnnualEmployeeChangeEvents();
-
         // Check for game end conditions
         if (this.state.macro.singularityReached) {
             // Game end logic would go here
-        }
-    }
-
-    private generateAnnualEmployeeChangeEvents(): void {
-        if (!this.state.workforceSnapshots) {
-            this.state.workforceSnapshots = {};
-        }
-
-        for (const company of this.state.companies.values()) {
-            if (company.status !== 'active') continue;
-
-            const currentHuman = company.humanEmployees;
-            const currentAI =
-                company.aiEmployees.assistants +
-                company.aiEmployees.workers +
-                company.aiEmployees.managers +
-                company.aiEmployees.executives;
-
-            const prev = this.state.workforceSnapshots[company.id];
-            if (!prev) {
-                this.state.workforceSnapshots[company.id] = { human: currentHuman, ai: currentAI };
-                continue;
-            }
-
-            const humanJoined = Math.max(0, currentHuman - prev.human);
-            const humanLeft = Math.max(0, prev.human - currentHuman);
-            const aiJoined = Math.max(0, currentAI - prev.ai);
-            const aiLeft = Math.max(0, prev.ai - currentAI);
-
-            if (humanJoined === 0 && humanLeft === 0 && aiJoined === 0 && aiLeft === 0) {
-                this.state.workforceSnapshots[company.id] = { human: currentHuman, ai: currentAI };
-                continue;
-            }
-
-            const parts: string[] = [];
-            if (humanJoined > 0 || humanLeft > 0) {
-                const humanParts: string[] = [];
-                if (humanJoined > 0)
-                    humanParts.push(
-                        `${formatEmployeeCount(humanJoined)} human employee${humanJoined === 1 ? '' : 's'} joined`
-                    );
-                if (humanLeft > 0) humanParts.push(`${formatEmployeeCount(humanLeft)} left`);
-                parts.push(humanParts.join(', '));
-            }
-            if (aiJoined > 0 || aiLeft > 0) {
-                const aiParts: string[] = [];
-                if (aiJoined > 0)
-                    aiParts.push(`${formatEmployeeCount(aiJoined)} AI employee${aiJoined === 1 ? '' : 's'} joined`);
-                if (aiLeft > 0) aiParts.push(`${formatEmployeeCount(aiLeft)} left`);
-                parts.push(aiParts.join(', '));
-            }
-
-            appendEvent(this.state, {
-                id: uuidv4(),
-                type: 'employee_change',
-                timestamp: new Date(this.state.currentDate),
-                title: `${company.name}: Workforce Changes`,
-                description: parts.join('. '),
-                companyId: company.id,
-                companyName: company.name,
-                data: { humanJoined, humanLeft, aiJoined, aiLeft }
-            });
-
-            this.state.workforceSnapshots[company.id] = { human: currentHuman, ai: currentAI };
         }
     }
 
