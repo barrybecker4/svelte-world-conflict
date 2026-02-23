@@ -267,6 +267,13 @@ describe('getEffectiveHumanSalary', () => {
         const highUnemp = makeMacro({ unemploymentRate: 0.15 });
         expect(getEffectiveHumanSalary(company, highUnemp)).toBeLessThan(getEffectiveHumanSalary(company, lowUnemp));
     });
+
+    it('increases with humanLaborScarcityMultiplier when demand exceeds supply', () => {
+        const company = makeCompany({ industry: 'ai_ml' });
+        const macro = makeMacro({ humanLaborScarcityMultiplier: 1 });
+        const scarce = makeMacro({ humanLaborScarcityMultiplier: 2 });
+        expect(getEffectiveHumanSalary(company, scarce)).toBeGreaterThan(getEffectiveHumanSalary(company, macro));
+    });
 });
 
 describe('calculateDailyCosts', () => {

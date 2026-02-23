@@ -14,11 +14,48 @@ import {
 } from '$lib/game/constants/gameConstants';
 import { getCurrentGameYear } from './gameEndChecks';
 
+/** Max multiplier for human labor scarcity (caps wage spike when demand >> supply). */
+const HUMAN_LABOR_SCARCITY_CAP = 5;
+
 export interface AITierCounts {
     assistants: number;
     workers: number;
     managers: number;
     executives: number;
+}
+
+/**
+ * Compute total human headcount demanded by all active companies (at current salary with scarcity=1)
+ * and set macro.humanLaborScarcityMultiplier so wages rise when demand exceeds supply.
+ * Call once per week before processWorkforceChanges for each company.
+ */
+export function computeAndSetHumanLaborScarcity(state: GameState): void {
+    const laborAvailableToGame = Math.floor(state.macro.laborForce * LABOR_AVAILABLE_TO_GAME_SHARE);
+    if (laborAvailableToGame <= 0) {
+        state.macro.humanLaborScarcityMultiplier = 1;
+        return;
+    }
+    state.macro.humanLaborScarcityMultiplier = 1;
+    let totalDemand = 0;
+    for (const c of state.companies.values()) {
+        if (c.status !== 'active') continue;
+        const discretionary =
+            c.weeklyBudgetRemaining !== undefined
+                ? c.weeklyBudgetRemaining
+                : CorporateCalculator.calculateDiscretionaryBudget(c);
+        const payrollCategories = c.weeklyBudget.engineeringPercent + c.weeklyBudget.manufacturingPercent;
+        const totalPayrollBudget = discretionary * (payrollCategories / 100);
+        const humanPayrollBudget = totalPayrollBudget * (1 - (c.weeklyBudget.aiPayrollPercent ?? 0) / 100);
+        const effectiveAnnualSalary = getEffectiveHumanSalary(c, state.macro);
+        const weeklySalary = effectiveAnnualSalary / WEEKS_PER_YEAR;
+        const demand = humanPayrollBudget > 0 ? Math.floor(humanPayrollBudget / weeklySalary) : 0;
+        totalDemand += demand;
+    }
+    const scarcity =
+        totalDemand > laborAvailableToGame
+            ? Math.min(HUMAN_LABOR_SCARCITY_CAP, totalDemand / laborAvailableToGame)
+            : 1;
+    state.macro.humanLaborScarcityMultiplier = scarcity;
 }
 
 /**

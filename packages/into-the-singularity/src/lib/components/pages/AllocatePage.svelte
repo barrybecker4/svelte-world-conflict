@@ -12,7 +12,7 @@ import { calculateLoanCost } from '$lib/game/market/loans';
     import DiscretionarySpendingSection from './DiscretionarySpendingSection.svelte';
     import BudgetSlider from './BudgetSlider.svelte';
 import { getEffectiveHumanSalary } from '$lib/game/company/formulas';
-import { WEEKS_PER_YEAR } from '$lib/game/constants/gameConstants';
+import { WEEKS_PER_YEAR, getMaxHumanEmployeesPerCompany } from '$lib/game/constants/gameConstants';
     import { formatEmployeeCount } from '$lib/game/utils/companyUtils';
 
     let company = $derived($currentCompany);
@@ -104,9 +104,9 @@ import { WEEKS_PER_YEAR } from '$lib/game/constants/gameConstants';
     // Reactive currency formatter - updates when mode changes
     let formatCurrency = $derived((amount: number | null | undefined) => formatCurrencyUtil(amount, macro, mode));
 
-    // Calculate projected workforce based on AI payroll percentage
+    // Calculate projected workforce based on AI payroll percentage (human count capped at 1% of population)
     let projectedWorkforce = $derived.by(() => {
-        if (!company || !macro) return { humanCount: 0, aiCount: 0, totalPayroll: 0, humanPayroll: 0, aiPayroll: 0 };
+        if (!company || !macro) return { humanCount: 0, cappedHumanCount: 0, aiCount: 0, totalPayroll: 0, humanPayroll: 0, aiPayroll: 0 };
         
         // Calculate total payroll budget from categories that use workforce
         const payrollCategories = budget.engineeringPercent + budget.manufacturingPercent;
@@ -121,6 +121,8 @@ import { WEEKS_PER_YEAR } from '$lib/game/constants/gameConstants';
         const weeklySalary = effectiveAnnualSalary / WEEKS_PER_YEAR;
 
         const humanCount = humanPayroll > 0 ? Math.floor(humanPayroll / weeklySalary) : 0;
+        const maxHumanForCompany = getMaxHumanEmployeesPerCompany(macro.globalPopulation);
+        const cappedHumanCount = Math.min(humanCount, maxHumanForCompany);
         
         // For AI, use effective cost per human-equivalent (effectiveAICost is monthly)
         const effectiveAICost = CorporateCalculator.calculateEffectiveAICostPerHumanEquivalent(company, macro);
@@ -129,6 +131,7 @@ import { WEEKS_PER_YEAR } from '$lib/game/constants/gameConstants';
         
         return {
             humanCount,
+            cappedHumanCount,
             aiCount,
             totalPayroll: totalPayrollBudget,
             humanPayroll,
@@ -218,7 +221,10 @@ import { WEEKS_PER_YEAR } from '$lib/game/constants/gameConstants';
                 <div class="grid grid-cols-2 gap-4 text-sm">
                     <div>
                         <div class="text-gray-400">Human Employees</div>
-                        <div class="text-lg font-semibold">{formatEmployeeCount(projectedWorkforce.humanCount)}</div>
+                        <div class="text-lg font-semibold">{formatEmployeeCount(projectedWorkforce.cappedHumanCount)}</div>
+                        {#if projectedWorkforce.humanCount > projectedWorkforce.cappedHumanCount}
+                            <div class="text-xs text-amber-400">Requested: {formatEmployeeCount(projectedWorkforce.humanCount)} (max 1% of population)</div>
+                        {/if}
                         <div class="text-xs text-gray-500">Current: {formatEmployeeCount(company.humanEmployees)}</div>
                         <div class="text-xs text-gray-500">Payroll: <CurrencyAmount value={formatCurrency(projectedWorkforce.humanPayroll)} />/week</div>
                     </div>

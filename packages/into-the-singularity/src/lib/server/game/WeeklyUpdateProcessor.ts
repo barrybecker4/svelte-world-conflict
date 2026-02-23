@@ -4,7 +4,7 @@
 
 import type { GameState, Company } from '$lib/game/types';
 import { CorporateCalculator } from '$lib/game/company/CorporateCalculator';
-import { processWorkforceChanges } from './WorkforceProcessor';
+import { processWorkforceChanges, computeAndSetHumanLaborScarcity } from './WorkforceProcessor';
 import { applyRDInvestment } from '$lib/game/techTree/techTree';
 import { applyRDToPatents } from '$lib/game/patents/patents';
 import { processInvestmentOrders } from '$lib/game/market/investments';
@@ -45,6 +45,12 @@ export function processWeeklyUpdates(state: GameState): void {
             const rdFocus = decideRDFocus(company, state.macro);
             company.techState.rdFocus = rdFocus;
         }
+    }
+
+    computeAndSetHumanLaborScarcity(state);
+
+    for (const company of state.companies.values()) {
+        if (company.status !== 'active') continue;
 
         // 1. Process hiring/firing
         processWorkforceChanges(company, state);

@@ -115,6 +115,8 @@ export function calculateDailyRevenue(company: Company, macro: MacroState): numb
 /**
  * Effective annual salary per human employee (base, inflation, scarcity/unemployment).
  * Single source of truth for payroll cost and displayed average salary.
+ * When human labor is scarce (demand exceeds supply), wages rise via humanLaborScarcityMultiplier
+ * and the unemployment discount is not applied so salaries can increase.
  */
 export function getEffectiveHumanSalary(company: Company, macro: MacroState): number {
     const location = LOCATIONS[company.location];
@@ -128,8 +130,12 @@ export function getEffectiveHumanSalary(company: Company, macro: MacroState): nu
 
     const baseMultiplier = 1 - macro.unemploymentRate * 0.3;
     const scarcityBonus = macro.unemploymentRate < 0.05 ? (0.05 - macro.unemploymentRate) * 2 : 0;
-    const effectiveMultiplier = Math.max(0.7, baseMultiplier + scarcityBonus);
-    salary *= effectiveMultiplier;
+    let effectiveMultiplier = Math.max(0.7, baseMultiplier + scarcityBonus);
+    const laborScarcity = macro.humanLaborScarcityMultiplier ?? 1;
+    if (laborScarcity > 1) {
+        effectiveMultiplier = Math.max(1, effectiveMultiplier);
+    }
+    salary *= effectiveMultiplier * laborScarcity;
 
     return salary;
 }
