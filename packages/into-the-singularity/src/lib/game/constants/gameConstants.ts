@@ -123,6 +123,26 @@ export const MARKET_SHARE_SMOOTHING_ALPHA = 0.15;
 /** Competitiveness score of the synthetic "rest of market" per industry. Higher = players hold less share and grow more slowly. */
 export const REST_OF_MARKET_COMPETITIVENESS = 100;
 
+/** Reference headcount at which workforce revenue multiplier is 1.0 (sqrt scale). */
+export const REFERENCE_HEADCOUNT_FOR_REVENUE = 50;
+
+/** Minimum workforce revenue multiplier (cap for small headcount). */
+export const WORKFORCE_REVENUE_MULTIPLIER_MIN = 0.5;
+
+/** Maximum workforce revenue multiplier (cap for large headcount). */
+export const WORKFORCE_REVENUE_MULTIPLIER_MAX = 2.0;
+
+/**
+ * Human-equivalent weight per AI tier for headcount and revenue.
+ * Assistants augment (0.5x); workers/managers/executives replace at 1x, 3x, 10x.
+ */
+export const AI_EQUIVALENT_WEIGHTS = {
+    assistants: 0.5,
+    workers: 1.0,
+    managers: 3.0,
+    executives: 10.0
+} as const;
+
 /**
  * Broadcast payload limits (WebSocket worker). Event log trimmed; macro history sent in full
  * so "Last 5 Years" chart does not flicker between tick and WebSocket updates.

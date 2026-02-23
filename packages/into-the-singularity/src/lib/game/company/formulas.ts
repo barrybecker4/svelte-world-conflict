@@ -10,7 +10,10 @@ import {
     BASE_ANNUAL_SALARY,
     HUMAN_INFRASTRUCTURE_PERCENT,
     AI_INFRASTRUCTURE_PERCENT,
-    DAYS_PER_WEEK
+    DAYS_PER_WEEK,
+    REFERENCE_HEADCOUNT_FOR_REVENUE,
+    WORKFORCE_REVENUE_MULTIPLIER_MIN,
+    WORKFORCE_REVENUE_MULTIPLIER_MAX
 } from '$lib/game/constants/gameConstants';
 import { getMilestone } from '$lib/game/techTree/techTreeMilestones';
 import { getPatent, isPatentId } from '$lib/game/patents/patents';
@@ -50,11 +53,18 @@ function getLocationRevenueMultiplier(company: Company, location: LocationConfig
 
 /**
  * Calculate daily revenue for a company
- * Full formula: (marketShare/100) * industryTAM * qualityMult * brandMult * economyMult * locationMult
+ * Full formula: (marketShare/100) * industryTAM * qualityMult * brandMult * economyMult * locationMult * workforceMult
  */
 export function calculateDailyRevenue(company: Company, macro: MacroState): number {
     const totalHeadcount = CorporateCalculator.calculateTotalHeadcount(company);
     if (totalHeadcount <= 0) return 0;
+
+    const effectiveRevenueHeadcount = CorporateCalculator.calculateEffectiveRevenueHeadcount(company, macro);
+    const rawWorkforceMult = Math.sqrt(effectiveRevenueHeadcount / REFERENCE_HEADCOUNT_FOR_REVENUE);
+    const workforceMultiplier = Math.max(
+        WORKFORCE_REVENUE_MULTIPLIER_MIN,
+        Math.min(WORKFORCE_REVENUE_MULTIPLIER_MAX, rawWorkforceMult)
+    );
 
     const location = LOCATIONS[company.location];
     const currentTAM = CorporateCalculator.calculateCurrentTAM(company.industry, macro);
@@ -96,7 +106,8 @@ export function calculateDailyRevenue(company: Company, macro: MacroState): numb
         economyMultiplier *
         totalLocationMultiplier *
         standardMultiplier *
-        allocationRevenueMultiplier;
+        allocationRevenueMultiplier *
+        workforceMultiplier;
 
     return (annualRevenue / DAYS_PER_YEAR) * randomFactor;
 }

@@ -226,10 +226,7 @@ import { WEEKS_PER_YEAR } from '$lib/game/constants/gameConstants';
                         <div class="text-gray-400">AI Employees (human-equivalent)</div>
                         <div class="text-lg font-semibold">{formatEmployeeCount(projectedWorkforce.aiCount)}</div>
                         <div class="text-xs text-gray-500">Current: {formatEmployeeCount(Math.floor(
-                            company.aiEmployees.assistants * 0.5 +
-                            company.aiEmployees.workers * 1.0 +
-                            company.aiEmployees.managers * 3.0 +
-                            company.aiEmployees.executives * 10.0
+                            CorporateCalculator.calculateAIEquivalent(company.aiEmployees)
                         ))}</div>
                         <div class="text-xs text-gray-500">Payroll: <CurrencyAmount value={formatCurrency(projectedWorkforce.aiPayroll)} />/week</div>
                     </div>
