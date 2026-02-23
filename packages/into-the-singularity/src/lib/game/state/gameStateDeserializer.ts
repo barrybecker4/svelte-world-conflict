@@ -118,6 +118,7 @@ function deserializeMacroState(macro: SerializedGameState['macro']): MacroState 
         lastInterestRateUpdate: deserializeOptionalDate(m.lastInterestRateUpdate),
         lastBitcoinAdoptionUpdate: deserializeOptionalDate(m.lastBitcoinAdoptionUpdate),
         lastBtcSupplyDecay: deserializeOptionalDate(m.lastBtcSupplyDecay),
+        singularityEventScheduledFor: deserializeOptionalDate(m.singularityEventScheduledFor),
         globalGdp: typeof m.globalGdp === 'number' ? m.globalGdp : 100_000_000_000_000,
         btcCirculatingSupply:
             typeof m.btcCirculatingSupply === 'number' ? m.btcCirculatingSupply : BTC_AVAILABLE_SUPPLY,

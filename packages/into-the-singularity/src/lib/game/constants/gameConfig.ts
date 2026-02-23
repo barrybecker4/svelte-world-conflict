@@ -291,5 +291,5 @@ export const STALE_GAME_TIMEOUT_MS = 24 * 60 * 60 * 1000;
  *  Semantics: game ends at the start of the chosen year (e.g. 2028 = first day of 2028). */
 export const END_YEAR_OPTIONS = [2028, 2030, 2035, 2040, 2045, 2050] as const;
 
-/** Default end year for new games (null = unlimited) */
-export const DEFAULT_END_YEAR: number | null = 2050;
+/** Default end year for new games (null = unlimited). Use null so games run until singularity or last standing unless user picks a year. */
+export const DEFAULT_END_YEAR: number | null = null;

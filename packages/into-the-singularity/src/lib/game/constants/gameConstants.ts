@@ -107,8 +107,8 @@ export const POLICY_VOTE_TIMEOUT_MS_STEP = 30 * 1000;
 /** First mover bonus percentage (20%) */
 export const FIRST_MOVER_BONUS = 0.2;
 
-/** Maximum event log size (keep only recent events) */
-export const MAX_EVENT_LOG_SIZE = 100;
+/** Maximum event log size (keep only recent events; higher value improves historical perspective) */
+export const MAX_EVENT_LOG_SIZE = 150;
 
 /**
  * Market share redistribution (weekly, per industry).

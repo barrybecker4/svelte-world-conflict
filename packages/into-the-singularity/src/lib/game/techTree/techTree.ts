@@ -4,6 +4,7 @@ import type { Company, MacroState, Industry } from '../types';
 import { INDUSTRIES } from '../constants';
 import { TECH_MILESTONES } from './techTreeMilestones';
 import { RD_BASE_COST_PER_PERCENT, FIRST_MOVER_BONUS } from '../constants/gameConstants';
+import { addDays } from '../utils/dateUtils';
 import type { TechEffect, TechMilestone } from './techTreeMilestones';
 export type { TechCategory, TechEffect, TechMilestone } from './techTreeMilestones';
 export {
@@ -72,7 +73,7 @@ export function advanceGlobalTech(macro: MacroState, gameDate: Date): void {
 
         if (milestone.globalProgress >= 100) {
             macro.achievedMilestones.push(milestone.id);
-            applyTechMilestoneEffects(macro, milestone);
+            applyTechMilestoneEffects(macro, milestone, gameDate);
         }
     }
 }
@@ -80,7 +81,7 @@ export function advanceGlobalTech(macro: MacroState, gameDate: Date): void {
 /**
  * Apply tech milestone effects to macro state when a milestone unlocks
  */
-function applyTechMilestoneEffects(macro: MacroState, milestone: TechMilestone): void {
+function applyTechMilestoneEffects(macro: MacroState, milestone: TechMilestone, gameDate: Date): void {
     for (const effect of milestone.effects) {
         switch (effect.type) {
             case 'tam_multiply':
@@ -99,6 +100,10 @@ function applyTechMilestoneEffects(macro: MacroState, milestone: TechMilestone):
                 break;
             case 'macro_change':
                 if (effect.macroField && effect.macroValue !== undefined) {
+                    if (effect.macroField === 'singularityReached') {
+                        macro.singularityEventScheduledFor = addDays(gameDate, 7);
+                        break;
+                    }
                     const m = macro as unknown as Record<string, number>;
                     const current = m[effect.macroField] ?? 0;
                     let newVal = current + effect.macroValue;

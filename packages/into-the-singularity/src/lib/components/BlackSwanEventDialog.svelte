@@ -31,7 +31,7 @@
         return '★'.repeat(severity);
     }
 
-    const isPositive = $derived(event?.positive === true);
+    const isPositive = $derived(event?.isGood === true);
     const themeBorder = $derived(isPositive ? 'border-green-500' : 'border-red-500');
     const themeTitle = $derived(isPositive ? 'text-green-400' : 'text-red-400');
     const themeButton = $derived(isPositive ? 'bg-green-600 hover:bg-green-700' : 'bg-red-600 hover:bg-red-700');

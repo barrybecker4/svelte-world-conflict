@@ -1,0 +1,138 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { addDays } from '$lib/game/utils/dateUtils';
+import { advanceGlobalTech, getMilestone, TECH_MILESTONES } from '$lib/game/techTree/techTree';
+import { createInitialGameState } from '$lib/game/state/gameStateFactory';
+import { processBlackSwanEvents } from '$lib/game/events/EventProcessor';
+import { BLACK_SWAN_EVENTS } from '$lib/game/events/eventCatalog';
+import { GameLoop } from '../GameLoop';
+import type { GameConfiguration, PlayerSetup } from '$lib/game/types';
+
+function minimalConfig(overrides: Partial<GameConfiguration> = {}): GameConfiguration {
+    return {
+        maxPlayers: 4,
+        aiPlayerCount: 0,
+        aiDifficulty: 'medium',
+        startDate: new Date('2030-01-01'),
+        endCondition: { type: 'lastPlayerStanding' },
+        baseTimeRate: 1,
+        startingTier: 'seed',
+        startingCapitalRange: [0, 0],
+        startingEmployeeRange: [0, 0],
+        initialAssetPrices: {
+            stockIndex: 100,
+            bondIndex: 100,
+            goldPerOz: 2000,
+            bitcoinPrice: 50000,
+            realEstateIndex: 100
+        },
+        blackSwanMultiplier: 1,
+        wealthWeight: 0.7,
+        humanityWeight: 0.3,
+        ...overrides
+    } as GameConfiguration;
+}
+
+function minimalPlayerSetup(overrides: Partial<PlayerSetup> = {}): PlayerSetup {
+    return {
+        companyName: 'Test Corp',
+        industry: 'ai_ml',
+        location: 'san_francisco',
+        startingTier: 'seriesA',
+        ...overrides
+    };
+}
+
+describe('singularity deferred event', () => {
+    describe('advanceGlobalTech', () => {
+        let restoreRandom: () => void;
+
+        beforeEach(() => {
+            const originalRandom = Math.random;
+            vi.stubGlobal('Math.random', () => 0.99);
+            restoreRandom = () => {
+                vi.stubGlobal('Math.random', originalRandom);
+            };
+        });
+
+        afterEach(() => {
+            restoreRandom();
+            const milestone = TECH_MILESTONES.find(m => m.id === 'singularity');
+            if (milestone) milestone.globalProgress = 0;
+        });
+
+        it('sets singularityEventScheduledFor 7 days ahead and does not set singularityReached when singularity unlocks', () => {
+            const config = minimalConfig();
+            const setup = minimalPlayerSetup();
+            const state = createInitialGameState(config, setup, 'player-1');
+            state.macro.achievedMilestones = ['asi'];
+            state.macro.singularityReached = false;
+            let gameDate = new Date(2048, 0, 1);
+            let unlockDate: Date | null = null;
+
+            for (let i = 0; i < 400; i++) {
+                const before = state.macro.achievedMilestones.includes('singularity');
+                advanceGlobalTech(state.macro, gameDate);
+                if (!before && state.macro.achievedMilestones.includes('singularity')) {
+                    unlockDate = new Date(gameDate);
+                    break;
+                }
+                gameDate = addDays(gameDate, 1);
+            }
+
+            expect(state.macro.achievedMilestones).toContain('singularity');
+            expect(state.macro.singularityReached).toBe(false);
+            expect(state.macro.singularityEventScheduledFor).toBeDefined();
+            expect(unlockDate).not.toBeNull();
+            expect(state.macro.singularityEventScheduledFor!.getTime()).toBe(addDays(unlockDate!, 7).getTime());
+        });
+    });
+
+    describe('GameLoop processDayTick', () => {
+        it('when schedule date reached, fires singularity_near, appends eventLog, queues cascade, clears schedule; singularityReached still false', () => {
+            const config = minimalConfig();
+            const setup = minimalPlayerSetup();
+            const state = createInitialGameState(config, setup, 'player-1');
+            state.macro.achievedMilestones = ['asi', 'singularity'];
+            state.macro.singularityEventScheduledFor = new Date(state.currentDate.getTime());
+            state.macro.singularityReached = false;
+            state.macro.pendingCascades = [];
+
+            const loop = new GameLoop(state);
+            loop.processDayTick();
+
+            expect(state.macro.singularityReached).toBe(false);
+            expect(state.macro.singularityEventScheduledFor).toBeUndefined();
+            expect(state.macro.activeEvents.some(e => e.id === 'singularity_near')).toBe(true);
+            expect(state.eventLog.some(e => e.type === 'black_swan' && (e.data as { eventId?: string })?.eventId === 'singularity_near')).toBe(true);
+            const singularityCascade = state.macro.pendingCascades.find(c => c.eventId === 'singularity');
+            expect(singularityCascade).toBeDefined();
+            const oneWeekMs = 7 * 24 * 60 * 60 * 1000;
+            expect(singularityCascade!.triggerDate.getTime()).toBeGreaterThanOrEqual(state.currentDate.getTime());
+            expect(singularityCascade!.triggerDate.getTime()).toBeLessThanOrEqual(state.currentDate.getTime() + oneWeekMs + 1000);
+        });
+
+        it('when cascade trigger date reached, fires singularity event and sets singularityReached', () => {
+            expect(BLACK_SWAN_EVENTS.some(e => e.id === 'singularity')).toBe(true);
+
+            const config = minimalConfig({ startDate: new Date('2000-01-01') });
+            const setup = minimalPlayerSetup();
+            const state = createInitialGameState(config, setup, 'player-1');
+            state.macro.achievedMilestones = ['asi', 'singularity'];
+            state.macro.singularityEventScheduledFor = undefined;
+            state.macro.singularityReached = false;
+            state.currentDate = new Date('2030-02-01');
+            state.macro.pendingCascades = [
+                { eventId: 'singularity', triggerDate: new Date('2030-01-31') }
+            ];
+            const initialPendingCount = state.macro.pendingCascades.length;
+
+            processBlackSwanEvents(state);
+
+            expect(initialPendingCount).toBe(1);
+            expect(state.macro.pendingCascades.length).toBe(0);
+            expect(state.macro.activeEvents.some(e => e.id === 'singularity')).toBe(true);
+            expect(state.macro.singularityReached).toBe(true);
+            expect(state.eventLog.some(e => e.type === 'black_swan' && (e.data as { eventId?: string })?.eventId === 'singularity')).toBe(true);
+        });
+    });
+});

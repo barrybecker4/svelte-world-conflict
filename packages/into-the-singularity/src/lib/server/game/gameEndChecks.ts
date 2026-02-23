@@ -3,6 +3,7 @@
  */
 
 import type { Company, GameRecord, GameState } from '$lib/game/types';
+import { END_YEAR_OPTIONS } from '$lib/game/constants';
 
 /**
  * Current game year from state's simulated date (handles Date or ISO string after deserialization).
@@ -88,9 +89,15 @@ export function applyGameEndChecks(gameRecord: GameRecord, currentState: GameSta
     }
 
     const endCondition = currentState.config?.endCondition;
-    if (endCondition?.type === 'endYear') {
+    const endYearConfig =
+        endCondition?.type === 'endYear' && typeof endCondition.year === 'number'
+            ? endCondition.year
+            : null;
+    const isAllowedEndYear =
+        endYearConfig !== null && (END_YEAR_OPTIONS as readonly number[]).includes(endYearConfig);
+    if (isAllowedEndYear) {
         const gameYear = getCurrentGameYear(currentState);
-        if (gameYear >= endCondition.year) {
+        if (gameYear >= endYearConfig) {
             const result = getWinnerByNetWorth(currentState.companies);
             gameRecord.status = 'COMPLETED';
             gameRecord.completedAt = Date.now();
@@ -102,7 +109,7 @@ export function applyGameEndChecks(gameRecord: GameRecord, currentState: GameSta
         }
     }
 
-    const endYear = endCondition?.type === 'endYear' ? endCondition.year : null;
+    const endYear = isAllowedEndYear ? endYearConfig : null;
     const gameYear = getCurrentGameYear(currentState);
     if (endYear != null && gameYear < endYear) {
         return false;

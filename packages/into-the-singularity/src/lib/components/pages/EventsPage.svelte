@@ -39,11 +39,6 @@
                     return `Federal Reserve changes interest rate from ${oldPct}% to ${newPct}%`;
                 }
                 break;
-            case 'unemployment_release':
-                if (typeof d?.unemploymentRate === 'number') {
-                    return `Unemployment Rate: ${Math.min(100, Math.max(0, d.unemploymentRate * 100)).toFixed(2)}%`;
-                }
-                break;
             case 'policy_resolved':
                 if (d?.questionText && typeof d.questionText === 'string' && d?.outcome) {
                     return `${d.questionText} ${String(d.outcome).toUpperCase()}`;
@@ -74,8 +69,6 @@
                         : 'This makes borrowing more accommodative.';
                 }
                 break;
-            case 'unemployment_release':
-                return 'Latest labor market report.';
             case 'policy_resolved':
                 if (d?.consequence && typeof d.consequence === 'string') {
                     return d.consequence;
@@ -85,10 +78,11 @@
         return event.description;
     }
 
-    function getEventTypeColor(type: GameEvent['type']): string {
-        switch (type) {
-            case 'black_swan':
-                return 'bg-red-500';
+    function getEventTypeColor(event: GameEvent): string {
+        if (event.type === 'black_swan') {
+            return event.isGood === true ? 'bg-green-500' : 'bg-red-500';
+        }
+        switch (event.type) {
             case 'tech_unlock':
                 return 'bg-purple-500';
             case 'world_event':
@@ -146,7 +140,6 @@
                         <option value="tech_unlock">Tech Unlock</option>
                         <option value="world_event">World Event</option>
                         <option value="fed_rate_change">Fed Rate Change</option>
-                        <option value="unemployment_release">Unemployment</option>
                         <option value="company_metric_change">Company Metrics</option>
                         <option value="employee_change">Employee Change</option>
                         <option value="macro_change">Macro Changes</option>
@@ -167,7 +160,7 @@
                 {#each filteredEvents as event (event.id)}
                     <div class="game-panel p-4 hover:bg-gray-800 transition-colors">
                         <div class="flex items-start gap-3">
-                            <div class="w-2 h-2 rounded-full {getEventTypeColor(event.type)} mt-2 flex-shrink-0"></div>
+                            <div class="w-2 h-2 rounded-full {getEventTypeColor(event)} mt-2 flex-shrink-0"></div>
                             <div class="flex-1 min-w-0">
                                 <div class="flex items-center gap-2 mb-1">
                                     <h3 class="font-semibold text-lg">{getDisplayTitle(event)}</h3>

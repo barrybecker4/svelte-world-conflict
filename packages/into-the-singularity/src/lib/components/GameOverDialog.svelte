@@ -1,16 +1,24 @@
 <script lang="ts">
     import { Modal } from 'shared-ui';
+    import { getGameEndReasonText, formatGameEndDate } from '$lib/composables/useGameEndState';
 
     interface Props {
         isOpen: boolean;
         onClose: () => void;
         winnerName: string | null;
         isTie: boolean;
+        /** Raw end reason from server (last_standing | end_year | tie | singularity). */
+        endReason?: string;
+        /** Game date when the game ended (e.g. from last state currentDate). */
+        endDate?: Date | string | null;
         /** When set, winner name could not be resolved; shown so the bug can be fixed at the source. */
         diagnosticMessage?: string | null;
     }
 
-    let { isOpen, onClose, winnerName, isTie, diagnosticMessage = null }: Props = $props();
+    let { isOpen, onClose, winnerName, isTie, endReason, endDate = null, diagnosticMessage = null }: Props = $props();
+
+    const reasonText = $derived(getGameEndReasonText(endReason));
+    const dateText = $derived(formatGameEndDate(endDate ?? undefined));
 
     const message = $derived(
         isTie
@@ -31,6 +39,10 @@
 >
     <div class="game-over-content" data-testid="game-over-result">
         <p class="result-text">{message}</p>
+        {#if dateText}
+            <p class="end-date">Game ended on {dateText}.</p>
+        {/if}
+        <p class="reason" data-testid="game-over-end-reason">Why: {reasonText}</p>
         {#if diagnosticMessage}
             <p class="diagnostic" data-testid="game-over-diagnostic">Diagnostic (fix at source): {diagnosticMessage}</p>
         {/if}
@@ -52,6 +64,19 @@
         margin: 0;
         line-height: 1.5;
         color: #e2e8f0;
+    }
+
+    .end-date {
+        font-size: 0.9rem;
+        margin: 0.5rem 0 0;
+        color: #94a3b8;
+    }
+
+    .reason {
+        font-size: 0.85rem;
+        margin: 0.75rem 0 0;
+        color: #94a3b8;
+        line-height: 1.4;
     }
 
     .diagnostic {

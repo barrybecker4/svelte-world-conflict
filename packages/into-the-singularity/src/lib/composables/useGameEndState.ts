@@ -1,6 +1,32 @@
 import type { GameStateData, GameState, PlayerRecord } from '$lib/game/types';
 import { logger } from 'multiplayer-framework/shared';
 
+/** Human-readable explanation for each game end reason (shown in victory/defeat dialogs). */
+export const GAME_END_REASON_LABELS: Record<string, string> = {
+    last_standing:
+        'Only one company remained (all others went bankrupt or quit).',
+    end_year:
+        'The game reached the configured end year; winner by highest net worth.',
+    tie:
+        'All companies went bankrupt.',
+    singularity:
+        'The technological singularity was reached; winner by highest net worth at that time.'
+};
+
+export function getGameEndReasonText(reason: string | undefined): string {
+    if (!reason) return 'The game ended.';
+    return GAME_END_REASON_LABELS[reason] ?? `Game ended (${reason}).`;
+}
+
+/** Format game end date for display in victory/defeat dialogs. */
+export function formatGameEndDate(date: Date | string | undefined): string | null {
+    if (!date) return null;
+    const d = typeof date === 'string' ? new Date(date) : date;
+    if (Number.isNaN(d.getTime())) return null;
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    return `${months[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`;
+}
+
 export interface GameEndState {
     gameStatus: string | null;
     gameWinnerCompanyId: string | undefined;
