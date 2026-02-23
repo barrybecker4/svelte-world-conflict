@@ -2,10 +2,11 @@ import { describe, it, expect } from 'vitest';
 import {
     getStockRecoveryDailyReturn,
     applyStockExpectedReturnFloor,
+    applyDepressedStockNetDailyReturnFloor,
     getAssetName,
     decayStructuralRegimeShifts
 } from '../MarketUpdater';
-import { getEventReturnModifiers } from '../assetReturns';
+import { getEventReturnModifiers, STOCK_DEPRESSED_RECOVERY_REAL_FLOOR } from '../assetReturns';
 import type { MacroState, ActiveEvent } from '$lib/game/types';
 
 function makeMacro(overrides: Partial<MacroState> = {}): MacroState {
@@ -150,6 +151,61 @@ describe('MarketUpdater - decayStructuralRegimeShifts', () => {
         decayStructuralRegimeShifts(macro);
         expect(macro.structuralRegimeShifts?.['ev1']?.remainingYears).toBe(1);
         expect(macro.structuralRegimeShifts?.['ev1']?.assetMultipliers.stock_index).toBeCloseTo(-0.016, 10);
+    });
+});
+
+describe('MarketUpdater - applyDepressedStockNetDailyReturnFloor', () => {
+    it('floors net daily return at (inflation + real floor) when stock is depressed and no total-collapse', () => {
+        const macro = makeMacro({
+            inflationRate: 0.06,
+            initialStockIndex: 5000,
+            cumulativeInflation: 0,
+            activeEvents: []
+        }) as MacroState;
+        const currentPrice = 2000;
+        const dailyReturnWithEventPenalty = -0.0003;
+        const result = applyDepressedStockNetDailyReturnFloor(dailyReturnWithEventPenalty, macro, currentPrice);
+        const minDaily = (0.06 + STOCK_DEPRESSED_RECOVERY_REAL_FLOOR) / 365;
+        expect(result).toBeGreaterThanOrEqual(minDaily);
+        expect(result).toBeCloseTo(minDaily, 10);
+    });
+
+    it('does not apply floor when total-collapse event is active', () => {
+        const macro = makeMacro({
+            inflationRate: 0.06,
+            initialStockIndex: 5000,
+            cumulativeInflation: 0,
+            activeEvents: [
+                {
+                    id: 'nuclear_war_collapse',
+                    name: '',
+                    description: '',
+                    startDate: new Date(),
+                    endDate: new Date(Date.now() + 1e9),
+                    severity: 5,
+                    appliedEffects: []
+                } as ActiveEvent
+            ]
+        }) as MacroState;
+        const currentPrice = 2000;
+        const negativeReturn = -0.0005;
+        const result = applyDepressedStockNetDailyReturnFloor(negativeReturn, macro, currentPrice);
+        expect(result).toBe(negativeReturn);
+    });
+
+    it('applies weaker floor (inflation + 0.5% real) when price ratio is at or above 100% of baseline', () => {
+        const macro = makeMacro({
+            inflationRate: 0.06,
+            initialStockIndex: 5000,
+            cumulativeInflation: 0,
+            activeEvents: []
+        }) as MacroState;
+        const currentPrice = 5500;
+        const dailyReturn = -0.0002;
+        const result = applyDepressedStockNetDailyReturnFloor(dailyReturn, macro, currentPrice);
+        const minDailyAboveBaseline = (0.06 + 0.005) / 365;
+        expect(result).toBeGreaterThanOrEqual(minDailyAboveBaseline);
+        expect(result).toBeCloseTo(minDailyAboveBaseline, 10);
     });
 });
 

@@ -24,6 +24,44 @@ const STOCK_MODERATE_RECOVERY_MAX_ANNUAL = 0.03;
 const TOTAL_COLLAPSE_EVENT_IDS = new Set(['nuclear_war_extinction', 'humanity_wipeout', 'nuclear_war_collapse']);
 const MIN_STOCK_EXPECTED_ANNUAL_PREMIUM = 0.01;
 
+/** Minimum real annual return when stock is depressed (net daily return floor). Allows recovery after events/regime. */
+export const STOCK_DEPRESSED_RECOVERY_REAL_FLOOR = 0.02;
+
+/** Price ratio below this (vs inflation-adjusted baseline) triggers stronger net daily return floor. */
+export const STOCK_DEPRESSED_FLOOR_THRESHOLD = 1.0;
+
+/** Minimum real annual return for stocks in all conditions when not in total collapse (prevents sustained drift down). */
+const STOCK_ALWAYS_MIN_REAL_ANNUAL = 0.005;
+
+/**
+ * True if a total-collapse event is active (no recovery floor applied).
+ */
+export function isTotalCollapse(macro: MacroState): boolean {
+    return macro.activeEvents.some(e => TOTAL_COLLAPSE_EVENT_IDS.has(e.id));
+}
+
+/**
+ * Floor net daily return for stocks so the market does not trend down indefinitely.
+ * When not in total collapse: always at least inflation + 0.5% real.
+ * When below inflation-adjusted baseline (priceRatio < 1): at least inflation + STOCK_DEPRESSED_RECOVERY_REAL_FLOOR (1% real).
+ * Exported for unit tests and used by MarketUpdater.
+ */
+export function applyDepressedStockNetDailyReturnFloor(
+    dailyReturn: number,
+    macro: MacroState,
+    currentPrice: number
+): number {
+    if (isTotalCollapse(macro)) return dailyReturn;
+    const baseline = (macro.initialStockIndex ?? 5000) * (1 + macro.cumulativeInflation);
+    const priceRatio = baseline > 0 ? currentPrice / baseline : 0;
+    const realFloor =
+        priceRatio < STOCK_DEPRESSED_FLOOR_THRESHOLD
+            ? STOCK_DEPRESSED_RECOVERY_REAL_FLOOR
+            : STOCK_ALWAYS_MIN_REAL_ANNUAL;
+    const minDaily = (macro.inflationRate + realFloor) / 365;
+    return Math.max(dailyReturn, minDaily);
+}
+
 /**
  * Apply minimum expected annual return floor for stocks when not in total collapse.
  * Exported for unit tests.

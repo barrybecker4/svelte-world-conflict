@@ -29,6 +29,7 @@ export function applyStockChange(effect: EventEffect, macro: MacroState): void {
 /**
  * Apply asset price change effect for any tradable asset (gold, bitcoin, etc.)
  * Throws if target is missing or not a known tradable asset (fail-fast).
+ * Handles undefined/NaN so event-driven moves (e.g. exchange hack -20%) always apply and show on charts.
  */
 export function applyAssetPriceChange(effect: EventEffect, macro: MacroState): void {
     const target = effect.target as TradableAsset | undefined;
@@ -39,9 +40,10 @@ export function applyAssetPriceChange(effect: EventEffect, macro: MacroState): v
     }
     const priceKey = ASSET_PRICE_KEYS[target];
     const current = macro.assetPrices[priceKey];
-    if (typeof current === 'number') {
-        macro.assetPrices[priceKey] = current * (effect.factor || 1.0);
-    }
+    const num = typeof current === 'number' && Number.isFinite(current) ? current : 0;
+    const factor = effect.factor ?? 1.0;
+    const next = num * factor;
+    macro.assetPrices[priceKey] = Number.isFinite(next) ? Math.max(0, next) : num;
 }
 
 /**
@@ -72,11 +74,20 @@ export function applyFiatConfidenceChange(effect: EventEffect, macro: MacroState
     macro.fiatConfidence = Math.max(0, Math.min(100, macro.fiatConfidence + (effect.absolute || 0)));
 }
 
+/** Min Bitcoin price so charts and logic don't break (e.g. after 99% crash). */
+const MIN_BITCOIN_PRICE = 0.01;
+
 /**
- * Apply Bitcoin price change effect
+ * Apply Bitcoin price change effect (e.g. quantum crack 99% drop, exchange hack -20%).
+ * Handles undefined/NaN so event-driven moves are always applied and visible on charts.
  */
 export function applyBitcoinPriceChange(effect: EventEffect, macro: MacroState): void {
-    macro.assetPrices.bitcoin *= effect.factor || 1.0;
+    const current = macro.assetPrices?.bitcoin;
+    const num = typeof current === 'number' && Number.isFinite(current) ? current : 0;
+    const factor = effect.factor ?? 1.0;
+    const next = num * factor;
+    const value = Number.isFinite(next) ? Math.max(MIN_BITCOIN_PRICE, next) : num;
+    if (macro.assetPrices) macro.assetPrices.bitcoin = value;
 }
 
 /**
