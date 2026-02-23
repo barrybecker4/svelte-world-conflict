@@ -7,7 +7,8 @@ import {
     type AssetConfig,
     calculateExpectedReturn,
     getEventReturnModifiers,
-    applyStockExpectedReturnFloor
+    applyStockExpectedReturnFloor,
+    applyDepressedStockNetDailyReturnFloor
 } from './assetReturns';
 import { normalRandom, updateCorrelationState, getAssetCorrelation, generateCorrelatedShock } from './correlations';
 import { updateStockBubbleState, applyStockBubbleEffects } from './stockBubble';
@@ -18,7 +19,8 @@ export {
     getBtcScarcityUtilizationPremium,
     applyStockExpectedReturnFloor,
     getStockRecoveryDailyReturn,
-    decayStructuralRegimeShifts
+    decayStructuralRegimeShifts,
+    applyDepressedStockNetDailyReturnFloor
 } from './assetReturns';
 
 const ASSET_CONFIGS: Record<TradableAsset, AssetConfig> = {
@@ -100,8 +102,16 @@ function updateSingleAssetPrice(asset: TradableAsset, macro: MacroState, now: Da
 
     dailyReturn += getEventReturnModifiers(asset, macro, now);
 
+    if (asset === 'stock_index') {
+        dailyReturn = applyDepressedStockNetDailyReturnFloor(dailyReturn, macro, currentPrice);
+    }
+
     if (ctx.isCorrelationBreakdown && (asset === 'stock_index' || asset === 'bond_index')) {
         dailyReturn += ctx.correlationShock;
+    }
+
+    if (asset === 'stock_index') {
+        dailyReturn = applyDepressedStockNetDailyReturnFloor(dailyReturn, macro, currentPrice);
     }
 
     let bondPriceMultiplier = 1.0;

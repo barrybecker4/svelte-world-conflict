@@ -68,7 +68,8 @@ describe('executeProposal', () => {
         const state = {
             companies,
             currentDate: new Date(),
-            alliances: []
+            alliances: [],
+            macro: { globalPopulation: 8e9 }
         };
         const proposal = {
             id: 'p1',
