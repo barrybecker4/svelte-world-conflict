@@ -56,8 +56,8 @@
         loadGames();
     });
 
-    // Fallback polling: refresh list every 4s when in lobby (WebSocket push can fail to arrive)
-    const LOBBY_POLL_MS = 4000;
+    // Fallback polling: refresh list when in lobby (WebSocket push can fail; KV can be eventually consistent)
+    const LOBBY_POLL_MS = 2000;
     $effect(() => {
         if (!browser || currentView !== 'lobby' || showNameInput) return;
         const id = setInterval(() => loadGames(), LOBBY_POLL_MS);

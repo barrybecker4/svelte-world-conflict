@@ -191,9 +191,14 @@ async function playerLeft(gameId: string, playerId: string, game: GameRecord): P
     await notifyClients(gameId, message);
 }
 
+/** Retry delay between lobby notify attempts (cold DO or transient failure) */
+const LOBBY_NOTIFY_RETRY_DELAY_MS = 500;
+const LOBBY_NOTIFY_MAX_ATTEMPTS = 3;
+
 /**
  * Notify lobby clients that a new game was created.
  * Includes game summary so clients can add it optimistically (avoids KV eventual consistency).
+ * Retries on failure so lobby sees new games promptly (handles cold DO, transient network).
  */
 async function lobbyGameCreated(gameRecord: GameRecord): Promise<void> {
     const lobbyGameId = getLobbyGameId('into-the-singularity');
@@ -211,7 +216,30 @@ async function lobbyGameCreated(gameRecord: GameRecord): Promise<void> {
             pendingConfiguration: gameRecord.pendingConfiguration
         }
     };
-    await notifyClients(lobbyGameId, message);
+
+    let lastError: unknown;
+    for (let attempt = 1; attempt <= LOBBY_NOTIFY_MAX_ATTEMPTS; attempt++) {
+        try {
+            const url = `${WORKER_URL}/notify?gameId=${encodeURIComponent(lobbyGameId)}`;
+            const payload: NotificationPayload<LobbyUpdateMessage> = { gameId: lobbyGameId, message };
+            const body = JSON.stringify(payload);
+            const compressed = gzipSync(Buffer.from(body, 'utf8'));
+            const response = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Content-Encoding': 'gzip' },
+                body: compressed,
+                signal: AbortSignal.timeout(NOTIFICATION_TIMEOUT_MS)
+            });
+            if (response.ok) return;
+            lastError = new Error(`HTTP ${response.status}: ${await response.text()}`);
+        } catch (err) {
+            lastError = err;
+        }
+        if (attempt < LOBBY_NOTIFY_MAX_ATTEMPTS) {
+            await new Promise(r => setTimeout(r, LOBBY_NOTIFY_RETRY_DELAY_MS));
+        }
+    }
+    logger.warn('Failed to notify lobby of new game after retries:', lastError);
 }
 
 /**
