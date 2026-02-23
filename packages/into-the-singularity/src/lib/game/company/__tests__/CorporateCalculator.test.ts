@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { MacroState } from '$lib/game/types';
+import type { Company } from '$lib/game/types';
 import type { Industry } from '$lib/game/types/core';
 import { CorporateCalculator } from '$lib/game/company/CorporateCalculator';
 import { INDUSTRIES } from '$lib/game/constants';
@@ -12,8 +13,42 @@ function makeMacro(overrides: Partial<MacroState> = {}): MacroState {
         monetaryStandard: 'fiat',
         cumulativeInflation: 0,
         bitcoinAdoption: 0,
+        achievedMilestones: [],
         ...overrides
     } as MacroState;
+}
+
+function makeCompanyForHeadcount(overrides: {
+    humanEmployees?: number;
+    aiEmployees?: { assistants: number; workers: number; managers: number; executives: number };
+    techState?: { unlockedMilestones: string[]; unlockedPatents?: string[]; licensedMilestones?: Map<string, string[]> };
+}): Company {
+    const base = {
+        humanEmployees: 0,
+        aiEmployees: { assistants: 0, workers: 0, managers: 0, executives: 0 },
+        industry: 'ai_ml' as Industry,
+        techState: {
+            cumulativeRDSpend: 0,
+            rdEfficiency: 1,
+            milestoneProgress: new Map(),
+            unlockedMilestones: [] as string[],
+            firstMoverBonuses: new Map(),
+            rdFocus: null,
+            unlockedPatents: [] as string[],
+            patentProgress: new Map()
+        }
+    };
+    const t = overrides.techState;
+    return {
+        ...base,
+        ...overrides,
+        techState: {
+            ...base.techState,
+            unlockedMilestones: t?.unlockedMilestones ?? base.techState.unlockedMilestones,
+            unlockedPatents: t?.unlockedPatents ?? base.techState.unlockedPatents,
+            licensedMilestones: t?.licensedMilestones
+        }
+    } as Company;
 }
 
 describe('CorporateCalculator.calculateCurrentTAM', () => {
@@ -74,5 +109,44 @@ describe('CorporateCalculator.calculateCurrentTAM', () => {
         const tamLow = CorporateCalculator.calculateCurrentTAM(industry, lowAdoption);
         const tamHigh = CorporateCalculator.calculateCurrentTAM(industry, highAdoption);
         expect(tamHigh).toBe(tamLow);
+    });
+});
+
+describe('CorporateCalculator.calculateEffectiveRevenueHeadcount', () => {
+    it('equals human count when no AI', () => {
+        const company = makeCompanyForHeadcount({ humanEmployees: 40 });
+        const macro = makeMacro({ yearsElapsed: 0 });
+        expect(CorporateCalculator.calculateEffectiveRevenueHeadcount(company, macro)).toBe(40);
+    });
+
+    it('human + AI equivalent when productivity is 1', () => {
+        const company = makeCompanyForHeadcount({
+            humanEmployees: 10,
+            aiEmployees: { assistants: 0, workers: 20, managers: 0, executives: 0 }
+        });
+        const macro = makeMacro({ yearsElapsed: 0 });
+        const total = CorporateCalculator.calculateTotalHeadcount(company);
+        const effective = CorporateCalculator.calculateEffectiveRevenueHeadcount(company, macro);
+        expect(total).toBe(30);
+        expect(effective).toBeGreaterThanOrEqual(20);
+        expect(effective).toBeLessThanOrEqual(35);
+    });
+
+    it('effective headcount is higher when AI productivity multiplier > 1 (later years)', () => {
+        const humanOnly = makeCompanyForHeadcount({ humanEmployees: 50 });
+        const aiHeavy = makeCompanyForHeadcount({
+            humanEmployees: 10,
+            aiEmployees: { assistants: 0, workers: 40, managers: 0, executives: 0 }
+        });
+        const earlyMacro = makeMacro({ yearsElapsed: 0 });
+        const lateMacro = makeMacro({ yearsElapsed: 16 });
+        const humanEarly = CorporateCalculator.calculateEffectiveRevenueHeadcount(humanOnly, earlyMacro);
+        const humanLate = CorporateCalculator.calculateEffectiveRevenueHeadcount(humanOnly, lateMacro);
+        const aiEarly = CorporateCalculator.calculateEffectiveRevenueHeadcount(aiHeavy, earlyMacro);
+        const aiLate = CorporateCalculator.calculateEffectiveRevenueHeadcount(aiHeavy, lateMacro);
+        expect(humanEarly).toBe(50);
+        expect(humanLate).toBe(50);
+        expect(aiLate).toBeGreaterThan(aiEarly);
+        expect(aiLate).toBeGreaterThan(50);
     });
 });

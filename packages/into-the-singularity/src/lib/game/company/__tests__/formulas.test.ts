@@ -1,10 +1,11 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import type { Company, Industry, MacroState } from '$lib/game/types';
 import { createEmptyPortfolio } from '$lib/game/market/investments';
 import {
     getAnnualRevenue,
     getEffectiveHumanSalary,
     calculateDailyCosts,
+    calculateDailyRevenue,
     calculateValuation,
     suggestedLicenseValue,
     suggestedPatentLicenseValue
@@ -193,6 +194,56 @@ describe('getAnnualRevenue', () => {
             dailyRevenue: 1000
         });
         expect(getAnnualRevenue(company)).toBe(365_000);
+    });
+});
+
+describe('calculateDailyRevenue', () => {
+    beforeEach(() => {
+        vi.spyOn(Math, 'random').mockReturnValue(0.5);
+    });
+    afterEach(() => {
+        vi.restoreAllMocks();
+    });
+
+    it('returns 0 when total headcount is 0', () => {
+        const company = makeCompany({
+            industry: 'ai_ml',
+            humanEmployees: 0,
+            aiEmployees: { assistants: 0, workers: 0, managers: 0, executives: 0 }
+        });
+        const macro = makeMacro();
+        expect(calculateDailyRevenue(company, macro)).toBe(0);
+    });
+
+    it('increases when headcount increases (same market share and macro)', () => {
+        const macro = makeMacro();
+        const small = makeCompany({ industry: 'ai_ml', humanEmployees: 20, marketShare: 5 });
+        const large = makeCompany({ industry: 'ai_ml', humanEmployees: 80, marketShare: 5 });
+        const revSmall = calculateDailyRevenue(small, macro);
+        const revLarge = calculateDailyRevenue(large, macro);
+        expect(revLarge).toBeGreaterThan(revSmall);
+    });
+
+    it('higher effective headcount from AI in later years yields higher revenue', () => {
+        const earlyMacro = makeMacro({ yearsElapsed: 0 });
+        const lateMacro = makeMacro({ yearsElapsed: 16 });
+        const humanOnly = makeCompany({
+            industry: 'ai_ml',
+            humanEmployees: 50,
+            aiEmployees: { assistants: 0, workers: 0, managers: 0, executives: 0 },
+            marketShare: 5
+        });
+        const aiHeavy = makeCompany({
+            industry: 'ai_ml',
+            humanEmployees: 10,
+            aiEmployees: { assistants: 0, workers: 40, managers: 0, executives: 0 },
+            marketShare: 5
+        });
+        const humanEarly = calculateDailyRevenue(humanOnly, earlyMacro);
+        const aiEarly = calculateDailyRevenue(aiHeavy, earlyMacro);
+        const aiLate = calculateDailyRevenue(aiHeavy, lateMacro);
+        expect(aiLate).toBeGreaterThan(aiEarly);
+        expect(aiLate).toBeGreaterThan(humanEarly);
     });
 });
 

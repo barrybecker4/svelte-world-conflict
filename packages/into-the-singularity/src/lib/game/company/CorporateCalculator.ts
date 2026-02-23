@@ -7,7 +7,8 @@ import {
     DAYS_PER_YEAR,
     DAYS_PER_WEEK,
     RND_DOLLARS_PER_QUALITY_POINT,
-    MARKETING_DOLLARS_PER_BRAND_POINT
+    MARKETING_DOLLARS_PER_BRAND_POINT,
+    AI_EQUIVALENT_WEIGHTS
 } from '$lib/game/constants/gameConstants';
 import { getPurchasingPowerMultiplier } from '$lib/game/company/purchasingPower';
 import { redistributeMarketShareByIndustry as doRedistributeMarketShare } from '$lib/game/company/marketShareRedistribution';
@@ -139,17 +140,32 @@ export class CorporateCalculator {
     }
 
     /**
+     * AI count converted to human-equivalent headcount using tier weights.
+     */
+    static calculateAIEquivalent(aiEmployees: AIEmployeeCounts): number {
+        return (
+            aiEmployees.assistants * AI_EQUIVALENT_WEIGHTS.assistants +
+            aiEmployees.workers * AI_EQUIVALENT_WEIGHTS.workers +
+            aiEmployees.managers * AI_EQUIVALENT_WEIGHTS.managers +
+            aiEmployees.executives * AI_EQUIVALENT_WEIGHTS.executives
+        );
+    }
+
+    /**
      * Calculate total headcount (human + AI equivalent)
      */
     static calculateTotalHeadcount(company: Company): number {
-        // AI equivalents: assistants augment (0.5x), others replace (1x, 3x, 10x)
-        const aiEquivalent =
-            company.aiEmployees.assistants * 0.5 +
-            company.aiEmployees.workers * 1.0 +
-            company.aiEmployees.managers * 3.0 +
-            company.aiEmployees.executives * 10.0;
+        return company.humanEmployees + this.calculateAIEquivalent(company.aiEmployees);
+    }
 
-        return company.humanEmployees + aiEquivalent;
+    /**
+     * Effective headcount for revenue: human + AI equivalent scaled by AI productivity.
+     * As AI productivity multiplier rises, allocating more payroll to AI increases revenue per dollar.
+     */
+    static calculateEffectiveRevenueHeadcount(company: Company, macro: MacroState): number {
+        const aiEquivalent = this.calculateAIEquivalent(company.aiEmployees);
+        const productivityMultiplier = this.calculateAIProductivityMultiplier(company, macro);
+        return company.humanEmployees + aiEquivalent * productivityMultiplier;
     }
 
     /**
