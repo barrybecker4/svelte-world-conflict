@@ -24,6 +24,14 @@ export const BASE_ANNUAL_SALARY = 100_000;
 /** Fraction of global labor force available to game companies; the rest is employed by non-participating economy. */
 export const LABOR_AVAILABLE_TO_GAME_SHARE = 0.2;
 
+/** Maximum share of global human population any single company may employ (1%). */
+export const MAX_HUMAN_EMPLOYEES_PERCENT = 0.01;
+
+/** Max human employees per company: floor(globalPopulation * MAX_HUMAN_EMPLOYEES_PERCENT). */
+export function getMaxHumanEmployeesPerCompany(globalPopulation: number): number {
+    return Math.max(0, Math.floor(globalPopulation * MAX_HUMAN_EMPLOYEES_PERCENT));
+}
+
 /** Infrastructure as fraction of human payroll (office, benefits, etc.). e.g. 0.30 = 30%. */
 export const HUMAN_INFRASTRUCTURE_PERCENT = 0.3;
 
