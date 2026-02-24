@@ -366,40 +366,6 @@
             </div>
         </div>
 
-        <!-- Workforce -->
-        <div class="game-panel p-6">
-            <h2 class="text-2xl font-bold mb-4">Workforce</h2>
-            <div class="grid grid-cols-2 gap-4">
-                <div>
-                    <div class="text-sm text-gray-400 flex items-center">
-                        Human Employees
-                        <MetricTooltip text="Total number of human employees working for the company. Human employees require salaries." />
-                    </div>
-                    <div class="text-lg font-semibold">{formatEmployeeCount(selectedCompany.humanEmployees)}</div>
-                </div>
-                <div>
-                    <div class="text-sm text-gray-400 flex items-center">
-                        AI Employees
-                        <MetricTooltip text="Total number of AI employees across all tiers (Assistants, Workers, Managers, Executives). AI employees have fixed monthly costs and become available at different years." />
-                    </div>
-                    <div class="text-lg font-semibold">
-                        {formatEmployeeCount(
-                            selectedCompany.aiEmployees.assistants +
-                            selectedCompany.aiEmployees.workers +
-                            selectedCompany.aiEmployees.managers +
-                            selectedCompany.aiEmployees.executives
-                        )}
-                    </div>
-                    <div class="text-xs text-gray-500 mt-1">
-                        Assistants: {formatEmployeeCount(selectedCompany.aiEmployees.assistants)} |
-                        Workers: {formatEmployeeCount(selectedCompany.aiEmployees.workers)} |
-                        Managers: {formatEmployeeCount(selectedCompany.aiEmployees.managers)} |
-                        Executives: {formatEmployeeCount(selectedCompany.aiEmployees.executives)}
-                    </div>
-                </div>
-            </div>
-        </div>
-
         <!-- Financial Metrics -->
         <div class="game-panel p-6">
             <h2 class="text-2xl font-bold mb-4">Financial Metrics</h2>
@@ -486,6 +452,15 @@
                     </div>
                     <div class="text-lg font-semibold">
                         {(selectedCompany.profitMargin * 100).toFixed(1)}%
+                    </div>
+                </div>
+                <div>
+                    <div class="text-sm text-gray-400 flex items-center">
+                        Human Employees
+                        <MetricTooltip text="Total number of human employees working for the company. Human employees require salaries." />
+                    </div>
+                    <div>
+                        <div class="text-lg font-semibold">{formatEmployeeCount(selectedCompany.humanEmployees)}</div>
                     </div>
                 </div>
             </div>
