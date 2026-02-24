@@ -104,6 +104,14 @@ import { WEEKS_PER_YEAR, getMaxHumanEmployeesPerCompany } from '$lib/game/consta
     // Reactive currency formatter - updates when mode changes
     let formatCurrency = $derived((amount: number | null | undefined) => formatCurrencyUtil(amount, macro, mode));
 
+    // Loan slider limits (for Request Loan and Repay Loan)
+    let maxLoanRequest = $derived(company ? Math.max(0, (company.creditLine ?? 0) - (company.creditUsed ?? 0)) : 0);
+    let stepLoanRequest = $derived(Math.max(1, maxLoanRequest / 1000));
+    let maxLoanRepay = $derived(
+        company ? Math.min(company.totalDebt, Math.max(0, company.cash)) : 0
+    );
+    let stepLoanRepay = $derived(Math.max(1, maxLoanRepay / 1000));
+
     // Calculate projected workforce based on AI payroll percentage (human count capped at 1% of population)
     let projectedWorkforce = $derived.by(() => {
         if (!company || !macro) return { humanCount: 0, cappedHumanCount: 0, aiCount: 0, totalPayroll: 0, humanPayroll: 0, aiPayroll: 0 };
@@ -251,31 +259,46 @@ import { WEEKS_PER_YEAR, getMaxHumanEmployeesPerCompany } from '$lib/game/consta
             <h3 class="text-xl font-semibold mb-4">Loan Management</h3>
             <div class="grid grid-cols-2 gap-4">
                 <div>
-                    <label for="loan-request-input" class="text-sm text-gray-400 block mb-2">Request Loan</label>
+                    <div class="flex justify-between mb-2">
+                        <label for="loan-request-input" class="text-sm text-gray-400">Request Loan</label>
+                        <span class="text-sm font-medium tabular-nums">{formatCurrency(budget.loanRequest)}</span>
+                    </div>
                     <input
                         id="loan-request-input"
-                        type="number"
-                        bind:value={budget.loanRequest}
+                        type="range"
                         min="0"
-                        oninput={onBudgetChange}
-                        class="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded"
-                        placeholder="0"
+                        max={maxLoanRequest}
+                        step={stepLoanRequest}
+                        value={Math.min(budget.loanRequest, maxLoanRequest)}
+                        oninput={(e) => {
+                            const v = parseFloat((e.target as HTMLInputElement).value);
+                            budget.loanRequest = Math.min(v, maxLoanRequest);
+                            onBudgetChange();
+                        }}
+                        class="w-full cursor-pointer"
                     />
                     <div class="text-xs text-gray-500 mt-1">
-                        Available Credit: <CurrencyAmount value={formatCurrency(company.creditLine - company.creditUsed)} />
+                        Available Credit: <CurrencyAmount value={formatCurrency(maxLoanRequest)} />
                     </div>
                 </div>
                 <div>
-                    <label for="loan-repayment-input" class="text-sm text-gray-400 block mb-2">Repay Loan</label>
+                    <div class="flex justify-between mb-2">
+                        <label for="loan-repayment-input" class="text-sm text-gray-400">Repay Loan</label>
+                        <span class="text-sm font-medium tabular-nums">{formatCurrency(budget.loanRepayment)}</span>
+                    </div>
                     <input
                         id="loan-repayment-input"
-                        type="number"
-                        bind:value={budget.loanRepayment}
+                        type="range"
                         min="0"
-                        max={company.totalDebt}
-                        oninput={onBudgetChange}
-                        class="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded"
-                        placeholder="0"
+                        max={maxLoanRepay}
+                        step={stepLoanRepay}
+                        value={Math.min(budget.loanRepayment, maxLoanRepay)}
+                        oninput={(e) => {
+                            const v = parseFloat((e.target as HTMLInputElement).value);
+                            budget.loanRepayment = Math.min(v, maxLoanRepay);
+                            onBudgetChange();
+                        }}
+                        class="w-full cursor-pointer"
                     />
                     <div class="text-xs text-gray-500 mt-1">
                         Current Debt: <CurrencyAmount value={formatCurrency(company.totalDebt)} />
