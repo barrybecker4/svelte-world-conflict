@@ -63,8 +63,10 @@ export function getSpendingEffectivenessMultiplier(percent: number, minOrAdequat
 }
 
 const QUALITY_BRAND_CAP_BASE = 50;
+const QUALITY_BRAND_RANGE_TO_95 = 45;
+const QUALITY_BRAND_95_TO_100_RATIO = 1.2;
 
-/** Max achievable product quality (50-100) based on eng, mfg, and R&D allocations. Minimal allocations cap at ~50-60. */
+/** Max achievable product quality (50-100). Ratio 1.0 (adequate) gives 95; ratio 1.2 gives 100. */
 export function getMaxAchievableQuality(
     budget: {
         engineeringPercent: number;
@@ -77,22 +79,28 @@ export function getMaxAchievableQuality(
     const engAdequate = getEngineeringAdequatePercent(prefs);
     const mfgAdequate = getManufacturingAdequatePercent(prefs);
     const rdMin = getMinAdvisable(prefs.rdGuidance, prefs.rdMin ?? 10);
-    const engRatio = Math.min(1, budget.engineeringPercent / engAdequate);
-    const mfgRatio = Math.min(1, budget.manufacturingPercent / mfgAdequate);
-    const rdRatio = Math.min(1, budget.rdPercent / rdMin);
+    const engRatio = budget.engineeringPercent / engAdequate;
+    const mfgRatio = budget.manufacturingPercent / mfgAdequate;
+    const rdRatio = budget.rdPercent / rdMin;
     const effectiveAllocation = (engRatio + mfgRatio + rdRatio) / 3;
-    return QUALITY_BRAND_CAP_BASE + 50 * Math.min(1, effectiveAllocation);
+    if (effectiveAllocation <= 1) {
+        return QUALITY_BRAND_CAP_BASE + QUALITY_BRAND_RANGE_TO_95 * effectiveAllocation;
+    }
+    return 95 + Math.min(5, (effectiveAllocation - 1) * (5 / (QUALITY_BRAND_95_TO_100_RATIO - 1)));
 }
 
-/** Max achievable brand strength (50-100) based on marketing allocation. Minimal allocations cap at ~50-60. */
+/** Max achievable brand strength (50-100). Ratio 1.0 (adequate) gives 95; ratio 1.2 gives 100. */
 export function getMaxAchievableBrand(
     budget: { marketingPercent: number },
     industry: Industry
 ): number {
     const prefs = INDUSTRY_BUDGET_PREFERENCES[industry];
     const mktMin = getMinAdvisable(prefs.marketingGuidance, 5);
-    const ratio = Math.min(1, budget.marketingPercent / mktMin);
-    return QUALITY_BRAND_CAP_BASE + 50 * ratio;
+    const ratio = budget.marketingPercent / mktMin;
+    if (ratio <= 1) {
+        return QUALITY_BRAND_CAP_BASE + QUALITY_BRAND_RANGE_TO_95 * ratio;
+    }
+    return 95 + Math.min(5, (ratio - 1) * (5 / (QUALITY_BRAND_95_TO_100_RATIO - 1)));
 }
 
 export function getManufacturingEfficiencyMultiplier(industry: Industry, manufacturingPercent: number): number {
@@ -190,9 +198,6 @@ export const INDUSTRY_BUDGET_PREFERENCES: Record<Industry, IndustryBudgetPrefere
 };
 
 function applyReservePenalty(reservePercent: number): number {
-    if (reservePercent > 70) return 0.15 + ((reservePercent - 70) / 100) * 0.2;
-    if (reservePercent > 50) return 0.08 + ((reservePercent - 50) / 20) * 0.07;
-    if (reservePercent > 30) return ((reservePercent - 30) / 20) * 0.08;
     if (reservePercent < 5) return 0.03;
     return 0;
 }
@@ -203,16 +208,16 @@ function applyMinimumPenalties(
 ): number {
     let penalty = 0;
     if (prefs.rdMin !== undefined && budget.rdPercent < prefs.rdMin) {
-        penalty += ((prefs.rdMin - budget.rdPercent) / 100) * 0.3;
+        penalty += ((prefs.rdMin - budget.rdPercent) / 100) * 0.4;
     }
     if (prefs.marketingMin !== undefined && budget.marketingPercent < prefs.marketingMin) {
-        penalty += ((prefs.marketingMin - budget.marketingPercent) / 100) * 0.25;
+        penalty += ((prefs.marketingMin - budget.marketingPercent) / 100) * 0.35;
     }
     if (prefs.manufacturingMin !== undefined && budget.manufacturingPercent < prefs.manufacturingMin) {
-        penalty += ((prefs.manufacturingMin - budget.manufacturingPercent) / 100) * 0.25;
+        penalty += ((prefs.manufacturingMin - budget.manufacturingPercent) / 100) * 0.3;
     }
     if (prefs.engineeringMin !== undefined && budget.engineeringPercent < prefs.engineeringMin) {
-        penalty += ((prefs.engineeringMin - budget.engineeringPercent) / 100) * 0.2;
+        penalty += ((prefs.engineeringMin - budget.engineeringPercent) / 100) * 0.3;
     }
     return penalty;
 }
@@ -241,8 +246,8 @@ function applyBalancePenalty(budget: {
     return ((maxDiscretionary - 70) / 100) * 0.44;
 }
 
-const SEVERE_PENALTY_PER_PERCENT_BELOW = 0.06;
-const BONUS_THRESHOLD_BOOST = 0.03;
+const SEVERE_PENALTY_PER_PERCENT_BELOW = 0.09;
+const BONUS_THRESHOLD_BOOST = 0.04;
 
 function applyGuidancePenalties(
     budget: { rdPercent: number; marketingPercent: number; manufacturingPercent: number; engineeringPercent: number },
@@ -283,21 +288,21 @@ function applyGuidanceBonuses(
 ): number {
     let bonus = 0;
     if (prefs.rdGuidance) {
-        bonus += guidanceRangeBonus(budget.rdPercent, prefs.rdGuidance, 0.07);
+        bonus += guidanceRangeBonus(budget.rdPercent, prefs.rdGuidance, 0.08);
     }
     if (prefs.marketingGuidance) {
-        bonus += guidanceRangeBonus(budget.marketingPercent, prefs.marketingGuidance, 0.05);
+        bonus += guidanceRangeBonus(budget.marketingPercent, prefs.marketingGuidance, 0.06);
     }
     if (prefs.manufacturingGuidance) {
-        bonus += guidanceRangeBonus(budget.manufacturingPercent, prefs.manufacturingGuidance, 0.05);
+        bonus += guidanceRangeBonus(budget.manufacturingPercent, prefs.manufacturingGuidance, 0.06);
     }
     if (prefs.engineeringGuidance) {
-        bonus += guidanceRangeBonus(budget.engineeringPercent, prefs.engineeringGuidance, 0.04);
+        bonus += guidanceRangeBonus(budget.engineeringPercent, prefs.engineeringGuidance, 0.05);
     }
     return bonus;
 }
 
-const DEFAULT_EFFICIENCY_FLOOR = 0.35;
+const DEFAULT_EFFICIENCY_FLOOR = 0.25;
 
 export function calculateBudgetAllocationEfficiency(
     budget: {

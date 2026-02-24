@@ -19,7 +19,7 @@ export const WEEKS_PER_MONTH = WEEKS_PER_YEAR / 12;
 export const SHARES_OUTSTANDING = 1_000_000;
 
 /** Base annual salary multiplier */
-export const BASE_ANNUAL_SALARY = 100_000;
+export const BASE_ANNUAL_SALARY = 110_000;
 
 /** Fraction of global labor force available to game companies; the rest is employed by non-participating economy. */
 export const LABOR_AVAILABLE_TO_GAME_SHARE = 0.2;
@@ -32,11 +32,11 @@ export function getMaxHumanEmployeesPerCompany(globalPopulation: number): number
     return Math.max(0, Math.floor(globalPopulation * MAX_HUMAN_EMPLOYEES_PERCENT));
 }
 
-/** Infrastructure as fraction of human payroll (office, benefits, etc.). e.g. 0.30 = 30%. */
-export const HUMAN_INFRASTRUCTURE_PERCENT = 0.3;
+/** Infrastructure as fraction of human payroll (office, benefits, etc.). e.g. 0.35 = 35%. */
+export const HUMAN_INFRASTRUCTURE_PERCENT = 0.38;
 
-/** Infrastructure as fraction of AI services cost (hosting, APIs). e.g. 0.05 = 5%. */
-export const AI_INFRASTRUCTURE_PERCENT = 0.05;
+/** Infrastructure as fraction of AI services cost (hosting, APIs). e.g. 0.08 = 8%. */
+export const AI_INFRASTRUCTURE_PERCENT = 0.08;
 
 /** Maximum macro history days (5 years) */
 export const MAX_HISTORY_DAYS = 1825;
@@ -84,16 +84,16 @@ export const INITIAL_PRODUCT_QUALITY = 60;
 export const INITIAL_BRAND_STRENGTH = 60;
 
 /** Quality decay per month when eng+mfg are below threshold (points) */
-export const QUALITY_DECAY_PER_MONTH = 8;
+export const QUALITY_DECAY_PER_MONTH = 9;
 
 /** Brand decay per month when marketing is below threshold (points) */
-export const BRAND_DECAY_PER_MONTH = 8;
+export const BRAND_DECAY_PER_MONTH = 9;
 
 /** Extra brand decay per month when marketing is exactly 0% (added to BRAND_DECAY_PER_MONTH) */
 export const BRAND_DECAY_EXTRA_WHEN_ZERO_PER_MONTH = 4;
 
 /** Multiplier applied to quality decay when eng+mfg are below threshold (R&D alone cannot keep quality at 100) */
-export const QUALITY_DECAY_MULTIPLIER_WHEN_LOW_ENG_MFG = 2.0;
+export const QUALITY_DECAY_MULTIPLIER_WHEN_LOW_ENG_MFG = 2.5;
 
 /** Proposal expiration days */
 export const PROPOSAL_EXPIRATION_DAYS = 7;

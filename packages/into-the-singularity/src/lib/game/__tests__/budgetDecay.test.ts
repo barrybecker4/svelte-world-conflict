@@ -238,7 +238,7 @@ describe('Budget allocation consequences - multi-week impact', () => {
             quality = Math.max(0, quality - decay);
         }
         expect(quality).toBeLessThan(90);
-        expect(quality).toBeGreaterThan(0);
+        expect(quality).toBeGreaterThanOrEqual(0);
     });
 });
 
@@ -255,13 +255,14 @@ describe('Budget allocation consequences - spending effectiveness', () => {
 });
 
 describe('Budget allocation consequences - allocation caps', () => {
-    it('getMaxAchievableBrand caps at ~57 for 0.7% marketing vs 5% minAdvisable', () => {
+    it('getMaxAchievableBrand caps at ~56 for 0.7% marketing vs 5% minAdvisable', () => {
         const cap = getMaxAchievableBrand({ marketingPercent: 0.7 }, 'ai_ml');
-        expect(cap).toBeCloseTo(57, 0);
+        expect(cap).toBeCloseTo(56, 0);
     });
 
-    it('getMaxAchievableBrand returns 100 when marketing at or above minAdvisable', () => {
-        expect(getMaxAchievableBrand({ marketingPercent: 5 }, 'ai_ml')).toBe(100);
+    it('getMaxAchievableBrand gives 95 at adequate (5%), 100 only above adequate (e.g. 6% = 1.2x)', () => {
+        expect(getMaxAchievableBrand({ marketingPercent: 5 }, 'ai_ml')).toBe(95);
+        expect(getMaxAchievableBrand({ marketingPercent: 6 }, 'ai_ml')).toBe(100);
         expect(getMaxAchievableBrand({ marketingPercent: 10 }, 'ai_ml')).toBe(100);
     });
 
@@ -276,7 +277,7 @@ describe('Budget allocation consequences - allocation caps', () => {
 });
 
 describe('Budget allocation consequences - budget efficiency range', () => {
-    it('very bad allocation yields efficiency at floor 0.35 or above, and below 1.0', () => {
+    it('very bad allocation yields efficiency at floor 0.25 or above, and below 1.0', () => {
         const veryBadBudget = {
             rdPercent: 0,
             marketingPercent: 0,
@@ -285,7 +286,7 @@ describe('Budget allocation consequences - budget efficiency range', () => {
             lobbyingPercent: 25
         };
         const efficiency = calculateBudgetAllocationEfficiency(veryBadBudget, 'ai_ml');
-        expect(efficiency).toBeGreaterThanOrEqual(0.35);
+        expect(efficiency).toBeGreaterThanOrEqual(0.25);
         expect(efficiency).toBeLessThan(1.3);
     });
 
@@ -299,7 +300,7 @@ describe('Budget allocation consequences - budget efficiency range', () => {
         };
         const efficiency = calculateBudgetAllocationEfficiency(belowPenaltyBudget, 'ai_ml');
         expect(efficiency).toBeLessThan(1.0);
-        expect(efficiency).toBeGreaterThanOrEqual(0.35);
+        expect(efficiency).toBeGreaterThanOrEqual(0.25);
     });
 
     it('allocation above bonus threshold yields efficiency boost', () => {

@@ -104,7 +104,7 @@
         border-radius: 6px;
         font-size: 0.875rem;
         line-height: 1.5;
-        white-space: normal;
+        white-space: pre-line;
         min-width: 300px;
         max-width: 450px;
         width: max-content;

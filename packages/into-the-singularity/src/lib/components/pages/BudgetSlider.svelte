@@ -1,5 +1,6 @@
 <script lang="ts">
     import CurrencyAmount from '$lib/components/CurrencyAmount.svelte';
+    import MetricTooltip from '$lib/components/MetricTooltip.svelte';
 
     interface Props {
         id: string;
@@ -12,9 +13,11 @@
         recommendedRange?: [number, number];
         /** Recommended max only (e.g. lobbying - values 0 to max are safe) */
         recommendedMax?: number;
+        /** Optional tooltip text (supports multiple paragraphs with \n\n) */
+        tooltip?: string;
     }
 
-    let { id, label, value: propValue, amount, onChange, onInput, recommendedRange, recommendedMax }: Props = $props();
+    let { id, label, value: propValue, amount, onChange, onInput, recommendedRange, recommendedMax, tooltip }: Props = $props();
 
     const effectiveRange = $derived(
         recommendedRange ?? (recommendedMax != null ? [0, recommendedMax] : undefined)
@@ -55,6 +58,9 @@
         <span class="text-sm text-gray-400 shrink-0 order-2"><CurrencyAmount value={displayAmount} /></span>
         <span class="flex items-baseline gap-2 flex-wrap order-1 min-w-0">
             <label for={id} class="text-sm font-medium">{label}: {sliderValue.toFixed(1)}%</label>
+            {#if tooltip}
+                <MetricTooltip text={tooltip} />
+            {/if}
             {#if effectiveRange}
                 {@const [rangeMin, rangeMax] = effectiveRange}
                 <span class="text-xs text-gray-500 whitespace-nowrap">
