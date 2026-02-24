@@ -1,7 +1,19 @@
 import { CurrencyDisplay } from '$lib/game/utils/currencyDisplay';
 import type { MacroState } from '$lib/game/types';
 import type { CurrencyMode } from '$lib/game/utils/currencyDisplay';
+import {
+    BTC_AVAILABLE_SUPPLY,
+    EXTERNAL_BTC_HOLDING_FRACTION
+} from '$lib/game/constants/gameConstants';
 import { formatCompactCurrency, formatCompactNumber } from '$lib/utils/compactNumberFormatting';
+
+function getBtcDisplayCap(macro: MacroState): number {
+    const supply = macro.btcCirculatingSupply ?? BTC_AVAILABLE_SUPPLY;
+    if (macro.monetaryStandard === 'bitcoin') {
+        return supply * (1 - EXTERNAL_BTC_HOLDING_FRACTION);
+    }
+    return supply;
+}
 
 /**
  * Format share price with higher precision for sub-dollar amounts.
@@ -46,9 +58,8 @@ export function formatLargeCurrency(
         const btcPrice = currencyDisplay.getBtcPrice(macro);
         if (btcPrice <= 0) return '₿0';
         let btcAmount = amount / btcPrice;
-        if (macro.btcCirculatingSupply != null && macro.btcCirculatingSupply > 0) {
-            btcAmount = Math.min(btcAmount, macro.btcCirculatingSupply);
-        }
+        const cap = getBtcDisplayCap(macro);
+        btcAmount = Math.min(btcAmount, cap);
         return `₿${formatCompactNumber(btcAmount)}`;
     }
     return formatCompactCurrency(amount);

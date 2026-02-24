@@ -1,7 +1,20 @@
 // Currency display system - dual currency (fiat/Bitcoin) formatting
 
 import type { MacroState } from '$lib/game/types';
-import { BTC_AVAILABLE_SUPPLY } from '$lib/game/constants/gameConstants';
+import {
+    BTC_AVAILABLE_SUPPLY,
+    EXTERNAL_BTC_HOLDING_FRACTION
+} from '$lib/game/constants/gameConstants';
+
+/** Max BTC to show when displaying in BTC. Under bitcoin standard uses allocable supply; otherwise circulating. */
+function getDisplayCapSupply(macro: MacroState | null | undefined): number {
+    const supply = macro?.btcCirculatingSupply ?? BTC_AVAILABLE_SUPPLY;
+    if (supply == null || supply <= 0) return BTC_AVAILABLE_SUPPLY;
+    if (macro?.monetaryStandard === 'bitcoin') {
+        return supply * (1 - EXTERNAL_BTC_HOLDING_FRACTION);
+    }
+    return supply;
+}
 
 export type CurrencyMode = 'fiat' | 'bitcoin';
 
@@ -111,11 +124,8 @@ export class CurrencyDisplay {
         const useBtcOnly = macro?.monetaryStandard === 'bitcoin';
         if (useBtcOnly || this.mode === 'bitcoin') {
             let btcAmount = amountInFiat / btcPrice;
-            if (macro?.btcCirculatingSupply != null && macro.btcCirculatingSupply > 0) {
-                btcAmount = Math.min(btcAmount, macro.btcCirculatingSupply);
-            } else {
-                btcAmount = Math.min(btcAmount, BTC_AVAILABLE_SUPPLY);
-            }
+            const cap = getDisplayCapSupply(macro);
+            btcAmount = Math.min(btcAmount, cap);
             return this.formatBTC(btcAmount);
         }
         return this.formatUSD(amountInFiat);
@@ -132,11 +142,8 @@ export class CurrencyDisplay {
         const usd = this.formatUSD(amountInFiat ?? 0);
         let btcAmount = amountInFiat != null && !isNaN(amountInFiat) ? amountInFiat / btcPrice : 0;
         if (this.mode === 'bitcoin') {
-            if (macro?.btcCirculatingSupply != null && macro.btcCirculatingSupply > 0) {
-                btcAmount = Math.min(btcAmount, macro.btcCirculatingSupply);
-            } else {
-                btcAmount = Math.min(btcAmount, BTC_AVAILABLE_SUPPLY);
-            }
+            const cap = getDisplayCapSupply(macro);
+            btcAmount = Math.min(btcAmount, cap);
         }
         const btc = this.formatBTC(btcAmount);
 
@@ -172,6 +179,7 @@ export class CurrencyDisplay {
 
     /**
      * Get supply-consistent BTC price for display (global wealth / supply, floored by market price).
+     * Under bitcoin standard uses allocable supply so displayed amounts stay within game-available BTC.
      * When globalGdp or btcCirculatingSupply are missing/zero, returns asset price only.
      */
     getBtcPrice(macro: MacroState): number {
@@ -180,7 +188,11 @@ export class CurrencyDisplay {
         const supply = macro.btcCirculatingSupply;
         if (supply == null || supply <= 0 || globalGdp == null || globalGdp <= 0) return assetPrice;
         const globalWealth = globalGdp * 4;
-        const supplyConsistentPrice = globalWealth / supply;
+        const displaySupply =
+            macro.monetaryStandard === 'bitcoin'
+                ? supply * (1 - EXTERNAL_BTC_HOLDING_FRACTION)
+                : supply;
+        const supplyConsistentPrice = globalWealth / displaySupply;
         return Math.max(assetPrice, supplyConsistentPrice);
     }
 }
