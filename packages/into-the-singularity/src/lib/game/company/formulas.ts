@@ -86,7 +86,7 @@ export function calculateDailyRevenue(company: Company, macro: MacroState): numb
     const budgetEfficiencyForRevenue = calculateBudgetAllocationEfficiency(
         company.weeklyBudget,
         company.industry,
-        { efficiencyFloor: 0.2 }
+        { efficiencyFloor: 0.15 }
     );
     const allocationRevenueMultiplier = 0.4 + 0.6 * budgetEfficiencyForRevenue;
 
