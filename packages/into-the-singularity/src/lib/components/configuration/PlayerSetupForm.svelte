@@ -63,7 +63,7 @@
                 {/each}
             </select>
         </div>
-        <div class="field-group" title="Different cities around the world have unique regulatory environments and available resources">
+        <div class="field-group" title="Different cities around the world have unique regulatory environments, employee specialties, costs, and available resources">
             <label for="location">Location</label>
             <select
                 id="location"
