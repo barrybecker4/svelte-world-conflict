@@ -2,7 +2,9 @@
 
 /* Global CSS for Galactic Conflict */
 
-/* Disable double-tap zoom on interactive elements (iOS Safari ignores viewport user-scalable) */
+/* Disable double-tap zoom on entire viewport (iOS Safari ignores viewport user-scalable) */
+html,
+body,
 button,
 a {
     touch-action: manipulation;
