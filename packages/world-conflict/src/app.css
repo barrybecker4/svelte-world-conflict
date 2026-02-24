@@ -3,6 +3,12 @@
 
 /* Global CSS for World Conflict */
 
+/* Disable double-tap zoom on iPad/touch devices (iOS Safari ignores viewport user-scalable) */
+html,
+body {
+    touch-action: manipulation;
+}
+
 /* Custom scrollbar styling */
 ::-webkit-scrollbar {
     width: 8px;
