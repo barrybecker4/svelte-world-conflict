@@ -37,7 +37,7 @@
 
 <section class="player-setup-section">
     <h2>Your Company</h2>
-    <div class="form-row">
+    <div class="form-row" title="Unique identifier for the company that you will control in the game">
         <label for="companyName">Company Name</label>
         <input
             id="companyName"
@@ -50,30 +50,34 @@
         />
     </div>
     <div class="form-row form-row-two">
-        <label for="industry">Industry</label>
-        <select
-            id="industry"
-            value={selectedIndustry}
-            onchange={(e) => onIndustryChange(e.currentTarget.value as Industry)}
-            class="select"
-        >
-            {#each industries as { key, name }}
-                <option value={key}>{name}</option>
-            {/each}
-        </select>
-        <label for="location">Location</label>
-        <select
-            id="location"
-            value={selectedLocation}
-            onchange={(e) => onLocationChange(e.currentTarget.value as Location)}
-            class="select"
-        >
-            {#each locations as { key, name }}
-                <option value={key}>{name}</option>
-            {/each}
-        </select>
+        <div class="field-group" title="Each industry has certain advantages/disadvantages and different budget allocation guidelines">
+            <label for="industry">Industry</label>
+            <select
+                id="industry"
+                value={selectedIndustry}
+                onchange={(e) => onIndustryChange(e.currentTarget.value as Industry)}
+                class="select"
+            >
+                {#each industries as { key, name }}
+                    <option value={key}>{name}</option>
+                {/each}
+            </select>
+        </div>
+        <div class="field-group" title="Different cities around the world have unique regulatory environments and available resources">
+            <label for="location">Location</label>
+            <select
+                id="location"
+                value={selectedLocation}
+                onchange={(e) => onLocationChange(e.currentTarget.value as Location)}
+                class="select"
+            >
+                {#each locations as { key, name }}
+                    <option value={key}>{name}</option>
+                {/each}
+            </select>
+        </div>
     </div>
-    <div class="form-row">
+    <div class="form-row" title="A small company is nimble, but a large one has more resources initially">
         <label for="tier">Starting Tier</label>
         <select
             id="tier"
@@ -102,7 +106,14 @@
     }
 
     .form-row-two {
-        grid-template-columns: 120px 1fr 120px 1fr;
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .field-group {
+        display: grid;
+        grid-template-columns: 120px 1fr;
+        gap: 0.5rem 0.75rem;
+        align-items: center;
     }
 
     label {
@@ -138,7 +149,7 @@
 
     @media (max-width: 520px) {
         .form-row-two {
-            grid-template-columns: 120px 1fr;
+            grid-template-columns: 1fr;
         }
     }
 </style>

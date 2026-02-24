@@ -28,6 +28,7 @@
     const availableEndYears = $derived([...END_YEAR_OPTIONS].filter((y) => y >= currentYear));
 
     function formatPolicyTimeout(ms: number): string {
+        if (ms === 0) return 'No vote';
         const s = ms / 1000;
         if (s < 60) return `${s}s`;
         const m = Math.floor(s / 60);
@@ -38,7 +39,7 @@
 
 <section class="game-settings-section">
     <h2>Game Settings</h2>
-    <div class="form-row form-row-slider">
+    <div class="form-row form-row-slider" title="The initial rate that time passes in the game. Players can adjust this by moving a time rate slider in the game. The actual rate will be an average of players' preferences.">
         <label for="baseTimeRate">Time Rate (game-days/sec)</label>
         <div class="slider-wrap">
             <input
@@ -54,7 +55,7 @@
             <span class="slider-value" aria-live="polite">{baseTimeRate.toFixed(1)}</span>
         </div>
     </div>
-    <div class="form-row form-row-slider">
+    <div class="form-row form-row-slider" title="Setting this to 0 means players will not have a chance to vote on policies; decisions are resolved immediately by random outcome.">
         <label for="policyVoteTimeout">Policy decision expiry</label>
         <div class="slider-wrap">
             <input
@@ -70,7 +71,7 @@
             <span class="slider-value" aria-live="polite">{formatPolicyTimeout(policyVoteTimeoutMs)}</span>
         </div>
     </div>
-    <div class="form-row">
+    <div class="form-row" title="The game will end in the year specified or when the singularity is reached, whichever comes first.">
         <label for="endYear">End Year</label>
         <select
             id="endYear"
