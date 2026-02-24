@@ -554,6 +554,20 @@ describe('Bitcoin market integration', () => {
             expect(result.success).toBe(false);
             expect(result.error).toBe('Cannot buy bitcoin under bitcoin standard');
         });
+
+        it('sell bitcoin under bitcoin standard fails', () => {
+            const company = makeCompany({
+                cash: 0,
+                portfolio: { ...createEmptyPortfolio(), bitcoin: 10_000 }
+            });
+            const companies = new Map<string, Company>([[company.id, company]]);
+            const macro = makeMacro({ monetaryStandard: 'bitcoin' });
+
+            const result = executeImmediateAssetTrade(company, 'sell', 'bitcoin', 1_000, macro, companies);
+
+            expect(result.success).toBe(false);
+            expect(result.error).toBe('Cannot sell bitcoin under bitcoin standard');
+        });
     });
 
     describe('portfolio value consistency', () => {

@@ -59,8 +59,11 @@ import { formatBitcoinAmount } from '$lib/game/utils/currencyDisplay';
     let isSubmitting = $state(false);
 
     const assetsWithHoldings = $derived(
-        company
-            ? TRADABLE_ASSETS.filter((a) => getHoldings(company, a) > 0)
+        company && macro
+            ? TRADABLE_ASSETS.filter((a) => {
+                if (macro.monetaryStandard === 'bitcoin' && a === 'bitcoin') return false;
+                return getHoldings(company, a) > 0;
+            })
             : [],
     );
 
@@ -107,6 +110,9 @@ import { formatBitcoinAmount } from '$lib/game/utils/currencyDisplay';
             if (!selectedAsset || getHoldings(company, selectedAsset) === 0) {
                 selectedAsset = assetsWithHoldings[0];
             }
+        }
+        if (macro?.monetaryStandard === 'bitcoin' && selectedAsset === 'bitcoin') {
+            selectedAsset = assetsWithHoldings[0] ?? null;
         }
         if (isOpen && selectedAsset && company) {
             const h = getHoldings(company, selectedAsset);
