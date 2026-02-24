@@ -1,7 +1,10 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { CurrencyDisplay, formatBitcoinAmount } from '../currencyDisplay';
 import type { MacroState } from '$lib/game/types';
-import { BTC_AVAILABLE_SUPPLY } from '$lib/game/constants/gameConstants';
+import {
+    BTC_AVAILABLE_SUPPLY,
+    EXTERNAL_BTC_HOLDING_FRACTION
+} from '$lib/game/constants/gameConstants';
 
 describe('CurrencyDisplay', () => {
     let macro: MacroState;
@@ -180,7 +183,7 @@ describe('CurrencyDisplay', () => {
             expect(display.getBtcPrice(macroUndefined)).toBe(100_000);
         });
 
-        it('should return supply-consistent price when globalGdp and btcCirculatingSupply are set', () => {
+        it('should return supply-consistent price when globalGdp and btcCirculatingSupply are set (fiat)', () => {
             const display = new CurrencyDisplay('bitcoin');
             const macroWithSupply: MacroState = {
                 ...macro,
@@ -193,6 +196,25 @@ describe('CurrencyDisplay', () => {
             const supplyConsistent = globalWealth / BTC_AVAILABLE_SUPPLY;
             expect(price).toBeGreaterThanOrEqual(supplyConsistent);
             expect(price).toBeGreaterThanOrEqual(100_000);
+        });
+
+        it('should use allocable supply for price under bitcoin standard', () => {
+            const display = new CurrencyDisplay('bitcoin');
+            const supply = BTC_AVAILABLE_SUPPLY;
+            const allocableSupply = supply * (1 - EXTERNAL_BTC_HOLDING_FRACTION);
+            const macroBtcStandard: MacroState = {
+                ...macro,
+                monetaryStandard: 'bitcoin',
+                globalGdp: 100_000_000_000_000,
+                btcCirculatingSupply: supply,
+                assetPrices: { ...macro.assetPrices, bitcoin: 100_000 }
+            };
+            const price = display.getBtcPrice(macroBtcStandard);
+            const globalWealth = 100_000_000_000_000 * 4;
+            const supplyConsistentAllocable = globalWealth / allocableSupply;
+            expect(price).toBeGreaterThanOrEqual(supplyConsistentAllocable);
+            expect(price).toBeGreaterThanOrEqual(100_000);
+            expect(price).toBe(supplyConsistentAllocable);
         });
 
         it('should return asset price when supply-consistent is lower (small economy)', () => {
@@ -241,6 +263,28 @@ describe('CurrencyDisplay', () => {
             expect(match).not.toBeNull();
             const displayedBtc = parseFloat((match![1] ?? '').replace(/,/g, ''));
             expect(displayedBtc).toBeLessThanOrEqual(BTC_AVAILABLE_SUPPLY + 1);
+        });
+
+        it('should cap at allocable supply under bitcoin standard (not full circulating)', () => {
+            const display = new CurrencyDisplay('bitcoin');
+            const supply = BTC_AVAILABLE_SUPPLY;
+            const allocableSupply = supply * (1 - EXTERNAL_BTC_HOLDING_FRACTION);
+            const macroBtcStandard: MacroState = {
+                ...macro,
+                monetaryStandard: 'bitcoin',
+                globalGdp: 100_000_000_000_000,
+                btcCirculatingSupply: supply,
+                assetPrices: { ...macro.assetPrices, bitcoin: 100_000 }
+            };
+            const displayPrice = display.getBtcPrice(macroBtcStandard);
+            const hugeFiat = 1e18;
+            const result = display.format(hugeFiat, displayPrice, macroBtcStandard);
+            expect(result).toContain('₿');
+            const match = result.match(/₿([\d,]+)/);
+            expect(match).not.toBeNull();
+            const displayedBtc = parseFloat((match![1] ?? '').replace(/,/g, ''));
+            expect(displayedBtc).toBeLessThanOrEqual(allocableSupply + 1);
+            expect(displayedBtc).toBeLessThan(supply);
         });
     });
 
