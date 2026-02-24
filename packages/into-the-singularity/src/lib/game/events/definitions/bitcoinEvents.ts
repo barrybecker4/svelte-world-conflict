@@ -54,7 +54,7 @@ export const BITCOIN_EVENTS: BlackSwanEvent[] = [
             severity: 3,
             duration: { type: 'instant' },
             primaryEffects: [
-                { type: 'bitcoin_price_change', factor: 1.4, description: 'Bitcoin price increases 40%' },
+                { type: 'bitcoin_price_change', factor: 1.2, description: 'Bitcoin price increases 20%' },
                 { type: 'bitcoin_adoption_change', absolute: 12, description: 'Bitcoin adoption increases 12%' },
                 { type: 'fiat_confidence_change', absolute: -2, description: 'Fiat confidence drops 2 points' }
             ],
