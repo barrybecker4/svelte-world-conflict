@@ -62,9 +62,19 @@ export class GameStorage {
      * Strongly-consistent write for ACTIVE games.
      * Uses optimistic locking (`expectedLastUpdateAt`) to avoid overwriting a newer record.
      *
-     * Writes to DO only. Updates open games registry if status changed.
+     * Writes to DO only for ACTIVE. For COMPLETED: persists to KV and clears DO (reduces DO compute/storage).
      */
     async saveGameStrong(game: GameRecord, expectedLastUpdateAt?: number): Promise<{ lastUpdateAt: number }> {
+        if (game.status === 'COMPLETED') {
+            await this.saveGame(game);
+            try {
+                await this.stateStoreClient.deleteGameRecord(game.gameId);
+            } catch (error) {
+                logger.warn(`[GameStorage] Error deleting from DO for completed game ${game.gameId}:`, error);
+            }
+            return { lastUpdateAt: game.lastUpdateAt ?? Date.now() };
+        }
+
         const { lastUpdateAt } = await this.stateStoreClient.putGameRecord(game.gameId, game, expectedLastUpdateAt);
         game.lastUpdateAt = lastUpdateAt;
 

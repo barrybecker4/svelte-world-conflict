@@ -24,12 +24,15 @@ const activeLoops = new Map<
         game: GameRecord;
         lastTick: number;
         lastBroadcast: number;
+        lastSaveAt: number;
         accumulatedDays: number; // Track fractional days across ticks
     }
 >();
 
 const TICK_INTERVAL_MS = 1000; // Process ticks every 1 second (client requests at this interval)
 const BROADCAST_INTERVAL_MS = 3000; // Larger interval reduces worker allocation rate
+/** At most one PUT /state per game per this interval (reduces DO compute requests). */
+const SAVE_THROTTLE_MS = 2000;
 
 /**
  * Minimum real-time interval between game ticks.
@@ -62,6 +65,7 @@ export async function startGameLoop(gameId: string, storage: GameStorage): Promi
         game,
         lastTick: Date.now(),
         lastBroadcast: Date.now(),
+        lastSaveAt: 0,
         accumulatedDays: 0
     });
 
@@ -176,7 +180,7 @@ function getOrCreateActiveLoop(
     gameId: string,
     gameState: GameState,
     game: GameRecord
-): { loop: GameLoop; game: GameRecord; lastTick: number; lastBroadcast: number; accumulatedDays: number } {
+): { loop: GameLoop; game: GameRecord; lastTick: number; lastBroadcast: number; lastSaveAt: number; accumulatedDays: number } {
     const now = Date.now();
     const existing = activeLoops.get(gameId);
     if (existing) {
@@ -190,6 +194,7 @@ function getOrCreateActiveLoop(
         game,
         lastTick: now,
         lastBroadcast: now,
+        lastSaveAt: 0,
         accumulatedDays: 0
     };
     activeLoops.set(gameId, active);
@@ -200,23 +205,28 @@ function getOrCreateActiveLoop(
  * Persist tick state and broadcast. Returns false if save failed due to version conflict
  * (our state is stale - another request e.g. asset_trade saved first). Caller should reload
  * and return fresh state so clients don't receive stale data that would overwrite correct state.
+ * Skips PUT /state when last save was within SAVE_THROTTLE_MS to reduce DO compute requests.
  */
 async function persistTickState(
     gameId: string,
     game: GameRecord,
     storage: GameStorage,
-    active: { loop: GameLoop; lastBroadcast: number },
+    active: { loop: GameLoop; lastBroadcast: number; lastSaveAt: number },
     now: number,
     stateChanged: boolean
 ): Promise<boolean> {
-    try {
-        await storage.saveGame(game, game.lastUpdateAt || 0);
-        // lastUpdateAt is already set by saveGame from the DO PUT response; avoid extra GET /state
-    } catch (error) {
-        if (error instanceof Error && error.name === 'VersionConflictError') {
-            return false;
+    const saveThrottled = now - active.lastSaveAt < SAVE_THROTTLE_MS;
+    if (!saveThrottled) {
+        try {
+            await storage.saveGame(game, game.lastUpdateAt || 0);
+            // lastUpdateAt is already set by saveGame from the DO PUT response; avoid extra GET /state
+            active.lastSaveAt = now;
+        } catch (error) {
+            if (error instanceof Error && error.name === 'VersionConflictError') {
+                return false;
+            }
+            throw error;
         }
-        throw error;
     }
 
     const shouldBroadcast = stateChanged || now - active.lastBroadcast >= BROADCAST_INTERVAL_MS;
