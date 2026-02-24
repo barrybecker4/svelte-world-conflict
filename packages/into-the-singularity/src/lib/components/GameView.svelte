@@ -114,7 +114,10 @@
     let weWon = $derived.by(() =>
         computeWeWon(weWonLastStanding, gameStatus, gameWinnerCompanyId, company?.id)
     );
-    let gameEnded = $derived(gameStatus === 'COMPLETED');
+    /** Game ended from server record (COMPLETED) or from state (e.g. singularity reached) so Leave shows even if status update was missed */
+    let gameEnded = $derived(
+        gameStatus === 'COMPLETED' || (macro?.singularityReached === true)
+    );
     let showLeaveActions = $derived(computeShowLeaveActions(hasQuitGame, company?.status, weWon, gameEnded));
 
     let gameOverWinnerName = $derived.by(() => {
