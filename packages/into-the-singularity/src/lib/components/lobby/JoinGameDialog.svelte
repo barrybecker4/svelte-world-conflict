@@ -111,7 +111,7 @@
             }}
             class="join-form"
         >
-            <div class="form-group">
+            <div class="form-group" title="Unique identifier for the company that you will control in the game">
                 <label for="companyName">Company Name</label>
                 <input
                     id="companyName"
@@ -125,7 +125,7 @@
             </div>
 
             <div class="form-row">
-                <div class="form-group">
+                <div class="form-group" title="Each industry has certain advantages/disadvantages and different budget allocation guidelines">
                     <label for="industry">Industry</label>
                     <select id="industry" bind:value={selectedIndustry} class="select">
                         {#each industries as { key, name }}
@@ -134,7 +134,7 @@
                     </select>
                 </div>
 
-                <div class="form-group">
+                <div class="form-group" title="Different cities around the world have unique regulatory environments and available resources">
                     <label for="location">Location</label>
                     <select id="location" bind:value={selectedLocation} class="select">
                         {#each locations as { key, name }}
@@ -144,7 +144,7 @@
                 </div>
             </div>
 
-            <div class="form-group">
+            <div class="form-group" title="A small company is nimble, but a large one has more resources initially">
                 <label for="tier">Starting Tier</label>
                 <select id="tier" bind:value={selectedTier} class="select">
                     {#each tiers as { key, name, capitalRange, employeeRange }}
