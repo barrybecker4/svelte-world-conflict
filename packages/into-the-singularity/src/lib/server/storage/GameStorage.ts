@@ -160,7 +160,8 @@ export class GameStorage {
      *
      * Storage strategy:
      * - PENDING games: Stored in KV only (eventual consistency OK for lobby)
-     * - ACTIVE/COMPLETED games: Stored in DO only (strongly consistent)
+     * - ACTIVE games: Stored in DO only (strongly consistent)
+     * - COMPLETED games: Stored in KV only, DO cleared (reduces DO compute/storage; getGame finds via KV)
      *
      * @param expectedLastUpdateAt Optional timestamp for optimistic locking (prevents lost updates)
      */
@@ -178,7 +179,22 @@ export class GameStorage {
             return;
         }
 
-        // ACTIVE/COMPLETED games: write to DO only (strongly consistent)
+        if (game.status === 'COMPLETED') {
+            // Persist to KV so getGame() finds it after we clear DO; then clear DO to free storage and reduce requests.
+            await this.storage.put<StoredGameRecord>(`its_game:${game.gameId}`, toStoredGameRecord(game));
+            try {
+                await this.remoteStore.deleteGame(game.gameId);
+            } catch (error) {
+                logger.warn(`[GameStorage] Error deleting from DO for completed game ${game.gameId}:`, error);
+            }
+            if (previousStatus !== 'COMPLETED') {
+                const statsService = this.getStatsService();
+                await statsService?.recordGameCompleted(game);
+            }
+            return;
+        }
+
+        // ACTIVE games: write to DO only (strongly consistent)
         try {
             // Ensure game state is serialized before sending to DO (GameStateData is JSON-serializable)
             const serializedState = game.gameState ? serializeGameState(game.gameState) : null;
@@ -198,12 +214,6 @@ export class GameStorage {
             } catch (error) {
                 logger.warn(`[GameStorage] Failed to delete stale KV record for ${game.gameId}:`, error);
             }
-
-            // Record stats on status transition (best-effort)
-            if (previousStatus !== 'COMPLETED' && game.status === 'COMPLETED') {
-                const statsService = this.getStatsService();
-                await statsService?.recordGameCompleted(game);
-            }
         } catch (error) {
             throwIfVersionConflict(error, game.gameId, expectedLastUpdateAt);
 
@@ -219,10 +229,6 @@ export class GameStorage {
                     logger.warn(`[GameStorage] DO save failed for ${game.gameId}, falling back to KV.`, error);
                 }
                 await this.storage.put<StoredGameRecord>(`its_game:${game.gameId}`, toStoredGameRecord(game));
-                if (previousStatus !== 'COMPLETED' && game.status === 'COMPLETED') {
-                    const statsService = this.getStatsService();
-                    await statsService?.recordGameCompleted(game);
-                }
                 return;
             }
 

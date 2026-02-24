@@ -68,7 +68,8 @@ export class GameStorage {
      *
      * Storage strategy:
      * - PENDING games: Stored in KV only
-     * - ACTIVE/COMPLETED games: Stored in DO only (strongly consistent)
+     * - ACTIVE games: Stored in DO only (strongly consistent)
+     * - COMPLETED games: Stored in KV only, DO cleared (reduces DO compute/storage; loadGame finds via KV)
      */
     async saveGame(game: GameRecord, expectedLastUpdateAt?: number): Promise<void> {
         const key = `${GAME_KEY_PREFIX}${game.gameId}`;
@@ -83,7 +84,20 @@ export class GameStorage {
             return;
         }
 
-        // ACTIVE/COMPLETED games: write to DO only (strongly consistent)
+        // COMPLETED games: persist to KV and clear DO so loadGame uses KV only
+        if (game.status === 'COMPLETED') {
+            await this.storage.put(key, game);
+            try {
+                await this.remoteStore.deleteGame(game.gameId);
+            } catch (error) {
+                logger.warn(`[GameStorage] Error deleting from DO for completed game ${game.gameId}:`, error);
+            }
+            await this.cacheCoordinator.onGameSaved(game, existingGame?.status);
+            await this.statusHandler.handleStatusChange(game, existingGame?.status);
+            return;
+        }
+
+        // ACTIVE games: write to DO only (strongly consistent)
         try {
             await this.remoteStore.saveGame(game.gameId, game, expectedLastUpdateAt);
         } catch (error) {
