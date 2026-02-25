@@ -601,11 +601,13 @@
 
             <!-- Total daily cost: Discretionary vs Fixed (top-level) -->
             <div class="mb-4">
-                <div class="text-sm text-gray-400 flex items-center mb-2">
-                    Total daily cost
-                    <MetricTooltip text="Total cost per day (weekly average), split into discretionary and fixed. The two charts below break down each slice." />
+                <div class="flex items-center gap-2 mb-2">
+                    <span class="text-lg font-semibold text-white"><CurrencyAmount value={formatCurrency(totalCostPieData.total)} />/day</span>
+                    <span class="text-sm text-gray-400 flex items-center gap-1">
+                        Total daily cost
+                        <MetricTooltip text="Total cost per day (weekly average), split into discretionary and fixed. The two charts below break down each slice." />
+                    </span>
                 </div>
-                <div class="text-lg font-semibold text-white mb-2"><CurrencyAmount value={formatCurrency(totalCostPieData.total)} />/day</div>
                 {#if totalCostPieData.total > 0}
                     <PieChart
                         title="Discretionary vs Fixed"
@@ -623,18 +625,20 @@
             <!-- Breakdown of the two slices in the total pie -->
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 <div>
-                    <div class="text-sm text-gray-400 flex items-center mb-2">
-                        Discretionary breakdown
-                        <MetricTooltip text="How discretionary is allocated: R&D, Marketing, Lobbying, Engineering, Manufacturing, Reserve. Matches your budget sliders." />
+                    <div class="flex items-center gap-2 mb-2">
+                        <span class="text-lg font-semibold text-white"><CurrencyAmount value={formatCurrency(discretionaryBreakdownData.total)} />/day</span>
+                        <span class="text-sm text-gray-400 flex items-center gap-1">
+                            Discretionary breakdown
+                            <MetricTooltip text="How discretionary is allocated: R&D, Marketing, Lobbying, Engineering, Manufacturing, Reserve. Matches your budget sliders." />
+                        </span>
                     </div>
-                    <div class="text-lg font-semibold text-white mb-2"><CurrencyAmount value={formatCurrency(discretionaryBreakdownData.total)} />/day</div>
                     {#if discretionaryBreakdownData.data.length > 0 && discretionaryBreakdownData.total > 0}
                         <PieChart
                             title="Discretionary breakdown"
                             labels={discretionaryBreakdownData.labels}
                             data={discretionaryBreakdownData.data}
                             colors={discretionaryBreakdownData.colors}
-                            height="260px"
+                            height="280px"
                             valueFormat={(value) => formatCurrency(value)}
                         />
                     {:else}
@@ -642,18 +646,20 @@
                     {/if}
                 </div>
                 <div>
-                    <div class="text-sm text-gray-400 flex items-center mb-2">
-                        Fixed breakdown
-                        <MetricTooltip text="How fixed costs break down: Payroll (human wages), AI services, infrastructure (office/hosting), and debt service." />
+                    <div class="flex items-center gap-2 mb-2">
+                        <span class="text-lg font-semibold text-white"><CurrencyAmount value={formatCurrency(fixedCostBreakdownData.total)} />/day</span>
+                        <span class="text-sm text-gray-400 flex items-center gap-1">
+                            Fixed breakdown
+                            <MetricTooltip text="How fixed costs break down: Payroll (human wages), AI services, infrastructure (office/hosting), and debt service." />
+                        </span>
                     </div>
-                    <div class="text-lg font-semibold text-white mb-2"><CurrencyAmount value={formatCurrency(fixedCostBreakdownData.total)} />/day</div>
                     {#if fixedCostBreakdownData.data.length > 0}
                         <PieChart
                             title="Fixed costs breakdown"
                             labels={fixedCostBreakdownData.labels}
                             data={fixedCostBreakdownData.data}
                             colors={fixedCostBreakdownData.colors}
-                            height="260px"
+                            height="280px"
                             valueFormat={(value) => formatCurrency(value)}
                         />
                     {:else}

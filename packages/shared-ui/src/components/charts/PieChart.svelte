@@ -197,7 +197,7 @@
   <div class="chart-wrapper">
     <canvas bind:this={canvas}></canvas>
   </div>
-  
+
   <div class="legend">
     {#each labels as label, index}
       {@const value = data[index] ?? 0}
@@ -234,7 +234,7 @@
 
   .chart-wrapper {
     flex: 1;
-    min-height: 0;
+    min-height: 120px;
     position: relative;
   }
 
@@ -246,18 +246,18 @@
   .legend {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: 4px 8px;
     justify-content: center;
-    margin-top: 8px;
-    padding-top: 8px;
+    margin-top: 6px;
+    padding-top: 6px;
     border-top: 1px solid rgba(71, 85, 105, 0.3);
   }
 
   .legend-item {
     display: flex;
     align-items: center;
-    gap: 6px;
-    padding: 6px 10px;
+    gap: 4px;
+    padding: 2px 6px;
     border-radius: 4px;
     cursor: pointer;
     transition: all 0.2s ease;
@@ -278,21 +278,21 @@
   }
 
   .legend-color {
-    width: 12px;
-    height: 12px;
+    width: 10px;
+    height: 10px;
     border-radius: 2px;
     flex-shrink: 0;
   }
 
   .legend-label {
-    font-size: 0.75rem;
+    font-size: 0.7rem;
     color: #cbd5e1;
     white-space: nowrap;
     font-weight: 500;
   }
 
   .legend-value {
-    font-size: 0.7rem;
+    font-size: 0.65rem;
     color: #94a3b8;
     white-space: nowrap;
   }
