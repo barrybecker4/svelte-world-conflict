@@ -96,7 +96,7 @@ export function processWorkforceChanges(company: Company, state: GameState): voi
     const targetAICounts = distributeAITiers(targetAIHumanEquivalent, gameYear, availableForHiring);
 
     const humanChange = targetHumanCount - company.humanEmployees;
-    const maxWeeklyChange = Math.max(1, Math.floor(company.humanEmployees * 0.2));
+    const maxWeeklyChange = Math.max(1, Math.floor(company.humanEmployees * 0.15));
     const actualHumanChange = Math.max(-maxWeeklyChange, Math.min(maxWeeklyChange, humanChange));
 
     applyHumanEmployeeChanges(company, actualHumanChange, weeklySalary);
@@ -113,7 +113,7 @@ export function processWorkforceChanges(company: Company, state: GameState): voi
         targetAICounts.workers + targetAICounts.assistants + targetAICounts.managers + targetAICounts.executives;
     const aiGap = Math.max(0, targetAICount - currentAICount);
     const maxAIChange = Math.max(
-        Math.max(1, Math.floor(currentAICount * 0.2)),
+        Math.max(1, Math.floor(currentAICount * 0.15)),
         Math.min(50, Math.max(5, Math.floor(aiGap * 0.3)))
     );
     const aiChanges = {

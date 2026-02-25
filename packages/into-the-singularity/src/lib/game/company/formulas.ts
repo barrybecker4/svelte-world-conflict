@@ -95,7 +95,7 @@ export function calculateDailyRevenue(company: Company, macro: MacroState): numb
         standardMultiplier = 1 - macro.btcDeflationRate;
     }
 
-    const randomFactor = 0.95 + Math.random() * 0.1;
+    const randomFactor = 0.96 + Math.random() * 0.08; // ±4% daily variance
     const annualRevenue =
         baseRevenue *
         qualityMultiplier *
@@ -184,6 +184,33 @@ export function calculateDailyCosts(company: Company, macro: MacroState): DailyC
     costs.total = costs.payroll + costs.aiServices + costs.infrastructure + costs.debtService + discretionaryDailyCost;
 
     return costs;
+}
+
+/**
+ * Daily cost breakdown with smoothed discretionary (R&D, marketing, lobbying).
+ * Uses average weekly discretionary (trailing annual revenue / 52 minus fixed costs) so the
+ * pie chart does not swing wildly as weekly revenue accumulates through the week.
+ * Use for display only; game logic continues to use calculateDailyCosts.
+ */
+export function getSmoothedDailyCosts(company: Company): DailyCosts {
+    const smoothedWeekly = CorporateCalculator.calculateSmoothedWeeklyDiscretionary(company);
+    const wb = company.weeklyBudget;
+    const fixedDaily =
+        company.dailyCosts.payroll +
+        company.dailyCosts.aiServices +
+        company.dailyCosts.infrastructure +
+        company.dailyCosts.debtService;
+    const discretionaryDaily = smoothedWeekly / DAYS_PER_WEEK;
+    return {
+        payroll: company.dailyCosts.payroll,
+        aiServices: company.dailyCosts.aiServices,
+        infrastructure: company.dailyCosts.infrastructure,
+        debtService: company.dailyCosts.debtService,
+        rdSpend: (smoothedWeekly * (wb.rdPercent / 100)) / DAYS_PER_WEEK,
+        marketingSpend: (smoothedWeekly * (wb.marketingPercent / 100)) / DAYS_PER_WEEK,
+        lobbyingSpend: (smoothedWeekly * (wb.lobbyingPercent / 100)) / DAYS_PER_WEEK,
+        total: fixedDaily + discretionaryDaily
+    };
 }
 
 function getMonetaryStandardAdjustment(macro: MacroState): number {

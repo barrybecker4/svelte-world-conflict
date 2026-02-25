@@ -18,6 +18,7 @@
     import { getHistoryForPeriod, type TimePeriod } from '$lib/game/macro/macroHistory';
     import { deserializeDate } from '$lib/game/utils/serializationUtils';
     import { buildSharePriceChartData } from '$lib/game/charts/sharePriceChartData';
+    import { getSmoothedDailyCosts } from '$lib/game/company/formulas';
     import { logger } from 'multiplayer-framework/shared';
     import CompanySelector from '$lib/components/pages/CompanySelector.svelte';
     import { formatEmployeeCount } from '$lib/game/utils/companyUtils';
@@ -233,11 +234,11 @@
         macroHistoryForCharts?.currentDate ?? (gameStateSnapshot as GameState | null)?.currentDate ?? new Date()
     );
 
-    // Pie chart data for Daily Cost Breakdown - always show all 7 categories in fixed order so the chart does not jump
+    // Pie chart data for Daily Cost Breakdown - use smoothed costs so the chart does not swing as weekly revenue accumulates
     const costBreakdownData = $derived.by(() => {
-        if (!selectedCompany) return { labels: [], data: [], colors: [] };
+        if (!selectedCompany) return { labels: [], data: [], colors: [], total: 0 };
 
-        const costs = selectedCompany.dailyCosts;
+        const costs = getSmoothedDailyCosts(selectedCompany);
         const costItems = [
             { label: 'Payroll', value: costs.payroll, color: '#3b82f6' },
             { label: 'AI Services', value: costs.aiServices, color: '#10b981' },
@@ -251,7 +252,8 @@
         return {
             labels: costItems.map((item) => item.label),
             data: costItems.map((item) => item.value),
-            colors: costItems.map((item) => item.color)
+            colors: costItems.map((item) => item.color),
+            total: costs.total
         };
     });
 
@@ -561,8 +563,8 @@
             <div class="flex items-center justify-between mb-4">
                 <h2 class="text-2xl font-bold">Daily Cost Breakdown</h2>
                 <div class="text-sm text-gray-400 flex items-center">
-                    Total: <span class="ml-2 text-lg font-semibold text-white"><CurrencyAmount value={formatCurrency(selectedCompany.dailyCosts.total)} /></span>
-                    <MetricTooltip text="Sum of all daily costs. This is the total amount the company spends each day on operations." />
+                    Total: <span class="ml-2 text-lg font-semibold text-white"><CurrencyAmount value={formatCurrency(costBreakdownData.total)} /></span>
+                    <MetricTooltip text="Sum of all daily costs (weekly average). This matches the cost distribution shown in the chart." />
                 </div>
             </div>
             {#if costBreakdownData.data.length > 0}
