@@ -209,9 +209,10 @@ function checkPendingCascades(state: GameState): void {
         if (!prereqsOk || !notBlocked) continue;
 
         const activeEvent = triggerEvent(event, state);
+        const logType = event.id === 'singularity' ? 'world_event' : 'black_swan';
         appendEvent(state, {
             id: uuidv4(),
-            type: 'black_swan',
+            type: logType,
             timestamp: new Date(state.currentDate),
             title: event.name,
             description: event.description,
@@ -255,7 +256,7 @@ export function triggerBitcoinStandardEvent(state: GameState): void {
 
     appendEvent(state, {
         id: uuidv4(),
-        type: 'black_swan',
+        type: 'world_event',
         timestamp: new Date(state.currentDate),
         title: event.name,
         description: event.description,
@@ -293,7 +294,7 @@ export function triggerSingularityNearEvent(state: GameState): void {
 
     appendEvent(state, {
         id: uuidv4(),
-        type: 'black_swan',
+        type: 'world_event',
         timestamp: new Date(state.currentDate),
         title: event.name,
         description: event.description,
