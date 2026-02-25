@@ -187,10 +187,11 @@ import { WEEKS_PER_YEAR, getMaxHumanEmployeesPerCompany } from '$lib/game/consta
 </script>
 
 {#if company && macro}
-    <div class="space-y-6">
-        <h2 class="text-2xl font-bold">Weekly Budget Allocation</h2>
+    <div class="flex flex-col">
+        <div class="space-y-6 pb-24">
+            <h2 class="text-2xl font-bold">Weekly Budget Allocation</h2>
 
-        <DiscretionarySpendingSection
+            <DiscretionarySpendingSection
             {budget}
             {discretionaryBudget}
             allocatedPercent={allocatedPercent}
@@ -306,35 +307,38 @@ import { WEEKS_PER_YEAR, getMaxHumanEmployeesPerCompany } from '$lib/game/consta
                 </div>
             </div>
         </div>
+        </div>
 
-        <!-- Submit Button -->
-        {#if company.status !== 'active'}
-            <div class="rounded bg-amber-900/30 border border-amber-700/50 text-amber-200 px-4 py-3 text-sm">
-                Your company is no longer active (e.g. bankrupt). Budget cannot be updated.
+        <!-- Sticky Submit Bar: extends to viewport bottom, opaque so content does not show through -->
+        <div class="sticky bottom-0 z-10 -mx-6 mt-6 flex flex-col gap-3 border-t border-gray-700 bg-gray-900 px-6 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.3)] [background-color:#111827]">
+            {#if company.status !== 'active'}
+                <div class="rounded bg-amber-900/30 border border-amber-700/50 text-amber-200 px-4 py-3 text-sm">
+                    Your company is no longer active (e.g. bankrupt). Budget cannot be updated.
+                </div>
+            {/if}
+            <div class="flex justify-end">
+                <button
+                    onclick={submitBudget}
+                    disabled={isSubmitting || allocatedPercent > 100 || company.status !== 'active'}
+                    class="flex items-center gap-2 px-6 py-2 rounded font-medium transition-colors
+                        {showSuccess
+                            ? 'bg-green-600 text-white cursor-default'
+                            : 'bg-blue-600 hover:bg-blue-700 disabled:bg-gray-600 disabled:cursor-not-allowed'}"
+                    aria-live="polite"
+                    aria-label={showSuccess ? 'Budget saved' : isSubmitting ? 'Submitting' : 'Submit budget'}
+                >
+                    {#if showSuccess}
+                        <svg class="shrink-0 size-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                        </svg>
+                        Saved
+                    {:else if isSubmitting}
+                        Submitting...
+                    {:else}
+                        Submit Budget
+                    {/if}
+                </button>
             </div>
-        {/if}
-        <div class="flex justify-end">
-            <button
-                onclick={submitBudget}
-                disabled={isSubmitting || allocatedPercent > 100 || company.status !== 'active'}
-                class="flex items-center gap-2 px-6 py-2 rounded font-medium transition-colors
-                    {showSuccess
-                        ? 'bg-green-600 text-white cursor-default'
-                        : 'bg-blue-600 hover:bg-blue-700 disabled:bg-gray-600 disabled:cursor-not-allowed'}"
-                aria-live="polite"
-                aria-label={showSuccess ? 'Budget saved' : isSubmitting ? 'Submitting' : 'Submit budget'}
-            >
-                {#if showSuccess}
-                    <svg class="shrink-0 size-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
-                    </svg>
-                    Saved
-                {:else if isSubmitting}
-                    Submitting...
-                {:else}
-                    Submit Budget
-                {/if}
-            </button>
         </div>
     </div>
 {:else}
