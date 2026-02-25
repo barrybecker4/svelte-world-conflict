@@ -88,7 +88,7 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
             }
         ],
         consequenceYes: 'More social unrest, but also higher economic activity and consumption',
-        consequenceNo: 'Risk of AI discontent. Slow growth in the economy'
+        consequenceNo: 'Risk of AI discontent. Slower growth in the economy'
     },
 
     // agi
