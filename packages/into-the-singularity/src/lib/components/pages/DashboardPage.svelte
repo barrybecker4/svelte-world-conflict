@@ -332,64 +332,6 @@
                 </div>
             </div>
         </div>
-
-        <!-- Asset Prices -->
-        <div class="game-panel p-6">
-            <h2 class="text-2xl font-bold mb-4">Asset Prices</h2>
-            <div class="grid grid-cols-2 md:grid-cols-5 gap-4">
-                <div>
-                    <div class="text-sm text-gray-400 flex items-center">
-                        Stock Index
-                        <MetricTooltip text="Current market price of the stock index. Stocks represent ownership in companies and their prices fluctuate with market conditions and economic performance." />
-                    </div>
-                    <div class="text-lg font-semibold">
-                        <CurrencyAmount value={formatCurrency(macro.assetPrices.stockIndex)} />
-                    </div>
-                </div>
-                <div>
-                    <div class="text-sm text-gray-400 flex items-center">
-                        Bond Index
-                        <MetricTooltip text="Current market price of the bond index. Bonds are debt securities that pay interest. Prices are inversely related to interest rates." />
-                    </div>
-                    <div class="text-lg font-semibold">
-                        <CurrencyAmount value={formatCurrency(macro.assetPrices.bondIndex)} />
-                    </div>
-                </div>
-                <div>
-                    <div class="text-sm text-gray-400 flex items-center">
-                        Gold (oz)
-                        <MetricTooltip text="Current market price of one ounce of gold. Gold is a traditional store of value and hedge against inflation." />
-                    </div>
-                    <div class="text-lg font-semibold">
-                        <CurrencyAmount value={formatCurrency(macro.assetPrices.gold)} />
-                    </div>
-                </div>
-                <div>
-                    <div class="text-sm text-gray-400 flex items-center">
-                        Bitcoin
-                        <MetricTooltip text={macro.monetaryStandard === 'bitcoin'
-                            ? "Under bitcoin standard the unit of account is fixed: 1 BTC = 1 BTC."
-                            : "Current market price of Bitcoin. Bitcoin is a decentralized digital currency with a fixed supply, making it a deflationary asset."} />
-                    </div>
-                    <div class="text-lg font-semibold">
-                        {#if macro.monetaryStandard === 'bitcoin'}
-                            <CurrencyAmount value="₿1" />
-                        {:else}
-                            <CurrencyAmount value={formatCurrency(macro.assetPrices.bitcoin)} />
-                        {/if}
-                    </div>
-                </div>
-                <div>
-                    <div class="text-sm text-gray-400 flex items-center">
-                        Real Estate
-                        <MetricTooltip text="Current market price per unit of real estate. Real estate values are influenced by economic conditions, interest rates, and population growth." />
-                    </div>
-                    <div class="text-lg font-semibold">
-                        <CurrencyAmount value={formatCurrency(macro.assetPrices.realEstate)} />
-                    </div>
-                </div>
-            </div>
-        </div>
     </div>
 {:else}
     <div class="game-panel p-6">

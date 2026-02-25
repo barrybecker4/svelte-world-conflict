@@ -214,11 +214,6 @@
         }
     }
 
-    function getYearsInOperation(company: Company | null): number {
-        if (!company || !macro) return 0;
-        return macro.yearsElapsed;
-    }
-
     function selectCompany(companyId: string) {
         selectedCompanyId = companyId;
     }
@@ -356,7 +351,12 @@
         <!-- Company Overview -->
         <div class="game-panel p-6">
             <div class="flex items-center justify-between mb-4">
-                <h2 class="text-2xl font-bold">Company Overview</h2>
+                <h2 class="text-2xl font-bold">
+                    Company Overview
+                    {#if selectedCompany.status === 'bankrupt'}
+                        <span class="text-red-400">(Bankrupt)</span>
+                    {/if}
+                </h2>
                 {#if !isEditable}
                     <span class="text-sm text-gray-400">Read Only</span>
                 {/if}
@@ -375,14 +375,6 @@
                     <div class="text-lg font-semibold">{LOCATIONS[selectedCompany.location]?.name || selectedCompany.location}</div>
                 </div>
                 <div>
-                    <div class="text-sm text-gray-400">Status</div>
-                    <div class="text-lg font-semibold capitalize">{selectedCompany.status}</div>
-                </div>
-                <div>
-                    <div class="text-sm text-gray-400">Years in Operation</div>
-                    <div class="text-lg font-semibold">{getYearsInOperation(selectedCompany)}</div>
-                </div>
-                <div>
                     <div class="text-sm text-gray-400 flex items-center">
                         Market Share
                         <MetricTooltip text="Your company's percentage share of the total market in your industry. Updated weekly and influenced by product quality, brand strength, revenue growth, and other performance factors. Higher market share typically leads to more revenue and competitive advantage." />
@@ -395,6 +387,12 @@
                         <MetricTooltip text="A measure of your product's quality on a scale of 0-100. Higher quality improves customer satisfaction, brand strength, and can increase revenue." />
                     </div>
                     <div class="text-lg font-semibold">{selectedCompany.productQuality.toFixed(1)}/100</div>
+                    <div class="w-full bg-gray-700 rounded-full h-2 mt-2">
+                        <div
+                            class="bg-blue-500 h-2 rounded-full"
+                            style="width: {selectedCompany.productQuality}%"
+                        ></div>
+                    </div>
                 </div>
                 <div>
                     <div class="text-sm text-gray-400 flex items-center">
@@ -402,6 +400,12 @@
                         <MetricTooltip text="The strength of your company's brand on a scale of 0-100. Strong brands command premium prices and customer loyalty, improving revenue and market position." />
                     </div>
                     <div class="text-lg font-semibold">{selectedCompany.brandStrength.toFixed(1)}/100</div>
+                    <div class="w-full bg-gray-700 rounded-full h-2 mt-2">
+                        <div
+                            class="bg-purple-500 h-2 rounded-full"
+                            style="width: {selectedCompany.brandStrength}%"
+                        ></div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -459,13 +463,6 @@
                 </div>
                 <div>
                     <div class="text-sm text-gray-400 flex items-center">
-                        Weekly Revenue
-                        <MetricTooltip text="Total revenue generated over the past week. Calculated from daily revenue or tracked separately." />
-                    </div>
-                    <div class="text-lg font-semibold"><CurrencyAmount value={formatCurrency(selectedCompany.weeklyRevenue || selectedCompany.dailyRevenue * 7)} /></div>
-                </div>
-                <div>
-                    <div class="text-sm text-gray-400 flex items-center">
                         Annual Revenue
                         <MetricTooltip text="Total revenue generated over the past year (trailing annual revenue). This is used in valuation calculations." />
                     </div>
@@ -506,10 +503,9 @@
             </div>
         </div>
 
-        <!-- Stock Share Price Chart -->
         <div class="game-panel p-6">
             <div class="flex items-center justify-between mb-4">
-                <h2 class="text-2xl font-bold">Stock Share Price</h2>
+                <h2 class="text-2xl font-bold">Stock Price</h2>
                 <div class="flex items-center gap-4">
                     <div class="text-sm text-gray-400 flex items-center">
                         Current: <span class="ml-2 text-lg font-semibold text-white"><CurrencyAmount value={formatSharePrice(selectedCompany.sharePrice)} /></span>
@@ -553,10 +549,10 @@
 
             {#if isEditable && selectedCompany.status === 'active' && selectedCompany.sharePrice > 0}
                 <div class="mt-6 pt-6 border-t border-gray-700">
-                    <h3 class="text-lg font-semibold mb-3">Stock Buyback</h3>
-                    <p class="text-sm text-gray-400 mb-3">
-                        Spend cash to repurchase and retire shares. This reduces shares outstanding and raises the price per share.
-                    </p>
+                    <h3 class="text-lg font-semibold mb-3 flex items-center gap-1">
+                        Stock Buyback
+                        <MetricTooltip text="Spend cash to repurchase and retire shares. Reduces shares outstanding and raises the price per share." />
+                    </h3>
                     <div class="flex flex-wrap items-end gap-4">
                         <div class="flex-1 min-w-[200px]">
                             <CashAmountSlider
@@ -598,13 +594,13 @@
 
         <!-- Cost Breakdown -->
         <div class="game-panel p-6">
-            <h2 class="text-2xl font-bold mb-2">Daily Cost Breakdown</h2>
-            <p class="text-sm text-gray-400 mb-4 max-w-3xl">
-                Total cost is split into <strong class="text-gray-300">discretionary</strong> (allocated by your budget sliders) and <strong class="text-gray-300">fixed</strong> (payroll, AI, infrastructure, debt). The first chart shows that split; the two below show how each part is spent.
-            </p>
+            <h2 class="text-2xl font-bold mb-3 flex items-center gap-1">
+                Daily Cost Breakdown
+                <MetricTooltip text="Total cost is split into discretionary (allocated by your budget sliders) and fixed (payroll, AI, infrastructure, debt). The first chart shows that split; the two below show how each part is spent." />
+            </h2>
 
             <!-- Total daily cost: Discretionary vs Fixed (top-level) -->
-            <div class="mb-6">
+            <div class="mb-4">
                 <div class="text-sm text-gray-400 flex items-center mb-2">
                     Total daily cost
                     <MetricTooltip text="Total cost per day (weekly average), split into discretionary and fixed. The two charts below break down each slice." />
@@ -616,20 +612,19 @@
                         labels={totalCostPieData.labels}
                         data={totalCostPieData.data}
                         colors={totalCostPieData.colors}
-                        height="320px"
+                        height="260px"
                         valueFormat={(value) => formatCurrency(value)}
                     />
-                    <p class="text-xs text-gray-500 mt-2">The two charts below break down each slice.</p>
                 {:else}
                     <div class="text-center text-gray-400 py-8">No cost data</div>
                 {/if}
             </div>
 
             <!-- Breakdown of the two slices in the total pie -->
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 <div>
                     <div class="text-sm text-gray-400 flex items-center mb-2">
-                        Breakdown of Discretionary (left slice above)
+                        Discretionary breakdown
                         <MetricTooltip text="How discretionary is allocated: R&D, Marketing, Lobbying, Engineering, Manufacturing, Reserve. Matches your budget sliders." />
                     </div>
                     <div class="text-lg font-semibold text-white mb-2"><CurrencyAmount value={formatCurrency(discretionaryBreakdownData.total)} />/day</div>
@@ -639,7 +634,7 @@
                             labels={discretionaryBreakdownData.labels}
                             data={discretionaryBreakdownData.data}
                             colors={discretionaryBreakdownData.colors}
-                            height="320px"
+                            height="260px"
                             valueFormat={(value) => formatCurrency(value)}
                         />
                     {:else}
@@ -648,7 +643,7 @@
                 </div>
                 <div>
                     <div class="text-sm text-gray-400 flex items-center mb-2">
-                        Breakdown of Fixed (right slice above)
+                        Fixed breakdown
                         <MetricTooltip text="How fixed costs break down: Payroll (human wages), AI services, infrastructure (office/hosting), and debt service." />
                     </div>
                     <div class="text-lg font-semibold text-white mb-2"><CurrencyAmount value={formatCurrency(fixedCostBreakdownData.total)} />/day</div>
@@ -658,52 +653,12 @@
                             labels={fixedCostBreakdownData.labels}
                             data={fixedCostBreakdownData.data}
                             colors={fixedCostBreakdownData.colors}
-                            height="320px"
+                            height="260px"
                             valueFormat={(value) => formatCurrency(value)}
                         />
                     {:else}
                         <div class="text-center text-gray-400 py-8">No fixed cost data</div>
                     {/if}
-                </div>
-            </div>
-        </div>
-
-        <!-- Performance Indicators -->
-        <div class="game-panel p-6">
-            <h2 class="text-2xl font-bold mb-4">Performance Indicators</h2>
-            <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-                <div>
-                    <div class="text-sm text-gray-400 flex items-center">
-                        Revenue Growth Rate
-                        <MetricTooltip text="The annual percentage rate at which your company's revenue is growing. Positive growth indicates expansion, while negative growth suggests declining business." />
-                    </div>
-                    <div class="text-lg font-semibold">
-                        {(selectedCompany.revenueGrowthRate * 100).toFixed(1)}%
-                    </div>
-                </div>
-                <div>
-                    <div class="text-sm text-gray-400">Product Quality</div>
-                    <div class="text-lg font-semibold">{selectedCompany.productQuality.toFixed(1)}/100</div>
-                    <div class="w-full bg-gray-700 rounded-full h-2 mt-2">
-                        <div
-                            class="bg-blue-500 h-2 rounded-full"
-                            style="width: {selectedCompany.productQuality}%"
-                        ></div>
-                    </div>
-                </div>
-                <div>
-                    <div class="text-sm text-gray-400">Brand Strength</div>
-                    <div class="text-lg font-semibold">{selectedCompany.brandStrength.toFixed(1)}/100</div>
-                    <div class="w-full bg-gray-700 rounded-full h-2 mt-2">
-                        <div
-                            class="bg-purple-500 h-2 rounded-full"
-                            style="width: {selectedCompany.brandStrength}%"
-                        ></div>
-                    </div>
-                </div>
-                <div>
-                    <div class="text-sm text-gray-400">Market Share</div>
-                    <div class="text-lg font-semibold">{selectedCompany.marketShare.toFixed(3)}%</div>
                 </div>
             </div>
         </div>
