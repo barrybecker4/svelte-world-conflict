@@ -19,6 +19,9 @@
     import { deserializeDate } from '$lib/game/utils/serializationUtils';
     import { buildSharePriceChartData } from '$lib/game/charts/sharePriceChartData';
     import { getSmoothedDailyCosts } from '$lib/game/company/formulas';
+    import { CorporateCalculator } from '$lib/game/company/CorporateCalculator';
+    import { getReservePercent } from '$lib/game/types';
+    import { DAYS_PER_WEEK } from '$lib/game/constants/gameConstants';
     import { logger } from 'multiplayer-framework/shared';
     import CompanySelector from '$lib/components/pages/CompanySelector.svelte';
     import { formatEmployeeCount } from '$lib/game/utils/companyUtils';
@@ -234,26 +237,61 @@
         macroHistoryForCharts?.currentDate ?? (gameStateSnapshot as GameState | null)?.currentDate ?? new Date()
     );
 
-    // Pie chart data for Daily Cost Breakdown - use smoothed costs so the chart does not swing as weekly revenue accumulates
-    const costBreakdownData = $derived.by(() => {
-        if (!selectedCompany) return { labels: [], data: [], colors: [], total: 0 };
+    // Fixed costs (payroll, AI, infrastructure, debt) - actual cost of running the company
+    const fixedCostBreakdownData = $derived.by(() => {
+        if (!selectedCompany) return { labels: [] as string[], data: [] as number[], colors: [] as string[], total: 0 };
 
         const costs = getSmoothedDailyCosts(selectedCompany);
-        const costItems = [
+        const items = [
             { label: 'Payroll', value: costs.payroll, color: '#3b82f6' },
             { label: 'AI Services', value: costs.aiServices, color: '#10b981' },
             { label: 'Infrastructure', value: costs.infrastructure, color: '#f59e0b' },
-            { label: 'Debt Service', value: costs.debtService, color: '#ef4444' },
-            { label: 'R&D Spending', value: costs.rdSpend, color: '#8b5cf6' },
-            { label: 'Marketing', value: costs.marketingSpend, color: '#ec4899' },
-            { label: 'Lobbying', value: costs.lobbyingSpend, color: '#06b6d4' }
+            { label: 'Debt Service', value: costs.debtService, color: '#ef4444' }
         ];
-
+        const total = costs.payroll + costs.aiServices + costs.infrastructure + costs.debtService;
         return {
-            labels: costItems.map((item) => item.label),
-            data: costItems.map((item) => item.value),
-            colors: costItems.map((item) => item.color),
-            total: costs.total
+            labels: items.map((i) => i.label),
+            data: items.map((i) => i.value),
+            colors: items.map((i) => i.color),
+            total
+        };
+    });
+
+    // Discretionary allocation: how the remainder (after fixed costs) is split - R&D, marketing, lobbying, engineering, manufacturing, reserve
+    const discretionaryBreakdownData = $derived.by(() => {
+        if (!selectedCompany) return { labels: [] as string[], data: [] as number[], colors: [] as string[], total: 0 };
+
+        const smoothedWeekly = CorporateCalculator.calculateSmoothedWeeklyDiscretionary(selectedCompany);
+        const wb = selectedCompany.weeklyBudget;
+        const reservePercent = getReservePercent(wb);
+        const daily = DAYS_PER_WEEK;
+        const items = [
+            { label: 'R&D', value: (smoothedWeekly * (wb.rdPercent / 100)) / daily, color: '#8b5cf6' },
+            { label: 'Marketing', value: (smoothedWeekly * (wb.marketingPercent / 100)) / daily, color: '#ec4899' },
+            { label: 'Lobbying', value: (smoothedWeekly * (wb.lobbyingPercent / 100)) / daily, color: '#06b6d4' },
+            { label: 'Engineering', value: (smoothedWeekly * (wb.engineeringPercent / 100)) / daily, color: '#84cc16' },
+            { label: 'Manufacturing', value: (smoothedWeekly * (wb.manufacturingPercent / 100)) / daily, color: '#eab308' },
+            { label: 'Reserve', value: (smoothedWeekly * (reservePercent / 100)) / daily, color: '#64748b' }
+        ];
+        const total = smoothedWeekly / daily;
+        return {
+            labels: items.map((i) => i.label),
+            data: items.map((i) => i.value),
+            colors: items.map((i) => i.color),
+            total
+        };
+    });
+
+    // Total cost pie: two slices (Discretionary | Fixed); the two breakdown pies below break down each slice
+    const totalCostPieData = $derived.by(() => {
+        const discretionary = discretionaryBreakdownData.total;
+        const fixed = fixedCostBreakdownData.total;
+        const total = discretionary + fixed;
+        return {
+            labels: ['Discretionary', 'Fixed'],
+            data: [discretionary, fixed],
+            colors: ['#8b5cf6', '#f59e0b'],
+            total
         };
     });
 
@@ -560,25 +598,74 @@
 
         <!-- Cost Breakdown -->
         <div class="game-panel p-6">
-            <div class="flex items-center justify-between mb-4">
-                <h2 class="text-2xl font-bold">Daily Cost Breakdown</h2>
-                <div class="text-sm text-gray-400 flex items-center">
-                    Total: <span class="ml-2 text-lg font-semibold text-white"><CurrencyAmount value={formatCurrency(costBreakdownData.total)} /></span>
-                    <MetricTooltip text="Sum of all daily costs (weekly average). This matches the cost distribution shown in the chart." />
+            <h2 class="text-2xl font-bold mb-2">Daily Cost Breakdown</h2>
+            <p class="text-sm text-gray-400 mb-4 max-w-3xl">
+                Total cost is split into <strong class="text-gray-300">discretionary</strong> (allocated by your budget sliders) and <strong class="text-gray-300">fixed</strong> (payroll, AI, infrastructure, debt). The first chart shows that split; the two below show how each part is spent.
+            </p>
+
+            <!-- Total daily cost: Discretionary vs Fixed (top-level) -->
+            <div class="mb-6">
+                <div class="text-sm text-gray-400 flex items-center mb-2">
+                    Total daily cost
+                    <MetricTooltip text="Total cost per day (weekly average), split into discretionary and fixed. The two charts below break down each slice." />
+                </div>
+                <div class="text-lg font-semibold text-white mb-2"><CurrencyAmount value={formatCurrency(totalCostPieData.total)} />/day</div>
+                {#if totalCostPieData.total > 0}
+                    <PieChart
+                        title="Discretionary vs Fixed"
+                        labels={totalCostPieData.labels}
+                        data={totalCostPieData.data}
+                        colors={totalCostPieData.colors}
+                        height="320px"
+                        valueFormat={(value) => formatCurrency(value)}
+                    />
+                    <p class="text-xs text-gray-500 mt-2">The two charts below break down each slice.</p>
+                {:else}
+                    <div class="text-center text-gray-400 py-8">No cost data</div>
+                {/if}
+            </div>
+
+            <!-- Breakdown of the two slices in the total pie -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div>
+                    <div class="text-sm text-gray-400 flex items-center mb-2">
+                        Breakdown of Discretionary (left slice above)
+                        <MetricTooltip text="How discretionary is allocated: R&D, Marketing, Lobbying, Engineering, Manufacturing, Reserve. Matches your budget sliders." />
+                    </div>
+                    <div class="text-lg font-semibold text-white mb-2"><CurrencyAmount value={formatCurrency(discretionaryBreakdownData.total)} />/day</div>
+                    {#if discretionaryBreakdownData.data.length > 0 && discretionaryBreakdownData.total > 0}
+                        <PieChart
+                            title="Discretionary breakdown"
+                            labels={discretionaryBreakdownData.labels}
+                            data={discretionaryBreakdownData.data}
+                            colors={discretionaryBreakdownData.colors}
+                            height="320px"
+                            valueFormat={(value) => formatCurrency(value)}
+                        />
+                    {:else}
+                        <div class="text-center text-gray-400 py-8">No discretionary budget</div>
+                    {/if}
+                </div>
+                <div>
+                    <div class="text-sm text-gray-400 flex items-center mb-2">
+                        Breakdown of Fixed (right slice above)
+                        <MetricTooltip text="How fixed costs break down: Payroll (human wages), AI services, infrastructure (office/hosting), and debt service." />
+                    </div>
+                    <div class="text-lg font-semibold text-white mb-2"><CurrencyAmount value={formatCurrency(fixedCostBreakdownData.total)} />/day</div>
+                    {#if fixedCostBreakdownData.data.length > 0}
+                        <PieChart
+                            title="Fixed costs breakdown"
+                            labels={fixedCostBreakdownData.labels}
+                            data={fixedCostBreakdownData.data}
+                            colors={fixedCostBreakdownData.colors}
+                            height="320px"
+                            valueFormat={(value) => formatCurrency(value)}
+                        />
+                    {:else}
+                        <div class="text-center text-gray-400 py-8">No fixed cost data</div>
+                    {/if}
                 </div>
             </div>
-            {#if costBreakdownData.data.length > 0}
-                <PieChart
-                    title="Cost Distribution"
-                    labels={costBreakdownData.labels}
-                    data={costBreakdownData.data}
-                    colors={costBreakdownData.colors}
-                    height="400px"
-                    valueFormat={(value) => formatCurrency(value)}
-                />
-            {:else}
-                <div class="text-center text-gray-400 py-8">No cost data available</div>
-            {/if}
         </div>
 
         <!-- Performance Indicators -->
