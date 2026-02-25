@@ -186,6 +186,23 @@ export class CorporateCalculator {
     }
 
     /**
+     * Smoothed weekly discretionary for display (e.g. cost breakdown pie chart).
+     * Uses average weekly revenue (trailing annual / 52) instead of accumulating weekly revenue,
+     * so the breakdown does not swing from low early in the week to high at end of week.
+     */
+    static calculateSmoothedWeeklyDiscretionary(company: Company): number {
+        const weeklyRevenue =
+            company.trailingAnnualRevenue > 0 ? company.trailingAnnualRevenue / 52 : company.dailyRevenue * 7;
+        const weeklyFixedCosts =
+            (company.dailyCosts.payroll +
+                company.dailyCosts.infrastructure +
+                company.dailyCosts.debtService +
+                (company.dailyCosts.aiServices * 30) / 7) *
+            7;
+        return Math.max(0, weeklyRevenue - weeklyFixedCosts);
+    }
+
+    /**
      * Get industry P/S (Price-to-Sales) ratio
      * Varies by industry and monetary standard
      */
