@@ -8,47 +8,36 @@ export interface TechBiasResult {
     minGrowthFloor: number;
 }
 
-/**
- * Technology bias from milestones and game years.
- * Higher tech advancement raises trend growth floor and adds positive bias.
- */
 export function calculateTechBias(macro: MacroState): TechBiasResult {
-    const techBiasFromMilestones = (macro.achievedMilestones?.length ?? 0) * 0.004;
-    const techBiasFromYears = (macro.yearsElapsed ?? 0) * 0.0025;
+    const milestoneCount = macro.achievedMilestones?.length ?? 0;
+    const yearsElapsed = macro.yearsElapsed ?? 0;
+    const techBiasFromMilestones = milestoneCount * 0.004;
+    const techBiasFromYears = yearsElapsed * 0.0025;
     const techBias = techBiasFromMilestones + techBiasFromYears;
-    const rawTechFloor = -0.05 + (macro.achievedMilestones?.length ?? 0) * 0.005 + (macro.yearsElapsed ?? 0) * 0.002;
+    const rawTechFloor = -0.05 + milestoneCount * 0.005 + yearsElapsed * 0.002;
     const minGrowthFloor = Math.max(-0.05, Math.min(0.01, rawTechFloor));
     return { techBias, minGrowthFloor };
 }
 
-/**
- * Year-over-year wealth change rate, annualized (quarterly updates * 4).
- * Returns 0 when previousWealth is 0 or negative.
- */
 export function calculateWealthChangeRate(currentWealth: number, previousWealth: number): number {
     if (previousWealth <= 0) return 0;
     const wealthChange = (currentWealth - previousWealth) / previousWealth;
     return wealthChange * 4;
 }
 
-/**
- * Effective quarterly growth multiplier from AI, milestones, and AGI/ASI regime.
- */
+function milestoneGrowthMultiplier(macro: MacroState): number {
+    if (macro.achievedMilestones.includes('asi')) return 1.2;
+    if (macro.achievedMilestones.includes('agi')) return 1.1;
+    return 1;
+}
+
 export function calculateEffectiveQuarterlyGrowthFactor(macro: MacroState): number {
     const techBoost = 1 + macro.aiProductivityGain * 0.5;
     const milestoneBoost = 1 + macro.achievedMilestones.length * 0.01;
-    let factor = techBoost * milestoneBoost;
-    if (macro.achievedMilestones.includes('asi')) {
-        factor *= 1.2;
-    } else if (macro.achievedMilestones.includes('agi')) {
-        factor *= 1.1;
-    }
-    return factor;
+    const baseFactor = techBoost * milestoneBoost;
+    return baseFactor * milestoneGrowthMultiplier(macro);
 }
 
-/**
- * Fundamental-based sentiment from GDP growth, fear, rate expectations, unemployment.
- */
 export function calculateFundamentalSentiment(macro: MacroState): number {
     const baseSentiment = 0.5;
     const growthImpact = macro.gdpGrowthRate * 10;
@@ -59,19 +48,21 @@ export function calculateFundamentalSentiment(macro: MacroState): number {
     return baseSentiment + growthImpact + fearImpact + rateExpectationImpact + unemploymentImpact;
 }
 
-/**
- * Sum fiat confidence delta from active event effects.
- * appliedEffects contains primary + secondary (no double-counting).
- */
+function sumFiatConfidenceFromEffects(effects: ActiveEvent['appliedEffects']): number {
+    const list = effects ?? [];
+    return list
+        .filter(effect => effect.type === 'fiat_confidence_change')
+        .reduce((sum, effect) => sum + (effect.absolute ?? 0), 0);
+}
+
+function fiatConfidenceDeltaForEvent(event: ActiveEvent, currentDate: Date): number {
+    if (event.endDate && event.endDate <= currentDate) return 0;
+    return sumFiatConfidenceFromEffects(event.appliedEffects);
+}
+
 export function sumFiatConfidenceFromEvents(activeEvents: ActiveEvent[], currentDate: Date): number {
-    let total = 0;
-    for (const activeEvent of activeEvents) {
-        if (activeEvent.endDate && activeEvent.endDate <= currentDate) continue;
-        for (const effect of activeEvent.appliedEffects ?? []) {
-            if (effect.type === 'fiat_confidence_change') {
-                total += effect.absolute ?? 0;
-            }
-        }
-    }
-    return total;
+    return activeEvents.reduce(
+        (total, event) => total + fiatConfidenceDeltaForEvent(event, currentDate),
+        0
+    );
 }

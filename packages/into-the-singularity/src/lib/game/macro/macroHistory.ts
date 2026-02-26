@@ -12,202 +12,272 @@ export interface AggregatedDataPoint {
 }
 
 function toEntryDate(entry: MacroHistoryEntry): Date {
-    return deserializeDate(entry.date as Date | string | undefined);
+    const raw = entry.date as Date | string | undefined;
+    return deserializeDate(raw);
 }
 
-/**
- * Filter history entries to those within the date range (inclusive).
- */
 export function filterHistoryByDateRange(
     history: MacroHistoryEntry[],
     startDate: Date,
     endDate: Date
 ): MacroHistoryEntry[] {
     return history.filter(entry => {
-        const d = toEntryDate(entry);
-        return d >= startDate && d <= endDate;
+        const date = toEntryDate(entry);
+        return date >= startDate && date <= endDate;
     });
 }
 
-/**
- * Get history data for a specific time period
- */
+function getWeekStartDate(endDate: Date, daysBack: number): Date {
+    const start = new Date(endDate);
+    start.setDate(start.getDate() - daysBack);
+    return start;
+}
+
+function getOneYearAgo(endDate: Date): Date {
+    const start = new Date(endDate);
+    start.setFullYear(start.getFullYear() - 1);
+    return start;
+}
+
+function getEarliestEntryDate(history: MacroHistoryEntry[]): Date {
+    const first = history[0];
+    return history.reduce(
+        (earliest, entry) => {
+            const entryDate = toEntryDate(entry);
+            if (entryDate < earliest) return entryDate;
+            return earliest;
+        },
+        toEntryDate(first)
+    );
+}
+
+function getFiveYearsStartDate(endDate: Date, history: MacroHistoryEntry[]): Date {
+    const fiveYearsAgo = new Date(endDate);
+    fiveYearsAgo.setFullYear(fiveYearsAgo.getFullYear() - 5);
+    const earliest = getEarliestEntryDate(history);
+    if (fiveYearsAgo > earliest) return fiveYearsAgo;
+    return earliest;
+}
+
+type AggregatorFn = (
+    history: MacroHistoryEntry[],
+    startDate: Date,
+    endDate: Date
+) => AggregatedDataPoint[];
+
+function getStartDateForPeriod(
+    period: TimePeriod,
+    endDate: Date,
+    history: MacroHistoryEntry[]
+): Date {
+    if (period === 'week') return getWeekStartDate(endDate, 7);
+    if (period === 'month') return getWeekStartDate(endDate, 30);
+    if (period === 'year') return getOneYearAgo(endDate);
+    if (period === '5years') return getFiveYearsStartDate(endDate, history);
+    const exhaustive: never = period;
+    throw new Error(`Unknown period: ${exhaustive}`);
+}
+
+function getAggregatorForPeriod(period: TimePeriod): AggregatorFn {
+    if (period === 'week' || period === 'month') return aggregateDailyData;
+    if (period === 'year') return aggregateWeeklyData;
+    if (period === '5years') return aggregateYearlyData;
+    const exhaustive: never = period;
+    throw new Error(`Unknown period: ${exhaustive}`);
+}
+
 export function getHistoryForPeriod(
     history: MacroHistoryEntry[],
     period: TimePeriod,
     currentDate: Date
 ): AggregatedDataPoint[] {
     if (history.length === 0) return [];
-
     const endDate = new Date(currentDate);
-    let startDate: Date;
-
-    switch (period) {
-        case 'week':
-            startDate = new Date(endDate);
-            startDate.setDate(startDate.getDate() - 7);
-            return aggregateDailyData(history, startDate, endDate);
-        case 'month':
-            startDate = new Date(endDate);
-            startDate.setDate(startDate.getDate() - 30);
-            return aggregateDailyData(history, startDate, endDate);
-        case 'year':
-            startDate = new Date(endDate);
-            startDate.setFullYear(startDate.getFullYear() - 1);
-            return aggregateWeeklyData(history, startDate, endDate);
-        case '5years': {
-            const fiveYearsAgo = new Date(endDate);
-            fiveYearsAgo.setFullYear(fiveYearsAgo.getFullYear() - 5);
-            const earliestDate = history.reduce(
-                (earliest, entry) => (toEntryDate(entry) < earliest ? toEntryDate(entry) : earliest),
-                toEntryDate(history[0])
-            );
-            startDate = fiveYearsAgo > earliestDate ? fiveYearsAgo : earliestDate;
-            return aggregateYearlyData(history, startDate, endDate);
-        }
-        default: {
-            const _exhaustive: never = period;
-            throw new Error(`Unknown period: ${_exhaustive}`);
-        }
-    }
+    const startDate = getStartDateForPeriod(period, endDate, history);
+    const aggregator = getAggregatorForPeriod(period);
+    return aggregator(history, startDate, endDate);
 }
 
-/**
- * Aggregate daily data points for last month
- */
-function aggregateDailyData(history: MacroHistoryEntry[], startDate: Date, endDate: Date): AggregatedDataPoint[] {
+function mapEntryToDataPoint(entry: MacroHistoryEntry): AggregatedDataPoint {
+    const entryDate = toEntryDate(entry);
+    const indicators = entry.indicators;
+    const label = formatDateLabel(entryDate, 'day');
+    return { date: entryDate, indicators, label };
+}
+
+function aggregateDailyData(
+    history: MacroHistoryEntry[],
+    startDate: Date,
+    endDate: Date
+): AggregatedDataPoint[] {
     const filtered = filterHistoryByDateRange(history, startDate, endDate);
-    return filtered.map(entry => {
-        const entryDate = toEntryDate(entry);
-        return {
-            date: entryDate,
-            indicators: entry.indicators,
-            label: formatDateLabel(entryDate, 'day')
-        };
-    });
+    return filtered.map(mapEntryToDataPoint);
 }
 
-/**
- * Aggregate weekly data points for last year
- * Groups data by week and averages values
- */
-function aggregateWeeklyData(history: MacroHistoryEntry[], startDate: Date, endDate: Date): AggregatedDataPoint[] {
-    const filtered = filterHistoryByDateRange(history, startDate, endDate);
-    if (filtered.length === 0) return [];
-
-    const weeklyGroups = new Map<string, MacroHistoryEntry[]>();
-    for (const entry of filtered) {
-        const weekStart = getWeekStart(toEntryDate(entry));
-        const weekKey = weekStart.toISOString().split('T')[0];
-        if (!weeklyGroups.has(weekKey)) weeklyGroups.set(weekKey, []);
-        weeklyGroups.get(weekKey)!.push(entry);
-    }
-
-    const aggregated: AggregatedDataPoint[] = [];
-    for (const [weekKey, entries] of weeklyGroups.entries()) {
-        const weekStart = new Date(weekKey);
-        const averaged = averageIndicatorSnapshots(entries.map(e => e.indicators));
-        aggregated.push({
-            date: weekStart,
-            indicators: averaged,
-            label: formatDateLabel(weekStart, 'week')
-        });
-    }
-
-    // Sort by date
-    aggregated.sort((a, b) => a.date.getTime() - b.date.getTime());
-    return aggregated;
+function getWeekKey(date: Date): string {
+    const weekStart = getWeekStart(date);
+    const iso = weekStart.toISOString();
+    return iso.split('T')[0];
 }
 
-/**
- * Aggregate yearly data points for last 5 years.
- * One point per year to reduce memory and keep 5-year view readable with limited history.
- */
-function aggregateYearlyData(history: MacroHistoryEntry[], startDate: Date, endDate: Date): AggregatedDataPoint[] {
+function groupEntriesByWeek(entries: MacroHistoryEntry[]): Map<string, MacroHistoryEntry[]> {
+    const groups = new Map<string, MacroHistoryEntry[]>();
+    for (const entry of entries) {
+        const date = toEntryDate(entry);
+        const key = getWeekKey(date);
+        if (!groups.has(key)) groups.set(key, []);
+        const list = groups.get(key)!;
+        list.push(entry);
+    }
+    return groups;
+}
+
+function mapWeekGroupToDataPoint(
+    weekKey: string,
+    entries: MacroHistoryEntry[]
+): AggregatedDataPoint {
+    const weekStart = new Date(weekKey);
+    const snapshots = entries.map(entry => entry.indicators);
+    const averaged = averageIndicatorSnapshots(snapshots);
+    const label = formatDateLabel(weekStart, 'week');
+    return { date: weekStart, indicators: averaged, label };
+}
+
+function sortByDate(points: AggregatedDataPoint[]): AggregatedDataPoint[] {
+    const copy = [...points];
+    copy.sort((a, b) => a.date.getTime() - b.date.getTime());
+    return copy;
+}
+
+function aggregateWeeklyData(
+    history: MacroHistoryEntry[],
+    startDate: Date,
+    endDate: Date
+): AggregatedDataPoint[] {
     const filtered = filterHistoryByDateRange(history, startDate, endDate);
     if (filtered.length === 0) return [];
-
-    const yearlyGroups = new Map<number, MacroHistoryEntry[]>();
-    for (const entry of filtered) {
-        const year = toEntryDate(entry).getFullYear();
-        if (!yearlyGroups.has(year)) yearlyGroups.set(year, []);
-        yearlyGroups.get(year)!.push(entry);
-    }
-
-    const aggregated: AggregatedDataPoint[] = [];
-    for (const [year, entries] of yearlyGroups.entries()) {
-        const yearStart = new Date(year, 0, 1);
-        const averaged = averageIndicatorSnapshots(entries.map(e => e.indicators));
-        aggregated.push({
-            date: yearStart,
-            indicators: averaged,
-            label: formatDateLabel(yearStart, 'year')
-        });
-    }
-
-    aggregated.sort((a, b) => a.date.getTime() - b.date.getTime());
-    return aggregated;
-}
-
-/**
- * Average multiple indicator snapshots.
- * For companySharePrices, uses the last (closing) value per company rather than averaging.
- * Throws if snapshots array is empty.
- */
-export function averageIndicatorSnapshots(snapshots: MacroHistorySnapshot[]): MacroHistorySnapshot {
-    if (snapshots.length === 0) {
-        throw new Error('Cannot average empty snapshots array');
-    }
-
-    const sum = snapshots.reduce(
-        (acc, snap) => ({
-            gdpGrowthRate: acc.gdpGrowthRate + snap.gdpGrowthRate,
-            globalGdp: acc.globalGdp + (snap.globalGdp ?? 100_000_000_000_000),
-            inflationRate: acc.inflationRate + snap.inflationRate,
-            unemploymentRate: acc.unemploymentRate + snap.unemploymentRate,
-            interestRate: acc.interestRate + snap.interestRate,
-            marketSentiment: acc.marketSentiment + snap.marketSentiment,
-            bitcoinAdoption: acc.bitcoinAdoption + snap.bitcoinAdoption,
-            fiatConfidence: acc.fiatConfidence + snap.fiatConfidence,
-            btcDeflationRate: acc.btcDeflationRate + snap.btcDeflationRate,
-            aiWorkforcePercentage: acc.aiWorkforcePercentage + (snap.aiWorkforcePercentage ?? 0),
-            assetPrices: {
-                stockIndex: acc.assetPrices.stockIndex + (snap.assetPrices?.stockIndex || 0),
-                bondIndex: acc.assetPrices.bondIndex + (snap.assetPrices?.bondIndex || 0),
-                gold: acc.assetPrices.gold + (snap.assetPrices?.gold || 0),
-                bitcoin: acc.assetPrices.bitcoin + (snap.assetPrices?.bitcoin || 0),
-                realEstate: acc.assetPrices.realEstate + (snap.assetPrices?.realEstate || 0)
-            }
-        }),
-        {
-            gdpGrowthRate: 0,
-            globalGdp: 0,
-            inflationRate: 0,
-            unemploymentRate: 0,
-            interestRate: 0,
-            marketSentiment: 0,
-            bitcoinAdoption: 0,
-            fiatConfidence: 0,
-            btcDeflationRate: 0,
-            aiWorkforcePercentage: 0,
-            assetPrices: {
-                stockIndex: 0,
-                bondIndex: 0,
-                gold: 0,
-                bitcoin: 0,
-                realEstate: 0
-            }
-        }
+    const weeklyGroups = groupEntriesByWeek(filtered);
+    const points = Array.from(weeklyGroups.entries()).map(([key, entries]) =>
+        mapWeekGroupToDataPoint(key, entries)
     );
+    return sortByDate(points);
+}
 
-    const count = snapshots.length;
-    const lastSnapshot = snapshots[snapshots.length - 1];
-    // Use end-of-period value for globalGdp and asset prices (level/stock variables), not average
-    const globalGdp = lastSnapshot.globalGdp ?? 100_000_000_000_000;
-    const assetPrices = lastSnapshot.assetPrices;
+function getYearFromEntry(entry: MacroHistoryEntry): number {
+    return toEntryDate(entry).getFullYear();
+}
+
+function groupEntriesByYear(entries: MacroHistoryEntry[]): Map<number, MacroHistoryEntry[]> {
+    const groups = new Map<number, MacroHistoryEntry[]>();
+    for (const entry of entries) {
+        const year = getYearFromEntry(entry);
+        if (!groups.has(year)) groups.set(year, []);
+        const list = groups.get(year)!;
+        list.push(entry);
+    }
+    return groups;
+}
+
+function mapYearGroupToDataPoint(
+    year: number,
+    entries: MacroHistoryEntry[]
+): AggregatedDataPoint {
+    const yearStart = new Date(year, 0, 1);
+    const snapshots = entries.map(entry => entry.indicators);
+    const averaged = averageIndicatorSnapshots(snapshots);
+    const label = formatDateLabel(yearStart, 'year');
+    return { date: yearStart, indicators: averaged, label };
+}
+
+function aggregateYearlyData(
+    history: MacroHistoryEntry[],
+    startDate: Date,
+    endDate: Date
+): AggregatedDataPoint[] {
+    const filtered = filterHistoryByDateRange(history, startDate, endDate);
+    if (filtered.length === 0) return [];
+    const yearlyGroups = groupEntriesByYear(filtered);
+    const points = Array.from(yearlyGroups.entries()).map(([year, entries]) =>
+        mapYearGroupToDataPoint(year, entries)
+    );
+    return sortByDate(points);
+}
+
+interface SnapshotSum {
+    gdpGrowthRate: number;
+    globalGdp: number;
+    inflationRate: number;
+    unemploymentRate: number;
+    interestRate: number;
+    marketSentiment: number;
+    bitcoinAdoption: number;
+    fiatConfidence: number;
+    btcDeflationRate: number;
+    aiWorkforcePercentage: number;
+    assetPrices: {
+        stockIndex: number;
+        bondIndex: number;
+        gold: number;
+        bitcoin: number;
+        realEstate: number;
+    };
+}
+
+function initialSum(): SnapshotSum {
+    return {
+        gdpGrowthRate: 0,
+        globalGdp: 0,
+        inflationRate: 0,
+        unemploymentRate: 0,
+        interestRate: 0,
+        marketSentiment: 0,
+        bitcoinAdoption: 0,
+        fiatConfidence: 0,
+        btcDeflationRate: 0,
+        aiWorkforcePercentage: 0,
+        assetPrices: {
+            stockIndex: 0,
+            bondIndex: 0,
+            gold: 0,
+            bitcoin: 0,
+            realEstate: 0
+        }
+    };
+}
+
+function addSnapshotToSum(acc: SnapshotSum, snap: MacroHistorySnapshot): SnapshotSum {
+    const prices = snap.assetPrices;
+    const accPrices = acc.assetPrices;
+    return {
+        gdpGrowthRate: acc.gdpGrowthRate + snap.gdpGrowthRate,
+        globalGdp: acc.globalGdp + (snap.globalGdp ?? 100_000_000_000_000),
+        inflationRate: acc.inflationRate + snap.inflationRate,
+        unemploymentRate: acc.unemploymentRate + snap.unemploymentRate,
+        interestRate: acc.interestRate + snap.interestRate,
+        marketSentiment: acc.marketSentiment + snap.marketSentiment,
+        bitcoinAdoption: acc.bitcoinAdoption + snap.bitcoinAdoption,
+        fiatConfidence: acc.fiatConfidence + snap.fiatConfidence,
+        btcDeflationRate: acc.btcDeflationRate + snap.btcDeflationRate,
+        aiWorkforcePercentage: acc.aiWorkforcePercentage + (snap.aiWorkforcePercentage ?? 0),
+        assetPrices: {
+            stockIndex: accPrices.stockIndex + (prices?.stockIndex || 0),
+            bondIndex: accPrices.bondIndex + (prices?.bondIndex || 0),
+            gold: accPrices.gold + (prices?.gold || 0),
+            bitcoin: accPrices.bitcoin + (prices?.bitcoin || 0),
+            realEstate: accPrices.realEstate + (prices?.realEstate || 0)
+        }
+    };
+}
+
+function buildAveragedSnapshot(
+    sum: SnapshotSum,
+    count: number,
+    lastSnapshot: MacroHistorySnapshot
+): MacroHistorySnapshot {
+    const lastPrices = lastSnapshot.assetPrices;
     return {
         gdpGrowthRate: sum.gdpGrowthRate / count,
-        globalGdp,
+        globalGdp: lastSnapshot.globalGdp ?? 100_000_000_000_000,
         inflationRate: sum.inflationRate / count,
         unemploymentRate: sum.unemploymentRate / count,
         interestRate: sum.interestRate / count,
@@ -217,49 +287,47 @@ export function averageIndicatorSnapshots(snapshots: MacroHistorySnapshot[]): Ma
         btcDeflationRate: sum.btcDeflationRate / count,
         aiWorkforcePercentage: sum.aiWorkforcePercentage / count,
         assetPrices: {
-            stockIndex: assetPrices?.stockIndex ?? 0,
-            bondIndex: assetPrices?.bondIndex ?? 0,
-            gold: assetPrices?.gold ?? 0,
-            bitcoin: assetPrices?.bitcoin ?? 0,
-            realEstate: assetPrices?.realEstate ?? 0
+            stockIndex: lastPrices?.stockIndex ?? 0,
+            bondIndex: lastPrices?.bondIndex ?? 0,
+            gold: lastPrices?.gold ?? 0,
+            bitcoin: lastPrices?.bitcoin ?? 0,
+            realEstate: lastPrices?.realEstate ?? 0
         },
         companySharePrices: lastSnapshot.companySharePrices ?? {}
     };
 }
 
-/**
- * Get the start of the week (Sunday) for a given date
- */
+export function averageIndicatorSnapshots(snapshots: MacroHistorySnapshot[]): MacroHistorySnapshot {
+    if (snapshots.length === 0) throw new Error('Cannot average empty snapshots array');
+    const sum = snapshots.reduce(addSnapshotToSum, initialSum());
+    const count = snapshots.length;
+    const lastIndex = snapshots.length - 1;
+    const lastSnapshot = snapshots[lastIndex];
+    return buildAveragedSnapshot(sum, count, lastSnapshot);
+}
+
 function getWeekStart(date: Date): Date {
-    const d = new Date(date);
-    const day = d.getDay();
-    const diff = d.getDate() - day; // Subtract days to get to Sunday
-    return new Date(d.setDate(diff));
+    const copy = new Date(date);
+    const day = copy.getDay();
+    const diff = copy.getDate() - day;
+    copy.setDate(diff);
+    return copy;
 }
 
-/**
- * Format date label based on granularity
- */
-function formatDateLabel(date: Date, granularity: 'day' | 'week' | 'month' | 'year'): string {
-    switch (granularity) {
-        case 'day':
-            return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-        case 'week':
-            return `Week ${getWeekNumber(date)}`;
-        case 'month':
-            return date.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
-        case 'year':
-            return date.getFullYear().toString();
-    }
-}
-
-/**
- * Get week number in year (1-52/53)
- */
 function getWeekNumber(date: Date): number {
-    const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
-    const dayNum = d.getUTCDay() || 7;
-    d.setUTCDate(d.getUTCDate() + 4 - dayNum);
-    const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
-    return Math.ceil(((d.getTime() - yearStart.getTime()) / 86400000 + 1) / 7);
+    const utc = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+    const dayNum = utc.getUTCDay() || 7;
+    utc.setUTCDate(utc.getUTCDate() + 4 - dayNum);
+    const yearStart = new Date(Date.UTC(utc.getUTCFullYear(), 0, 1));
+    const daysDiff = (utc.getTime() - yearStart.getTime()) / 86400000 + 1;
+    return Math.ceil(daysDiff / 7);
+}
+
+function formatDateLabel(date: Date, granularity: 'day' | 'week' | 'month' | 'year'): string {
+    if (granularity === 'day') return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    if (granularity === 'week') return `Week ${getWeekNumber(date)}`;
+    if (granularity === 'month') return date.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+    if (granularity === 'year') return date.getFullYear().toString();
+    const exhaustive: never = granularity;
+    throw new Error(`Unknown granularity: ${exhaustive}`);
 }
