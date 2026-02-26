@@ -113,12 +113,13 @@ import { WEEKS_PER_YEAR, getMaxHumanEmployeesPerCompany } from '$lib/game/consta
     let stepLoanRepay = $derived(Math.max(1, maxLoanRepay / 1000));
 
     // Calculate projected workforce based on AI payroll percentage (human count capped at 1% of population)
+    // Use smoothed discretionary so projection does not jump with weekly remaining or daily revenue
     let projectedWorkforce = $derived.by(() => {
         if (!company || !macro) return { humanCount: 0, cappedHumanCount: 0, aiCount: 0, totalPayroll: 0, humanPayroll: 0, aiPayroll: 0 };
-        
-        // Calculate total payroll budget from categories that use workforce
+
+        const smoothedDiscretionary = CorporateCalculator.calculateSmoothedWeeklyDiscretionary(company);
         const payrollCategories = budget.engineeringPercent + budget.manufacturingPercent;
-        const totalPayrollBudget = discretionaryBudget * (payrollCategories / 100);
+        const totalPayrollBudget = smoothedDiscretionary * (payrollCategories / 100);
         
         // Split based on AI payroll percentage
         const humanPayroll = totalPayrollBudget * (1 - budget.aiPayrollPercent / 100);
