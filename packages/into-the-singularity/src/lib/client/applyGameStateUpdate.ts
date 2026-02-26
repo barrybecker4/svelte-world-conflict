@@ -11,7 +11,7 @@ export interface ApplyGameStateUpdateOptions {
     getHasSentReconnect: () => boolean;
     setHasSentReconnect: (value: boolean) => void;
     requestedTimeRate: number;
-    sendTimeRateVote: (rate: number, retryCount: number) => Promise<void>;
+    sendTimeRateVote: (rate: number) => Promise<void>;
     getCurrentCompany: () => Company | null;
     onApplied: (company: Company | null) => void;
 }
@@ -36,7 +36,7 @@ function sendReconnectAndTimeVote(
     requestedTimeRate: number,
     getHasSentReconnect: () => boolean,
     setHasSentReconnect: (value: boolean) => void,
-    sendTimeRateVote: (rate: number, retryCount: number) => Promise<void>
+    sendTimeRateVote: (rate: number) => Promise<void>
 ): void {
     if (!playerId || !gameId || getHasSentReconnect()) return;
     const myCompany = getMyCompanyFromState(gameStateData, playerId);
@@ -44,7 +44,7 @@ function sendReconnectAndTimeVote(
     setHasSentReconnect(true);
     sendReconnectRequest(gameId, playerId);
     const rate = typeof serverVote === 'number' ? serverVote : requestedTimeRate;
-    sendTimeRateVote(rate, 0);
+    sendTimeRateVote(rate);
 }
 
 function restoreLocalTimeVoteIfNeeded(
