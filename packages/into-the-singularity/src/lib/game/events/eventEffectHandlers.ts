@@ -21,9 +21,9 @@ const ASSET_PRICE_KEYS: Record<TradableAsset, keyof MacroState['assetPrices']> =
 export function applyStockChange(effect: EventEffect, macro: MacroState): void {
     if (effect.target === 'bond_index') {
         macro.assetPrices.bondIndex *= effect.factor || 1.0;
-    } else {
-        macro.assetPrices.stockIndex *= effect.factor || 1.0;
+        return;
     }
+    macro.assetPrices.stockIndex *= effect.factor || 1.0;
 }
 
 /**
@@ -33,9 +33,11 @@ export function applyStockChange(effect: EventEffect, macro: MacroState): void {
  */
 export function applyAssetPriceChange(effect: EventEffect, macro: MacroState): void {
     const target = effect.target as TradableAsset | undefined;
+    const validTargets = Object.keys(ASSET_PRICE_KEYS);
+    const validTargetsList = validTargets.join(', ');
     if (!target || !(target in ASSET_PRICE_KEYS)) {
         throw new Error(
-            `asset_price_change requires a valid target (one of ${Object.keys(ASSET_PRICE_KEYS).join(', ')}), got: ${String(target)}`
+            `asset_price_change requires a valid target (one of ${validTargetsList}), got: ${String(target)}`
         );
     }
     const priceKey = ASSET_PRICE_KEYS[target];

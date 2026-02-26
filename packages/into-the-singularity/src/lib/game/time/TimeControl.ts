@@ -12,17 +12,16 @@ export class TimeControlImpl implements TimeControl {
     }
 
     calculateActualRate(humanPlayerIds?: Set<PlayerId>): number {
-        let votesToConsider: number[];
-
-        if (humanPlayerIds && humanPlayerIds.size > 0) {
-            const allEntries = Array.from(this.playerVotes.entries());
-            votesToConsider = allEntries.filter(([playerId]) => humanPlayerIds.has(playerId)).map(([, rate]) => rate);
-        } else {
-            votesToConsider = [];
+        if (!humanPlayerIds || humanPlayerIds.size === 0) {
+            return this.baseRate;
         }
-
+        const allEntries = Array.from(this.playerVotes.entries());
+        const votesToConsider = allEntries
+            .filter(([playerId]) => humanPlayerIds.has(playerId))
+            .map(([, rate]) => rate);
         if (votesToConsider.length === 0) return this.baseRate;
-        return votesToConsider.reduce((a, b) => a + b, 0) / votesToConsider.length;
+        const sum = votesToConsider.reduce((a, b) => a + b, 0);
+        return sum / votesToConsider.length;
     }
 
     setPlayerVote(playerId: PlayerId, rate: number): void {

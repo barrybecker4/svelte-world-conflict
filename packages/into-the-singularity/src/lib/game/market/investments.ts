@@ -119,10 +119,10 @@ function executeBuy(
     company.cash -= cost;
     if (typeof order.asset === 'string') {
         portfolio[order.asset] += quantity;
-    } else {
-        const current = portfolio.player_companies.get(order.asset.playerId) || 0;
-        portfolio.player_companies.set(order.asset.playerId, current + quantity);
+        return {};
     }
+    const current = portfolio.player_companies.get(order.asset.playerId) || 0;
+    portfolio.player_companies.set(order.asset.playerId, current + quantity);
     return {};
 }
 
@@ -134,13 +134,15 @@ function executeSell(
     portfolio: Portfolio
 ): { error?: string } {
     if (typeof order.asset === 'string') {
-        if (portfolio[order.asset] < quantity) return { error: `Insufficient ${order.asset} holdings` };
+        if (portfolio[order.asset] < quantity)
+            return { error: `Insufficient ${order.asset} holdings` };
         portfolio[order.asset] -= quantity;
-    } else {
-        const current = portfolio.player_companies.get(order.asset.playerId) || 0;
-        if (current < quantity) return { error: 'Insufficient shares' };
-        portfolio.player_companies.set(order.asset.playerId, current - quantity);
+        company.cash += quantity * price;
+        return {};
     }
+    const current = portfolio.player_companies.get(order.asset.playerId) || 0;
+    if (current < quantity) return { error: 'Insufficient shares' };
+    portfolio.player_companies.set(order.asset.playerId, current - quantity);
     company.cash += quantity * price;
     return {};
 }
@@ -238,12 +240,9 @@ function shouldExecuteLimitOrder(order: InvestmentOrder, macro: MacroState, comp
     if (!order.limitPrice) return false;
 
     if (order.side === 'buy') {
-        // Buy limit: execute when price <= limit
         return currentPrice <= order.limitPrice;
-    } else {
-        // Sell limit: execute when price >= limit
-        return currentPrice >= order.limitPrice;
     }
+    return currentPrice >= order.limitPrice;
 }
 
 /**

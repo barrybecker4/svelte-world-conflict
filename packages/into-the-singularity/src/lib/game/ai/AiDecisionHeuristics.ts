@@ -1,6 +1,6 @@
 // AI decision heuristics
 
-import type { Company, WeeklyBudget, GameState, AiDifficulty } from '../types';
+import type { Company, WeeklyBudget, GameState, AiDifficulty, Industry } from '../types';
 import { calculateCreditAvailability } from '$lib/game/market/loans';
 import {
     INDUSTRY_BUDGET_PREFERENCES,
@@ -31,6 +31,12 @@ export interface AIDecisionContext {
     difficulty: AiDifficulty;
 }
 
+function getBaseResearchAndDevelopmentByIndustry(industry: Industry): number {
+    if (['ai_ml', 'biotech', 'semiconductors'].includes(industry)) return 35;
+    if (['robotics', 'energy'].includes(industry)) return 30;
+    return 20;
+}
+
 /**
  * Calculate cash ratio for a company
  */
@@ -52,31 +58,13 @@ export function getDifficultyMultiplier(difficulty: AiDifficulty, multipliers: R
 export function decideRDPercent(context: AIDecisionContext): number {
     const { company, macro, difficulty } = context;
 
-    // Base R&D based on industry
-    let baseRD = 20; // Default 20%
-
-    // High-tech industries invest more in R&D
-    if (['ai_ml', 'biotech', 'semiconductors'].includes(company.industry)) {
-        baseRD = 35;
-    } else if (['robotics', 'energy'].includes(company.industry)) {
-        baseRD = 30;
-    }
-
-    // Increase R&D if behind in tech
+    let baseRD = getBaseResearchAndDevelopmentByIndustry(company.industry);
     if (company.techState.unlockedMilestones.length < macro.achievedMilestones.length * 0.5) {
         baseRD += 15;
     }
-
-    // Increase R&D if cash rich
     const cashRatio = calculateCashRatio(company);
-    if (cashRatio > 0.3) {
-        baseRD += 10;
-    }
-
-    // Decrease R&D if cash poor
-    if (cashRatio < 0.1) {
-        baseRD -= 15;
-    }
+    if (cashRatio > 0.3) baseRD += 10;
+    if (cashRatio < 0.1) baseRD -= 15;
 
     // Difficulty adjustments
     const difficultyMultiplier = getDifficultyMultiplier(difficulty, {
@@ -129,13 +117,9 @@ export function decideLobbyingPercent(context: AIDecisionContext): number {
 
     let baseLobbying = 5;
 
-    // Industries with high regulatory exposure lobby more
     const regExposure = macro.regulatoryEnvironment[company.industry];
-    if (regExposure > 0.7) {
-        baseLobbying = 15;
-    } else if (regExposure > 0.5) {
-        baseLobbying = 10;
-    }
+    if (regExposure > 0.7) baseLobbying = 15;
+    if (regExposure > 0.5 && regExposure <= 0.7) baseLobbying = 10;
 
     // Increase if political stability is low
     if (macro.politicalStability < 50) {

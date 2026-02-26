@@ -40,7 +40,8 @@ function formatNumberWithCommas(value: number): string {
             const intStr = Math.round(num).toString();
             return intStr.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
         }
-        const fixed = num.toFixed(12).replace(/0+$/, '');
+        const fixedStr = num.toFixed(12);
+        const fixed = fixedStr.replace(/0+$/, '');
         const [intPart, decPart] = fixed.split('.');
         const withCommas = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
         return decPart !== undefined && decPart !== '' ? `${withCommas}.${decPart}` : withCommas;
@@ -89,10 +90,9 @@ export function formatBitcoinAmount(btc: number | null | undefined): string {
         const sats = btc * SATOSHI_PER_BTC;
         let formatted: string;
         if (sats < SATS_SIGNIFICANT_DIGITS_THRESHOLD) {
-            formatted = sats
-                .toPrecision(SATS_MIN_SIG_DIGITS)
-                .replace(/0+$/, '')
-                .replace(/\.$/, '');
+            const precisionStr = sats.toPrecision(SATS_MIN_SIG_DIGITS);
+            const noTrailingZeros = precisionStr.replace(/0+$/, '');
+            formatted = noTrailingZeros.replace(/\.$/, '');
         } else {
             const rounded = toMaxSignificantDigits(sats);
             formatted =
@@ -147,11 +147,8 @@ export class CurrencyDisplay {
         }
         const btc = this.formatBTC(btcAmount);
 
-        if (this.mode === 'fiat') {
-            return `${usd} (${btc})`;
-        } else {
-            return `${btc} (${usd})`;
-        }
+        if (this.mode === 'fiat') return `${usd} (${btc})`;
+        return `${btc} (${usd})`;
     }
 
     /**

@@ -66,10 +66,12 @@ export function respondToProposal(
         proposal.status = 'accepted';
         executeProposal(proposal, gameState);
         return { success: true };
-    } else if (response === 'decline') {
+    }
+    if (response === 'decline') {
         proposal.status = 'declined';
         return { success: true };
-    } else if (response === 'counter' && counterTerms) {
+    }
+    if (response === 'counter' && counterTerms) {
         const validationError = DealValidator.validateProposal(
             gameState,
             proposal.toPlayerId,

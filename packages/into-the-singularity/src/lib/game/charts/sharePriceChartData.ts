@@ -54,9 +54,9 @@ export function buildSharePriceChartData(params: SharePriceChartParams): SharePr
         if (typeof persisted === 'number' && Number.isFinite(persisted) && persisted > 0) {
             lastKnown = persisted;
             filteredPrices.push(persisted);
-        } else {
-            filteredPrices.push(lastKnown);
+            continue;
         }
+        filteredPrices.push(lastKnown);
     }
 
     if (filteredPrices.length > 0) filteredPrices[filteredPrices.length - 1] = currentPrice;
