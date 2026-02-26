@@ -347,8 +347,10 @@ import { INDUSTRIES } from '$lib/game/constants';
                 </div>
                 <div>
                     <div class="text-sm text-gray-400 flex items-center">
-                        Bond Index
-                        <MetricTooltip text="Current market price of the bond index. Bonds are debt securities that pay interest. Prices are inversely related to interest rates." />
+                        <span class={isBitcoinStandard ? 'line-through' : ''}>Bond Index</span>
+                        <MetricTooltip text={isBitcoinStandard
+                            ? "Not tradable under Bitcoin standard: governments using hard money cannot borrow by printing; funding is via taxation only."
+                            : "Current market price of the bond index. Bonds are debt securities that pay interest. Prices are inversely related to interest rates."} />
                     </div>
                     <div class="text-lg font-semibold"><CurrencyAmount value={formatCurrency(macro.assetPrices.bondIndex)} /></div>
                 </div>

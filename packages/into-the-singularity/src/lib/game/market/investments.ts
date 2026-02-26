@@ -77,6 +77,9 @@ export function executeImmediateAssetTrade(
     if (side === 'sell' && asset === 'bitcoin' && macro.monetaryStandard === 'bitcoin') {
         return { success: false, error: 'Cannot sell bitcoin under bitcoin standard' };
     }
+    if (asset === 'bond_index' && macro.monetaryStandard === 'bitcoin') {
+        return { success: false, error: 'Bonds are not tradable under Bitcoin standard' };
+    }
     if (!macro.assetPrices || getAssetPrice(asset as TradableAsset, macro) <= 0) {
         return { success: false, error: 'Asset price not available' };
     }

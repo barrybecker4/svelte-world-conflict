@@ -154,6 +154,9 @@ export function executeAction(ctx: ActionContext): string | null {
             if (side === 'sell' && asset === 'bitcoin' && macro.monetaryStandard === 'bitcoin') {
                 return 'Cannot sell bitcoin under bitcoin standard';
             }
+            if (asset === 'bond_index' && macro.monetaryStandard === 'bitcoin') {
+                return 'Bonds are not tradable under Bitcoin standard';
+            }
             if (typeof amount !== 'number' || amount <= 0) return 'Invalid amount';
             const result = executeImmediateAssetTrade(
                 company,

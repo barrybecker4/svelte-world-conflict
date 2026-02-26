@@ -1,6 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
 import { processBlackSwanEvents, cleanupExpiredEvents, triggerBitcoinStandardEvent } from '$lib/game/events/EventProcessor';
 import type { GameState, ActiveEvent, MacroState } from '$lib/game/types';
+import { minimalCompany } from '../../ai/__tests__/aiTestHelpers';
+import { createEmptyPortfolio } from '../../market/investments';
 
 function minimalGameState(overrides: Partial<GameState> = {}): GameState {
     const now = new Date('2030-06-15');
@@ -207,5 +209,36 @@ describe('processBlackSwanEvents', () => {
         triggerBitcoinStandardEvent(state);
         expect(state.macro.occurredEventIds).toContain('bitcoin_standard');
         expect(state.macro.activeEvents.some(e => e.id === 'bitcoin_standard')).toBe(true);
+    });
+
+    it('converts bond holdings to Bitcoin at market price when bitcoin standard is triggered', () => {
+        const bondPrice = 100;
+        const btcPrice = 50_000;
+        const bondQty = 10_000;
+        const initialCash = 1_000_000;
+        const portfolio = createEmptyPortfolio();
+        portfolio.bond_index = bondQty;
+        const company = minimalCompany({
+            id: 'c1',
+            cash: initialCash,
+            portfolio
+        });
+        const state = minimalGameState({
+            macro: {
+                ...minimalGameState().macro,
+                monetaryStandard: 'bitcoin',
+                occurredEventIds: [],
+                assetPrices: { stockIndex: 100, bondIndex: bondPrice, gold: 2000, bitcoin: btcPrice, realEstate: 300_000 }
+            } as unknown as MacroState,
+            companies: new Map([['c1', company]])
+        });
+
+        triggerBitcoinStandardEvent(state);
+
+        const c = state.companies.get('c1')!;
+        expect(c.portfolio.bond_index).toBe(0);
+        const expectedBtc = (bondQty * bondPrice) / btcPrice;
+        expect(c.portfolio.bitcoin).toBe(expectedBtc);
+        expect(c.cash).toBe(initialCash);
     });
 });

@@ -54,14 +54,14 @@
 
     const tradableAssets = $derived(
         macro?.monetaryStandard === 'bitcoin'
-            ? (ALL_TRADABLE_ASSETS.filter((a) => a !== 'bitcoin') as TradableAsset[])
+            ? (ALL_TRADABLE_ASSETS.filter((a) => a !== 'bitcoin' && a !== 'bond_index') as TradableAsset[])
             : ALL_TRADABLE_ASSETS
     );
 
     let selectedAsset = $state<TradableAsset>('stock_index');
 
     $effect(() => {
-        if (macro?.monetaryStandard === 'bitcoin' && selectedAsset === 'bitcoin') {
+        if (macro?.monetaryStandard === 'bitcoin' && (selectedAsset === 'bitcoin' || selectedAsset === 'bond_index')) {
             selectedAsset = 'stock_index';
         }
     });

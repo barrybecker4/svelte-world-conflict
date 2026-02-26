@@ -61,7 +61,7 @@ import { formatBitcoinAmount } from '$lib/game/utils/currencyDisplay';
     const assetsWithHoldings = $derived(
         company && macro
             ? TRADABLE_ASSETS.filter((a) => {
-                if (macro.monetaryStandard === 'bitcoin' && a === 'bitcoin') return false;
+                if (macro.monetaryStandard === 'bitcoin' && (a === 'bitcoin' || a === 'bond_index')) return false;
                 return getHoldings(company, a) > 0;
             })
             : [],
