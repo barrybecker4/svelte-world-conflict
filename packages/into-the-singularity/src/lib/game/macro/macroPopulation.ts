@@ -9,30 +9,32 @@ const BASE_ANNUAL_GROWTH_RATE = 0.02;
 const WEEKS_PER_YEAR = 52;
 const MIN_POPULATION = 1_000_000;
 
-/**
- * Get population ceiling based on achieved milestones (colonization allows higher ceiling).
- */
 function getPopulationCeiling(macro: MacroState): number {
-    const hasColonization = COLONIZATION_MILESTONES.some(m => macro.achievedMilestones.includes(m));
-    return hasColonization ? POPULATION_CEILING_WITH_COLONIZATION : POPULATION_CEILING_DEFAULT;
+    const hasColonization = COLONIZATION_MILESTONES.some(milestone =>
+        macro.achievedMilestones.includes(milestone)
+    );
+    if (hasColonization) return POPULATION_CEILING_WITH_COLONIZATION;
+    return POPULATION_CEILING_DEFAULT;
 }
 
-/**
- * Update global population and labor force once per week.
- * Growth slows as population approaches ceiling (~11B by ~2080); colonization raises ceiling.
- */
-export function updateGlobalPopulation(macro: MacroState, currentDate: Date): void {
-    const ceiling = getPopulationCeiling(macro);
-    if (macro.globalPopulation <= 0 || macro.globalPopulation >= ceiling) {
-        return;
-    }
-
+function computeWeeklyGrowthFactor(macro: MacroState, ceiling: number): number {
     const multiplier = macro.populationGrowthRateMultiplier ?? 1.0;
     const headroom = 1 - macro.globalPopulation / ceiling;
     const annualRate = Math.max(0, BASE_ANNUAL_GROWTH_RATE * headroom) * multiplier;
-    const weeklyFactor = 1 + annualRate / WEEKS_PER_YEAR;
+    return 1 + annualRate / WEEKS_PER_YEAR;
+}
 
-    const newPopulation = Math.min(ceiling, Math.max(MIN_POPULATION, macro.globalPopulation * weeklyFactor));
+function clampPopulationToRange(rawPopulation: number, ceiling: number): number {
+    return Math.min(ceiling, Math.max(MIN_POPULATION, rawPopulation));
+}
+
+export function updateGlobalPopulation(macro: MacroState, _currentDate: Date): void {
+    const ceiling = getPopulationCeiling(macro);
+    if (macro.globalPopulation <= 0 || macro.globalPopulation >= ceiling) return;
+
+    const weeklyFactor = computeWeeklyGrowthFactor(macro, ceiling);
+    const rawNewPopulation = macro.globalPopulation * weeklyFactor;
+    const newPopulation = clampPopulationToRange(rawNewPopulation, ceiling);
     const growthFactor = newPopulation / macro.globalPopulation;
 
     macro.globalPopulation = newPopulation;

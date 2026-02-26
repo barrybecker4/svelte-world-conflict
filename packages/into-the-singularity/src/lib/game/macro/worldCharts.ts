@@ -18,16 +18,13 @@ function singleSeries(
     color: string,
     currentValue: number | null
 ): { labels: string[]; datasets: ChartDataset[] } {
-    const labels = historyData.map(d => d.label);
+    const labels = historyData.map(point => point.label);
     const data = historyData.map(getValue);
     if (currentValue !== null && currentValue !== undefined) {
         labels.push(CURRENT_LABEL);
         data.push(currentValue);
     }
-    return {
-        labels,
-        datasets: [{ label, data, color }]
-    };
+    return { labels, datasets: [{ label, data, color }] };
 }
 
 export interface WorldChartsInput {
@@ -47,98 +44,218 @@ export interface WorldChartsResult {
     aiWorkforceChartData: { labels: string[]; datasets: ChartDataset[] };
 }
 
-export function buildWorldCharts(input: WorldChartsInput): WorldChartsResult {
-    const { historyData, macro } = input;
-    const isBitcoin = macro?.monetaryStandard === 'bitcoin';
+function computeInflationCurrent(macro: MacroState | null): number | null {
+    if (macro == null) return null;
+    const standard = macro.monetaryStandard;
+    if (standard === 'bitcoin') return -macro.btcDeflationRate * 100;
+    return macro.inflationRate * 100;
+}
 
-    const inflationCurrent =
-        macro == null
-            ? null
-            : isBitcoin
-              ? -macro.btcDeflationRate * 100
-              : macro.inflationRate * 100;
-    const globalGdpCurrent =
-        macro == null
-            ? null
-            : isBitcoin
-              ? (macro.globalGdp ?? 100_000_000_000_000) / (macro.assetPrices?.bitcoin || 1)
-              : (macro.globalGdp ?? 100_000_000_000_000) / 1e12;
+function computeGlobalGdpCurrent(macro: MacroState | null): number | null {
+    if (macro == null) return null;
+    const gdp = macro.globalGdp ?? 100_000_000_000_000;
+    const standard = macro.monetaryStandard;
+    if (standard === 'bitcoin') {
+        const bitcoinPrice = macro.assetPrices?.bitcoin || 1;
+        return gdp / bitcoinPrice;
+    }
+    return gdp / 1e12;
+}
+
+function getGdpGrowthRateFromPoint(point: AggregatedDataPoint): number {
+    const indicators = point.indicators;
+    return indicators.gdpGrowthRate * 100;
+}
+
+function getGlobalGdpFromPointBitcoin(point: AggregatedDataPoint): number {
+    const indicators = point.indicators;
+    const gdp = indicators.globalGdp ?? 100_000_000_000_000;
+    const prices = indicators.assetPrices;
+    const bitcoinPrice = prices?.bitcoin || 1;
+    return gdp / bitcoinPrice;
+}
+
+function getGlobalGdpFromPointFiat(point: AggregatedDataPoint): number {
+    const indicators = point.indicators;
+    const gdp = indicators.globalGdp ?? 100_000_000_000_000;
+    return gdp / 1e12;
+}
+
+function getInflationFromPoint(point: AggregatedDataPoint, isBitcoin: boolean): number {
+    const indicators = point.indicators;
+    if (isBitcoin) return -indicators.btcDeflationRate * 100;
+    return indicators.inflationRate * 100;
+}
+
+function getUnemploymentFromPoint(point: AggregatedDataPoint): number {
+    const indicators = point.indicators;
+    return indicators.unemploymentRate * 100;
+}
+
+function getInterestFromPoint(point: AggregatedDataPoint): number {
+    const indicators = point.indicators;
+    return indicators.interestRate * 100;
+}
+
+function getSentimentFromPoint(point: AggregatedDataPoint): number {
+    const indicators = point.indicators;
+    return indicators.marketSentiment * 100;
+}
+
+function getBitcoinAdoptionFromPoint(point: AggregatedDataPoint): number {
+    const indicators = point.indicators;
+    return indicators.bitcoinAdoption;
+}
+
+function getFiatConfidenceFromPoint(point: AggregatedDataPoint): number {
+    const indicators = point.indicators;
+    return indicators.fiatConfidence;
+}
+
+function getAiWorkforceFromPoint(point: AggregatedDataPoint): number {
+    const indicators = point.indicators;
+    return indicators.aiWorkforcePercentage * 100;
+}
+
+function buildGdpChartData(
+    input: WorldChartsInput,
+    currentValue: number | null
+): { labels: string[]; datasets: ChartDataset[] } {
+    return singleSeries(
+        input.historyData,
+        'GDP Growth Rate',
+        getGdpGrowthRateFromPoint,
+        DEFAULT_CHART_COLOR,
+        currentValue
+    );
+}
+
+function buildGlobalGdpChartData(
+    input: WorldChartsInput,
+    isBitcoin: boolean,
+    currentValue: number | null
+): { labels: string[]; datasets: ChartDataset[] } {
+    const label = isBitcoin ? 'Global GDP (₿)' : 'Global GDP ($T)';
+    const getValue = isBitcoin ? getGlobalGdpFromPointBitcoin : getGlobalGdpFromPointFiat;
+    return singleSeries(input.historyData, label, getValue, DEFAULT_CHART_COLOR, currentValue);
+}
+
+function buildInflationChartData(
+    input: WorldChartsInput,
+    isBitcoin: boolean,
+    currentValue: number | null
+): { labels: string[]; datasets: ChartDataset[] } {
+    const getValue = (d: AggregatedDataPoint) => getInflationFromPoint(d, isBitcoin);
+    return singleSeries(
+        input.historyData,
+        'Inflation Rate',
+        getValue,
+        DEFAULT_CHART_COLOR,
+        currentValue
+    );
+}
+
+function buildUnemploymentChartData(
+    input: WorldChartsInput,
+    currentValue: number | null
+): { labels: string[]; datasets: ChartDataset[] } {
+    return singleSeries(
+        input.historyData,
+        'Unemployment Rate',
+        getUnemploymentFromPoint,
+        DEFAULT_CHART_COLOR,
+        currentValue
+    );
+}
+
+function buildInterestChartData(
+    input: WorldChartsInput,
+    currentValue: number | null
+): { labels: string[]; datasets: ChartDataset[] } {
+    return singleSeries(
+        input.historyData,
+        'Interest Rate',
+        getInterestFromPoint,
+        DEFAULT_CHART_COLOR,
+        currentValue
+    );
+}
+
+function buildSentimentChartData(
+    input: WorldChartsInput,
+    currentValue: number | null
+): { labels: string[]; datasets: ChartDataset[] } {
+    return singleSeries(
+        input.historyData,
+        'Market Sentiment',
+        getSentimentFromPoint,
+        DEFAULT_CHART_COLOR,
+        currentValue
+    );
+}
+
+function buildBitcoinChartData(
+    input: WorldChartsInput,
+    currentValue: number | null
+): { labels: string[]; datasets: ChartDataset[] } {
+    return singleSeries(
+        input.historyData,
+        'Bitcoin Adoption',
+        getBitcoinAdoptionFromPoint,
+        DEFAULT_CHART_COLOR,
+        currentValue
+    );
+}
+
+function buildFiatChartData(
+    input: WorldChartsInput,
+    currentValue: number | null
+): { labels: string[]; datasets: ChartDataset[] } {
+    return singleSeries(
+        input.historyData,
+        'Fiat Confidence',
+        getFiatConfidenceFromPoint,
+        DEFAULT_CHART_COLOR,
+        currentValue
+    );
+}
+
+function buildAiWorkforceChartData(
+    input: WorldChartsInput,
+    currentValue: number | null
+): { labels: string[]; datasets: ChartDataset[] } {
+    return singleSeries(
+        input.historyData,
+        'AI Workforce Percentage',
+        getAiWorkforceFromPoint,
+        DEFAULT_CHART_COLOR,
+        currentValue
+    );
+}
+
+export function buildWorldCharts(input: WorldChartsInput): WorldChartsResult {
+    const macro = input.macro;
+    const isBitcoin = macro?.monetaryStandard === 'bitcoin';
+    const inflationCurrent = computeInflationCurrent(macro);
+    const globalGdpCurrent = computeGlobalGdpCurrent(macro);
+
+    const gdpCurrent = macro ? macro.gdpGrowthRate * 100 : null;
+    const unemploymentCurrent = macro ? Math.min(100, Math.max(0, macro.unemploymentRate * 100)) : null;
+    const interestCurrent = macro ? macro.interestRate * 100 : null;
+    const sentimentCurrent = macro ? macro.marketSentiment * 100 : null;
+    const bitcoinCurrent = macro ? macro.bitcoinAdoption : null;
+    const fiatCurrent = macro ? macro.fiatConfidence : null;
+    const aiWorkforceCurrent = macro ? calculateAIWorkforcePercentage(macro) * 100 : null;
 
     return {
-        gdpChartData: singleSeries(
-            historyData,
-            'GDP Growth Rate',
-            d => d.indicators.gdpGrowthRate * 100,
-            DEFAULT_CHART_COLOR,
-            macro ? macro.gdpGrowthRate * 100 : null
-        ),
-        globalGdpChartData: isBitcoin
-            ? singleSeries(
-                  historyData,
-                  'Global GDP (₿)',
-                  d => {
-                      const gdp = d.indicators.globalGdp ?? 100_000_000_000_000;
-                      const btcPrice = d.indicators.assetPrices?.bitcoin || 1;
-                      return gdp / btcPrice;
-                  },
-                  DEFAULT_CHART_COLOR,
-                  globalGdpCurrent
-              )
-            : singleSeries(
-                  historyData,
-                  'Global GDP ($T)',
-                  d => (d.indicators.globalGdp ?? 100_000_000_000_000) / 1e12,
-                  DEFAULT_CHART_COLOR,
-                  globalGdpCurrent
-              ),
-        inflationChartData: singleSeries(
-            historyData,
-            'Inflation Rate',
-            d => (isBitcoin ? -d.indicators.btcDeflationRate * 100 : d.indicators.inflationRate * 100),
-            DEFAULT_CHART_COLOR,
-            inflationCurrent
-        ),
-        unemploymentChartData: singleSeries(
-            historyData,
-            'Unemployment Rate',
-            d => d.indicators.unemploymentRate * 100,
-            DEFAULT_CHART_COLOR,
-            macro ? Math.min(100, Math.max(0, macro.unemploymentRate * 100)) : null
-        ),
-        interestChartData: singleSeries(
-            historyData,
-            'Interest Rate',
-            d => d.indicators.interestRate * 100,
-            DEFAULT_CHART_COLOR,
-            macro ? macro.interestRate * 100 : null
-        ),
-        sentimentChartData: singleSeries(
-            historyData,
-            'Market Sentiment',
-            d => d.indicators.marketSentiment * 100,
-            DEFAULT_CHART_COLOR,
-            macro ? macro.marketSentiment * 100 : null
-        ),
-        bitcoinChartData: singleSeries(
-            historyData,
-            'Bitcoin Adoption',
-            d => d.indicators.bitcoinAdoption,
-            DEFAULT_CHART_COLOR,
-            macro ? macro.bitcoinAdoption : null
-        ),
-        fiatChartData: singleSeries(
-            historyData,
-            'Fiat Confidence',
-            d => d.indicators.fiatConfidence,
-            DEFAULT_CHART_COLOR,
-            macro ? macro.fiatConfidence : null
-        ),
-        aiWorkforceChartData: singleSeries(
-            historyData,
-            'AI Workforce Percentage',
-            d => d.indicators.aiWorkforcePercentage * 100,
-            DEFAULT_CHART_COLOR,
-            macro ? calculateAIWorkforcePercentage(macro) * 100 : null
-        )
+        gdpChartData: buildGdpChartData(input, gdpCurrent),
+        globalGdpChartData: buildGlobalGdpChartData(input, isBitcoin ?? false, globalGdpCurrent),
+        inflationChartData: buildInflationChartData(input, isBitcoin ?? false, inflationCurrent),
+        unemploymentChartData: buildUnemploymentChartData(input, unemploymentCurrent),
+        interestChartData: buildInterestChartData(input, interestCurrent),
+        sentimentChartData: buildSentimentChartData(input, sentimentCurrent),
+        bitcoinChartData: buildBitcoinChartData(input, bitcoinCurrent),
+        fiatChartData: buildFiatChartData(input, fiatCurrent),
+        aiWorkforceChartData: buildAiWorkforceChartData(input, aiWorkforceCurrent)
     };
 }
