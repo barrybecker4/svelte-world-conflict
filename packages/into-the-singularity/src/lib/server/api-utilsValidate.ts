@@ -3,7 +3,7 @@
  */
 
 import type { GameConfiguration, PlayerSetup } from '$lib/game/types';
-import { END_YEAR_OPTIONS } from '$lib/game/constants';
+import { END_YEAR_OPTIONS, INDUSTRY_IDS, LOCATION_IDS } from '$lib/game/constants';
 
 /**
  * Validate game configuration
@@ -79,31 +79,11 @@ export function validatePlayerSetup(setup: unknown): { valid: boolean; error?: s
         return { valid: false, error: 'Company name is required' };
     }
 
-    const validIndustries = [
-        'ai_ml',
-        'robotics',
-        'biotech',
-        'energy',
-        'finance',
-        'semiconductors',
-        'consumer_tech',
-        'defense'
-    ];
-    if (!playerSetup.industry || !validIndustries.includes(playerSetup.industry)) {
+    if (!playerSetup.industry || !INDUSTRY_IDS.includes(playerSetup.industry)) {
         return { valid: false, error: 'Invalid industry' };
     }
 
-    const validLocations = [
-        'san_francisco',
-        'austin',
-        'new_york',
-        'shenzhen',
-        'london',
-        'singapore',
-        'berlin',
-        'dubai'
-    ];
-    if (!playerSetup.location || !validLocations.includes(playerSetup.location)) {
+    if (!playerSetup.location || !LOCATION_IDS.includes(playerSetup.location)) {
         return { valid: false, error: 'Invalid location' };
     }
 
