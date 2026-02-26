@@ -2,8 +2,7 @@
     import type { Industry, WeeklyBudget } from '$lib/game/types';
     import { INDUSTRY_BUDGET_PREFERENCES, getRecommendedRange } from '$lib/game/constants/industryBudgetPreferences';
     import BudgetSlider from './BudgetSlider.svelte';
-    import CurrencyAmount from '$lib/components/CurrencyAmount.svelte';
-    import MetricTooltip from '$lib/components/MetricTooltip.svelte';
+    import { CurrencyAmount, MetricTooltip } from 'shared-ui';
 
     const TOOLTIP_RD = `R&D (research and development) improves product quality and unlocks technology milestones, which boosts revenue and valuation. Allocating within your industry's recommended range improves budget efficiency.
 

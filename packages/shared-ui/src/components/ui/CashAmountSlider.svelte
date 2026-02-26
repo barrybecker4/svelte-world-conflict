@@ -20,8 +20,8 @@
     );
     const step = $derived(Math.max(1, maxAmount / 1000));
 
-    function handleInput(e: Event) {
-        const target = e.target as HTMLInputElement;
+    function handleInput(event: Event) {
+        const target = event.target as HTMLInputElement;
         const newValue = parseFloat(target.value);
         onValueChange(Math.min(newValue, maxAmount));
     }

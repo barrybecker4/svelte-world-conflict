@@ -1,7 +1,6 @@
 <script lang="ts">
     import { Modal, Button } from 'shared-ui';
-    import CashAmountSlider from '$lib/components/CashAmountSlider.svelte';
-    import CurrencyAmount from '$lib/components/CurrencyAmount.svelte';
+    import { CashAmountSlider, CurrencyAmount } from 'shared-ui';
     import type { Company, MacroState } from '$lib/game/types';
     import type { TradableAsset } from '$lib/game/types/events';
     import { getAssetName } from '$lib/game/market/MarketUpdater';

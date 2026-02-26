@@ -1,7 +1,6 @@
 <script lang="ts">
     import type { Company } from '$lib/game/types';
-    import MetricTooltip from '$lib/components/MetricTooltip.svelte';
-    import CurrencyAmount from '$lib/components/CurrencyAmount.svelte';
+    import { MetricTooltip, CurrencyAmount } from 'shared-ui';
     import { formatEmployeeCount } from '$lib/game/utils/companyUtils';
 
     interface Props {

@@ -6,7 +6,7 @@
     import { loadGameCreator } from '$lib/client/stores/clientStorage';
     import TechTreeVisualization from '../TechTreeVisualization.svelte';
     import { formatCurrency as formatCurrencyUtil } from '$lib/utils/currencyFormatting';
-    import CurrencyAmount from '$lib/components/CurrencyAmount.svelte';
+    import { CurrencyAmount } from 'shared-ui';
     import { getMilestone } from '$lib/game/techTree/techTreeMilestones';
     import { getPatent, type Patent } from '$lib/game/patents/patents';
     import { INDUSTRIES } from '$lib/game/constants';

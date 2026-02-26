@@ -5,8 +5,7 @@
     import { calculateLoanCost, calculateCreditAvailability } from '$lib/game/market/loans';
     import { formatCurrency as formatCurrencyUtil, formatSharePrice as formatSharePriceUtil, formatLargeCurrency } from '$lib/utils/currencyFormatting';
     import { formatBitcoinAmount } from '$lib/game/utils/currencyDisplay';
-    import MetricTooltip from '$lib/components/MetricTooltip.svelte';
-    import CurrencyAmount from '$lib/components/CurrencyAmount.svelte';
+    import { MetricTooltip, CurrencyAmount } from 'shared-ui';
 
     let company = $derived($currentCompany);
     let macro = $derived($macroState);

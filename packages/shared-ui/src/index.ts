@@ -12,6 +12,9 @@ export { default as ConnectionStatus } from './components/ui/ConnectionStatus.sv
 export { default as ConnectionError } from './components/ui/ConnectionError.svelte';
 export { default as StatDisplay } from './components/ui/StatDisplay.svelte';
 export { default as Tooltip } from './components/ui/Tooltip.svelte';
+export { default as CurrencyAmount } from './components/ui/CurrencyAmount.svelte';
+export { default as MetricTooltip } from './components/ui/MetricTooltip.svelte';
+export { default as CashAmountSlider } from './components/ui/CashAmountSlider.svelte';
 export { default as AdBanner } from './components/ui/AdBanner.svelte';
 export { default as FloatingTextMessage } from './components/ui/FloatingTextMessage.svelte';
 export { default as DiceDisplay } from './components/ui/DiceDisplay.svelte';

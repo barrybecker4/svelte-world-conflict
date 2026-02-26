@@ -2,7 +2,7 @@
     import type { Company, MacroState, WeeklyBudget } from '$lib/game/types';
     import { CorporateCalculator } from '$lib/game/company/CorporateCalculator';
     import BudgetSlider from '$lib/components/pages/BudgetSlider.svelte';
-    import CurrencyAmount from '$lib/components/CurrencyAmount.svelte';
+    import { CurrencyAmount } from 'shared-ui';
     import { formatEmployeeCount } from '$lib/game/utils/companyUtils';
 
     interface ProjectedWorkforce {

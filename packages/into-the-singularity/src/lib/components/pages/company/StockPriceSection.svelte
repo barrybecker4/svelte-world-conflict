@@ -3,9 +3,7 @@
     import type { TimePeriod } from '$lib/game/macro/macroHistory';
     import type { Dataset } from 'shared-ui';
     import { LineChart } from 'shared-ui';
-    import MetricTooltip from '$lib/components/MetricTooltip.svelte';
-    import CurrencyAmount from '$lib/components/CurrencyAmount.svelte';
-    import CashAmountSlider from '$lib/components/CashAmountSlider.svelte';
+    import { MetricTooltip, CurrencyAmount, CashAmountSlider } from 'shared-ui';
 
     const MIN_SHARES_OUTSTANDING = 100_000;
 

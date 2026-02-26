@@ -3,8 +3,7 @@
     import { currencyMode } from '$lib/stores/currencyDisplay';
     import { AI_TIERS, getAIAnnualCost } from '$lib/game/constants';
     import { formatCurrency as formatCurrencyUtil } from '$lib/utils/currencyFormatting';
-    import MetricTooltip from '$lib/components/MetricTooltip.svelte';
-    import CurrencyAmount from '$lib/components/CurrencyAmount.svelte';
+    import { MetricTooltip, CurrencyAmount } from 'shared-ui';
     import { formatEmployeeCount } from '$lib/game/utils/companyUtils';
 
     let company = $derived($currentCompany);
