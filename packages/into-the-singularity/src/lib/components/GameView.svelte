@@ -232,7 +232,7 @@
             actualTimeRate > 0 &&
             !hasPolicyVotePending &&
             !hasDealPending &&
-            gameStatus !== 'COMPLETED';
+            !gameEnded;
         if (!running) {
             if (tickIntervalId) {
                 clearInterval(tickIntervalId);
@@ -279,6 +279,7 @@
             if (data.winnerCompanyId !== undefined) gameWinnerCompanyId = data.winnerCompanyId;
             if (data.winnerCompanyName !== undefined) gameWinnerCompanyName = data.winnerCompanyName;
             if (data.endReason !== undefined) gameEndReason = data.endReason;
+            if (data.status === 'COMPLETED') clearTickIntervalSync();
         });
         return cleanup;
     });
@@ -326,11 +327,21 @@
         }
     }
 
+    function clearTickIntervalSync() {
+        if (tickIntervalId) {
+            clearInterval(tickIntervalId);
+            tickIntervalId = null;
+        }
+    }
+
     function handleGameUpdate(
         gameStateDataUpdate: GameStateData,
         gameRecord?: { status?: string; winnerCompanyId?: string; winnerCompanyName?: string; endReason?: string }
     ) {
-        if (gameRecord) updateGameEndFromRecord(gameEndSetters, gameRecord);
+        if (gameRecord) {
+            updateGameEndFromRecord(gameEndSetters, gameRecord);
+            if (gameRecord.status === 'COMPLETED') clearTickIntervalSync();
+        }
         const prevState = get(gameState);
         const prevCompany = get(currentCompany);
         const prevAchieved = prevState?.macro?.achievedMilestones ?? [];
@@ -392,6 +403,7 @@
         if (gameId && typeof window !== 'undefined') {
             await gameConnection.connect(gameId, playerId ?? undefined, handleGameUpdate, (record) => {
                 updateGameEndFromRecord(gameEndSetters, record);
+                if (record.status === 'COMPLETED') clearTickIntervalSync();
             });
         }
 
