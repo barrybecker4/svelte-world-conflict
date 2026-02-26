@@ -20,7 +20,6 @@
     import { buildSharePriceChartData } from '$lib/game/charts/sharePriceChartData';
     import { getSmoothedDailyCosts } from '$lib/game/company/formulas';
     import { CorporateCalculator } from '$lib/game/company/CorporateCalculator';
-    import { getReservePercent } from '$lib/game/types';
     import { DAYS_PER_WEEK } from '$lib/game/constants/gameConstants';
     import { logger } from 'multiplayer-framework/shared';
     import CompanySelector from '$lib/components/pages/CompanySelector.svelte';
@@ -232,33 +231,13 @@
         macroHistoryForCharts?.currentDate ?? (gameStateSnapshot as GameState | null)?.currentDate ?? new Date()
     );
 
-    // Fixed costs (payroll, AI, infrastructure, debt) - actual cost of running the company
-    const fixedCostBreakdownData = $derived.by(() => {
-        if (!selectedCompany) return { labels: [] as string[], data: [] as number[], colors: [] as string[], total: 0 };
-
-        const costs = getSmoothedDailyCosts(selectedCompany);
-        const items = [
-            { label: 'Payroll', value: costs.payroll, color: '#3b82f6' },
-            { label: 'AI Services', value: costs.aiServices, color: '#10b981' },
-            { label: 'Infrastructure', value: costs.infrastructure, color: '#f59e0b' },
-            { label: 'Debt Service', value: costs.debtService, color: '#ef4444' }
-        ];
-        const total = costs.payroll + costs.aiServices + costs.infrastructure + costs.debtService;
-        return {
-            labels: items.map((i) => i.label),
-            data: items.map((i) => i.value),
-            colors: items.map((i) => i.color),
-            total
-        };
-    });
-
-    // Discretionary allocation: how the remainder (after fixed costs) is split - R&D, marketing, lobbying, engineering, manufacturing, reserve
-    const discretionaryBreakdownData = $derived.by(() => {
+    // Single cost breakdown: R&D, Marketing, Lobbying, Engineering, Manufacturing, Debt Service (matches allocation sliders)
+    const costBreakdownPieData = $derived.by(() => {
         if (!selectedCompany) return { labels: [] as string[], data: [] as number[], colors: [] as string[], total: 0 };
 
         const smoothedWeekly = CorporateCalculator.calculateSmoothedWeeklyDiscretionary(selectedCompany);
+        const costs = getSmoothedDailyCosts(selectedCompany);
         const wb = selectedCompany.weeklyBudget;
-        const reservePercent = getReservePercent(wb);
         const daily = DAYS_PER_WEEK;
         const items = [
             { label: 'R&D', value: (smoothedWeekly * (wb.rdPercent / 100)) / daily, color: '#8b5cf6' },
@@ -266,26 +245,13 @@
             { label: 'Lobbying', value: (smoothedWeekly * (wb.lobbyingPercent / 100)) / daily, color: '#06b6d4' },
             { label: 'Engineering', value: (smoothedWeekly * (wb.engineeringPercent / 100)) / daily, color: '#84cc16' },
             { label: 'Manufacturing', value: (smoothedWeekly * (wb.manufacturingPercent / 100)) / daily, color: '#eab308' },
-            { label: 'Reserve', value: (smoothedWeekly * (reservePercent / 100)) / daily, color: '#64748b' }
+            { label: 'Debt Service', value: costs.debtService, color: '#ef4444' }
         ];
-        const total = smoothedWeekly / daily;
+        const total = items.reduce((sum, i) => sum + i.value, 0);
         return {
             labels: items.map((i) => i.label),
             data: items.map((i) => i.value),
             colors: items.map((i) => i.color),
-            total
-        };
-    });
-
-    // Total cost pie: two slices (Discretionary | Fixed); the two breakdown pies below break down each slice
-    const totalCostPieData = $derived.by(() => {
-        const discretionary = discretionaryBreakdownData.total;
-        const fixed = fixedCostBreakdownData.total;
-        const total = discretionary + fixed;
-        return {
-            labels: ['Discretionary', 'Fixed'],
-            data: [discretionary, fixed],
-            colors: ['#8b5cf6', '#f59e0b'],
             total
         };
     });
@@ -596,77 +562,27 @@
         <div class="game-panel p-6">
             <h2 class="text-2xl font-bold mb-3 flex items-center gap-1">
                 Daily Cost Breakdown
-                <MetricTooltip text="Total cost is split into discretionary (allocated by your budget sliders) and fixed (payroll, AI, infrastructure, debt). The first chart shows that split; the two below show how each part is spent." />
+                <MetricTooltip text="Allocated budget and debt service: R&D, Marketing, Lobbying, Engineering, Manufacturing, Debt Service. Matches your allocation sliders." />
             </h2>
-
-            <!-- Total daily cost: Discretionary vs Fixed (top-level) -->
-            <div class="mb-4">
-                <div class="flex items-center gap-2 mb-2">
-                    <span class="text-lg font-semibold text-white"><CurrencyAmount value={formatCurrency(totalCostPieData.total)} />/day</span>
-                    <span class="text-sm text-gray-400 flex items-center gap-1">
-                        Total daily cost
-                        <MetricTooltip text="Total cost per day (weekly average), split into discretionary and fixed. The two charts below break down each slice." />
-                    </span>
-                </div>
-                {#if totalCostPieData.total > 0}
-                    <PieChart
-                        title="Discretionary vs Fixed"
-                        labels={totalCostPieData.labels}
-                        data={totalCostPieData.data}
-                        colors={totalCostPieData.colors}
-                        height="260px"
-                        valueFormat={(value) => formatCurrency(value)}
-                    />
-                {:else}
-                    <div class="text-center text-gray-400 py-8">No cost data</div>
-                {/if}
+            <div class="flex items-center gap-2 mb-2">
+                <span class="text-lg font-semibold text-white"><CurrencyAmount value={formatCurrency(costBreakdownPieData.total)} />/day</span>
+                <span class="text-sm text-gray-400 flex items-center gap-1">
+                    Daily cost (allocated + debt)
+                    <MetricTooltip text="Allocated budget and debt service: R&D, Marketing, Lobbying, Engineering, Manufacturing, Debt Service. Matches your allocation sliders." />
+                </span>
             </div>
-
-            <!-- Breakdown of the two slices in the total pie -->
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                <div>
-                    <div class="flex items-center gap-2 mb-2">
-                        <span class="text-lg font-semibold text-white"><CurrencyAmount value={formatCurrency(discretionaryBreakdownData.total)} />/day</span>
-                        <span class="text-sm text-gray-400 flex items-center gap-1">
-                            Discretionary breakdown
-                            <MetricTooltip text="How discretionary is allocated: R&D, Marketing, Lobbying, Engineering, Manufacturing, Reserve. Matches your budget sliders." />
-                        </span>
-                    </div>
-                    {#if discretionaryBreakdownData.data.length > 0 && discretionaryBreakdownData.total > 0}
-                        <PieChart
-                            title="Discretionary breakdown"
-                            labels={discretionaryBreakdownData.labels}
-                            data={discretionaryBreakdownData.data}
-                            colors={discretionaryBreakdownData.colors}
-                            height="280px"
-                            valueFormat={(value) => formatCurrency(value)}
-                        />
-                    {:else}
-                        <div class="text-center text-gray-400 py-8">No discretionary budget</div>
-                    {/if}
-                </div>
-                <div>
-                    <div class="flex items-center gap-2 mb-2">
-                        <span class="text-lg font-semibold text-white"><CurrencyAmount value={formatCurrency(fixedCostBreakdownData.total)} />/day</span>
-                        <span class="text-sm text-gray-400 flex items-center gap-1">
-                            Fixed breakdown
-                            <MetricTooltip text="How fixed costs break down: Payroll (human wages), AI services, infrastructure (office/hosting), and debt service." />
-                        </span>
-                    </div>
-                    {#if fixedCostBreakdownData.data.length > 0}
-                        <PieChart
-                            title="Fixed costs breakdown"
-                            labels={fixedCostBreakdownData.labels}
-                            data={fixedCostBreakdownData.data}
-                            colors={fixedCostBreakdownData.colors}
-                            height="280px"
-                            valueFormat={(value) => formatCurrency(value)}
-                        />
-                    {:else}
-                        <div class="text-center text-gray-400 py-8">No fixed cost data</div>
-                    {/if}
-                </div>
-            </div>
+            {#if costBreakdownPieData.total > 0}
+                <PieChart
+                    title="Cost breakdown"
+                    labels={costBreakdownPieData.labels}
+                    data={costBreakdownPieData.data}
+                    colors={costBreakdownPieData.colors}
+                    height="280px"
+                    valueFormat={(value) => formatCurrency(value)}
+                />
+            {:else}
+                <div class="text-center text-gray-400 py-8">No cost data</div>
+            {/if}
         </div>
     </div>
 {:else}
