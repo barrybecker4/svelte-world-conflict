@@ -13,21 +13,11 @@ import {
 } from '$lib/game/events/eventEffectHandlers';
 import type { MacroState } from '$lib/game/types';
 import type { Industry } from '$lib/game/types';
-
-const INDUSTRIES: Industry[] = [
-    'ai_ml',
-    'robotics',
-    'biotech',
-    'energy',
-    'finance',
-    'semiconductors',
-    'consumer_tech',
-    'defense'
-];
+import { INDUSTRY_IDS } from '$lib/game/constants';
 
 function minimalMacro(overrides: Partial<MacroState> = {}): MacroState {
     const reg: Record<Industry, number> = {} as Record<Industry, number>;
-    INDUSTRIES.forEach(ind => {
+    INDUSTRY_IDS.forEach(ind => {
         reg[ind] = 0.5;
     });
     return {

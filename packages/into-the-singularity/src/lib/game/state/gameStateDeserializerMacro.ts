@@ -11,17 +11,7 @@ import type {
 } from '$lib/game/types';
 import { objectToMap, deserializeDate } from '$lib/game/utils/serializationUtils';
 import { BTC_AVAILABLE_SUPPLY } from '$lib/game/constants/gameConstants';
-
-const TECH_CATEGORIES = [
-    'ai',
-    'robotics',
-    'energy',
-    'biotech',
-    'neurotech',
-    'quantum',
-    'space',
-    'economic'
-] as const;
+import { TECH_CATEGORIES } from '$lib/game/techTree/techTree';
 
 export interface SerializedMacro {
     initialStockIndex?: number;

@@ -107,6 +107,8 @@ export const INDUSTRIES: Record<Industry, IndustryConfig> = {
     }
 };
 
+export const INDUSTRY_IDS: readonly Industry[] = Object.keys(INDUSTRIES) as Industry[];
+
 export const LOCATIONS: Record<Location, LocationConfig> = {
     san_francisco: {
         name: 'San Francisco',
@@ -181,6 +183,8 @@ export const LOCATIONS: Record<Location, LocationConfig> = {
         industryBonuses: { energy: 0.1 }
     }
 };
+
+export const LOCATION_IDS: readonly Location[] = Object.keys(LOCATIONS) as Location[];
 
 export const STARTING_TIERS: Record<StartingTier, StartingTierConfig> = {
     seed: {
