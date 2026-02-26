@@ -23,9 +23,15 @@ const META_KEY_SUFFIX = '_meta';
  * - GET /state?gameId=...&meta=1 -> returns { lastUpdateAt } only (avoids loading full record; for memory)
  * - PUT /state?gameId=...      -> body: { gameRecord, expectedLastUpdateAt? }
  * - DELETE /state?gameId=...   -> deletes stored record
+ *
+ * When used from SharedGameStateDO, storage keys are record:${gameId} and record:${gameId}_meta
+ * so deleting a game frees that key's blob (no accumulation of old game state).
  */
 /** Log at most every N full GET/PUT to reduce heap churn on long-lived DO (e.g. tab open overnight) */
 const STATE_LOG_EVERY_N = 60;
+
+/** Storage key prefix for shared game-state DO (one DO, many keys). */
+export const RECORD_KEY_PREFIX = 'record:';
 
 /**
  * Attempt to log worker heap usage. Works in wrangler local dev (Node.js process);
@@ -49,21 +55,31 @@ function logWorkerHeapIfAvailable(context: string): void {
 
 export class GameStateStore {
     private readonly corsHeaders: Record<string, string>;
-    private readonly metaKey: string;
     private requestCount = 0;
+    /** Set per request from URL gameId when using keyed storage (SharedGameStateDO). */
+    private storageKey = '';
+    private metaKey = '';
 
-    constructor(
-        private storage: DurableObjectStorage,
-        private storageKey: string
-    ) {
+    constructor(private storage: DurableObjectStorage) {
         this.corsHeaders = getCorsHeaders('GET, PUT, DELETE, OPTIONS');
-        this.metaKey = this.storageKey + META_KEY_SUFFIX;
     }
 
     /**
-     * Handle HTTP request for game state operations
+     * Handle HTTP request for game state operations.
+     * Storage keys are derived from URL ?gameId=... (record:${gameId}, record:${gameId}_meta).
      */
     async handleRequest(request: Request): Promise<Response> {
+        const url = new URL(request.url);
+        const gameId = url.searchParams.get('gameId');
+        if (!gameId) {
+            return new Response(JSON.stringify({ error: 'Missing gameId' }), {
+                status: 400,
+                headers: this.corsHeaders
+            });
+        }
+        this.storageKey = `${RECORD_KEY_PREFIX}${gameId}`;
+        this.metaKey = this.storageKey + META_KEY_SUFFIX;
+
         // Preflight handled in worker, but safe to keep here too
         if (request.method === 'OPTIONS') {
             return this.handleOptions();

@@ -19,6 +19,7 @@ vi.mock('../shared', async () => {
 describe('Worker index', () => {
     let mockDurableObject: any;
     let mockDurableObjectNamespace: any;
+    let mockSharedStateNamespace: any;
     let env: WorkerEnv;
 
     beforeEach(() => {
@@ -27,7 +28,7 @@ describe('Worker index', () => {
             fetch: vi.fn().mockResolvedValue(new Response('OK', { status: 200 }))
         };
 
-        // Mock Durable Object namespace
+        // Mock WebSocketServer DO namespace (per-game)
         mockDurableObjectNamespace = {
             idFromName: vi.fn((name: string) => {
                 return { toString: () => `id-${name}` };
@@ -35,8 +36,17 @@ describe('Worker index', () => {
             get: vi.fn().mockReturnValue(mockDurableObject)
         };
 
+        // Mock SharedGameState DO namespace (singleton for /state)
+        mockSharedStateNamespace = {
+            idFromName: vi.fn((name: string) => {
+                return { toString: () => `id-${name}` };
+            }),
+            get: vi.fn().mockReturnValue(mockDurableObject)
+        };
+
         env = {
-            WEBSOCKET_SERVER: mockDurableObjectNamespace as any
+            WEBSOCKET_SERVER: mockDurableObjectNamespace as any,
+            SHARED_GAME_STATE: mockSharedStateNamespace as any
         };
 
         // Reset mocks before each test
@@ -111,15 +121,17 @@ describe('Worker index', () => {
             expect(mockDurableObject.fetch).toHaveBeenCalled();
         });
 
-        it('should route /state requests to Durable Object', async () => {
+        it('should route /state requests to SharedGameState DO (singleton)', async () => {
             const request = new Request('https://example.com/state?gameId=game1', {
                 method: 'GET'
             });
 
             const response = await worker.fetch(request, env, {} as ExecutionContext);
 
-            expect(mockDurableObjectNamespace.idFromName).toHaveBeenCalledWith('game1');
-            expect(mockDurableObject.fetch).toHaveBeenCalled();
+            expect(mockSharedStateNamespace.idFromName).toHaveBeenCalledWith('game-state');
+            expect(mockSharedStateNamespace.get).toHaveBeenCalled();
+            expect(mockDurableObject.fetch).toHaveBeenCalledWith(request);
+            expect(mockDurableObjectNamespace.idFromName).not.toHaveBeenCalled();
         });
     });
 

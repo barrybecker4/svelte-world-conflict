@@ -1,11 +1,15 @@
 import { type WebSocketServerEnv } from './WebSocketServer';
 import { isLocalDevelopment } from '../shared';
 
+/** Singleton name for the shared game-state DO (all game records keyed by gameId). */
+const SHARED_STATE_DO_NAME = 'game-state';
+
 /**
  * Worker environment with Durable Object bindings
  */
 export interface WorkerEnv extends WebSocketServerEnv {
     WEBSOCKET_SERVER: DurableObjectNamespace;
+    SHARED_GAME_STATE: DurableObjectNamespace;
 }
 
 /**
@@ -44,8 +48,13 @@ export default {
             });
         }
 
-        // Route WebSocket, notification, and game state requests to Durable Object
-        if (url.pathname === '/websocket' || url.pathname === '/notify' || url.pathname === '/state') {
+        // Route game state to singleton DO (frees blob on DELETE; no accumulation of old games)
+        if (url.pathname === '/state') {
+            return handleSharedStateRequest(request, env);
+        }
+
+        // Route WebSocket and notification to per-game DO
+        if (url.pathname === '/websocket' || url.pathname === '/notify') {
             return handleDurableObjectRequest(request, env);
         }
 
@@ -57,7 +66,33 @@ export default {
 };
 
 /**
- * Routes requests to the appropriate Durable Object instance
+ * Route /state to the singleton SharedGameStateDO (storage keys record:${gameId}).
+ */
+async function handleSharedStateRequest(request: Request, env: WorkerEnv): Promise<Response> {
+    try {
+        const id = env.SHARED_GAME_STATE.idFromName(SHARED_STATE_DO_NAME);
+        const durableObject = env.SHARED_GAME_STATE.get(id);
+        return await durableObject.fetch(request);
+    } catch (error) {
+        console.error('[Worker] Error routing to SharedGameState DO:', error);
+        return new Response(
+            JSON.stringify({
+                error: 'Failed to route state request to Durable Object',
+                details: (error as Error).message
+            }),
+            {
+                status: 500,
+                headers: {
+                    'Content-Type': 'application/json',
+                    ...CORS_HEADERS
+                }
+            }
+        );
+    }
+}
+
+/**
+ * Routes requests to the appropriate Durable Object instance (per-game WebSocketServer)
  */
 async function handleDurableObjectRequest(request: Request, env: WorkerEnv): Promise<Response> {
     try {
@@ -158,6 +193,7 @@ async function getGameIdFromRequest(request: Request): Promise<string> {
     return gameId;
 }
 
-// Export the WebSocketServer class for Durable Objects
+// Export Durable Object classes (wrangler discovers them by class_name)
 export { WebSocketServer, type WebSocketServerEnv } from './WebSocketServer';
+export { SharedGameStateDO } from './SharedGameStateDO';
 export { SessionManager, type SessionInfo, type SessionRemovalResult } from './SessionManager';

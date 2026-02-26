@@ -1,5 +1,4 @@
 import { SessionManager } from './SessionManager';
-import { GameStateStore } from './GameStateStore';
 import { getCorsHeaders } from './http-utils';
 import type {
     BaseMessage,
@@ -22,8 +21,9 @@ export interface WebSocketServerEnv {
 }
 
 /**
- * WebSocket Server Durable Object
- * Manages WebSocket connections and game state for a specific game
+ * WebSocket Server Durable Object (per gameId).
+ * Manages WebSocket connections and notifications for a specific game.
+ * Game state is stored in SharedGameStateDO (singleton) so DELETE frees blobs and avoids OOM in dev.
  */
 /** Log notify at most every N to reduce heap churn on long-lived DO */
 const NOTIFY_LOG_EVERY_N = 60;
@@ -32,22 +32,18 @@ export class WebSocketServer {
     private state: DurableObjectState;
     private env: WebSocketServerEnv;
     private sessionManager: SessionManager;
-    private gameStateStore: GameStateStore;
-    private readonly gameRecordStorageKey = 'gameRecord';
     private notifyCount = 0;
 
     constructor(state: DurableObjectState, env: WebSocketServerEnv) {
         this.state = state;
         this.env = env;
         this.sessionManager = new SessionManager();
-        this.gameStateStore = new GameStateStore(state.storage, this.gameRecordStorageKey);
     }
 
     async fetch(request: Request): Promise<Response> {
         const url = new URL(request.url);
 
         // Check for idle sessions on each request (lightweight check)
-        // This ensures idle connections are cleaned up even if no messages are received
         this.checkIdleConnections();
 
         if (url.pathname === '/websocket') {
@@ -56,11 +52,6 @@ export class WebSocketServer {
 
         if (url.pathname === '/notify' && request.method === 'POST') {
             return this.handleNotification(request);
-        }
-
-        // Strongly-consistent game record storage (used by the game app to avoid KV consistency issues)
-        if (url.pathname === '/state') {
-            return this.gameStateStore.handleRequest(request);
         }
 
         return new Response('Not found', { status: 404 });
