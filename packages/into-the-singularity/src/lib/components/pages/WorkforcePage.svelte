@@ -47,13 +47,6 @@
                 </div>
                 <div>
                     <div class="text-sm text-gray-400 flex items-center">
-                        Weekly Payroll
-                        <MetricTooltip text="Total weekly cost of human employee salaries. Calculated as daily payroll multiplied by 7." />
-                    </div>
-                    <div class="text-lg font-semibold"><CurrencyAmount value={formatCurrency(company.dailyCosts.payroll * 7)} /></div>
-                </div>
-                <div>
-                    <div class="text-sm text-gray-400 flex items-center">
                         Annual Payroll
                         <MetricTooltip text="Total annual cost of human employee salaries. Calculated as daily payroll multiplied by 365." />
                     </div>
