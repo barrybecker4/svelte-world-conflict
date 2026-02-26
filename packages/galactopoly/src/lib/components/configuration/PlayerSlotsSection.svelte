@@ -67,7 +67,7 @@
     <div class="slot-actions">
         {#if activePlayerCount < GALACTOPOLY_CONSTANTS.MAX_PLAYERS}
             <Button variant="secondary" size="sm" onclick={onAddAI} title="Add a computer-controlled player">Add AI</Button>
-            <Button variant="secondary" size="sm" onclick={onAddOpenSlot} title="Add an open slot that other players can join">Add Open Slot</Button>
+            <Button variant="secondary" size="sm" onclick={onAddOpenSlot} title="Add an open slot that other human players can join">Add Open Slot</Button>
         {/if}
     </div>
 </div>

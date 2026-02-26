@@ -19,6 +19,7 @@
     import PlayerSlotsManager from './PlayerSlotsManager.svelte';
     import PolicyImagesModal from './PolicyImagesModal.svelte';
     import EventImagesModal from './EventImagesModal.svelte';
+    import MetricTooltip from '$lib/components/MetricTooltip.svelte';
     import { AudioButton, SoundTestModal } from 'shared-ui';
     import { audioSystem, SOUNDS, SOUND_ICONS } from '$lib/client/audio';
     import { POLICY_QUESTIONS } from '$lib/game/policy/policyQuestions';
@@ -235,31 +236,34 @@
                 <div class="media-buttons">
                     <AudioButton audioSystem={audioSystem} />
                     {#if import.meta.env.DEV}
+                        <MetricTooltip text="Test all game sounds">
+                            <button
+                                type="button"
+                                class="media-btn"
+                                onclick={() => (showSoundTestModal = true)}
+                            >
+                                Test Sounds
+                            </button>
+                        </MetricTooltip>
+                    {/if}
+                    <MetricTooltip text="Preview all policy decision images at full resolution">
                         <button
                             type="button"
                             class="media-btn"
-                            onclick={() => (showSoundTestModal = true)}
-                            title="Test all game sounds"
+                            onclick={() => (showPolicyImagesModal = true)}
                         >
-                            Test Sounds
+                            Policy images
                         </button>
-                    {/if}
-                    <button
-                        type="button"
-                        class="media-btn"
-                        onclick={() => (showPolicyImagesModal = true)}
-                        title="Preview all policy decision images at full resolution"
-                    >
-                        Policy images
-                    </button>
-                    <button
-                        type="button"
-                        class="media-btn"
-                        onclick={() => (showEventImagesModal = true)}
-                        title="Preview all Black Swan event images at full resolution"
-                    >
-                        Event images
-                    </button>
+                    </MetricTooltip>
+                    <MetricTooltip text="Preview all Black Swan event images at full resolution">
+                        <button
+                            type="button"
+                            class="media-btn"
+                            onclick={() => (showEventImagesModal = true)}
+                        >
+                            Event images
+                        </button>
+                    </MetricTooltip>
                 </div>
             </section>
         </div>

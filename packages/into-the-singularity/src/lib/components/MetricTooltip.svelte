@@ -1,12 +1,15 @@
 <script lang="ts">
+    import type { Snippet } from 'svelte';
+
     interface Props {
         text: string;
+        children?: Snippet;
     }
-    
-    let { text }: Props = $props();
+
+    let { text, children }: Props = $props();
     let showTooltip = $state(false);
     let tooltipElement: HTMLDivElement | null = $state(null);
-    let triggerElement: HTMLButtonElement | null = $state(null);
+    let triggerElement: HTMLButtonElement | HTMLSpanElement | null = $state(null);
     
     function updateTooltipPosition() {
         if (tooltipElement && triggerElement) {
@@ -48,32 +51,45 @@
     });
 </script>
 
-<div class="metric-tooltip-container relative inline-block">
-    <button
-        bind:this={triggerElement}
-        type="button"
-        class="metric-tooltip-trigger"
-        onmouseenter={() => showTooltip = true}
-        onmouseleave={() => showTooltip = false}
-        onfocus={() => showTooltip = true}
-        onblur={() => showTooltip = false}
-        aria-label="Show metric information"
-    >
-        <svg
-            class="w-4 h-4 text-gray-500 hover:text-gray-400"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-            xmlns="http://www.w3.org/2000/svg"
+<div class="metric-tooltip-container relative inline-block" class:metric-tooltip-container-inline={!!children}>
+    {#if children}
+        <span
+            bind:this={triggerElement}
+            class="metric-tooltip-trigger metric-tooltip-trigger-inline"
+            role="group"
+            aria-label="More information"
+            onmouseenter={() => (showTooltip = true)}
+            onmouseleave={() => (showTooltip = false)}
         >
-            <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-                d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-            />
-        </svg>
-    </button>
+            {@render children()}
+        </span>
+    {:else}
+        <button
+            bind:this={triggerElement}
+            type="button"
+            class="metric-tooltip-trigger"
+            onmouseenter={() => (showTooltip = true)}
+            onmouseleave={() => (showTooltip = false)}
+            onfocus={() => (showTooltip = true)}
+            onblur={() => (showTooltip = false)}
+            aria-label="Show metric information"
+        >
+            <svg
+                class="w-4 h-4 text-gray-500 hover:text-gray-400"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+                xmlns="http://www.w3.org/2000/svg"
+            >
+                <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                />
+            </svg>
+        </button>
+    {/if}
 </div>
 
 <style>
@@ -81,6 +97,10 @@
         display: inline-flex;
         align-items: center;
         margin-left: 4px;
+    }
+
+    .metric-tooltip-container-inline {
+        margin-left: 0;
     }
     
     .metric-tooltip-trigger {
@@ -93,6 +113,11 @@
         padding: 0;
         margin: 0;
         outline: none;
+    }
+
+    .metric-tooltip-trigger-inline {
+        cursor: help;
+        border-radius: 2px;
     }
     
     :global(.metric-tooltip-portal) {
