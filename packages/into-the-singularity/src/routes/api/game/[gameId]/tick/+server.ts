@@ -13,63 +13,87 @@ import {
 import { GameStorage } from '$lib/server/storage/GameStorage';
 import { processGameTick } from '$lib/server/game/GameLoopService';
 import { getWinnerCompanyName } from '$lib/server/game/getWinnerCompanyName';
-import type { GameStateData } from '$lib/game/types';
+import type { GameRecord, GameStateData } from '$lib/game/types';
 import { deserializeGameState } from '$lib/game/state/gameStateDeserializer';
 
 export const POST: RequestHandler = async ({ params, platform }) => {
     try {
-        const validPlatform = requirePlatform(platform);
-
         const gameId = params.gameId;
         if (!gameId) {
             return json({ error: 'Game ID required' }, { status: 400 });
         }
 
+        const validPlatform = requirePlatform(platform);
         const storage = GameStorage.create(validPlatform);
-        // processGameTick returns the (possibly updated) game record directly, avoiding a second
-        // storage.getGame() call that would load the full game state into memory again.
-        // When it returns null (game completed or not found), load from storage so we can tell
-        // the client to stop polling — otherwise clients that were hidden when the game ended
-        // would poll indefinitely.
-        let updatedGame = await processGameTick(gameId, storage);
-        if (updatedGame === null) {
-            const completedGame = await storage.getGame(gameId);
-            if (completedGame?.status === 'COMPLETED') {
-                updatedGame = completedGame;
-            }
-        }
+        const updatedGame = await getUpdatedGameAfterTick(gameId, storage);
         const stateChanged = updatedGame !== null;
-        const updatedState = updatedGame?.gameState;
-
-        // Ensure gameState is deserialized before serializing for response
-        // getGame should deserialize it, but be defensive
-        let serializedState: GameStateData | undefined = undefined;
-        if (updatedState && updatedGame) {
-            const deserialized = deserializeGameState(updatedState as any);
-            const humanPlayerIds = getHumanPlayerIds(updatedGame);
-            serializedState = serializeGameStateForResponse(
-                deserialized,
-                humanPlayerIds.size > 0 ? humanPlayerIds : undefined
-            );
-        }
-
-        const winnerCompanyName = updatedGame ? getWinnerCompanyName(updatedGame) : null;
-
-        return json({
-            success: true,
+        const serializedState = getSerializedStateForResponse(updatedGame);
+        const winnerCompanyName = getWinnerNameOrNull(updatedGame);
+        const payload = buildTickResponsePayload(
             stateChanged,
-            currentDate:
-                updatedState?.currentDate instanceof Date
-                    ? updatedState.currentDate.toISOString()
-                    : updatedState?.currentDate,
-            gameState: serializedState,
-            status: updatedGame?.status,
-            winnerCompanyId: updatedGame?.winnerCompanyId,
-            winnerCompanyName: winnerCompanyName ?? undefined,
-            endReason: updatedGame?.endReason,
-            message: stateChanged ? 'Tick processed, state updated' : 'Tick processed, no changes'
-        });
+            updatedGame,
+            serializedState,
+            winnerCompanyName
+        );
+        return json(payload);
     } catch (error) {
         return handleApiError(error, 'processing game tick', { gameId: params.gameId, platform });
     }
 };
+
+async function getUpdatedGameAfterTick(
+    gameId: string,
+    storage: GameStorage
+): Promise<GameRecord | null> {
+    const result = await processGameTick(gameId, storage);
+    if (result !== null) {
+        return result;
+    }
+    const completedGame = await storage.getGame(gameId);
+    if (completedGame?.status === 'COMPLETED') {
+        return completedGame;
+    }
+    return null;
+}
+
+function getSerializedStateForResponse(
+    updatedGame: GameRecord | null
+): GameStateData | undefined {
+    if (!updatedGame?.gameState) {
+        return undefined;
+    }
+    const rawState = updatedGame.gameState;
+    const deserialized = deserializeGameState(rawState as any);
+    const humanPlayerIds = getHumanPlayerIds(updatedGame);
+    const humanIds = humanPlayerIds.size > 0 ? humanPlayerIds : undefined;
+    return serializeGameStateForResponse(deserialized, humanIds);
+}
+
+function getWinnerNameOrNull(updatedGame: GameRecord | null): string | null {
+    if (!updatedGame) return null;
+    return getWinnerCompanyName(updatedGame);
+}
+
+function buildTickResponsePayload(
+    stateChanged: boolean,
+    updatedGame: GameRecord | null,
+    serializedState: GameStateData | undefined,
+    winnerCompanyName: string | null
+): Record<string, unknown> {
+    const updatedState = updatedGame?.gameState;
+    const currentDateRaw = updatedState?.currentDate;
+    const currentDate =
+        currentDateRaw instanceof Date ? currentDateRaw.toISOString() : currentDateRaw;
+    const message = stateChanged ? 'Tick processed, state updated' : 'Tick processed, no changes';
+    return {
+        success: true,
+        stateChanged,
+        currentDate,
+        gameState: serializedState,
+        status: updatedGame?.status,
+        winnerCompanyId: updatedGame?.winnerCompanyId,
+        winnerCompanyName: winnerCompanyName ?? undefined,
+        endReason: updatedGame?.endReason,
+        message
+    };
+}

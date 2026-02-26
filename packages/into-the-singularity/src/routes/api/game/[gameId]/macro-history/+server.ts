@@ -27,15 +27,11 @@ export const GET: RequestHandler = async ({ params, platform }) => {
         }
 
         const humanPlayerIds = getHumanPlayerIds(game);
-        const serialized = serializeGameState(
-            game.gameState,
-            humanPlayerIds.size > 0 ? humanPlayerIds : undefined
-        );
-
-        return json({
-            macroHistory: serialized.macroHistory || [],
-            currentDate: serialized.currentDate
-        });
+        const humanIdsOptional = humanPlayerIds.size > 0 ? humanPlayerIds : undefined;
+        const serialized = serializeGameState(game.gameState, humanIdsOptional);
+        const macroHistory = serialized.macroHistory || [];
+        const currentDate = serialized.currentDate;
+        return json({ macroHistory, currentDate });
     } catch (error) {
         return handleApiError(error, 'getting macro history', {
             gameId: params.gameId,

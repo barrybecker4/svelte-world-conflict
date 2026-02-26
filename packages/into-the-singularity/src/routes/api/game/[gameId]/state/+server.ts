@@ -29,13 +29,12 @@ export const GET: RequestHandler = async ({ params, platform }) => {
         }
 
         const humanPlayerIds = getHumanPlayerIds(game);
+        const humanIdsOptional = humanPlayerIds.size > 0 ? humanPlayerIds : undefined;
+        const gameStatePayload = serializeGameStateForResponse(game.gameState, humanIdsOptional);
         return json({
             gameId,
             status: game.status,
-            gameState: serializeGameStateForResponse(
-                game.gameState,
-                humanPlayerIds.size > 0 ? humanPlayerIds : undefined
-            ),
+            gameState: gameStatePayload,
             players: game.players
         });
     } catch (error) {

@@ -12,12 +12,12 @@ export const GET: RequestHandler = async ({ params, platform }) => {
     try {
         const validPlatform = requirePlatform(platform);
 
-        const gameId = validateGameId(params.gameId);
+        const rawGameId = params.gameId;
+        const gameId = validateGameId(rawGameId);
         if (!gameId) {
+            const displayId = rawGameId ?? '(empty)';
             return json(
-                {
-                    error: `Invalid game ID format. Expected game ID starting with 'its-', got: ${params.gameId ?? '(empty)'}`
-                },
+                { error: `Invalid game ID format. Expected game ID starting with 'its-', got: ${displayId}` },
                 { status: 400 }
             );
         }

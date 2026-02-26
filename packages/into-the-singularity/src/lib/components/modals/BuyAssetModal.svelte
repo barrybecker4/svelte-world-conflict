@@ -7,6 +7,7 @@
     import { applyBtcScarcityPricing, getBtcEffectiveBasePriceForBuy, getBtcSupplyInfo } from '$lib/game/market/bitcoin';
     import { BTC_TRADE_FEE_RATE } from '$lib/game/constants/gameConstants';
     import { formatBitcoinAmount } from '$lib/game/utils/currencyDisplay';
+    import { formatCompactNumber } from '$lib/utils/compactNumberFormatting';
     import { logger } from 'multiplayer-framework/shared';
 
     const ALL_TRADABLE_ASSETS: TradableAsset[] = [
@@ -216,7 +217,7 @@
                         You will receive: {#if selectedAsset === 'bitcoin'}
                             <CurrencyAmount value={formatBitcoinAmount(quantityPreview)} />
                         {:else}
-                            {quantityPreview.toFixed(4)} {selectedAsset === 'gold' ? 'oz' : selectedAsset === 'real_estate' ? 'units' : 'shares'}
+                            {formatCompactNumber(quantityPreview)} {selectedAsset === 'gold' ? 'oz' : selectedAsset === 'real_estate' ? 'units' : 'shares'}
                         {/if}
                     {/if}
                 </p>

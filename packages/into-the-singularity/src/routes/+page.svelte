@@ -1,7 +1,6 @@
 <script lang="ts">
     import { browser } from '$app/environment';
     import { onMount } from 'svelte';
-    import { goto } from '$app/navigation';
     import { GameInstructionsModal, Lobby, useLobbyWebSocket } from 'shared-ui';
     import Home from '$lib/components/home/Home.svelte';
     import GameConfiguration from '$lib/components/configuration/GameConfiguration.svelte';
@@ -9,20 +8,19 @@
     import NameInputDialog from '$lib/components/lobby/NameInputDialog.svelte';
     import GameCard from '$lib/components/lobby/GameCard.svelte';
     import {
-        createGame,
-        fetchGamesList,
-        joinGame,
-        sortGamesByCreatedAt,
+        fetchGamesForLobby,
+        getOptimisticGameFromMessage,
+        mergeOptimisticIntoGames,
+        submitJoinGame,
+        submitCreateGame,
         type GameCreatedPayload,
         type LobbyGame
-    } from '$lib/client/lobby/lobbyApi';
-    import { loadPlayerName, saveGameCreator, savePlayerName } from '$lib/client/stores/clientStorage';
+    } from '$lib/routes/home/lobbyState';
+    import { loadPlayerName, savePlayerName } from '$lib/client/stores/clientStorage';
     import { TUTORIAL_CARDS } from '$lib/game/constants/tutorialContent';
     import { VERSION } from '$lib/version';
     import type { PlayerSetup } from '$lib/game/types';
     import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
-    import type { LobbyUpdateMessage } from 'multiplayer-framework/shared';
-    import { logger } from 'multiplayer-framework/shared';
 
     type View = 'home' | 'lobby' | 'configure';
 
@@ -32,12 +30,12 @@
     let userName = $state('');
     let games = $state<LobbyGame[]>([]);
     let loading = $state(true);
-    let error: string | null = $state(null);
+    let error = $state<string | null>(null);
     let playerName = $state('');
     let showNameInput = $state(true);
     let showJoinDialog = $state(false);
-    let pendingJoinGameId: string | null = $state(null);
-    let pendingJoinSlotIndex: number | null = $state(null);
+    let pendingJoinGameId = $state<string | null>(null);
+    let pendingJoinSlotIndex = $state<number | null>(null);
     let isInitialLoad = $state(true);
 
     onMount(() => {
@@ -50,21 +48,18 @@
         }
     });
 
-    // Load games when entering lobby (browser only — avoid fetch during SSR)
     $effect(() => {
         if (!browser || currentView !== 'lobby' || showNameInput) return;
         loadGames();
     });
 
-    // Fallback polling: refresh list when in lobby (WebSocket push can fail; KV can be eventually consistent)
     const LOBBY_POLL_MS = 2000;
     $effect(() => {
         if (!browser || currentView !== 'lobby' || showNameInput) return;
-        const id = setInterval(() => loadGames(), LOBBY_POLL_MS);
-        return () => clearInterval(id);
+        const intervalId = setInterval(() => loadGames(), LOBBY_POLL_MS);
+        return () => clearInterval(intervalId);
     });
 
-    // Use WebSocket for real-time lobby updates (matches world-conflict, galactopoly - no onError)
     useLobbyWebSocket({
         config: WEBSOCKET_CONFIG,
         gameIdentifier: 'into-the-singularity',
@@ -72,13 +67,10 @@
         enabled: () => currentView === 'lobby' && !showNameInput
     });
 
-    function handleLobbyUpdate(message?: LobbyUpdateMessage) {
-        const optimisticGame =
-            message?.event === 'gameCreated' && message?.game
-                ? (message.game as LobbyGame)
-                : undefined;
-        if (optimisticGame && !games.some(x => x.gameId === optimisticGame.gameId)) {
-            games = sortGamesByCreatedAt([optimisticGame, ...games]);
+    function handleLobbyUpdate(message?: import('multiplayer-framework/shared').LobbyUpdateMessage) {
+        const optimisticGame = getOptimisticGameFromMessage(message);
+        if (optimisticGame) {
+            games = mergeOptimisticIntoGames(games, optimisticGame);
         }
         loadGames(optimisticGame);
     }
@@ -86,17 +78,11 @@
     async function loadGames(optimisticGame?: LobbyGame) {
         if (isInitialLoad) loading = true;
         error = null;
-        try {
-            const result = await fetchGamesList(optimisticGame);
-            games = result.games;
-            error = result.error;
-        } catch (err) {
-            error = err instanceof Error ? err.message : 'Failed to load games';
-            logger.error('Failed to load games:', err);
-        } finally {
-            loading = false;
-            isInitialLoad = false;
-        }
+        const result = await fetchGamesForLobby(optimisticGame);
+        games = result.games;
+        error = result.error;
+        loading = false;
+        isInitialLoad = false;
     }
 
     function handleJoinGame(gameId: string, slotIndex: number) {
@@ -107,28 +93,12 @@
 
     async function handleJoinDialogSubmit(playerSetup: PlayerSetup) {
         if (!pendingJoinGameId || pendingJoinSlotIndex === null) return;
-
         const gameId = pendingJoinGameId;
         const slotIndex = pendingJoinSlotIndex;
         showJoinDialog = false;
-
-        try {
-            const { playerId, playerSlotIndex } = await joinGame(
-                gameId,
-                slotIndex,
-                playerName,
-                playerSetup
-            );
-            saveGameCreator(gameId, {
-                playerId,
-                playerSlotIndex,
-                playerName: playerName || 'Player',
-                isCreator: false
-            });
-            await goto(`/game/${gameId}`);
-        } catch (err) {
-            error = err instanceof Error ? err.message : 'Failed to join game';
-            logger.error('Failed to join game:', err);
+        const result = await submitJoinGame(gameId, slotIndex, playerName, playerSetup);
+        if (result.error) {
+            error = result.error;
             pendingJoinGameId = null;
             pendingJoinSlotIndex = null;
         }
@@ -152,7 +122,9 @@
         savePlayerName(name);
     }
 
-    function handleGameJoin(event: { gameId: string; slotIndex: number } | CustomEvent<{ gameId: string; slotIndex: number }>) {
+    function handleGameJoin(
+        event: { gameId: string; slotIndex: number } | CustomEvent<{ gameId: string; slotIndex: number }>
+    ) {
         const gameId = 'detail' in event ? event.detail.gameId : event.gameId;
         const slotIndex = 'detail' in event ? event.detail.slotIndex : event.slotIndex;
         handleJoinGame(gameId, slotIndex);
@@ -164,7 +136,8 @@
     }
 
     function openHowToPlay() {
-        userName = loadPlayerName() || '';
+        const name = loadPlayerName();
+        userName = name || '';
         showInstructionsModal = true;
     }
 
@@ -177,26 +150,12 @@
     }
 
     async function handleGameCreated(payload: GameCreatedPayload) {
-        try {
-            const result = await createGame(payload);
-            const companyName =
-                payload?.playerSetup?.companyName && String(payload.playerSetup.companyName).trim()
-                    ? String(payload.playerSetup.companyName).trim()
-                    : 'Player';
-
-            saveGameCreator(result.gameId, {
-                playerId: result.playerId,
-                playerSlotIndex: result.playerSlotIndex,
-                playerName: companyName,
-                isCreator: true
-            });
-            localStorage.setItem('its_player_setup', JSON.stringify(payload.playerSetup));
-            await goto(`/game/${result.gameId}`);
-        } catch (err) {
-            const message = err instanceof Error ? err.message : String(err);
-            logger.error('Failed to create game:', err);
-            alert(`Failed to create game: ${message}`);
+        const fallback = () => {
             currentView = previousView === 'configure' ? 'home' : previousView;
+        };
+        const result = await submitCreateGame(payload, fallback);
+        if (result.error) {
+            alert(`Failed to create game: ${result.error}`);
         }
     }
 </script>
@@ -222,7 +181,7 @@
     {:else}
         <JoinGameDialog
             isOpen={showJoinDialog}
-            playerName={playerName}
+            {playerName}
             onsubmit={handleJoinDialogSubmit}
             onclose={handleJoinDialogClose}
         />
@@ -238,9 +197,7 @@
             onNameChange={handleNameChange}
             onJoinGame={handleJoinGame}
             onRetry={loadGames}
-            onbackHome={() => {
-                setView('home');
-            }}
+            onbackHome={() => setView('home')}
             onhowToPlay={openHowToPlay}
         >
             {#snippet gameCardSlot(game)}
