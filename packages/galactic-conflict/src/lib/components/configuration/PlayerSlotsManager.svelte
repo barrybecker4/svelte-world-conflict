@@ -20,7 +20,7 @@
             class="add-btn add-open"
             on:click={onAddOpenSlot}
             disabled={!canAddMorePlayers}
-            title="Add an open slot that other players can join"
+            title="Add an open slot that other human players can join"
         >
             <span class="add-icon">+</span>
             Add Open Slot

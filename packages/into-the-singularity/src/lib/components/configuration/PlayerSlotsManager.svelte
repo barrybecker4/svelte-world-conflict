@@ -2,6 +2,7 @@
     import type { PlayerSlot, AiDifficulty } from '$lib/game/types';
     import { DEFAULT_AI_DIFFICULTY } from '$lib/game/constants';
     import { getDefaultPlayerName } from '$lib/game/constants/playerDefaults';
+    import MetricTooltip from '$lib/components/MetricTooltip.svelte';
 
     interface Props {
         playerSlots: PlayerSlot[];
@@ -20,24 +21,30 @@
     <h2>Players ({playerSlots.length})</h2>
 
     <div class="add-player-buttons">
-        <button
-            class="add-btn add-open"
-            onclick={onAddOpenSlot}
-            disabled={!canAddMorePlayers}
-            title="Add an open slot that other players can join"
-        >
-            <span class="add-icon">+</span>
-            Add Open Slot
-        </button>
-        <button
-            class="add-btn add-ai"
-            onclick={onAddAIPlayer}
-            disabled={!canAddMorePlayers}
-            title="Add a computer-controlled player"
-        >
-            <span class="add-icon">+</span>
-            Add AI Player
-        </button>
+        <span class="add-btn-wrap">
+            <MetricTooltip text="Add an open slot that other human players can join">
+                <button
+                    class="add-btn add-open"
+                    onclick={onAddOpenSlot}
+                    disabled={!canAddMorePlayers}
+                >
+                    <span class="add-icon">+</span>
+                    Add Open Slot
+                </button>
+            </MetricTooltip>
+        </span>
+        <span class="add-btn-wrap">
+            <MetricTooltip text="Add a computer-controlled player">
+                <button
+                    class="add-btn add-ai"
+                    onclick={onAddAIPlayer}
+                    disabled={!canAddMorePlayers}
+                >
+                    <span class="add-icon">+</span>
+                    Add AI Player
+                </button>
+            </MetricTooltip>
+        </span>
     </div>
 
     <div class="player-grid">
@@ -87,13 +94,17 @@
                 {/if}
 
                 {#if slot.slotIndex !== 0}
-                    <button
-                        class="remove-btn"
-                        onclick={() => onRemoveSlot(slot.slotIndex)}
-                        title="Remove player"
-                    >
-                        ×
-                    </button>
+                    <span class="remove-wrap">
+                        <MetricTooltip text="Remove this player from the game">
+                            <button
+                                class="remove-btn"
+                                onclick={() => onRemoveSlot(slot.slotIndex)}
+                                aria-label="Remove player"
+                            >
+                                ×
+                            </button>
+                        </MetricTooltip>
+                    </span>
                 {/if}
             </div>
         {/each}
@@ -121,6 +132,26 @@
         display: flex;
         gap: 0.5rem;
         margin-bottom: 0.5rem;
+    }
+
+    .add-btn-wrap {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+    }
+
+    .add-btn-wrap :global(.metric-tooltip-container) {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .add-btn-wrap :global(.metric-tooltip-trigger) {
+        width: 100%;
+        display: flex;
+    }
+
+    .add-btn-wrap :global(.add-btn) {
+        flex: 1;
     }
 
     .add-btn {
@@ -254,10 +285,21 @@
         font-weight: bold;
     }
 
-    .remove-btn {
+    .remove-wrap {
         position: absolute;
         top: -6px;
         right: -6px;
+        display: flex;
+        align-items: center;
+        gap: 2px;
+        opacity: 0;
+    }
+
+    .player-slot:hover .remove-wrap {
+        opacity: 1;
+    }
+
+    .remove-btn {
         width: 20px;
         height: 20px;
         display: flex;
@@ -271,11 +313,8 @@
         line-height: 1;
         cursor: pointer;
         transition: all 0.2s;
-        opacity: 0;
-    }
-
-    .player-slot:hover .remove-btn {
-        opacity: 1;
+        padding: 0;
+        flex-shrink: 0;
     }
 
     .remove-btn:hover {

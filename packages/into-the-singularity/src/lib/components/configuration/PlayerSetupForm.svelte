@@ -1,6 +1,7 @@
 <script lang="ts">
     import type { Industry, Location, StartingTier } from '$lib/game/types';
     import { INDUSTRIES, LOCATIONS, STARTING_TIERS } from '$lib/game/constants';
+    import MetricTooltip from '$lib/components/MetricTooltip.svelte';
 
     interface Props {
         companyName: string;
@@ -37,8 +38,10 @@
 
 <section class="player-setup-section">
     <h2>Your Company</h2>
-    <div class="form-row" title="Unique identifier for the company that you will control in the game">
-        <label for="companyName">Company Name</label>
+    <div class="form-row">
+        <label for="companyName">
+            <MetricTooltip text="Unique identifier for the company that you will control in the game">Company Name</MetricTooltip>
+        </label>
         <input
             id="companyName"
             type="text"
@@ -50,8 +53,12 @@
         />
     </div>
     <div class="form-row form-row-two">
-        <div class="field-group" title="Each industry has certain advantages/disadvantages and different budget allocation guidelines">
-            <label for="industry">Industry</label>
+        <div class="field-group">
+            <label for="industry">
+                <MetricTooltip text="Each industry has certain advantages/disadvantages and different budget allocation guidelines"
+                    >Industry</MetricTooltip
+                >
+            </label>
             <select
                 id="industry"
                 value={selectedIndustry}
@@ -63,8 +70,12 @@
                 {/each}
             </select>
         </div>
-        <div class="field-group" title="Different cities around the world have unique regulatory environments, employee specialties, costs, and available resources">
-            <label for="location">Location</label>
+        <div class="field-group">
+            <label for="location">
+                <MetricTooltip text="Different cities around the world have unique regulatory environments, employee specialties, costs, and available resources"
+                    >Location</MetricTooltip
+                >
+            </label>
             <select
                 id="location"
                 value={selectedLocation}
@@ -77,8 +88,12 @@
             </select>
         </div>
     </div>
-    <div class="form-row" title="A small company is nimble, but a large one has more resources initially">
-        <label for="tier">Starting Tier</label>
+    <div class="form-row">
+        <label for="tier">
+            <MetricTooltip text="A small company is nimble, but a large one has more resources initially"
+                >Starting Tier</MetricTooltip
+            >
+        </label>
         <select
             id="tier"
             value={selectedTier}

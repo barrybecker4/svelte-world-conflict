@@ -5,6 +5,7 @@
         POLICY_VOTE_TIMEOUT_MS_MAX,
         POLICY_VOTE_TIMEOUT_MS_STEP
     } from '$lib/game/constants/gameConstants';
+    import MetricTooltip from '$lib/components/MetricTooltip.svelte';
 
     interface Props {
         baseTimeRate: number;
@@ -39,8 +40,12 @@
 
 <section class="game-settings-section">
     <h2>Game Settings</h2>
-    <div class="form-row form-row-slider" title="The initial rate that time passes in the game. Players can adjust this by moving a time rate slider in the game. The actual rate will be an average of players' preferences.">
-        <label for="baseTimeRate">Time Rate (game-days/sec)</label>
+    <div class="form-row form-row-slider">
+        <label for="baseTimeRate">
+            <MetricTooltip text="The initial rate that time passes in the game. Players can adjust this by moving a time rate slider in the game. The actual rate will be an average of players' preferences."
+                >Time Rate (game-days/sec)</MetricTooltip
+            >
+        </label>
         <div class="slider-wrap">
             <input
                 id="baseTimeRate"
@@ -55,8 +60,12 @@
             <span class="slider-value" aria-live="polite">{baseTimeRate.toFixed(1)}</span>
         </div>
     </div>
-    <div class="form-row form-row-slider" title="Setting this to 0 means players will not have a chance to vote on policies; decisions are resolved immediately by random outcome.">
-        <label for="policyVoteTimeout">Policy decision expiry</label>
+    <div class="form-row form-row-slider">
+        <label for="policyVoteTimeout">
+            <MetricTooltip text="Setting this to 0 means players will not have a chance to vote on policies; decisions are resolved immediately by random outcome."
+                >Policy decision expiry</MetricTooltip
+            >
+        </label>
         <div class="slider-wrap">
             <input
                 id="policyVoteTimeout"
@@ -71,8 +80,12 @@
             <span class="slider-value" aria-live="polite">{formatPolicyTimeout(policyVoteTimeoutMs)}</span>
         </div>
     </div>
-    <div class="form-row" title="The game will end in the year specified or when the singularity is reached, whichever comes first.">
-        <label for="endYear">End Year</label>
+    <div class="form-row">
+        <label for="endYear">
+            <MetricTooltip text="The game will end in the year specified or when the singularity is reached, whichever comes first."
+                >End Year</MetricTooltip
+            >
+        </label>
         <select
             id="endYear"
             class="input"
