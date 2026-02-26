@@ -1,0 +1,135 @@
+<script lang="ts">
+    import type { Company } from '$lib/game/types';
+    import type { TimePeriod } from '$lib/game/macro/macroHistory';
+    import type { Dataset } from 'shared-ui';
+    import { LineChart } from 'shared-ui';
+    import MetricTooltip from '$lib/components/MetricTooltip.svelte';
+    import CurrencyAmount from '$lib/components/CurrencyAmount.svelte';
+    import CashAmountSlider from '$lib/components/CashAmountSlider.svelte';
+
+    const MIN_SHARES_OUTSTANDING = 100_000;
+
+    interface Props {
+        selectedCompany: Company;
+        timePeriod: TimePeriod;
+        onTimePeriodChange: (period: TimePeriod) => void;
+        sharePriceChartData: { labels: string[]; datasets: Dataset[] };
+        formatSharePrice: (amount: number | null | undefined) => string;
+        formatCurrency: (amount: number | null | undefined) => string;
+        isEditable: boolean;
+        buybackAmount: number;
+        onBuybackAmountChange: (value: number) => void;
+        maxBuybackAmount: number | undefined;
+        buybackPreview: { error?: string; sharesRetired?: number; newPrice?: number; valid?: boolean } | null;
+        buybackError: string | null;
+        isBuybackSubmitting: boolean;
+        onExecuteBuyback: () => void;
+    }
+
+    let {
+        selectedCompany,
+        timePeriod,
+        onTimePeriodChange,
+        sharePriceChartData,
+        formatSharePrice,
+        formatCurrency,
+        isEditable,
+        buybackAmount,
+        onBuybackAmountChange,
+        maxBuybackAmount,
+        buybackPreview,
+        buybackError,
+        isBuybackSubmitting,
+        onExecuteBuyback
+    }: Props = $props();
+</script>
+
+<div class="game-panel p-6">
+    <div class="flex items-center justify-between mb-4">
+        <h2 class="text-2xl font-bold">Stock Price</h2>
+        <div class="flex items-center gap-4">
+            <div class="text-sm text-gray-400 flex items-center">
+                Current: <span class="ml-2 text-lg font-semibold text-white"><CurrencyAmount value={formatSharePrice(selectedCompany.sharePrice)} /></span>
+                <MetricTooltip text="The current market price per share of your company's stock. Calculated as Valuation divided by shares outstanding. Use Stock Buyback to reduce shares and raise the price." />
+            </div>
+            <div class="flex gap-2">
+                <button
+                    class="px-3 py-1 rounded text-sm transition-colors {timePeriod === 'month' ? 'bg-blue-600 text-white' : 'bg-gray-700 text-gray-300 hover:bg-gray-600'}"
+                    onclick={() => onTimePeriodChange('month')}
+                >
+                    Last Month
+                </button>
+                <button
+                    class="px-3 py-1 rounded text-sm transition-colors {timePeriod === 'year' ? 'bg-blue-600 text-white' : 'bg-gray-700 text-gray-300 hover:bg-gray-600'}"
+                    onclick={() => onTimePeriodChange('year')}
+                >
+                    Last Year
+                </button>
+                <button
+                    class="px-3 py-1 rounded text-sm transition-colors {timePeriod === '5years' ? 'bg-blue-600 text-white' : 'bg-gray-700 text-gray-300 hover:bg-gray-600'}"
+                    onclick={() => onTimePeriodChange('5years')}
+                >
+                    Last 5 Years
+                </button>
+            </div>
+        </div>
+    </div>
+    {#if sharePriceChartData.labels.length > 0}
+        <LineChart
+            title="Share Price Over Time"
+            labels={sharePriceChartData.labels}
+            datasets={sharePriceChartData.datasets}
+            height="300px"
+            animate={false}
+            yAxisFormat={(v) => formatSharePrice(v)}
+            tension={0}
+        />
+    {:else}
+        <div class="text-center text-gray-400 py-8">No share price data available</div>
+    {/if}
+
+    {#if isEditable && selectedCompany.status === 'active' && selectedCompany.sharePrice > 0}
+        <div class="mt-6 pt-6 border-t border-gray-700">
+            <h3 class="text-lg font-semibold mb-3 flex items-center gap-1">
+                Stock Buyback
+                <MetricTooltip text="Spend cash to repurchase and retire shares. Reduces shares outstanding and raises the price per share." />
+            </h3>
+            <div class="flex flex-wrap items-end gap-4">
+                <div class="flex-1 min-w-[200px]">
+                    <CashAmountSlider
+                        id="buyback-amount"
+                        label="Amount to spend"
+                        cashBalance={selectedCompany.cash}
+                        value={buybackAmount}
+                        onValueChange={onBuybackAmountChange}
+                        formatCurrency={formatCurrency}
+                        maxAmountOverride={maxBuybackAmount}
+                    />
+                </div>
+                {#if buybackPreview}
+                    {#if buybackPreview.error}
+                        <p class="text-amber-400 text-sm">{buybackPreview.error}</p>
+                    {/if}
+                    {#if buybackPreview.sharesRetired != null && buybackPreview.newPrice != null}
+                        <p class="text-sm text-gray-400">
+                            Retires {buybackPreview.sharesRetired.toLocaleString()} shares. New price: <CurrencyAmount value={formatSharePrice(buybackPreview.newPrice)} />
+                        </p>
+                    {/if}
+                {/if}
+                <button
+                    class="px-4 py-2 bg-amber-600 hover:bg-amber-700 rounded font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+                    disabled={isBuybackSubmitting || buybackAmount <= 0 || !buybackPreview?.valid || !!buybackPreview?.error}
+                    onclick={onExecuteBuyback}
+                >
+                    {isBuybackSubmitting ? 'Executing...' : 'Execute Buyback'}
+                </button>
+            </div>
+            {#if buybackError}
+                <p class="text-red-400 text-sm mt-2">{buybackError}</p>
+            {/if}
+            <p class="text-xs text-gray-500 mt-2">
+                Max: <CurrencyAmount value={formatCurrency(selectedCompany.cash)} />. Min shares after buyback: {MIN_SHARES_OUTSTANDING.toLocaleString()}.
+            </p>
+        </div>
+    {/if}
+</div>

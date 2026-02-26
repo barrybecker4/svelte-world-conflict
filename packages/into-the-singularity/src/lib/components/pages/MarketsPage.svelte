@@ -108,21 +108,48 @@ import { INDUSTRIES } from '$lib/game/constants';
         realEstate: '#8b5cf6', // purple
     };
 
-    const chartLabelsWithNow = $derived(
-        chartHistoryData.map(d => d.label).concat(macro ? ['Now'] : [])
-    );
+    function getChartLabelsWithNow(
+        historyData: AggregatedDataPoint[],
+        hasMacro: boolean
+    ): string[] {
+        const labels = historyData.map((d) => d.label);
+        if (!hasMacro) return labels;
+        const withNow = [...labels, 'Now'];
+        return withNow;
+    }
+
+    const chartLabelsWithNow = $derived(getChartLabelsWithNow(chartHistoryData, !!macro));
+
+    type AssetPriceKey = 'stockIndex' | 'bondIndex' | 'gold' | 'bitcoin' | 'realEstate';
+
+    function historyPricesForAsset(
+        history: AggregatedDataPoint[],
+        assetKey: AssetPriceKey,
+        currentPrice: number
+    ): number[] {
+        const prices = history.map((d) => {
+            const ap = d.indicators.assetPrices;
+            const price = ap ? ap[assetKey] : undefined;
+            return price != null && price > 0 ? price : currentPrice;
+        });
+        return prices;
+    }
+
+    function appendCurrentPrice(prices: number[], current: number | undefined, hasMacro: boolean): number[] {
+        if (!hasMacro || current == null) return prices;
+        return [...prices, current];
+    }
 
     // Prepare chart data for each asset; append "Now" with current price so chart reflects live price after trades
     let stockChartData = $derived({
         labels: chartLabelsWithNow,
         datasets: [{
             label: 'Stock Index',
-            data: chartHistoryData
-                .map(d => {
-                    const price = d.indicators.assetPrices?.stockIndex;
-                    return price != null && price > 0 ? price : (macro?.assetPrices?.stockIndex || 0);
-                })
-                .concat(macro ? [macro.assetPrices?.stockIndex ?? 0] : []),
+            data: (() => {
+                const current = macro?.assetPrices?.stockIndex ?? 0;
+                const prices = historyPricesForAsset(chartHistoryData, 'stockIndex', current);
+                return appendCurrentPrice(prices, macro?.assetPrices?.stockIndex, !!macro);
+            })(),
             color: CHART_COLORS.stockIndex
         }] as Dataset[]
     });
@@ -131,12 +158,11 @@ import { INDUSTRIES } from '$lib/game/constants';
         labels: chartLabelsWithNow,
         datasets: [{
             label: 'Bond Index',
-            data: chartHistoryData
-                .map(d => {
-                    const price = d.indicators.assetPrices?.bondIndex;
-                    return price != null && price > 0 ? price : (macro?.assetPrices?.bondIndex || 0);
-                })
-                .concat(macro ? [macro.assetPrices?.bondIndex ?? 0] : []),
+            data: (() => {
+                const current = macro?.assetPrices?.bondIndex ?? 0;
+                const prices = historyPricesForAsset(chartHistoryData, 'bondIndex', current);
+                return appendCurrentPrice(prices, macro?.assetPrices?.bondIndex, !!macro);
+            })(),
             color: CHART_COLORS.bondIndex
         }] as Dataset[]
     });
@@ -145,12 +171,11 @@ import { INDUSTRIES } from '$lib/game/constants';
         labels: chartLabelsWithNow,
         datasets: [{
             label: 'Gold (oz)',
-            data: chartHistoryData
-                .map(d => {
-                    const price = d.indicators.assetPrices?.gold;
-                    return price != null && price > 0 ? price : (macro?.assetPrices?.gold || 0);
-                })
-                .concat(macro ? [macro.assetPrices?.gold ?? 0] : []),
+            data: (() => {
+                const current = macro?.assetPrices?.gold ?? 0;
+                const prices = historyPricesForAsset(chartHistoryData, 'gold', current);
+                return appendCurrentPrice(prices, macro?.assetPrices?.gold, !!macro);
+            })(),
             color: CHART_COLORS.gold
         }] as Dataset[]
     });
@@ -159,12 +184,11 @@ import { INDUSTRIES } from '$lib/game/constants';
         labels: chartLabelsWithNow,
         datasets: [{
             label: 'Bitcoin',
-            data: chartHistoryData
-                .map(d => {
-                    const price = d.indicators.assetPrices?.bitcoin;
-                    return price != null && price > 0 ? price : (macro?.assetPrices?.bitcoin || 0);
-                })
-                .concat(macro ? [macro.assetPrices?.bitcoin ?? 0] : []),
+            data: (() => {
+                const current = macro?.assetPrices?.bitcoin ?? 0;
+                const prices = historyPricesForAsset(chartHistoryData, 'bitcoin', current);
+                return appendCurrentPrice(prices, macro?.assetPrices?.bitcoin, !!macro);
+            })(),
             color: CHART_COLORS.bitcoin
         }] as Dataset[]
     });
@@ -173,12 +197,11 @@ import { INDUSTRIES } from '$lib/game/constants';
         labels: chartLabelsWithNow,
         datasets: [{
             label: 'Real Estate',
-            data: chartHistoryData
-                .map(d => {
-                    const price = d.indicators.assetPrices?.realEstate;
-                    return price != null && price > 0 ? price : (macro?.assetPrices?.realEstate || 0);
-                })
-                .concat(macro ? [macro.assetPrices?.realEstate ?? 0] : []),
+            data: (() => {
+                const current = macro?.assetPrices?.realEstate ?? 0;
+                const prices = historyPricesForAsset(chartHistoryData, 'realEstate', current);
+                return appendCurrentPrice(prices, macro?.assetPrices?.realEstate, !!macro);
+            })(),
             color: CHART_COLORS.realEstate
         }] as Dataset[]
     });

@@ -76,7 +76,8 @@
 
         try {
             const response = await fetch(`/api/game/${id}`);
-            const data: unknown = await response.json().catch(() => null);
+            const jsonPromise = response.json();
+            const data: unknown = await jsonPromise.catch(() => null);
             if (!response.ok) {
                 throw new Error(getErrorMessageFromJson(data) ?? 'Failed to load game');
             }
@@ -149,7 +150,8 @@
                 })
             });
 
-            const data: unknown = await response.json().catch(() => null);
+            const jsonPromise = response.json();
+            const data: unknown = await jsonPromise.catch(() => null);
             if (!response.ok) {
                 throw new Error(getErrorMessageFromJson(data) ?? 'Failed to join game');
             }

@@ -134,7 +134,8 @@ import { formatBitcoinAmount } from '$lib/game/utils/currencyDisplay';
                     data: { side: 'sell', asset: selectedAsset, amount: quantityToSell },
                 }),
             });
-            const data = await res.json().catch(() => ({}));
+            const jsonPromise = res.json();
+            const data = await jsonPromise.catch(() => ({}));
             if (!res.ok) {
                 error = (data as { error?: string }).error ?? 'Sell failed';
                 return;

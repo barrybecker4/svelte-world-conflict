@@ -1,19 +1,14 @@
 <script lang="ts">
     import { browser } from '$app/environment';
     import { onMount, onDestroy } from 'svelte';
-    import { gameState, currentCompany, macroState, formatGameDate } from '$lib/stores/gameState';
+    import { gameState, currentCompany, macroState } from '$lib/stores/gameState';
     import { currencyMode } from '$lib/stores/currencyDisplay';
-    import { INDUSTRIES, LOCATIONS } from '$lib/game/constants';
     import { page } from '$app/stores';
     import { loadGameCreator } from '$lib/client/stores/clientStorage';
     import type { Company, GameState, MacroState, PlayerRecord } from '$lib/game/types';
     import { fetchMacroHistory, getRefreshIntervalMs } from '$lib/composables/useMacroHistory';
     import type { CurrencyMode } from '$lib/game/utils/currencyDisplay';
     import { formatCurrency as formatCurrencyUtil, formatSharePrice as formatSharePriceUtil } from '$lib/utils/currencyFormatting';
-    import MetricTooltip from '$lib/components/MetricTooltip.svelte';
-    import CurrencyAmount from '$lib/components/CurrencyAmount.svelte';
-    import CashAmountSlider from '$lib/components/CashAmountSlider.svelte';
-    import { PieChart, LineChart } from 'shared-ui';
     import type { Dataset } from 'shared-ui';
     import { getHistoryForPeriod, type TimePeriod } from '$lib/game/macro/macroHistory';
     import { deserializeDate } from '$lib/game/utils/serializationUtils';
@@ -23,7 +18,10 @@
     import { DAYS_PER_WEEK } from '$lib/game/constants/gameConstants';
     import { logger } from 'multiplayer-framework/shared';
     import CompanySelector from '$lib/components/pages/CompanySelector.svelte';
-    import { formatEmployeeCount } from '$lib/game/utils/companyUtils';
+    import CompanyOverview from '$lib/components/pages/company/CompanyOverview.svelte';
+    import FinancialMetrics from '$lib/components/pages/company/FinancialMetrics.svelte';
+    import StockPriceSection from '$lib/components/pages/company/StockPriceSection.svelte';
+    import CostBreakdownSection from '$lib/components/pages/company/CostBreakdownSection.svelte';
 
 
     // Sync stores to local state for reactivity
@@ -125,19 +123,17 @@
         }
 
         // Only auto-select on initial load, not when user manually changes selection
-        if (allCompanies.length > 0 && !hasInitialized) {
-            // Prefer current player's company if available
-            const playerCompanyId = currentPlayerCompany?.id;
-            if (playerCompanyId) {
-                selectedCompanyId = playerCompanyId;
-                hasInitialized = true;
-            } else {
-                const firstCompanyId = allCompanies[0]?.id || null;
-                if (firstCompanyId) {
-                    selectedCompanyId = firstCompanyId;
-                    hasInitialized = true;
-                }
-            }
+        if (allCompanies.length === 0 || hasInitialized) return;
+        const playerCompanyId = currentPlayerCompany?.id;
+        if (playerCompanyId) {
+            selectedCompanyId = playerCompanyId;
+            hasInitialized = true;
+            return;
+        }
+        const firstCompanyId = allCompanies[0]?.id ?? null;
+        if (firstCompanyId) {
+            selectedCompanyId = firstCompanyId;
+            hasInitialized = true;
         }
     });
 
@@ -199,7 +195,8 @@
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ action: 'stock_buyback', playerId, data: { amount } })
             });
-            const data = await res.json().catch(() => ({}));
+            const jsonPromise = res.json();
+            const data = await jsonPromise.catch(() => ({}));
             if (!res.ok) {
                 buybackError = (data as { error?: string }).error ?? 'Buyback failed';
                 return;
@@ -314,276 +311,25 @@
             <div class="text-sm text-amber-400 mb-2">{playerLoadError}</div>
         {/if}
 
-        <!-- Company Overview -->
-        <div class="game-panel p-6">
-            <div class="flex items-center justify-between mb-4">
-                <h2 class="text-2xl font-bold">
-                    Company Overview
-                    {#if selectedCompany.status === 'bankrupt'}
-                        <span class="text-red-400">(Bankrupt)</span>
-                    {/if}
-                </h2>
-                {#if !isEditable}
-                    <span class="text-sm text-gray-400">Read Only</span>
-                {/if}
-            </div>
-            <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-                <div>
-                    <div class="text-sm text-gray-400">Company Name</div>
-                    <div class="text-lg font-semibold">{selectedCompany.name}</div>
-                </div>
-                <div>
-                    <div class="text-sm text-gray-400">Industry</div>
-                    <div class="text-lg font-semibold">{INDUSTRIES[selectedCompany.industry]?.name || selectedCompany.industry}</div>
-                </div>
-                <div>
-                    <div class="text-sm text-gray-400">Location</div>
-                    <div class="text-lg font-semibold">{LOCATIONS[selectedCompany.location]?.name || selectedCompany.location}</div>
-                </div>
-                <div>
-                    <div class="text-sm text-gray-400 flex items-center">
-                        Market Share
-                        <MetricTooltip text="Your company's percentage share of the total market in your industry. Updated weekly and influenced by product quality, brand strength, revenue growth, and other performance factors. Higher market share typically leads to more revenue and competitive advantage." />
-                    </div>
-                    <div class="text-lg font-semibold">{selectedCompany.marketShare.toFixed(3)}%</div>
-                </div>
-                <div>
-                    <div class="text-sm text-gray-400 flex items-center">
-                        Product Quality
-                        <MetricTooltip text="A measure of your product's quality on a scale of 0-100. Higher quality improves customer satisfaction, brand strength, and can increase revenue." />
-                    </div>
-                    <div class="text-lg font-semibold">{selectedCompany.productQuality.toFixed(1)}/100</div>
-                    <div class="w-full bg-gray-700 rounded-full h-2 mt-2">
-                        <div
-                            class="bg-blue-500 h-2 rounded-full"
-                            style="width: {selectedCompany.productQuality}%"
-                        ></div>
-                    </div>
-                </div>
-                <div>
-                    <div class="text-sm text-gray-400 flex items-center">
-                        Brand Strength
-                        <MetricTooltip text="The strength of your company's brand on a scale of 0-100. Strong brands command premium prices and customer loyalty, improving revenue and market position." />
-                    </div>
-                    <div class="text-lg font-semibold">{selectedCompany.brandStrength.toFixed(1)}/100</div>
-                    <div class="w-full bg-gray-700 rounded-full h-2 mt-2">
-                        <div
-                            class="bg-purple-500 h-2 rounded-full"
-                            style="width: {selectedCompany.brandStrength}%"
-                        ></div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Financial Metrics -->
-        <div class="game-panel p-6">
-            <h2 class="text-2xl font-bold mb-4">Financial Metrics</h2>
-            <div class="grid grid-cols-2 md:grid-cols-3 gap-4">
-                <div>
-                    <div class="text-sm text-gray-400 flex items-center">
-                        Cash
-                        <MetricTooltip text="Liquid cash available to the company. Cash is used for operations, investments, and can be held as reserves." />
-                    </div>
-                    <div class="text-lg font-semibold"><CurrencyAmount value={formatCurrency(selectedCompany.cash)} /></div>
-                </div>
-                <div>
-                    <div class="text-sm text-gray-400 flex items-center">
-                        Credit Line
-                        <MetricTooltip text="The maximum amount of credit available to your company. Typically 50% of your valuation at the start of the year. Under Bitcoin standard, credit requires Bitcoin collateral." />
-                    </div>
-                    <div class="text-lg font-semibold"><CurrencyAmount value={formatCurrency(selectedCompany.creditLine)} /></div>
-                    <div class="text-xs text-gray-500 mt-1">
-                        Available: <CurrencyAmount value={formatCurrency(selectedCompany.creditLine - selectedCompany.creditUsed)} />
-                    </div>
-                </div>
-                <div>
-                    <div class="text-sm text-gray-400 flex items-center">
-                        Total Debt
-                        <MetricTooltip text="The total amount of money your company owes, including loans and credit used. Debt incurs interest costs that must be paid daily." />
-                    </div>
-                    <div class="text-lg font-semibold"><CurrencyAmount value={formatCurrency(selectedCompany.totalDebt)} /></div>
-                </div>
-                <div>
-                    <div class="text-sm text-gray-400 flex items-center">
-                        Daily Revenue
-                        <MetricTooltip text="The total income your company generates per day from sales and services. This is your primary source of cash flow." />
-                    </div>
-                    <div class="text-lg font-semibold text-green-400"><CurrencyAmount value={formatCurrency(selectedCompany.dailyRevenue)} /></div>
-                </div>
-                <div>
-                    <div class="text-sm text-gray-400 flex items-center">
-                        Daily Costs
-                        <MetricTooltip text="The total expenses your company incurs per day, including payroll, infrastructure, debt service, R&D, marketing, and other operational costs." />
-                    </div>
-                    <div class="text-lg font-semibold text-red-400"><CurrencyAmount value={formatCurrency(selectedCompany.dailyCosts.total)} /></div>
-                </div>
-                <div>
-                    <div class="text-sm text-gray-400 flex items-center">
-                        Daily Profit
-                        <MetricTooltip text="Daily Revenue minus Daily Costs. Positive values mean your company is profitable; negative values indicate losses." />
-                    </div>
-                    <div class="text-lg font-semibold">
-                        <CurrencyAmount value={formatCurrency(selectedCompany.dailyRevenue - selectedCompany.dailyCosts.total)} />
-                    </div>
-                </div>
-                <div>
-                    <div class="text-sm text-gray-400 flex items-center">
-                        Annual Revenue
-                        <MetricTooltip text="Total revenue generated over the past year (trailing annual revenue). This is used in valuation calculations." />
-                    </div>
-                    <div class="text-lg font-semibold"><CurrencyAmount value={formatCurrency(selectedCompany.trailingAnnualRevenue || selectedCompany.dailyRevenue * 365)} /></div>
-                </div>
-                <div>
-                    <div class="text-sm text-gray-400 flex items-center">
-                        Valuation
-                        <MetricTooltip text="The market value of your company, calculated based on annual revenue, growth rate, profitability, tech leadership, market sentiment, and monetary standard. This represents what investors believe your company is worth." />
-                    </div>
-                    <div class="text-lg font-semibold"><CurrencyAmount value={formatCurrency(selectedCompany.valuation)} /></div>
-                </div>
-                <div>
-                    <div class="text-sm text-gray-400 flex items-center">
-                        Net Worth
-                        <MetricTooltip text="The total financial position of the company: Cash + Valuation + Portfolio Value - Total Debt. This represents the company's true financial worth including all assets and liabilities." />
-                    </div>
-                    <div class="text-lg font-semibold"><CurrencyAmount value={formatCurrency(selectedCompany.netWorth)} /></div>
-                </div>
-                <div>
-                    <div class="text-sm text-gray-400 flex items-center">
-                        Profit Margin
-                        <MetricTooltip text="The percentage of revenue that remains as profit after all costs. Calculated as (Revenue - Costs) / Revenue. Higher margins indicate more efficient operations." />
-                    </div>
-                    <div class="text-lg font-semibold">
-                        {(selectedCompany.profitMargin * 100).toFixed(1)}%
-                    </div>
-                </div>
-                <div>
-                    <div class="text-sm text-gray-400 flex items-center">
-                        Human Employees
-                        <MetricTooltip text="Total number of human employees working for the company. Human employees require salaries." />
-                    </div>
-                    <div>
-                        <div class="text-lg font-semibold">{formatEmployeeCount(selectedCompany.humanEmployees)}</div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="game-panel p-6">
-            <div class="flex items-center justify-between mb-4">
-                <h2 class="text-2xl font-bold">Stock Price</h2>
-                <div class="flex items-center gap-4">
-                    <div class="text-sm text-gray-400 flex items-center">
-                        Current: <span class="ml-2 text-lg font-semibold text-white"><CurrencyAmount value={formatSharePrice(selectedCompany.sharePrice)} /></span>
-                        <MetricTooltip text="The current market price per share of your company's stock. Calculated as Valuation divided by shares outstanding. Use Stock Buyback to reduce shares and raise the price." />
-                    </div>
-                    <div class="flex gap-2">
-                        <button
-                            class="px-3 py-1 rounded text-sm transition-colors {timePeriod === 'month' ? 'bg-blue-600 text-white' : 'bg-gray-700 text-gray-300 hover:bg-gray-600'}"
-                            onclick={() => timePeriod = 'month'}
-                        >
-                            Last Month
-                        </button>
-                        <button
-                            class="px-3 py-1 rounded text-sm transition-colors {timePeriod === 'year' ? 'bg-blue-600 text-white' : 'bg-gray-700 text-gray-300 hover:bg-gray-600'}"
-                            onclick={() => timePeriod = 'year'}
-                        >
-                            Last Year
-                        </button>
-                        <button
-                            class="px-3 py-1 rounded text-sm transition-colors {timePeriod === '5years' ? 'bg-blue-600 text-white' : 'bg-gray-700 text-gray-300 hover:bg-gray-600'}"
-                            onclick={() => timePeriod = '5years'}
-                        >
-                            Last 5 Years
-                        </button>
-                    </div>
-                </div>
-            </div>
-            {#if sharePriceChartData.labels.length > 0}
-                <LineChart
-                    title="Share Price Over Time"
-                    labels={sharePriceChartData.labels}
-                    datasets={sharePriceChartData.datasets}
-                    height="300px"
-                    animate={false}
-                    yAxisFormat={(v) => formatSharePrice(v)}
-                    tension={0}
-                />
-            {:else}
-                <div class="text-center text-gray-400 py-8">No share price data available</div>
-            {/if}
-
-            {#if isEditable && selectedCompany.status === 'active' && selectedCompany.sharePrice > 0}
-                <div class="mt-6 pt-6 border-t border-gray-700">
-                    <h3 class="text-lg font-semibold mb-3 flex items-center gap-1">
-                        Stock Buyback
-                        <MetricTooltip text="Spend cash to repurchase and retire shares. Reduces shares outstanding and raises the price per share." />
-                    </h3>
-                    <div class="flex flex-wrap items-end gap-4">
-                        <div class="flex-1 min-w-[200px]">
-                            <CashAmountSlider
-                                id="buyback-amount"
-                                label="Amount to spend"
-                                cashBalance={selectedCompany.cash}
-                                value={buybackAmount}
-                                onValueChange={(v) => (buybackAmount = v)}
-                                formatCurrency={formatCurrency}
-                                maxAmountOverride={maxBuybackAmount}
-                            />
-                        </div>
-                        {#if buybackPreview}
-                            {#if buybackPreview.error}
-                                <p class="text-amber-400 text-sm">{buybackPreview.error}</p>
-                            {:else if buybackPreview.sharesRetired != null && buybackPreview.newPrice != null}
-                                <p class="text-sm text-gray-400">
-                                    Retires {buybackPreview.sharesRetired.toLocaleString()} shares. New price: <CurrencyAmount value={formatSharePrice(buybackPreview.newPrice)} />
-                                </p>
-                            {/if}
-                        {/if}
-                        <button
-                            class="px-4 py-2 bg-amber-600 hover:bg-amber-700 rounded font-medium disabled:opacity-50 disabled:cursor-not-allowed"
-                            disabled={isBuybackSubmitting || buybackAmount <= 0 || !buybackPreview?.valid || !!buybackPreview?.error}
-                            onclick={executeBuyback}
-                        >
-                            {isBuybackSubmitting ? 'Executing...' : 'Execute Buyback'}
-                        </button>
-                    </div>
-                    {#if buybackError}
-                        <p class="text-red-400 text-sm mt-2">{buybackError}</p>
-                    {/if}
-                    <p class="text-xs text-gray-500 mt-2">
-                        Max: <CurrencyAmount value={formatCurrency(selectedCompany.cash)} />. Min shares after buyback: {MIN_SHARES_OUTSTANDING.toLocaleString()}.
-                    </p>
-                </div>
-            {/if}
-        </div>
-
-        <!-- Cost Breakdown -->
-        <div class="game-panel p-6">
-            <h2 class="text-2xl font-bold mb-3 flex items-center gap-1">
-                Daily Cost Breakdown
-                <MetricTooltip text="Allocated budget and debt service: R&D, Marketing, Lobbying, Engineering, Manufacturing, Debt Service. Matches your allocation sliders." />
-            </h2>
-            <div class="flex items-center gap-2 mb-2">
-                <span class="text-lg font-semibold text-white"><CurrencyAmount value={formatCurrency(costBreakdownPieData.total)} />/day</span>
-                <span class="text-sm text-gray-400 flex items-center gap-1">
-                    Daily cost (allocated + debt)
-                    <MetricTooltip text="Allocated budget and debt service: R&D, Marketing, Lobbying, Engineering, Manufacturing, Debt Service. Matches your allocation sliders." />
-                </span>
-            </div>
-            {#if costBreakdownPieData.total > 0}
-                <PieChart
-                    title="Cost breakdown"
-                    labels={costBreakdownPieData.labels}
-                    data={costBreakdownPieData.data}
-                    colors={costBreakdownPieData.colors}
-                    height="280px"
-                    valueFormat={(value) => formatCurrency(value)}
-                />
-            {:else}
-                <div class="text-center text-gray-400 py-8">No cost data</div>
-            {/if}
-        </div>
+        <CompanyOverview selectedCompany={selectedCompany} isEditable={isEditable} />
+        <FinancialMetrics selectedCompany={selectedCompany} formatCurrency={formatCurrency} />
+        <StockPriceSection
+            selectedCompany={selectedCompany}
+            timePeriod={timePeriod}
+            onTimePeriodChange={(period) => (timePeriod = period)}
+            sharePriceChartData={sharePriceChartData}
+            formatSharePrice={formatSharePrice}
+            formatCurrency={formatCurrency}
+            isEditable={isEditable}
+            buybackAmount={buybackAmount}
+            onBuybackAmountChange={(v) => (buybackAmount = v)}
+            maxBuybackAmount={maxBuybackAmount}
+            buybackPreview={buybackPreview}
+            buybackError={buybackError}
+            isBuybackSubmitting={isBuybackSubmitting}
+            onExecuteBuyback={executeBuyback}
+        />
+        <CostBreakdownSection costBreakdownPieData={costBreakdownPieData} formatCurrency={formatCurrency} />
     </div>
 {:else}
     <div class="game-panel p-6">
