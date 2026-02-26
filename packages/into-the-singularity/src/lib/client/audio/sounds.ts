@@ -37,34 +37,40 @@ const ALARM_VOLUME = 0.3;
 const TICK_VOLUME = 0.06;
 const QUICK_LENGTH = 0.08;
 
+function buildRiseFallFrequencies(
+    risePitches: number[],
+    fallPitches: number[],
+    step: number,
+    duration: number
+): { t: number; p: number; d: number }[] {
+    const frequencies: { t: number; p: number; d: number }[] = [];
+    let time = 0;
+    for (const pitch of risePitches) {
+        frequencies.push({ t: time, p: pitch, d: duration });
+        time += step;
+    }
+    for (const pitch of fallPitches) {
+        frequencies.push({ t: time, p: pitch, d: duration });
+        time += step;
+    }
+    return frequencies;
+}
+
 function buildBlackSwanAlarmConfig(): SoundConfig {
     const step = 0.06;
-    const d = 2.5;
+    const duration = 2.5;
     const rise = [380, 414, 448, 482, 516, 550, 584, 618, 652, 686, 720];
     const fall = [720, 686, 652, 618, 584, 550, 516, 482, 448, 414, 380];
-    const freqs: { t: number; p: number; d: number }[] = [];
-    let t = 0;
-    for (const p of rise) {
-        freqs.push({ t, p, d });
-        t += step;
-    }
-    for (const p of fall) {
-        freqs.push({ t, p, d });
-        t += step;
-    }
-    for (const p of rise) {
-        freqs.push({ t, p, d });
-        t += step;
-    }
-    for (const p of fall) {
-        freqs.push({ t, p, d });
-        t += step;
-    }
+    const firstCycle = buildRiseFallFrequencies(rise, fall, step, duration);
+    const secondCycle = buildRiseFallFrequencies(rise, fall, step, duration);
+    const frequencies = firstCycle.concat(secondCycle);
+    const lastNote = frequencies[frequencies.length - 1];
+    const length = lastNote.t + 0.15;
     return {
         type: 'note',
-        frequencies: freqs,
+        frequencies,
         volume: ALARM_VOLUME * 1.4,
-        length: t + 0.15
+        length
     };
 }
 

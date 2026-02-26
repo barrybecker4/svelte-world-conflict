@@ -24,11 +24,43 @@ export function savePlayerName(name: string): void {
 
 export function saveGameCreator(gameId: string, info: GameCreatorInfo): void {
     try {
-        localStorage.setItem(CREATOR_KEY, JSON.stringify({ gameId, ...info }));
+        const key = CREATOR_KEY;
+        const value = JSON.stringify({ gameId, ...info });
+        localStorage.setItem(key, value);
     } catch (error) {
         logger.error('Error saving game creator:', error);
-        throw new Error(`Failed to save game creator: ${error instanceof Error ? error.message : String(error)}`);
+        const message = error instanceof Error ? error.message : String(error);
+        throw new Error(`Failed to save game creator: ${message}`);
     }
+}
+
+type StoredCreatorRaw = { gameId: string } & GameCreatorInfo;
+
+function parseCreatorRaw(raw: string): StoredCreatorRaw {
+    const parsed = JSON.parse(raw);
+    return parsed as StoredCreatorRaw;
+}
+
+function validateGameCreatorData(stored: StoredCreatorRaw, gameId: string): GameCreatorInfo | null {
+    if (stored.gameId !== gameId) return null;
+    if (!('isCreator' in stored) || typeof stored.isCreator !== 'boolean') {
+        throw new Error(`Invalid GameCreatorInfo for game ${gameId}: missing or invalid isCreator field`);
+    }
+    const { gameId: _g, ...data } = stored;
+    return data as GameCreatorInfo;
+}
+
+function handleLoadGameCreatorError(error: unknown, gameId: string): never {
+    if (error instanceof SyntaxError) {
+        logger.error('Error loading game creator: invalid JSON', error);
+        const message = error instanceof Error ? error.message : String(error);
+        throw new Error(`Corrupt game creator data: ${message}`);
+    }
+    if (error instanceof Error && error.message.startsWith('Invalid GameCreatorInfo')) {
+        throw error;
+    }
+    logger.error('Error loading game creator:', error);
+    throw error;
 }
 
 /**
@@ -39,23 +71,10 @@ export function loadGameCreator(gameId: string): GameCreatorInfo | null {
     const raw = localStorage.getItem(CREATOR_KEY);
     if (!raw) return null;
     try {
-        const stored = JSON.parse(raw) as { gameId: string } & GameCreatorInfo;
-        if (stored.gameId !== gameId) return null;
-        const { gameId: _g, ...data } = stored;
-        if (!('isCreator' in data) || typeof data.isCreator !== 'boolean') {
-            throw new Error(`Invalid GameCreatorInfo for game ${gameId}: missing or invalid isCreator field`);
-        }
-        return data as GameCreatorInfo;
+        const parsed = parseCreatorRaw(raw);
+        return validateGameCreatorData(parsed, gameId);
     } catch (error) {
-        if (error instanceof SyntaxError) {
-            logger.error('Error loading game creator: invalid JSON', error);
-            throw new Error(`Corrupt game creator data: ${error instanceof Error ? error.message : String(error)}`);
-        }
-        if (error instanceof Error && error.message.startsWith('Invalid GameCreatorInfo')) {
-            throw error;
-        }
-        logger.error('Error loading game creator:', error);
-        throw error;
+        handleLoadGameCreatorError(error, gameId);
     }
 }
 

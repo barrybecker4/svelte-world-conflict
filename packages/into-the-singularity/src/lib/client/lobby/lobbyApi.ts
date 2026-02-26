@@ -2,37 +2,19 @@
  * Lobby API helpers - fetch games, join, create (extracted from +page.svelte for testability)
  */
 
-import { getErrorMessageFromJson, isRecord } from '$lib/utils/apiResponse';
+import { getErrorMessageFromJson } from '$lib/utils/apiResponse';
 import { validateGameId } from '$lib/utils/gameId';
-import type { GameConfiguration, PlayerSetup, PlayerSlot } from '$lib/game/types';
+import type { PlayerSetup } from '$lib/game/types';
+import {
+    parseGamesListResponse,
+    mergeOptimisticGame,
+    parseJoinResponse,
+    getCompanyNameFromPayload,
+    parseCreateGameResponse
+} from './lobbyApiParsers';
+import type { LobbyGame, GameCreatedPayload, JoinGameResult, CreateGameResult } from './lobbyTypes';
 
-export interface LobbyGame {
-    gameId: string;
-    status: string;
-    playerCount: number;
-    maxPlayers: number;
-    createdAt: number;
-    players?: unknown[];
-    pendingConfiguration?: unknown;
-    [key: string]: unknown;
-}
-
-export interface GameCreatedPayload {
-    playerSlots: PlayerSlot[];
-    config: GameConfiguration;
-    playerSetup: PlayerSetup;
-}
-
-export interface JoinGameResult {
-    playerId: string;
-    playerSlotIndex: number;
-}
-
-export interface CreateGameResult {
-    gameId: string;
-    playerId: string;
-    playerSlotIndex: number;
-}
+export type { LobbyGame, GameCreatedPayload, JoinGameResult, CreateGameResult } from './lobbyTypes';
 
 /**
  * Sort games by creation time (newest first)
@@ -52,17 +34,13 @@ export async function fetchGamesList(optimisticGame?: LobbyGame): Promise<{
     try {
         const response = await fetch('/api/game/list');
         const data: unknown = await response.json().catch(() => null);
-        let loadedGames: LobbyGame[] =
-            isRecord(data) && Array.isArray(data.games) ? (data.games as LobbyGame[]) : [];
-        if (optimisticGame && !loadedGames.some(x => x.gameId === optimisticGame.gameId)) {
-            loadedGames = [optimisticGame, ...loadedGames];
-        }
-        return { games: sortGamesByCreatedAt(loadedGames), error: null };
+        const games = parseGamesListResponse(data);
+        const merged = mergeOptimisticGame(games, optimisticGame);
+        const sorted = sortGamesByCreatedAt(merged);
+        return { games: sorted, error: null };
     } catch (err) {
-        return {
-            games: [],
-            error: err instanceof Error ? err.message : 'Failed to load games'
-        };
+        const message = err instanceof Error ? err.message : 'Failed to load games';
+        return { games: [], error: message };
     }
 }
 
@@ -75,63 +53,45 @@ export async function joinGame(
     playerName: string,
     playerSetup: PlayerSetup
 ): Promise<JoinGameResult> {
-    const name = playerName || 'Player';
-    const response = await fetch(`/api/game/${gameId}/join`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ playerName: name, playerSetup, slotIndex })
-    });
-
+    const displayName = playerName || 'Player';
+    const url = `/api/game/${gameId}/join`;
+    const options = {
+        method: 'POST' as const,
+        headers: { 'Content-Type': 'application/json' as const },
+        body: JSON.stringify({ playerName: displayName, playerSetup, slotIndex })
+    };
+    const response = await fetch(url, options);
     const data: unknown = await response.json().catch(() => null);
     if (!response.ok) {
         throw new Error(getErrorMessageFromJson(data) ?? 'Failed to join game');
     }
-    if (!isRecord(data)) throw new Error('Invalid join response');
-
-    const playerId =
-        typeof data.playerId === 'string'
-            ? data.playerId
-            : typeof data.playerSlotIndex === 'number'
-              ? String(data.playerSlotIndex)
-              : '';
-    const resultSlotIndex = typeof data.playerSlotIndex === 'number' ? data.playerSlotIndex : slotIndex;
-
-    return { playerId, playerSlotIndex: resultSlotIndex };
+    return parseJoinResponse(data, slotIndex);
 }
 
 /**
  * Create a new game. Throws on error. Returns gameId, playerId, playerSlotIndex.
  */
 export async function createGame(payload: GameCreatedPayload): Promise<CreateGameResult> {
-    const companyName =
-        payload?.playerSetup?.companyName && String(payload.playerSetup.companyName).trim()
-            ? String(payload.playerSetup.companyName).trim()
-            : 'Player';
-
-    const response = await fetch('/api/game/new', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+    const companyName = getCompanyNameFromPayload(payload);
+    const url = '/api/game/new';
+    const options = {
+        method: 'POST' as const,
+        headers: { 'Content-Type': 'application/json' as const },
         body: JSON.stringify({
             playerName: companyName,
             playerSetup: payload.playerSetup,
             config: payload.config,
             playerSlots: payload.playerSlots
         })
-    });
-
+    };
+    const response = await fetch(url, options);
     const data: unknown = await response.json().catch(() => null);
     if (!response.ok) {
         throw new Error(getErrorMessageFromJson(data) ?? 'Failed to create game');
     }
-    if (!isRecord(data)) throw new Error('Invalid create game response');
-
-    const gameId = typeof data.gameId === 'string' ? data.gameId : '';
-    const playerSlotIndex = typeof data.playerSlotIndex === 'number' ? data.playerSlotIndex : 0;
-    const playerId = typeof data.playerId === 'string' ? data.playerId : '';
-
-    if (!validateGameId(gameId)) {
-        throw new Error(`Invalid game ID format: ${gameId || '(empty)'}`);
+    const parsed = parseCreateGameResponse(data);
+    if (!validateGameId(parsed.gameId)) {
+        throw new Error(`Invalid game ID format: ${parsed.gameId || '(empty)'}`);
     }
-
-    return { gameId, playerId, playerSlotIndex };
+    return parsed;
 }

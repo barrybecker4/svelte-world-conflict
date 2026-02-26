@@ -1,0 +1,195 @@
+import { logger } from 'multiplayer-framework/shared';
+import type { Company, ActiveEvent, PendingPolicyQuestion, GameEvent } from '$lib/game/types';
+
+export interface PeriodicChecksState {
+    lastEventCount: number;
+    lastPolicyDebugLog: number;
+    policyQuestionsPrompted: Set<string>;
+    previousCompanyStatus: 'active' | 'bankrupt' | 'acquired' | null;
+    seenSharePriceWarningIds: Set<string>;
+    seenBankruptcyEventIds: Set<string>;
+}
+
+export interface PeriodicChecksResult {
+    blackSwanEvents: ActiveEvent[];
+    bankruptCompany: Company | null;
+    otherPlayerBankruptEvent: GameEvent | null;
+    stockPriceWarningEvent: GameEvent | null;
+    showPolicyModal: boolean;
+    lastEventCount: number;
+    previousCompanyStatus: 'active' | 'bankrupt' | 'acquired' | null;
+    lastPolicyDebugLog: number;
+}
+
+export function buildInitialResult(state: PeriodicChecksState): PeriodicChecksResult {
+    return {
+        blackSwanEvents: [],
+        bankruptCompany: null,
+        otherPlayerBankruptEvent: null,
+        stockPriceWarningEvent: null,
+        showPolicyModal: false,
+        lastEventCount: state.lastEventCount,
+        previousCompanyStatus: state.previousCompanyStatus,
+        lastPolicyDebugLog: state.lastPolicyDebugLog
+    };
+}
+
+export interface BlackSwanResult {
+    blackSwanEvents: ActiveEvent[];
+    lastEventCount: number;
+}
+
+export function computeBlackSwanEvents(
+    lastEventCount: number,
+    currentEventCount: number,
+    activeEvents: ActiveEvent[]
+): BlackSwanResult {
+    if (lastEventCount < 0 || currentEventCount <= lastEventCount) {
+        return { blackSwanEvents: [], lastEventCount: currentEventCount };
+    }
+    const slice = activeEvents.slice(lastEventCount);
+    return { blackSwanEvents: slice, lastEventCount: currentEventCount };
+}
+
+export function computeBankruptCompany(
+    previousStatus: 'active' | 'bankrupt' | 'acquired' | null,
+    currentStatus: 'active' | 'bankrupt' | 'acquired',
+    company: Company
+): Company | null {
+    if (previousStatus !== 'active' || currentStatus !== 'bankrupt') return null;
+    return company;
+}
+
+export function findUnseenSharePriceWarning(
+    eventLog: GameEvent[],
+    companyId: string,
+    seenIds: Set<string>
+): GameEvent | null {
+    const unseen = eventLog.find(
+        (event: GameEvent) =>
+            event.type === 'share_price_warning' &&
+            event.companyId === companyId &&
+            !seenIds.has(event.id)
+    );
+    return unseen ?? null;
+}
+
+export function findUnseenOtherBankruptcyEvent(
+    eventLog: GameEvent[],
+    companyId: string,
+    seenIds: Set<string>,
+    companiesMap: Map<string, Company> | undefined
+): GameEvent | null {
+    const event = eventLog.find(
+        (ev: GameEvent) =>
+            ev.type === 'company_bankrupt' &&
+            ev.companyId != null &&
+            ev.companyId !== companyId &&
+            !seenIds.has(ev.id)
+    );
+    if (!event) return null;
+    const companies = companiesMap ?? new Map<string, Company>();
+    const thatCompany = companies.get(event.companyId!);
+    if (thatCompany != null && thatCompany.status !== 'bankrupt') return null;
+    return event;
+}
+
+function hasPlayerVoted(pendingQuestion: PendingPolicyQuestion, playerId: string | null): boolean {
+    if (!playerId || pendingQuestion.resolved) return true;
+    const votes = pendingQuestion.votes;
+    return votes.has(playerId);
+}
+
+export function getFirstUnvotedPendingQuestion(
+    pending: PendingPolicyQuestion[] | undefined,
+    playerId: string | null
+): PendingPolicyQuestion | undefined {
+    const unresolved = pending?.filter(question => !question.resolved) ?? [];
+    return unresolved.find(question => !hasPlayerVoted(question, playerId));
+}
+
+export function shouldShowPolicyModal(
+    pending: PendingPolicyQuestion[] | undefined,
+    playerId: string | null,
+    companyStatus: string,
+    firstUnvoted: PendingPolicyQuestion | undefined,
+    policyQuestionsPrompted: Set<string>
+): boolean {
+    if (!pending?.length || !playerId) return false;
+    if (companyStatus !== 'active' || !firstUnvoted) return false;
+    const questionId = firstUnvoted.question.id;
+    if (policyQuestionsPrompted.has(questionId)) return false;
+    return true;
+}
+
+export function updatePolicyDebugLog(
+    shouldLogPolicy: boolean,
+    now: number,
+    result: { lastPolicyDebugLog: number },
+    logMessage: string
+): void {
+    result.lastPolicyDebugLog = now;
+    if (!shouldLogPolicy) return;
+    logger.debug(logMessage);
+}
+
+const SHARE_PRICE_WARNING_THRESHOLD = 0.99;
+
+export interface PeriodicChecksResultMutable {
+    blackSwanEvents: ActiveEvent[];
+    lastEventCount: number;
+    bankruptCompany: Company | null;
+    previousCompanyStatus: 'active' | 'bankrupt' | 'acquired' | null;
+    otherPlayerBankruptEvent: GameEvent | null;
+    stockPriceWarningEvent: GameEvent | null;
+}
+
+export interface PeriodicChecksStateRef {
+    lastEventCount: number;
+    previousCompanyStatus: 'active' | 'bankrupt' | 'acquired' | null;
+    seenSharePriceWarningIds: Set<string>;
+    seenBankruptcyEventIds: Set<string>;
+}
+
+export function applyBlackSwanAndBankruptcy(
+    state: PeriodicChecksStateRef,
+    company: Company,
+    gameStateData: { macro: { activeEvents: ActiveEvent[] }; eventLog?: GameEvent[] },
+    result: PeriodicChecksResultMutable
+): void {
+    const macro = gameStateData.macro;
+    const activeEvents = macro.activeEvents;
+    const currentEventCount = activeEvents.length;
+    const blackSwanResult = computeBlackSwanEvents(state.lastEventCount, currentEventCount, activeEvents);
+    result.blackSwanEvents = blackSwanResult.blackSwanEvents;
+    result.lastEventCount = blackSwanResult.lastEventCount;
+    const currentStatus = company.status;
+    result.bankruptCompany = computeBankruptCompany(state.previousCompanyStatus, currentStatus, company);
+    result.previousCompanyStatus = currentStatus;
+}
+
+export function applyEventLogChecks(
+    gameStateData: { eventLog?: GameEvent[]; companies?: Map<string, Company> },
+    company: Company,
+    state: PeriodicChecksStateRef,
+    result: PeriodicChecksResultMutable
+): void {
+    const eventLog = gameStateData.eventLog ?? [];
+    const sharePriceWarning = findUnseenSharePriceWarning(eventLog, company.id, state.seenSharePriceWarningIds);
+    if (sharePriceWarning) {
+        state.seenSharePriceWarningIds.add(sharePriceWarning.id);
+        if (company.sharePrice < SHARE_PRICE_WARNING_THRESHOLD) {
+            result.stockPriceWarningEvent = sharePriceWarning;
+        }
+    }
+    const otherBankruptcy = findUnseenOtherBankruptcyEvent(
+        eventLog,
+        company.id,
+        state.seenBankruptcyEventIds,
+        gameStateData.companies
+    );
+    if (otherBankruptcy) {
+        state.seenBankruptcyEventIds.add(otherBankruptcy.id);
+        result.otherPlayerBankruptEvent = otherBankruptcy;
+    }
+}

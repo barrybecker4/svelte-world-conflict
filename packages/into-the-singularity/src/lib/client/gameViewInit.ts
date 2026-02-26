@@ -9,32 +9,35 @@ export interface ResolveGameAndPlayerIdResult {
     playerId: string | null;
 }
 
+function getPlayerIdFromCreatorStorage(gameId: string | null): string | null {
+    if (typeof window === 'undefined' || !gameId) return null;
+    const creatorInfo = loadGameCreator(gameId);
+    if (!creatorInfo?.playerId) return null;
+    setCurrentPlayerId(creatorInfo.playerId);
+    return creatorInfo.playerId;
+}
+
+function getPlayerIdFromFirstCompany(gameStateData: GameState | null): string | null {
+    if (!gameStateData) return null;
+    const companies = gameStateData.companies;
+    const values = Array.from(companies.values());
+    const firstCompany = values[0];
+    if (!firstCompany) return null;
+    setCurrentPlayerId(firstCompany.founderId);
+    return firstCompany.founderId;
+}
+
 /**
  * Resolve gameId from route and playerId from localStorage or first company.
  */
 export function resolveGameAndPlayerId(): ResolveGameAndPlayerIdResult {
-    const gameId = get(page).params.gameId || null;
-
-    let playerId: string | null = null;
-    if (typeof window !== 'undefined' && gameId) {
-        const creatorInfo = loadGameCreator(gameId);
-        if (creatorInfo?.playerId) {
-            playerId = creatorInfo.playerId;
-            setCurrentPlayerId(playerId);
-        }
-    }
-
+    const pageStore = get(page);
+    const gameId = pageStore.params.gameId || null;
+    let playerId = getPlayerIdFromCreatorStorage(gameId);
     if (!playerId) {
-        const gameStateData = get(gameState);
-        if (gameStateData) {
-            const firstCompany = Array.from(gameStateData.companies.values())[0];
-            if (firstCompany) {
-                playerId = firstCompany.founderId;
-                setCurrentPlayerId(playerId);
-            }
-        }
+        const state = get(gameState);
+        playerId = getPlayerIdFromFirstCompany(state);
     }
-
     return { gameId, playerId };
 }
 
@@ -43,6 +46,7 @@ export function resolveGameAndPlayerId(): ResolveGameAndPlayerIdResult {
  */
 export function getRequestedTimeRateFromState(gameStateData: GameState | null, playerId: string | null): number {
     if (!gameStateData || !playerId) return 1;
-    const vote = gameStateData.timeControl.playerVotes.get(playerId);
+    const timeControl = gameStateData.timeControl;
+    const vote = timeControl.playerVotes.get(playerId);
     return vote !== undefined ? vote : 1;
 }

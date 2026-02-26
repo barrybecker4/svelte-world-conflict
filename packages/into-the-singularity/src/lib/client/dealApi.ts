@@ -1,3 +1,4 @@
+import { isRecord } from '$lib/utils/apiResponse';
 import type { Proposal, ProposalTerms, ProposalType } from '$lib/game/types';
 
 export interface SendProposalParams {
@@ -23,38 +24,6 @@ export interface SendProposalError {
 
 export type SendProposalResponse = SendProposalResult | SendProposalError;
 
-export async function sendProposal(params: SendProposalParams): Promise<SendProposalResponse> {
-    const res = await fetch(`/api/game/${params.gameId}/proposal`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-            action: 'create',
-            playerId: params.playerId,
-            proposal: {
-                toPlayerId: params.toPlayerId,
-                fromCompanyId: params.fromCompanyId,
-                type: params.type,
-                terms: params.terms
-            }
-        })
-    });
-    const data = (await res.json()) as {
-        error?: string;
-        aiResponse?: 'accept' | 'decline' | 'counter';
-        newProposalId?: string;
-        counterProposal?: Proposal;
-    };
-    if (!res.ok) {
-        return { ok: false, error: data.error ?? 'Failed to send proposal' };
-    }
-    return {
-        ok: true,
-        aiResponse: data.aiResponse,
-        newProposalId: data.newProposalId,
-        counterProposal: data.counterProposal
-    };
-}
-
 export interface RespondToProposalParams {
     gameId: string;
     playerId: string;
@@ -63,27 +32,71 @@ export interface RespondToProposalParams {
     counterTerms?: ProposalTerms;
 }
 
+interface ProposalFetchResult {
+    response: Response;
+    data: unknown;
+}
+
+async function proposalFetch(gameId: string, body: object): Promise<ProposalFetchResult> {
+    const url = `/api/game/${gameId}/proposal`;
+    const options = {
+        method: 'POST' as const,
+        headers: { 'Content-Type': 'application/json' as const },
+        body: JSON.stringify(body)
+    };
+    const response = await fetch(url, options);
+    const data = await response.json().catch(() => null);
+    return { response, data };
+}
+
+function parseProposalError(data: unknown): string {
+    if (!isRecord(data)) return 'Failed to send proposal';
+    if (typeof data.error !== 'string') return 'Failed to send proposal';
+    return data.error;
+}
+
+export async function sendProposal(params: SendProposalParams): Promise<SendProposalResponse> {
+    const body = {
+        action: 'create',
+        playerId: params.playerId,
+        proposal: {
+            toPlayerId: params.toPlayerId,
+            fromCompanyId: params.fromCompanyId,
+            type: params.type,
+            terms: params.terms
+        }
+    };
+    const { response, data } = await proposalFetch(params.gameId, body);
+    if (!response.ok) {
+        return { ok: false, error: parseProposalError(data) };
+    }
+    const payload = data as SendProposalResult;
+    return {
+        ok: true,
+        aiResponse: payload.aiResponse,
+        newProposalId: payload.newProposalId,
+        counterProposal: payload.counterProposal
+    };
+}
+
 export async function respondToProposal(
     params: RespondToProposalParams
 ): Promise<{ ok: true } | { ok: false; error: string }> {
-    const res = await fetch(`/api/game/${params.gameId}/proposal`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-            action: 'respond',
-            playerId: params.playerId,
-            response: {
-                proposalId: params.proposalId,
-                response: params.response,
-                ...(params.counterTerms && Object.keys(params.counterTerms).length > 0
-                    ? { counterTerms: params.counterTerms }
-                    : {})
-            }
-        })
-    });
-    const data = (await res.json()) as { error?: string };
-    if (!res.ok) {
-        return { ok: false, error: data.error ?? 'Failed to respond' };
+    const responseBody = {
+        proposalId: params.proposalId,
+        response: params.response,
+        ...(params.counterTerms && Object.keys(params.counterTerms).length > 0
+            ? { counterTerms: params.counterTerms }
+            : {})
+    };
+    const body = {
+        action: 'respond',
+        playerId: params.playerId,
+        response: responseBody
+    };
+    const { response, data } = await proposalFetch(params.gameId, body);
+    if (!response.ok) {
+        return { ok: false, error: parseProposalError(data) };
     }
     return { ok: true };
 }
