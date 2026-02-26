@@ -147,7 +147,8 @@
                     data: { side: 'buy', asset: selectedAsset, amount: cashAmount },
                 }),
             });
-            const data = await res.json().catch(() => ({}));
+            const jsonPromise = res.json();
+            const data = await jsonPromise.catch(() => ({}));
             if (!res.ok) {
                 error = (data as { error?: string }).error ?? 'Buy failed';
                 return;

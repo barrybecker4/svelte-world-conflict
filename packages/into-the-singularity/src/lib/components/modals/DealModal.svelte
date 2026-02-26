@@ -9,6 +9,10 @@
     import { getPatent } from '$lib/game/patents/patents';
     import { sendProposal, respondToProposal } from '$lib/client/dealApi';
     import LicensableCheckboxes from './LicensableCheckboxes.svelte';
+    import DealStepAiOutcome from './deal/DealStepAiOutcome.svelte';
+    import DealStepList from './deal/DealStepList.svelte';
+    import DealStepSelect from './deal/DealStepSelect.svelte';
+    import DealStepType from './deal/DealStepType.svelte';
 
     function licensableName(id: string): string {
         return getPatent(id)?.name ?? TECH_MILESTONES.find((x) => x.id === id)?.name ?? id;
@@ -158,33 +162,35 @@
         if (!viewProposal) return;
         terms = { ...viewProposal.terms };
         selectedType = viewProposal.type;
-        const fromCompany = gameState?.companies.get(viewProposal.fromPlayerId);
+        const companies = gameState?.companies;
+        const fromCompany = companies ? companies.get(viewProposal.fromPlayerId) : undefined;
         if (fromCompany) selectedTargetCompany = fromCompany;
         isCountering = true;
         step = 'terms';
     }
 
     function dismissAiOutcome() {
-        if (aiOutcome === 'counter') {
-            const counter = pendingCounterProposal ?? pendingToMe.find((p) => p.fromPlayerId === selectedTargetCompany?.id);
-            if (counter) {
-                viewProposal = counter;
-                step = 'view';
-            } else {
-                if (error) {
-                    handleClose();
-                } else {
-                    error = 'Counter proposal not found.';
-                }
-                return;
-            }
+        if (aiOutcome !== 'counter') {
+            aiOutcome = null;
+            aiOutcomeTargetName = '';
+            pendingCounterProposal = null;
+            if (step !== 'view') handleClose();
+            return;
         }
-        aiOutcome = null;
-        aiOutcomeTargetName = '';
-        pendingCounterProposal = null;
-        if (step !== 'view') {
+        const counter = pendingCounterProposal ?? pendingToMe.find((p) => p.fromPlayerId === selectedTargetCompany?.id);
+        if (counter) {
+            viewProposal = counter;
+            step = 'view';
+            aiOutcome = null;
+            aiOutcomeTargetName = '';
+            pendingCounterProposal = null;
+            return;
+        }
+        if (error) {
             handleClose();
+            return;
         }
+        error = 'Counter proposal not found.';
     }
 
     async function submitProposal() {
@@ -205,22 +211,31 @@
                 return;
             }
             onProposalSent?.();
-            if (result.aiResponse) {
-                aiOutcome = result.aiResponse;
-                aiOutcomeTargetName = selectedTargetCompany.name;
-                if (result.aiResponse === 'counter' && result.counterProposal) {
-                    pendingCounterProposal = result.counterProposal;
-                } else if (result.aiResponse === 'counter' && result.newProposalId && gameState?.proposals) {
-                    const counter = gameState.proposals.get(result.newProposalId);
-                    if (counter) pendingCounterProposal = counter;
-                }
-                step = 'aiOutcome';
-            } else {
+            if (!result.aiResponse) {
                 handleClose();
+                return;
             }
+            aiOutcome = result.aiResponse;
+            aiOutcomeTargetName = selectedTargetCompany.name;
+            if (result.aiResponse === 'counter' && result.counterProposal) {
+                pendingCounterProposal = result.counterProposal;
+            }
+            if (result.aiResponse === 'counter' && result.newProposalId && gameState?.proposals) {
+                const proposalsMap = gameState.proposals;
+                const counter = proposalsMap.get(result.newProposalId);
+                if (counter) pendingCounterProposal = counter;
+            }
+            step = 'aiOutcome';
         } finally {
             isSubmitting = false;
         }
+    }
+
+    function getCounterTermsPayload(response: 'accept' | 'decline' | 'counter') {
+        if (response !== 'counter') return {};
+        const termKeys = Object.keys(terms);
+        if (termKeys.length === 0) return {};
+        return { counterTerms: terms };
     }
 
     async function respond(response: 'accept' | 'decline' | 'counter') {
@@ -228,12 +243,13 @@
         error = null;
         isSubmitting = true;
         try {
+            const counterPayload = getCounterTermsPayload(response);
             const result = await respondToProposal({
                 gameId,
                 playerId,
                 proposalId: viewProposal.id,
                 response,
-                ...(response === 'counter' && Object.keys(terms).length > 0 ? { counterTerms: terms } : {})
+                ...counterPayload
             });
             if (!result.ok) {
                 error = result.error;
@@ -255,94 +271,33 @@
     onclose={handleClose}
 >
     {#if step === 'aiOutcome' && aiOutcome}
-        <div class="deal-step">
-            {#if aiOutcome === 'accept'}
-                <p class="text-green-400 mb-4">{aiOutcomeTargetName} accepted the deal.</p>
-            {:else if aiOutcome === 'decline'}
-                <p class="text-amber-400 mb-4">{aiOutcomeTargetName} declined the proposal.</p>
-            {:else if aiOutcome === 'counter'}
-                <p class="text-amber-400 mb-4">{aiOutcomeTargetName} sent a counter-proposal.</p>
-            {/if}
-            {#if error}
-                <p class="text-red-400 text-sm mb-2">{error}</p>
-            {/if}
-            <Button onclick={dismissAiOutcome}>
-                {aiOutcome === 'counter' ? (error ? 'Close' : 'View counter-proposal') : 'OK'}
-            </Button>
-        </div>
+        <DealStepAiOutcome
+            aiOutcome={aiOutcome}
+            aiOutcomeTargetName={aiOutcomeTargetName}
+            error={error}
+            onDismiss={dismissAiOutcome}
+        />
     {:else if step === 'list' && (pendingToMe.length > 0 || pendingFromMe.length > 0)}
-        <div class="deal-list">
-            {#if pendingToMe.length > 0}
-                <p class="text-sm text-gray-400 mb-2">Incoming</p>
-                <ul class="space-y-2 mb-4">
-                    {#each pendingToMe as p}
-                        {@const fromCompany = gameState?.companies.get(p.fromPlayerId)}
-                        <li>
-                            <button
-                                type="button"
-                                class="deal-row"
-                                onclick={() => openView(p)}
-                            >
-                                <span>{fromCompany?.name ?? p.fromPlayerId}</span>
-                                <span class="text-gray-400 text-sm">{PROPOSAL_TYPE_LABELS[p.type]}</span>
-                            </button>
-                        </li>
-                    {/each}
-                </ul>
-            {/if}
-            {#if pendingFromMe.length > 0}
-                <p class="text-sm text-gray-400 mb-2">Outgoing</p>
-                <ul class="space-y-2 mb-4">
-                    {#each pendingFromMe as p}
-                        {@const toCompany = gameState?.companies.get(p.toPlayerId)}
-                        <li>
-                            <div class="deal-row static">
-                                <span>{toCompany?.name ?? p.toPlayerId}</span>
-                                <span class="text-gray-400 text-sm">{PROPOSAL_TYPE_LABELS[p.type]}</span>
-                            </div>
-                        </li>
-                    {/each}
-                </ul>
-            {/if}
-            <Button onclick={startNewDeal}>Propose new deal</Button>
-        </div>
+        <DealStepList
+            pendingToMe={pendingToMe}
+            pendingFromMe={pendingFromMe}
+            gameState={gameState}
+            onOpenView={openView}
+            onStartNewDeal={startNewDeal}
+        />
     {:else if step === 'select' || step === 'list'}
-        <div class="deal-step">
-            <p class="text-gray-400 mb-3">Select a company to deal with</p>
-            <div class="grid gap-2">
-                {#each otherCompanies as c}
-                    <button
-                        type="button"
-                        class="company-select-btn"
-                        onclick={() => selectTarget(c)}
-                    >
-                        <span class="company-select-name">{INDUSTRIES[c.industry]?.name ?? c.industry} – {c.name}</span>
-                        <span class="company-select-valuation">{formatCurrency(c.valuation)}</span>
-                    </button>
-                {/each}
-            </div>
-            <div class="mt-4 flex gap-2">
-                <Button onclick={() => (step === 'list' ? handleClose() : (step = 'list'))}>Back</Button>
-            </div>
-        </div>
+        <DealStepSelect
+            otherCompanies={otherCompanies}
+            formatCurrency={formatCurrency}
+            onSelectTarget={selectTarget}
+            onBack={() => (step === 'list' ? handleClose() : (step = 'list'))}
+            isListStep={step === 'list'}
+        />
     {:else if step === 'type'}
-        <div class="deal-step">
-            <p class="text-gray-400 mb-3">Deal type</p>
-            <div class="grid gap-2">
-                {#each Object.entries(PROPOSAL_TYPE_LABELS) as [type, label]}
-                    <button
-                        type="button"
-                        class="company-select-btn"
-                        onclick={() => selectType(type as ProposalType)}
-                    >
-                        {label}
-                    </button>
-                {/each}
-            </div>
-            <div class="mt-4 flex gap-2">
-                <Button onclick={() => (step = 'select')}>Back</Button>
-            </div>
-        </div>
+        <DealStepType
+            onSelectType={selectType}
+            onBack={() => (step = 'select')}
+        />
     {:else if step === 'terms'}
         <div class="deal-step">
             {#if error}
@@ -506,9 +461,9 @@
                         if (isCountering) {
                             step = 'view';
                             isCountering = false;
-                        } else {
-                            step = 'type';
+                            return;
                         }
+                        step = 'type';
                     }}
                 >
                     Back
@@ -603,11 +558,11 @@
 </Modal>
 
 <style>
-    .deal-list {
+    :global(.deal-list) {
         display: flex;
         flex-direction: column;
     }
-    .deal-row {
+    :global(.deal-row) {
         display: flex;
         justify-content: space-between;
         align-items: center;
@@ -620,17 +575,17 @@
         cursor: pointer;
         text-align: left;
     }
-    .deal-row:hover {
+    :global(.deal-row:hover) {
         background: rgba(55, 65, 81, 0.7);
     }
-    .deal-row.static {
+    :global(.deal-row.static) {
         cursor: default;
     }
-    .deal-step {
+    :global(.deal-step) {
         display: flex;
         flex-direction: column;
     }
-    .company-select-btn {
+    :global(.company-select-btn) {
         display: flex;
         justify-content: space-between;
         align-items: center;
@@ -643,13 +598,13 @@
         cursor: pointer;
         text-align: left;
     }
-    .company-select-btn:hover {
+    :global(.company-select-btn:hover) {
         background: rgba(55, 65, 81, 0.7);
     }
-    .company-select-name {
+    :global(.company-select-name) {
         flex: 1;
     }
-    .company-select-valuation {
+    :global(.company-select-valuation) {
         color: #9ca3af;
         font-variant-numeric: tabular-nums;
     }
@@ -663,52 +618,52 @@
         border-radius: 0.375rem;
         color: #e2e8f0;
     }
-    .grid {
+    :global(.grid) {
         display: grid;
     }
-    .gap-2 {
+    :global(.gap-2) {
         gap: 0.5rem;
     }
-    .space-y-2 > * + * {
+    :global(.space-y-2 > * + *) {
         margin-top: 0.5rem;
     }
-    .mb-2 {
+    :global(.mb-2) {
         margin-bottom: 0.5rem;
     }
-    .mb-3 {
+    :global(.mb-3) {
         margin-bottom: 0.75rem;
     }
-    .mb-4 {
+    :global(.mb-4) {
         margin-bottom: 1rem;
     }
-    .mt-4 {
+    :global(.mt-4) {
         margin-top: 1rem;
     }
-    .flex {
+    :global(.flex) {
         display: flex;
     }
-    .block {
+    :global(.block) {
         display: block;
     }
-    .text-sm {
+    :global(.text-sm) {
         font-size: 0.875rem;
     }
-    .text-xs {
+    :global(.text-xs) {
         font-size: 0.75rem;
     }
-    .text-gray-400 {
+    :global(.text-gray-400) {
         color: #9ca3af;
     }
-    .text-gray-500 {
+    :global(.text-gray-500) {
         color: #6b7280;
     }
-    .text-red-400 {
+    :global(.text-red-400) {
         color: #f87171;
     }
-    .text-green-400 {
+    :global(.text-green-400) {
         color: #4ade80;
     }
-    .text-amber-400 {
+    :global(.text-amber-400) {
         color: #fbbf24;
     }
     .terms-display {

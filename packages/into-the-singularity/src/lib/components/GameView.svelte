@@ -9,7 +9,7 @@
     import type { GameStateData, GameState, PlayerRecord, Company, ActiveEvent, Proposal, GameEvent } from '$lib/game/types';
     import { logger } from 'multiplayer-framework/shared';
     import { applyGameStateUpdate } from '$lib/client/applyGameStateUpdate';
-    import { resolveGameAndPlayerId, getRequestedTimeRateFromState } from '$lib/client/gameViewInit';
+    import { resolveGameAndPlayerId, getRequestedTimeRateFromState, getExistingBankruptcyEventIds } from '$lib/client/gameViewInit';
     import { runPeriodicGameChecks } from '$lib/client/runPeriodicGameChecks';
     import { useGameConnection } from '$lib/composables/useGameConnection';
     import { useTimeRate } from '$lib/composables/useTimeRate';
@@ -53,9 +53,20 @@
     import GameSidebar from './layout/GameSidebar.svelte';
     import VictoryDialog from './VictoryDialog.svelte';
     import GameOverDialog from './GameOverDialog.svelte';
-    import { audioSystem, SOUNDS } from '$lib/client/audio';
+    import { audioSystem, SOUNDS, playSoundSafe } from '$lib/client/audio';
 
     type PageId = 'dashboard' | 'company' | 'allocate' | 'workforce' | 'research' | 'markets' | 'world' | 'events';
+
+    const PAGE_CONFIG: { id: PageId; component: typeof DashboardPage }[] = [
+        { id: 'dashboard', component: DashboardPage },
+        { id: 'company', component: CompanyPage },
+        { id: 'allocate', component: AllocatePage },
+        { id: 'workforce', component: WorkforcePage },
+        { id: 'research', component: ResearchPage },
+        { id: 'markets', component: MarketsPage },
+        { id: 'world', component: WorldPage },
+        { id: 'events', component: EventsPage }
+    ];
 
     let gameId = $state<string | null>(null);
     let playerId = $state<string | null>(null);
@@ -193,7 +204,7 @@
         if (newIds.length > 0) {
             showDealModal = true;
             seenIncomingProposalIds = new Set([...seenIncomingProposalIds, ...newIds]);
-            audioSystem.playSound(SOUNDS.DEAL_POPUP).catch(() => {});
+            playSoundSafe(audioSystem, SOUNDS.DEAL_POPUP);
         }
     });
 
@@ -243,7 +254,7 @@
         const rate = actualTimeRate;
         const delayMs = (1 / rate) * 1000;
         const id = setInterval(() => {
-            audioSystem.playSound(SOUNDS.TIME_TICK).catch(() => {});
+            playSoundSafe(audioSystem, SOUNDS.TIME_TICK);
         }, delayMs);
         tickIntervalId = id;
         return () => {
@@ -262,7 +273,7 @@
                 : weWon
                   ? SOUNDS.GAME_WON
                   : SOUNDS.GAME_LOST;
-        audioSystem.playSound(sound).catch(() => {});
+        playSoundSafe(audioSystem, sound);
     });
 
     $effect(() => {
@@ -301,29 +312,24 @@
         prevMilestones: string[],
         prevPatents: string[]
     ) {
-        if (prevState && newState?.macro) {
+        if (newState?.macro) {
             const achieved = newState.macro.achievedMilestones ?? [];
-            if (achieved.length > prevAchieved.length) {
-                audioSystem.playSound(SOUNDS.MILESTONE_UNLOCKED).catch(() => {});
+            if (prevState && achieved.length > prevAchieved.length) {
+                playSoundSafe(audioSystem, SOUNDS.MILESTONE_UNLOCKED);
             }
             lastAchievedMilestones = [...achieved];
-        } else if (newState?.macro) {
-            lastAchievedMilestones = [...(newState.macro.achievedMilestones ?? [])];
         }
-        if (prevCompany && newCompany?.techState) {
+        if (newCompany?.techState) {
             const milestones = newCompany.techState.unlockedMilestones ?? [];
             const patents = newCompany.techState.unlockedPatents ?? [];
-            if (milestones.length > prevMilestones.length) {
-                audioSystem.playSound(SOUNDS.MILESTONE_UNLOCKED).catch(() => {});
+            if (prevCompany && milestones.length > prevMilestones.length) {
+                playSoundSafe(audioSystem, SOUNDS.MILESTONE_UNLOCKED);
             }
-            if (patents.length > prevPatents.length) {
-                audioSystem.playSound(SOUNDS.PATENT_ISSUED).catch(() => {});
+            if (prevCompany && patents.length > prevPatents.length) {
+                playSoundSafe(audioSystem, SOUNDS.PATENT_ISSUED);
             }
             lastUnlockedMilestones = [...milestones];
             lastUnlockedPatents = [...patents];
-        } else if (newCompany?.techState) {
-            lastUnlockedMilestones = [...(newCompany.techState.unlockedMilestones ?? [])];
-            lastUnlockedPatents = [...(newCompany.techState.unlockedPatents ?? [])];
         }
     }
 
@@ -384,20 +390,9 @@
         requestedTimeRate = getRequestedTimeRateFromState(state, playerId);
         if (currentCompanyVal) previousCompanyStatus = currentCompanyVal.status;
 
-        // Seed seen bankruptcy events from initial log so we don't show popups for events that
-        // existed before we joined (e.g. stale or incorrect server state at game start)
-        if (state?.eventLog && currentCompanyVal) {
-            const existingIds = state.eventLog
-                .filter(
-                    (e: GameEvent) =>
-                        e.type === 'company_bankrupt' &&
-                        e.companyId != null &&
-                        e.companyId !== currentCompanyVal.id
-                )
-                .map((e: GameEvent) => e.id);
-            if (existingIds.length > 0) {
-                seenBankruptcyEventIds = new Set([...seenBankruptcyEventIds, ...existingIds]);
-            }
+        const existingIds = getExistingBankruptcyEventIds(state, currentCompanyVal);
+        if (existingIds.length > 0) {
+            seenBankruptcyEventIds = new Set([...seenBankruptcyEventIds, ...existingIds]);
         }
 
         if (gameId && typeof window !== 'undefined') {
@@ -432,14 +427,14 @@
                 if (res.blackSwanEvents?.length) {
                     const hadNone = blackSwanPending.length === 0;
                     blackSwanPending = [...blackSwanPending, ...res.blackSwanEvents];
-                    if (hadNone) audioSystem.playSound(SOUNDS.BLACK_SWAN_ALARM).catch(() => {});
+                    if (hadNone) playSoundSafe(audioSystem, SOUNDS.BLACK_SWAN_ALARM);
                 }
                 if (res.bankruptCompany) bankruptCompany = res.bankruptCompany;
                 if (res.otherPlayerBankruptEvent) otherPlayerBankruptEvent = res.otherPlayerBankruptEvent;
                 if (res.stockPriceWarningEvent) stockPriceWarningEvent = res.stockPriceWarningEvent;
                 if (res.showPolicyModal) {
                     showPolicyModal = true;
-                    audioSystem.playSound(SOUNDS.POLICY_VOTE).catch(() => {});
+                    playSoundSafe(audioSystem, SOUNDS.POLICY_VOTE);
                 }
             }, 1000);
         }
@@ -482,7 +477,8 @@
                 body: JSON.stringify({ action: 'boot_vote', playerId, data: {} })
             });
             if (!response.ok) {
-                const err = await response.json().catch(() => ({ error: 'Failed' }));
+                const jsonPromise = response.json();
+                const err = await jsonPromise.catch(() => ({ error: 'Failed' }));
                 logger.warn('[GameView] Boot vote failed:', err);
             }
         } finally {
@@ -507,7 +503,8 @@
                 { maxRetries: 3 }
             );
             if (!response.ok) {
-                const errorText = await response.text().catch(() => '');
+                const textPromise = response.text();
+                const errorText = await textPromise.catch(() => '');
                 throw new Error(errorText || 'Failed to declare bankruptcy');
             }
             hasQuitGame = true;
@@ -523,7 +520,7 @@
     }
 
     function playClick() {
-        audioSystem.playSound(SOUNDS.CLICK).catch(() => {});
+        playSoundSafe(audioSystem, SOUNDS.CLICK);
     }
 
     async function handlePolicyVote(
@@ -547,7 +544,8 @@
                 { maxRetries: 3 }
             );
             if (!response.ok) {
-                const err = (await response.json().catch(() => ({ error: 'Failed to submit vote' }))) as { error?: string };
+                const jsonPromise = response.json();
+                const err = (await jsonPromise.catch(() => ({ error: 'Failed to submit vote' }))) as { error?: string };
                 alert(err.error || 'Failed to submit vote');
             }
             showPolicyModal = false;
@@ -612,23 +610,12 @@
 
             <div class="flex-1 overflow-y-auto p-6 {currentPage === 'allocate' ? 'pb-0' : ''}">
                 <div class="{currentPage === 'research' ? 'w-full h-full' : currentPage === 'world' ? 'w-full' : 'max-w-4xl'}">
-                    {#if currentPage === 'dashboard'}
-                        <DashboardPage />
-                    {:else if currentPage === 'company'}
-                        <CompanyPage />
-                    {:else if currentPage === 'allocate'}
-                        <AllocatePage />
-                    {:else if currentPage === 'workforce'}
-                        <WorkforcePage />
-                    {:else if currentPage === 'research'}
-                        <ResearchPage />
-                    {:else if currentPage === 'markets'}
-                        <MarketsPage />
-                    {:else if currentPage === 'world'}
-                        <WorldPage />
-                    {:else if currentPage === 'events'}
-                        <EventsPage />
-                    {/if}
+                    {#each PAGE_CONFIG as pageConfig (pageConfig.id)}
+                        {#if currentPage === pageConfig.id}
+                            {@const PageComponent = pageConfig.component}
+                            <PageComponent />
+                        {/if}
+                    {/each}
                 </div>
             </div>
         </div>

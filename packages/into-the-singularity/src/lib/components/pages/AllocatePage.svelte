@@ -164,7 +164,8 @@ import { WEEKS_PER_YEAR, getMaxHumanEmployeesPerCompany } from '$lib/game/consta
             });
 
             if (!response.ok) {
-                const body = await response.json().catch(() => ({})) as { error?: string; code?: string };
+                const jsonPromise = response.json();
+                const body = await jsonPromise.catch(() => ({})) as { error?: string; code?: string };
                 const message = body?.error ?? `Request failed (${response.status})`;
                 throw new Error(message);
             }

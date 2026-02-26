@@ -2,7 +2,7 @@ import { get } from 'svelte/store';
 import { page } from '$app/stores';
 import { gameState, setCurrentPlayerId } from '$lib/stores/gameState';
 import { loadGameCreator } from '$lib/client/stores/clientStorage';
-import type { GameState } from '$lib/game/types';
+import type { GameState, Company, GameEvent } from '$lib/game/types';
 
 export interface ResolveGameAndPlayerIdResult {
     gameId: string | null;
@@ -39,6 +39,25 @@ export function resolveGameAndPlayerId(): ResolveGameAndPlayerIdResult {
         playerId = getPlayerIdFromFirstCompany(state);
     }
     return { gameId, playerId };
+}
+
+/**
+ * Get event IDs for company_bankrupt events (other players) already in the log at join.
+ * Used to seed seenBankruptcyEventIds so we do not show popups for pre-existing events.
+ */
+export function getExistingBankruptcyEventIds(
+    state: GameState | null,
+    currentCompany: Company | null
+): string[] {
+    if (!state?.eventLog || !currentCompany) return [];
+    return state.eventLog
+        .filter(
+            (event: GameEvent) =>
+                event.type === 'company_bankrupt' &&
+                event.companyId != null &&
+                event.companyId !== currentCompany.id
+        )
+        .map((event: GameEvent) => event.id);
 }
 
 /**
