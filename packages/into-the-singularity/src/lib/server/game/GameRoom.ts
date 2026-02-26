@@ -24,25 +24,49 @@ export interface GameRoomEnv {
     [key: string]: unknown;
 }
 
+export interface GameRoomDependencies {
+    readonly state: DurableObjectState;
+    readonly env: GameRoomEnv;
+    readonly gameId: string;
+    readonly gameStorage: GameStorage;
+}
+
+export interface GameRoomLoopState {
+    gameLoop: GameLoop | null;
+    gameRecord: GameRecord | null;
+    tickInterval: ReturnType<typeof setInterval> | null;
+    isRunning: boolean;
+    lastTickTime: number;
+    accumulatedDays: number;
+    readonly TICK_INTERVAL_MS: number;
+}
+
+function getHumanPlayerIdsFromRecord(gameRecord: GameRecord | null): Set<string> | undefined {
+    if (!gameRecord) return undefined;
+    const players = gameRecord.players;
+    const humanPlayers = players.filter(p => !p.isAI);
+    const playerIds = humanPlayers.map(p => p.playerId);
+    const set = new Set(playerIds);
+    return set.size > 0 ? set : undefined;
+}
+
 export class GameRoom {
-    private state: DurableObjectState;
-    private env: GameRoomEnv;
-    private gameLoop: GameLoop | null = null;
-    private gameId: string;
-    private gameRecord: GameRecord | null = null;
-    private gameStorage: GameStorage;
-    private tickInterval: ReturnType<typeof setInterval> | null = null;
-    private isRunning: boolean = false;
-    private lastTickTime: number = 0;
-    private accumulatedDays: number = 0; // Track fractional days across ticks
-    private readonly TICK_INTERVAL_MS = 1000; // Run loop every 1 second
+    private readonly dependencies: GameRoomDependencies;
+    private readonly loop: GameRoomLoopState;
 
     constructor(state: DurableObjectState, env: GameRoomEnv) {
-        this.state = state;
-        this.env = env;
-        this.gameId = state.id.toString();
-        this.gameStorage = GameStorage.create({ env } as unknown as App.Platform);
-        this.lastTickTime = Date.now();
+        const gameId = state.id.toString();
+        const gameStorage = GameStorage.create({ env } as unknown as App.Platform);
+        this.dependencies = { state, env, gameId, gameStorage };
+        this.loop = {
+            gameLoop: null,
+            gameRecord: null,
+            tickInterval: null,
+            isRunning: false,
+            lastTickTime: Date.now(),
+            accumulatedDays: 0,
+            TICK_INTERVAL_MS: 1000
+        };
     }
 
     async fetch(request: Request): Promise<Response> {
@@ -50,20 +74,15 @@ export class GameRoom {
         const path = url.pathname;
 
         try {
-            if (path.endsWith('/start')) {
-                return await this.handleStart();
-            } else if (path.endsWith('/stop')) {
-                return this.handleStop();
-            } else if (path.endsWith('/tick')) {
-                return await this.handleTick();
-            } else if (path.endsWith('/state')) {
-                return await this.handleGetState();
-            } else {
-                return new Response('Not found', { status: 404 });
-            }
+            if (path.endsWith('/start')) return await this.handleStart();
+            if (path.endsWith('/stop')) return this.handleStop();
+            if (path.endsWith('/tick')) return await this.handleTick();
+            if (path.endsWith('/state')) return await this.handleGetState();
+            return new Response('Not found', { status: 404 });
         } catch (error) {
             logger.error(`[GameRoom] Error handling request:`, error);
-            return new Response(JSON.stringify({ error: String(error) }), {
+            const body = JSON.stringify({ error: String(error) });
+            return new Response(body, {
                 status: 500,
                 headers: { 'Content-Type': 'application/json' }
             });
@@ -74,27 +93,24 @@ export class GameRoom {
      * Start the game loop
      */
     private async handleStart(): Promise<Response> {
-        if (this.isRunning) {
-            return new Response(JSON.stringify({ message: 'Game loop already running' }), {
-                headers: { 'Content-Type': 'application/json' }
-            });
+        if (this.loop.isRunning) {
+            const message = JSON.stringify({ message: 'Game loop already running' });
+            return new Response(message, { headers: { 'Content-Type': 'application/json' } });
         }
 
-        // Load game state
         await this.loadGameState();
-
-        if (!this.gameLoop) {
+        if (!this.loop.gameLoop) {
             return new Response(JSON.stringify({ error: 'Game state not loaded' }), {
                 status: 400,
                 headers: { 'Content-Type': 'application/json' }
             });
         }
 
-        this.isRunning = true;
-        this.lastTickTime = Date.now();
+        this.loop.isRunning = true;
+        this.loop.lastTickTime = Date.now();
         this.startTickLoop();
 
-        logger.info(`[GameRoom] Started game loop for game ${this.gameId}`);
+        logger.info(`[GameRoom] Started game loop for game ${this.dependencies.gameId}`);
         return new Response(JSON.stringify({ message: 'Game loop started' }), {
             headers: { 'Content-Type': 'application/json' }
         });
@@ -104,19 +120,19 @@ export class GameRoom {
      * Stop the game loop
      */
     private handleStop(): Response {
-        if (!this.isRunning) {
+        if (!this.loop.isRunning) {
             return new Response(JSON.stringify({ message: 'Game loop not running' }), {
                 headers: { 'Content-Type': 'application/json' }
             });
         }
 
-        this.isRunning = false;
-        if (this.tickInterval) {
-            clearInterval(this.tickInterval);
-            this.tickInterval = null;
+        this.loop.isRunning = false;
+        if (this.loop.tickInterval) {
+            clearInterval(this.loop.tickInterval);
+            this.loop.tickInterval = null;
         }
 
-        logger.info(`[GameRoom] Stopped game loop for game ${this.gameId}`);
+        logger.info(`[GameRoom] Stopped game loop for game ${this.dependencies.gameId}`);
         return new Response(JSON.stringify({ message: 'Game loop stopped' }), {
             headers: { 'Content-Type': 'application/json' }
         });
@@ -127,8 +143,7 @@ export class GameRoom {
      */
     private async handleTick(): Promise<Response> {
         await this.loadGameState();
-
-        if (!this.gameLoop || !this.gameRecord) {
+        if (!this.loop.gameLoop || !this.loop.gameRecord) {
             return new Response(JSON.stringify({ error: 'Game state not loaded' }), {
                 status: 400,
                 headers: { 'Content-Type': 'application/json' }
@@ -136,41 +151,39 @@ export class GameRoom {
         }
 
         const now = Date.now();
-        const elapsedSeconds = (now - this.lastTickTime) / 1000;
-        this.lastTickTime = now;
+        const elapsedSeconds = (now - this.loop.lastTickTime) / 1000;
+        this.loop.lastTickTime = now;
 
-        const gameState = this.gameLoop.getState();
-        const { daysThisTick } = processTimeControl(gameState, elapsedSeconds, this.gameRecord.players);
-        this.accumulatedDays += daysThisTick;
+        const gameState = this.loop.gameLoop.getState();
+        const players = this.loop.gameRecord.players;
+        const timeControlResult = processTimeControl(gameState, elapsedSeconds, players);
+        this.loop.accumulatedDays += timeControlResult.daysThisTick;
 
-        // Process time progression (process full days, keep remainder)
-        const daysToProcess = Math.floor(this.accumulatedDays);
-        this.accumulatedDays -= daysToProcess; // Keep fractional remainder
+        const daysToProcess = Math.floor(this.loop.accumulatedDays);
+        this.loop.accumulatedDays -= daysToProcess;
 
-        let stateChanged = false;
-        if (daysToProcess > 0) {
-            // Process each full day
-            for (let i = 0; i < daysToProcess; i++) {
-                this.gameLoop.processDayTick();
-            }
-            stateChanged = true;
-        }
+        const stateChanged = this.processDaysAndReturnWhetherChanged(daysToProcess);
 
         if (stateChanged) {
             await this.saveGameState();
             await this.broadcastUpdate();
         }
 
+        const currentState = this.loop.gameLoop.getState();
+        const currentDate = currentState.currentDate;
+        const dateIso = currentDate.toISOString();
         return new Response(
-            JSON.stringify({
-                message: 'Tick processed',
-                stateChanged,
-                currentDate: this.gameLoop.getState().currentDate.toISOString()
-            }),
-            {
-                headers: { 'Content-Type': 'application/json' }
-            }
+            JSON.stringify({ message: 'Tick processed', stateChanged, currentDate: dateIso }),
+            { headers: { 'Content-Type': 'application/json' } }
         );
+    }
+
+    private processDaysAndReturnWhetherChanged(daysToProcess: number): boolean {
+        if (daysToProcess <= 0) return false;
+        for (let i = 0; i < daysToProcess; i++) {
+            this.loop.gameLoop!.processDayTick();
+        }
+        return true;
     }
 
     /**
@@ -178,24 +191,16 @@ export class GameRoom {
      */
     private async handleGetState(): Promise<Response> {
         await this.loadGameState();
-
-        if (!this.gameLoop) {
+        if (!this.loop.gameLoop) {
             return new Response(JSON.stringify({ error: 'Game state not loaded' }), {
                 status: 400,
                 headers: { 'Content-Type': 'application/json' }
             });
         }
 
-        const state = this.gameLoop.getState();
-        // Get human player IDs if gameRecord is available
-        const humanPlayerIds = this.gameRecord
-            ? new Set(this.gameRecord.players.filter(p => !p.isAI).map(p => p.playerId))
-            : undefined;
-        const serialized = serializeGameState(
-            state,
-            humanPlayerIds && humanPlayerIds.size > 0 ? humanPlayerIds : undefined
-        );
-
+        const state = this.loop.gameLoop.getState();
+        const humanPlayerIds = getHumanPlayerIdsFromRecord(this.loop.gameRecord);
+        const serialized = serializeGameState(state, humanPlayerIds);
         return new Response(JSON.stringify(serialized), {
             headers: { 'Content-Type': 'application/json' }
         });
@@ -208,18 +213,22 @@ export class GameRoom {
      * Start the tick loop
      */
     private startTickLoop(): void {
-        if (this.tickInterval) {
-            clearInterval(this.tickInterval);
+        if (this.loop.tickInterval) {
+            clearInterval(this.loop.tickInterval);
         }
 
-        this.tickInterval = setInterval(async () => {
-            if (!this.isRunning || !this.gameLoop || !this.gameRecord) return;
-            try {
-                await this.runTickIteration();
-            } catch (error) {
-                logger.error(`[GameRoom] Error in tick loop:`, error);
-            }
-        }, this.TICK_INTERVAL_MS);
+        this.loop.tickInterval = setInterval(() => {
+            void this.onTickInterval();
+        }, this.loop.TICK_INTERVAL_MS);
+    }
+
+    private async onTickInterval(): Promise<void> {
+        if (!this.loop.isRunning || !this.loop.gameLoop || !this.loop.gameRecord) return;
+        try {
+            await this.runTickIteration();
+        } catch (error) {
+            logger.error(`[GameRoom] Error in tick loop:`, error);
+        }
     }
 
     /**
@@ -227,39 +236,40 @@ export class GameRoom {
      */
     private async runTickIteration(): Promise<void> {
         const now = Date.now();
-        const elapsedSeconds = (now - this.lastTickTime) / 1000;
-        this.lastTickTime = now;
+        const elapsedSeconds = (now - this.loop.lastTickTime) / 1000;
+        this.loop.lastTickTime = now;
 
-        const gameState = this.gameLoop!.getState();
-        const { daysThisTick, humanPlayerIds } = processTimeControl(
-            gameState,
-            elapsedSeconds,
-            this.gameRecord!.players
-        );
-        this.accumulatedDays += daysThisTick;
+        const gameLoop = this.loop.gameLoop!;
+        const gameRecord = this.loop.gameRecord!;
+        const gameState = gameLoop.getState();
+        const players = gameRecord.players;
+        const timeControlResult = processTimeControl(gameState, elapsedSeconds, players);
+        this.loop.accumulatedDays += timeControlResult.daysThisTick;
 
-        const humanIds = humanPlayerIds ?? new Set<string>();
-        const activeHumanIds = getActiveHumanPlayerIds(gameState, humanIds);
-        this.gameLoop!.resolvePolicyVoteTimeouts(now, activeHumanIds);
-        const stateAfterPolicy = this.gameLoop!.getState();
-        const shouldPauseTime =
-            hasUnvotedPendingPolicy(stateAfterPolicy.macro, activeHumanIds) ||
-            hasPendingProposalsInvolvingHumans(stateAfterPolicy, this.gameRecord!.players);
-        const daysToProcess = shouldPauseTime ? 0 : Math.floor(this.accumulatedDays);
-        this.accumulatedDays -= daysToProcess;
+        const humanPlayerIds = timeControlResult.humanPlayerIds ?? new Set<string>();
+        const activeHumanIds = getActiveHumanPlayerIds(gameState, humanPlayerIds);
+        gameLoop.resolvePolicyVoteTimeouts(now, activeHumanIds);
+
+        const stateAfterPolicy = gameLoop.getState();
+        const macro = stateAfterPolicy.macro;
+        const hasUnvoted = hasUnvotedPendingPolicy(macro, activeHumanIds);
+        const hasPendingProposals = hasPendingProposalsInvolvingHumans(stateAfterPolicy, players);
+        const shouldPauseTime = hasUnvoted || hasPendingProposals;
+        const daysToProcess = shouldPauseTime ? 0 : Math.floor(this.loop.accumulatedDays);
+        this.loop.accumulatedDays -= daysToProcess;
 
         let stateChanged = false;
         if (daysToProcess > 0) {
-            processDaysWithEndYearCheck(this.gameLoop!, daysToProcess, activeHumanIds);
+            processDaysWithEndYearCheck(gameLoop, daysToProcess, activeHumanIds);
             stateChanged = true;
         }
 
-        const currentState = this.gameLoop!.getState();
-        if (applyGameEndChecks(this.gameRecord!, currentState)) {
+        const currentState = gameLoop.getState();
+        if (applyGameEndChecks(gameRecord, currentState)) {
             stateChanged = true;
         }
 
-        if (this.gameRecord!.status === 'COMPLETED') {
+        if (gameRecord.status === 'COMPLETED') {
             await this.handleGameCompleted(stateChanged);
             return;
         }
@@ -268,28 +278,27 @@ export class GameRoom {
     }
 
     private async handleGameCompleted(stateChanged: boolean): Promise<void> {
-        this.isRunning = false;
-        if (this.tickInterval) {
-            clearInterval(this.tickInterval);
-            this.tickInterval = null;
+        this.loop.isRunning = false;
+        if (this.loop.tickInterval) {
+            clearInterval(this.loop.tickInterval);
+            this.loop.tickInterval = null;
         }
-        if (stateChanged && this.gameRecord) {
+        if (stateChanged && this.loop.gameRecord) {
             await this.saveGameState();
             await this.broadcastUpdate();
-            await WebSocketNotifications.gameEnded(this.gameId, this.gameRecord);
+            await WebSocketNotifications.gameEnded(this.dependencies.gameId, this.loop.gameRecord);
         }
     }
 
     private async maybePeriodicSaveAndBroadcast(now: number, stateChanged: boolean): Promise<void> {
-        if (this.gameLoop) {
-            logIfMemoryPressure(this.gameLoop.getState(), this.gameId);
+        if (this.loop.gameLoop) {
+            const state = this.loop.gameLoop.getState();
+            logIfMemoryPressure(state, this.dependencies.gameId);
         }
-        // Save every tick when state changed (was every ~5s). Faster saves mean version conflicts
-        // from player actions are detected within 1 tick, preventing stale state broadcasts.
         if (stateChanged) {
             await this.saveGameState();
         }
-        if (this.gameLoop!.shouldBroadcast()) {
+        if (this.loop.gameLoop!.shouldBroadcast()) {
             await this.broadcastUpdate();
         }
     }
@@ -298,34 +307,33 @@ export class GameRoom {
      * Load game state from storage
      */
     private async loadGameState(): Promise<void> {
-        if (this.gameLoop && this.gameRecord) {
-            return; // Already loaded
+        if (this.loop.gameLoop && this.loop.gameRecord) return;
+
+        this.loop.gameRecord = await this.dependencies.gameStorage.getGame(this.dependencies.gameId);
+        if (!this.loop.gameRecord || !this.loop.gameRecord.gameState) {
+            throw new Error(`Game ${this.dependencies.gameId} not found or has no game state`);
         }
 
-        this.gameRecord = await this.gameStorage.getGame(this.gameId);
-
-        if (!this.gameRecord || !this.gameRecord.gameState) {
-            throw new Error(`Game ${this.gameId} not found or has no game state`);
-        }
-
-        const gameState = deserializeGameState(this.gameRecord.gameState);
-        this.gameLoop = new GameLoop(gameState);
+        const rawState = this.loop.gameRecord.gameState;
+        const gameState = deserializeGameState(rawState);
+        this.loop.gameLoop = new GameLoop(gameState);
     }
 
     /**
      * Save game state to storage with optimistic locking (single retry on version conflict).
      */
     private async saveGameState(): Promise<void> {
-        if (!this.gameLoop || !this.gameRecord) return;
+        if (!this.loop.gameLoop || !this.loop.gameRecord) return;
 
         await saveGameWithVersionRetry(
-            this.gameStorage,
-            () => this.gameRecord!,
-            () => this.gameLoop!.getState(),
+            this.dependencies.gameStorage,
+            () => this.loop.gameRecord!,
+            () => this.loop.gameLoop!.getState(),
             reloaded => {
-                this.gameRecord = reloaded;
+                this.loop.gameRecord = reloaded;
                 if (reloaded.gameState) {
-                    this.gameLoop = new GameLoop(deserializeGameState(reloaded.gameState));
+                    const deserialized = deserializeGameState(reloaded.gameState);
+                    this.loop.gameLoop = new GameLoop(deserialized);
                 }
             }
         );
@@ -335,16 +343,13 @@ export class GameRoom {
      * Broadcast game state update to all connected clients
      */
     private async broadcastUpdate(): Promise<void> {
-        if (!this.gameRecord || !this.gameLoop) {
-            return;
-        }
+        if (!this.loop.gameRecord || !this.loop.gameLoop) return;
 
-        // Always sync from the live loop state before broadcasting so clients never
-        // receive a state older than the last tick.
-        this.gameRecord.gameState = this.gameLoop.getState();
+        const state = this.loop.gameLoop.getState();
+        this.loop.gameRecord.gameState = state;
 
         try {
-            await WebSocketNotifications.gameUpdate(this.gameRecord);
+            await WebSocketNotifications.gameUpdate(this.loop.gameRecord);
         } catch (error) {
             logger.error(`[GameRoom] Failed to broadcast update:`, error);
         }

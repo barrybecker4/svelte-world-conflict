@@ -17,12 +17,14 @@ export function processDaysWithEndYearCheck(
     humanPlayerIds: Set<string> | undefined
 ): void {
     const state = loop.getState();
-    const ec = state.config?.endCondition;
+    const config = state.config;
+    const endCondition = config?.endCondition;
+    const endYearOptions = END_YEAR_OPTIONS as readonly number[];
     const endYear =
-        ec?.type === 'endYear' &&
-        typeof ec.year === 'number' &&
-        (END_YEAR_OPTIONS as readonly number[]).includes(ec.year)
-            ? ec.year
+        endCondition?.type === 'endYear' &&
+        typeof endCondition.year === 'number' &&
+        endYearOptions.includes(endCondition.year)
+            ? endCondition.year
             : null;
 
     for (let i = 0; i < daysToProcess; i++) {

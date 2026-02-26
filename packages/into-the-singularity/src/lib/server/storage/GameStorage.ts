@@ -52,7 +52,10 @@ export function throwIfVersionConflict(
 /** True only in local Node dev when ALLOW_KV_FALLBACK is set; otherwise fail fast. */
 function allowKVFallback(): boolean {
     if (!isLocalNodeDev()) return false;
-    const env = typeof globalThis !== 'undefined' ? (globalThis as unknown as { process?: { env?: Record<string, string> } }).process?.env : undefined;
+    const global = typeof globalThis !== 'undefined' ? globalThis : undefined;
+    const cast = global as unknown as { process?: { env?: Record<string, string> } };
+    const processObj = cast?.process;
+    const env = processObj?.env;
     return env?.ALLOW_KV_FALLBACK === 'true';
 }
 
@@ -68,15 +71,21 @@ export class VersionConflictError extends Error {
     }
 }
 
+export interface GameStorageRemoteContext {
+    platform: App.Platform | null;
+    remoteStore: WebSocketWorkerGameRecordStore;
+}
+
 export class GameStorage {
-    private storage: KVStorageAdapter;
-    private platform: App.Platform | null = null;
-    private remoteStore: WebSocketWorkerGameRecordStore;
+    private readonly storage: KVStorageAdapter;
+    private readonly remoteContext: GameStorageRemoteContext;
 
     constructor(storage: KVStorageAdapter, platform?: App.Platform) {
         this.storage = storage;
-        this.platform = platform || null;
-        this.remoteStore = new WebSocketWorkerGameRecordStore();
+        this.remoteContext = {
+            platform: platform || null,
+            remoteStore: new WebSocketWorkerGameRecordStore()
+        };
     }
 
     /**
@@ -92,8 +101,9 @@ export class GameStorage {
     }
 
     private getStatsService(): GameStatsService | null {
-        if (!this.platform) return null;
-        return GameStatsService.create(this.platform);
+        const platform = this.remoteContext.platform;
+        if (!platform) return null;
+        return GameStatsService.create(platform);
     }
 
     /**
@@ -102,7 +112,7 @@ export class GameStorage {
      */
     async getGameMeta(gameId: string): Promise<{ lastUpdateAt: number } | null> {
         try {
-            return await this.remoteStore.loadGameMeta(gameId);
+            return await this.remoteContext.remoteStore.loadGameMeta(gameId);
         } catch {
             return null;
         }
@@ -118,7 +128,7 @@ export class GameStorage {
     async getGame(gameId: string): Promise<GameRecord | null> {
         // Try DO first (for ACTIVE/COMPLETED games)
         try {
-            const remote = await this.remoteStore.loadGame(gameId);
+            const remote = await this.remoteContext.remoteStore.loadGame(gameId);
             if (remote) {
                 // Always deserialize game state (safe to call on already-deserialized data)
                 // deserializeGameState checks if it's already deserialized and returns early
@@ -183,7 +193,7 @@ export class GameStorage {
             // Persist to KV so getGame() finds it after we clear DO; then clear DO to free storage and reduce requests.
             await this.storage.put<StoredGameRecord>(`its_game:${game.gameId}`, toStoredGameRecord(game));
             try {
-                await this.remoteStore.deleteGame(game.gameId);
+                await this.remoteContext.remoteStore.deleteGame(game.gameId);
             } catch (error) {
                 logger.warn(`[GameStorage] Error deleting from DO for completed game ${game.gameId}:`, error);
             }
@@ -204,7 +214,7 @@ export class GameStorage {
                 lastUpdateAt: game.lastUpdateAt || Date.now()
             };
 
-            const saved = await this.remoteStore.saveGame(game.gameId, gameToSave as GameRecord, expectedLastUpdateAt);
+            const saved = await this.remoteContext.remoteStore.saveGame(game.gameId, gameToSave as GameRecord, expectedLastUpdateAt);
             game.lastUpdateAt = saved.lastUpdateAt;
 
             // Best-effort cleanup: remove any stale PENDING KV record so started games
@@ -255,7 +265,7 @@ export class GameStorage {
 
         // Delete from DO (for ACTIVE/COMPLETED games)
         try {
-            await this.remoteStore.deleteGame(gameId);
+            await this.remoteContext.remoteStore.deleteGame(gameId);
         } catch (error) {
             logger.warn(`[GameStorage] Error deleting from DO for ${gameId}:`, error);
         }
@@ -272,7 +282,8 @@ export class GameStorage {
         const games: GameRecord[] = [];
 
         for (const key of result.keys) {
-            const game = await this.storage.get<GameRecord>(key.name);
+            const keyName = key.name;
+            const game = await this.storage.get<GameRecord>(keyName);
             if (game && game.status === 'PENDING') {
                 // Deserialize game state if it exists
                 if (game.gameState) {

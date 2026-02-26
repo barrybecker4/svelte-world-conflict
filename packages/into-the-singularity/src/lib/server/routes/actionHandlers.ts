@@ -35,14 +35,16 @@ export interface ActionContext {
  * Ensure game state is deserialized (Map instances, etc.)
  */
 function ensureDeserialized(game: GameRecord): void {
-    const gs = game.gameState;
-    if (!gs) return;
-    if (!(gs.timeControl?.playerVotes instanceof Map)) {
-        game.gameState = deserializeGameState(gs);
+    const gameState = game.gameState;
+    if (!gameState) return;
+    const timeControl = gameState.timeControl;
+    if (!(timeControl?.playerVotes instanceof Map)) {
+        game.gameState = deserializeGameState(gameState);
     }
     const state = game.gameState!;
-    if (!(state.companies instanceof Map)) {
-        state.companies = new Map(Object.entries(state.companies || {}));
+    const companies = state.companies;
+    if (!(companies instanceof Map)) {
+        state.companies = new Map(Object.entries(companies || {}));
     }
 }
 
@@ -50,10 +52,47 @@ function ensureDeserialized(game: GameRecord): void {
  * Find player's company by founderId
  */
 function findCompanyByPlayerId(game: GameRecord, playerId: string): Company | null {
-    for (const c of game.gameState!.companies!.values()) {
-        if (c.founderId === playerId) return c;
+    const gameState = game.gameState!;
+    const companies = gameState.companies!;
+    const companyValues = companies.values();
+    for (const company of companyValues) {
+        if (company.founderId === playerId) return company;
     }
     return null;
+}
+
+function removeTimeVoteAndAppendBankruptEvent(
+    company: Company,
+    game: GameRecord
+): void {
+    const gameState = game.gameState!;
+    const timeControl = gameState.timeControl;
+    if (timeControl?.removePlayerVote) {
+        timeControl.removePlayerVote(company.founderId);
+    } else {
+        const deserialized = deserializeGameState(gameState);
+        game.gameState = deserialized;
+        deserialized.timeControl.removePlayerVote(company.founderId);
+    }
+    company.timeVote = 0;
+
+    const state = game.gameState!;
+    const macro = state.macro;
+    const companies = state.companies;
+    const portfolioValue = calculatePortfolioValue(company.portfolio, macro, companies);
+    company.netWorth = company.cash + portfolioValue - company.totalDebt;
+
+    const eventLog = state.eventLog;
+    if (!eventLog) state.eventLog = [];
+    appendEvent(state, {
+        id: uuidv4(),
+        type: 'company_bankrupt',
+        timestamp: new Date(state.currentDate),
+        title: 'Company Bankrupt',
+        description: `${company.name} has gone bankrupt.`,
+        companyId: company.id,
+        companyName: company.name
+    });
 }
 
 /**
@@ -64,29 +103,188 @@ function declareCompanyBankrupt(company: Company, game: GameRecord, cause: Compa
     company.valuation = 0;
     company.sharePrice = 0;
     company.bankruptcyCause = cause;
+    removeTimeVoteAndAppendBankruptEvent(company, game);
+}
 
-    if (game.gameState?.timeControl?.removePlayerVote) {
-        game.gameState.timeControl.removePlayerVote(company.founderId);
-    } else {
-        game.gameState = deserializeGameState(game.gameState!);
-        game.gameState.timeControl.removePlayerVote(company.founderId);
+function handleBudgetUpdate(company: Company, data: unknown): string | null {
+    if (company.status !== 'active') return 'Company is not active';
+    company.weeklyBudget = data as WeeklyBudget;
+    return null;
+}
+
+function handleRdFocus(company: Company, data: unknown): string | null {
+    if (company.status !== 'active') return 'Company is not active';
+    const payload = data as { milestoneId?: string | null };
+    const milestoneId = payload?.milestoneId ?? null;
+    company.techState.rdFocus = milestoneId && typeof milestoneId === 'string' ? milestoneId : null;
+    return null;
+}
+
+function handleTimeVote(game: GameRecord, company: Company, playerId: string, data: unknown): string | null {
+    if (company.status !== 'active') return 'Company is not active';
+    const rate = (data as { rate: number }).rate;
+    if (rate < 0 || rate > 10) return 'Time vote must be between 0 and 10';
+    let gameState = game.gameState!;
+    const timeControl = gameState.timeControl;
+    if (!timeControl?.setPlayerVote) {
+        gameState = deserializeGameState(gameState);
+        game.gameState = gameState;
     }
-    company.timeVote = 0;
+    game.gameState!.timeControl.setPlayerVote(playerId, rate);
+    company.timeVote = rate;
+    return null;
+}
 
-    const portfolioValue = calculatePortfolioValue(company.portfolio, game.gameState!.macro, game.gameState!.companies);
-    company.netWorth = company.cash + portfolioValue - company.totalDebt;
+function handleInvestmentOrder(company: Company, data: unknown): string | null {
+    if (company.status !== 'active') return 'Company is not active';
+    const orders = company.weeklyBudget.investmentOrders;
+    orders.push(data as InvestmentOrder);
+    return null;
+}
 
-    const state = game.gameState!;
-    if (!state.eventLog) state.eventLog = [];
-    appendEvent(state, {
-        id: uuidv4(),
-        type: 'company_bankrupt',
-        timestamp: new Date(state.currentDate),
-        title: 'Company Bankrupt',
-        description: `${company.name} has gone bankrupt.`,
-        companyId: company.id,
-        companyName: company.name
+function handleAssetTrade(game: GameRecord, company: Company, data: unknown): string | null {
+    if (company.status !== 'active') return 'Company is not active';
+    const payload = data as { side?: string; asset?: string; amount?: number };
+    const side = payload?.side;
+    const asset = payload?.asset;
+    const amount = payload?.amount;
+    if (side !== 'buy' && side !== 'sell') return 'Invalid trade side';
+    const validAssets = ['stock_index', 'bond_index', 'gold', 'bitcoin', 'real_estate'];
+    if (typeof asset !== 'string' || !validAssets.includes(asset)) return 'Invalid asset';
+    const gameState = game.gameState!;
+    const monetaryStandard = gameState.macro.monetaryStandard;
+    if (side === 'buy' && asset === 'bitcoin' && monetaryStandard === 'bitcoin') {
+        return 'Cannot buy bitcoin under bitcoin standard';
+    }
+    if (side === 'sell' && asset === 'bitcoin' && monetaryStandard === 'bitcoin') {
+        return 'Cannot sell bitcoin under bitcoin standard';
+    }
+    if (asset === 'bond_index' && monetaryStandard === 'bitcoin') {
+        return 'Bonds are not tradable under Bitcoin standard';
+    }
+    if (typeof amount !== 'number' || amount <= 0) return 'Invalid amount';
+
+    const stateMacro = gameState.macro;
+    const stateCompanies = gameState.companies;
+    const result = executeImmediateAssetTrade(company, side, asset, amount, stateMacro, stateCompanies);
+    if (!result.success) return result.error ?? 'Trade failed';
+
+    const portfolioValue = calculatePortfolioValue(company.portfolio, stateMacro, stateCompanies);
+    company.netWorth = company.cash + company.valuation + portfolioValue - company.totalDebt;
+    return null;
+}
+
+function handlePolicyVote(game: GameRecord, company: Company, playerId: string, data: unknown): string | null {
+    const players = game.players;
+    const playerRecord = players.find(p => p.playerId === playerId);
+    if (playerRecord?.isAI) return 'Only human players may vote on policy decisions';
+    if (company.status !== 'active') return 'Company is not active';
+    const payload = data as { questionId: string; vote: 'yes' | 'no'; lobbyDollars: number };
+    const questionId = payload.questionId;
+    const vote = payload.vote;
+    const lobbyDollars = payload.lobbyDollars;
+    if (!questionId || !vote || typeof lobbyDollars !== 'number') return 'Invalid policy vote data';
+    if (vote !== 'yes' && vote !== 'no') return 'Vote must be yes or no';
+    const maxLobby = Math.min(Math.floor(company.cash * 0.5), 10_000_000);
+    if (lobbyDollars > maxLobby) return 'Lobby amount cannot exceed 50% of available funds';
+
+    let gameState = game.gameState!;
+    const macroState = gameState.macro;
+    if (!(macroState.policyDecisions instanceof Map)) {
+        gameState = deserializeGameState(gameState);
+        game.gameState = gameState;
+    }
+    const pendingQuestions = game.gameState!.macro.pendingPolicyQuestions;
+    if (!pendingQuestions) {
+        game.gameState!.macro.pendingPolicyQuestions = [];
+    }
+    const policyError = recordPolicyVote(
+        game.gameState!.macro,
+        questionId,
+        playerId,
+        vote,
+        lobbyDollars
+    );
+    if (policyError) return policyError;
+    company.cash -= lobbyDollars;
+    return null;
+}
+
+function handleDeclareBankruptcy(company: Company, game: GameRecord): string | null {
+    if (company.status === 'bankrupt') return null;
+    declareCompanyBankrupt(company, game, {
+        type: 'player_action',
+        description:
+            'You declared bankruptcy and quit playing. You may continue watching the game as a spectator.',
+        details: { actionType: 'declare_bankruptcy' }
     });
+    return null;
+}
+
+function handleStockBuyback(game: GameRecord, company: Company, data: unknown): string | null {
+    if (company.status !== 'active') return 'Company is not active';
+    const payload = data as { amount?: number };
+    const amount = payload?.amount;
+    if (typeof amount !== 'number' || amount <= 0) return 'Invalid buyback amount';
+    if (company.cash < amount) return 'Insufficient cash for buyback';
+    if (company.sharePrice <= 0) return 'Share price must be positive to execute buyback';
+    const sharesToRetire = Math.floor(amount / company.sharePrice);
+    if (sharesToRetire <= 0) return 'Amount too small to retire any shares';
+    const newSharesOutstanding = company.sharesOutstanding - sharesToRetire;
+    if (newSharesOutstanding < MIN_SHARES_OUTSTANDING) {
+        return `Buyback would reduce shares below minimum (${MIN_SHARES_OUTSTANDING.toLocaleString()})`;
+    }
+    company.cash -= amount;
+    company.sharesOutstanding = newSharesOutstanding;
+    company.sharePrice = company.valuation / company.sharesOutstanding;
+
+    const gameState = game.gameState!;
+    const macro = gameState.macro;
+    const companies = gameState.companies;
+    const portfolioValue = calculatePortfolioValue(company.portfolio, macro, companies);
+    company.netWorth = company.cash + company.valuation + portfolioValue - company.totalDebt;
+    return null;
+}
+
+function handleBootVote(
+    game: GameRecord,
+    company: Company,
+    playerId: string
+): string | null {
+    const gameState = game.gameState!;
+    const macro = gameState.macro;
+    if (company.status !== 'active') return 'Only active players can vote to boot';
+    const awayPlayerId = macro?.awayPlayerId;
+    if (!awayPlayerId) return 'No player is currently away to boot';
+    if (awayPlayerId === playerId) return 'You cannot vote to boot yourself';
+    if (!macro.bootVotes) macro.bootVotes = new Set<string>();
+    const bootVotesSet = macro.bootVotes;
+    bootVotesSet.add(playerId);
+
+    const humanPlayers = game.players.filter(p => !p.isAI);
+    const votersCount = humanPlayers.length - 1;
+    const majority = Math.ceil(votersCount / 2);
+
+    if (bootVotesSet.size < majority) return null;
+
+    const companies = gameState.companies!;
+    const companyValues = Array.from(companies.values());
+    const awayCompany = companyValues.find(c => c.founderId === awayPlayerId);
+    if (awayCompany && awayCompany.status === 'active') {
+        declareCompanyBankrupt(awayCompany, game, {
+            type: 'player_action',
+            description: 'You were voted out by other players after leaving the game.',
+            details: {
+                actionType: 'boot_vote',
+                playerName: macro.awayPlayerName ?? 'Unknown'
+            }
+        });
+    }
+    macro.awayPlayerId = null;
+    macro.awayPlayerName = null;
+    macro.awaySince = undefined;
+    macro.bootVotes = new Set<string>();
+    return null;
 }
 
 /**
@@ -101,8 +299,8 @@ export function executeAction(ctx: ActionContext): string | null {
     const company = findCompanyByPlayerId(game, playerId);
     if (!company) return 'Company not found';
 
-    // Clear away state if this player was marked away
-    const macro = game.gameState.macro;
+    const gameState = game.gameState!;
+    const macro = gameState.macro;
     if (macro?.awayPlayerId === playerId) {
         macro.awayPlayerId = null;
         macro.awayPlayerName = null;
@@ -110,169 +308,39 @@ export function executeAction(ctx: ActionContext): string | null {
         macro.bootVotes = new Set<string>();
     }
 
+    let error: string | null = null;
     switch (action) {
-        case 'budget_update': {
-            if (company.status !== 'active') return 'Company is not active';
-            company.weeklyBudget = data as WeeklyBudget;
+        case 'budget_update':
+            error = handleBudgetUpdate(company, data);
             break;
-        }
-
-        case 'rd_focus': {
-            if (company.status !== 'active') return 'Company is not active';
-            const milestoneId = (data as { milestoneId?: string | null })?.milestoneId ?? null;
-            company.techState.rdFocus = milestoneId && typeof milestoneId === 'string' ? milestoneId : null;
+        case 'rd_focus':
+            error = handleRdFocus(company, data);
             break;
-        }
-
-        case 'time_vote': {
-            if (company.status !== 'active') return 'Company is not active';
-            const rate = (data as { rate: number }).rate;
-            if (rate < 0 || rate > 10) return 'Time vote must be between 0 and 10';
-            if (!game.gameState.timeControl?.setPlayerVote) {
-                game.gameState = deserializeGameState(game.gameState);
-            }
-            game.gameState.timeControl.setPlayerVote(playerId, rate);
-            company.timeVote = rate;
+        case 'time_vote':
+            error = handleTimeVote(game, company, playerId, data);
             break;
-        }
-
         case 'investment_order':
-            if (company.status !== 'active') return 'Company is not active';
-            company.weeklyBudget.investmentOrders.push(data as InvestmentOrder);
+            error = handleInvestmentOrder(company, data);
             break;
-
-        case 'asset_trade': {
-            if (company.status !== 'active') return 'Company is not active';
-            const payload = data as { side?: string; asset?: string; amount?: number };
-            const { side, asset, amount } = payload ?? {};
-            if (side !== 'buy' && side !== 'sell') return 'Invalid trade side';
-            const validAssets = ['stock_index', 'bond_index', 'gold', 'bitcoin', 'real_estate'];
-            if (typeof asset !== 'string' || !validAssets.includes(asset)) return 'Invalid asset';
-            if (side === 'buy' && asset === 'bitcoin' && macro.monetaryStandard === 'bitcoin') {
-                return 'Cannot buy bitcoin under bitcoin standard';
-            }
-            if (side === 'sell' && asset === 'bitcoin' && macro.monetaryStandard === 'bitcoin') {
-                return 'Cannot sell bitcoin under bitcoin standard';
-            }
-            if (asset === 'bond_index' && macro.monetaryStandard === 'bitcoin') {
-                return 'Bonds are not tradable under Bitcoin standard';
-            }
-            if (typeof amount !== 'number' || amount <= 0) return 'Invalid amount';
-            const result = executeImmediateAssetTrade(
-                company,
-                side,
-                asset,
-                amount,
-                game.gameState!.macro,
-                game.gameState!.companies
-            );
-            if (!result.success) return result.error ?? 'Trade failed';
-            const portfolioValue = calculatePortfolioValue(
-                company.portfolio,
-                game.gameState!.macro,
-                game.gameState!.companies
-            );
-            company.netWorth = company.cash + company.valuation + portfolioValue - company.totalDebt;
+        case 'asset_trade':
+            error = handleAssetTrade(game, company, data);
             break;
-        }
-
-        case 'policy_vote': {
-            const playerRecord = game.players.find(p => p.playerId === playerId);
-            if (playerRecord?.isAI) return 'Only human players may vote on policy decisions';
-            if (company.status !== 'active') return 'Company is not active';
-            const { questionId, vote, lobbyDollars } = data as {
-                questionId: string;
-                vote: 'yes' | 'no';
-                lobbyDollars: number;
-            };
-            if (!questionId || !vote || typeof lobbyDollars !== 'number') return 'Invalid policy vote data';
-            if (vote !== 'yes' && vote !== 'no') return 'Vote must be yes or no';
-            const maxLobby = Math.min(Math.floor(company.cash * 0.5), 10_000_000);
-            if (lobbyDollars > maxLobby) return 'Lobby amount cannot exceed 50% of available funds';
-
-            if (!(game.gameState.macro.policyDecisions instanceof Map)) {
-                game.gameState = deserializeGameState(game.gameState);
-            }
-            if (!game.gameState.macro.pendingPolicyQuestions) {
-                game.gameState.macro.pendingPolicyQuestions = [];
-            }
-            const policyError = recordPolicyVote(game.gameState.macro, questionId, playerId, vote, lobbyDollars);
-            if (policyError) return policyError;
-            company.cash -= lobbyDollars;
+        case 'policy_vote':
+            error = handlePolicyVote(game, company, playerId, data);
             break;
-        }
-
         case 'declare_bankruptcy':
-            if (company.status === 'bankrupt') return null;
-            declareCompanyBankrupt(company, game, {
-                type: 'player_action',
-                description:
-                    'You declared bankruptcy and quit playing. You may continue watching the game as a spectator.',
-                details: { actionType: 'declare_bankruptcy' }
-            });
+            error = handleDeclareBankruptcy(company, game);
             break;
-
-        case 'stock_buyback': {
-            if (company.status !== 'active') return 'Company is not active';
-            const amount = (data as { amount?: number })?.amount;
-            if (typeof amount !== 'number' || amount <= 0) return 'Invalid buyback amount';
-            if (company.cash < amount) return 'Insufficient cash for buyback';
-            if (company.sharePrice <= 0) return 'Share price must be positive to execute buyback';
-            const sharesToRetire = Math.floor(amount / company.sharePrice);
-            if (sharesToRetire <= 0) return 'Amount too small to retire any shares';
-            const newSharesOutstanding = company.sharesOutstanding - sharesToRetire;
-            if (newSharesOutstanding < MIN_SHARES_OUTSTANDING) {
-                return `Buyback would reduce shares below minimum (${MIN_SHARES_OUTSTANDING.toLocaleString()})`;
-            }
-            company.cash -= amount;
-            company.sharesOutstanding = newSharesOutstanding;
-            company.sharePrice = company.valuation / company.sharesOutstanding;
-            const portfolioValue = calculatePortfolioValue(
-                company.portfolio,
-                game.gameState!.macro,
-                game.gameState!.companies
-            );
-            company.netWorth = company.cash + company.valuation + portfolioValue - company.totalDebt;
+        case 'stock_buyback':
+            error = handleStockBuyback(game, company, data);
             break;
-        }
-
-        case 'boot_vote': {
-            if (company.status !== 'active') return 'Only active players can vote to boot';
-            const awayPlayerId = macro?.awayPlayerId;
-            if (!awayPlayerId) return 'No player is currently away to boot';
-            if (awayPlayerId === playerId) return 'You cannot vote to boot yourself';
-            if (!macro.bootVotes) macro.bootVotes = new Set<string>();
-            macro.bootVotes.add(playerId);
-
-            const humanPlayers = game.players.filter(p => !p.isAI);
-            const votersCount = humanPlayers.length - 1;
-            const majority = Math.ceil(votersCount / 2);
-
-            if (macro.bootVotes.size >= majority) {
-                const awayCompany = Array.from(game.gameState!.companies!.values()).find(
-                    c => c.founderId === awayPlayerId
-                );
-                if (awayCompany && awayCompany.status === 'active') {
-                    declareCompanyBankrupt(awayCompany, game, {
-                        type: 'player_action',
-                        description: 'You were voted out by other players after leaving the game.',
-                        details: {
-                            actionType: 'boot_vote',
-                            playerName: macro.awayPlayerName ?? 'Unknown'
-                        }
-                    });
-                }
-                macro.awayPlayerId = null;
-                macro.awayPlayerName = null;
-                macro.awaySince = undefined;
-                macro.bootVotes = new Set<string>();
-            }
+        case 'boot_vote':
+            error = handleBootVote(game, company, playerId);
             break;
-        }
-
         default:
             return 'Invalid action';
     }
+    if (error !== null) return error;
 
     applyGameEndChecks(game, game.gameState!);
     return null;
