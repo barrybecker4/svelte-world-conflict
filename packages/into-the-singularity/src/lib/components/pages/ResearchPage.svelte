@@ -54,12 +54,12 @@
         setTimeout(() => (focusSuccessMessage = null), 3000);
 
         try {
-            const res = await fetch(`/api/game/${gameId}/action`, {
+            const response = await fetch(`/api/game/${gameId}/action`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ action: 'rd_focus', playerId, data: { milestoneId } })
             });
-            if (!res.ok) {
+            if (!response.ok) {
                 if (state) {
                     const myCompany = Array.from(state.companies.values()).find((c) => c.founderId === playerId);
                     if (myCompany) myCompany.techState.rdFocus = prevFocus;
@@ -117,9 +117,7 @@
 
                 <div class="game-panel p-6 flex flex-col min-h-0">
                     <h3 class="text-xl font-semibold mb-4 flex-shrink-0">Unlocked Patents</h3>
-                    {#if unlockedPatentDetails.length === 0}
-                        <p class="text-gray-400 text-sm">No patents unlocked yet. R&D spending advances your next industry patent.</p>
-                    {:else}
+                    {#if unlockedPatentDetails.length > 0}
                         <ul class="space-y-4 min-h-0 overflow-y-auto max-h-[16rem]" role="list">
                             {#each unlockedPatentDetails as patent}
                                 <li class="border-b border-gray-700 pb-4 last:border-0 last:pb-0">
@@ -129,14 +127,18 @@
                                     </div>
                                     <div class="text-sm text-gray-400 mt-1">{patent.description}</div>
                                     {#if patent.licenseeIndustries.length > 0}
+                                        {@const industryNames = patent.licenseeIndustries.map((ind) => INDUSTRIES[ind]?.name ?? ind)}
                                         <div class="flex flex-wrap items-baseline gap-x-1 mt-2 text-sm">
                                             <span class="text-gray-500 shrink-0">License appeal:</span>
-                                            <span class="text-gray-300">{patent.licenseeIndustries.map((ind) => INDUSTRIES[ind]?.name ?? ind).join(', ')}</span>
+                                            <span class="text-gray-300">{industryNames.join(', ')}</span>
                                         </div>
                                     {/if}
                                 </li>
                             {/each}
                         </ul>
+                    {/if}
+                    {#if unlockedPatentDetails.length === 0}
+                        <p class="text-gray-400 text-sm">No patents unlocked yet. R&D spending advances your next industry patent.</p>
                     {/if}
                 </div>
 
@@ -155,7 +157,8 @@
             </div>
         </div>
     </div>
-{:else}
+{/if}
+{#if !company || !macro}
     <div class="game-panel p-6">
         <div class="text-center text-gray-400">Loading research data...</div>
     </div>

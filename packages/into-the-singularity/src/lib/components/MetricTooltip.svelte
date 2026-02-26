@@ -63,7 +63,8 @@
         >
             {@render children()}
         </span>
-    {:else}
+    {/if}
+    {#if !children}
         <button
             bind:this={triggerElement}
             type="button"

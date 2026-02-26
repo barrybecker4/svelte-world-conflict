@@ -129,11 +129,7 @@
 
         <!-- Events List -->
         <div class="space-y-2 max-h-[calc(100vh-300px)] overflow-y-auto">
-            {#if filteredEvents.length === 0}
-                <div class="game-panel p-6 text-center text-gray-400">
-                    No events found
-                </div>
-            {:else}
+            {#if filteredEvents.length > 0}
                 {#each filteredEvents as event (event.id)}
                     <div class="game-panel p-4 hover:bg-gray-800 transition-colors">
                         <div class="flex items-start gap-3">
@@ -158,9 +154,15 @@
                     </div>
                 {/each}
             {/if}
+            {#if filteredEvents.length === 0}
+                <div class="game-panel p-6 text-center text-gray-400">
+                    No events found
+                </div>
+            {/if}
         </div>
     </div>
-{:else}
+{/if}
+{#if !gameStateData || !macro}
     <div class="game-panel p-6">
         <div class="text-center text-gray-400">Loading events...</div>
     </div>

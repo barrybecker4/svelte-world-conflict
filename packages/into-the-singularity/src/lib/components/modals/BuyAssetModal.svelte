@@ -138,7 +138,7 @@
         error = null;
         isSubmitting = true;
         try {
-            const res = await fetch(`/api/game/${gameId}/action`, {
+            const response = await fetch(`/api/game/${gameId}/action`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
@@ -147,16 +147,16 @@
                     data: { side: 'buy', asset: selectedAsset, amount: cashAmount },
                 }),
             });
-            const jsonPromise = res.json();
+            const jsonPromise = response.json();
             const data = await jsonPromise.catch(() => ({}));
-            if (!res.ok) {
+            if (!response.ok) {
                 error = (data as { error?: string }).error ?? 'Buy failed';
                 return;
             }
             cashAmount = 0;
             handleClose();
-        } catch (e) {
-            logger.error('Buy asset error:', e);
+        } catch (error) {
+            logger.error('Buy asset error:', error);
             error = 'Request failed';
         } finally {
             isSubmitting = false;

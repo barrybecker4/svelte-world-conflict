@@ -125,7 +125,7 @@ import { formatBitcoinAmount } from '$lib/game/utils/currencyDisplay';
         error = null;
         isSubmitting = true;
         try {
-            const res = await fetch(`/api/game/${gameId}/action`, {
+            const response = await fetch(`/api/game/${gameId}/action`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
@@ -134,16 +134,16 @@ import { formatBitcoinAmount } from '$lib/game/utils/currencyDisplay';
                     data: { side: 'sell', asset: selectedAsset, amount: quantityToSell },
                 }),
             });
-            const jsonPromise = res.json();
+            const jsonPromise = response.json();
             const data = await jsonPromise.catch(() => ({}));
-            if (!res.ok) {
+            if (!response.ok) {
                 error = (data as { error?: string }).error ?? 'Sell failed';
                 return;
             }
             quantityToSell = 0;
             handleClose();
-        } catch (e) {
-            logger.error('Sell asset error:', e);
+        } catch (error) {
+            logger.error('Sell asset error:', error);
             error = 'Request failed';
         } finally {
             isSubmitting = false;
@@ -170,9 +170,7 @@ import { formatBitcoinAmount } from '$lib/game/utils/currencyDisplay';
 >
     {#if company && macro}
         <div class="space-y-4">
-            {#if assetsWithHoldings.length === 0}
-                <p class="text-gray-400">You have no asset holdings to sell.</p>
-            {:else}
+            {#if assetsWithHoldings.length > 0}
                 <div>
                     <p class="text-sm text-gray-400 block mb-2">Asset to sell</p>
                     <div class="flex flex-wrap gap-2">
@@ -240,8 +238,12 @@ import { formatBitcoinAmount } from '$lib/game/utils/currencyDisplay';
                     <p class="text-amber-400 text-sm">{error}</p>
                 {/if}
             {/if}
+            {#if assetsWithHoldings.length === 0}
+                <p class="text-gray-400">You have no asset holdings to sell.</p>
+            {/if}
         </div>
-    {:else}
+    {/if}
+    {#if !company || !macro}
         <p class="text-gray-400">Loading...</p>
     {/if}
 

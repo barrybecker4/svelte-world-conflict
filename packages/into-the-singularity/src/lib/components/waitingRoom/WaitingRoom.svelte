@@ -122,22 +122,28 @@
                                         <span class="slot-icon">
                                             {#if slot.type === 'Set'}
                                                 👤
-                                            {:else if slot.type === 'AI'}
+                                            {/if}
+                                            {#if slot.type === 'AI'}
                                                 🤖
-                                            {:else if slot.type === 'Open' && playerName}
+                                            {/if}
+                                            {#if slot.type === 'Open' && playerName}
                                                 👤
-                                            {:else}
+                                            {/if}
+                                            {#if slot.type === 'Open' && !playerName}
                                                 🔓
                                             {/if}
                                         </span>
                                         {#if slot.type === 'Set'}
                                             {slot.name || playerName || `Player ${slot.slotIndex + 1}`}
-                                        {:else if slot.type === 'AI'}
+                                        {/if}
+                                        {#if slot.type === 'AI'}
                                             {slot.name || `AI ${slot.slotIndex + 1}`}
-                                        {:else if slot.type === 'Open'}
+                                        {/if}
+                                        {#if slot.type === 'Open'}
                                             {#if playerName}
                                                 {playerName}
-                                            {:else}
+                                            {/if}
+                                            {#if !playerName}
                                                 <span class="open-text">&lt;Open&gt;</span>
                                             {/if}
                                         {/if}
@@ -169,7 +175,8 @@
                                 />
                             </span>
                         </p>
-                    {:else}
+                    {/if}
+                    {#if openSlots === 0}
                         <p class="ready">🚀 All players ready!</p>
                     {/if}
                 </div>

@@ -333,7 +333,8 @@
             </div>
         </div>
     </div>
-{:else}
+{/if}
+{#if !company || !macro}
     <div class="game-panel p-6">
         <div class="text-center text-gray-400">Loading dashboard...</div>
     </div>

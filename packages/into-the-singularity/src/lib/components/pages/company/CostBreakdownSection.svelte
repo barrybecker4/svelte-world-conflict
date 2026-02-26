@@ -32,7 +32,8 @@
             height="280px"
             valueFormat={(value) => formatCurrency(value)}
         />
-    {:else}
+    {/if}
+    {#if costBreakdownPieData.data.length === 0}
         <div class="text-center text-gray-400 py-8">No cost data</div>
     {/if}
 </div>
