@@ -4,8 +4,8 @@
     import { INDUSTRIES, LOCATIONS } from '$lib/game/constants';
     import { calculateLoanCost, calculateCreditAvailability } from '$lib/game/market/loans';
     import { formatCurrency as formatCurrencyUtil, formatSharePrice as formatSharePriceUtil, formatLargeCurrency } from '$lib/utils/currencyFormatting';
-    import { formatBitcoinAmount } from '$lib/game/utils/currencyDisplay';
     import { MetricTooltip, CurrencyAmount } from 'shared-ui';
+    import PortfolioPanel from '$lib/components/PortfolioPanel.svelte';
 
     let company = $derived($currentCompany);
     let macro = $derived($macroState);
@@ -131,68 +131,12 @@
         <!-- Portfolio -->
         <div class="game-panel p-6">
             <h2 class="text-2xl font-bold mb-4">Portfolio</h2>
-            <div class="grid grid-cols-2 md:grid-cols-5 gap-4">
-                <div>
-                    <div class="text-sm text-gray-400 flex items-center">
-                        Stock Index
-                        <MetricTooltip text="Number of stock index shares owned by your company. The value below shows the total market value of these holdings." />
-                    </div>
-                    <div class="text-lg font-semibold">
-                        {company.portfolio.stock_index.toFixed(2)} shares
-                    </div>
-                    <div class="text-xs text-gray-500">
-                        <CurrencyAmount value={formatCurrency(company.portfolio.stock_index * macro.assetPrices.stockIndex)} />
-                    </div>
-                </div>
-                <div>
-                    <div class="text-sm text-gray-400 flex items-center">
-                        Bond Index
-                        <MetricTooltip text="Number of bond index shares owned by your company. The value below shows the total market value of these holdings." />
-                    </div>
-                    <div class="text-lg font-semibold">
-                        {company.portfolio.bond_index.toFixed(2)} shares
-                    </div>
-                    <div class="text-xs text-gray-500">
-                        <CurrencyAmount value={formatCurrency(company.portfolio.bond_index * macro.assetPrices.bondIndex)} />
-                    </div>
-                </div>
-                <div>
-                    <div class="text-sm text-gray-400 flex items-center">
-                        Gold
-                        <MetricTooltip text="Amount of gold (in ounces) owned by your company. The value below shows the total market value of these holdings." />
-                    </div>
-                    <div class="text-lg font-semibold">
-                        {company.portfolio.gold.toFixed(2)} oz
-                    </div>
-                    <div class="text-xs text-gray-500">
-                        <CurrencyAmount value={formatCurrency(company.portfolio.gold * macro.assetPrices.gold)} />
-                    </div>
-                </div>
-                <div>
-                    <div class="text-sm text-gray-400 flex items-center">
-                        Bitcoin
-                        <MetricTooltip text="Amount of Bitcoin owned by your company. The value below shows the total market value of these holdings." />
-                    </div>
-                    <div class="text-lg font-semibold">
-                        <CurrencyAmount value={formatBitcoinAmount(company.portfolio.bitcoin)} />
-                    </div>
-                    <div class="text-xs text-gray-500">
-                        <CurrencyAmount value={formatCurrency(company.portfolio.bitcoin * macro.assetPrices.bitcoin)} />
-                    </div>
-                </div>
-                <div>
-                    <div class="text-sm text-gray-400 flex items-center">
-                        Real Estate
-                        <MetricTooltip text="Number of real estate units owned by your company. The value below shows the total market value of these holdings." />
-                    </div>
-                    <div class="text-lg font-semibold">
-                        {company.portfolio.real_estate.toFixed(2)} units
-                    </div>
-                    <div class="text-xs text-gray-500">
-                        <CurrencyAmount value={formatCurrency(company.portfolio.real_estate * macro.assetPrices.realEstate)} />
-                    </div>
-                </div>
-            </div>
+            <PortfolioPanel
+                company={company}
+                macro={macro}
+                formatCurrency={formatCurrency}
+                showCashOrLiquidBitcoin={true}
+            />
         </div>
 
         <!-- Credit & Loans -->
