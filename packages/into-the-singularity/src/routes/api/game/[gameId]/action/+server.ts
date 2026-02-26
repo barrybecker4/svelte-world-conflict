@@ -8,6 +8,7 @@ import { GameStorage } from '$lib/server/storage/GameStorage';
 import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifications';
 import { handleApiError, requirePlatform, saveGameWithConflictHandling } from '$lib/server/api-utils';
 import { executeAction } from '$lib/server/routes/actionHandlers';
+import type { GameRecord } from '$lib/game/types';
 import { logger } from 'multiplayer-framework/shared';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
@@ -38,14 +39,21 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         const conflictResponse = await saveGameWithConflictHandling(storage, game, expectedLastUpdateAt);
         if (conflictResponse) return conflictResponse;
 
-        WebSocketNotifications.gameUpdate(game).catch(err => {
-            if (!(err instanceof Error && (err.name === 'AbortError' || err.message.includes('fetch failed')))) {
-                logger.error(`Unexpected error in notification for game ${gameId}:`, err);
-            }
-        });
-
+        fireGameUpdateNotification(game, gameId);
         return json({ success: true });
-    } catch (err) {
-        return handleApiError(err, 'executing action', { gameId: params.gameId, platform });
+    } catch (error) {
+        return handleApiError(error, 'executing action', { gameId: params.gameId, platform });
     }
 };
+
+function fireGameUpdateNotification(game: GameRecord, gameId: string): void {
+    const promise = WebSocketNotifications.gameUpdate(game);
+    promise.catch(error => {
+        const isIgnorable =
+            error instanceof Error &&
+            (error.name === 'AbortError' || error.message.includes('fetch failed'));
+        if (!isIgnorable) {
+            logger.error(`Unexpected error in notification for game ${gameId}:`, error);
+        }
+    });
+}

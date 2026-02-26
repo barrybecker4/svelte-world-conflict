@@ -179,3 +179,25 @@ export function initializeGameForStart(
     delete game.pendingConfiguration;
     delete game.playerSetups;
 }
+
+/**
+ * Validate start request (throws on error)
+ */
+export function validateStartRequest(game: GameRecord): void {
+    if (game.status !== 'PENDING') {
+        throw new Error(`Game is not in PENDING status (current: ${game.status})`);
+    }
+    if (!game.pendingConfiguration) {
+        throw new Error('Game configuration not found');
+    }
+}
+
+/**
+ * Prepare active slots from game configuration
+ */
+export function prepareActiveSlots(game: GameRecord): PlayerSlot[] {
+    if (!game.pendingConfiguration) {
+        throw new Error('Game configuration not found');
+    }
+    return convertSlotsToActive(game.pendingConfiguration.playerSlots, game.players);
+}

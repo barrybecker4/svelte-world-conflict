@@ -8,5 +8,7 @@ import { handleFeedback } from 'multiplayer-framework/server';
 
 export const POST: RequestHandler = async ({ request, platform }) => {
     const result = await handleFeedback(request, platform);
-    return json(result.body, { status: result.status });
+    const body = result.body;
+    const status = result.status;
+    return json(body, { status });
 };

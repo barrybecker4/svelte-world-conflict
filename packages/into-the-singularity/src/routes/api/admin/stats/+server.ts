@@ -17,13 +17,17 @@ export const GET: RequestHandler = async ({ url, platform }) => {
         const validPlatform = requirePlatform(platform);
         const statsService = GameStatsService.create(validPlatform);
 
-        const days = parseInt(url.searchParams.get('days') || '1');
+        const daysParam = url.searchParams.get('days');
+        const days = parseInt(daysParam || '1');
         if (days > 1) {
             const stats = await statsService.getStatsForLastNDays(days);
             return json({ stats: stats || [] });
         }
 
-        const date = url.searchParams.get('date') || new Date().toISOString().split('T')[0];
+        const dateParam = url.searchParams.get('date');
+        const todayIso = new Date().toISOString();
+        const dateDefault = todayIso.split('T')[0];
+        const date = dateParam || dateDefault;
         const stats = await statsService.getDailyStats(date);
 
         return json({
