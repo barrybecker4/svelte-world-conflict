@@ -60,17 +60,21 @@
                         <span class="slot-icon">
                             {#if slot.type === 'Set'}
                                 👤
-                            {:else if slot.type === 'AI'}
+                            {/if}
+                            {#if slot.type === 'AI'}
                                 🤖
-                            {:else}
+                            {/if}
+                            {#if slot.type === 'Open'}
                                 🔓
                             {/if}
                         </span>
                         {#if slot.type === 'Set'}
                             {slot.name || `Player ${slot.slotIndex + 1}`}
-                        {:else if slot.type === 'AI'}
+                        {/if}
+                        {#if slot.type === 'AI'}
                             {slot.name || `AI ${slot.slotIndex + 1}`}
-                        {:else if slot.type === 'Open'}
+                        {/if}
+                        {#if slot.type === 'Open'}
                             <span class="open-text">&lt;Open&gt;</span>
                         {/if}
                     </span>

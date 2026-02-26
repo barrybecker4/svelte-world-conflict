@@ -434,7 +434,8 @@
             </div>
         {/if}
     </div>
-{:else}
+{/if}
+{#if !macro || !gameStateData}
     <div class="game-panel p-6">
         <div class="text-center text-gray-400">Loading world data...</div>
     </div>

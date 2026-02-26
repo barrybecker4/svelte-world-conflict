@@ -89,7 +89,8 @@
                         {currencyMode === 'fiat' ? '$ USD' : '₿ BTC'}
                     </button>
                 </div>
-            {:else}
+            {/if}
+            {#if macro?.monetaryStandard === 'bitcoin'}
                 <div class="px-3 py-1 text-sm text-gray-400" title="Bitcoin standard: all values in BTC">
                     ₿
                 </div>

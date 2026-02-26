@@ -84,7 +84,8 @@
             yAxisFormat={(v) => formatSharePrice(v)}
             tension={0}
         />
-    {:else}
+    {/if}
+    {#if sharePriceChartData.labels.length === 0}
         <div class="text-center text-gray-400 py-8">No share price data available</div>
     {/if}
 

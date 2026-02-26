@@ -66,7 +66,8 @@
                 <span class="text-xs text-gray-500 whitespace-nowrap">
                     {#if recommendedMax != null && recommendedRange == null}
                         Recommended max: {rangeMax}%
-                    {:else}
+                    {/if}
+                    {#if recommendedRange != null}
                         Recommended for your industry: {rangeMin}-{rangeMax}%
                     {/if}
                 </span>

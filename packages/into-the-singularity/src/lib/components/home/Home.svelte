@@ -115,8 +115,8 @@
             pendingJoinSlotIndex = openSlots[0].slotIndex;
             playerNameForDialog = loadPlayerName() || '';
             showJoinDialog = true;
-        } catch (err) {
-            joinError = err instanceof Error ? err.message : 'Failed to join game';
+        } catch (error) {
+            joinError = error instanceof Error ? error.message : 'Failed to join game';
         } finally {
             joinLoading = false;
         }
@@ -172,8 +172,8 @@
             pendingJoinSlotIndex = null;
 
             await goto(`/game/${gameId}`);
-        } catch (err) {
-            joinError = err instanceof Error ? err.message : 'Failed to join game';
+        } catch (error) {
+            joinError = error instanceof Error ? error.message : 'Failed to join game';
         } finally {
             joinLoading = false;
         }

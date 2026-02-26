@@ -67,12 +67,13 @@
         const snapshot = gameStateSnapshot;
         playerLoadError = null;
         fetch(`/api/game/${gameId}`)
-            .then(async (res) => {
-                if (!res.ok) {
-                    playerLoadError = `Failed to load player info: ${res.status}`;
+            .then(async (response) => {
+                if (!response.ok) {
+                    playerLoadError = `Failed to load player info: ${response.status}`;
                     return null;
                 }
-                return (await res.json()) as { players?: PlayerRecord[] };
+                const jsonPromise = response.json();
+                return (await jsonPromise) as { players?: PlayerRecord[] };
             })
             .then((data) => {
                 if (data?.players && snapshot) {
@@ -87,8 +88,8 @@
                     playerIsAIMap = map;
                 }
             })
-            .catch((err) => {
-                logger.warn('Failed to update player AI map:', err);
+            .catch((error) => {
+                logger.warn('Failed to update player AI map:', error);
                 playerLoadError = 'Failed to load player info.';
             });
     });
@@ -190,20 +191,20 @@
         buybackError = null;
         isBuybackSubmitting = true;
         try {
-            const res = await fetch(`/api/game/${gameId}/action`, {
+            const response = await fetch(`/api/game/${gameId}/action`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ action: 'stock_buyback', playerId, data: { amount } })
             });
-            const jsonPromise = res.json();
+            const jsonPromise = response.json();
             const data = await jsonPromise.catch(() => ({}));
-            if (!res.ok) {
+            if (!response.ok) {
                 buybackError = (data as { error?: string }).error ?? 'Buyback failed';
                 return;
             }
             buybackAmount = 0;
-        } catch (e) {
-            logger.error('Buyback error:', e);
+        } catch (error) {
+            logger.error('Buyback error:', error);
             buybackError = 'Request failed';
         } finally {
             isBuybackSubmitting = false;
@@ -331,7 +332,8 @@
         />
         <CostBreakdownSection costBreakdownPieData={costBreakdownPieData} formatCurrency={formatCurrency} />
     </div>
-{:else}
+{/if}
+{#if !selectedCompany || !macro}
     <div class="game-panel p-6">
         <div class="text-center text-gray-400">Loading company data...</div>
     </div>

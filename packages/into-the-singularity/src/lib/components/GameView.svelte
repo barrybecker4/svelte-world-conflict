@@ -478,8 +478,8 @@
             });
             if (!response.ok) {
                 const jsonPromise = response.json();
-                const err = await jsonPromise.catch(() => ({ error: 'Failed' }));
-                logger.warn('[GameView] Boot vote failed:', err);
+                const errorPayload = await jsonPromise.catch(() => ({ error: 'Failed' }));
+                logger.warn('[GameView] Boot vote failed:', errorPayload);
             }
         } finally {
             isSendingBootVote = false;
@@ -508,9 +508,9 @@
                 throw new Error(errorText || 'Failed to declare bankruptcy');
             }
             hasQuitGame = true;
-        } catch (err) {
-            const message = err instanceof Error ? err.message : String(err);
-            logger.error('[GameView] Failed to declare bankruptcy:', err);
+        } catch (error) {
+            const message = error instanceof Error ? error.message : String(error);
+            logger.error('[GameView] Failed to declare bankruptcy:', error);
             alert(`Failed to declare bankruptcy: ${message}`);
         }
     }
@@ -545,13 +545,13 @@
             );
             if (!response.ok) {
                 const jsonPromise = response.json();
-                const err = (await jsonPromise.catch(() => ({ error: 'Failed to submit vote' }))) as { error?: string };
-                alert(err.error || 'Failed to submit vote');
+                const errorPayload = (await jsonPromise.catch(() => ({ error: 'Failed to submit vote' }))) as { error?: string };
+                alert(errorPayload.error || 'Failed to submit vote');
             }
             showPolicyModal = false;
-        } catch (err: unknown) {
-            logger.error('[GameView] Failed to submit policy vote:', err);
-            alert(err instanceof Error ? err.message : 'Failed to submit vote');
+        } catch (error: unknown) {
+            logger.error('[GameView] Failed to submit policy vote:', error);
+            alert(error instanceof Error ? error.message : 'Failed to submit vote');
         }
     }
 </script>

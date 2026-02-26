@@ -80,7 +80,8 @@
                 >
                     Leave
                 </button>
-            {:else}
+            {/if}
+            {#if !showLeaveActions}
                 <button
                     class="bankrupt-button"
                     title="Declare bankruptcy (quit playing)"
