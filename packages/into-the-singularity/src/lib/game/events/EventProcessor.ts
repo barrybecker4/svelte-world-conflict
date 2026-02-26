@@ -230,11 +230,43 @@ function checkPendingCascades(state: GameState): void {
 }
 
 /**
+ * When the game transitions to Bitcoin standard, convert all companies' bond holdings to
+ * Bitcoin at market price: sell bonds for cash, then buy Bitcoin with that cash (no fees).
+ */
+function convertBondsToBitcoinForAllCompanies(state: GameState): void {
+    const companies =
+        state.companies instanceof Map
+            ? state.companies
+            : new Map(Object.entries((state.companies as Record<string, import('../types').Company>) || {}));
+    const macro = state.macro;
+    const bondPrice = macro.assetPrices?.bondIndex ?? 0;
+    const btcPrice = macro.assetPrices?.bitcoin ?? 0;
+    if (bondPrice <= 0 || btcPrice <= 0) return;
+
+    for (const company of companies.values()) {
+        if (company.status !== 'active') continue;
+        if (!company.portfolio || typeof company.portfolio !== 'object') continue;
+        const bondQty = company.portfolio.bond_index ?? 0;
+        if (bondQty <= 0) continue;
+
+        const dollarsFromBonds = bondQty * bondPrice;
+        company.portfolio.bond_index = 0;
+        company.cash += dollarsFromBonds;
+        const btcToAdd = dollarsFromBonds / btcPrice;
+        company.portfolio.bitcoin = (company.portfolio.bitcoin ?? 0) + btcToAdd;
+        company.cash -= dollarsFromBonds;
+    }
+}
+
+/**
  * Trigger the bitcoin_standard event when the game transitions to Bitcoin standard.
  * Called from GameLoop after checkMonetaryStandardTransition. Pushes to occurredEventIds,
  * adds ActiveEvent to activeEvents, and appends to event log so the client shows the popup.
+ * Converts all companies' bond holdings to Bitcoin at market price.
  */
 export function triggerBitcoinStandardEvent(state: GameState): void {
+    convertBondsToBitcoinForAllCompanies(state);
+
     const macro = state.macro;
     if (!macro.occurredEventIds) macro.occurredEventIds = [];
     macro.occurredEventIds.push('bitcoin_standard');
