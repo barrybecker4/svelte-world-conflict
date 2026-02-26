@@ -1,0 +1,90 @@
+<script lang="ts">
+    import type { Company, MacroState } from '$lib/game/types';
+    import { formatCompactNumber } from '$lib/utils/compactNumberFormatting';
+    import { formatBitcoinAmount } from '$lib/game/utils/currencyDisplay';
+    import { MetricTooltip, CurrencyAmount } from 'shared-ui';
+
+    interface Props {
+        company: Company;
+        macro: MacroState;
+        formatCurrency: (amount: number | null | undefined) => string;
+        /** When true, show Cash (or Liquid Bitcoin under bitcoin standard) as first column. Used on both Dashboard and Markets. */
+        showCashOrLiquidBitcoin?: boolean;
+    }
+
+    let { company, macro, formatCurrency, showCashOrLiquidBitcoin = false }: Props = $props();
+
+    const isBitcoinStandard = $derived(macro?.monetaryStandard === 'bitcoin');
+    const btcPrice = $derived(macro?.assetPrices?.bitcoin ?? 0);
+    const liquidBitcoin = $derived(
+        btcPrice > 0 ? company.cash / btcPrice + (company.portfolio?.bitcoin ?? 0) : 0
+    );
+</script>
+
+<div class="grid grid-cols-2 md:grid-cols-6 gap-4">
+    {#if showCashOrLiquidBitcoin}
+        {#if isBitcoinStandard}
+            <div>
+                <div class="text-sm text-gray-400 flex items-center">
+                    Bitcoin
+                    <MetricTooltip text="Liquid bitcoin: cash reserves plus bitcoin holdings. Under bitcoin standard there is no separate fiat." />
+                </div>
+                <div class="text-lg font-semibold"><CurrencyAmount value={formatBitcoinAmount(liquidBitcoin)} /></div>
+                <div class="text-xs text-gray-500">—</div>
+            </div>
+        {:else}
+            <div>
+                <div class="text-sm text-gray-400 flex items-center">
+                    Cash
+                    <MetricTooltip text="Cash reserves available for operations and asset purchases." />
+                </div>
+                <div class="text-lg font-semibold"><CurrencyAmount value={formatCurrency(company.cash)} /></div>
+                <div class="text-xs text-gray-500">—</div>
+            </div>
+        {/if}
+    {/if}
+    <div>
+        <div class="text-sm text-gray-400 flex items-center">
+            Stock Index
+            <MetricTooltip text="Number of stock index shares owned by your company. The value below shows the total market value of these holdings." />
+        </div>
+        <div class="text-lg font-semibold">{formatCompactNumber(company.portfolio.stock_index)} shares</div>
+        <div class="text-xs text-gray-500"><CurrencyAmount value={formatCurrency(company.portfolio.stock_index * macro.assetPrices.stockIndex)} /></div>
+    </div>
+    {#if !isBitcoinStandard}
+        <div>
+            <div class="text-sm text-gray-400 flex items-center">
+                Bond Index
+                <MetricTooltip text="Number of bond index shares owned by your company. The value below shows the total market value of these holdings." />
+            </div>
+            <div class="text-lg font-semibold">{formatCompactNumber(company.portfolio.bond_index)} shares</div>
+            <div class="text-xs text-gray-500"><CurrencyAmount value={formatCurrency(company.portfolio.bond_index * macro.assetPrices.bondIndex)} /></div>
+        </div>
+    {/if}
+    <div>
+        <div class="text-sm text-gray-400 flex items-center">
+            Gold
+            <MetricTooltip text="Amount of gold (in ounces) owned by your company. The value below shows the total market value of these holdings." />
+        </div>
+        <div class="text-lg font-semibold">{formatCompactNumber(company.portfolio.gold)} oz</div>
+        <div class="text-xs text-gray-500"><CurrencyAmount value={formatCurrency(company.portfolio.gold * macro.assetPrices.gold)} /></div>
+    </div>
+    {#if !isBitcoinStandard}
+        <div>
+            <div class="text-sm text-gray-400 flex items-center">
+                Bitcoin
+                <MetricTooltip text="Amount of Bitcoin owned by your company. The value below shows the total market value of these holdings." />
+            </div>
+            <div class="text-lg font-semibold"><CurrencyAmount value={formatBitcoinAmount(company.portfolio.bitcoin)} /></div>
+            <div class="text-xs text-gray-500"><CurrencyAmount value={formatCurrency(company.portfolio.bitcoin * macro.assetPrices.bitcoin)} /></div>
+        </div>
+    {/if}
+    <div>
+        <div class="text-sm text-gray-400 flex items-center">
+            Real Estate
+            <MetricTooltip text="Number of real estate units owned by your company. The value below shows the total market value of these holdings." />
+        </div>
+        <div class="text-lg font-semibold">{formatCompactNumber(company.portfolio.real_estate)} units</div>
+        <div class="text-xs text-gray-500"><CurrencyAmount value={formatCurrency(company.portfolio.real_estate * macro.assetPrices.realEstate)} /></div>
+    </div>
+</div>
