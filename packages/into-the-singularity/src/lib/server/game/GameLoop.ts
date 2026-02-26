@@ -4,13 +4,13 @@
  */
 
 import type { GameState } from '$lib/game/types';
+import type { Company } from '$lib/game/types';
 import { updateMarketPrices, decayStructuralRegimeShifts } from '$lib/game/market/MarketUpdater';
 import { updateMacroEconomy, updateGlobalAIPopulation } from '$lib/game/macro/macroEconomy';
 import { advanceGlobalTech, getMilestone } from '$lib/game/techTree/techTree';
 import { processBlackSwanEvents, triggerBitcoinStandardEvent, triggerSingularityNearEvent } from '$lib/game/events/EventProcessor';
 import { BLACK_SWAN_EVENTS } from '$lib/game/events/eventCatalog';
 import { appendEvent } from '$lib/game/utils/eventLogUtils';
-import { logger } from 'multiplayer-framework/shared';
 import { v4 as uuidv4 } from 'uuid';
 import { getDayOfYear } from '$lib/game/utils/dateUtils';
 import { recordSnapshot, updateAssetPrices, updateLastSnapshotAfterEvents } from './MacroHistoryManager';
@@ -24,21 +24,47 @@ import {
     prunePolicyDecisions
 } from '$lib/game/policy/policyQueue';
 
+function hasUnvotedQuestion(
+    pendingPolicyQuestions: Array<{ resolved?: boolean; votes?: Map<string, unknown> | Record<string, unknown> }>,
+    humanPlayerIds: Set<string>
+): boolean {
+    const unvoted = pendingPolicyQuestions.find(policyQuestion => {
+        if (policyQuestion.resolved) return false;
+        const votes = policyQuestion.votes;
+        for (const playerId of humanPlayerIds) {
+            const voted = votes instanceof Map ? votes.has(playerId) : votes != null && playerId in votes;
+            if (!voted) return true;
+        }
+        return false;
+    });
+    return !!unvoted;
+}
+
+export interface GameLoopBroadcastState {
+    lastBroadcastTime: number;
+    readonly BROADCAST_INTERVAL_MS: number;
+    previousSharePriceByCompany: Map<string, number>;
+}
+
 export class GameLoop {
-    private state: GameState;
-    private lastBroadcastTime: number = 0;
-    private readonly BROADCAST_INTERVAL_MS = 2000; // Broadcast every 2 seconds
-    private previousSharePriceByCompany: Map<string, number> = new Map();
+    private readonly state: GameState;
+    private readonly broadcastState: GameLoopBroadcastState;
 
     constructor(state: GameState) {
         this.state = state;
-        this.lastBroadcastTime = Date.now();
-        // Initialize events list if empty (restore from catalog if missing from deserialization)
+        const previousSharePriceByCompany = new Map<string, number>();
+        const companies = state.companies;
+        const companyValues = companies.values();
+        for (const company of companyValues) {
+            previousSharePriceByCompany.set(company.id, company.sharePrice);
+        }
+        this.broadcastState = {
+            lastBroadcastTime: Date.now(),
+            BROADCAST_INTERVAL_MS: 2000,
+            previousSharePriceByCompany
+        };
         if (this.state.events.length === 0) {
             this.state.events = BLACK_SWAN_EVENTS;
-        }
-        for (const company of state.companies.values()) {
-            this.previousSharePriceByCompany.set(company.id, company.sharePrice);
         }
     }
 
@@ -55,134 +81,163 @@ export class GameLoop {
         this.updateCompaniesDaily();
         generatePeriodicEvents(this.state);
 
-        const dayOfWeek = this.state.currentDate.getDay();
+        const currentDate = this.state.currentDate;
+        const dayOfWeek = currentDate.getDay();
         if (dayOfWeek === 0) {
             processWeeklyUpdates(this.state);
-            updateGlobalPopulation(this.state.macro, this.state.currentDate);
+            const macro = this.state.macro;
+            updateGlobalPopulation(macro, currentDate);
         }
-        if (getDayOfYear(this.state.currentDate) === 1) {
+        const dayOfYear = getDayOfYear(currentDate);
+        if (dayOfYear === 1) {
             this.processYearlyUpdates();
         }
 
-        this.state.currentDate = new Date(this.state.currentDate);
-        this.state.currentDate.setDate(this.state.currentDate.getDate() + 1);
+        const nextDate = new Date(currentDate);
+        const currentDay = nextDate.getDate();
+        nextDate.setDate(currentDay + 1);
+        this.state.currentDate = nextDate;
         this.state.tickCount++;
     }
 
     /** Returns true if time should be paused (pending policy votes). */
     private maybePauseForPendingPolicy(humanPlayerIds?: Set<string>): boolean {
-        const hasHumans = humanPlayerIds && humanPlayerIds.size > 0;
-        if (!hasHumans) return false;
-        const unvoted = this.state.macro.pendingPolicyQuestions.find(pq => {
-            if (pq.resolved) return false;
-            for (const pid of humanPlayerIds!) {
-                const voted = pq.votes instanceof Map ? pq.votes.has(pid) : pid in (pq.votes || {});
-                if (!voted) return true;
-            }
-            return false;
-        });
-        return !!unvoted;
+        if (!humanPlayerIds || humanPlayerIds.size === 0) return false;
+        const macro = this.state.macro;
+        const pendingPolicyQuestions = macro.pendingPolicyQuestions;
+        return hasUnvotedQuestion(pendingPolicyQuestions, humanPlayerIds);
     }
 
     private advanceMacroAndRecordSnapshot(): void {
-        const oldStandard = this.state.macro.monetaryStandard;
-        updateMacroEconomy(this.state.macro, this.state);
-        if (oldStandard !== 'bitcoin' && this.state.macro.monetaryStandard === 'bitcoin') {
+        const macro = this.state.macro;
+        const oldStandard = macro.monetaryStandard;
+        updateMacroEconomy(macro, this.state);
+        if (oldStandard !== 'bitcoin' && macro.monetaryStandard === 'bitcoin') {
             triggerBitcoinStandardEvent(this.state);
         }
         recordSnapshot(this.state);
-        updateMarketPrices(this.state.macro, this.state.currentDate);
+        const currentDate = this.state.currentDate;
+        updateMarketPrices(macro, currentDate);
         updateAssetPrices(this.state);
     }
 
-    private processBlackSwanAndTechMilestones(): void {
-        const newBlackSwanEvents = processBlackSwanEvents(this.state);
-        if (newBlackSwanEvents.length > 0) {
-            for (const event of newBlackSwanEvents) {
-                appendEvent(this.state, {
-                    id: uuidv4(),
-                    type: 'black_swan',
-                    timestamp: new Date(this.state.currentDate),
-                    title: event.name,
-                    description: event.description,
-                    severity: event.severity,
-                    isGood: event.isGood ?? false,
-                    data: { eventId: event.id }
-                });
-            }
-            updateLastSnapshotAfterEvents(this.state);
-            updateAssetPrices(this.state);
+    private appendBlackSwanEventsToState(newBlackSwanEvents: ReturnType<typeof processBlackSwanEvents>): void {
+        for (const event of newBlackSwanEvents) {
+            appendEvent(this.state, {
+                id: uuidv4(),
+                type: 'black_swan',
+                timestamp: new Date(this.state.currentDate),
+                title: event.name,
+                description: event.description,
+                severity: event.severity,
+                isGood: event.isGood ?? false,
+                data: { eventId: event.id }
+            });
         }
-        if (newBlackSwanEvents.some(e => e.id === 'humanity_wipeout' || e.id === 'nuclear_war_extinction')) {
-            this.state.macro.singularityReached = true;
-        }
+        updateLastSnapshotAfterEvents(this.state);
+        updateAssetPrices(this.state);
+    }
 
-        const previousMilestones = [...this.state.macro.achievedMilestones];
-        advanceGlobalTech(this.state.macro, this.state.currentDate);
-        const newMilestones = this.state.macro.achievedMilestones.filter(m => !previousMilestones.includes(m));
+    private appendTechMilestoneEvents(previousMilestones: string[], newMilestones: string[]): void {
+        const macro = this.state.macro;
+        const currentDate = this.state.currentDate;
+        const config = this.state.config;
         for (const milestone of newMilestones) {
-            const m = getMilestone(milestone);
-            const title = m?.name ?? milestone;
-            const baseDesc = m?.description ?? `Global tech milestone "${title}" has been achieved.`;
-            const ramifications = m?.effects?.length
+            const milestoneInfo = getMilestone(milestone);
+            const title = milestoneInfo?.name ?? milestone;
+            const baseDesc = milestoneInfo?.description ?? `Global tech milestone "${title}" has been achieved.`;
+            const hasEffects = milestoneInfo?.effects?.length;
+            const ramifications = hasEffects
                 ? ' Ramifications: may unlock new capabilities, expand addressable markets, or shift macro conditions.'
                 : '';
             appendEvent(this.state, {
                 id: uuidv4(),
                 type: 'tech_unlock',
-                timestamp: new Date(this.state.currentDate),
+                timestamp: new Date(currentDate),
                 title,
                 description: baseDesc + ramifications,
                 data: { milestone }
             });
             this.ensurePolicyState();
             queuePolicyQuestionsForMilestone(
-                this.state.macro,
+                macro,
                 milestone,
-                this.state.currentDate,
+                currentDate,
                 Date.now(),
-                this.state.config.policyVoteTimeoutMs
+                config.policyVoteTimeoutMs
             );
         }
+    }
 
-        const scheduled = this.state.macro.singularityEventScheduledFor;
-        if (
-            this.state.macro.achievedMilestones.includes('singularity') &&
-            scheduled &&
-            this.state.currentDate.getTime() >= scheduled.getTime()
-        ) {
-            triggerSingularityNearEvent(this.state);
-            delete this.state.macro.singularityEventScheduledFor;
+    private maybeTriggerSingularityNearEvent(): void {
+        const macro = this.state.macro;
+        const achievedMilestones = macro.achievedMilestones;
+        const scheduled = macro.singularityEventScheduledFor;
+        if (!achievedMilestones.includes('singularity') || !scheduled) return;
+        const currentTime = this.state.currentDate.getTime();
+        const scheduledTime = scheduled.getTime();
+        if (currentTime < scheduledTime) return;
+        triggerSingularityNearEvent(this.state);
+        delete macro.singularityEventScheduledFor;
+    }
+
+    private processBlackSwanAndTechMilestones(): void {
+        const newBlackSwanEvents = processBlackSwanEvents(this.state);
+        if (newBlackSwanEvents.length > 0) {
+            this.appendBlackSwanEventsToState(newBlackSwanEvents);
+        }
+        const hasExtinction = newBlackSwanEvents.some(
+            e => e.id === 'humanity_wipeout' || e.id === 'nuclear_war_extinction'
+        );
+        if (hasExtinction) {
+            this.state.macro.singularityReached = true;
         }
 
-        const gameYear = this.state.currentDate.getFullYear();
-        updateGlobalAIPopulation(this.state.macro, gameYear);
+        const macro = this.state.macro;
+        const previousMilestones = [...macro.achievedMilestones];
+        const currentDate = this.state.currentDate;
+        advanceGlobalTech(macro, currentDate);
+        const achievedMilestones = macro.achievedMilestones;
+        const newMilestones = achievedMilestones.filter(m => !previousMilestones.includes(m));
+        this.appendTechMilestoneEvents(previousMilestones, newMilestones);
+        this.maybeTriggerSingularityNearEvent();
+
+        const gameYear = currentDate.getFullYear();
+        updateGlobalAIPopulation(macro, gameYear);
+    }
+
+    private updateOneCompanyDaily(company: Company): void {
+        const SHARE_PRICE_WARNING_THRESHOLD = 0.99;
+        const GRACE_PERIOD_DAYS = 7;
+        const previousPrice = this.broadcastState.previousSharePriceByCompany.get(company.id) ?? company.sharePrice;
+        updateCompany(company, this.state);
+        const tickCount = this.state.tickCount;
+        const sharePrice = company.sharePrice;
+        if (
+            tickCount >= GRACE_PERIOD_DAYS &&
+            previousPrice >= 1 &&
+            sharePrice < SHARE_PRICE_WARNING_THRESHOLD
+        ) {
+            appendEvent(this.state, {
+                id: uuidv4(),
+                type: 'share_price_warning',
+                timestamp: new Date(this.state.currentDate),
+                title: 'Stock Price Warning',
+                description: `${company.name}'s stock has dropped below $1 (current: $${sharePrice.toFixed(4)}). Bankruptcy risk is imminent. Consider stock buybacks, selling parts of the company, or reviewing expense allocations.`,
+                companyId: company.id,
+                companyName: company.name,
+                data: { sharePrice }
+            });
+        }
+        this.broadcastState.previousSharePriceByCompany.set(company.id, company.sharePrice);
     }
 
     private updateCompaniesDaily(): void {
-        const SHARE_PRICE_WARNING_THRESHOLD = 0.99;
-        const GRACE_PERIOD_DAYS = 7;
-        for (const company of this.state.companies.values()) {
+        const companies = this.state.companies;
+        const companyValues = companies.values();
+        for (const company of companyValues) {
             if (company.status === 'active') {
-                const prevPrice = this.previousSharePriceByCompany.get(company.id) ?? company.sharePrice;
-                updateCompany(company, this.state);
-                if (
-                    this.state.tickCount >= GRACE_PERIOD_DAYS &&
-                    prevPrice >= 1 &&
-                    company.sharePrice < SHARE_PRICE_WARNING_THRESHOLD
-                ) {
-                    appendEvent(this.state, {
-                        id: uuidv4(),
-                        type: 'share_price_warning',
-                        timestamp: new Date(this.state.currentDate),
-                        title: 'Stock Price Warning',
-                        description: `${company.name}'s stock has dropped below $1 (current: $${company.sharePrice.toFixed(4)}). Bankruptcy risk is imminent. Consider stock buybacks, selling parts of the company, or reviewing expense allocations.`,
-                        companyId: company.id,
-                        companyName: company.name,
-                        data: { sharePrice: company.sharePrice }
-                    });
-                }
-                this.previousSharePriceByCompany.set(company.id, company.sharePrice);
+                this.updateOneCompanyDaily(company);
             }
         }
     }
@@ -192,44 +247,49 @@ export class GameLoop {
      */
     shouldBroadcast(): boolean {
         const now = Date.now();
-        if (now - this.lastBroadcastTime >= this.BROADCAST_INTERVAL_MS) {
-            this.lastBroadcastTime = now;
+        const broadcast = this.broadcastState;
+        if (now - broadcast.lastBroadcastTime >= broadcast.BROADCAST_INTERVAL_MS) {
+            broadcast.lastBroadcastTime = now;
             return true;
         }
         return false;
+    }
+
+    private updateMacroYearsAndDecay(): void {
+        const macro = this.state.macro;
+        macro.yearsElapsed++;
+        decayStructuralRegimeShifts(macro);
+        prunePolicyDecisions(macro);
+    }
+
+    private storeValuationAtStartOfYear(): void {
+        const companies = this.state.companies;
+        const companyValues = companies.values();
+        for (const company of companyValues) {
+            if (company.status === 'active') {
+                company.valuationAtStartOfYear = company.valuation;
+            }
+        }
     }
 
     /**
      * Process yearly updates
      */
     private processYearlyUpdates(): void {
-        // Update macro years elapsed
-        this.state.macro.yearsElapsed++;
-        decayStructuralRegimeShifts(this.state.macro);
-        prunePolicyDecisions(this.state.macro);
-
-        // Store each company's valuation at the start of the year
-        for (const company of this.state.companies.values()) {
-            if (company.status === 'active') {
-                company.valuationAtStartOfYear = company.valuation;
-            }
-        }
-
-        // Check for game end conditions
-        if (this.state.macro.singularityReached) {
-            // Game end logic would go here
-        }
+        this.updateMacroYearsAndDecay();
+        this.storeValuationAtStartOfYear();
     }
 
     /**
      * Ensure policy state structures exist (backward compatibility)
      */
     private ensurePolicyState(): void {
-        if (!this.state.macro.policyDecisions) {
-            this.state.macro.policyDecisions = new Map();
+        const macro = this.state.macro;
+        if (!macro.policyDecisions) {
+            macro.policyDecisions = new Map();
         }
-        if (!this.state.macro.pendingPolicyQuestions) {
-            this.state.macro.pendingPolicyQuestions = [];
+        if (!macro.pendingPolicyQuestions) {
+            macro.pendingPolicyQuestions = [];
         }
     }
 

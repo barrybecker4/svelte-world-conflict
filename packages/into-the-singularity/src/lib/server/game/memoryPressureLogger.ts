@@ -24,14 +24,54 @@ interface MemoryUsage {
 
 function getMemoryUsage(): MemoryUsage | null {
     if (typeof process !== 'undefined' && typeof process.memoryUsage === 'function') {
-        const mu = process.memoryUsage();
+        const usage = process.memoryUsage();
         return {
-            heapUsed: mu.heapUsed,
-            heapTotal: mu.heapTotal,
-            rss: mu.rss
+            heapUsed: usage.heapUsed,
+            heapTotal: usage.heapTotal,
+            rss: usage.rss
         };
     }
     return null;
+}
+
+function shouldSkipMemoryCheck(now: number): boolean {
+    return now - lastCheckTime < MEMORY_CHECK_INTERVAL_MS;
+}
+
+function hasHeapPressure(memoryUsage: MemoryUsage | null): boolean {
+    if (memoryUsage == null || memoryUsage.heapTotal <= 0) {
+        return false;
+    }
+    const ratio = memoryUsage.heapUsed / memoryUsage.heapTotal;
+    return ratio >= HEAP_PRESSURE_RATIO;
+}
+
+function buildMemoryPressureParts(
+    memoryUsage: MemoryUsage | null,
+    state: GameState,
+    gameId: string
+): string[] {
+    const macroHistory = state.macroHistory ?? [];
+    const eventLog = state.eventLog ?? [];
+    const companies = state.companies;
+    const companiesSize = companies?.size ?? 0;
+
+    const parts: string[] = [];
+    if (memoryUsage != null) {
+        const heapUsedMb = memoryUsage.heapUsed / 1024 / 1024;
+        const heapTotalMb = memoryUsage.heapTotal / 1024 / 1024;
+        const percentage = (memoryUsage.heapUsed / memoryUsage.heapTotal) * 100;
+        parts.push(`heap ${heapUsedMb.toFixed(1)}MB / ${heapTotalMb.toFixed(1)}MB (${percentage.toFixed(0)}%)`);
+        if (memoryUsage.rss != null) {
+            const rssMb = memoryUsage.rss / 1024 / 1024;
+            parts.push(`rss ${rssMb.toFixed(1)}MB`);
+        }
+    }
+    parts.push(`macroHistory ${macroHistory.length}/${MAX_MACRO_HISTORY_ENTRIES}`);
+    parts.push(`eventLog ${eventLog.length}/${MAX_EVENT_LOG_SIZE}`);
+    parts.push(`companies ${companiesSize}`);
+
+    return parts;
 }
 
 /**
@@ -40,37 +80,13 @@ function getMemoryUsage(): MemoryUsage | null {
  */
 export function logIfMemoryPressure(state: GameState, gameId: string): void {
     const now = Date.now();
-    if (now - lastCheckTime < MEMORY_CHECK_INTERVAL_MS) {
-        return;
-    }
+    if (shouldSkipMemoryCheck(now)) return;
     lastCheckTime = now;
 
-    const mu = getMemoryUsage();
-    const heapPressure =
-        mu != null && mu.heapTotal > 0 && mu.heapUsed / mu.heapTotal >= HEAP_PRESSURE_RATIO;
-    if (!heapPressure) {
-        return;
-    }
+    const memoryUsage = getMemoryUsage();
+    if (!hasHeapPressure(memoryUsage)) return;
 
-    const macroHistory = state.macroHistory ?? [];
-    const eventLog = state.eventLog ?? [];
-    const companiesSize = state.companies?.size ?? 0;
-
-    const parts: string[] = [];
-    if (mu) {
-        const heapMb = (mu.heapUsed / 1024 / 1024).toFixed(1);
-        const totalMb = (mu.heapTotal / 1024 / 1024).toFixed(1);
-        const pct = ((mu.heapUsed / mu.heapTotal) * 100).toFixed(0);
-        parts.push(`heap ${heapMb}MB / ${totalMb}MB (${pct}%)`);
-        if (mu.rss != null) {
-            parts.push(`rss ${(mu.rss / 1024 / 1024).toFixed(1)}MB`);
-        }
-    }
-    parts.push(`macroHistory ${macroHistory.length}/${MAX_MACRO_HISTORY_ENTRIES}`);
-    parts.push(`eventLog ${eventLog.length}/${MAX_EVENT_LOG_SIZE}`);
-    parts.push(`companies ${companiesSize}`);
-
-    logger.warn(
-        `[MemoryPressure] game ${gameId}: ${parts.join(', ')}. Consider increasing NODE_OPTIONS=--max-old-space-size or reducing game speed.`
-    );
+    const parts = buildMemoryPressureParts(memoryUsage, state, gameId);
+    const message = `[MemoryPressure] game ${gameId}: ${parts.join(', ')}. Consider increasing NODE_OPTIONS=--max-old-space-size or reducing game speed.`;
+    logger.warn(message);
 }
