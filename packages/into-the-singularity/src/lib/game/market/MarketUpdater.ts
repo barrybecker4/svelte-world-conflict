@@ -73,6 +73,53 @@ interface SingleAssetContext {
     stockReferenceShock: number;
 }
 
+function computeRandomShockForAsset(
+    asset: TradableAsset,
+    macro: MacroState,
+    dailyVolatility: number,
+    ctx: SingleAssetContext
+): number {
+    if (asset === 'stock_index') {
+        return ctx.stockReferenceShock * dailyVolatility;
+    }
+    if (asset === 'gold' || asset === 'bitcoin') {
+        const correlation = getAssetCorrelation(asset, 'stock_index', macro);
+        let baseShock = generateCorrelatedShock(
+            asset,
+            'stock_index',
+            ctx.stockReferenceShock,
+            correlation,
+            dailyVolatility
+        );
+        if (Math.random() < TAIL_EVENT_PROBABILITY) {
+            const tailSign =
+                macro.fearIndex > 60 && Math.random() < 0.7 ? -1 : Math.sign(normalRandom());
+            baseShock =
+                (tailSign || 1) *
+                Math.abs(normalRandom()) *
+                dailyVolatility *
+                TAIL_EVENT_MAGNITUDE;
+        }
+        if (
+            Math.abs(baseShock) >
+            LARGE_MOVE_VOL_MULTIPLIER * dailyVolatility
+        ) {
+            if (asset === 'gold') macro.goldVolatilityClusterRemaining = 7;
+            if (asset === 'bitcoin')
+                macro.bitcoinVolatilityClusterRemaining = BTC_VOLATILITY_CLUSTER_DAYS;
+        }
+        return baseShock;
+    }
+    const correlation = getAssetCorrelation(asset, 'stock_index', macro);
+    return generateCorrelatedShock(
+        asset,
+        'stock_index',
+        ctx.stockReferenceShock,
+        correlation,
+        dailyVolatility
+    );
+}
+
 function updateSingleAssetPrice(asset: TradableAsset, macro: MacroState, now: Date, ctx: SingleAssetContext): void {
     const config = ASSET_CONFIGS[asset];
     const priceKey = getAssetPriceKey(asset);
@@ -128,42 +175,18 @@ function updateSingleAssetPrice(asset: TradableAsset, macro: MacroState, now: Da
     if (asset === 'gold' && (macro.goldVolatilityClusterRemaining ?? 0) > 0) {
         dailyVolatility *= CLUSTER_VOL_MULTIPLIER;
         macro.goldVolatilityClusterRemaining = Math.max(0, (macro.goldVolatilityClusterRemaining ?? 0) - 1);
-    } else if (asset === 'bitcoin' && (macro.bitcoinVolatilityClusterRemaining ?? 0) > 0) {
+    }
+    if (asset === 'bitcoin' && (macro.bitcoinVolatilityClusterRemaining ?? 0) > 0) {
         dailyVolatility *= CLUSTER_VOL_MULTIPLIER;
         macro.bitcoinVolatilityClusterRemaining = Math.max(0, (macro.bitcoinVolatilityClusterRemaining ?? 0) - 1);
     }
 
-    let randomShock: number;
-    if (asset === 'stock_index') {
-        randomShock = ctx.stockReferenceShock * dailyVolatility;
-    } else if (asset === 'gold' || asset === 'bitcoin') {
-        const correlation = getAssetCorrelation(asset, 'stock_index', macro);
-        let baseShock = generateCorrelatedShock(
-            asset,
-            'stock_index',
-            ctx.stockReferenceShock,
-            correlation,
-            dailyVolatility
-        );
-        if (Math.random() < TAIL_EVENT_PROBABILITY) {
-            const tailSign = macro.fearIndex > 60 && Math.random() < 0.7 ? -1 : Math.sign(normalRandom());
-            baseShock = (tailSign || 1) * Math.abs(normalRandom()) * dailyVolatility * TAIL_EVENT_MAGNITUDE;
-        }
-        randomShock = baseShock;
-        if (Math.abs(randomShock) > LARGE_MOVE_VOL_MULTIPLIER * dailyVolatility) {
-            if (asset === 'gold') macro.goldVolatilityClusterRemaining = 7;
-            else macro.bitcoinVolatilityClusterRemaining = BTC_VOLATILITY_CLUSTER_DAYS;
-        }
-    } else {
-        const correlation = getAssetCorrelation(asset, 'stock_index', macro);
-        randomShock = generateCorrelatedShock(
-            asset,
-            'stock_index',
-            ctx.stockReferenceShock,
-            correlation,
-            dailyVolatility
-        );
-    }
+    const randomShock = computeRandomShockForAsset(
+        asset,
+        macro,
+        dailyVolatility,
+        ctx
+    );
 
     let newPrice = currentPrice * (1 + dailyReturn) * (1 + randomShock) * burstMultiplier;
 
@@ -175,9 +198,9 @@ function updateSingleAssetPrice(asset: TradableAsset, macro: MacroState, now: Da
     if (asset === 'bitcoin') {
         const blended = currentPrice * 0.2 + newPrice * 0.8;
         macro.assetPrices[priceKey] = Math.max(0.01, blended);
-    } else {
-        macro.assetPrices[priceKey] = Math.max(0.01, newPrice);
+        return;
     }
+    macro.assetPrices[priceKey] = Math.max(0.01, newPrice);
 }
 
 /**

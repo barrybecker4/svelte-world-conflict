@@ -1,92 +1,45 @@
 // Event Processor - Handles black swan event triggering and effects
 
-import type { GameState, ActiveEvent, PendingCascade, BlackSwanEvent, CascadeTrigger } from '../types';
-import type { EventEffect } from '../types';
+import type { GameState, ActiveEvent, PendingCascade, BlackSwanEvent } from '../types';
 import { BLACK_SWAN_EVENTS, getAvailableEvents, prerequisiteMet } from './eventCatalog';
-import { applyEventEffect } from './eventEffectHandlers';
 import { calculateEndDate, daysBetween } from '../utils/dateUtils';
 import { DAYS_PER_YEAR, BLACK_SWAN_GRACE_PERIOD_DAYS } from '../constants/gameConstants';
 import { appendEvent } from '../utils/eventLogUtils';
 import { v4 as uuidv4 } from 'uuid';
+import { applyPrimaryEffectsForEvent, applySecondaryEffectsForEvent } from './eventEffects';
+import { queueCascadeTriggers } from './eventCascades';
 
-/**
- * Alien collaboration can unlock warp_speed or energy_free as a tech gift.
- * Bypasses normal prerequisites.
- */
-function applyAlienCollaborationTechUnlock(effect: EventEffect, state: GameState): void {
-    if (effect.type !== 'tech_milestone_unlock' || effect.target !== 'warp_speed') return;
-    if (state.macro.achievedMilestones.includes('warp_speed')) {
-        if (!state.macro.achievedMilestones.includes('energy_free')) {
-            state.macro.achievedMilestones.push('energy_free');
-        }
-    } else {
-        state.macro.achievedMilestones.push('warp_speed');
-    }
+function isPastGracePeriod(state: GameState): boolean {
+    const daysSinceStart = daysBetween(state.config.startDate, state.currentDate);
+    return daysSinceStart >= BLACK_SWAN_GRACE_PERIOD_DAYS;
 }
 
-function applyStockFactorForEffect(effect: EventEffect, eventId: string, macro: GameState['macro']): void {
-    if (effect.type !== 'stock_change' || effect.target === 'bond_index') return;
-    const factors = macro.stockIndexEventFactors ?? {};
-    macro.stockIndexEventFactors = factors;
-    factors[eventId] = (factors[eventId] ?? 1.0) * (effect.factor ?? 1.0);
+function getAvailableEventsForYear(state: GameState): BlackSwanEvent[] {
+    const gameYear = state.currentDate.getFullYear();
+    const context = {
+        achievedMilestones: state.macro.achievedMilestones,
+        unemploymentRate: state.macro.unemploymentRate,
+        occurredEventIds: state.macro.occurredEventIds ?? []
+    };
+    return getAvailableEvents(context, gameYear);
 }
 
-/**
- * Apply primary effects for a triggered event (alien_collaboration special case + stock factors).
- */
-function applyPrimaryEffectsForEvent(event: BlackSwanEvent, state: GameState): void {
-    const { macro } = state;
-    for (const effect of event.primaryEffects) {
-        if (
-            event.id === 'alien_collaboration' &&
-            effect.type === 'tech_milestone_unlock' &&
-            effect.target === 'warp_speed'
-        ) {
-            applyAlienCollaborationTechUnlock(effect, state);
-        } else {
-            applyEventEffect(effect, macro);
-        }
-        applyStockFactorForEffect(effect, event.id, macro);
-    }
-}
+function rollAndTriggerEvents(
+    availableEvents: BlackSwanEvent[],
+    state: GameState,
+    triggeredEvents: ActiveEvent[]
+): void {
+    for (const event of availableEvents) {
+        if (state.macro.activeEvents.some(active => active.id === event.id)) continue;
+        const adjustedProbability = event.baseProbability * state.config.blackSwanMultiplier;
+        const dailyProbability = adjustedProbability / DAYS_PER_YEAR;
+        if (Math.random() >= dailyProbability) continue;
 
-/**
- * Roll for and apply secondary effects; update activeEvent.appliedEffects and stock factors.
- */
-function applySecondaryEffectsForEvent(event: BlackSwanEvent, state: GameState, activeEvent: ActiveEvent): void {
-    const { macro } = state;
-    for (const secondary of event.secondaryEffects) {
-        if (Math.random() < secondary.probability) {
-            applyEventEffect(secondary.effect, macro);
-            activeEvent.appliedEffects.push(secondary.effect);
-            applyStockFactorForEffect(secondary.effect, event.id, macro);
-        }
-    }
-}
-
-/**
- * Queue cascade triggers: exclusive (weighted pick one) or independent (per-trigger roll).
- */
-function queueCascadeTriggers(event: BlackSwanEvent, state: GameState): void {
-    if (event.cascadeMode === 'exclusive' && event.cascadeTriggers.length > 0) {
-        const totalWeight = event.cascadeTriggers.reduce((sum, c) => sum + c.probability, 0);
-        if (totalWeight > 0) {
-            const roll = Math.random() * totalWeight;
-            let cumulative = 0;
-            for (const cascadeTrigger of event.cascadeTriggers) {
-                cumulative += cascadeTrigger.probability;
-                if (roll <= cumulative) {
-                    queueCascadeEvent(cascadeTrigger, state);
-                    break;
-                }
-            }
-        }
-    } else {
-        for (const cascadeTrigger of event.cascadeTriggers) {
-            if (Math.random() < cascadeTrigger.probability) {
-                queueCascadeEvent(cascadeTrigger, state);
-            }
-        }
+        const activeEvent = triggerEvent(event, state);
+        triggeredEvents.push(activeEvent);
+        applyPrimaryEffectsForEvent(event, state);
+        applySecondaryEffectsForEvent(event, state, activeEvent);
+        queueCascadeTriggers(event, state);
     }
 }
 
@@ -97,45 +50,18 @@ function queueCascadeTriggers(event: BlackSwanEvent, state: GameState): void {
  */
 export function processBlackSwanEvents(state: GameState): ActiveEvent[] {
     const triggeredEvents: ActiveEvent[] = [];
-    const daysSinceStart = daysBetween(state.config.startDate, state.currentDate);
-    if (daysSinceStart < BLACK_SWAN_GRACE_PERIOD_DAYS) {
+    if (!isPastGracePeriod(state)) {
         checkPendingCascades(state);
         cleanupExpiredEvents(state);
         return triggeredEvents;
     }
-    const gameYear = state.currentDate.getFullYear();
-    const availableEvents = getAvailableEvents(
-        {
-            achievedMilestones: state.macro.achievedMilestones,
-            unemploymentRate: state.macro.unemploymentRate,
-            occurredEventIds: state.macro.occurredEventIds ?? []
-        },
-        gameYear
-    );
-
-    for (const event of availableEvents) {
-        if (state.macro.activeEvents.some(e => e.id === event.id)) continue;
-
-        const adjustedProbability = event.baseProbability * state.config.blackSwanMultiplier;
-        const dailyProbability = adjustedProbability / DAYS_PER_YEAR;
-
-        if (Math.random() < dailyProbability) {
-            const activeEvent = triggerEvent(event, state);
-            triggeredEvents.push(activeEvent);
-            applyPrimaryEffectsForEvent(event, state);
-            applySecondaryEffectsForEvent(event, state, activeEvent);
-            queueCascadeTriggers(event, state);
-        }
-    }
-
+    const availableEvents = getAvailableEventsForYear(state);
+    rollAndTriggerEvents(availableEvents, state, triggeredEvents);
     checkPendingCascades(state);
     cleanupExpiredEvents(state);
     return triggeredEvents;
 }
 
-/**
- * Trigger an event and add it to active events
- */
 function triggerEvent(event: BlackSwanEvent, state: GameState): ActiveEvent {
     const endDate = calculateEndDate(state.currentDate, event.duration);
 
@@ -158,19 +84,6 @@ function triggerEvent(event: BlackSwanEvent, state: GameState): ActiveEvent {
     state.macro.occurredEventIds.push(event.id);
 
     return activeEvent;
-}
-
-/**
- * Queue a cascade event for later triggering
- */
-function queueCascadeEvent(cascade: Pick<CascadeTrigger, 'targetEvent' | 'delay'>, state: GameState): void {
-    const triggerDate = calculateEndDate(state.currentDate, cascade.delay);
-    if (triggerDate) {
-        state.macro.pendingCascades.push({
-            eventId: cascade.targetEvent,
-            triggerDate
-        });
-    }
 }
 
 /**
@@ -233,11 +146,15 @@ function checkPendingCascades(state: GameState): void {
  * When the game transitions to Bitcoin standard, convert all companies' bond holdings to
  * Bitcoin at market price: sell bonds for cash, then buy Bitcoin with that cash (no fees).
  */
+function getCompaniesMap(state: GameState): Map<string, import('../types').Company> {
+    if (state.companies instanceof Map) return state.companies;
+    const record = (state.companies as Record<string, import('../types').Company>) || {};
+    const entries = Object.entries(record);
+    return new Map(entries);
+}
+
 function convertBondsToBitcoinForAllCompanies(state: GameState): void {
-    const companies =
-        state.companies instanceof Map
-            ? state.companies
-            : new Map(Object.entries((state.companies as Record<string, import('../types').Company>) || {}));
+    const companies = getCompaniesMap(state);
     const macro = state.macro;
     const bondPrice = macro.assetPrices?.bondIndex ?? 0;
     const btcPrice = macro.assetPrices?.bitcoin ?? 0;

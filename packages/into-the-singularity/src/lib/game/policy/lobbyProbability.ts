@@ -41,9 +41,9 @@ export function calculateEffectiveProbability(
         const contribution = lobbyDollars + minLobby;
         if (vote === 'yes') {
             lobbyFor += contribution;
-        } else {
-            lobbyAgainst += contribution;
+            continue;
         }
+        lobbyAgainst += contribution;
     }
 
     const total = lobbyFor + lobbyAgainst;

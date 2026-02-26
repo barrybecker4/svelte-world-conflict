@@ -118,15 +118,17 @@ export function calculateDailyRevenue(company: Company, macro: MacroState): numb
  * When human labor is scarce (demand exceeds supply), wages rise via humanLaborScarcityMultiplier
  * and the unemployment discount is not applied so salaries can increase.
  */
+function applyMonetaryStandardToSalary(salary: number, macro: MacroState): number {
+    if (macro.monetaryStandard === 'fiat') {
+        return salary * (1 + macro.cumulativeInflation);
+    }
+    return salary * Math.pow(1 - macro.btcDeflationRate, macro.yearsOnBtcStandard);
+}
+
 export function getEffectiveHumanSalary(company: Company, macro: MacroState): number {
     const location = LOCATIONS[company.location];
     let salary = BASE_ANNUAL_SALARY * location.costMultiplier;
-
-    if (macro.monetaryStandard === 'fiat') {
-        salary *= 1 + macro.cumulativeInflation;
-    } else {
-        salary *= Math.pow(1 - macro.btcDeflationRate, macro.yearsOnBtcStandard);
-    }
+    salary = applyMonetaryStandardToSalary(salary, macro);
 
     const baseMultiplier = 1 - macro.unemploymentRate * 0.3;
     const scarcityBonus = macro.unemploymentRate < 0.05 ? (0.05 - macro.unemploymentRate) * 2 : 0;
@@ -281,10 +283,9 @@ export function suggestedLicenseValue(milestoneId: string, company: Company, mac
     if (company.valuation <= 0) return 0;
 
     const base = company.valuation * 0.05;
-    let tier = 1;
-    if (milestone.baseUnlockYear <= 2027) tier = 0.5;
-    else if (milestone.baseUnlockYear >= 2036) tier = 1.5;
-    return base * tier;
+    if (milestone.baseUnlockYear <= 2027) return base * 0.5;
+    if (milestone.baseUnlockYear >= 2036) return base * 1.5;
+    return base;
 }
 
 /**

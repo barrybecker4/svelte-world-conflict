@@ -20,25 +20,21 @@ export interface WageOutcome {
  */
 export function calculateLoanCost(loanAmount: number, nominalInterestRate: number, macro: MacroState): LoanAnalysis {
     if (macro.monetaryStandard === 'fiat') {
-        // Real cost = nominal rate - inflation
         const realCost = nominalInterestRate - macro.inflationRate;
         return {
             nominalRate: nominalInterestRate,
             realCost: realCost,
-            attractive: realCost < 0.05, // Attractive if real cost < 5%
+            attractive: realCost < 0.05,
             explanation: `Real cost: ${(realCost * 100).toFixed(1)}% (nominal ${(nominalInterestRate * 100).toFixed(1)}% - inflation ${(macro.inflationRate * 100).toFixed(1)}%)`
         };
-    } else {
-        // Bitcoin standard: real cost = nominal rate + BTC appreciation
-        // If BTC appreciates 10%/year and loan is 5%, real cost is 15%
-        const realCost = nominalInterestRate + macro.btcDeflationRate;
-        return {
-            nominalRate: nominalInterestRate,
-            realCost: realCost,
-            attractive: false, // Almost never attractive under Bitcoin standard
-            explanation: `Real cost: ${(realCost * 100).toFixed(1)}% (nominal ${(nominalInterestRate * 100).toFixed(1)}% + BTC appreciation ${(macro.btcDeflationRate * 100).toFixed(1)}%)`
-        };
     }
+    const realCost = nominalInterestRate + macro.btcDeflationRate;
+    return {
+        nominalRate: nominalInterestRate,
+        realCost: realCost,
+        attractive: false,
+        explanation: `Real cost: ${(realCost * 100).toFixed(1)}% (nominal ${(nominalInterestRate * 100).toFixed(1)}% + BTC appreciation ${(macro.btcDeflationRate * 100).toFixed(1)}%)`
+    };
 }
 
 /**
@@ -46,22 +42,16 @@ export function calculateLoanCost(loanAmount: number, nominalInterestRate: numbe
  */
 export function calculateCreditAvailability(company: Company, macro: MacroState): number {
     if (macro.monetaryStandard === 'fiat') {
-        // Credit line is 1/2 of company valuation at start of most recent year
         const valuationAtStartOfYear = company.valuationAtStartOfYear || company.valuation;
         return valuationAtStartOfYear / 2;
-    } else {
-        // Under Bitcoin standard, credit is rare and requires high collateral
-        // Only available with Bitcoin reserves as collateral
-        const valuationAtStartOfYear = company.valuationAtStartOfYear || company.valuation;
-        if (valuationAtStartOfYear <= 0) return 0;
-        const btcReserves = company.portfolio?.bitcoin || 0;
-        const btcValue = btcReserves * macro.assetPrices.bitcoin;
-        const collateralRatio = btcValue / valuationAtStartOfYear;
-
-        // Credit line is 1/2 of valuation at start of year, but only 10% of that if significant BTC collateral
-        const baseCreditLine = valuationAtStartOfYear / 2;
-        return baseCreditLine * 0.1 * Math.min(1, collateralRatio * 2);
     }
+    const valuationAtStartOfYear = company.valuationAtStartOfYear || company.valuation;
+    if (valuationAtStartOfYear <= 0) return 0;
+    const btcReserves = company.portfolio?.bitcoin || 0;
+    const btcValue = btcReserves * macro.assetPrices.bitcoin;
+    const collateralRatio = btcValue / valuationAtStartOfYear;
+    const baseCreditLine = valuationAtStartOfYear / 2;
+    return baseCreditLine * 0.1 * Math.min(1, collateralRatio * 2);
 }
 
 /**
@@ -69,23 +59,20 @@ export function calculateCreditAvailability(company: Company, macro: MacroState)
  */
 export function calculateWageNegotiation(currentWage: number, macro: MacroState): WageOutcome {
     if (macro.monetaryStandard === 'fiat') {
-        const expectedRaise = macro.inflationRate + 0.02; // Inflation + 2%
+        const expectedRaise = macro.inflationRate + 0.02;
         return {
             newWage: currentWage * (1 + expectedRaise),
             difficulty: 'normal'
         };
-    } else {
-        // Workers accept nominal cuts because purchasing power is stable
-        const expectedCut = macro.btcDeflationRate * 0.8;
-        const resistance = 0.3; // Moderate resistance to nominal cuts
-        const actualCut = expectedCut * (1 - resistance * 0.5);
-
-        return {
-            newWage: currentWage * (1 - actualCut),
-            difficulty: 'normal',
-            attritionRisk: 'low'
-        };
     }
+    const expectedCut = macro.btcDeflationRate * 0.8;
+    const resistance = 0.3;
+    const actualCut = expectedCut * (1 - resistance * 0.5);
+    return {
+        newWage: currentWage * (1 - actualCut),
+        difficulty: 'normal',
+        attritionRisk: 'low'
+    };
 }
 
 /**

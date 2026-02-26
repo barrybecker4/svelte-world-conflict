@@ -2,7 +2,7 @@
 
 import type { Company, MacroState, Industry, AIEmployeeCounts } from '$lib/game/types';
 import { INDUSTRIES, getAIMonthlyCost } from '$lib/game/constants';
-import { calculateBudgetAllocationEfficiency as calcBudgetEfficiency } from '$lib/game/constants/industryBudgetPreferences';
+import { calculateBudgetAllocationEfficiency } from '$lib/game/constants/industryBudgetPreferences';
 import {
     DAYS_PER_YEAR,
     DAYS_PER_WEEK,
@@ -15,6 +15,12 @@ import { redistributeMarketShareByIndustry as doRedistributeMarketShare } from '
 
 /** Finance TAM at full bitcoin adoption (100%) as fraction of pre-adoption; 0.1 = 90% drop. */
 const FINANCE_TAM_AT_FULL_BTC_STANDARD = 0.1;
+
+function getTimeBasedEffectiveness(gameYear: number): number {
+    if (gameYear < 2027) return 0.7 + ((gameYear - 2024) / 3) * 0.2;
+    if (gameYear < 2030) return 0.9 + ((gameYear - 2027) / 3) * 0.2;
+    return 1.0;
+}
 
 export class CorporateCalculator {
     /**
@@ -109,14 +115,7 @@ export class CorporateCalculator {
             techBonus += 0.1;
         }
 
-        // Time-based effectiveness: early years < 1, then ramps to parity and above by 2030
-        let timeBasedEffectiveness = 1.0;
-        if (gameYear < 2027) {
-            timeBasedEffectiveness = 0.7 + ((gameYear - 2024) / 3) * 0.2;
-        } else if (gameYear < 2030) {
-            timeBasedEffectiveness = 0.9 + ((gameYear - 2027) / 3) * 0.2;
-        }
-
+        const timeBasedEffectiveness = getTimeBasedEffectiveness(gameYear);
         const finalMultiplier = (baseMultiplier + techBonus) * timeBasedEffectiveness;
 
         // Cap between 0.5x and 3.5x
@@ -221,15 +220,13 @@ export class CorporateCalculator {
 
         let baseRatio = basePSRatios[industry];
 
-        // Adjust for monetary standard
         if (macro.monetaryStandard === 'bitcoin') {
-            // P/E compression: 20x -> 5x (75% reduction)
             baseRatio *= 0.25;
-        } else if (macro.monetaryStandard === 'transitional') {
-            // Partial compression
+            return baseRatio;
+        }
+        if (macro.monetaryStandard === 'transitional') {
             baseRatio *= 0.6;
         }
-
         return baseRatio;
     }
 
@@ -370,7 +367,7 @@ export class CorporateCalculator {
      * Rewards good allocations for the industry, penalizes bad allocations
      */
     static calculateBudgetAllocationEfficiency(company: Company): number {
-        return calcBudgetEfficiency(company.weeklyBudget, company.industry);
+        return calculateBudgetAllocationEfficiency(company.weeklyBudget, company.industry);
     }
 
     /**

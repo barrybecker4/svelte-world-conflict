@@ -82,15 +82,18 @@ export function getStockRecoveryDailyReturn(macro: MacroState, currentPrice: num
     const baseline = (macro.initialStockIndex ?? 5000) * (1 + macro.cumulativeInflation);
     const priceRatio = baseline > 0 ? currentPrice / baseline : 0;
 
-    let recoveryAnnual = 0;
     if (priceRatio < STOCK_DEPRESSED_THRESHOLD) {
-        recoveryAnnual = STOCK_RECOVERY_MAX_ANNUAL * (1 - priceRatio / STOCK_DEPRESSED_THRESHOLD);
-    } else if (priceRatio < STOCK_MODERATE_RECOVERY_CEILING) {
-        const bandWidth = STOCK_MODERATE_RECOVERY_CEILING - STOCK_DEPRESSED_THRESHOLD;
-        recoveryAnnual =
-            STOCK_MODERATE_RECOVERY_MAX_ANNUAL * (STOCK_MODERATE_RECOVERY_CEILING - priceRatio) / bandWidth;
+        const recoveryAnnual =
+            STOCK_RECOVERY_MAX_ANNUAL * (1 - priceRatio / STOCK_DEPRESSED_THRESHOLD);
+        return recoveryAnnual / 365;
     }
-    return recoveryAnnual / 365;
+    if (priceRatio < STOCK_MODERATE_RECOVERY_CEILING) {
+        const bandWidth = STOCK_MODERATE_RECOVERY_CEILING - STOCK_DEPRESSED_THRESHOLD;
+        const recoveryAnnual =
+            STOCK_MODERATE_RECOVERY_MAX_ANNUAL * (STOCK_MODERATE_RECOVERY_CEILING - priceRatio) / bandWidth;
+        return recoveryAnnual / 365;
+    }
+    return 0;
 }
 
 /**
@@ -144,28 +147,34 @@ export function decayStructuralRegimeShifts(macro: MacroState): void {
         entry.remainingYears -= 1;
         if (entry.remainingYears <= 0) {
             delete shifts[key];
-        } else {
-            for (const asset of Object.keys(entry.assetMultipliers) as TradableAsset[]) {
-                const current = entry.assetMultipliers[asset];
-                if (current !== undefined) {
-                    entry.assetMultipliers[asset] = current * (1 - entry.decayRate);
-                }
+            continue;
+        }
+        for (const asset of Object.keys(entry.assetMultipliers) as TradableAsset[]) {
+            const current = entry.assetMultipliers[asset];
+            if (current !== undefined) {
+                entry.assetMultipliers[asset] = current * (1 - entry.decayRate);
             }
         }
     }
 }
 
+function getUnemploymentImpact(
+    unemploymentTrend: number,
+    unemploymentRate: number
+): number {
+    if (unemploymentTrend === 1 && unemploymentRate < 0.06) return 0.15;
+    if (unemploymentRate > 0.08) return -(unemploymentRate - 0.05) * 0.5;
+    if (unemploymentTrend === -1) return 0.1;
+    return 0;
+}
+
 function calculateStockReturnAdjustment(macro: MacroState): number {
     const unemploymentChange = macro.unemploymentRate - macro.previousUnemploymentRate;
     const unemploymentTrend = unemploymentChange > 0.001 ? 1 : unemploymentChange < -0.001 ? -1 : 0;
-    let unemploymentImpact = 0;
-    if (unemploymentTrend === 1 && macro.unemploymentRate < 0.06) {
-        unemploymentImpact = 0.15;
-    } else if (macro.unemploymentRate > 0.08) {
-        unemploymentImpact = -(macro.unemploymentRate - 0.05) * 0.5;
-    } else if (unemploymentTrend === -1) {
-        unemploymentImpact = 0.1;
-    }
+    const unemploymentImpact = getUnemploymentImpact(
+        unemploymentTrend,
+        macro.unemploymentRate
+    );
     return (
         macro.gdpGrowthRate * 0.8 +
         -macro.interestRate * 0.5 +

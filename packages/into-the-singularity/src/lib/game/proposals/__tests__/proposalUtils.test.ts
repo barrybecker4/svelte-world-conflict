@@ -22,7 +22,7 @@ function makeCompany(id: string, founderId: string, name: string): Company {
         weeklyBudget: {} as any,
         techState: { unlockedMilestones: [], unlockedPatents: [] },
         employees: { humans: 0, aiAssistants: 0, aiWorkers: 0, aiManagers: 0, aiExecutives: 0 }
-    } as Company;
+    } as unknown as Company;
 }
 
 describe('findCompanyIdByFounderId', () => {
@@ -74,7 +74,7 @@ describe('resolvePlayersList', () => {
             ['c1', makeCompany('c1', 'p1', 'Co1')],
             ['c2', makeCompany('c2', 'p2', 'Co2')]
         ]);
-        const game = { players: [] } as GameRecord;
+        const game = { players: [] } as unknown as GameRecord;
         const result = resolvePlayersList(game, companies);
         expect(result).toHaveLength(2);
         expect(result[0]).toMatchObject({ playerId: 'p1', companyId: 'c1', name: 'Co1' });
