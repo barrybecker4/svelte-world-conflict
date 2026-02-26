@@ -11,7 +11,7 @@
     import { formatCompactNumber, formatCompactCurrency } from '$lib/utils/compactNumberFormatting';
     import { calculateAIWorkforcePercentage, getEffectiveLifeExpectancy } from '$lib/game/macro/macroIndicators';
     import { deserializeDate } from '$lib/game/utils/serializationUtils';
-    import MetricTooltip from '$lib/components/MetricTooltip.svelte';
+    import { MetricTooltip } from 'shared-ui';
     import type { GameStateData, GameState } from '$lib/game/types';
     import { fetchMacroHistory, getRefreshIntervalMs } from '$lib/composables/useMacroHistory';
 

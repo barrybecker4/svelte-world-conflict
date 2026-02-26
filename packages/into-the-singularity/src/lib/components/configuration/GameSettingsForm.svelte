@@ -5,7 +5,7 @@
         POLICY_VOTE_TIMEOUT_MS_MAX,
         POLICY_VOTE_TIMEOUT_MS_STEP
     } from '$lib/game/constants/gameConstants';
-    import MetricTooltip from '$lib/components/MetricTooltip.svelte';
+    import { MetricTooltip } from 'shared-ui';
 
     interface Props {
         baseTimeRate: number;

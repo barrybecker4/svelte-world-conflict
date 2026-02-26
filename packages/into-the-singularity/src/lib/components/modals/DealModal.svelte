@@ -1,6 +1,6 @@
 <script lang="ts">
     import { Modal, Button } from 'shared-ui';
-    import CashAmountSlider from '$lib/components/CashAmountSlider.svelte';
+    import { CashAmountSlider } from 'shared-ui';
     import type { GameState, Company, Proposal, ProposalType, ProposalTerms, MacroState } from '$lib/game/types';
     import { calculateValuation, suggestedLicensableValue, suggestedBusinessUnitValue } from '$lib/game/company/formulas';
     import { PROPOSAL_TYPE_LABELS } from '$lib/game/constants/dealConstants';

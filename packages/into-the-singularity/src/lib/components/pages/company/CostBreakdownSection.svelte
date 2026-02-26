@@ -1,7 +1,6 @@
 <script lang="ts">
     import { PieChart } from 'shared-ui';
-    import MetricTooltip from '$lib/components/MetricTooltip.svelte';
-    import CurrencyAmount from '$lib/components/CurrencyAmount.svelte';
+    import { MetricTooltip, CurrencyAmount } from 'shared-ui';
 
     interface Props {
         costBreakdownPieData: { labels: string[]; data: number[]; colors: string[]; total: number };

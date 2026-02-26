@@ -8,7 +8,7 @@ import { calculateLoanCost } from '$lib/game/market/loans';
     import type { WeeklyBudget } from '$lib/game/types';
     import { logger } from 'multiplayer-framework/shared';
     import { formatCurrency as formatCurrencyUtil } from '$lib/utils/currencyFormatting';
-    import CurrencyAmount from '$lib/components/CurrencyAmount.svelte';
+    import { CurrencyAmount } from 'shared-ui';
     import DiscretionarySpendingSection from './DiscretionarySpendingSection.svelte';
     import AllocateWorkforceSection from './allocate/AllocateWorkforceSection.svelte';
     import AllocateLoanSection from './allocate/AllocateLoanSection.svelte';

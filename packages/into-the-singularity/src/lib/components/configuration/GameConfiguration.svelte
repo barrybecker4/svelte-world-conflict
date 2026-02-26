@@ -19,7 +19,7 @@
     import PlayerSlotsManager from './PlayerSlotsManager.svelte';
     import PolicyImagesModal from './PolicyImagesModal.svelte';
     import EventImagesModal from './EventImagesModal.svelte';
-    import MetricTooltip from '$lib/components/MetricTooltip.svelte';
+    import { MetricTooltip } from 'shared-ui';
     import { AudioButton, SoundTestModal } from 'shared-ui';
     import { audioSystem, SOUNDS, SOUND_ICONS } from '$lib/client/audio';
     import { POLICY_QUESTIONS } from '$lib/game/policy/policyQuestions';

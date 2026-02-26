@@ -1,6 +1,6 @@
 <script lang="ts">
     import type { Company, WeeklyBudget } from '$lib/game/types';
-    import CurrencyAmount from '$lib/components/CurrencyAmount.svelte';
+    import { CurrencyAmount } from 'shared-ui';
 
     interface Props {
         budget: WeeklyBudget;

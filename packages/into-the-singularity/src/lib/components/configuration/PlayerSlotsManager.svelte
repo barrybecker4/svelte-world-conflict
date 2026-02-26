@@ -2,7 +2,7 @@
     import type { PlayerSlot, AiDifficulty } from '$lib/game/types';
     import { DEFAULT_AI_DIFFICULTY } from '$lib/game/constants';
     import { getDefaultPlayerName } from '$lib/game/constants/playerDefaults';
-    import MetricTooltip from '$lib/components/MetricTooltip.svelte';
+    import { MetricTooltip } from 'shared-ui';
 
     interface Props {
         playerSlots: PlayerSlot[];

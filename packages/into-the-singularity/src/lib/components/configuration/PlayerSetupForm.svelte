@@ -1,7 +1,7 @@
 <script lang="ts">
     import type { Industry, Location, StartingTier } from '$lib/game/types';
     import { INDUSTRIES, LOCATIONS, STARTING_TIERS } from '$lib/game/constants';
-    import MetricTooltip from '$lib/components/MetricTooltip.svelte';
+    import { MetricTooltip } from 'shared-ui';
 
     interface Props {
         companyName: string;

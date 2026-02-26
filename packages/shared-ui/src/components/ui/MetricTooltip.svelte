@@ -10,20 +10,18 @@
     let showTooltip = $state(false);
     let tooltipElement: HTMLDivElement | null = $state(null);
     let triggerElement: HTMLButtonElement | HTMLSpanElement | null = $state(null);
-    
+
     function updateTooltipPosition() {
         if (tooltipElement && triggerElement) {
             const rect = triggerElement.getBoundingClientRect();
-            // Position tooltip above the trigger, centered horizontally
             tooltipElement.style.top = `${rect.top}px`;
             tooltipElement.style.left = `${rect.left + rect.width / 2}px`;
         }
     }
-    
+
     $effect(() => {
         if (showTooltip && triggerElement) {
             if (typeof document !== 'undefined' && !tooltipElement) {
-                // Create tooltip element and append to body
                 tooltipElement = document.createElement('div');
                 tooltipElement.className = 'metric-tooltip-portal';
                 tooltipElement.setAttribute('role', 'tooltip');
@@ -31,17 +29,17 @@
                 document.body.appendChild(tooltipElement);
                 updateTooltipPosition();
             }
-            
+
             const handleUpdate = () => updateTooltipPosition();
             window.addEventListener('scroll', handleUpdate, true);
             window.addEventListener('resize', handleUpdate);
-            
+
             return () => {
                 window.removeEventListener('scroll', handleUpdate, true);
                 window.removeEventListener('resize', handleUpdate);
             };
-        } else if (!showTooltip && tooltipElement) {
-            // Remove tooltip from DOM
+        }
+        if (!showTooltip && tooltipElement) {
             if (tooltipElement.parentNode) {
                 tooltipElement.parentNode.removeChild(tooltipElement);
             }
@@ -103,7 +101,7 @@
     .metric-tooltip-container-inline {
         margin-left: 0;
     }
-    
+
     .metric-tooltip-trigger {
         display: inline-flex;
         align-items: center;
@@ -120,7 +118,7 @@
         cursor: help;
         border-radius: 2px;
     }
-    
+
     :global(.metric-tooltip-portal) {
         position: fixed;
         transform: translate(-50%, calc(-100% - 8px));
@@ -141,7 +139,7 @@
         opacity: 0;
         animation: tooltipFadeIn 0.2s ease-out forwards;
     }
-    
+
     :global(.metric-tooltip-portal::after) {
         content: '';
         position: absolute;
@@ -154,7 +152,7 @@
         border-right: 6px solid transparent;
         border-top: 6px solid rgba(17, 24, 39, 0.95);
     }
-    
+
     @keyframes tooltipFadeIn {
         from {
             opacity: 0;

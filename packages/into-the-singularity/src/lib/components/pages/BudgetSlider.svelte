@@ -1,6 +1,5 @@
 <script lang="ts">
-    import CurrencyAmount from '$lib/components/CurrencyAmount.svelte';
-    import MetricTooltip from '$lib/components/MetricTooltip.svelte';
+    import { CurrencyAmount, MetricTooltip } from 'shared-ui';
 
     interface Props {
         id: string;

@@ -11,8 +11,7 @@
     import { formatCurrency as formatCurrencyUtil, formatLargeCurrency } from '$lib/utils/currencyFormatting';
     import { formatBitcoinAmount, CurrencyDisplay } from '$lib/game/utils/currencyDisplay';
     import { formatCompactNumber } from '$lib/utils/compactNumberFormatting';
-    import MetricTooltip from '$lib/components/MetricTooltip.svelte';
-    import CurrencyAmount from '$lib/components/CurrencyAmount.svelte';
+    import { MetricTooltip, CurrencyAmount } from 'shared-ui';
     import BuyAssetModal from '$lib/components/modals/BuyAssetModal.svelte';
     import SellAssetModal from '$lib/components/modals/SellAssetModal.svelte';
     import type { GameStateData, GameState, Industry } from '$lib/game/types';

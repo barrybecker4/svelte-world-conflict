@@ -28,11 +28,13 @@
     <span class="currency-amount">
         <span class="currency-symbol">{parts.symbol}</span><span class="currency-number">{parts.number}</span>
     </span>
-{:else if parts.isSat}
+{/if}
+{#if !parts.symbol && parts.isSat}
     <span class="currency-amount">
         <span class="currency-number">{parts.number}</span> <span class="currency-unit" title={SAT_TOOLTIP}>sat</span>
     </span>
-{:else}
+{/if}
+{#if !parts.symbol && !parts.isSat}
     <span class="currency-number">{parts.number}</span>
 {/if}
 

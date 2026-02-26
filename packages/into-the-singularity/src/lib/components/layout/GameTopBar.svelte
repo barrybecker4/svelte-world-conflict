@@ -1,5 +1,5 @@
 <script lang="ts">
-    import CurrencyAmount from '$lib/components/CurrencyAmount.svelte';
+    import { CurrencyAmount } from 'shared-ui';
     import type { GameState, Company, MacroState } from '$lib/game/types';
 
     interface Props {
