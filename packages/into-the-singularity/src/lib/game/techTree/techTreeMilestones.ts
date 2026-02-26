@@ -1,4 +1,4 @@
-// Tech tree milestone definitions and query functions
+// Tech tree milestone definitions
 
 import type { Company, MacroState } from '../types';
 
@@ -45,7 +45,7 @@ export const TECH_MILESTONES: TechMilestone[] = [
         category: 'ai',
         description: 'Advanced large language models enable AI assistants',
         prerequisites: [],
-        baseUnlockYear: 2025,
+        baseUnlockYear: 2026,
         variance: 0,
         globalProgress: 100, // Already achieved
         effects: [{ type: 'unlock_capability', capability: 'ai_assistants' }]
@@ -56,8 +56,8 @@ export const TECH_MILESTONES: TechMilestone[] = [
         category: 'ai',
         description: 'AI workers become economically viable',
         prerequisites: ['advanced_llms'],
-        baseUnlockYear: 2027,
-        variance: 2,
+        baseUnlockYear: 2028,
+        variance: 1,
         globalProgress: 0,
         effects: [
             { type: 'unlock_capability', capability: 'ai_workers' },
@@ -71,7 +71,7 @@ export const TECH_MILESTONES: TechMilestone[] = [
         description: 'AI agents that can process multiple types of input (text, images, audio)',
         prerequisites: ['ai_workers_viable'],
         baseUnlockYear: 2030,
-        variance: 2,
+        variance: 1,
         globalProgress: 0,
         effects: [{ type: 'tam_multiply', target: 'robotics', factor: 1.5 }]
     },
@@ -81,7 +81,7 @@ export const TECH_MILESTONES: TechMilestone[] = [
         category: 'ai',
         description: 'Early forms of artificial general intelligence',
         prerequisites: ['multimodal_agents'],
-        baseUnlockYear: 2033,
+        baseUnlockYear: 2032,
         variance: 2,
         globalProgress: 0,
         effects: [
@@ -96,7 +96,7 @@ export const TECH_MILESTONES: TechMilestone[] = [
         category: 'ai',
         description: 'Artificial General Intelligence achieved',
         prerequisites: ['proto_agi'],
-        baseUnlockYear: 2037,
+        baseUnlockYear: 2036,
         variance: 4,
         globalProgress: 0,
         effects: [
@@ -112,7 +112,7 @@ export const TECH_MILESTONES: TechMilestone[] = [
         category: 'ai',
         description: 'Artificial Superintelligence achieved',
         prerequisites: ['agi'],
-        baseUnlockYear: 2042,
+        baseUnlockYear: 2041,
         variance: 5,
         globalProgress: 0,
         effects: [
@@ -140,7 +140,7 @@ export const TECH_MILESTONES: TechMilestone[] = [
         description: 'First working humanoid robot prototypes',
         prerequisites: ['advanced_llms'],
         baseUnlockYear: 2027,
-        variance: 2,
+        variance: 1,
         globalProgress: 0,
         effects: []
     },
@@ -230,7 +230,7 @@ export const TECH_MILESTONES: TechMilestone[] = [
         description: 'Nuclear fusion achieves net energy gain',
         prerequisites: [],
         baseUnlockYear: 2027,
-        variance: 3,
+        variance: 1,
         globalProgress: 0,
         effects: [
             { type: 'tam_multiply', target: 'energy', factor: 1.5 },
@@ -244,7 +244,7 @@ export const TECH_MILESTONES: TechMilestone[] = [
         description: 'Fusion provides 5% of global energy',
         prerequisites: ['fusion_net_gain', 'advanced_llms'],
         baseUnlockYear: 2032,
-        variance: 3,
+        variance: 2,
         globalProgress: 0,
         effects: [{ type: 'macro_change', macroField: 'energyCostMultiplier', macroValue: 0.9 }]
     },
@@ -255,7 +255,7 @@ export const TECH_MILESTONES: TechMilestone[] = [
         description: 'Fusion provides 10% of global energy',
         prerequisites: ['fusion_net_gain'],
         baseUnlockYear: 2035,
-        variance: 3,
+        variance: 2,
         globalProgress: 0,
         effects: [{ type: 'macro_change', macroField: 'energyCostMultiplier', macroValue: 0.9 }]
     },
@@ -293,7 +293,7 @@ export const TECH_MILESTONES: TechMilestone[] = [
         description: 'Gene editing successfully cures some genetic diseases',
         prerequisites: ['advanced_llms'],
         baseUnlockYear: 2027,
-        variance: 2,
+        variance: 1,
         globalProgress: 0,
         effects: [{ type: 'tam_multiply', target: 'biotech', factor: 1.3 }]
     },
@@ -379,7 +379,7 @@ export const TECH_MILESTONES: TechMilestone[] = [
         description: 'Biological immortality achieved',
         prerequisites: ['aging_reversal'],
         baseUnlockYear: 2045,
-        variance: 5,
+        variance: 4,
         globalProgress: 0,
         effects: [{ type: 'tam_multiply', target: 'biotech', factor: 10 }]
     },
@@ -392,7 +392,7 @@ export const TECH_MILESTONES: TechMilestone[] = [
         description: 'Brain-computer interfaces available to consumers',
         prerequisites: ['advanced_llms'],
         baseUnlockYear: 2028,
-        variance: 3,
+        variance: 2,
         globalProgress: 0,
         effects: []
     },
@@ -424,8 +424,8 @@ export const TECH_MILESTONES: TechMilestone[] = [
         category: 'neurotech',
         description: 'Human consciousness can be uploaded to digital substrate',
         prerequisites: ['memory_expansion', 'agi'],
-        baseUnlockYear: 2046,
-        variance: 5,
+        baseUnlockYear: 2045,
+        variance: 4,
         globalProgress: 0,
         effects: []
     },
@@ -437,8 +437,8 @@ export const TECH_MILESTONES: TechMilestone[] = [
         category: 'quantum',
         description: 'Quantum computers reach 10 logical qubits',
         prerequisites: [],
-        baseUnlockYear: 2026,
-        variance: 2,
+        baseUnlockYear: 2027,
+        variance: 1,
         globalProgress: 0,
         effects: [{ type: 'tam_multiply', target: 'semiconductors', factor: 1.2 }]
     },
@@ -448,7 +448,7 @@ export const TECH_MILESTONES: TechMilestone[] = [
         category: 'quantum',
         description: 'Quantum computers reach 100 logical qubits',
         prerequisites: ['advanced_llms'],
-        baseUnlockYear: 2028,
+        baseUnlockYear: 2029,
         variance: 2,
         globalProgress: 0,
         effects: [{ type: 'tam_multiply', target: 'semiconductors', factor: 1.2 }]
@@ -459,7 +459,7 @@ export const TECH_MILESTONES: TechMilestone[] = [
         category: 'quantum',
         description: 'Quantum computers reach 1000 qubits',
         prerequisites: ['multimodal_agents'],
-        baseUnlockYear: 2030,
+        baseUnlockYear: 2031,
         variance: 2,
         globalProgress: 0,
         effects: [{ type: 'tam_multiply', target: 'semiconductors', factor: 1.2 }]
@@ -470,7 +470,7 @@ export const TECH_MILESTONES: TechMilestone[] = [
         category: 'quantum',
         description: 'Quantum computers reach 100,000 logical qubits',
         prerequisites: ['quantum_1000_qubits'],
-        baseUnlockYear: 2033,
+        baseUnlockYear: 2034,
         variance: 3,
         globalProgress: 0,
         effects: [{ type: 'tam_multiply', target: 'semiconductors', factor: 1.5 }]
@@ -481,7 +481,7 @@ export const TECH_MILESTONES: TechMilestone[] = [
         category: 'quantum',
         description: 'Quantum computers achieve supremacy over classical computers',
         prerequisites: ['quantum_100k_qubits'],
-        baseUnlockYear: 2035,
+        baseUnlockYear: 2037,
         variance: 4,
         globalProgress: 0,
         effects: []
@@ -516,7 +516,7 @@ export const TECH_MILESTONES: TechMilestone[] = [
         category: 'space',
         description: 'First permanent human colony on Mars',
         prerequisites: ['mars_landing', 'fusion_net_gain', 'humanoid_1_per_1000'],
-        baseUnlockYear: 2035,
+        baseUnlockYear: 2036,
         variance: 4,
         globalProgress: 0,
         effects: [{ type: 'tam_multiply', target: 'defense', factor: 1.5 }]
@@ -539,7 +539,7 @@ export const TECH_MILESTONES: TechMilestone[] = [
         description: 'Travel near the speed of light possible',
         prerequisites: ['agi'],
         baseUnlockYear: 2044,
-        variance: 5,
+        variance: 4,
         globalProgress: 0,
         effects: []
     },
@@ -549,8 +549,8 @@ export const TECH_MILESTONES: TechMilestone[] = [
         category: 'space',
         description: 'First interstellar mission launched',
         prerequisites: ['mars_terraforming', 'asi'],
-        baseUnlockYear: 2055,
-        variance: 7,
+        baseUnlockYear: 2054,
+        variance: 6,
         globalProgress: 0,
         effects: []
     }
