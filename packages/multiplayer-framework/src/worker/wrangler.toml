@@ -2,14 +2,23 @@ name = "multiplayer-games-websocket"
 main = "index.ts"
 compatibility_date = "2025-01-20"
 
-# Durable Objects binding
+# Durable Objects bindings
 [[durable_objects.bindings]]
 name = "WEBSOCKET_SERVER"
 class_name = "WebSocketServer"
+script_name = "multiplayer-games-websocket"
+
+[[durable_objects.bindings]]
+name = "SHARED_GAME_STATE"
+class_name = "SharedGameStateDO"
 script_name = "multiplayer-games-websocket"
 
 # Migration to enable Durable Objects (using SQLite backend for free tier)
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["WebSocketServer"]
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["SharedGameStateDO"]
 
