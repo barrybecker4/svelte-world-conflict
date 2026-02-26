@@ -16,21 +16,32 @@ export interface MacroHistoryFetchResult {
 }
 
 function getRefreshIntervalMs(period: TimePeriod): number {
-    return period === '5years' ? MACRO_HISTORY_REFRESH_MS_5YEARS : MACRO_HISTORY_REFRESH_MS_WEEK_MONTH_YEAR;
+    if (period === '5years') return MACRO_HISTORY_REFRESH_MS_5YEARS;
+    return MACRO_HISTORY_REFRESH_MS_WEEK_MONTH_YEAR;
+}
+
+function parseMacroHistoryResponse(
+    data: { macroHistory?: MacroHistoryEntry[]; currentDate?: string }
+): MacroHistoryFetchResult {
+    const history = data.macroHistory ?? [];
+    const fallbackDate = new Date();
+    const currentDate = data.currentDate ?? fallbackDate.toISOString();
+    return { macroHistory: history, currentDate };
 }
 
 /**
  * Fetch macro history from API. Returns null on error.
  */
-export async function fetchMacroHistory(gameId: string): Promise<MacroHistoryFetchResult | null> {
+export async function fetchMacroHistory(
+    gameId: string
+): Promise<MacroHistoryFetchResult | null> {
     try {
-        const res = await fetch(`/api/game/${gameId}/macro-history`, { cache: 'no-store' });
-        if (!res.ok) return null;
-        const data = (await res.json()) as { macroHistory?: MacroHistoryEntry[]; currentDate?: string };
-        return {
-            macroHistory: data.macroHistory || [],
-            currentDate: data.currentDate || new Date().toISOString()
-        };
+        const url = `/api/game/${gameId}/macro-history`;
+        const response = await fetch(url, { cache: 'no-store' });
+        if (!response.ok) return null;
+        const raw = await response.json();
+        const data = raw as { macroHistory?: MacroHistoryEntry[]; currentDate?: string };
+        return parseMacroHistoryResponse(data);
     } catch {
         return null;
     }

@@ -1,9 +1,11 @@
-import { get } from 'svelte/store';
-import { gameState } from '$lib/stores/gameState';
-import { updateGameState } from '$lib/stores/gameState';
 import { fetchWithConflictRetry } from '$lib/utils/fetchWithConflictRetry';
 import { logger } from 'multiplayer-framework/shared';
 import type { GameState, PlayerRecord } from '$lib/game/types';
+import {
+    clampTimeRate,
+    getHumanPlayerIds,
+    syncLocalVoteBeforeRetry
+} from '$lib/composables/timeRateHelpers';
 
 export interface UseTimeRateContext {
     getGameId: () => string | null;
@@ -11,9 +13,11 @@ export interface UseTimeRateContext {
     getGameState: () => GameState | null;
     getPlayers: () => PlayerRecord[];
     getRequestedTimeRate: () => number;
-    setRequestedTimeRate: (v: number) => void;
+    setRequestedTimeRate: (value: number) => void;
     incrementVoteUpdateCounter: () => void;
 }
+
+const TIME_RATE_DEBOUNCE_MILLISECONDS = 300;
 
 export function useTimeRate(context: UseTimeRateContext) {
     let timeRateDebounceTimer: ReturnType<typeof setTimeout> | null = null;
@@ -22,29 +26,26 @@ export function useTimeRate(context: UseTimeRateContext) {
     function computeActualTimeRate(): number {
         const gameStateData = context.getGameState();
         if (!gameStateData) return 1;
-
-        const humanPlayerIds = new Set<string>();
-        for (const [voterId] of gameStateData.timeControl.playerVotes.entries()) {
-            humanPlayerIds.add(voterId);
-        }
-
         const players = context.getPlayers();
-        if (players.length > 0) {
-            const aiPlayerIds = new Set(players.filter(p => p.isAI).map(p => p.playerId));
-            for (const aiId of aiPlayerIds) {
-                humanPlayerIds.delete(aiId);
-            }
-        }
-
-        return gameStateData.timeControl.calculateActualRate(humanPlayerIds.size > 0 ? humanPlayerIds : undefined);
+        const humanPlayerIds = getHumanPlayerIds(gameStateData, players);
+        const voterSet = humanPlayerIds.size > 0 ? humanPlayerIds : undefined;
+        return gameStateData.timeControl.calculateActualRate(voterSet);
     }
 
-    async function sendTimeRateVote(rate: number, retryCount: number = 0): Promise<void> {
+    function buildVoteRequestBody(playerId: string, rate: number): string {
+        return JSON.stringify({
+            action: 'time_vote',
+            playerId,
+            data: { rate }
+        });
+    }
+
+    async function sendTimeRateVote(rate: number): Promise<void> {
         const gameId = context.getGameId();
         const playerId = context.getPlayerId();
         if (!gameId || !playerId) return;
 
-        if (pendingTimeRateRequest) {
+        if (pendingTimeRateRequest != null) {
             pendingTimeRateRequest.abort();
         }
 
@@ -52,42 +53,20 @@ export function useTimeRate(context: UseTimeRateContext) {
         pendingTimeRateRequest = controller;
 
         try {
-            const response = await fetchWithConflictRetry(
-                `/api/game/${gameId}/action`,
-                {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        action: 'time_vote',
-                        playerId,
-                        data: { rate }
-                    }),
-                    signal: controller.signal
-                },
-                {
-                    maxRetries: 3,
-                    onBeforeRetry: async () => {
-                        try {
-                            const gameResponse = await fetch(`/api/game/${gameId}`);
-                            if (gameResponse.ok) {
-                                const gameData = (await gameResponse.json()) as { gameState?: unknown };
-                                if (gameData.gameState) {
-                                    const pid = context.getPlayerId();
-                                    updateGameState(gameData.gameState as Parameters<typeof updateGameState>[0], pid);
-                                    const state = get(gameState);
-                                    if (state && pid) {
-                                        const clampedRate = Math.max(0, Math.min(10, rate));
-                                        state.timeControl.playerVotes.set(pid, clampedRate);
-                                        context.incrementVoteUpdateCounter();
-                                    }
-                                }
-                            }
-                        } catch {
-                            // ignore
-                        }
-                    }
-                }
-            );
+            const url = `/api/game/${gameId}/action`;
+            const body = buildVoteRequestBody(playerId, rate);
+            const options = {
+                method: 'POST' as const,
+                headers: { 'Content-Type': 'application/json' },
+                body,
+                signal: controller.signal
+            };
+            const retryOptions = {
+                maxRetries: 3,
+                onBeforeRetry: () =>
+                    syncLocalVoteBeforeRetry(gameId, context, rate)
+            };
+            const response = await fetchWithConflictRetry(url, options, retryOptions);
 
             if (!response.ok) {
                 const errorText = await response.text();
@@ -103,6 +82,23 @@ export function useTimeRate(context: UseTimeRateContext) {
         }
     }
 
+    function applyLocalVote(gameStateData: GameState, playerId: string, newRate: number): void {
+        const clamped = clampTimeRate(newRate);
+        gameStateData.timeControl.playerVotes.set(playerId, clamped);
+        context.incrementVoteUpdateCounter();
+    }
+
+    function scheduleDebouncedVoteSend(newRate: number): void {
+        if (timeRateDebounceTimer != null) {
+            clearTimeout(timeRateDebounceTimer);
+            timeRateDebounceTimer = null;
+        }
+        timeRateDebounceTimer = setTimeout(() => {
+            sendTimeRateVote(newRate);
+            timeRateDebounceTimer = null;
+        }, TIME_RATE_DEBOUNCE_MILLISECONDS);
+    }
+
     function handleTimeRateChange(event: Event): void {
         const target = event.target as HTMLInputElement;
         const newRate = parseFloat(target.value);
@@ -113,25 +109,16 @@ export function useTimeRate(context: UseTimeRateContext) {
         const playerId = context.getPlayerId();
         if (!gameStateData || !gameId || !playerId) return;
 
-        const clampedRate = Math.max(0, Math.min(10, newRate));
-        gameStateData.timeControl.playerVotes.set(playerId, clampedRate);
-        context.incrementVoteUpdateCounter();
-
-        if (timeRateDebounceTimer) {
-            clearTimeout(timeRateDebounceTimer);
-        }
-        timeRateDebounceTimer = setTimeout(() => {
-            sendTimeRateVote(newRate, 0);
-            timeRateDebounceTimer = null;
-        }, 300);
+        applyLocalVote(gameStateData, playerId, newRate);
+        scheduleDebouncedVoteSend(newRate);
     }
 
     function cleanup(): void {
-        if (timeRateDebounceTimer) {
+        if (timeRateDebounceTimer != null) {
             clearTimeout(timeRateDebounceTimer);
             timeRateDebounceTimer = null;
         }
-        if (pendingTimeRateRequest) {
+        if (pendingTimeRateRequest != null) {
             pendingTimeRateRequest.abort();
             pendingTimeRateRequest = null;
         }

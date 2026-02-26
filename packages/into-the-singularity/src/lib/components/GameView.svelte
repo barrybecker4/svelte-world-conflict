@@ -459,7 +459,7 @@
     function onVisibilityChange() {
         if (typeof document === 'undefined' || document.visibilityState !== 'visible') return;
         if (!gameId || !playerId || get(currentCompany)?.status !== 'active') return;
-        timeRate.sendTimeRateVote(requestedTimeRate, 0);
+        timeRate.sendTimeRateVote(requestedTimeRate);
         fetch(`/api/game/${gameId}/player-event`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
