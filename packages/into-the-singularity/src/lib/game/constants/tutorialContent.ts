@@ -89,7 +89,7 @@ export const TUTORIAL_CARDS: TutorialCard[] = [
         icon: '⏱️',
         content: [
             'Use the time control in the top bar to vote on simulation speed (0–10 game-days per second).',
-            'Victory is determined by a weighted score of <b>wealth</b> (log scale) and <b>humanity score</b> when the game ends.',
+            'Victory is goes to the player with the highest <b>net worth</b> when the game ends.',
             'The game is over when singularity reached, only one company left, time limit reached, or extinction.'
         ]
     },
