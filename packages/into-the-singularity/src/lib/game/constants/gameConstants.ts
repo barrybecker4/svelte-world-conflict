@@ -21,6 +21,9 @@ export const SHARES_OUTSTANDING = 10_000_000;
 /** Exponential smoothing alpha for valuation: each day valuation = (1-alpha)*prev + alpha*capped. Lower = slower adjustment toward raw valuation. */
 export const VALUATION_SMOOTHING_ALPHA = 0.2;
 
+/** Daily idiosyncratic variance for share price (e.g. 0.002 = ±0.2% per day). Creates per-company chart variation. */
+export const IDIOSYNCRATIC_DAILY_VARIANCE = 0.002;
+
 /** Base annual salary multiplier */
 export const BASE_ANNUAL_SALARY = 110_000;
 

@@ -6,7 +6,8 @@ import { v4 as uuidv4 } from 'uuid';
 import type { GameState, Company, DailyCosts } from '$lib/game/types';
 import { getReservePercent } from '$lib/game/types';
 import { calculateDailyRevenue, calculateDailyCosts, calculateValuation } from '$lib/game/company/formulas';
-import { VALUATION_SMOOTHING_ALPHA } from '$lib/game/constants/gameConstants';
+import { IDIOSYNCRATIC_DAILY_VARIANCE, VALUATION_SMOOTHING_ALPHA } from '$lib/game/constants/gameConstants';
+import { RandomNumberGenerator } from 'multiplayer-framework/shared';
 import { calculatePortfolioValue } from '$lib/game/market/investments';
 import { CorporateCalculator } from '$lib/game/company/CorporateCalculator';
 import { appendEvent } from '$lib/game/utils/eventLogUtils';
@@ -58,6 +59,12 @@ export function updateCompany(company: Company, state: GameState): void {
     const capped = Math.max(min, Math.min(max, safeRawValuation));
     company.valuation =
         previousValuation * (1 - VALUATION_SMOOTHING_ALPHA) + capped * VALUATION_SMOOTHING_ALPHA;
+
+    const seed = `${state.currentDate.toISOString().slice(0, 10)}-${company.id}`;
+    const rng = new RandomNumberGenerator(seed);
+    const noise = (rng.next() - 0.5) * 2;
+    company.valuation *= 1 + noise * IDIOSYNCRATIC_DAILY_VARIANCE;
+
     company.sharePrice = company.valuation / company.sharesOutstanding;
 
     const SHARE_PRICE_BANKRUPTCY_THRESHOLD = 0.001;
