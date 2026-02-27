@@ -277,7 +277,7 @@
                 onclick={handleCreateGame}
                 disabled={playerSlots.length < 2 || !companyName.trim()}
             >
-                Create Game 🚀
+                Create Game
             </button>
         </footer>
     </div>
