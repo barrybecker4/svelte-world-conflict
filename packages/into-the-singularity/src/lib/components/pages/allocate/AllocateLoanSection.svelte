@@ -39,13 +39,13 @@
     }
 </script>
 
-<div class="game-panel p-6">
-    <h3 class="text-xl font-semibold mb-4">Loan Management</h3>
-    <div class="grid grid-cols-2 gap-4">
+<div class="game-panel p-4">
+    <h3 class="text-lg font-semibold mb-2">Loan Management</h3>
+    <div class="grid grid-cols-2 gap-3">
         <div>
-            <div class="flex justify-between mb-2">
-                <label for="loan-request-input" class="text-sm text-gray-400">Request Loan</label>
-                <span class="text-sm font-medium tabular-nums">{formatCurrency(budget.loanRequest)}</span>
+            <div class="flex justify-between mb-1">
+                <label for="loan-request-input" class="text-xs text-gray-400">Request Loan</label>
+                <span class="text-xs font-medium tabular-nums">{formatCurrency(budget.loanRequest)}</span>
             </div>
             <input
                 id="loan-request-input"
@@ -57,14 +57,14 @@
                 oninput={handleLoanRequestInput}
                 class="w-full cursor-pointer"
             />
-            <div class="text-xs text-gray-500 mt-1">
+            <div class="text-xs text-gray-500 mt-0.5">
                 Available Credit: <CurrencyAmount value={formatCurrency(maxLoanRequest)} />
             </div>
         </div>
         <div>
-            <div class="flex justify-between mb-2">
-                <label for="loan-repayment-input" class="text-sm text-gray-400">Repay Loan</label>
-                <span class="text-sm font-medium tabular-nums">{formatCurrency(budget.loanRepayment)}</span>
+            <div class="flex justify-between mb-1">
+                <label for="loan-repayment-input" class="text-xs text-gray-400">Repay Loan</label>
+                <span class="text-xs font-medium tabular-nums">{formatCurrency(budget.loanRepayment)}</span>
             </div>
             <input
                 id="loan-repayment-input"
@@ -76,7 +76,7 @@
                 oninput={handleLoanRepaymentInput}
                 class="w-full cursor-pointer"
             />
-            <div class="text-xs text-gray-500 mt-1">
+            <div class="text-xs text-gray-500 mt-0.5">
                 Current Debt: <CurrencyAmount value={formatCurrency(company.totalDebt)} />
             </div>
         </div>

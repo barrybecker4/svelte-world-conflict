@@ -44,12 +44,12 @@
     }: Props = $props();
 </script>
 
-<div class="game-panel p-6">
-    <div class="flex items-center justify-between mb-4">
-        <h2 class="text-2xl font-bold">Stock Price</h2>
-        <div class="flex items-center gap-4">
-            <div class="text-sm text-gray-400 flex items-center">
-                Current: <span class="ml-2 text-lg font-semibold text-white"><CurrencyAmount value={formatSharePrice(selectedCompany.sharePrice)} /></span>
+<div class="game-panel p-4">
+    <div class="flex items-center justify-between mb-2">
+        <h2 class="text-xl font-bold">Stock Price</h2>
+        <div class="flex items-center gap-3">
+            <div class="text-xs text-gray-400 flex items-center">
+                Current: <span class="ml-2 text-base font-semibold text-white"><CurrencyAmount value={formatSharePrice(selectedCompany.sharePrice)} /></span>
                 <MetricTooltip text="The current market price per share of your company's stock. Calculated as Valuation divided by shares outstanding. Use Stock Buyback to reduce shares and raise the price." />
             </div>
             <div class="flex gap-2">

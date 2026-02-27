@@ -14,88 +14,88 @@
     const dailyProfit = $derived(selectedCompany.dailyRevenue - selectedCompany.dailyCosts.total);
 </script>
 
-<div class="game-panel p-6">
-    <h2 class="text-2xl font-bold mb-4">Financial Metrics</h2>
-    <div class="grid grid-cols-2 md:grid-cols-3 gap-4">
+<div class="game-panel p-4">
+    <h2 class="text-xl font-bold mb-2">Financial Metrics</h2>
+    <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
         <div>
-            <div class="text-sm text-gray-400 flex items-center">
+            <div class="text-xs text-gray-400 flex items-center">
                 Cash
                 <MetricTooltip text="Liquid cash available to the company. Cash is used for operations, investments, and can be held as reserves." />
             </div>
-            <div class="text-lg font-semibold"><CurrencyAmount value={formatCurrency(selectedCompany.cash)} /></div>
+            <div class="text-base font-semibold"><CurrencyAmount value={formatCurrency(selectedCompany.cash)} /></div>
         </div>
         <div>
-            <div class="text-sm text-gray-400 flex items-center">
+            <div class="text-xs text-gray-400 flex items-center">
                 Credit Line
                 <MetricTooltip text="The maximum amount of credit available to your company. Typically 50% of your valuation at the start of the year. Under Bitcoin standard, credit requires Bitcoin collateral." />
             </div>
-            <div class="text-lg font-semibold"><CurrencyAmount value={formatCurrency(selectedCompany.creditLine)} /></div>
-            <div class="text-xs text-gray-500 mt-1">
+            <div class="text-base font-semibold"><CurrencyAmount value={formatCurrency(selectedCompany.creditLine)} /></div>
+            <div class="text-xs text-gray-500 mt-0.5">
                 Available: <CurrencyAmount value={formatCurrency(selectedCompany.creditLine - selectedCompany.creditUsed)} />
             </div>
         </div>
         <div>
-            <div class="text-sm text-gray-400 flex items-center">
+            <div class="text-xs text-gray-400 flex items-center">
                 Total Debt
                 <MetricTooltip text="The total amount of money your company owes, including loans and credit used. Debt incurs interest costs that must be paid daily." />
             </div>
-            <div class="text-lg font-semibold"><CurrencyAmount value={formatCurrency(selectedCompany.totalDebt)} /></div>
+            <div class="text-base font-semibold"><CurrencyAmount value={formatCurrency(selectedCompany.totalDebt)} /></div>
         </div>
         <div>
-            <div class="text-sm text-gray-400 flex items-center">
+            <div class="text-xs text-gray-400 flex items-center">
                 Daily Revenue
                 <MetricTooltip text="The total income your company generates per day from sales and services. This is your primary source of cash flow." />
             </div>
-            <div class="text-lg font-semibold text-green-400"><CurrencyAmount value={formatCurrency(selectedCompany.dailyRevenue)} /></div>
+            <div class="text-base font-semibold text-green-400"><CurrencyAmount value={formatCurrency(selectedCompany.dailyRevenue)} /></div>
         </div>
         <div>
-            <div class="text-sm text-gray-400 flex items-center">
+            <div class="text-xs text-gray-400 flex items-center">
                 Daily Costs
                 <MetricTooltip text="The total expenses your company incurs per day, including payroll, infrastructure, debt service, R&D, marketing, and other operational costs." />
             </div>
-            <div class="text-lg font-semibold text-red-400"><CurrencyAmount value={formatCurrency(selectedCompany.dailyCosts.total)} /></div>
+            <div class="text-base font-semibold text-red-400"><CurrencyAmount value={formatCurrency(selectedCompany.dailyCosts.total)} /></div>
         </div>
         <div>
-            <div class="text-sm text-gray-400 flex items-center">
+            <div class="text-xs text-gray-400 flex items-center">
                 Daily Profit
                 <MetricTooltip text="Daily Revenue minus Daily Costs. Positive values mean your company is profitable; negative values indicate losses." />
             </div>
-            <div class="text-lg font-semibold"><CurrencyAmount value={formatCurrency(dailyProfit)} /></div>
+            <div class="text-base font-semibold"><CurrencyAmount value={formatCurrency(dailyProfit)} /></div>
         </div>
         <div>
-            <div class="text-sm text-gray-400 flex items-center">
+            <div class="text-xs text-gray-400 flex items-center">
                 Annual Revenue
                 <MetricTooltip text="Total revenue generated over the past year (trailing annual revenue). This is used in valuation calculations." />
             </div>
-            <div class="text-lg font-semibold"><CurrencyAmount value={formatCurrency(annualRevenue)} /></div>
+            <div class="text-base font-semibold"><CurrencyAmount value={formatCurrency(annualRevenue)} /></div>
         </div>
         <div>
-            <div class="text-sm text-gray-400 flex items-center">
+            <div class="text-xs text-gray-400 flex items-center">
                 Valuation
                 <MetricTooltip text="The market value of your company, calculated based on annual revenue, growth rate, profitability, tech leadership, market sentiment, and monetary standard. This represents what investors believe your company is worth." />
             </div>
-            <div class="text-lg font-semibold"><CurrencyAmount value={formatCurrency(selectedCompany.valuation)} /></div>
+            <div class="text-base font-semibold"><CurrencyAmount value={formatCurrency(selectedCompany.valuation)} /></div>
         </div>
         <div>
-            <div class="text-sm text-gray-400 flex items-center">
+            <div class="text-xs text-gray-400 flex items-center">
                 Net Worth
                 <MetricTooltip text="The total financial position of the company: Cash + Valuation + Portfolio Value - Total Debt. This represents the company's true financial worth including all assets and liabilities." />
             </div>
-            <div class="text-lg font-semibold"><CurrencyAmount value={formatCurrency(selectedCompany.netWorth)} /></div>
+            <div class="text-base font-semibold"><CurrencyAmount value={formatCurrency(selectedCompany.netWorth)} /></div>
         </div>
         <div>
-            <div class="text-sm text-gray-400 flex items-center">
+            <div class="text-xs text-gray-400 flex items-center">
                 Profit Margin
                 <MetricTooltip text="The percentage of revenue that remains as profit after all costs. Calculated as (Revenue - Costs) / Revenue. Higher margins indicate more efficient operations." />
             </div>
-            <div class="text-lg font-semibold">{(selectedCompany.profitMargin * 100).toFixed(1)}%</div>
+            <div class="text-base font-semibold">{(selectedCompany.profitMargin * 100).toFixed(1)}%</div>
         </div>
         <div>
-            <div class="text-sm text-gray-400 flex items-center">
+            <div class="text-xs text-gray-400 flex items-center">
                 Human Employees
                 <MetricTooltip text="Total number of human employees working for the company. Human employees require salaries." />
             </div>
-            <div class="text-lg font-semibold">{formatEmployeeCount(selectedCompany.humanEmployees)}</div>
+            <div class="text-base font-semibold">{formatEmployeeCount(selectedCompany.humanEmployees)}</div>
         </div>
     </div>
 </div>

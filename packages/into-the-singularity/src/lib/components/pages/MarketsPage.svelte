@@ -268,13 +268,13 @@ import { INDUSTRIES } from '$lib/game/constants';
 </script>
 
 {#if company && macro}
-    <div class="space-y-6">
-        <h2 class="text-2xl font-bold">Markets</h2>
+    <div class="space-y-4">
+        <h2 class="text-xl font-bold">Markets</h2>
 
         <!-- Portfolio -->
-        <div class="game-panel p-6">
-            <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
-                <h3 class="text-xl font-semibold">Portfolio</h3>
+        <div class="game-panel p-4">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-2">
+                <h3 class="text-lg font-semibold">Portfolio</h3>
                 <div class="flex gap-2">
                     <button
                         class="px-4 py-2 rounded bg-green-700 text-white text-sm font-medium hover:bg-green-600 disabled:opacity-50 disabled:cursor-not-allowed"
@@ -301,40 +301,40 @@ import { INDUSTRIES } from '$lib/game/constants';
         </div>
 
         <!-- Market Prices -->
-        <div class="game-panel p-6">
-            <h3 class="text-xl font-semibold mb-4">Current Market Prices</h3>
-            <div class="grid grid-cols-2 md:grid-cols-5 gap-4">
+        <div class="game-panel p-4">
+            <h3 class="text-lg font-semibold mb-2">Current Market Prices</h3>
+            <div class="grid grid-cols-2 md:grid-cols-5 gap-3">
                 <div>
-                    <div class="text-sm text-gray-400 flex items-center">
+                    <div class="text-xs text-gray-400 flex items-center">
                         Stock Index
                         <MetricTooltip text="Current market price of the stock index. Stocks represent ownership in companies and their prices fluctuate with market conditions and economic performance." />
                     </div>
-                    <div class="text-lg font-semibold"><CurrencyAmount value={formatCurrency(macro.assetPrices.stockIndex)} /></div>
+                    <div class="text-base font-semibold"><CurrencyAmount value={formatCurrency(macro.assetPrices.stockIndex)} /></div>
                 </div>
                 <div>
-                    <div class="text-sm text-gray-400 flex items-center">
+                    <div class="text-xs text-gray-400 flex items-center">
                         <span class={isBitcoinStandard ? 'line-through' : ''}>Bond Index</span>
                         <MetricTooltip text={isBitcoinStandard
                             ? "Not tradable under Bitcoin standard: governments using hard money cannot borrow by printing; funding is via taxation only."
                             : "Current market price of the bond index. Bonds are debt securities that pay interest. Prices are inversely related to interest rates."} />
                     </div>
-                    <div class="text-lg font-semibold"><CurrencyAmount value={formatCurrency(macro.assetPrices.bondIndex)} /></div>
+                    <div class="text-base font-semibold"><CurrencyAmount value={formatCurrency(macro.assetPrices.bondIndex)} /></div>
                 </div>
                 <div>
-                    <div class="text-sm text-gray-400 flex items-center">
+                    <div class="text-xs text-gray-400 flex items-center">
                         Gold (oz)
                         <MetricTooltip text="Current market price of one ounce of gold. Gold is a traditional store of value and hedge against inflation." />
                     </div>
-                    <div class="text-lg font-semibold"><CurrencyAmount value={formatCurrency(macro.assetPrices.gold)} /></div>
+                    <div class="text-base font-semibold"><CurrencyAmount value={formatCurrency(macro.assetPrices.gold)} /></div>
                 </div>
                 <div>
-                    <div class="text-sm text-gray-400 flex items-center">
+                    <div class="text-xs text-gray-400 flex items-center">
                         Bitcoin
                         <MetricTooltip text={isBitcoinStandard
                             ? "Under bitcoin standard the unit of account is fixed: 1 BTC = 1 BTC."
                             : "Current market price of Bitcoin. Bitcoin is a decentralized digital currency with a fixed supply, making it a deflationary asset."} />
                     </div>
-                    <div class="text-lg font-semibold">
+                    <div class="text-base font-semibold">
                         {#if isBitcoinStandard}
                             <CurrencyAmount value="₿1" />
                         {:else}
@@ -343,20 +343,20 @@ import { INDUSTRIES } from '$lib/game/constants';
                     </div>
                 </div>
                 <div>
-                    <div class="text-sm text-gray-400 flex items-center">
+                    <div class="text-xs text-gray-400 flex items-center">
                         Real Estate
                         <MetricTooltip text="Current market price per unit of real estate. Real estate values are influenced by economic conditions, interest rates, and population growth." />
                     </div>
-                    <div class="text-lg font-semibold"><CurrencyAmount value={formatCurrency(macro.assetPrices.realEstate)} /></div>
+                    <div class="text-base font-semibold"><CurrencyAmount value={formatCurrency(macro.assetPrices.realEstate)} /></div>
                 </div>
             </div>
         </div>
 
         <!-- Time Series Charts -->
         {#if chartHistoryData.length > 0}
-            <div class="game-panel p-6 flex-1 flex flex-col min-h-0">
-                <div class="flex items-center justify-between mb-4 flex-shrink-0">
-                    <h3 class="text-xl font-semibold">Market Prices - Time Series</h3>
+            <div class="game-panel p-4 flex-1 flex flex-col min-h-0">
+                <div class="flex items-center justify-between mb-2 flex-shrink-0">
+                    <h3 class="text-lg font-semibold">Market Prices - Time Series</h3>
                     <div class="flex gap-2">
                         <button
                             class="px-3 py-1 rounded text-sm transition-colors {timePeriod === 'month' ? 'bg-blue-600 text-white' : 'bg-gray-700 text-gray-300 hover:bg-gray-600'}"
@@ -379,7 +379,7 @@ import { INDUSTRIES } from '$lib/game/constants';
                     </div>
                 </div>
 
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 flex-1 min-h-0 overflow-auto auto-rows-fr">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 flex-1 min-h-0 overflow-auto auto-rows-fr">
                     <!-- Key forces remount when macro history grows so charts show new data (avoids stuck at 1-2 pts) -->
                     {#key chartMacroHistory?.length ?? 0}
                     <!-- Stock Index -->
@@ -454,18 +454,18 @@ import { INDUSTRIES } from '$lib/game/constants';
         {/if}
 
         <!-- TAM by Industry -->
-        <div class="game-panel p-6">
-            <h3 class="text-xl font-semibold mb-4 flex items-center gap-2">
+        <div class="game-panel p-4">
+            <h3 class="text-lg font-semibold mb-2 flex items-center gap-2">
                 Total Addressable Market (TAM) by Industry
                 <MetricTooltip text="Current total addressable market size per industry. TAM grows with GDP over time and is modified by technology unlocks and events. Under fiat or transitional monetary systems, TAM also grows with inflation. Financial services TAM shrinks as bitcoin adoption increases (down to about 10% at full bitcoin standard). Company revenue is a share of their industry's TAM." />
             </h3>
-            <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
                 {#each Object.entries(INDUSTRIES) as [industryKey, config]}
                     {@const industry = industryKey as Industry}
                     {@const tam = macro ? CorporateCalculator.calculateCurrentTAM(industry, macro) : 0}
                     <div>
-                        <div class="text-sm text-gray-400">{config.name}</div>
-                        <div class="text-lg font-semibold">{formatLargeCurrency(tam, macro, mode)}</div>
+                        <div class="text-xs text-gray-400">{config.name}</div>
+                        <div class="text-base font-semibold">{formatLargeCurrency(tam, macro, mode)}</div>
                     </div>
                 {/each}
             </div>
@@ -492,7 +492,7 @@ import { INDUSTRIES } from '$lib/game/constants';
         />
     </div>
 {:else}
-    <div class="game-panel p-6">
+    <div class="game-panel p-4">
         <div class="text-center text-gray-400">Loading market data...</div>
     </div>
 {/if}

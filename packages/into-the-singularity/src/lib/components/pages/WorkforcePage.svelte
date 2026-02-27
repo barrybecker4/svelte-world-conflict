@@ -16,48 +16,48 @@
 </script>
 
 {#if company && macro}
-    <div class="space-y-6">
-        <h2 class="text-2xl font-bold">Workforce</h2>
+    <div class="space-y-4">
+        <h2 class="text-xl font-bold">Workforce</h2>
 
         <!-- Human Workforce -->
-        <div class="game-panel p-6">
-            <h3 class="text-xl font-semibold mb-4">Human Employees</h3>
-            <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div class="game-panel p-4">
+            <h3 class="text-lg font-semibold mb-2">Human Employees</h3>
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
                 <div>
-                    <div class="text-sm text-gray-400 flex items-center">
+                    <div class="text-xs text-gray-400 flex items-center">
                         Total Count
                         <MetricTooltip text="Total number of human employees working for the company. Human employees require salaries." />
                     </div>
-                    <div class="text-lg font-semibold">{formatEmployeeCount(company.humanEmployees)}</div>
+                    <div class="text-base font-semibold">{formatEmployeeCount(company.humanEmployees)}</div>
                 </div>
                 <div>
-                    <div class="text-sm text-gray-400 flex items-center">
+                    <div class="text-xs text-gray-400 flex items-center">
                         Average Salary
                         <MetricTooltip text="The average annual salary paid to human employees. Higher salaries increase costs." />
                     </div>
-                    <div class="text-lg font-semibold"><CurrencyAmount value={formatCurrency(company.humanWorkforce.averageSalary)} /></div>
+                    <div class="text-base font-semibold"><CurrencyAmount value={formatCurrency(company.humanWorkforce.averageSalary)} /></div>
                 </div>
                 <div>
-                    <div class="text-sm text-gray-400 flex items-center">
+                    <div class="text-xs text-gray-400 flex items-center">
                         Daily Payroll
                         <MetricTooltip text="Total daily cost of human employee salaries. This is calculated from the number of employees and their average salary." />
                     </div>
-                    <div class="text-lg font-semibold"><CurrencyAmount value={formatCurrency(company.dailyCosts.payroll)} /></div>
+                    <div class="text-base font-semibold"><CurrencyAmount value={formatCurrency(company.dailyCosts.payroll)} /></div>
                 </div>
                 <div>
-                    <div class="text-sm text-gray-400 flex items-center">
+                    <div class="text-xs text-gray-400 flex items-center">
                         Annual Payroll
                         <MetricTooltip text="Total annual cost of human employee salaries. Calculated as daily payroll multiplied by 365." />
                     </div>
-                    <div class="text-lg font-semibold"><CurrencyAmount value={formatCurrency(company.dailyCosts.payroll * 365)} /></div>
+                    <div class="text-base font-semibold"><CurrencyAmount value={formatCurrency(company.dailyCosts.payroll * 365)} /></div>
                 </div>
             </div>
         </div>
 
         <!-- AI Workforce -->
-        <div class="game-panel p-6">
-            <h3 class="text-xl font-semibold mb-4">AI Employees</h3>
-            <div class="space-y-4">
+        <div class="game-panel p-4">
+            <h3 class="text-lg font-semibold mb-2">AI Employees</h3>
+            <div class="space-y-3">
                 {#each [
                     { tierKey: 'assistant', label: 'AI Assistants', count: company.aiEmployees.assistants, available: 2024 },
                     { tierKey: 'worker', label: 'AI Workers', count: company.aiEmployees.workers, available: 2027 },
@@ -67,37 +67,37 @@
                     {@const config = AI_TIERS[tier.tierKey as keyof typeof AI_TIERS]}
                     {@const annualCost = getAIAnnualCost(tier.tierKey as any, gameYear)}
                     {@const isAvailable = gameYear >= (config?.availableFrom || tier.available)}
-                    <div class="border border-gray-700 rounded p-4 {isAvailable ? '' : 'opacity-50'}">
-                        <div class="flex justify-between items-center mb-2">
+                    <div class="border border-gray-700 rounded p-3 {isAvailable ? '' : 'opacity-50'}">
+                        <div class="flex justify-between items-center mb-1">
                             <div>
-                                <div class="font-semibold">{tier.label}</div>
-                                <div class="text-sm text-gray-400">
+                                <div class="text-sm font-semibold">{tier.label}</div>
+                                <div class="text-xs text-gray-400">
                                     {isAvailable ? 'Available' : `Available from ${tier.available}`}
                                 </div>
                             </div>
                             <div class="text-right">
-                                <div class="text-lg font-semibold">{formatEmployeeCount(tier.count)}</div>
+                                <div class="text-base font-semibold">{formatEmployeeCount(tier.count)}</div>
                                 {#if isAvailable}
-                                    <div class="text-sm text-gray-400"><CurrencyAmount value={formatCurrency(annualCost)} />/yr</div>
+                                    <div class="text-xs text-gray-400"><CurrencyAmount value={formatCurrency(annualCost)} />/yr</div>
                                 {/if}
                             </div>
                         </div>
                         {#if isAvailable && tier.count > 0}
-                            <div class="text-sm text-gray-500">
+                            <div class="text-xs text-gray-500">
                                 Total: <CurrencyAmount value={formatCurrency(annualCost * tier.count)} />/yr
                             </div>
                         {/if}
                     </div>
                 {/each}
             </div>
-            <div class="mt-4 pt-4 border-t border-gray-700">
-                <div class="text-sm text-gray-400">Total Daily AI Costs</div>
-                <div class="text-lg font-semibold"><CurrencyAmount value={formatCurrency(company.dailyCosts.aiServices)} /></div>
+            <div class="mt-3 pt-3 border-t border-gray-700">
+                <div class="text-xs text-gray-400">Total Daily AI Costs</div>
+                <div class="text-base font-semibold"><CurrencyAmount value={formatCurrency(company.dailyCosts.aiServices)} /></div>
             </div>
         </div>
     </div>
 {:else}
-    <div class="game-panel p-6">
+    <div class="game-panel p-4">
         <div class="text-center text-gray-400">Loading workforce data...</div>
     </div>
 {/if}

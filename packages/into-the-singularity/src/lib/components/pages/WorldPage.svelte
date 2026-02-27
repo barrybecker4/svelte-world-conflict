@@ -140,142 +140,142 @@
 
 {#if macro && gameStateData}
     <div class="flex flex-col">
-        <div class="flex-shrink-0 mb-6 max-w-4xl">
-            <h2 class="text-2xl font-bold mb-6">World Economy</h2>
+        <div class="flex-shrink-0 mb-4 max-w-4xl">
+            <h2 class="text-xl font-bold mb-4">World Economy</h2>
 
             <!-- Global Statistics -->
-            <div class="game-panel p-6 mb-6">
-                <h3 class="text-xl font-semibold mb-4">Global Statistics</h3>
-                <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <div class="game-panel p-4 mb-4">
+                <h3 class="text-lg font-semibold mb-2">Global Statistics</h3>
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
                     <div>
-                        <div class="text-sm text-gray-400 flex items-center">
+                        <div class="text-xs text-gray-400 flex items-center">
                             Global Population
                             <MetricTooltip text="Total human population worldwide. Population growth affects economic demand and market size." />
                         </div>
-                        <div class="text-lg font-semibold">{formatCompactNumber(macro.globalPopulation)}</div>
+                        <div class="text-base font-semibold">{formatCompactNumber(macro.globalPopulation)}</div>
                     </div>
                     <div>
-                        <div class="text-sm text-gray-400 flex items-center">
+                        <div class="text-xs text-gray-400 flex items-center">
                             Life Expectancy
                             <MetricTooltip text="Average number of years a person is expected to live. Advances in biotech and healthcare can increase life expectancy." />
                         </div>
-                        <div class="text-lg font-semibold">{getEffectiveLifeExpectancy(macro).toFixed(0)} years</div>
+                        <div class="text-base font-semibold">{getEffectiveLifeExpectancy(macro).toFixed(0)} years</div>
                     </div>
                     <div>
-                        <div class="text-sm text-gray-400 flex items-center">
+                        <div class="text-xs text-gray-400 flex items-center">
                             Global AI Population
                             <MetricTooltip text="Total number of AI entities worldwide across all tiers. AI population growth reflects technological advancement and adoption." />
                         </div>
-                        <div class="text-lg font-semibold">{formatCompactNumber(macro.globalAIPopulation.total)}</div>
+                        <div class="text-base font-semibold">{formatCompactNumber(macro.globalAIPopulation.total)}</div>
                     </div>
                     <div>
-                        <div class="text-sm text-gray-400 flex items-center">
+                        <div class="text-xs text-gray-400 flex items-center">
                             Years Elapsed
                             <MetricTooltip text="Number of years that have passed since the start of the game. Time progression unlocks new technologies and changes economic conditions." />
                         </div>
-                        <div class="text-lg font-semibold">{macro.yearsElapsed}</div>
+                        <div class="text-base font-semibold">{macro.yearsElapsed}</div>
                     </div>
                 </div>
             </div>
 
             <!-- Macro Indicators -->
-            <div class="game-panel p-6">
-                <h3 class="text-xl font-semibold mb-4">Economic Indicators</h3>
-                <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <div class="game-panel p-4">
+                <h3 class="text-lg font-semibold mb-2">Economic Indicators</h3>
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
                     <div>
-                        <div class="text-sm text-gray-400 flex items-center">
+                        <div class="text-xs text-gray-400 flex items-center">
                             Global GDP
                             <MetricTooltip text={macro.monetaryStandard === 'bitcoin'
                                 ? "Total global economic output in BTC. Grows with technological advancement (AI, fusion, etc.)."
                                 : "Total global economic output in USD. Grows exponentially with technological advancement (AI, fusion, etc.)."} />
                         </div>
-                        <div class="text-lg font-semibold">{formatLargeCurrency(macro.globalGdp ?? 100_000_000_000_000, macro, mode)}</div>
+                        <div class="text-base font-semibold">{formatLargeCurrency(macro.globalGdp ?? 100_000_000_000_000, macro, mode)}</div>
                     </div>
                     <div>
-                        <div class="text-sm text-gray-400 flex items-center">
+                        <div class="text-xs text-gray-400 flex items-center">
                             GDP Growth Rate
                             <MetricTooltip text="The annual growth rate of the global Gross Domestic Product. Higher GDP growth indicates a stronger economy and can boost company revenues." />
                         </div>
-                        <div class="text-lg font-semibold">{(macro.gdpGrowthRate >= 1 ? (macro.gdpGrowthRate * 100).toFixed(0) : (macro.gdpGrowthRate * 100).toFixed(1))}%</div>
+                        <div class="text-base font-semibold">{(macro.gdpGrowthRate >= 1 ? (macro.gdpGrowthRate * 100).toFixed(0) : (macro.gdpGrowthRate * 100).toFixed(1))}%</div>
                     </div>
                     <div>
-                        <div class="text-sm text-gray-400 flex items-center">
+                        <div class="text-xs text-gray-400 flex items-center">
                             Inflation
                             <MetricTooltip text={macro.monetaryStandard === 'bitcoin'
                                 ? "The rate of price change. Under Bitcoin standard, inflation is typically negative (prices decrease) as the fixed supply makes money more valuable over time."
                                 : "The rate at which prices increase. Inflation erodes purchasing power, making money less valuable over time."} />
                         </div>
-                        <div class="text-lg font-semibold">
+                        <div class="text-base font-semibold">
                             {macro.monetaryStandard === 'bitcoin'
                                 ? `-${(macro.btcDeflationRate * 100).toFixed(1)}%`
                                 : `+${(macro.inflationRate * 100).toFixed(1)}%`}
                         </div>
                     </div>
                     <div>
-                        <div class="text-sm text-gray-400 flex items-center">
+                        <div class="text-xs text-gray-400 flex items-center">
                             Unemployment
                             <MetricTooltip text="The percentage of the workforce that is unemployed. High unemployment can reduce consumer spending and economic growth." />
                         </div>
-                        <div class="text-lg font-semibold">{Math.min(100, Math.max(0, macro.unemploymentRate * 100)).toFixed(1)}%</div>
+                        <div class="text-base font-semibold">{Math.min(100, Math.max(0, macro.unemploymentRate * 100)).toFixed(1)}%</div>
                     </div>
                     <div>
-                        <div class="text-sm text-gray-400 flex items-center">
+                        <div class="text-xs text-gray-400 flex items-center">
                             Interest Rate
                             <MetricTooltip text="The base interest rate in the economy. Higher rates make borrowing more expensive and can slow economic growth, but also increase returns on savings and bonds." />
                         </div>
-                        <div class="text-lg font-semibold">{(macro.interestRate * 100).toFixed(1)}%</div>
+                        <div class="text-base font-semibold">{(macro.interestRate * 100).toFixed(1)}%</div>
                     </div>
                     <div>
-                        <div class="text-sm text-gray-400 flex items-center">
+                        <div class="text-xs text-gray-400 flex items-center">
                             Market Sentiment
                             <MetricTooltip text="Overall investor confidence and market mood on a scale of 0-100. Higher sentiment boosts asset prices and company valuations." />
                         </div>
-                        <div class="text-lg font-semibold">{(macro.marketSentiment * 100).toFixed(0)}/100</div>
+                        <div class="text-base font-semibold">{(macro.marketSentiment * 100).toFixed(0)}/100</div>
                     </div>
                     <div>
-                        <div class="text-sm text-gray-400 flex items-center">
+                        <div class="text-xs text-gray-400 flex items-center">
                             Bitcoin Adoption
                             <MetricTooltip text="The percentage of the global economy using Bitcoin as a monetary standard. Higher adoption accelerates the transition to Bitcoin standard." />
                         </div>
-                        <div class="text-lg font-semibold">{macro.bitcoinAdoption.toFixed(1)}%</div>
+                        <div class="text-base font-semibold">{macro.bitcoinAdoption.toFixed(1)}%</div>
                     </div>
                     <div>
-                        <div class="text-sm text-gray-400 flex items-center">
+                        <div class="text-xs text-gray-400 flex items-center">
                             Fiat Confidence
                             <MetricTooltip text="Public confidence in traditional fiat currency on a scale of 0-100. Lower confidence accelerates Bitcoin adoption and transition to Bitcoin standard." />
                         </div>
-                        <div class="text-lg font-semibold">{macro.fiatConfidence.toFixed(1)}/100</div>
+                        <div class="text-base font-semibold">{macro.fiatConfidence.toFixed(1)}/100</div>
                     </div>
                     <div>
-                        <div class="text-sm text-gray-400 flex items-center">
+                        <div class="text-xs text-gray-400 flex items-center">
                             Monetary Standard
                             <MetricTooltip text="The current monetary system: Fiat (traditional currency), Transitional (mixed system), or Bitcoin (hard money standard). Bitcoin standard causes deflation and changes economic dynamics." />
                         </div>
-                        <div class="text-lg font-semibold capitalize flex items-center gap-2">
+                        <div class="text-base font-semibold capitalize flex items-center gap-2">
                             {macro.monetaryStandard === 'bitcoin' ? '₿' : macro.monetaryStandard === 'transitional' ? '⚡' : '$'}
                             {macro.monetaryStandard}
                         </div>
                     </div>
                     <div>
-                        <div class="text-sm text-gray-400 flex items-center">
+                        <div class="text-xs text-gray-400 flex items-center">
                             AI Workforce %
                             <MetricTooltip text="The percentage of the global workforce that consists of AI employees. Higher percentages indicate greater automation and technological advancement." />
                         </div>
-                        <div class="text-lg font-semibold">{(currentAIWorkforcePct * 100).toFixed(1)}%</div>
+                        <div class="text-base font-semibold">{(currentAIWorkforcePct * 100).toFixed(1)}%</div>
                     </div>
                     <div>
-                        <div class="text-sm text-gray-400 flex items-center">
+                        <div class="text-xs text-gray-400 flex items-center">
                             Political Stability
                             <MetricTooltip text="Measures societal and institutional stability on a scale of 0-100. Events and policy decisions can raise or lower it; low stability increases risk and can affect markets." />
                         </div>
-                        <div class="text-lg font-semibold">{Math.round(macro.politicalStability <= 1 ? macro.politicalStability * 100 : macro.politicalStability)}/100</div>
+                        <div class="text-base font-semibold">{Math.round(macro.politicalStability <= 1 ? macro.politicalStability * 100 : macro.politicalStability)}/100</div>
                     </div>
                     <div>
-                        <div class="text-sm text-gray-400 flex items-center">
+                        <div class="text-xs text-gray-400 flex items-center">
                             Fear Index
                             <MetricTooltip text="Market fear indicator 0-100; high values increase risk-off behavior and affect asset correlations. Events and crises can spike the fear index." />
                         </div>
-                        <div class="text-lg font-semibold">{Math.round(macro.fearIndex)}/100</div>
+                        <div class="text-base font-semibold">{Math.round(macro.fearIndex)}/100</div>
                     </div>
                 </div>
             </div>
@@ -283,9 +283,9 @@
 
         <!-- Time Series Charts -->
         {#if chartHistoryData.length > 0}
-            <div class="game-panel p-6 flex flex-col">
-                <div class="flex items-center justify-between mb-4 flex-shrink-0">
-                    <h3 class="text-xl font-semibold">Economic Indicators - Time Series</h3>
+            <div class="game-panel p-4 flex flex-col">
+                <div class="flex items-center justify-between mb-2 flex-shrink-0">
+                    <h3 class="text-lg font-semibold">Economic Indicators - Time Series</h3>
                     <div class="flex gap-2">
                         <button
                             class="px-3 py-1 rounded text-sm transition-colors {timePeriod === 'month' ? 'bg-blue-600 text-white' : 'bg-gray-700 text-gray-300 hover:bg-gray-600'}"
@@ -436,7 +436,7 @@
     </div>
 {/if}
 {#if !macro || !gameStateData}
-    <div class="game-panel p-6">
+    <div class="game-panel p-4">
         <div class="text-center text-gray-400">Loading world data...</div>
     </div>
 {/if}

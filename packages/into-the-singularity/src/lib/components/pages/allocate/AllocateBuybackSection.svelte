@@ -32,12 +32,12 @@
 </script>
 
 {#if company?.status === 'active' && company?.sharePrice > 0}
-    <div class="game-panel p-6">
-        <h3 class="text-xl font-semibold mb-4 flex items-center gap-1">
+    <div class="game-panel p-4">
+        <h3 class="text-lg font-semibold mb-2 flex items-center gap-1">
             Stock Buyback
             <MetricTooltip text="Spend cash to repurchase and retire shares. Reduces shares outstanding and raises the price per share." />
         </h3>
-        <div class="flex flex-wrap items-end gap-4">
+        <div class="flex flex-wrap items-end gap-3">
             <div class="flex-1 min-w-[200px]">
                 <CashAmountSlider
                     id="buyback-amount"
@@ -51,10 +51,10 @@
             </div>
             {#if buybackPreview}
                 {#if buybackPreview.error}
-                    <p class="text-amber-400 text-sm">{buybackPreview.error}</p>
+                    <p class="text-amber-400 text-xs">{buybackPreview.error}</p>
                 {/if}
                 {#if buybackPreview.sharesRetired != null && buybackPreview.newPrice != null}
-                    <p class="text-sm text-gray-400">
+                    <p class="text-xs text-gray-400">
                         Retires {buybackPreview.sharesRetired.toLocaleString()} shares. New price: <CurrencyAmount value={formatSharePrice(buybackPreview.newPrice)} />
                     </p>
                 {/if}
@@ -68,9 +68,9 @@
             </button>
         </div>
         {#if buybackError}
-            <p class="text-red-400 text-sm mt-2">{buybackError}</p>
+            <p class="text-red-400 text-xs mt-1">{buybackError}</p>
         {/if}
-        <p class="text-xs text-gray-500 mt-2">
+        <p class="text-xs text-gray-500 mt-1">
             Max: <CurrencyAmount value={formatCurrency(company.cash)} />. Min shares after buyback: {MIN_SHARES_OUTSTANDING.toLocaleString()}.
         </p>
     </div>

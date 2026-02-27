@@ -39,9 +39,9 @@
     }: Props = $props();
 </script>
 
-<div class="bg-gray-800 border-b border-gray-700 p-4">
+<div class="bg-gray-800 border-b border-gray-700 p-3">
     <div class="flex items-center justify-between">
-        <div class="flex items-center gap-6">
+        <div class="flex items-center gap-4">
             <div>
                 <div class="text-sm text-gray-400">Date</div>
                 <div class="text-lg font-semibold">{formatGameDate(gameStateData.currentDate)}</div>
@@ -67,7 +67,7 @@
                 </div>
             </div>
         </div>
-        <div class="flex items-center gap-6">
+        <div class="flex items-center gap-4">
             <div>
                 <div class="text-sm text-gray-400">Cash</div>
                 <div class="text-lg font-semibold"><CurrencyAmount value={formatCurrency(company?.cash || 0)} /></div>

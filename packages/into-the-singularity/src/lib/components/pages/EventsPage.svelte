@@ -91,17 +91,17 @@
 </script>
 
 {#if gameStateData && macro}
-    <div class="space-y-6">
+    <div class="space-y-4">
         <div class="flex items-center justify-between">
-            <h2 class="text-2xl font-bold">Events Log</h2>
-            <div class="text-sm text-gray-400">
+            <h2 class="text-xl font-bold">Events Log</h2>
+            <div class="text-xs text-gray-400">
                 Total Events: {events.length}
             </div>
         </div>
 
         <!-- Filters -->
         <div class="game-panel p-4">
-            <div class="flex gap-4 items-center">
+            <div class="flex gap-3 items-center">
                 <div class="flex-1">
                     <input
                         type="text"
@@ -128,21 +128,21 @@
         </div>
 
         <!-- Events List -->
-        <div class="space-y-2 max-h-[calc(100vh-300px)] overflow-y-auto">
+        <div class="space-y-1.5 max-h-[calc(100vh-300px)] overflow-y-auto">
             {#if filteredEvents.length > 0}
                 {#each filteredEvents as event (event.id)}
-                    <div class="game-panel p-4 hover:bg-gray-800 transition-colors">
-                        <div class="flex items-start gap-3">
-                            <div class="w-2 h-2 rounded-full {getEventTypeColor(event)} mt-2 flex-shrink-0"></div>
+                    <div class="game-panel p-3 hover:bg-gray-800 transition-colors">
+                        <div class="flex items-start gap-2">
+                            <div class="w-1.5 h-1.5 rounded-full {getEventTypeColor(event)} mt-1.5 flex-shrink-0"></div>
                             <div class="flex-1 min-w-0">
-                                <div class="flex items-center gap-2 mb-1">
-                                    <h3 class="font-semibold text-lg">{getDisplayTitle(event)}</h3>
+                                <div class="flex items-center gap-2 mb-0.5">
+                                    <h3 class="font-semibold text-base">{getDisplayTitle(event)}</h3>
                                     {#if event.severity}
-                                        <span class="text-yellow-400 text-sm">{getSeverityStars(event.severity)}</span>
+                                        <span class="text-yellow-400 text-xs">{getSeverityStars(event.severity)}</span>
                                     {/if}
                                 </div>
-                                <p class="text-gray-300 text-sm mb-2">{getDisplayDescription(event)}</p>
-                                <div class="flex items-center gap-4 text-xs text-gray-500">
+                                <p class="text-gray-300 text-xs mb-1">{getDisplayDescription(event)}</p>
+                                <div class="flex items-center gap-3 text-xs text-gray-500">
                                     <span>{formatGameDate(event.timestamp)}</span>
                                     <span class="capitalize">{event.type.replace('_', ' ')}</span>
                                     {#if event.companyName}
@@ -155,7 +155,7 @@
                 {/each}
             {/if}
             {#if filteredEvents.length === 0}
-                <div class="game-panel p-6 text-center text-gray-400">
+                <div class="game-panel p-4 text-center text-gray-400 text-sm">
                     No events found
                 </div>
             {/if}
@@ -163,7 +163,7 @@
     </div>
 {/if}
 {#if !gameStateData || !macro}
-    <div class="game-panel p-6">
+    <div class="game-panel p-4">
         <div class="text-center text-gray-400">Loading events...</div>
     </div>
 {/if}

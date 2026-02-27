@@ -32,13 +32,13 @@
     const aiEquivalent = $derived(CorporateCalculator.calculateAIEquivalent(company.aiEmployees));
 </script>
 
-<div class="game-panel p-6">
-    <h3 class="text-xl font-semibold mb-4">AI to Human Workforce Allocation</h3>
-    <div class="mb-4">
-        <div class="text-sm text-gray-400 mb-2">
+<div class="game-panel p-4">
+    <h3 class="text-lg font-semibold mb-2">AI to Human Workforce Allocation</h3>
+    <div class="mb-2">
+        <div class="text-xs text-gray-400 mb-1">
             This setting determines what percentage of payroll goes to AI vs human employees across all budget categories (Engineering, Manufacturing, etc.).
         </div>
-        <div class="text-xs text-gray-500 mb-4">
+        <div class="text-xs text-gray-500 mb-2">
             At 0%, all employees are human. At 100%, all employees are AI. The system will automatically adjust your workforce based on this allocation.
         </div>
     </div>
@@ -54,12 +54,12 @@
         }}
     />
 
-    <div class="mt-4 pt-4 border-t border-gray-700">
-        <h4 class="text-sm font-medium mb-2">Projected Workforce</h4>
-        <div class="grid grid-cols-2 gap-4 text-sm">
+    <div class="mt-3 pt-3 border-t border-gray-700">
+        <h4 class="text-xs font-medium mb-1">Projected Workforce</h4>
+        <div class="grid grid-cols-2 gap-3 text-xs">
             <div>
                 <div class="text-gray-400">Human Employees</div>
-                <div class="text-lg font-semibold">{formatEmployeeCount(projectedWorkforce.cappedHumanCount)}</div>
+                <div class="text-base font-semibold">{formatEmployeeCount(projectedWorkforce.cappedHumanCount)}</div>
                 {#if projectedWorkforce.humanCount > projectedWorkforce.cappedHumanCount}
                     <div class="text-xs text-amber-400">Requested: {formatEmployeeCount(projectedWorkforce.humanCount)} (max 1% of population)</div>
                 {/if}
@@ -68,7 +68,7 @@
             </div>
             <div>
                 <div class="text-gray-400">AI Employees (human-equivalent)</div>
-                <div class="text-lg font-semibold">{formatEmployeeCount(projectedWorkforce.aiCount)}</div>
+                <div class="text-base font-semibold">{formatEmployeeCount(projectedWorkforce.aiCount)}</div>
                 <div class="text-xs text-gray-500">Current: {formatEmployeeCount(Math.floor(aiEquivalent))}</div>
                 <div class="text-xs text-gray-500">Payroll: <CurrencyAmount value={formatCurrency(projectedWorkforce.aiPayroll)} />/week</div>
             </div>

@@ -17,7 +17,7 @@
 </script>
 
 {#if showAwayBanner}
-    <div class="bg-amber-900/80 border-b border-amber-600/50 px-4 py-3 flex items-center justify-between gap-4 flex-wrap">
+    <div class="bg-amber-900/80 border-b border-amber-600/50 px-3 py-1.5 flex items-center justify-between gap-4 flex-wrap">
         <p class="text-amber-100 text-sm">
             Time stopped because <strong>{awayPlayerName}</strong> left. Do you want to vote to boot them?
         </p>

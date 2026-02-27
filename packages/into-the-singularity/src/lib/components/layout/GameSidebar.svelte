@@ -45,16 +45,16 @@
     ];
 </script>
 
-<div class="w-64 bg-gray-800 border-r border-gray-700 p-4">
+<div class="w-64 bg-gray-800 border-r border-gray-700 p-3">
     <nav class="space-y-2">
-        <div class="text-xs uppercase text-gray-500 font-semibold mb-2">Navigation</div>
+        <div class="text-xs uppercase text-gray-500 font-semibold mb-1.5">Navigation</div>
         {#each pages as { id, label }}
             <button
                 onclick={() => {
                     playClick?.();
                     onPageChange(id);
                 }}
-                class="w-full text-left block px-3 py-2 rounded {currentPage === id ? 'bg-gray-700 text-blue-400' : 'hover:bg-gray-700'}"
+                class="w-full text-left block px-2 py-1.5 rounded {currentPage === id ? 'bg-gray-700 text-blue-400' : 'hover:bg-gray-700'}"
             >
                 {label}
             </button>
@@ -64,12 +64,12 @@
                 playClick?.();
                 onOpenDeals();
             }}
-            class="w-full text-left block px-3 py-2 rounded hover:bg-gray-700"
+            class="w-full text-left block px-2 py-1.5 rounded hover:bg-gray-700"
         >
             Deals
         </button>
 
-        <div class="mt-4 pt-4 border-t border-gray-700 nav-actions-row">
+        <div class="mt-3 pt-3 border-t border-gray-700 nav-actions-row">
             {#if showLeaveActions}
                 <button
                     class="flex-1 game-button game-button-primary"
