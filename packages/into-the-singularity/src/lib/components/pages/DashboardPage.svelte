@@ -5,7 +5,6 @@
     import { calculateLoanCost, calculateCreditAvailability } from '$lib/game/market/loans';
     import { formatCurrency as formatCurrencyUtil, formatSharePrice as formatSharePriceUtil, formatLargeCurrency } from '$lib/utils/currencyFormatting';
     import { MetricTooltip, CurrencyAmount } from 'shared-ui';
-    import PortfolioPanel from '$lib/components/PortfolioPanel.svelte';
 
     let company = $derived($currentCompany);
     let macro = $derived($macroState);
@@ -126,17 +125,6 @@
                     </div>
                 </div>
             </div>
-        </div>
-
-        <!-- Portfolio -->
-        <div class="game-panel p-6">
-            <h2 class="text-2xl font-bold mb-4">Portfolio</h2>
-            <PortfolioPanel
-                company={company}
-                macro={macro}
-                formatCurrency={formatCurrency}
-                showCashOrLiquidBitcoin={true}
-            />
         </div>
 
         <!-- Credit & Loans -->

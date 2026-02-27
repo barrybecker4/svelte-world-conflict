@@ -10,11 +10,14 @@
         formatCurrency: (amount: number | null | undefined) => string;
         /** When true, show Cash (or Liquid Bitcoin under bitcoin standard) as first column. Used on both Dashboard and Markets. */
         showCashOrLiquidBitcoin?: boolean;
+        /** When false, tooltips use "this company" instead of "your company". Use when viewing another player's company. */
+        isOwnCompany?: boolean;
     }
 
-    let { company, macro, formatCurrency, showCashOrLiquidBitcoin = false }: Props = $props();
+    let { company, macro, formatCurrency, showCashOrLiquidBitcoin = false, isOwnCompany = true }: Props = $props();
 
     const isBitcoinStandard = $derived(macro?.monetaryStandard === 'bitcoin');
+    const companyLabel = $derived(isOwnCompany ? 'your company' : 'this company');
     const btcPrice = $derived(macro?.assetPrices?.bitcoin ?? 0);
     const liquidBitcoin = $derived(
         btcPrice > 0 ? company.cash / btcPrice + (company.portfolio?.bitcoin ?? 0) : 0
@@ -46,7 +49,7 @@
     <div>
         <div class="text-sm text-gray-400 flex items-center">
             Stock Index
-            <MetricTooltip text="Number of stock index shares owned by your company. The value below shows the total market value of these holdings." />
+            <MetricTooltip text={`Number of stock index shares owned by ${companyLabel}. The value below shows the total market value of these holdings.`} />
         </div>
         <div class="text-lg font-semibold">{formatCompactNumber(company.portfolio.stock_index)} shares</div>
         <div class="text-xs text-gray-500"><CurrencyAmount value={formatCurrency(company.portfolio.stock_index * macro.assetPrices.stockIndex)} /></div>
@@ -55,7 +58,7 @@
         <div>
             <div class="text-sm text-gray-400 flex items-center">
                 Bond Index
-                <MetricTooltip text="Number of bond index shares owned by your company. The value below shows the total market value of these holdings." />
+                <MetricTooltip text={`Number of bond index shares owned by ${companyLabel}. The value below shows the total market value of these holdings.`} />
             </div>
             <div class="text-lg font-semibold">{formatCompactNumber(company.portfolio.bond_index)} shares</div>
             <div class="text-xs text-gray-500"><CurrencyAmount value={formatCurrency(company.portfolio.bond_index * macro.assetPrices.bondIndex)} /></div>
@@ -64,7 +67,7 @@
     <div>
         <div class="text-sm text-gray-400 flex items-center">
             Gold
-            <MetricTooltip text="Amount of gold (in ounces) owned by your company. The value below shows the total market value of these holdings." />
+            <MetricTooltip text={`Amount of gold (in ounces) owned by ${companyLabel}. The value below shows the total market value of these holdings.`} />
         </div>
         <div class="text-lg font-semibold">{formatCompactNumber(company.portfolio.gold)} oz</div>
         <div class="text-xs text-gray-500"><CurrencyAmount value={formatCurrency(company.portfolio.gold * macro.assetPrices.gold)} /></div>
@@ -73,7 +76,7 @@
         <div>
             <div class="text-sm text-gray-400 flex items-center">
                 Bitcoin
-                <MetricTooltip text="Amount of Bitcoin owned by your company. The value below shows the total market value of these holdings." />
+                <MetricTooltip text={`Amount of Bitcoin owned by ${companyLabel}. The value below shows the total market value of these holdings.`} />
             </div>
             <div class="text-lg font-semibold"><CurrencyAmount value={formatBitcoinAmount(company.portfolio.bitcoin)} /></div>
             <div class="text-xs text-gray-500"><CurrencyAmount value={formatCurrency(company.portfolio.bitcoin * macro.assetPrices.bitcoin)} /></div>
@@ -82,7 +85,7 @@
     <div>
         <div class="text-sm text-gray-400 flex items-center">
             Real Estate
-            <MetricTooltip text="Number of real estate units owned by your company. The value below shows the total market value of these holdings." />
+            <MetricTooltip text={`Number of real estate units owned by ${companyLabel}. The value below shows the total market value of these holdings.`} />
         </div>
         <div class="text-lg font-semibold">{formatCompactNumber(company.portfolio.real_estate)} units</div>
         <div class="text-xs text-gray-500"><CurrencyAmount value={formatCurrency(company.portfolio.real_estate * macro.assetPrices.realEstate)} /></div>
