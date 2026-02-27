@@ -334,6 +334,36 @@ describe('calculateValuation', () => {
         const withoutDebt = calculateValuation(noDebtCompany, macro);
         expect(withDebt).toBeLessThan(withoutDebt);
     });
+
+    it('reduces valuation when stock index events apply', () => {
+        const company = makeCompany({
+            industry: 'ai_ml',
+            id: 'stock-event-test',
+            trailingAnnualRevenue: 1e6
+        });
+        const macroNoEvent = makeMacro();
+        const macroWithEvent = makeMacro({ stockIndexEventFactors: { crash: 0.8 } });
+        const withoutEvent = calculateValuation(company, macroNoEvent);
+        const withEvent = calculateValuation(company, macroWithEvent);
+        expect(withEvent).toBeLessThan(withoutEvent);
+    });
+
+    it('different company ids get different stock-index sensitivity (beta)', () => {
+        const macro = makeMacro({ stockIndexEventFactors: { crash: 0.8 } });
+        const companyA = makeCompany({
+            industry: 'ai_ml',
+            id: 'company-beta-a',
+            trailingAnnualRevenue: 1e6
+        });
+        const companyB = makeCompany({
+            industry: 'ai_ml',
+            id: 'company-beta-b',
+            trailingAnnualRevenue: 1e6
+        });
+        const valA = calculateValuation(companyA, macro);
+        const valB = calculateValuation(companyB, macro);
+        expect(valA).not.toBe(valB);
+    });
 });
 
 describe('suggestedLicenseValue', () => {

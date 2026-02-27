@@ -56,4 +56,23 @@ describe('updateCompany', () => {
         expect(company.sharePrice).toBe(0);
         expect(state.eventLog.length).toBe(eventLogLenBefore);
     });
+
+    it('applies deterministic idiosyncratic noise: same seed yields same valuation delta', () => {
+        const config = minimalConfig();
+        const state1 = createInitialGameState(config, minimalSetup(), 'player-1');
+        const state2 = createInitialGameState(config, minimalSetup(), 'player-1');
+        const company1 = Array.from(state1.companies.values())[0];
+        const company2 = Array.from(state2.companies.values())[0];
+        company1.id = 'deterministic-test-id';
+        company2.id = 'deterministic-test-id';
+        company1.valuation = 10_000_000;
+        company2.valuation = 10_000_000;
+        company1.trailingAnnualRevenue = 1_000_000;
+        company2.trailingAnnualRevenue = 1_000_000;
+
+        updateCompany(company1, state1);
+        updateCompany(company2, state2);
+
+        expect(company1.sharePrice).toBe(company2.sharePrice);
+    });
 });

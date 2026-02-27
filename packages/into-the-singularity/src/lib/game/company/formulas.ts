@@ -22,6 +22,7 @@ import {
     getEngineeringEfficiencyMultiplier,
     calculateBudgetAllocationEfficiency
 } from '$lib/game/constants/industryBudgetPreferences';
+import { RandomNumberGenerator } from 'multiplayer-framework/shared';
 
 /**
  * Annual revenue for valuation/business-unit math.
@@ -229,11 +230,17 @@ function applyNetCashToValuation(operationalValuation: number, company: Company,
     return operationalValuation + netCashAdjustment;
 }
 
-function applyStockIndexEvents(valuation: number, macro: MacroState): number {
+/** Per-company market sensitivity: 0.6 (defensive) to 1.0 (cyclical). Deterministic from company id. */
+function getCompanyBeta(companyId: string): number {
+    const rng = new RandomNumberGenerator(companyId);
+    return 0.6 + 0.4 * rng.next();
+}
+
+function applyStockIndexEvents(valuation: number, macro: MacroState, companyId: string): number {
     const stockIndexFactors = macro.stockIndexEventFactors;
     if (!stockIndexFactors || Object.keys(stockIndexFactors).length === 0) return valuation;
     const eventFactor = Object.values(stockIndexFactors).reduce((a, b) => a * b, 1);
-    const beta = 0.7;
+    const beta = getCompanyBeta(companyId);
     const eventMultiplier = 1 + (eventFactor - 1) * beta;
     return valuation * eventMultiplier;
 }
@@ -253,7 +260,7 @@ export function calculateValuation(company: Company, macro: MacroState): number 
     const effectiveGrowthPremium = growthPremium * (0.4 + 0.6 * budgetEfficiency);
     const profitFactor = company.profitMargin > 0 ? 1.2 : 0.8;
     const techAdvantage = CorporateCalculator.calculateTechAdvantage(company, macro);
-    const techPremium = 1 + techAdvantage * 0.5;
+    const techPremium = 1 + techAdvantage * 0.7;
     const sentimentFactor = 1 + (macro.marketSentiment - 0.5) * 0.6;
     const standardAdjustment = getMonetaryStandardAdjustment(macro);
 
@@ -268,7 +275,7 @@ export function calculateValuation(company: Company, macro: MacroState): number 
         budgetEfficiency;
 
     let valuation = applyNetCashToValuation(operationalValuation, company, annualRevenue);
-    valuation = applyStockIndexEvents(valuation, macro);
+    valuation = applyStockIndexEvents(valuation, macro, company.id);
     return Math.max(0, valuation);
 }
 
