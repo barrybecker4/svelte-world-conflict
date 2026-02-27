@@ -7,14 +7,15 @@
     let macro = $derived($macroState);
     let events = $derived(gameStateData?.eventLog || []);
 
-    let filterType = $state<string | null>(null);
+    let filterType = $state<string | null>(null); // null = All Types
     let searchQuery = $state('');
 
+    const effectiveFilterType = $derived(filterType === '' ? null : filterType);
     let filteredEvents = $derived((gameStateData?.eventLog || [])
         .slice()
         .reverse()
         .filter((event: GameEvent) => {
-            if (filterType && event.type !== filterType) return false;
+            if (effectiveFilterType && event.type !== effectiveFilterType) return false;
             const displayTitle = getDisplayTitle(event);
             const displayDesc = getDisplayDescription(event);
             if (searchQuery && !displayTitle.toLowerCase().includes(searchQuery.toLowerCase()) &&
@@ -89,14 +90,18 @@
         return '★'.repeat(severity);
     }
 
-    /** Event timestamp for display; never show a date after the game's current date (guards against bad data). */
+    /** Event timestamp for display. For tech_unlock, always use the event's timestamp (never current date). */
     function getEventDisplayTimestamp(event: GameEvent): Date | string {
         const ts = event.timestamp;
-        const current = gameStateData?.currentDate;
-        if (!current || !ts) return ts;
+        if (!ts) return 'Date unknown';
         const tsDate = ts instanceof Date ? ts : new Date(ts as string);
+        if (isNaN(tsDate.getTime())) return 'Date unknown';
+        if (event.type === 'tech_unlock') {
+            return tsDate;
+        }
+        const current = gameStateData?.currentDate;
+        if (!current) return tsDate;
         const currentDate = current instanceof Date ? current : new Date(current as string);
-        if (isNaN(tsDate.getTime())) return ts;
         return tsDate.getTime() > currentDate.getTime() ? currentDate : tsDate;
     }
 </script>
@@ -126,7 +131,7 @@
                         bind:value={filterType}
                         class="px-3 py-2 bg-gray-800 border border-gray-700 rounded"
                     >
-                        <option value={null}>All Types</option>
+                        <option value="">All Types</option>
                         <option value="black_swan">Black Swan</option>
                         <option value="tech_unlock">Tech Unlock</option>
                         <option value="world_event">World Event</option>
