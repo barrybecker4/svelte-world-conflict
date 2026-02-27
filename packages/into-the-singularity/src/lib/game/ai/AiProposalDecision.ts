@@ -6,6 +6,7 @@
 
 import type { GameState, Proposal, ProposalTerms, Company, AiDifficulty } from '../types';
 import { calculateValuation, suggestedLicensableValue, suggestedBusinessUnitValue } from '$lib/game/company/formulas';
+import { SHARES_OUTSTANDING } from '$lib/game/constants/gameConstants';
 
 const THRESHOLDS: Record<AiDifficulty, number> = {
     easy: 0.6,
@@ -87,7 +88,7 @@ function evaluateStakePurchase(
     const shares = proposal.terms.sharesRequested ?? 0;
     const pricePerShare = proposal.terms.pricePerShare ?? target.sharePrice;
     const offerTotal = shares * pricePerShare;
-    const fairValue = (shares / (target.sharesOutstanding || 1_000_000)) * calculateValuation(target, macro);
+    const fairValue = (shares / (target.sharesOutstanding || SHARES_OUTSTANDING)) * calculateValuation(target, macro);
     if (offerTotal >= fairValue * threshold) {
         return { response: 'accept' };
     }

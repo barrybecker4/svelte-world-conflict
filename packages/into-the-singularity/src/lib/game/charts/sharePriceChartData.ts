@@ -1,4 +1,5 @@
 import type { AggregatedDataPoint } from '$lib/game/macro/macroHistory';
+import { SHARES_OUTSTANDING } from '$lib/game/constants/gameConstants';
 
 export interface SharePriceChartParams {
     historyData: AggregatedDataPoint[];
@@ -24,7 +25,7 @@ export function buildSharePriceChartData(params: SharePriceChartParams): SharePr
 
     if (historyData.length === 0) {
         const startOfYearPrice =
-            selectedCompany.valuationAtStartOfYear / (selectedCompany.sharesOutstanding || 1_000_000);
+            selectedCompany.valuationAtStartOfYear / (selectedCompany.sharesOutstanding || SHARES_OUTSTANDING);
         const currentPrice = selectedCompany.sharePrice;
         if (startOfYearPrice > 0 && currentPrice > 0) {
             return {
@@ -44,7 +45,7 @@ export function buildSharePriceChartData(params: SharePriceChartParams): SharePr
     const currentPrice = selectedCompany.sharePrice;
     if (currentPrice <= 0) return { labels: [], datasets: [] };
 
-    const startOfYearPrice = selectedCompany.valuationAtStartOfYear / (selectedCompany.sharesOutstanding || 1_000_000);
+    const startOfYearPrice = selectedCompany.valuationAtStartOfYear / (selectedCompany.sharesOutstanding || SHARES_OUTSTANDING);
     const companyId = selectedCompany.id;
     const filteredPrices: number[] = [];
     let lastKnown = startOfYearPrice > 0 ? startOfYearPrice : currentPrice;

@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import type { GameConfiguration, PlayerSetup } from '$lib/game/types';
+import { SHARES_OUTSTANDING } from '$lib/game/constants/gameConstants';
 import {
     createCompany,
     buildInitialDailyCosts,
@@ -93,8 +94,8 @@ describe('createCompany', () => {
         expect(company.status).toBe('active');
         expect(company.cash).toBeGreaterThan(0);
         expect(company.valuation).toBeGreaterThan(0);
-        expect(company.sharesOutstanding).toBe(1_000_000);
-        expect(company.sharePrice).toBe(company.valuation / 1_000_000);
+        expect(company.sharesOutstanding).toBe(SHARES_OUTSTANDING);
+        expect(company.sharePrice).toBe(company.valuation / SHARES_OUTSTANDING);
         expect(company.netWorth).toBe(company.cash + company.valuation);
         expect(company.dailyCosts).toBeDefined();
         expect(company.weeklyBudget).toBeDefined();

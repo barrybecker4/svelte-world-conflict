@@ -47,7 +47,7 @@ valuation = annualRevenue * industryPSRatio * growthPremium * profitFactor * tec
 // Under Bitcoin standard: valuation *= 0.25 (P/E compression)
 
 // Share Price
-sharePrice = valuation / 1_000_000  // 1M shares outstanding
+sharePrice = valuation / 10_000_000  // 10M shares outstanding
 
 // Final Score
 score = (log10(netWorth) * 10 * wealthWeight) + (humanityScore * humanityWeight)
