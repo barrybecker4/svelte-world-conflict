@@ -15,13 +15,14 @@
         formatSharePrice: (amount: number | null | undefined) => string;
         formatCurrency: (amount: number | null | undefined) => string;
         isEditable: boolean;
-        buybackAmount: number;
-        onBuybackAmountChange: (value: number) => void;
-        maxBuybackAmount: number | undefined;
-        buybackPreview: { error?: string; sharesRetired?: number; newPrice?: number; valid?: boolean } | null;
-        buybackError: string | null;
-        isBuybackSubmitting: boolean;
-        onExecuteBuyback: () => void;
+        showBuyback?: boolean;
+        buybackAmount?: number;
+        onBuybackAmountChange?: (value: number) => void;
+        maxBuybackAmount?: number | undefined;
+        buybackPreview?: { error?: string; sharesRetired?: number; newPrice?: number; valid?: boolean } | null;
+        buybackError?: string | null;
+        isBuybackSubmitting?: boolean;
+        onExecuteBuyback?: () => void;
     }
 
     let {
@@ -32,12 +33,13 @@
         formatSharePrice,
         formatCurrency,
         isEditable,
-        buybackAmount,
+        showBuyback = false,
+        buybackAmount = 0,
         onBuybackAmountChange,
         maxBuybackAmount,
-        buybackPreview,
-        buybackError,
-        isBuybackSubmitting,
+        buybackPreview = null,
+        buybackError = null,
+        isBuybackSubmitting = false,
         onExecuteBuyback
     }: Props = $props();
 </script>
@@ -87,7 +89,7 @@
         <div class="text-center text-gray-400 py-8">No share price data available</div>
     {/if}
 
-    {#if isEditable && selectedCompany.status === 'active' && selectedCompany.sharePrice > 0}
+    {#if showBuyback && isEditable && selectedCompany.status === 'active' && selectedCompany.sharePrice > 0}
         <div class="mt-6 pt-6 border-t border-gray-700">
             <h3 class="text-lg font-semibold mb-3 flex items-center gap-1">
                 Stock Buyback
@@ -100,7 +102,7 @@
                         label="Amount to spend"
                         cashBalance={selectedCompany.cash}
                         value={buybackAmount}
-                        onValueChange={onBuybackAmountChange}
+                        onValueChange={onBuybackAmountChange ?? (() => {})}
                         formatCurrency={formatCurrency}
                         maxAmountOverride={maxBuybackAmount}
                     />
@@ -118,7 +120,7 @@
                 <button
                     class="px-4 py-2 bg-amber-600 hover:bg-amber-700 rounded font-medium disabled:opacity-50 disabled:cursor-not-allowed"
                     disabled={isBuybackSubmitting || buybackAmount <= 0 || !buybackPreview?.valid || !!buybackPreview?.error}
-                    onclick={onExecuteBuyback}
+                    onclick={() => onExecuteBuyback?.()}
                 >
                     {isBuybackSubmitting ? 'Executing...' : 'Execute Buyback'}
                 </button>

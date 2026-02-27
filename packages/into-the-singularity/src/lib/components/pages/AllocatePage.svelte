@@ -7,11 +7,12 @@ import { calculateLoanCost } from '$lib/game/market/loans';
     import { loadGameCreator } from '$lib/client/stores/clientStorage';
     import type { WeeklyBudget } from '$lib/game/types';
     import { logger } from 'multiplayer-framework/shared';
-    import { formatCurrency as formatCurrencyUtil } from '$lib/utils/currencyFormatting';
+    import { formatCurrency as formatCurrencyUtil, formatSharePrice as formatSharePriceUtil } from '$lib/utils/currencyFormatting';
     import { CurrencyAmount } from 'shared-ui';
     import DiscretionarySpendingSection from './DiscretionarySpendingSection.svelte';
     import AllocateWorkforceSection from './allocate/AllocateWorkforceSection.svelte';
     import AllocateLoanSection from './allocate/AllocateLoanSection.svelte';
+    import AllocateBuybackSection from './allocate/AllocateBuybackSection.svelte';
 import { getEffectiveHumanSalary } from '$lib/game/company/formulas';
 import { WEEKS_PER_YEAR, getMaxHumanEmployeesPerCompany } from '$lib/game/constants/gameConstants';
 
@@ -103,6 +104,59 @@ import { WEEKS_PER_YEAR, getMaxHumanEmployeesPerCompany } from '$lib/game/consta
 
     // Reactive currency formatter - updates when mode changes
     let formatCurrency = $derived((amount: number | null | undefined) => formatCurrencyUtil(amount, macro, mode));
+    let formatSharePrice = $derived((amount: number | null | undefined) => formatSharePriceUtil(amount, macro, mode));
+
+    // Stock buyback (Allocate page only; Companies page shows chart only for comparison)
+    const MIN_SHARES_OUTSTANDING = 100_000;
+    let buybackAmount = $state<number>(0);
+    let buybackError = $state<string | null>(null);
+    let isBuybackSubmitting = $state(false);
+    const maxBuybackAmount = $derived.by(() => {
+        if (!company || company.sharePrice <= 0) return undefined;
+        const maxSharesRetirable = Math.max(0, company.sharesOutstanding - MIN_SHARES_OUTSTANDING);
+        const maxByShares = maxSharesRetirable * company.sharePrice;
+        return Math.min(company.cash * 0.9, maxByShares, company.cash);
+    });
+    $effect(() => {
+        const max = maxBuybackAmount;
+        if (max != null && buybackAmount > max) buybackAmount = max;
+    });
+    const buybackPreview = $derived.by(() => {
+        if (!company || company.status !== 'active') return null;
+        const amount = buybackAmount;
+        if (amount <= 0 || company.sharePrice <= 0) return null;
+        const sharesRetired = Math.floor(amount / company.sharePrice);
+        if (sharesRetired <= 0) return null;
+        const newShares = company.sharesOutstanding - sharesRetired;
+        if (newShares < MIN_SHARES_OUTSTANDING) return { error: `Would reduce shares below minimum (${MIN_SHARES_OUTSTANDING.toLocaleString()})` };
+        const newPrice = company.valuation / newShares;
+        return { sharesRetired, newPrice, valid: amount <= company.cash };
+    });
+    async function executeBuyback() {
+        if (!gameId || !playerId || !company || company.status !== 'active') return;
+        if (buybackAmount <= 0) { buybackError = 'Select an amount to spend'; return; }
+        if (buybackAmount > company.cash) { buybackError = 'Insufficient cash'; return; }
+        buybackError = null;
+        isBuybackSubmitting = true;
+        try {
+            const response = await fetch(`/api/game/${gameId}/action`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ action: 'stock_buyback', playerId, data: { amount: buybackAmount } })
+            });
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok) {
+                buybackError = (data as { error?: string }).error ?? 'Buyback failed';
+                return;
+            }
+            buybackAmount = 0;
+        } catch (error) {
+            logger.error('Buyback error:', error);
+            buybackError = 'Request failed';
+        } finally {
+            isBuybackSubmitting = false;
+        }
+    }
 
     // Loan slider limits (for Request Loan and Repay Loan)
     let maxLoanRequest = $derived(company ? Math.max(0, (company.creditLine ?? 0) - (company.creditUsed ?? 0)) : 0);
@@ -221,6 +275,18 @@ import { WEEKS_PER_YEAR, getMaxHumanEmployeesPerCompany } from '$lib/game/consta
             {company}
             {formatCurrency}
             onBudgetChange={() => onBudgetChange()}
+        />
+        <AllocateBuybackSection
+            {company}
+            {formatSharePrice}
+            {formatCurrency}
+            {buybackAmount}
+            onBuybackAmountChange={(v) => (buybackAmount = v)}
+            maxBuybackAmount={maxBuybackAmount}
+            buybackPreview={buybackPreview}
+            buybackError={buybackError}
+            isBuybackSubmitting={isBuybackSubmitting}
+            onExecuteBuyback={executeBuyback}
         />
         </div>
 
