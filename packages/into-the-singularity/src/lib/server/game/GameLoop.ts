@@ -142,6 +142,7 @@ export class GameLoop {
         const macro = this.state.macro;
         const currentDate = this.state.currentDate;
         const config = this.state.config;
+        const isFirstTick = this.state.tickCount === 0;
         for (const milestone of newMilestones) {
             const milestoneInfo = getMilestone(milestone);
             const title = milestoneInfo?.name ?? milestone;
@@ -150,14 +151,16 @@ export class GameLoop {
             const ramifications = hasEffects
                 ? ' Ramifications: may unlock new capabilities, expand addressable markets, or shift macro conditions.'
                 : '';
-            appendEvent(this.state, {
-                id: uuidv4(),
-                type: 'tech_unlock',
-                timestamp: new Date(currentDate),
-                title,
-                description: baseDesc + ramifications,
-                data: { milestone }
-            });
+            if (!isFirstTick) {
+                appendEvent(this.state, {
+                    id: uuidv4(),
+                    type: 'tech_unlock',
+                    timestamp: new Date(currentDate),
+                    title,
+                    description: baseDesc + ramifications,
+                    data: { milestone }
+                });
+            }
             this.ensurePolicyState();
             queuePolicyQuestionsForMilestone(
                 macro,
