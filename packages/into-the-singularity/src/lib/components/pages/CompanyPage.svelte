@@ -60,8 +60,10 @@
     // Map of founderId -> isAI for identifying AI players
     let playerIsAIMap = $state<Map<string, boolean>>(new Map());
     let playerLoadError = $state<string | null>(null);
+    let winnerCompanyId = $state<string | undefined>(undefined);
+    let gameStatus = $state<string | null>(null);
 
-    // Update AI map when game state changes (companies are available). Browser only — avoid fetch during SSR.
+    // Update AI map and winner when game state changes (companies are available). Browser only — avoid fetch during SSR.
     $effect(() => {
         if (!browser || !gameStateSnapshot || !gameId) return;
         const snapshot = gameStateSnapshot;
@@ -73,7 +75,11 @@
                     return null;
                 }
                 const jsonPromise = response.json();
-                return (await jsonPromise) as { players?: PlayerRecord[] };
+                return (await jsonPromise) as {
+                    players?: PlayerRecord[];
+                    status?: string;
+                    winnerCompanyId?: string;
+                };
             })
             .then((data) => {
                 if (data?.players && snapshot) {
@@ -87,6 +93,8 @@
                     }
                     playerIsAIMap = map;
                 }
+                if (data?.status !== undefined) gameStatus = data.status;
+                if (data?.winnerCompanyId !== undefined) winnerCompanyId = data.winnerCompanyId;
             })
             .catch((error) => {
                 logger.warn('Failed to update player AI map:', error);
@@ -245,6 +253,7 @@
                 selectedCompanyId={selectedCompanyId}
                 playerId={playerId}
                 playerIsAIMap={playerIsAIMap}
+                winnerCompanyId={gameStatus === 'COMPLETED' ? winnerCompanyId : undefined}
                 onSelect={selectCompany}
             />
         </div>

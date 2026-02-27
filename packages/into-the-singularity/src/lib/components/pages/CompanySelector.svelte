@@ -6,10 +6,11 @@
         selectedCompanyId: string | null;
         playerId: string | null;
         playerIsAIMap: Map<string, boolean>;
+        winnerCompanyId?: string;
         onSelect: (companyId: string) => void;
     }
 
-    let { allCompanies, selectedCompanyId, playerId, playerIsAIMap, onSelect }: Props = $props();
+    let { allCompanies, selectedCompanyId, playerId, playerIsAIMap, winnerCompanyId, onSelect }: Props = $props();
 </script>
 
 {#if allCompanies.length > 1}
@@ -23,7 +24,9 @@
                         : 'border-transparent text-gray-400 hover:text-gray-300'}"
                     onclick={() => onSelect(comp.id)}
                 >
-                    {#if playerIsAIMap.get(comp.founderId)}
+                    {#if winnerCompanyId && comp.id === winnerCompanyId}
+                        <span class="mr-2">🏆</span>
+                    {:else if playerIsAIMap.get(comp.founderId)}
                         <span class="mr-2">🤖</span>
                     {:else}
                         <span class="mr-2">👤</span>
@@ -40,7 +43,9 @@
     <div class="game-panel p-4">
         <div class="text-sm text-gray-400">
             Showing:
-            {#if playerIsAIMap.get(allCompanies[0].founderId)}
+            {#if winnerCompanyId && allCompanies[0].id === winnerCompanyId}
+                <span class="mr-1">🏆</span>
+            {:else if playerIsAIMap.get(allCompanies[0].founderId)}
                 <span class="mr-1">🤖</span>
             {:else}
                 <span class="mr-1">👤</span>

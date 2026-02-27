@@ -241,4 +241,41 @@ describe('processBlackSwanEvents', () => {
         expect(c.portfolio.bitcoin).toBe(expectedBtc);
         expect(c.cash).toBe(initialCash);
     });
+
+    it('caps bond conversion at allocable supply and revalues BTC when conversion would exceed supply', () => {
+        const bondPrice = 100;
+        const btcPrice = 50_000;
+        const supply = 1_000;
+        const maxGameHoldings = supply * 0.1;
+        const portfolioA = createEmptyPortfolio();
+        portfolioA.bond_index = 1_000_000;
+        const portfolioB = createEmptyPortfolio();
+        portfolioB.bond_index = 500_000;
+        const companyA = minimalCompany({ id: 'a', portfolio: portfolioA });
+        const companyB = minimalCompany({ id: 'b', portfolio: portfolioB });
+        const state = minimalGameState({
+            macro: {
+                ...minimalGameState().macro,
+                monetaryStandard: 'bitcoin',
+                occurredEventIds: [],
+                btcCirculatingSupply: supply,
+                assetPrices: { stockIndex: 100, bondIndex: bondPrice, gold: 2000, bitcoin: btcPrice, realEstate: 300_000 }
+            } as unknown as MacroState,
+            companies: new Map([
+                ['a', companyA],
+                ['b', companyB]
+            ])
+        });
+
+        triggerBitcoinStandardEvent(state);
+
+        const totalBondDollars = 1_000_000 * bondPrice + 500_000 * bondPrice;
+        expect(companyA.portfolio.bond_index).toBe(0);
+        expect(companyB.portfolio.bond_index).toBe(0);
+        const totalBtc = (companyA.portfolio.bitcoin ?? 0) + (companyB.portfolio.bitcoin ?? 0);
+        expect(totalBtc).toBeCloseTo(maxGameHoldings, 10);
+        expect(companyA.portfolio.bitcoin).toBeCloseTo(maxGameHoldings * (1_000_000 * bondPrice) / totalBondDollars, 10);
+        expect(companyB.portfolio.bitcoin).toBeCloseTo(maxGameHoldings * (500_000 * bondPrice) / totalBondDollars, 10);
+        expect(state.macro.assetPrices.bitcoin).toBeCloseTo(totalBondDollars / maxGameHoldings, 5);
+    });
 });

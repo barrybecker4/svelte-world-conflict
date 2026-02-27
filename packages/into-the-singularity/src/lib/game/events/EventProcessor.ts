@@ -11,6 +11,7 @@ import {
 import { appendEvent } from '../utils/eventLogUtils';
 import { v4 as uuidv4 } from 'uuid';
 import { applyPrimaryEffectsForEvent, applySecondaryEffectsForEvent } from './eventEffects';
+import { getBtcSupplyInfo } from '../market/bitcoin';
 import { queueCascadeTriggers } from './eventCascades';
 
 /** Trim occurredEventIds to cap; preserves blocker IDs needed for event logic. */
@@ -173,6 +174,12 @@ function getCompaniesMap(state: GameState): Map<string, import('../types').Compa
     return new Map(entries);
 }
 
+/**
+ * Convert all companies' bond holdings to Bitcoin at transition to Bitcoin standard.
+ * Total BTC allocated is capped at allocable supply (maxGameHoldings). If bond value
+ * would exceed that at market price, we allocate the available BTC proportionally and
+ * revalue the Bitcoin price so total value is preserved (effective "raise the value of each BTC").
+ */
 function convertBondsToBitcoinForAllCompanies(state: GameState): void {
     const companies = getCompaniesMap(state);
     const macro = state.macro;
@@ -180,19 +187,50 @@ function convertBondsToBitcoinForAllCompanies(state: GameState): void {
     const btcPrice = macro.assetPrices?.bitcoin ?? 0;
     if (bondPrice <= 0 || btcPrice <= 0) return;
 
+    const { maxGameHoldings, totalHeld } = getBtcSupplyInfo(macro, companies);
+    const availableForConversion = Math.max(0, maxGameHoldings - totalHeld);
+
+    const entries: { company: import('../types').Company; bondDollars: number }[] = [];
+    let totalBondDollars = 0;
     for (const company of companies.values()) {
         if (company.status !== 'active') continue;
         if (!company.portfolio || typeof company.portfolio !== 'object') continue;
         const bondQty = company.portfolio.bond_index ?? 0;
         if (bondQty <= 0) continue;
-
         const dollarsFromBonds = bondQty * bondPrice;
-        company.portfolio.bond_index = 0;
-        company.cash += dollarsFromBonds;
-        const btcToAdd = dollarsFromBonds / btcPrice;
-        company.portfolio.bitcoin = (company.portfolio.bitcoin ?? 0) + btcToAdd;
-        company.cash -= dollarsFromBonds;
+        entries.push({ company, bondDollars: dollarsFromBonds });
+        totalBondDollars += dollarsFromBonds;
     }
+    if (totalBondDollars <= 0) return;
+
+    const totalBtcAtMarketPrice = totalBondDollars / btcPrice;
+
+    if (totalBtcAtMarketPrice <= availableForConversion) {
+        for (const { company, bondDollars } of entries) {
+            company.portfolio!.bond_index = 0;
+            company.cash += bondDollars;
+            const btcToAdd = bondDollars / btcPrice;
+            company.portfolio!.bitcoin = (company.portfolio!.bitcoin ?? 0) + btcToAdd;
+            company.cash -= bondDollars;
+        }
+        return;
+    }
+
+    if (availableForConversion <= 0) {
+        for (const { company, bondDollars } of entries) {
+            company.portfolio!.bond_index = 0;
+            company.cash += bondDollars;
+        }
+        return;
+    }
+
+    const effectiveBtcPrice = totalBondDollars / availableForConversion;
+    for (const { company, bondDollars } of entries) {
+        company.portfolio!.bond_index = 0;
+        const btcShare = availableForConversion * (bondDollars / totalBondDollars);
+        company.portfolio!.bitcoin = (company.portfolio!.bitcoin ?? 0) + btcShare;
+    }
+    macro.assetPrices!.bitcoin = effectiveBtcPrice;
 }
 
 /**
