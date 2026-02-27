@@ -65,6 +65,9 @@ describe('singularity deferred event', () => {
             const setup = minimalPlayerSetup();
             const state = createInitialGameState(config, setup, 'player-1');
             state.macro.achievedMilestones = ['asi'];
+            state.macro.achievedMilestoneDates = {
+                asi: addDays(new Date(2048, 0, 1), -400).toISOString()
+            };
             state.macro.singularityReached = false;
             let gameDate = new Date(2048, 0, 1);
             let unlockDate: Date | null = null;
@@ -84,6 +87,30 @@ describe('singularity deferred event', () => {
             expect(state.macro.singularityEventScheduledFor).toBeDefined();
             expect(unlockDate).not.toBeNull();
             expect(state.macro.singularityEventScheduledFor!.getTime()).toBe(addDays(unlockDate!, 7).getTime());
+        });
+
+        it('does not unlock milestone until minDaysAfterPrereq has passed since latest prerequisite', () => {
+            const state = createInitialGameState(minimalConfig(), minimalPlayerSetup(), 'player-1');
+            const baseDate = new Date(2029, 0, 1);
+            state.macro.achievedMilestones = ['quantum_10_qubits', 'advanced_llms'];
+            state.macro.achievedMilestoneDates = {
+                quantum_10_qubits: baseDate.toISOString(),
+                advanced_llms: baseDate.toISOString()
+            };
+
+            const q100 = TECH_MILESTONES.find(m => m.id === 'quantum_100_qubits');
+            if (!q100) throw new Error('quantum_100_qubits milestone not found');
+            q100.globalProgress = 100;
+
+            advanceGlobalTech(state.macro, baseDate);
+            expect(state.macro.achievedMilestones).not.toContain('quantum_100_qubits');
+
+            const laterDate = addDays(baseDate, 181);
+            advanceGlobalTech(state.macro, laterDate);
+            expect(state.macro.achievedMilestones).toContain('quantum_100_qubits');
+            expect(state.macro.achievedMilestoneDates?.['quantum_100_qubits']).toBe(laterDate.toISOString());
+
+            q100.globalProgress = 0;
         });
     });
 

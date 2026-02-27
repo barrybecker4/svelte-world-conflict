@@ -73,6 +73,8 @@ export interface MacroState {
 
     // Tech
     achievedMilestones: string[];
+    /** When each global milestone was achieved (ISO date string). Used for minDaysAfterPrereq. */
+    achievedMilestoneDates?: Record<string, string>;
     globalAIPopulation: GlobalAIPopulation;
     aiProductivityGain: number;
     energyCostMultiplier: number;
