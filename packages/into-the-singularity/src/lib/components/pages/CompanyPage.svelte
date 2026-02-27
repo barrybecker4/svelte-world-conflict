@@ -163,6 +163,9 @@
         macroHistoryForCharts?.currentDate ?? (gameStateSnapshot as GameState | null)?.currentDate ?? new Date()
     );
 
+    // Values below this are treated as 0 so dust (e.g. floating-point debt) does not dominate the pie when discretionary is 0
+    const COST_BREAKDOWN_DUST = 1e-12;
+
     // Single cost breakdown: R&D, Marketing, Lobbying, Engineering, Manufacturing, Debt Service (matches allocation sliders)
     const costBreakdownPieData = $derived.by(() => {
         if (!selectedCompany) return { labels: [] as string[], data: [] as number[], colors: [] as string[], total: 0 };
@@ -171,7 +174,7 @@
         const costs = getSmoothedDailyCosts(selectedCompany);
         const wb = selectedCompany.weeklyBudget;
         const daily = DAYS_PER_WEEK;
-        const items = [
+        const rawItems = [
             { label: 'R&D', value: (smoothedWeekly * (wb.rdPercent / 100)) / daily, color: '#8b5cf6' },
             { label: 'Marketing', value: (smoothedWeekly * (wb.marketingPercent / 100)) / daily, color: '#ec4899' },
             { label: 'Lobbying', value: (smoothedWeekly * (wb.lobbyingPercent / 100)) / daily, color: '#06b6d4' },
@@ -179,6 +182,7 @@
             { label: 'Manufacturing', value: (smoothedWeekly * (wb.manufacturingPercent / 100)) / daily, color: '#eab308' },
             { label: 'Debt Service', value: costs.debtService, color: '#ef4444' }
         ];
+        const items = rawItems.map((i) => ({ ...i, value: Math.abs(i.value) < COST_BREAKDOWN_DUST ? 0 : i.value }));
         const total = items.reduce((sum, i) => sum + i.value, 0);
         return {
             labels: items.map((i) => i.label),

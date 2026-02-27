@@ -22,7 +22,7 @@
             <MetricTooltip text="Allocated budget and debt service: R&D, Marketing, Lobbying, Engineering, Manufacturing, Debt Service. Matches your allocation sliders." />
         </span>
     </div>
-    {#if costBreakdownPieData.total > 0}
+    {#if costBreakdownPieData.data.length > 0}
         <PieChart
             title="Cost breakdown"
             labels={costBreakdownPieData.labels}
@@ -31,8 +31,7 @@
             height="280px"
             valueFormat={(value) => formatCurrency(value)}
         />
-    {/if}
-    {#if costBreakdownPieData.data.length === 0}
+    {:else}
         <div class="text-center text-gray-400 py-8">No cost data</div>
     {/if}
 </div>
