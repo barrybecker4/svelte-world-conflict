@@ -19,7 +19,8 @@ import {
     HUMAN_INFRASTRUCTURE_PERCENT,
     DAYS_PER_YEAR,
     INITIAL_PRODUCT_QUALITY,
-    INITIAL_BRAND_STRENGTH
+    INITIAL_BRAND_STRENGTH,
+    SHARES_OUTSTANDING
 } from '$lib/game/constants/gameConstants';
 import { getPatentsForIndustry } from '$lib/game/patents/patents';
 
@@ -107,7 +108,7 @@ export function createCompany(setup: PlayerSetup, config: GameConfiguration, fou
 
     const dailyCosts = buildInitialDailyCosts(startingEmployees, baseAnnualSalary);
     const valuation = startingCapital * 5;
-    const sharesOutstanding = 1_000_000;
+    const sharesOutstanding = SHARES_OUTSTANDING;
 
     return {
         id: uuidv4(),
@@ -123,7 +124,7 @@ export function createCompany(setup: PlayerSetup, config: GameConfiguration, fou
         dailyRevenue: 0,
         dailyCosts,
         weeklyRevenue: 0,
-        trailingAnnualRevenue: startingCapital * 2,
+        trailingAnnualRevenue: startingCapital * 0.1,
         revenueGrowthRate: 0,
         valuation,
         valuationAtStartOfYear: valuation,

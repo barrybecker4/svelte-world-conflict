@@ -4,6 +4,7 @@
     import type { GameState, Company, Proposal, ProposalType, ProposalTerms, MacroState } from '$lib/game/types';
     import { calculateValuation, suggestedLicensableValue, suggestedBusinessUnitValue } from '$lib/game/company/formulas';
     import { PROPOSAL_TYPE_LABELS } from '$lib/game/constants/dealConstants';
+    import { SHARES_OUTSTANDING } from '$lib/game/constants/gameConstants';
     import { INDUSTRIES } from '$lib/game/constants';
     import { TECH_MILESTONES } from '$lib/game/techTree/techTreeMilestones';
     import { getPatent } from '$lib/game/patents/patents';
@@ -109,7 +110,7 @@
     );
     const suggestedStakeValue = $derived(
         selectedTargetCompany && terms.sharesRequested
-            ? (terms.sharesRequested / (selectedTargetCompany.sharesOutstanding || 1_000_000)) *
+            ? (terms.sharesRequested / (selectedTargetCompany.sharesOutstanding || SHARES_OUTSTANDING)) *
               (selectedTargetCompany.valuation || 0)
             : 0
     );
@@ -331,7 +332,7 @@
                 {/if}
                 <label class="block mb-2">
                     <span class="text-sm">Shares</span>
-                    <input type="number" min="1" max={selectedTargetCompany?.sharesOutstanding ?? 1_000_000} class="input" bind:value={terms.sharesRequested} />
+                    <input type="number" min="1" max={selectedTargetCompany?.sharesOutstanding ?? SHARES_OUTSTANDING} class="input" bind:value={terms.sharesRequested} />
                 </label>
                 {#if company && (terms.sharesRequested ?? 0) > 0}
                     <div class="mb-2">

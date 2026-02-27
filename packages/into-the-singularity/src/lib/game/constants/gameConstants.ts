@@ -16,7 +16,10 @@ export const WEEKS_PER_YEAR = 52;
 export const WEEKS_PER_MONTH = WEEKS_PER_YEAR / 12;
 
 /** Shares outstanding for valuation calculation */
-export const SHARES_OUTSTANDING = 1_000_000;
+export const SHARES_OUTSTANDING = 10_000_000;
+
+/** Exponential smoothing alpha for valuation: each day valuation = (1-alpha)*prev + alpha*capped. Lower = slower adjustment toward raw valuation. */
+export const VALUATION_SMOOTHING_ALPHA = 0.2;
 
 /** Base annual salary multiplier */
 export const BASE_ANNUAL_SALARY = 110_000;
