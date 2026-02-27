@@ -48,10 +48,10 @@ export const AI_INFRASTRUCTURE_PERCENT = 0.08;
 export const MAX_HISTORY_DAYS = 1825;
 
 /** Hard cap on macro history array length to avoid worker OOM in long games */
-export const MAX_MACRO_HISTORY_ENTRIES = 100;
+export const MAX_MACRO_HISTORY_ENTRIES = 70;
 
-/** Max macro history entries sent in WebSocket broadcast. Must be 100 to include full 5-year chart data. */
-export const BROADCAST_MACRO_HISTORY_ENTRIES = 100;
+/** Max macro history entries sent in WebSocket broadcast. Chart data fetched on-demand via macro-history API. */
+export const BROADCAST_MACRO_HISTORY_ENTRIES = 70;
 
 /** Recent entries sent in broadcast for "current" displays. Chart data fetched on-demand via macro-history API. */
 export const BROADCAST_MACRO_HISTORY_RECENT_ENTRIES = 7;
@@ -61,7 +61,7 @@ export const MACRO_HISTORY_REFRESH_MS_WEEK_MONTH_YEAR = 2000;
 export const MACRO_HISTORY_REFRESH_MS_5YEARS = 10000;
 
 /** Recent entries keep full companySharePrices for share price charts; older entries strip to reduce memory */
-export const RECENT_FULL_MACRO_ENTRIES = 30;
+export const RECENT_FULL_MACRO_ENTRIES = 15;
 
 /** Macro history: 10 for last month (3-day) + 12 for last year (monthly) + 5 for last 5 years (yearly) = 27 */
 export const RECENT_MONTH_DAYS = 30;
@@ -110,6 +110,9 @@ export const PROPOSAL_PRUNE_DAYS = 90;
 /** Maximum policy decisions to retain (prevents unbounded growth in long games) */
 export const MAX_POLICY_DECISIONS = 80;
 
+/** Cap on occurredEventIds (prevents unbounded growth; preserves blocker IDs for event logic) */
+export const MAX_OCCURRED_EVENT_IDS = 60;
+
 /** Policy vote timeout in real time (ms). Time is paused until this expires or all vote. */
 export const POLICY_VOTE_TIMEOUT_MS = 60 * 1000;
 
@@ -121,8 +124,8 @@ export const POLICY_VOTE_TIMEOUT_MS_STEP = 30 * 1000;
 /** First mover bonus percentage (20%) */
 export const FIRST_MOVER_BONUS = 0.2;
 
-/** Maximum event log size (keep only recent events; higher value improves historical perspective) */
-export const MAX_EVENT_LOG_SIZE = 150;
+/** Maximum event log size (keep only recent events; reduced to limit worker heap in long games) */
+export const MAX_EVENT_LOG_SIZE = 100;
 
 /**
  * Market share redistribution (weekly, per industry).
@@ -162,10 +165,7 @@ export const AI_EQUIVALENT_WEIGHTS = {
     executives: 10.0
 } as const;
 
-/**
- * Broadcast payload limits (WebSocket worker). Event log trimmed; macro history sent in full
- * so "Last 5 Years" chart does not flicker between tick and WebSocket updates.
- */
-export const BROADCAST_EVENT_LOG_ENTRIES = 50;
+/** Broadcast payload limits (WebSocket worker). Smaller values reduce worker heap pressure. */
+export const BROADCAST_EVENT_LOG_ENTRIES = 30;
 
 export * from './bitcoinConstants';

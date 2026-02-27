@@ -30,9 +30,9 @@ const activeLoops = new Map<
 >();
 
 const TICK_INTERVAL_MS = 1000; // Process ticks every 1 second (client requests at this interval)
-const BROADCAST_INTERVAL_MS = 3000; // Larger interval reduces worker allocation rate
-/** At most one PUT /state per game per this interval (reduces DO compute requests). */
-const SAVE_THROTTLE_MS = 2000;
+const BROADCAST_INTERVAL_MS = 5000; // Larger interval reduces worker heap pressure (OOM mitigation)
+/** At most one PUT /state per game per this interval (reduces DO compute and heap churn). */
+const SAVE_THROTTLE_MS = 4000;
 
 /**
  * Minimum real-time interval between game ticks.

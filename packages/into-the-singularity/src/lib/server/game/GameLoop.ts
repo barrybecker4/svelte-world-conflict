@@ -60,7 +60,7 @@ export class GameLoop {
         }
         this.broadcastState = {
             lastBroadcastTime: Date.now(),
-            BROADCAST_INTERVAL_MS: 2000,
+            BROADCAST_INTERVAL_MS: 5000,
             previousSharePriceByCompany
         };
         if (this.state.events.length === 0) {

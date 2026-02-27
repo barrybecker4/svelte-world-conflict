@@ -26,6 +26,15 @@ export function prerequisiteMet(
 /**
  * Get all events that match prerequisites and are not blocked by occurred events.
  */
+/** Event IDs that block other events; must be preserved when pruning occurredEventIds. */
+const BLOCKER_EVENT_IDS = new Set(
+    BLACK_SWAN_EVENTS.flatMap(e => e.blockedByEvents ?? [])
+);
+
+export function getBlockerEventIds(): Set<string> {
+    return BLOCKER_EVENT_IDS;
+}
+
 export function getAvailableEvents(
     macro: {
         achievedMilestones: string[];
