@@ -35,7 +35,7 @@
 
     const pages: { id: PageId; label: string }[] = [
         { id: 'dashboard', label: 'Dashboard' },
-        { id: 'company', label: 'Company' },
+        { id: 'company', label: 'Companies' },
         { id: 'allocate', label: 'Allocate' },
         { id: 'workforce', label: 'Workforce' },
         { id: 'research', label: 'Research' },

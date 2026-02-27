@@ -145,72 +145,6 @@
     const formatCurrency = $derived((amount: number | null | undefined) => formatCurrencyUtil(amount, macro, mode));
     const formatSharePrice = $derived((amount: number | null | undefined) => formatSharePriceUtil(amount, macro, mode));
 
-    const MIN_SHARES_OUTSTANDING = 100_000;
-    let buybackAmount = $state<number>(0);
-    let buybackError = $state<string | null>(null);
-    let isBuybackSubmitting = $state(false);
-
-    const maxBuybackAmount = $derived.by(() => {
-        if (!selectedCompany || selectedCompany.sharePrice <= 0) return undefined;
-        const maxSharesRetirable = Math.max(0, selectedCompany.sharesOutstanding - MIN_SHARES_OUTSTANDING);
-        const maxByShares = maxSharesRetirable * selectedCompany.sharePrice;
-        return Math.min(selectedCompany.cash * 0.9, maxByShares, selectedCompany.cash);
-    });
-
-    $effect(() => {
-        const max = maxBuybackAmount;
-        if (max != null && buybackAmount > max) {
-            buybackAmount = max;
-        }
-    });
-
-    const buybackPreview = $derived.by(() => {
-        if (!selectedCompany || !isEditable || selectedCompany.status !== 'active') return null;
-        const amount = buybackAmount;
-        if (amount <= 0) return null;
-        if (selectedCompany.sharePrice <= 0) return null;
-        const sharesRetired = Math.floor(amount / selectedCompany.sharePrice);
-        if (sharesRetired <= 0) return null;
-        const newShares = selectedCompany.sharesOutstanding - sharesRetired;
-        if (newShares < MIN_SHARES_OUTSTANDING) return { error: `Would reduce shares below minimum (${MIN_SHARES_OUTSTANDING.toLocaleString()})` };
-        const newPrice = selectedCompany.valuation / newShares;
-        return { sharesRetired, newPrice, valid: amount <= selectedCompany.cash };
-    });
-
-    async function executeBuyback() {
-        if (!gameId || !playerId || !selectedCompany || !isEditable) return;
-        const amount = buybackAmount;
-        if (amount <= 0) {
-            buybackError = 'Select an amount to spend';
-            return;
-        }
-        if (amount > selectedCompany.cash) {
-            buybackError = 'Insufficient cash';
-            return;
-        }
-        buybackError = null;
-        isBuybackSubmitting = true;
-        try {
-            const response = await fetch(`/api/game/${gameId}/action`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ action: 'stock_buyback', playerId, data: { amount } })
-            });
-            const jsonPromise = response.json();
-            const data = await jsonPromise.catch(() => ({}));
-            if (!response.ok) {
-                buybackError = (data as { error?: string }).error ?? 'Buyback failed';
-                return;
-            }
-            buybackAmount = 0;
-        } catch (error) {
-            logger.error('Buyback error:', error);
-            buybackError = 'Request failed';
-        } finally {
-            isBuybackSubmitting = false;
-        }
-    }
-
     function selectCompany(companyId: string) {
         selectedCompanyId = companyId;
     }
@@ -324,13 +258,7 @@
             formatSharePrice={formatSharePrice}
             formatCurrency={formatCurrency}
             isEditable={isEditable}
-            buybackAmount={buybackAmount}
-            onBuybackAmountChange={(v) => (buybackAmount = v)}
-            maxBuybackAmount={maxBuybackAmount}
-            buybackPreview={buybackPreview}
-            buybackError={buybackError}
-            isBuybackSubmitting={isBuybackSubmitting}
-            onExecuteBuyback={executeBuyback}
+            showBuyback={false}
         />
         <CostBreakdownSection costBreakdownPieData={costBreakdownPieData} formatCurrency={formatCurrency} />
         <div class="game-panel p-6">
