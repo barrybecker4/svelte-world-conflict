@@ -77,6 +77,8 @@
     let lastEventCount = -1; // -1 = uninitialized, don't show pre-existing events on join-in-progress
     let lastPolicyDebugLog = 0;
     let policyQuestionsPrompted = $state<Set<string>>(new Set());
+    /** Client-only: questions we've voted on; survives stale state overwrites so we never re-show them */
+    let policyQuestionsWeVotedOn = $state<Set<string>>(new Set());
     let previousCompanyStatus: 'active' | 'bankrupt' | 'acquired' | null = null;
     let showFeedbackDialog = $state(false);
     let playerName = $state<string | undefined>(undefined);
@@ -177,9 +179,16 @@
     );
     let showAwayBanner = $derived(!!(awayPlayerId && awayPlayerName && awayPlayerId !== playerId && company?.status === 'active'));
 
-    let pendingPolicyQuestion = $derived.by(() =>
-        getPendingPolicyQuestion(macro, playerId, company?.status === 'active')
-    );
+    let pendingPolicyQuestion = $derived.by(() => {
+        const pending = macro?.pendingPolicyQuestions;
+        if (!pending?.length || !playerId || company?.status !== 'active') return null;
+        for (const pq of pending) {
+            if (pq.resolved) continue;
+            if (policyQuestionsWeVotedOn.has(pq.question.id)) continue;
+            return pq;
+        }
+        return null;
+    });
     let hasPolicyVotePending = $derived(getHasPolicyVotePending(macro));
     let hasDealPending = $derived(getHasDealPending(gameStateData));
     let earliestPolicyDeadlineAt = $derived(getEarliestPolicyDeadlineAt(macro));
@@ -236,6 +245,36 @@
     let actualTimeRate = $derived.by(() => {
         const _ = voteUpdateCounter;
         return timeRate.computeActualTimeRate();
+    });
+
+    $effect(() => {
+        if (!showPolicyModal) return;
+        if (!pendingPolicyQuestion) {
+            if (!hasPolicyVotePending) {
+                showPolicyModal = false;
+                return;
+            }
+            const timeoutId = setTimeout(() => {
+                const state = get(gameState);
+                const comp = get(currentCompany);
+                const macroNow = state?.macro ?? null;
+                const hasPending = getHasPolicyVotePending(macroNow);
+                if (!hasPending) {
+                    showPolicyModal = false;
+                    return;
+                }
+                const q = getPendingPolicyQuestion(
+                    macroNow,
+                    playerId,
+                    comp?.status === 'active'
+                );
+                const stillNoQuestion = !q || policyQuestionsWeVotedOn.has(q.question.id);
+                if (stillNoQuestion) showPolicyModal = false;
+            }, 600);
+            return () => clearTimeout(timeoutId);
+        }
+        policyQuestionsPrompted.add(pendingPolicyQuestion.question.id);
+        return undefined;
     });
 
     $effect(() => {
@@ -376,6 +415,18 @@
                     prevUnlockedMilestones,
                     prevUnlockedPatents
                 );
+                const policyRes = runPeriodicGameChecks(newState, newCompany, playerId, {
+                    lastEventCount,
+                    lastPolicyDebugLog,
+                    policyQuestionsPrompted,
+                    previousCompanyStatus,
+                    seenSharePriceWarningIds,
+                    seenBankruptcyEventIds
+                });
+                if (policyRes.showPolicyModal) {
+                    showPolicyModal = true;
+                    playSoundSafe(audioSystem, SOUNDS.POLICY_VOTE);
+                }
             }
         });
     }
@@ -408,9 +459,11 @@
 
         if (gameId && typeof window !== 'undefined') {
             updateInterval = setInterval(() => {
-                const res =                 runPeriodicGameChecks(
-                    gameStateData,
-                    company,
+                const state = get(gameState);
+                const comp = get(currentCompany);
+                const res = runPeriodicGameChecks(
+                    state,
+                    comp,
                     playerId,
                     {
                         lastEventCount,
@@ -523,12 +576,55 @@
         playSoundSafe(audioSystem, SOUNDS.CLICK);
     }
 
+    function isPolicyAlreadyResolvedError(msg: string): boolean {
+        return msg.includes('already resolved') || msg.includes('not found or already resolved');
+    }
+
+    function applyOptimisticPolicyVote(
+        questionId: string,
+        pid: string,
+        vote: 'yes' | 'no',
+        lobbyDollars: number
+    ) {
+        const state = get(gameState);
+        if (!state?.macro?.pendingPolicyQuestions) return;
+        const pq = state.macro.pendingPolicyQuestions.find(
+            (p) => p.question.id === questionId && !p.resolved
+        );
+        if (!pq || !(pq.votes instanceof Map)) return;
+        pq.votes.set(pid, { vote, lobbyDollars });
+        updateGameState(state, pid);
+    }
+
+    function getNextUnvotedPolicyQuestion(): import('$lib/game/types').PendingPolicyQuestion | null {
+        const state = get(gameState);
+        const comp = get(currentCompany);
+        const pending = state?.macro?.pendingPolicyQuestions;
+        if (!pending?.length || !playerId || comp?.status !== 'active') return null;
+        for (const pq of pending) {
+            if (pq.resolved) continue;
+            if (policyQuestionsWeVotedOn.has(pq.question.id)) continue;
+            return pq;
+        }
+        return null;
+    }
+
+    function markPolicyQuestionResolvedOptimistically(questionId: string) {
+        const state = get(gameState);
+        if (!state?.macro?.pendingPolicyQuestions) return;
+        const pq = state.macro.pendingPolicyQuestions.find((p) => p.question.id === questionId);
+        if (!pq) return;
+        pq.resolved = true;
+        updateGameState(state, playerId ?? undefined);
+    }
+
     async function handlePolicyVote(
         questionId: string,
         vote: 'yes' | 'no',
         lobbyDollars: number
     ) {
         if (!gameId || !playerId) return;
+        policyQuestionsPrompted.add(questionId);
         try {
             const response = await fetchWithConflictRetry(
                 `/api/game/${gameId}/action`,
@@ -546,9 +642,30 @@
             if (!response.ok) {
                 const jsonPromise = response.json();
                 const errorPayload = (await jsonPromise.catch(() => ({ error: 'Failed to submit vote' }))) as { error?: string };
-                alert(errorPayload.error || 'Failed to submit vote');
+                const msg = errorPayload.error || '';
+                if (msg === 'You have already voted on this question') {
+                    showPolicyModal = false;
+                    policyQuestionsWeVotedOn.add(questionId);
+                    applyOptimisticPolicyVote(questionId, playerId, vote, lobbyDollars);
+                    return;
+                }
+                if (isPolicyAlreadyResolvedError(msg)) {
+                    showPolicyModal = false;
+                    policyQuestionsWeVotedOn.add(questionId);
+                    markPolicyQuestionResolvedOptimistically(questionId);
+                    return;
+                }
+                alert(msg || 'Failed to submit vote');
+            } else {
+                showPolicyModal = false;
+                policyQuestionsWeVotedOn.add(questionId);
+                applyOptimisticPolicyVote(questionId, playerId, vote, lobbyDollars);
+                const next = getNextUnvotedPolicyQuestion();
+                if (next) {
+                    showPolicyModal = true;
+                    playSoundSafe(audioSystem, SOUNDS.POLICY_VOTE);
+                }
             }
-            showPolicyModal = false;
         } catch (error: unknown) {
             logger.error('[GameView] Failed to submit policy vote:', error);
             alert(error instanceof Error ? error.message : 'Failed to submit vote');
@@ -578,6 +695,7 @@
 
         <PolicyBanner
             hasPolicyVotePending={hasPolicyVotePending}
+            hasPolicyQuestionToVoteOn={!!pendingPolicyQuestion}
             hasDealPending={hasDealPending}
             bannerCountdownLabel={bannerCountdownLabel}
             showPolicyModal={showPolicyModal}

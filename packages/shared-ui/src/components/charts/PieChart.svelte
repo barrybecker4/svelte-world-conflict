@@ -36,8 +36,9 @@
   let chart: Chart | null = null;
   let hoveredIndex: number | null = $state(null);
 
-  // Calculate total for percentage calculations
+  // Calculate total for percentage calculations; treat negligible total as 0 so one dust slice cannot show 100%
   const total = $derived(data.reduce((sum, val) => sum + val, 0));
+  const totalForPercentage = $derived(total < 1e-12 ? 0 : total);
 
   function createChart() {
     const ctx = canvas.getContext('2d');
@@ -88,9 +89,9 @@
               label: (context) => {
                 const label = context.label || '';
                 const value = context.parsed || 0;
-                // Calculate total from current dataset
                 const datasetTotal = context.dataset.data.reduce((sum: number, val: number) => sum + val, 0);
-                const percentage = datasetTotal > 0 ? ((value / datasetTotal) * 100).toFixed(1) : '0.0';
+                const effectiveTotal = datasetTotal < 1e-12 ? 0 : datasetTotal;
+                const percentage = effectiveTotal > 0 ? ((value / effectiveTotal) * 100).toFixed(1) : '0.0';
                 const formattedValue = valueFormat ? valueFormat(value) : value.toLocaleString();
                 return `${label}: ${formattedValue} (${percentage}%)`;
               }
@@ -201,7 +202,7 @@
   <div class="legend">
     {#each labels as label, index}
       {@const value = data[index] ?? 0}
-      {@const percentage = total > 0 ? ((value / total) * 100).toFixed(1) : '0.0'}
+      {@const percentage = totalForPercentage > 0 ? ((value / totalForPercentage) * 100).toFixed(1) : '0.0'}
       {@const formattedValue = valueFormat ? valueFormat(value) : value.toLocaleString()}
       <div
         class="legend-item"

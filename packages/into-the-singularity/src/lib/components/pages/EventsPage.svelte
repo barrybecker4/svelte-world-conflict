@@ -88,6 +88,17 @@
         if (!severity) return '';
         return '★'.repeat(severity);
     }
+
+    /** Event timestamp for display; never show a date after the game's current date (guards against bad data). */
+    function getEventDisplayTimestamp(event: GameEvent): Date | string {
+        const ts = event.timestamp;
+        const current = gameStateData?.currentDate;
+        if (!current || !ts) return ts;
+        const tsDate = ts instanceof Date ? ts : new Date(ts as string);
+        const currentDate = current instanceof Date ? current : new Date(current as string);
+        if (isNaN(tsDate.getTime())) return ts;
+        return tsDate.getTime() > currentDate.getTime() ? currentDate : tsDate;
+    }
 </script>
 
 {#if gameStateData && macro}
@@ -143,7 +154,7 @@
                                 </div>
                                 <p class="text-gray-300 text-xs mb-1">{getDisplayDescription(event)}</p>
                                 <div class="flex items-center gap-3 text-xs text-gray-500">
-                                    <span>{formatGameDate(event.timestamp)}</span>
+                                    <span>{formatGameDate(getEventDisplayTimestamp(event))}</span>
                                     <span class="capitalize">{event.type.replace('_', ' ')}</span>
                                     {#if event.companyName}
                                         <span>• {event.companyName}</span>
