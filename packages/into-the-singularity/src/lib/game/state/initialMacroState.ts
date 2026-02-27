@@ -46,6 +46,7 @@ export function createInitialMacroState(config: GameConfiguration): MacroState {
         cumulativeInflation: 0,
         yearsOnBtcStandard: 0,
         achievedMilestones: [],
+        achievedMilestoneDates: {},
         globalAIPopulation: {
             total: 0,
             byTier: { assistant: 0, worker: 0, manager: 0, executive: 0 }

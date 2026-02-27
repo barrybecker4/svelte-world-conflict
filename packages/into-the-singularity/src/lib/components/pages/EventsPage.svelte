@@ -11,19 +11,28 @@
     let searchQuery = $state('');
 
     const effectiveFilterType = $derived(filterType === '' ? null : filterType);
-    let filteredEvents = $derived((gameStateData?.eventLog || [])
-        .slice()
-        .reverse()
-        .filter((event: GameEvent) => {
-            if (effectiveFilterType && event.type !== effectiveFilterType) return false;
-            const displayTitle = getDisplayTitle(event);
-            const displayDesc = getDisplayDescription(event);
-            if (searchQuery && !displayTitle.toLowerCase().includes(searchQuery.toLowerCase()) &&
-                !displayDesc.toLowerCase().includes(searchQuery.toLowerCase())) {
-                return false;
-            }
-            return true;
-        }));
+    let filteredEvents = $derived.by(() => {
+        const log = gameStateData?.eventLog || [];
+        const current = gameStateData?.currentDate;
+        const currentDate = current instanceof Date ? current : (current ? new Date(current as string) : null);
+        return log
+            .slice()
+            .reverse()
+            .filter((event: GameEvent) => {
+                if (effectiveFilterType && event.type !== effectiveFilterType) return false;
+                if (currentDate && event.timestamp) {
+                    const ts = event.timestamp instanceof Date ? event.timestamp : new Date(event.timestamp as string);
+                    if (!isNaN(ts.getTime()) && ts.getTime() > currentDate.getTime()) return false;
+                }
+                const displayTitle = getDisplayTitle(event);
+                const displayDesc = getDisplayDescription(event);
+                if (searchQuery && !displayTitle.toLowerCase().includes(searchQuery.toLowerCase()) &&
+                    !displayDesc.toLowerCase().includes(searchQuery.toLowerCase())) {
+                    return false;
+                }
+                return true;
+            });
+    });
 
     function getDisplayTitle(event: GameEvent): string {
         const d = event.data as Record<string, unknown> | undefined;

@@ -175,6 +175,12 @@ export function deserializeMacroState(macro: SerializedMacro | null | undefined)
         techProgressMultiplier: normalizeTechProgressMultiplier(
             raw.techProgressMultiplier
         ),
-        bootVotes
+        bootVotes,
+        achievedMilestoneDates:
+            raw.achievedMilestoneDates &&
+            typeof raw.achievedMilestoneDates === 'object' &&
+            !Array.isArray(raw.achievedMilestoneDates)
+                ? (raw.achievedMilestoneDates as Record<string, string>)
+                : {}
     } as MacroState;
 }

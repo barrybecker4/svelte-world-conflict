@@ -72,7 +72,20 @@ export function advanceGlobalTech(macro: MacroState, gameDate: Date): void {
         milestone.globalProgress = Math.max(0, Math.min(100, milestone.globalProgress + progressDelta));
 
         if (milestone.globalProgress >= 100) {
+            if (milestone.minDaysAfterPrereq != null && milestone.prerequisites.length > 0) {
+                const dates = macro.achievedMilestoneDates ?? {};
+                let latestPrereqTime = 0;
+                for (const p of milestone.prerequisites) {
+                    const t = dates[p] ? new Date(dates[p]).getTime() : 0;
+                    if (t > latestPrereqTime) latestPrereqTime = t;
+                }
+                const daysSince =
+                    (gameDate.getTime() - latestPrereqTime) / (24 * 60 * 60 * 1000);
+                if (daysSince < milestone.minDaysAfterPrereq) continue;
+            }
             macro.achievedMilestones.push(milestone.id);
+            if (!macro.achievedMilestoneDates) macro.achievedMilestoneDates = {};
+            macro.achievedMilestoneDates[milestone.id] = gameDate.toISOString();
             applyTechMilestoneEffects(macro, milestone, gameDate);
         }
     }
