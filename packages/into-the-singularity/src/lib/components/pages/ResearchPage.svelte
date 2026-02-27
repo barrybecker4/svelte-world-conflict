@@ -80,55 +80,55 @@
 
 {#if company && macro}
     <div class="flex flex-col h-full">
-        <div class="flex-shrink-0 mb-6">
-            <div class="flex items-center justify-between mb-6">
-                <h2 class="text-2xl font-bold">Research & Development</h2>
+        <div class="flex-shrink-0 mb-4">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-xl font-bold">Research & Development</h2>
                 {#if focusSuccessMessage}
-                    <div class="text-green-400 text-sm">{focusSuccessMessage}</div>
+                    <div class="text-green-400 text-xs">{focusSuccessMessage}</div>
                 {/if}
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-                <div class="game-panel p-6">
-                    <h3 class="text-xl font-semibold mb-4">R&D Status</h3>
-                    <div class="grid grid-cols-2 gap-4">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                <div class="game-panel p-4">
+                    <h3 class="text-lg font-semibold mb-2">R&D Status</h3>
+                    <div class="grid grid-cols-2 gap-3">
                         <div>
-                            <div class="text-sm text-gray-400">Cumulative R&D Spend</div>
-                            <div class="text-lg font-semibold"><CurrencyAmount value={formatCurrency(company.techState.cumulativeRDSpend)} /></div>
+                            <div class="text-xs text-gray-400">Cumulative R&D Spend</div>
+                            <div class="text-base font-semibold"><CurrencyAmount value={formatCurrency(company.techState.cumulativeRDSpend)} /></div>
                         </div>
                         <div>
-                            <div class="text-sm text-gray-400">R&D Efficiency</div>
-                            <div class="text-lg font-semibold">{(company.techState.rdEfficiency * 100).toFixed(0)}%</div>
+                            <div class="text-xs text-gray-400">R&D Efficiency</div>
+                            <div class="text-base font-semibold">{(company.techState.rdEfficiency * 100).toFixed(0)}%</div>
                         </div>
                         <div>
-                            <div class="text-sm text-gray-400">Current Focus</div>
-                            <div class="text-lg font-semibold">{company.techState.rdFocus ? getFocusDisplayName(company.techState.rdFocus) : 'None'}</div>
+                            <div class="text-xs text-gray-400">Current Focus</div>
+                            <div class="text-base font-semibold">{company.techState.rdFocus ? getFocusDisplayName(company.techState.rdFocus) : 'None'}</div>
                         </div>
                         <div>
-                            <div class="text-sm text-gray-400">Unlocked Milestones</div>
-                            <div class="text-lg font-semibold">{company.techState.unlockedMilestones.length}</div>
+                            <div class="text-xs text-gray-400">Unlocked Milestones</div>
+                            <div class="text-base font-semibold">{company.techState.unlockedMilestones.length}</div>
                         </div>
                         <div>
-                            <div class="text-sm text-gray-400">Unlocked Patents</div>
-                            <div class="text-lg font-semibold">{unlockedPatentDetails.length}</div>
+                            <div class="text-xs text-gray-400">Unlocked Patents</div>
+                            <div class="text-base font-semibold">{unlockedPatentDetails.length}</div>
                         </div>
                     </div>
                 </div>
 
-                <div class="game-panel p-6 flex flex-col min-h-0">
-                    <h3 class="text-xl font-semibold mb-4 flex-shrink-0">Unlocked Patents</h3>
+                <div class="game-panel p-4 flex flex-col min-h-0">
+                    <h3 class="text-lg font-semibold mb-2 flex-shrink-0">Unlocked Patents</h3>
                     {#if unlockedPatentDetails.length > 0}
-                        <ul class="space-y-4 min-h-0 overflow-y-auto max-h-[16rem]" role="list">
+                        <ul class="space-y-3 min-h-0 overflow-y-auto max-h-[16rem]" role="list">
                             {#each unlockedPatentDetails as patent}
-                                <li class="border-b border-gray-700 pb-4 last:border-0 last:pb-0">
+                                <li class="border-b border-gray-700 pb-3 last:border-0 last:pb-0">
                                     <div class="flex flex-wrap items-baseline gap-x-2">
-                                        <span class="font-medium">{patent.name}</span>
-                                        <span class="text-sm text-gray-500">Strength: {patent.strength}</span>
+                                        <span class="text-sm font-medium">{patent.name}</span>
+                                        <span class="text-xs text-gray-500">Strength: {patent.strength}</span>
                                     </div>
-                                    <div class="text-sm text-gray-400 mt-1">{patent.description}</div>
+                                    <div class="text-xs text-gray-400 mt-0.5">{patent.description}</div>
                                     {#if patent.licenseeIndustries.length > 0}
                                         {@const industryNames = patent.licenseeIndustries.map((ind) => INDUSTRIES[ind]?.name ?? ind)}
-                                        <div class="flex flex-wrap items-baseline gap-x-1 mt-2 text-sm">
+                                        <div class="flex flex-wrap items-baseline gap-x-1 mt-1 text-xs">
                                             <span class="text-gray-500 shrink-0">License appeal:</span>
                                             <span class="text-gray-300">{industryNames.join(', ')}</span>
                                         </div>
@@ -138,17 +138,17 @@
                         </ul>
                     {/if}
                     {#if unlockedPatentDetails.length === 0}
-                        <p class="text-gray-400 text-sm">No patents unlocked yet. R&D spending advances your next industry patent.</p>
+                        <p class="text-gray-400 text-xs">No patents unlocked yet. R&D spending advances your next industry patent.</p>
                     {/if}
                 </div>
 
             </div>
         </div>
 
-        <div class="game-panel p-6 flex-1 flex flex-col min-h-[800px]">
-            <div class="flex items-center justify-between mb-4 flex-shrink-0">
-                <h3 class="text-xl font-semibold">Global Tech Progress</h3>
-                <span class="text-gray-400">Global Milestones Achieved: {macro.achievedMilestones.length}</span>
+        <div class="game-panel p-4 flex-1 flex flex-col min-h-[800px]">
+            <div class="flex items-center justify-between mb-2 flex-shrink-0">
+                <h3 class="text-lg font-semibold">Global Tech Progress</h3>
+                <span class="text-xs text-gray-400">Global Milestones Achieved: {macro.achievedMilestones.length}</span>
             </div>
             <div class="flex-1 min-h-[720px]">
                 {#if company && macro}
@@ -159,7 +159,7 @@
     </div>
 {/if}
 {#if !company || !macro}
-    <div class="game-panel p-6">
+    <div class="game-panel p-4">
         <div class="text-center text-gray-400">Loading research data...</div>
     </div>
 {/if}

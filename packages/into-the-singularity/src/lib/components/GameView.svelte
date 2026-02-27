@@ -608,7 +608,7 @@
                 playClick={playClick}
             />
 
-            <div class="flex-1 overflow-y-auto p-6 {currentPage === 'allocate' ? 'pb-0' : ''}">
+            <div class="flex-1 overflow-y-auto p-4 {currentPage === 'allocate' ? 'pb-0' : ''}">
                 <div class="{currentPage === 'research' ? 'w-full h-full' : currentPage === 'world' ? 'w-full' : 'max-w-4xl'}">
                     {#each PAGE_CONFIG as pageConfig (pageConfig.id)}
                         {#if currentPage === pageConfig.id}

@@ -53,10 +53,10 @@
 </script>
 
 <div>
-    <div class="flex justify-between items-baseline gap-2 mb-2 flex-wrap">
-        <span class="text-sm text-gray-400 shrink-0 order-2"><CurrencyAmount value={displayAmount} /></span>
+    <div class="flex justify-between items-baseline gap-2 mb-1 flex-wrap">
+        <span class="text-xs text-gray-400 shrink-0 order-2"><CurrencyAmount value={displayAmount} /></span>
         <span class="flex items-baseline gap-2 flex-wrap order-1 min-w-0">
-            <label for={id} class="text-sm font-medium">{label}: {sliderValue.toFixed(1)}%</label>
+            <label for={id} class="text-xs font-medium">{label}: {sliderValue.toFixed(1)}%</label>
             {#if tooltip}
                 <MetricTooltip text={tooltip} />
             {/if}

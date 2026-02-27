@@ -234,8 +234,8 @@
 </script>
 
 {#if selectedCompany && macro}
-    <div class="space-y-6">
-        <div class="sticky -top-6 z-10 -mx-6 px-6 pt-0 pb-2 bg-gray-900">
+    <div class="space-y-4">
+        <div class="sticky -top-4 z-10 -mx-4 px-4 pt-0 pb-2 bg-gray-900">
             <CompanySelector
                 allCompanies={allCompanies}
                 selectedCompanyId={selectedCompanyId}
@@ -261,8 +261,8 @@
             showBuyback={false}
         />
         <CostBreakdownSection costBreakdownPieData={costBreakdownPieData} formatCurrency={formatCurrency} />
-        <div class="game-panel p-6">
-            <h2 class="text-2xl font-bold mb-4">Portfolio</h2>
+        <div class="game-panel p-4">
+            <h2 class="text-xl font-bold mb-2">Portfolio</h2>
             <PortfolioPanel
                 company={selectedCompany}
                 macro={macro}
@@ -274,7 +274,7 @@
     </div>
 {/if}
 {#if !selectedCompany || !macro}
-    <div class="game-panel p-6">
+    <div class="game-panel p-4">
         <div class="text-center text-gray-400">Loading company data...</div>
     </div>
 {/if}

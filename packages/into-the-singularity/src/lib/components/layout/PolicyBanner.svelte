@@ -21,7 +21,7 @@
 </script>
 
 {#if hasTimePaused}
-    <div class="bg-cyan-900/80 border-b border-cyan-600/50 px-4 py-2 flex items-center justify-between gap-4 flex-wrap">
+    <div class="bg-cyan-900/80 border-b border-cyan-600/50 px-3 py-1.5 flex items-center justify-between gap-4 flex-wrap">
         {#if hasPolicyVotePending}
             <p class="text-cyan-100 text-sm">
                 Time is paused pending the policy decision vote.

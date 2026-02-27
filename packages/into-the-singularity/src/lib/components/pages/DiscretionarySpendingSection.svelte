@@ -96,18 +96,18 @@ There is no penalty for holding a high reserve. A larger reserve gives you flexi
     }
 </script>
 
-<div class="game-panel p-6">
-    <h3 class="text-xl font-semibold mb-4">Discretionary Spending</h3>
-    <div class="mb-4">
-        <div class="text-sm text-gray-400 mb-2">
+<div class="game-panel p-4">
+    <h3 class="text-lg font-semibold mb-2">Discretionary Spending</h3>
+    <div class="mb-2">
+        <div class="text-xs text-gray-400 mb-1">
             Available Discretionary Budget: <CurrencyAmount value={formatCurrency(discretionaryBudget)} />
         </div>
-        <div class="text-sm {allocatedPercent > 100 ? 'text-red-400' : 'text-gray-400'}">
+        <div class="text-xs {allocatedPercent > 100 ? 'text-red-400' : 'text-gray-400'}">
             Allocated: {allocatedPercent.toFixed(1)}% {allocatedPercent > 100 ? '(exceeds 100%)' : ''} · Reserve: {reservePercent.toFixed(1)}%
         </div>
     </div>
 
-    <div class="space-y-4">
+    <div class="space-y-3">
         <BudgetSlider
             id="rd-percent"
             label="R&D"
@@ -153,12 +153,12 @@ There is no penalty for holding a high reserve. A larger reserve gives you flexi
             recommendedRange={getRecommendedRange(prefs?.manufacturingGuidance)}
             tooltip={TOOLTIP_MANUFACTURING}
         />
-        <div class="flex justify-between items-baseline gap-2 mb-2 flex-wrap">
+        <div class="flex justify-between items-baseline gap-2 mb-1 flex-wrap">
             <span class="flex items-baseline gap-2">
-                <span class="text-sm font-medium text-gray-400">Reserve (leftover): {reservePercent.toFixed(1)}%</span>
+                <span class="text-xs font-medium text-gray-400">Reserve (leftover): {reservePercent.toFixed(1)}%</span>
                 <MetricTooltip text={TOOLTIP_RESERVE} />
             </span>
-            <span class="text-sm text-gray-400 shrink-0"><CurrencyAmount value={formatCurrency(reserveAmount)} /></span>
+            <span class="text-xs text-gray-400 shrink-0"><CurrencyAmount value={formatCurrency(reserveAmount)} /></span>
         </div>
     </div>
 </div>

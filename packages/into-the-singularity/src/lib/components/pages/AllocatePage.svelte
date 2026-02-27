@@ -244,8 +244,8 @@ import { WEEKS_PER_YEAR, getMaxHumanEmployeesPerCompany } from '$lib/game/consta
 
 {#if company && macro}
     <div class="flex flex-col">
-        <div class="space-y-6 pb-24">
-            <h2 class="text-2xl font-bold">Weekly Budget Allocation</h2>
+        <div class="space-y-4 pb-24">
+            <h2 class="text-xl font-bold">Weekly Budget Allocation</h2>
 
             <DiscretionarySpendingSection
             {budget}
@@ -291,7 +291,7 @@ import { WEEKS_PER_YEAR, getMaxHumanEmployeesPerCompany } from '$lib/game/consta
         </div>
 
         <!-- Sticky Submit Bar: extends to viewport bottom, opaque so content does not show through -->
-        <div class="sticky bottom-0 z-10 -mx-6 mt-6 flex flex-col gap-3 border-t border-gray-700 bg-gray-900 px-6 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.3)] [background-color:#111827]">
+        <div class="sticky bottom-0 z-10 -mx-4 mt-4 flex flex-col gap-3 border-t border-gray-700 bg-gray-900 px-4 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.3)] [background-color:#111827]">
             {#if company.status !== 'active'}
                 <div class="rounded bg-amber-900/30 border border-amber-700/50 text-amber-200 px-4 py-3 text-sm">
                     Your company is no longer active (e.g. bankrupt). Budget cannot be updated.
@@ -326,7 +326,7 @@ import { WEEKS_PER_YEAR, getMaxHumanEmployeesPerCompany } from '$lib/game/consta
     </div>
 {/if}
 {#if !company || !macro}
-    <div class="game-panel p-6">
+    <div class="game-panel p-4">
         <div class="text-center text-gray-400">Loading budget data...</div>
     </div>
 {/if}
