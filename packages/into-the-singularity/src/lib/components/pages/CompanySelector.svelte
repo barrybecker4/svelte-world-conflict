@@ -19,7 +19,7 @@
             {#each allCompanies as comp}
                 <button
                     type="button"
-                    class="px-4 py-2 text-sm font-medium border-b-2 transition-colors {selectedCompanyId === comp.id
+                    class="cursor-pointer px-4 py-2 text-sm font-medium border-b-2 transition-colors {selectedCompanyId === comp.id
                         ? 'border-blue-500 text-blue-400'
                         : 'border-transparent text-gray-400 hover:text-gray-300'}"
                     onclick={() => onSelect(comp.id)}
