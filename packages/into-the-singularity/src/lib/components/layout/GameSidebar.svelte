@@ -45,7 +45,7 @@
     ];
 </script>
 
-<div class="w-64 bg-gray-800 border-r border-gray-700 p-3">
+<div class="w-52 bg-gray-800 border-r border-gray-700 p-3">
     <nav class="space-y-2">
         <div class="text-xs uppercase text-gray-500 font-semibold mb-1.5">Navigation</div>
         {#each pages as { id, label }}
