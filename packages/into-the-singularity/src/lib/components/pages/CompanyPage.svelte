@@ -22,7 +22,7 @@
     import FinancialMetrics from '$lib/components/pages/company/FinancialMetrics.svelte';
     import StockPriceSection from '$lib/components/pages/company/StockPriceSection.svelte';
     import CostBreakdownSection from '$lib/components/pages/company/CostBreakdownSection.svelte';
-
+    import PortfolioPanel from '$lib/components/PortfolioPanel.svelte';
 
     // Sync stores to local state for reactivity
     let gameStateSnapshot: GameState | null = $state(null);
@@ -331,6 +331,16 @@
             onExecuteBuyback={executeBuyback}
         />
         <CostBreakdownSection costBreakdownPieData={costBreakdownPieData} formatCurrency={formatCurrency} />
+        <div class="game-panel p-6">
+            <h2 class="text-2xl font-bold mb-4">Portfolio</h2>
+            <PortfolioPanel
+                company={selectedCompany}
+                macro={macro}
+                formatCurrency={formatCurrency}
+                showCashOrLiquidBitcoin={isEditable}
+                isOwnCompany={isEditable}
+            />
+        </div>
     </div>
 {/if}
 {#if !selectedCompany || !macro}
