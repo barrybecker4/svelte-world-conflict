@@ -10,6 +10,7 @@ export interface MacroHistorySnapshot {
     inflationRate: number;
     unemploymentRate: number;
     interestRate: number;
+    debtToGdp: number;
     marketSentiment: number;
     bitcoinAdoption: number;
     fiatConfidence: number;

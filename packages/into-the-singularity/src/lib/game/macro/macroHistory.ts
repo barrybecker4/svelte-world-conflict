@@ -209,6 +209,7 @@ interface SnapshotSum {
     inflationRate: number;
     unemploymentRate: number;
     interestRate: number;
+    debtToGdp: number;
     marketSentiment: number;
     bitcoinAdoption: number;
     fiatConfidence: number;
@@ -230,6 +231,7 @@ function initialSum(): SnapshotSum {
         inflationRate: 0,
         unemploymentRate: 0,
         interestRate: 0,
+        debtToGdp: 0,
         marketSentiment: 0,
         bitcoinAdoption: 0,
         fiatConfidence: 0,
@@ -254,6 +256,7 @@ function addSnapshotToSum(acc: SnapshotSum, snap: MacroHistorySnapshot): Snapsho
         inflationRate: acc.inflationRate + snap.inflationRate,
         unemploymentRate: acc.unemploymentRate + snap.unemploymentRate,
         interestRate: acc.interestRate + snap.interestRate,
+        debtToGdp: acc.debtToGdp + (snap.debtToGdp ?? 0),
         marketSentiment: acc.marketSentiment + snap.marketSentiment,
         bitcoinAdoption: acc.bitcoinAdoption + snap.bitcoinAdoption,
         fiatConfidence: acc.fiatConfidence + snap.fiatConfidence,
@@ -281,6 +284,7 @@ function buildAveragedSnapshot(
         inflationRate: sum.inflationRate / count,
         unemploymentRate: sum.unemploymentRate / count,
         interestRate: sum.interestRate / count,
+        debtToGdp: sum.debtToGdp / count,
         marketSentiment: sum.marketSentiment / count,
         bitcoinAdoption: sum.bitcoinAdoption / count,
         fiatConfidence: sum.fiatConfidence / count,

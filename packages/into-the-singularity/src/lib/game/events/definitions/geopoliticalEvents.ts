@@ -10,6 +10,7 @@ export const GEOPOLITICAL_EVENTS: BlackSwanEvent[] = [
         duration: { type: 'years', count: 2 },
         assetsAffected: ['stock_index'],
         primaryEffects: [
+            { type: 'debt_to_gdp_change', absolute: 0.07, description: 'Debt-to-GDP increases 7%' },
             { type: 'population_change', absolute: -0.02, description: '2% of humanity lost to war' },
             { type: 'stock_change', factor: 0.75, description: 'Stock markets drop 25%' },
             { type: 'asset_price_change', target: 'gold', factor: 1.1, description: 'Gold rises 10% as safe haven' },
@@ -53,7 +54,7 @@ export const GEOPOLITICAL_EVENTS: BlackSwanEvent[] = [
                 description: 'Flight to bitcoin as store of value'
             }
         ],
-        cascadeTriggers: [{ targetEvent: 'nuclear_war_limited', probability: 0.1, delay: { type: 'months', count: 5 } }]
+        cascadeTriggers: [{ targetEvent: 'nuclear_war_limited', probability: 0.12, delay: { type: 'months', count: 4 } }]
     },
     {
         id: 'terrorist_attack',

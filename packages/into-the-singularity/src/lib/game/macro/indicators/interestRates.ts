@@ -10,7 +10,10 @@ const RATE_CAP = 0.2;
 
 function applyFiatInterestRates(macro: MacroState): void {
     const humanWorkforceWeight = 1 - calculateAIWorkforcePercentage(macro);
-    const inflationComponent = 0.5 * (macro.inflationRate - TARGET_INFLATION);
+    let inflationComponent = 0.5 * (macro.inflationRate - TARGET_INFLATION);
+    if (macro.debtToGdp > 1.2) {
+        inflationComponent *= 0.5;
+    }
     const unemploymentComponent = 0.5 * (macro.unemploymentRate - TARGET_UNEMPLOYMENT) * humanWorkforceWeight;
     const targetRate = macro.inflationRate + inflationComponent + unemploymentComponent + REAL_RATE_TARGET;
     const currentRate = macro.interestRate;
@@ -28,5 +31,6 @@ export function updateInterestRates(macro: MacroState): void {
         macro.interestRate = 0;
         return;
     }
-    macro.interestRate = 0.06;
+    const debtExcess = Math.min(1, Math.max(0, macro.debtToGdp - 1));
+    macro.interestRate = 0.04 + 0.02 * debtExcess;
 }

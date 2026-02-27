@@ -12,7 +12,7 @@ function setStandardFromAdoption(macro: MacroState): void {
         macro.fiatConfidence = 0;
         return;
     }
-    if (macro.bitcoinAdoption > 30 || macro.fiatConfidence < 60) {
+    if (macro.bitcoinAdoption > 30 || macro.fiatConfidence < 60 || macro.inflationRate >= 0.2) {
         macro.monetaryStandard = 'transitional';
         return;
     }

@@ -78,6 +78,7 @@ import { INDUSTRIES } from '$lib/game/constants';
                     inflationRate: 0,
                     unemploymentRate: 0,
                     interestRate: 0,
+                    debtToGdp: macro.debtToGdp ?? 1,
                     marketSentiment: 0,
                     bitcoinAdoption: 0,
                     fiatConfidence: 0,

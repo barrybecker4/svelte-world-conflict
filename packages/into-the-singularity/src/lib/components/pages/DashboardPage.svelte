@@ -226,6 +226,15 @@
                 </div>
                 <div>
                     <div class="text-xs text-gray-400 flex items-center">
+                        Debt/GDP
+                        <MetricTooltip text="Global debt relative to GDP. High debt limits ability to raise interest rates (fiscal dominance) and increases inflation risk. Most nations exceed 100%." />
+                    </div>
+                    <div class="text-base font-semibold">
+                        {(macro.debtToGdp * 100).toFixed(0)}%
+                    </div>
+                </div>
+                <div>
+                    <div class="text-xs text-gray-400 flex items-center">
                         Monetary Standard
                         <MetricTooltip text="The current monetary system: Fiat (traditional currency), Transitional (mixed system), or Bitcoin (hard money standard). Bitcoin standard causes deflation and changes economic dynamics." />
                     </div>

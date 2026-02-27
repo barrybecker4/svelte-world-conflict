@@ -5,11 +5,15 @@ const macro = (
     overrides: {
         achievedMilestones?: string[];
         unemploymentRate?: number;
+        inflationRate?: number;
+        debtToGdp?: number;
         occurredEventIds?: string[];
     } = {}
 ) => ({
     achievedMilestones: [] as string[],
     unemploymentRate: 0,
+    inflationRate: 0,
+    debtToGdp: 0,
     occurredEventIds: [] as string[],
     ...overrides
 });
@@ -33,6 +37,34 @@ describe('prerequisiteMet', () => {
     it('tech milestone prereq is false when not in achievedMilestones', () => {
         expect(prerequisiteMet('agi', macro({ achievedMilestones: [] }))).toBe(false);
         expect(prerequisiteMet('agi', macro({ achievedMilestones: ['warp_speed'] }))).toBe(false);
+    });
+
+    it('inflation_15 is true when inflation > 15%', () => {
+        expect(prerequisiteMet('inflation_15', macro({ inflationRate: 0.16 }))).toBe(true);
+        expect(prerequisiteMet('inflation_15', macro({ inflationRate: 0.2 }))).toBe(true);
+    });
+
+    it('inflation_15 is false when inflation <= 15%', () => {
+        expect(prerequisiteMet('inflation_15', macro({ inflationRate: 0.15 }))).toBe(false);
+        expect(prerequisiteMet('inflation_15', macro({ inflationRate: 0.1 }))).toBe(false);
+    });
+
+    it('inflation_20 is true when inflation >= 20%', () => {
+        expect(prerequisiteMet('inflation_20', macro({ inflationRate: 0.2 }))).toBe(true);
+        expect(prerequisiteMet('inflation_20', macro({ inflationRate: 0.25 }))).toBe(true);
+    });
+
+    it('inflation_20 is false when inflation < 20%', () => {
+        expect(prerequisiteMet('inflation_20', macro({ inflationRate: 0.19 }))).toBe(false);
+    });
+
+    it('debt_to_gdp_1 is true when debtToGdp > 1', () => {
+        expect(prerequisiteMet('debt_to_gdp_1', macro({ debtToGdp: 1.1 }))).toBe(true);
+    });
+
+    it('debt_to_gdp_1 is false when debtToGdp <= 1', () => {
+        expect(prerequisiteMet('debt_to_gdp_1', macro({ debtToGdp: 1 }))).toBe(false);
+        expect(prerequisiteMet('debt_to_gdp_1', macro({ debtToGdp: 0.9 }))).toBe(false);
     });
 });
 

@@ -9,7 +9,8 @@ import {
     applyBitcoinAdoptionChange,
     applyAssetPriceChange,
     applyTechMilestoneUnlock,
-    applyStructuralRegimeShift
+    applyStructuralRegimeShift,
+    applyDebtToGdpChange
 } from '$lib/game/events/eventEffectHandlers';
 import type { MacroState } from '$lib/game/types';
 import type { Industry } from '$lib/game/types';
@@ -25,6 +26,7 @@ function minimalMacro(overrides: Partial<MacroState> = {}): MacroState {
         gdpGrowthRate: 0.02,
         unemploymentRate: 0.05,
         inflationRate: 0.02,
+        debtToGdp: 1.0,
         fiatConfidence: 50,
         marketSentiment: 0.5,
         fearIndex: 20,
@@ -77,6 +79,14 @@ describe('eventEffectHandlers - clamping', () => {
         const m2 = minimalMacro({ fearIndex: 20 });
         applyFearIndexChange({ type: 'fear_index_change', absolute: -30, description: '' }, m2);
         expect(m2.fearIndex).toBe(0);
+    });
+
+    it('debt_to_gdp_change applies absolute and clamps to [0.3, 3.0]', () => {
+        const m = minimalMacro({ debtToGdp: 1.0 }) as MacroState;
+        applyDebtToGdpChange({ type: 'debt_to_gdp_change', absolute: 0.1, description: '' }, m);
+        expect(m.debtToGdp).toBe(1.1);
+        applyDebtToGdpChange({ type: 'debt_to_gdp_change', absolute: -0.05, description: '' }, m);
+        expect(m.debtToGdp).toBe(1.05);
     });
 
     it('political_stability_change clamps to [0, 100]', () => {

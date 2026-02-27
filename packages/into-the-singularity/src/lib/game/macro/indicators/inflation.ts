@@ -21,8 +21,21 @@ function applyFiatInflation(macro: MacroState): void {
     const randomChange = (Math.random() - 0.5) * 0.01;
     const confidence = macro.fiatConfidence;
     const fiatConfidenceImpact = confidence < 50 ? (50 - Math.max(0, confidence)) * 0.001 : 0;
-    const raw = baseInflation + growthAdjustment + wagePressureComponent + fiatConfidenceImpact + randomChange;
+    let raw = baseInflation + growthAdjustment + wagePressureComponent + fiatConfidenceImpact + randomChange;
+    raw = applyMeanReversion(macro, raw);
     macro.inflationRate = Math.max(0.02, Math.min(0.08, raw));
+}
+
+function hasHighInflationEventActive(macro: MacroState): boolean {
+    const ids = new Set(macro.activeEvents?.map(e => e.id) ?? []);
+    return ids.has('inflation_spike') || ids.has('hyperinflation');
+}
+
+function applyMeanReversion(macro: MacroState, raw: number): number {
+    const current = macro.inflationRate ?? 0;
+    if (current <= 0.1 || hasHighInflationEventActive(macro)) return raw;
+    const meanReversion = (current - 0.05) * -0.02;
+    return raw + meanReversion;
 }
 
 function applyTransitionalInflation(macro: MacroState): void {
@@ -32,7 +45,8 @@ function applyTransitionalInflation(macro: MacroState): void {
     const randomChange = (Math.random() - 0.5) * 0.01;
     const confidence = Math.max(0, macro.fiatConfidence);
     const runawayImpact = (100 - confidence) * 0.004;
-    const raw = baseInflation + growthAdjustment + wagePressureComponent + runawayImpact + randomChange;
+    let raw = baseInflation + growthAdjustment + wagePressureComponent + runawayImpact + randomChange;
+    raw = applyMeanReversion(macro, raw);
     macro.inflationRate = Math.max(0.02, Math.min(1.5, raw));
     macro.btcDeflationRate = 0;
 }

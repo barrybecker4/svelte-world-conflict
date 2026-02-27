@@ -13,6 +13,7 @@ import {
     updateInflation,
     updateInterestRates,
     updateUnemployment,
+    updateDebtToGdp,
     updateMarketSentiment,
     updateFearIndexMeanReversion,
     updatePoliticalStabilityMeanReversion,
@@ -51,6 +52,13 @@ function updateGdpIfQuarterly(macro: MacroState, gameState: GameState): void {
     if (!lastUpdate || !shouldUpdateQuarterly(lastUpdate, currentDate)) return;
     updateGDPGrowth(macro);
     macro.lastGdpUpdate = new Date(currentDate);
+}
+
+function updateDebtToGdpIfQuarterly(macro: MacroState, gameState: GameState): void {
+    const lastUpdate = macro.lastGdpUpdate;
+    const currentDate = gameState.currentDate;
+    if (!lastUpdate || !shouldUpdateQuarterly(lastUpdate, currentDate)) return;
+    updateDebtToGdp(macro);
 }
 
 function updateInflationIfMonthly(macro: MacroState, gameState: GameState): void {
@@ -111,6 +119,7 @@ export function updateMacroEconomy(macro: MacroState, gameState: GameState): voi
     macro.companyBtcHoldings = aggregateCompanyBtcHoldings(gameState);
     ensureLastUpdateDates(macro, currentDate);
 
+    updateDebtToGdpIfQuarterly(macro, gameState);
     updateGdpIfQuarterly(macro, gameState);
     updateInflationIfMonthly(macro, gameState);
     updateUnemploymentIfQuarterly(macro, gameState);

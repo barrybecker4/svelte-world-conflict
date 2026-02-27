@@ -30,6 +30,7 @@ export function createMacroSnapshotFromMacro(macro: MacroState): MacroHistorySna
         inflationRate: macro.inflationRate,
         unemploymentRate: macro.unemploymentRate,
         interestRate: macro.interestRate,
+        debtToGdp: macro.debtToGdp,
         marketSentiment: macro.marketSentiment,
         bitcoinAdoption: macro.bitcoinAdoption,
         fiatConfidence: macro.fiatConfidence,
@@ -77,6 +78,7 @@ export function hasSignificantChanges(previous: MacroHistorySnapshot, current: M
         previous.inflationRate !== current.inflationRate ||
         previous.unemploymentRate !== current.unemploymentRate ||
         previous.interestRate !== current.interestRate ||
+        (previous.debtToGdp ?? 0) !== (current.debtToGdp ?? 0) ||
         Math.abs(previous.marketSentiment - current.marketSentiment) > 0.001 ||
         Math.abs(previous.bitcoinAdoption - current.bitcoinAdoption) > 0.001 ||
         Math.abs(previous.fiatConfidence - current.fiatConfidence) > 0.5

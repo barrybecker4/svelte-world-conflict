@@ -24,7 +24,8 @@ export const NUCLEAR_EVENTS: BlackSwanEvent[] = [
         ],
         secondaryEffects: [],
         cascadeTriggers: [
-            { targetEvent: 'nuclear_war_collapse', probability: 0.4, delay: { type: 'months', count: 12 } }
+            { targetEvent: 'nuclear_war_collapse', probability: 0.4, delay: { type: 'months', count: 12 } },
+            { targetEvent: 'societal_collapse', probability: 0.35, delay: { type: 'months', count: 9 } }
         ]
     },
     {

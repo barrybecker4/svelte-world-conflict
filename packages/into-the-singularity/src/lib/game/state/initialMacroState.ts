@@ -26,7 +26,7 @@ export function createInitialMacroState(config: GameConfiguration): MacroState {
         inflationRate: 0.03,
         interestRate: 0.05,
         unemploymentRate: 0.05,
-        debtToGdp: 1.0,
+        debtToGdp: 1.0 + Math.random() * 0.2,
         laborForce: 160_000_000,
         assetPrices: {
             stockIndex: config.initialAssetPrices.stockIndex,
