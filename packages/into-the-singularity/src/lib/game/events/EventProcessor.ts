@@ -1,13 +1,28 @@
 // Event Processor - Handles black swan event triggering and effects
 
 import type { GameState, ActiveEvent, PendingCascade, BlackSwanEvent } from '../types';
-import { BLACK_SWAN_EVENTS, getAvailableEvents, prerequisiteMet } from './eventCatalog';
+import { BLACK_SWAN_EVENTS, getAvailableEvents, getBlockerEventIds, prerequisiteMet } from './eventCatalog';
 import { calculateEndDate, daysBetween } from '../utils/dateUtils';
-import { DAYS_PER_YEAR, BLACK_SWAN_GRACE_PERIOD_DAYS } from '../constants/gameConstants';
+import {
+    DAYS_PER_YEAR,
+    BLACK_SWAN_GRACE_PERIOD_DAYS,
+    MAX_OCCURRED_EVENT_IDS
+} from '../constants/gameConstants';
 import { appendEvent } from '../utils/eventLogUtils';
 import { v4 as uuidv4 } from 'uuid';
 import { applyPrimaryEffectsForEvent, applySecondaryEffectsForEvent } from './eventEffects';
 import { queueCascadeTriggers } from './eventCascades';
+
+/** Trim occurredEventIds to cap; preserves blocker IDs needed for event logic. */
+function pruneOccurredEventIds(occurredEventIds: string[]): void {
+    if (occurredEventIds.length <= MAX_OCCURRED_EVENT_IDS) return;
+    const blockers = getBlockerEventIds();
+    const blockerSet = new Set(occurredEventIds.filter(id => blockers.has(id)));
+    const recent = occurredEventIds.slice(-MAX_OCCURRED_EVENT_IDS);
+    const merged = [...new Set([...blockerSet, ...recent])];
+    occurredEventIds.length = 0;
+    occurredEventIds.push(...merged);
+}
 
 function isPastGracePeriod(state: GameState): boolean {
     const daysSinceStart = daysBetween(state.config.startDate, state.currentDate);
@@ -82,6 +97,7 @@ function triggerEvent(event: BlackSwanEvent, state: GameState): ActiveEvent {
         state.macro.occurredEventIds = [];
     }
     state.macro.occurredEventIds.push(event.id);
+    pruneOccurredEventIds(state.macro.occurredEventIds);
 
     return activeEvent;
 }
@@ -187,6 +203,7 @@ export function triggerBitcoinStandardEvent(state: GameState): void {
     const macro = state.macro;
     if (!macro.occurredEventIds) macro.occurredEventIds = [];
     macro.occurredEventIds.push('bitcoin_standard');
+    pruneOccurredEventIds(macro.occurredEventIds);
 
     const event = BLACK_SWAN_EVENTS.find(e => e.id === 'bitcoin_standard');
     if (!event) return;
@@ -228,6 +245,7 @@ export function triggerSingularityNearEvent(state: GameState): void {
     const macro = state.macro;
     if (!macro.occurredEventIds) macro.occurredEventIds = [];
     macro.occurredEventIds.push('singularity_near');
+    pruneOccurredEventIds(macro.occurredEventIds);
 
     const activeEvent: ActiveEvent = {
         id: event.id,

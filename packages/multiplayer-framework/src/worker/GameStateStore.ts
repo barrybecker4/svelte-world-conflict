@@ -201,10 +201,12 @@ export class GameStateStore {
 
         await this.storage.put(this.storageKey, body.gameRecord);
         await this.storage.put(this.metaKey, { lastUpdateAt });
-
         this.requestCount++;
-        if (this.requestCount % STATE_LOG_EVERY_N === 0) {
-            const sizeKB = Math.round(JSON.stringify(body.gameRecord).length / 1024);
+        const shouldLog = this.requestCount % STATE_LOG_EVERY_N === 0;
+        const sizeKB = shouldLog ? Math.round(JSON.stringify(body.gameRecord).length / 1024) : 0;
+        // Drop reference to large object so it can be GC'd before request completes
+        (body as { gameRecord?: unknown }).gameRecord = undefined;
+        if (shouldLog) {
             console.log(
                 `[DO] /state PUT size=${sizeKB}KB lastUpdateAt=${lastUpdateAt} (logged every ${STATE_LOG_EVERY_N})`
             );

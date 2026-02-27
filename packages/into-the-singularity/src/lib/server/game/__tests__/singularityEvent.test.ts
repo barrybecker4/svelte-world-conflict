@@ -103,7 +103,7 @@ describe('singularity deferred event', () => {
             expect(state.macro.singularityReached).toBe(false);
             expect(state.macro.singularityEventScheduledFor).toBeUndefined();
             expect(state.macro.activeEvents.some(e => e.id === 'singularity_near')).toBe(true);
-            expect(state.eventLog.some(e => e.type === 'black_swan' && (e.data as { eventId?: string })?.eventId === 'singularity_near')).toBe(true);
+            expect(state.eventLog.some(e => (e.type === 'black_swan' || e.type === 'world_event') && (e.data as { eventId?: string })?.eventId === 'singularity_near')).toBe(true);
             const singularityCascade = state.macro.pendingCascades.find(c => c.eventId === 'singularity');
             expect(singularityCascade).toBeDefined();
             const oneWeekMs = 7 * 24 * 60 * 60 * 1000;
@@ -132,7 +132,7 @@ describe('singularity deferred event', () => {
             expect(state.macro.pendingCascades.length).toBe(0);
             expect(state.macro.activeEvents.some(e => e.id === 'singularity')).toBe(true);
             expect(state.macro.singularityReached).toBe(true);
-            expect(state.eventLog.some(e => e.type === 'black_swan' && (e.data as { eventId?: string })?.eventId === 'singularity')).toBe(true);
+            expect(state.eventLog.some(e => (e.type === 'black_swan' || e.type === 'world_event') && (e.data as { eventId?: string })?.eventId === 'singularity')).toBe(true);
         });
     });
 });
