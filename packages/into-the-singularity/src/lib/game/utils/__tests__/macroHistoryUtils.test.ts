@@ -13,6 +13,7 @@ function snap(overrides: Partial<MacroHistorySnapshot> = {}): MacroHistorySnapsh
         inflationRate: 0.03,
         unemploymentRate: 0.05,
         interestRate: 0.05,
+        debtToGdp: 1.0,
         marketSentiment: 0.5,
         bitcoinAdoption: 10,
         fiatConfidence: 80,

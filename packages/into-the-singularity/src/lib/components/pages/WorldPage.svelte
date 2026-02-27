@@ -58,6 +58,7 @@
                     inflationRate: macro.inflationRate,
                     unemploymentRate: macro.unemploymentRate,
                     interestRate: macro.interestRate,
+                    debtToGdp: macro.debtToGdp,
                     marketSentiment: macro.marketSentiment,
                     bitcoinAdoption: macro.bitcoinAdoption,
                     fiatConfidence: macro.fiatConfidence,
@@ -224,6 +225,13 @@
                             <MetricTooltip text="The base interest rate in the economy. Higher rates make borrowing more expensive and can slow economic growth, but also increase returns on savings and bonds." />
                         </div>
                         <div class="text-base font-semibold">{(macro.interestRate * 100).toFixed(1)}%</div>
+                    </div>
+                    <div>
+                        <div class="text-xs text-gray-400 flex items-center">
+                            Debt/GDP
+                            <MetricTooltip text="Global debt relative to GDP. High debt limits ability to raise interest rates (fiscal dominance) and increases inflation risk. Most nations exceed 100%." />
+                        </div>
+                        <div class="text-base font-semibold">{(macro.debtToGdp * 100).toFixed(0)}%</div>
                     </div>
                     <div>
                         <div class="text-xs text-gray-400 flex items-center">

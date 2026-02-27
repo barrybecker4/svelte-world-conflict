@@ -69,6 +69,19 @@ export function applyInflationChange(effect: EventEffect, macro: MacroState): vo
     macro.inflationRate += effect.absolute || 0;
 }
 
+const DEBT_TO_GDP_MIN = 0.3;
+const DEBT_TO_GDP_MAX = 3.0;
+
+/**
+ * Apply debt-to-GDP change effect (absolute = ratio change, e.g. 0.1 = +10 percentage points).
+ */
+export function applyDebtToGdpChange(effect: EventEffect, macro: MacroState): void {
+    macro.debtToGdp = Math.max(
+        DEBT_TO_GDP_MIN,
+        Math.min(DEBT_TO_GDP_MAX, macro.debtToGdp + (effect.absolute || 0))
+    );
+}
+
 /**
  * Apply fiat confidence change effect
  */
@@ -234,6 +247,7 @@ const EFFECT_HANDLERS: Record<EventEffectType, EffectHandler> = {
     gdp_change: applyGDPChange,
     unemployment_change: applyUnemploymentChange,
     inflation_change: applyInflationChange,
+    debt_to_gdp_change: applyDebtToGdpChange,
     fiat_confidence_change: applyFiatConfidenceChange,
     bitcoin_price_change: applyBitcoinPriceChange,
     bitcoin_adoption_change: applyBitcoinAdoptionChange,

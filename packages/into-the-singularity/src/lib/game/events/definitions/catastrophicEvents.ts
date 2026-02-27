@@ -1,5 +1,26 @@
 import type { BlackSwanEvent } from '../../types';
 
+/** Cascade-only: from hyperinflation or nuclear_war_limited. Blocked if currency reset to Bitcoin avoided collapse. */
+const SOCIETAL_COLLAPSE_EVENT: BlackSwanEvent = {
+    id: 'societal_collapse',
+    name: 'Societal Collapse',
+    description:
+        'Hyperinflation and institutional failure—or nuclear devastation—lead to a Mad Max–like collapse: supply chains break, rule of law erodes, population plummets.',
+    baseProbability: 0,
+    severity: 5,
+    duration: { type: 'years', count: 5 },
+    blockedByEvents: ['bitcoin_standard'],
+    primaryEffects: [
+        { type: 'population_change', absolute: -0.2, description: '20% of humanity lost' },
+        { type: 'gdp_change', absolute: -0.15, description: 'GDP growth drops 15%' },
+        { type: 'political_stability_change', absolute: -80, description: 'Political stability collapses' },
+        { type: 'market_sentiment_change', absolute: -90, description: 'Market sentiment collapses' },
+        { type: 'fiat_confidence_change', absolute: -100, description: 'Fiat confidence destroyed' }
+    ],
+    secondaryEffects: [],
+    cascadeTriggers: []
+};
+
 export const CATASTROPHIC_EVENTS: BlackSwanEvent[] = [
     {
         id: 'climate_catastrophe',
@@ -109,5 +130,6 @@ export const CATASTROPHIC_EVENTS: BlackSwanEvent[] = [
             { targetEvent: 'major_war', probability: 0.2, delay: { type: 'months', count: 18 } },
             { targetEvent: 'civil_unrest', probability: 0.35, delay: { type: 'months', count: 6 } }
         ]
-    }
+    },
+    SOCIETAL_COLLAPSE_EVENT
 ];

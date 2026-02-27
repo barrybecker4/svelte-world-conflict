@@ -34,6 +34,8 @@ function getAvailableEventsForYear(state: GameState): BlackSwanEvent[] {
     const context = {
         achievedMilestones: state.macro.achievedMilestones,
         unemploymentRate: state.macro.unemploymentRate,
+        inflationRate: state.macro.inflationRate,
+        debtToGdp: state.macro.debtToGdp,
         occurredEventIds: state.macro.occurredEventIds ?? []
     };
     return getAvailableEvents(context, gameYear);
@@ -125,7 +127,9 @@ function checkPendingCascades(state: GameState): void {
     const occurredEventIds = state.macro.occurredEventIds ?? [];
     const macro = {
         achievedMilestones: state.macro.achievedMilestones,
-        unemploymentRate: state.macro.unemploymentRate
+        unemploymentRate: state.macro.unemploymentRate,
+        inflationRate: state.macro.inflationRate,
+        debtToGdp: state.macro.debtToGdp
     };
 
     for (const cascade of toTrigger) {

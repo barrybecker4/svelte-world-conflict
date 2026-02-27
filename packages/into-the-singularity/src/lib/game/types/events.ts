@@ -14,6 +14,7 @@ export type EventEffectType =
     | 'gdp_change'
     | 'unemployment_change'
     | 'inflation_change'
+    | 'debt_to_gdp_change'
     | 'fiat_confidence_change'
     | 'bitcoin_price_change'
     | 'bitcoin_adoption_change'
