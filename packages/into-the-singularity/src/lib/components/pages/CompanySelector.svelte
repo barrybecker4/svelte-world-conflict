@@ -13,8 +13,7 @@
 </script>
 
 {#if allCompanies.length > 1}
-    <div class="game-panel p-4">
-        <div class="mb-2 text-sm text-gray-400">Select Company to View:</div>
+    <div class="game-panel p-4 shrink-0">
         <div class="flex flex-wrap gap-2 border-b border-gray-700 pb-2">
             {#each allCompanies as comp}
                 <button
