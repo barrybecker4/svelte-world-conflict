@@ -41,8 +41,10 @@ export function initializeGameState(state: GameStateData | GameState, playerId?:
 /**
  * Update game state (called when simulation ticks or WebSocket updates).
  * Preserves the fuller macro history when the incoming update has fewer entries (e.g. WebSocket
- * broadcast trims to 150 while tick returns full 200). Prevents charts from flipping between
+ * broadcast trims to ~100 while tick returns full 200). Prevents charts from flipping between
  * 3, 4, and 5 data points for "Last 5 Years".
+ * Similarly preserves the fuller event log when incoming has fewer (WebSocket broadcasts
+ * only last 30 entries). Prevents Events page from flipping between long and short lists.
  */
 export function updateGameState(state: GameState | GameStateData, playerId?: string | null): void {
     if (playerId !== undefined) {
@@ -56,6 +58,13 @@ export function updateGameState(state: GameState | GameStateData, playerId?: str
         current.macroHistory.length > deserialized.macroHistory.length
     ) {
         deserialized.macroHistory = current.macroHistory;
+    }
+    if (
+        current?.eventLog &&
+        deserialized.eventLog &&
+        current.eventLog.length > deserialized.eventLog.length
+    ) {
+        deserialized.eventLog = current.eventLog;
     }
     gameState.set(deserialized);
     updateDerivedStores(deserialized);
