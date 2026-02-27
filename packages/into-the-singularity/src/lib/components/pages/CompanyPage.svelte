@@ -301,13 +301,15 @@
 
 {#if selectedCompany && macro}
     <div class="space-y-6">
-        <CompanySelector
-            allCompanies={allCompanies}
-            selectedCompanyId={selectedCompanyId}
-            playerId={playerId}
-            playerIsAIMap={playerIsAIMap}
-            onSelect={selectCompany}
-        />
+        <div class="sticky -top-6 z-10 -mx-6 px-6 pt-0 pb-2 bg-gray-900">
+            <CompanySelector
+                allCompanies={allCompanies}
+                selectedCompanyId={selectedCompanyId}
+                playerId={playerId}
+                playerIsAIMap={playerIsAIMap}
+                onSelect={selectCompany}
+            />
+        </div>
         {#if playerLoadError}
             <div class="text-sm text-amber-400 mb-2">{playerLoadError}</div>
         {/if}
