@@ -267,7 +267,7 @@
                 company={selectedCompany}
                 macro={macro}
                 formatCurrency={formatCurrency}
-                showCashOrLiquidBitcoin={isEditable}
+                showCashOrLiquidBitcoin={true}
                 isOwnCompany={isEditable}
             />
         </div>

@@ -72,7 +72,7 @@
         <div class="mt-3 pt-3 border-t border-gray-700 nav-actions-row">
             {#if showLeaveActions}
                 <button
-                    class="flex-1 game-button game-button-primary"
+                    class="leave-button"
                     onclick={() => {
                         playClick?.();
                         onLeave();
@@ -163,9 +163,32 @@
         display: flex;
         align-items: center;
         gap: 0.5rem;
+        flex-wrap: wrap;
     }
 
     .shrink-0 {
         flex: 0 0 auto;
+    }
+
+    .leave-button {
+        flex: 1;
+        padding: 0.5rem 1rem;
+        border-radius: 0.375rem;
+        background-color: #2563eb;
+        color: white;
+        border: none;
+        cursor: pointer;
+        font-weight: 600;
+        transition: all 0.2s;
+    }
+
+    .leave-button:hover {
+        background-color: #1d4ed8;
+        transform: translateY(-1px);
+        box-shadow: 0 4px 8px rgba(37, 99, 235, 0.35);
+    }
+
+    .leave-button:active {
+        transform: translateY(0);
     }
 </style>
