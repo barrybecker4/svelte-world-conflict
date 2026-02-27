@@ -5,6 +5,13 @@ import { isLocalDevelopment } from '../shared';
 const SHARED_STATE_DO_NAME = 'game-state';
 
 /**
+ * In local dev, use a single WebSocket DO for all games to avoid OOM.
+ * Wrangler dev runs all DOs in one process and never evicts them; one DO per gameId would
+ * accumulate indefinitely (e.g. overnight). Production uses one DO per gameId and CF evicts idle DOs.
+ */
+const SINGLETON_WEBSOCKET_DO_NAME = 'websocket';
+
+/**
  * Worker environment with Durable Object bindings
  */
 export interface WorkerEnv extends WebSocketServerEnv {
@@ -125,7 +132,8 @@ async function handleDurableObjectRequest(request: Request, env: WorkerEnv): Pro
             console.log(`[Worker] ${request.method} ${url.pathname} game=${gameId.substring(0, 12)}`);
         }
 
-        const id = env.WEBSOCKET_SERVER.idFromName(gameId);
+        const doName = isLocalDev ? SINGLETON_WEBSOCKET_DO_NAME : gameId;
+        const id = env.WEBSOCKET_SERVER.idFromName(doName);
 
         // Only use locationHint in production to ensure cross-region routing
         // In local dev, skip locationHint as wrangler dev doesn't support it properly

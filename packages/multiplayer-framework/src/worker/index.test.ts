@@ -244,6 +244,16 @@ describe('Worker index', () => {
                 expect.objectContaining({ locationHint: expect.anything() })
             );
         });
+
+        it('should use singleton WebSocket DO in local dev to avoid OOM', async () => {
+            const request = new Request('http://localhost:8787/websocket?gameId=any-game-id', {
+                method: 'GET'
+            });
+
+            await worker.fetch(request, env, {} as ExecutionContext);
+
+            expect(mockDurableObjectNamespace.idFromName).toHaveBeenCalledWith('websocket');
+        });
     });
 
     describe('Error handling', () => {
