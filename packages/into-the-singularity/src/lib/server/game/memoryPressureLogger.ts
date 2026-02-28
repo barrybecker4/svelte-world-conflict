@@ -87,6 +87,6 @@ export function logIfMemoryPressure(state: GameState, gameId: string): void {
     if (!hasHeapPressure(memoryUsage)) return;
 
     const parts = buildMemoryPressureParts(memoryUsage, state, gameId);
-    const message = `[MemoryPressure] game ${gameId}: ${parts.join(', ')}. Consider increasing NODE_OPTIONS=--max-old-space-size or reducing game speed.`;
+    const message = `[MemoryPressure] game ${gameId}: ${parts.join(', ')}.`;
     logger.warn(message);
 }
