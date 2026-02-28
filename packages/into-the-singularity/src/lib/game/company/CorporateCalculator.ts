@@ -8,7 +8,13 @@ import {
     DAYS_PER_WEEK,
     RND_DOLLARS_PER_QUALITY_POINT,
     MARKETING_DOLLARS_PER_BRAND_POINT,
-    AI_EQUIVALENT_WEIGHTS
+    AI_EQUIVALENT_WEIGHTS,
+    HUMAN_INFRASTRUCTURE_PERCENT,
+    MAX_DISCRETIONARY_AS_MULTIPLE_OF_PERSON_COST,
+    DISCRETIONARY_CAP_YEARS,
+    DISCRETIONARY_CAP_MIN_HEADCOUNT,
+    MIN_RESTART_CASH,
+    MIN_RESTART_WEEKLY_BUDGET
 } from '$lib/game/constants/gameConstants';
 import { getPurchasingPowerMultiplier } from '$lib/game/company/purchasingPower';
 import { redistributeMarketShareByIndustry as doRedistributeMarketShare } from '$lib/game/company/marketShareRedistribution';
@@ -169,10 +175,10 @@ export class CorporateCalculator {
 
     /**
      * Calculate available discretionary budget for R&D/marketing/lobbying
-     * Based on revenue minus fixed costs
+     * Based on revenue minus fixed costs.
+     * In early years (yearsElapsed < DISCRETIONARY_CAP_YEARS), discretionary is capped so person-cost stays >= ~30% of total.
      */
-    static calculateDiscretionaryBudget(company: Company): number {
-        // Discretionary = weekly revenue - fixed costs (payroll, infrastructure, debt, AI)
+    static calculateDiscretionaryBudget(company: Company, macro?: MacroState): number {
         const weeklyRevenue = company.weeklyRevenue || company.dailyRevenue * 7;
         const weeklyFixedCosts =
             (company.dailyCosts.payroll +
@@ -181,7 +187,25 @@ export class CorporateCalculator {
                 (company.dailyCosts.aiServices * 30) / 7) *
             7;
 
-        return Math.max(0, weeklyRevenue - weeklyFixedCosts);
+        let discretionary = Math.max(0, weeklyRevenue - weeklyFixedCosts);
+
+        const totalHeadcount = this.calculateTotalHeadcount(company);
+        if (
+            macro &&
+            macro.yearsElapsed < DISCRETIONARY_CAP_YEARS &&
+            totalHeadcount >= DISCRETIONARY_CAP_MIN_HEADCOUNT
+        ) {
+            const weeklyPersonCost =
+                company.dailyCosts.payroll * (1 + HUMAN_INFRASTRUCTURE_PERCENT) * DAYS_PER_WEEK;
+            const cap =
+                weeklyPersonCost * MAX_DISCRETIONARY_AS_MULTIPLE_OF_PERSON_COST;
+            discretionary = Math.min(discretionary, cap);
+        }
+        if (totalHeadcount === 0 && company.cash >= MIN_RESTART_CASH) {
+            discretionary = Math.max(discretionary, MIN_RESTART_WEEKLY_BUDGET);
+        }
+
+        return discretionary;
     }
 
     /**

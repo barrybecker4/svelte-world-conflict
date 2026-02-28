@@ -63,7 +63,7 @@
     let companyName = $state('');
     let selectedIndustry: Industry = $state('ai_ml');
     let selectedLocation: Location = $state('san_francisco');
-    let selectedTier: StartingTier = $state('seed');
+    let selectedTier: StartingTier = $state('small');
 
     // Game settings
     let baseTimeRate = $state(DEFAULT_BASE_TIME_RATE);
@@ -78,7 +78,7 @@
     onMount(() => {
         const storedName = typeof window !== 'undefined' ? localStorage.getItem('its_player_name') : null;
         companyName = storedName || 'My Company';
-        
+
         // Creator slot (index 0)
         playerSlots = [
             {
@@ -121,8 +121,8 @@
     }
 
     function updateDifficulty(slotIndex: number, difficulty: AiDifficulty) {
-        playerSlots = playerSlots.map(slot => 
-            slot.slotIndex === slotIndex 
+        playerSlots = playerSlots.map(slot =>
+            slot.slotIndex === slotIndex
                 ? { ...slot, difficulty }
                 : slot
         );
@@ -178,8 +178,8 @@
         };
 
         // Update creator slot name
-        const updatedSlots = playerSlots.map(slot => 
-            slot.slotIndex === 0 
+        const updatedSlots = playerSlots.map(slot =>
+            slot.slotIndex === 0
                 ? { ...slot, name: companyName.trim() }
                 : slot
         );
@@ -272,8 +272,8 @@
             <button class="back-btn" onclick={handleClose}>
                 Back
             </button>
-            <button 
-                class="create-btn" 
+            <button
+                class="create-btn"
                 onclick={handleCreateGame}
                 disabled={playerSlots.length < 2 || !companyName.trim()}
             >

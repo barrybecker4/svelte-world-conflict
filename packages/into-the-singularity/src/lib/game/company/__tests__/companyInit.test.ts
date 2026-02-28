@@ -14,7 +14,7 @@ function makeSetup(overrides: Partial<PlayerSetup> = {}): PlayerSetup {
         companyName: 'Test Corp',
         industry: 'ai_ml',
         location: 'san_francisco',
-        startingTier: 'seriesA',
+        startingTier: 'medium',
         ...overrides
     };
 }

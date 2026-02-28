@@ -12,7 +12,7 @@ function minimalConfig(overrides: Partial<GameConfiguration> = {}): GameConfigur
         startDate: new Date('2030-01-01'),
         endCondition: { type: 'lastPlayerStanding' },
         baseTimeRate: 1,
-        startingTier: 'seed',
+        startingTier: 'small',
         startingCapitalRange: [0, 0],
         startingEmployeeRange: [0, 0],
         initialAssetPrices: {
@@ -34,7 +34,7 @@ function minimalSetup(overrides: Partial<PlayerSetup> = {}): PlayerSetup {
         companyName: 'Test Co',
         industry: 'ai_ml',
         location: 'san_francisco',
-        startingTier: 'seed',
+        startingTier: 'small',
         ...overrides
     };
 }

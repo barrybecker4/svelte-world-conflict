@@ -10,7 +10,8 @@ import {
     DAYS_PER_WEEK,
     WEEKS_PER_YEAR,
     LABOR_AVAILABLE_TO_GAME_SHARE,
-    getMaxHumanEmployeesPerCompany
+    getMaxHumanEmployeesPerCompany,
+    MAX_WEEKLY_HUMAN_HIRE
 } from '$lib/game/constants/gameConstants';
 import { getCurrentGameYear } from './gameEndChecks';
 
@@ -42,7 +43,7 @@ export function computeAndSetHumanLaborScarcity(state: GameState): void {
         const discretionary =
             c.weeklyBudgetRemaining !== undefined
                 ? c.weeklyBudgetRemaining
-                : CorporateCalculator.calculateDiscretionaryBudget(c);
+                : CorporateCalculator.calculateDiscretionaryBudget(c, state.macro);
         const payrollCategories = c.weeklyBudget.engineeringPercent + c.weeklyBudget.manufacturingPercent;
         const totalPayrollBudget = discretionary * (payrollCategories / 100);
         const humanPayrollBudget = totalPayrollBudget * (1 - (c.weeklyBudget.aiPayrollPercent ?? 0) / 100);
@@ -78,7 +79,7 @@ export function processWorkforceChanges(company: Company, state: GameState): voi
     const discretionary =
         company.weeklyBudgetRemaining !== undefined
             ? company.weeklyBudgetRemaining
-            : CorporateCalculator.calculateDiscretionaryBudget(company);
+            : CorporateCalculator.calculateDiscretionaryBudget(company, state.macro);
     const totalPayrollBudget = discretionary * (payrollCategories / 100);
 
     const humanPayrollBudget = totalPayrollBudget * (1 - aiPayrollPercent / 100);
@@ -96,7 +97,12 @@ export function processWorkforceChanges(company: Company, state: GameState): voi
     const targetAICounts = distributeAITiers(targetAIHumanEquivalent, gameYear, availableForHiring);
 
     const humanChange = targetHumanCount - company.humanEmployees;
-    const maxWeeklyChange = Math.max(1, Math.floor(company.humanEmployees * 0.15));
+    let maxWeeklyChange = Math.max(1, Math.floor(company.humanEmployees * 0.15));
+    if (humanChange > 0) {
+        const gap = targetHumanCount - company.humanEmployees;
+        const growthAllowance = Math.min(MAX_WEEKLY_HUMAN_HIRE, Math.max(1, Math.floor(gap * 0.15)));
+        maxWeeklyChange = Math.max(maxWeeklyChange, growthAllowance);
+    }
     const actualHumanChange = Math.max(-maxWeeklyChange, Math.min(maxWeeklyChange, humanChange));
 
     applyHumanEmployeeChanges(company, actualHumanChange, weeklySalary);

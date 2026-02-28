@@ -100,9 +100,9 @@
             onchange={(e) => onTierChange(e.currentTarget.value as StartingTier)}
             class="select"
         >
-            <option value="seed">Small ($1M-$5M, 10-50 employees)</option>
-            <option value="seriesA">Medium ($5M-$20M, 50-200 employees)</option>
-            <option value="established">Large ($20M-$100M, 200-1000 employees)</option>
+            <option value="small">Small ($1M-$5M, 10-50 employees)</option>
+            <option value="medium">Medium ($5M-$20M, 50-200 employees)</option>
+            <option value="large">Large ($20M-$100M, 200-1000 employees)</option>
         </select>
     </div>
 </section>

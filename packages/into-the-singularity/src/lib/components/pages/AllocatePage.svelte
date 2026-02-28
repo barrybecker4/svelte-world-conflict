@@ -74,9 +74,9 @@ import { WEEKS_PER_YEAR, getMaxHumanEmployeesPerCompany } from '$lib/game/consta
     });
 
     let discretionaryBudget = $derived(company
-        ? (company.weeklyBudgetRemaining !== undefined 
-            ? company.weeklyBudgetRemaining 
-            : CorporateCalculator.calculateDiscretionaryBudget(company))
+        ? (company.weeklyBudgetRemaining !== undefined
+            ? company.weeklyBudgetRemaining
+            : CorporateCalculator.calculateDiscretionaryBudget(company, macro ?? undefined))
         : 0);
 
     // Sum of the five allocation buckets only; reserve is derived as leftover

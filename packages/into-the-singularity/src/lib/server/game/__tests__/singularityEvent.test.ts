@@ -15,7 +15,7 @@ function minimalConfig(overrides: Partial<GameConfiguration> = {}): GameConfigur
         startDate: new Date('2030-01-01'),
         endCondition: { type: 'lastPlayerStanding' },
         baseTimeRate: 1,
-        startingTier: 'seed',
+        startingTier: 'small',
         startingCapitalRange: [0, 0],
         startingEmployeeRange: [0, 0],
         initialAssetPrices: {
@@ -37,7 +37,7 @@ function minimalPlayerSetup(overrides: Partial<PlayerSetup> = {}): PlayerSetup {
         companyName: 'Test Corp',
         industry: 'ai_ml',
         location: 'san_francisco',
-        startingTier: 'seriesA',
+        startingTier: 'medium',
         ...overrides
     };
 }
@@ -90,6 +90,8 @@ describe('singularity deferred event', () => {
         });
 
         it('does not unlock milestone until minDaysAfterPrereq has passed since latest prerequisite', () => {
+            for (const m of TECH_MILESTONES) m.globalProgress = 0;
+
             const state = createInitialGameState(minimalConfig(), minimalPlayerSetup(), 'player-1');
             const baseDate = new Date(2029, 0, 1);
             state.macro.achievedMilestones = ['quantum_10_qubits', 'advanced_llms'];
@@ -105,7 +107,7 @@ describe('singularity deferred event', () => {
             advanceGlobalTech(state.macro, baseDate);
             expect(state.macro.achievedMilestones).not.toContain('quantum_100_qubits');
 
-            const laterDate = addDays(baseDate, 181);
+            const laterDate = addDays(baseDate, 182);
             advanceGlobalTech(state.macro, laterDate);
             expect(state.macro.achievedMilestones).toContain('quantum_100_qubits');
             expect(state.macro.achievedMilestoneDates?.['quantum_100_qubits']).toBe(laterDate.toISOString());

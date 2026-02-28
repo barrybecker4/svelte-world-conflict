@@ -13,7 +13,7 @@ const minimalConfig: GameConfiguration = {
     endCondition: { type: 'endYear', year: 2035 },
     startDate: new Date('2030-01-01'),
     aiDifficulty: 'medium',
-    startingTier: 'seed',
+    startingTier: 'small',
     startingCapitalRange: [0, 0],
     startingEmployeeRange: [0, 0],
     initialAssetPrices: {
@@ -32,7 +32,7 @@ const minimalSetup: PlayerSetup = {
     companyName: 'Test Co',
     industry: 'ai_ml',
     location: 'san_francisco',
-    startingTier: 'seed'
+    startingTier: 'small'
 };
 
 describe('createPlayersFromSlots', () => {

@@ -20,7 +20,7 @@ export type Location =
     | 'berlin'
     | 'dubai';
 
-export type StartingTier = 'seed' | 'seriesA' | 'established';
+export type StartingTier = 'small' | 'medium' | 'large';
 
 export type EndCondition =
     | { type: 'singularity' }
