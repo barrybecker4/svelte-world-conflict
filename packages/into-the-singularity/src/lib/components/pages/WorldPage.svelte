@@ -25,6 +25,7 @@
     // Macro history from API (on-demand, period-based refresh). Fallback to broadcast data.
     let macroHistoryForCharts = $state<{ macroHistory: import('$lib/game/types').MacroHistoryEntry[]; currentDate: Date | string } | null>(null);
     let refreshIntervalId: ReturnType<typeof setInterval> | null = null;
+    let lastBlackSwanCount = $state(-1);
 
     const chartMacroHistory = $derived(
         macroHistoryForCharts?.macroHistory ?? gameStateData?.macroHistory ?? []
@@ -131,6 +132,15 @@
     $effect(() => {
         timePeriod;
         if (gameId && refreshIntervalId !== null) setupRefreshInterval();
+    });
+
+    $effect(() => {
+        const log = gameStateData?.eventLog ?? [];
+        const blackSwanCount = log.filter((e: { type?: string }) => e.type === 'black_swan').length;
+        if (lastBlackSwanCount >= 0 && blackSwanCount > lastBlackSwanCount) {
+            refetchMacroHistory();
+        }
+        lastBlackSwanCount = blackSwanCount;
     });
 
     onDestroy(() => {

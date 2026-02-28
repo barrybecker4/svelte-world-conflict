@@ -77,7 +77,6 @@ export class GameLoop {
         if (this.maybePauseForPendingPolicy(humanPlayerIds)) return;
 
         this.advanceMacroAndRecordSnapshot();
-        this.processBlackSwanAndTechMilestones();
         this.updateCompaniesDaily();
         generatePeriodicEvents(this.state);
 
@@ -116,6 +115,10 @@ export class GameLoop {
             triggerBitcoinStandardEvent(this.state);
         }
         recordSnapshot(this.state);
+        // Process black swan and tech milestones before daily market update so event-driven
+        // price drops (e.g. "Stock markets drop 15%") are applied to the previous close and
+        // are visible on charts instead of being applied after the simulated daily move.
+        this.processBlackSwanAndTechMilestones();
         const currentDate = this.state.currentDate;
         updateMarketPrices(macro, currentDate);
         updateAssetPrices(this.state);

@@ -122,7 +122,9 @@ function isSameCalendarDay(a: Date, b: Date): boolean {
 /**
  * Update macro history so the current day's snapshot reflects event-driven price changes
  * (and any other instant effects). Called after black swan events are applied so charts
- * show sharp moves (e.g. exchange hack -20% Bitcoin) on the correct day.
+ * show sharp moves (e.g. exchange hack -20% Bitcoin, major war -25% stocks) on the correct day.
+ * Guarantees exactly one entry for the current calendar day with the post-event snapshot:
+ * overwrites the last entry if it is same day, otherwise pushes a new entry for today.
  */
 export function updateLastSnapshotAfterEvents(state: GameState): void {
     const snapshot = createMacroSnapshotFromGameState(state);
