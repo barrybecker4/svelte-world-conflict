@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { onDestroy } from 'svelte';
     import type { Snippet } from 'svelte';
 
     interface Props {
@@ -46,6 +47,12 @@
             tooltipElement = null;
         }
         return undefined;
+    });
+
+    onDestroy(() => {
+        if (tooltipElement?.parentNode) {
+            tooltipElement.parentNode.removeChild(tooltipElement);
+        }
     });
 </script>
 

@@ -115,13 +115,17 @@ export function hasSignificantChanges(previous: MacroHistorySnapshot, current: M
 export function shouldRecordByGranularity(
     previous: MacroHistoryEntry | null,
     currentDate: Date,
-    _valuesChanged: boolean,
+    valuesChanged: boolean,
     historyLength: number,
     _entriesInLast30Days: number
 ): boolean {
     if (!previous) {
         return true;
     }
+
+    // Always record when asset prices or key indicators changed significantly (e.g. black swan
+    // events); updateLastSnapshotAfterEvents will overwrite with post-event snapshot.
+    if (valuesChanged) return true;
 
     // Always record when we cross a year boundary (ensures 5-year chart gets one point per year)
     const prevYear = deserializeDate(previous.date as Date | string).getFullYear();

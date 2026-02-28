@@ -188,7 +188,13 @@ export class GameLoop {
         const newBlackSwanEvents = processBlackSwanEvents(this.state);
         if (newBlackSwanEvents.length > 0) {
             this.appendBlackSwanEventsToState(newBlackSwanEvents);
+        } else {
+            updateAssetPrices(this.state);
         }
+        // Always update macro history so charts reflect event-driven price moves (e.g. bitcoin quantum
+        // crack -99%). Needed for both direct and cascade-triggered events; appendBlackSwanEventsToState
+        // also calls this when events fire, but calling unconditionally ensures we never miss updates.
+        updateLastSnapshotAfterEvents(this.state);
         const hasExtinction = newBlackSwanEvents.some(
             e => e.id === 'humanity_wipeout' || e.id === 'nuclear_war_extinction'
         );
