@@ -187,17 +187,17 @@ export const LOCATIONS: Record<Location, LocationConfig> = {
 export const LOCATION_IDS: readonly Location[] = Object.keys(LOCATIONS) as Location[];
 
 export const STARTING_TIERS: Record<StartingTier, StartingTierConfig> = {
-    seed: {
+    small: {
         capitalRange: [1_000_000, 5_000_000],
         employeeRange: [10, 50],
         creditLimit: 500_000
     },
-    seriesA: {
+    medium: {
         capitalRange: [5_000_000, 20_000_000],
         employeeRange: [50, 200],
         creditLimit: 5_000_000
     },
-    established: {
+    large: {
         capitalRange: [20_000_000, 100_000_000],
         employeeRange: [200, 1000],
         creditLimit: 50_000_000

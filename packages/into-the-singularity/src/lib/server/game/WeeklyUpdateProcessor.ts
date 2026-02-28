@@ -56,7 +56,7 @@ export function processWeeklyUpdates(state: GameState): void {
         processWorkforceChanges(company, state);
 
         // 2. Apply R&D spending
-        const weeklyRD = calculateWeeklySpending(company, 'rd');
+        const weeklyRD = calculateWeeklySpending(company, 'rd', state.macro);
         if (weeklyRD > 0) {
             const prefs = INDUSTRY_BUDGET_PREFERENCES[company.industry];
             const rdMin = getMinAdvisable(prefs.rdGuidance, prefs.rdMin ?? 10);
@@ -74,7 +74,7 @@ export function processWeeklyUpdates(state: GameState): void {
         }
 
         // 3. Apply marketing spending
-        const weeklyMarketing = calculateWeeklySpending(company, 'marketing');
+        const weeklyMarketing = calculateWeeklySpending(company, 'marketing', state.macro);
         if (weeklyMarketing > 0) {
             const prefs = INDUSTRY_BUDGET_PREFERENCES[company.industry];
             const mktMin = getMinAdvisable(prefs.marketingGuidance, 5);
@@ -94,19 +94,19 @@ export function processWeeklyUpdates(state: GameState): void {
         }
 
         // 4. Apply lobbying spending
-        const weeklyLobbying = calculateWeeklySpending(company, 'lobbying');
+        const weeklyLobbying = calculateWeeklySpending(company, 'lobbying', state.macro);
         if (weeklyLobbying > 0) {
             applyLobbyingEffects(company, weeklyLobbying, state);
         }
 
         // 5. Apply engineering spending
-        const weeklyEngineering = calculateWeeklySpending(company, 'engineering');
+        const weeklyEngineering = calculateWeeklySpending(company, 'engineering', state.macro);
         if (weeklyEngineering > 0) {
             applyEngineeringEffects(company, weeklyEngineering);
         }
 
         // 6. Apply manufacturing spending
-        const weeklyManufacturing = calculateWeeklySpending(company, 'manufacturing');
+        const weeklyManufacturing = calculateWeeklySpending(company, 'manufacturing', state.macro);
         if (weeklyManufacturing > 0) {
             applyManufacturingEffects(company, weeklyManufacturing);
         }
@@ -176,12 +176,13 @@ export function getWeeklyQualityDecay(company: Company): number {
  */
 function calculateWeeklySpending(
     company: Company,
-    category: 'rd' | 'marketing' | 'lobbying' | 'engineering' | 'manufacturing'
+    category: 'rd' | 'marketing' | 'lobbying' | 'engineering' | 'manufacturing',
+    macro?: GameState['macro']
 ): number {
     const discretionary =
         company.weeklyBudgetRemaining !== undefined
             ? company.weeklyBudgetRemaining
-            : CorporateCalculator.calculateDiscretionaryBudget(company);
+            : CorporateCalculator.calculateDiscretionaryBudget(company, macro);
     const percent =
         category === 'rd'
             ? company.weeklyBudget.rdPercent

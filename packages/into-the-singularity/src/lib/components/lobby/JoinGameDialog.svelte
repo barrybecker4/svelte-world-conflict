@@ -13,9 +13,9 @@
     }
 
     let { isOpen = false, playerName = '', onsubmit, onclose }: Props = $props();
-    
+
     let companyNameInput: HTMLInputElement;
-    
+
     // Focus input when modal opens
     $effect(() => {
         if (isOpen && companyNameInput) {
@@ -30,7 +30,7 @@
     let companyName = $state('');
     let selectedIndustry: Industry = $state('ai_ml');
     let selectedLocation: Location = $state('san_francisco');
-    let selectedTier: StartingTier = $state('seed');
+    let selectedTier: StartingTier = $state('small');
     let error: string | null = $state(null);
 
     // Convert constants to arrays for iteration
@@ -46,7 +46,7 @@
 
     const tiers = Object.entries(STARTING_TIERS).map(([key, config]) => ({
         key: key as StartingTier,
-        name: key === 'seed' ? 'Seed' : key === 'seriesA' ? 'Series A' : 'Established',
+        name: key === 'small' ? 'Small' : key === 'medium' ? 'Medium' : 'Large',
         capitalRange: config.capitalRange,
         employeeRange: config.employeeRange
     }));

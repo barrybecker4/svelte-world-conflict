@@ -2,7 +2,7 @@
 
 import type { Company, MacroState, DailyCosts, WeeklyBudget } from '$lib/game/types';
 import { getReservePercent } from '$lib/game/types';
-import { LOCATIONS } from '$lib/game/constants';
+import { LOCATIONS, INDUSTRIES } from '$lib/game/constants';
 import type { LocationConfig } from '$lib/game/constants/gameConfig';
 import { CorporateCalculator } from '$lib/game/company/CorporateCalculator';
 import {
@@ -13,7 +13,10 @@ import {
     DAYS_PER_WEEK,
     REFERENCE_HEADCOUNT_FOR_REVENUE,
     WORKFORCE_REVENUE_MULTIPLIER_MIN,
-    WORKFORCE_REVENUE_MULTIPLIER_MAX
+    WORKFORCE_REVENUE_MULTIPLIER_MAX,
+    TAM_REVENUE_SCALE_BASE,
+    TAM_REVENUE_SCALE_TIME_CAP,
+    TAM_REVENUE_SCALE_ANNUAL_GROWTH
 } from '$lib/game/constants/gameConstants';
 import { getMilestone } from '$lib/game/techTree/techTreeMilestones';
 import { getPatent, isPatentId } from '$lib/game/patents/patents';
@@ -53,6 +56,22 @@ function getLocationRevenueMultiplier(company: Company, location: LocationConfig
 }
 
 /**
+ * Effective TAM revenue scale: varies by industry (baseMargin) and game time.
+ * Higher-margin industries and later years get higher scale, so revenue grows
+ * relative to cost as companies mature.
+ */
+function getEffectiveTamRevenueScale(company: Company, macro: MacroState): number {
+    const industryConfig = INDUSTRIES[company.industry];
+    const industryFactor = 0.85 + industryConfig.baseMargin;
+    const yearsElapsed = macro.yearsElapsed ?? 0;
+    const timeFactor = Math.min(
+        TAM_REVENUE_SCALE_TIME_CAP,
+        1 + yearsElapsed * TAM_REVENUE_SCALE_ANNUAL_GROWTH
+    );
+    return TAM_REVENUE_SCALE_BASE * industryFactor * timeFactor;
+}
+
+/**
  * Calculate daily revenue for a company
  * Full formula: (marketShare/100) * industryTAM * qualityMult * brandMult * economyMult * locationMult * workforceMult
  */
@@ -69,7 +88,8 @@ export function calculateDailyRevenue(company: Company, macro: MacroState): numb
 
     const location = LOCATIONS[company.location];
     const currentTAM = CorporateCalculator.calculateCurrentTAM(company.industry, macro);
-    const baseRevenue = (company.marketShare / 100) * currentTAM;
+    const tamScale = getEffectiveTamRevenueScale(company, macro);
+    const baseRevenue = (company.marketShare / 100) * currentTAM * tamScale;
 
     const qualityMultiplier = getQualityMultiplier(company);
     const brandMultiplier = getBrandMultiplier(company);
@@ -169,7 +189,7 @@ export function calculateDailyCosts(company: Company, macro: MacroState): DailyC
     const annualDebtService = company.totalDebt * effectiveRate;
 
     // === DISCRETIONARY (from weekly budget; five categories + reserve = 100%, /7 for daily) ===
-    const weeklyDiscretionary = CorporateCalculator.calculateDiscretionaryBudget(company);
+    const weeklyDiscretionary = CorporateCalculator.calculateDiscretionaryBudget(company, macro);
     const wb = company.weeklyBudget;
     const discretionaryDailyCost = weeklyDiscretionary / DAYS_PER_WEEK;
 

@@ -184,7 +184,7 @@ export function minimalGameState(overrides: Partial<GameState> = {}): GameState 
             startDate: new Date('2030-01-01'),
             endCondition: { type: 'lastPlayerStanding' },
             baseTimeRate: 1,
-            startingTier: 'seed',
+            startingTier: 'small',
             startingCapitalRange: [0, 0],
             startingEmployeeRange: [0, 0],
             initialAssetPrices: {

@@ -131,7 +131,7 @@ export const MAX_EVENT_LOG_SIZE = 100;
  * Market share redistribution (weekly, per industry).
  * Floor: active companies never go below this.
  */
-export const MARKET_SHARE_FLOOR_PERCENT = 0.01;
+export const MARKET_SHARE_FLOOR_PERCENT = 0.001;
 
 /** Base per-company cap (%). With 2+ companies, no single company can exceed this. */
 export const MARKET_SHARE_BASE_CAP_PERCENT = 50;
@@ -144,6 +144,33 @@ export const MARKET_SHARE_SMOOTHING_ALPHA = 0.15;
 
 /** Competitiveness score of the synthetic "rest of market" per industry. Higher = players hold less share and grow more slowly. */
 export const REST_OF_MARKET_COMPETITIVENESS = 100;
+
+/** Max discretionary as multiple of person-cost (payroll + human infra). Keeps person-cost at a minimum share of total. Early years only. */
+export const MAX_DISCRETIONARY_AS_MULTIPLE_OF_PERSON_COST = 3.5;
+
+/** Discretionary cap only active when yearsElapsed is below this (first few game years). */
+export const DISCRETIONARY_CAP_YEARS = 2;
+
+/** Cap is not applied when total headcount (human + AI equiv) is below this, so companies can ramp toward target (e.g. 2000). */
+export const DISCRETIONARY_CAP_MIN_HEADCOUNT = 600;
+
+/** Base scale factor for TAM when computing revenue. Multiplied by industry and time factors; see getEffectiveTamRevenueScale. */
+export const TAM_REVENUE_SCALE_BASE = 0.04;
+
+/** Max time multiplier for revenue scale (e.g. 1.4 = scale grows 40% over time). */
+export const TAM_REVENUE_SCALE_TIME_CAP = 1.4;
+
+/** Annual growth in revenue scale (e.g. 0.025 = +2.5% per year as economy/tech matures). */
+export const TAM_REVENUE_SCALE_ANNUAL_GROWTH = 0.025;
+
+/** Min cash for restart floor (company must have this much to use restart budget when headcount is 0). */
+export const MIN_RESTART_CASH = 500_000;
+
+/** Min weekly discretionary when headcount is 0 and cash above threshold. Allows hiring to restart revenue. */
+export const MIN_RESTART_WEEKLY_BUDGET = 100_000;
+
+/** Max human employees that can be hired in one week when growing toward target (avoids decade-long ramp from 1). */
+export const MAX_WEEKLY_HUMAN_HIRE = 120;
 
 /** Reference headcount at which workforce revenue multiplier is 1.0 (sqrt scale). */
 export const REFERENCE_HEADCOUNT_FOR_REVENUE = 50;

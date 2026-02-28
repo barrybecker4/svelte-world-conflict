@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { updateCompany } from '../CompanyUpdater';
 import type { Company, GameState } from '$lib/game/types';
 import { createInitialGameState } from '$lib/game/state/gameStateFactory';
@@ -12,7 +12,7 @@ function minimalConfig(overrides: Partial<GameConfiguration> = {}): GameConfigur
         startDate: new Date('2030-01-01'),
         endCondition: { type: 'lastPlayerStanding' },
         baseTimeRate: 1,
-        startingTier: 'seed',
+        startingTier: 'small',
         startingCapitalRange: [0, 0],
         startingEmployeeRange: [0, 0],
         initialAssetPrices: {
@@ -34,7 +34,7 @@ function minimalSetup(overrides: Partial<PlayerSetup> = {}): PlayerSetup {
         companyName: 'Test Co',
         industry: 'ai_ml',
         location: 'san_francisco',
-        startingTier: 'seed',
+        startingTier: 'small',
         ...overrides
     };
 }
@@ -58,21 +58,26 @@ describe('updateCompany', () => {
     });
 
     it('applies deterministic idiosyncratic noise: same seed yields same valuation delta', () => {
-        const config = minimalConfig();
-        const state1 = createInitialGameState(config, minimalSetup(), 'player-1');
-        const state2 = createInitialGameState(config, minimalSetup(), 'player-1');
-        const company1 = Array.from(state1.companies.values())[0];
-        const company2 = Array.from(state2.companies.values())[0];
-        company1.id = 'deterministic-test-id';
-        company2.id = 'deterministic-test-id';
-        company1.valuation = 10_000_000;
-        company2.valuation = 10_000_000;
-        company1.trailingAnnualRevenue = 1_000_000;
-        company2.trailingAnnualRevenue = 1_000_000;
+        const randomRestore = vi.spyOn(Math, 'random').mockReturnValue(0.5);
+        try {
+            const config = minimalConfig();
+            const state1 = createInitialGameState(config, minimalSetup(), 'player-1');
+            const state2 = createInitialGameState(config, minimalSetup(), 'player-1');
+            const company1 = Array.from(state1.companies.values())[0];
+            const company2 = Array.from(state2.companies.values())[0];
+            company1.id = 'deterministic-test-id';
+            company2.id = 'deterministic-test-id';
+            company1.valuation = 10_000_000;
+            company2.valuation = 10_000_000;
+            company1.trailingAnnualRevenue = 1_000_000;
+            company2.trailingAnnualRevenue = 1_000_000;
 
-        updateCompany(company1, state1);
-        updateCompany(company2, state2);
+            updateCompany(company1, state1);
+            updateCompany(company2, state2);
 
-        expect(company1.sharePrice).toBe(company2.sharePrice);
+            expect(company1.sharePrice).toBe(company2.sharePrice);
+        } finally {
+            randomRestore.mockRestore();
+        }
     });
 });

@@ -132,7 +132,7 @@ export function createCompany(setup: PlayerSetup, config: GameConfiguration, fou
         sharePrice: valuation / sharesOutstanding,
         profitMargin: 0,
         netWorth: startingCapital + valuation,
-        marketShare: 0.01,
+        marketShare: 0.003,
         productQuality: INITIAL_PRODUCT_QUALITY,
         brandStrength: INITIAL_BRAND_STRENGTH,
         humanEmployees: startingEmployees,

@@ -77,7 +77,7 @@ describe('validatePlayerSetup', () => {
         companyName: 'Acme',
         industry: 'ai_ml',
         location: 'san_francisco',
-        startingTier: 'seed'
+        startingTier: 'small'
     };
 
     it('accepts valid setup', () => {

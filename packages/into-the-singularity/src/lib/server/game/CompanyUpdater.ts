@@ -31,10 +31,10 @@ export function updateCompany(company: Company, state: GameState): void {
 
     const dayOfWeek = state.currentDate.getDay();
     if (dayOfWeek === 0) {
-        const discretionary = CorporateCalculator.calculateDiscretionaryBudget(company);
+        const discretionary = CorporateCalculator.calculateDiscretionaryBudget(company, state.macro);
         company.weeklyBudgetRemaining = discretionary;
     } else {
-        applyDailyBudgetConsumption(company);
+        applyDailyBudgetConsumption(company, state.macro);
     }
 
     const rawValuation = calculateValuation(company, state.macro);
@@ -96,8 +96,8 @@ function updateTrailingAnnualRevenue(company: Company, dailyRevenue: number): vo
     company.trailingAnnualRevenue = Math.max(annualized, 1000);
 }
 
-function applyDailyBudgetConsumption(company: Company): void {
-    const consumption = calculateDailyBudgetConsumption(company);
+function applyDailyBudgetConsumption(company: Company, macro: GameState['macro']): void {
+    const consumption = calculateDailyBudgetConsumption(company, macro);
     const remaining = company.weeklyBudgetRemaining;
     if (remaining !== undefined) {
         company.weeklyBudgetRemaining = Math.max(0, remaining - consumption);
@@ -159,11 +159,14 @@ function appendBankruptEvent(state: GameState, company: Company): void {
 /**
  * Calculate daily budget consumption (1/7th of weekly allocations)
  */
-function calculateDailyBudgetConsumption(company: Company): number {
+function calculateDailyBudgetConsumption(
+    company: Company,
+    macro?: GameState['macro']
+): number {
     const discretionary =
         company.weeklyBudgetRemaining !== undefined
             ? company.weeklyBudgetRemaining
-            : CorporateCalculator.calculateDiscretionaryBudget(company);
+            : CorporateCalculator.calculateDiscretionaryBudget(company, macro);
     const weeklyBudget = company.weeklyBudget;
     const totalPercent =
         weeklyBudget.rdPercent +
