@@ -163,5 +163,57 @@ describe('singularity deferred event', () => {
             expect(state.macro.singularityReached).toBe(true);
             expect(state.eventLog.some(e => (e.type === 'black_swan' || e.type === 'world_event') && (e.data as { eventId?: string })?.eventId === 'singularity')).toBe(true);
         });
+
+        it('cascade-triggered bitcoin_quantum_crack updates macro history so price chart shows 99% crash', () => {
+            const config = minimalConfig({
+                startDate: new Date('2030-01-01'),
+                blackSwanMultiplier: 0
+            });
+            const setup = minimalPlayerSetup();
+            const state = createInitialGameState(config, setup, 'player-1');
+            const btcBefore = 100_000;
+            state.macro.assetPrices.bitcoin = btcBefore;
+            state.macro.achievedMilestones = ['quantum_100k_qubits'];
+            state.currentDate = new Date('2030-02-15');
+            state.tickCount = 50;
+            state.macro.pendingCascades = [
+                { eventId: 'bitcoin_quantum_crack', triggerDate: new Date('2030-02-14') }
+            ];
+            state.macroHistory = [
+                {
+                    date: new Date('2030-02-14'),
+                    indicators: {
+                        gdpGrowthRate: 0,
+                        globalGdp: 1e14,
+                        inflationRate: 0,
+                        unemploymentRate: 0,
+                        interestRate: 0,
+                        debtToGdp: 1,
+                        marketSentiment: 0.5,
+                        bitcoinAdoption: 20,
+                        fiatConfidence: 50,
+                        btcDeflationRate: 0,
+                        aiWorkforcePercentage: 0,
+                        assetPrices: {
+                            stockIndex: 100,
+                            bondIndex: 100,
+                            gold: 2000,
+                            bitcoin: btcBefore,
+                            realEstate: 300_000
+                        },
+                        companySharePrices: {}
+                    }
+                }
+            ];
+
+            const loop = new GameLoop(state);
+            loop.processDayTick();
+
+            expect(state.macro.activeEvents.some(e => e.id === 'bitcoin_quantum_crack')).toBe(true);
+            const lastSnapshot = state.macroHistory[state.macroHistory.length - 1];
+            const btcInHistory = lastSnapshot.indicators.assetPrices?.bitcoin ?? 0;
+            expect(btcInHistory).toBeLessThan(btcBefore * 0.02);
+            expect(btcInHistory).toBeGreaterThanOrEqual(0.01);
+        });
     });
 });
