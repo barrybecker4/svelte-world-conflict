@@ -45,7 +45,7 @@ export function computeBlackSwanEvents(
     activeEvents: ActiveEvent[]
 ): BlackSwanResult {
     if (lastEventCount < 0 || currentEventCount <= lastEventCount) {
-        return { blackSwanEvents: [], lastEventCount: currentEventCount };
+        return { blackSwanEvents: [], lastEventCount: Math.max(lastEventCount, currentEventCount) };
     }
     const slice = activeEvents.slice(lastEventCount);
     return { blackSwanEvents: slice, lastEventCount: currentEventCount };
