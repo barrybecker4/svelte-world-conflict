@@ -4,7 +4,8 @@ import {
     applyStockExpectedReturnFloor,
     applyDepressedStockNetDailyReturnFloor,
     getAssetName,
-    decayStructuralRegimeShifts
+    decayStructuralRegimeShifts,
+    updateMarketPrices
 } from '../MarketUpdater';
 import { getEventReturnModifiers, STOCK_DEPRESSED_RECOVERY_REAL_FLOOR } from '../assetReturns';
 import type { MacroState, ActiveEvent } from '$lib/game/types';
@@ -231,5 +232,31 @@ describe('MarketUpdater - getEventReturnModifiers', () => {
             ]
         }) as MacroState;
         expect(getEventReturnModifiers('stock_index', macro, new Date())).toBe(0);
+    });
+});
+
+describe('MarketUpdater - Bitcoin standard', () => {
+    it('does not update bitcoin price when monetaryStandard is bitcoin', () => {
+        const btcPrice = 95_000;
+        const macro = makeMacro({
+            monetaryStandard: 'bitcoin',
+            fearIndex: 20,
+            inflationRate: 0.02,
+            assetPrices: { stockIndex: 5000, bondIndex: 100, gold: 2800, bitcoin: btcPrice, realEstate: 400 },
+            assetCorrelations: {
+                stockBond: -0.3,
+                stockGold: -0.2,
+                stockBitcoin: 0.4,
+                stockRealEstate: 0.6,
+                bondGold: 0.3,
+                bondBitcoin: -0.2,
+                bondRealEstate: -0.4,
+                goldBitcoin: 0.1,
+                goldRealEstate: 0,
+                bitcoinRealEstate: 0.1
+            }
+        }) as MacroState;
+        updateMarketPrices(macro, new Date());
+        expect(macro.assetPrices.bitcoin).toBe(btcPrice);
     });
 });

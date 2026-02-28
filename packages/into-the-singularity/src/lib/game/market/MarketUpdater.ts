@@ -121,6 +121,7 @@ function computeRandomShockForAsset(
 }
 
 function updateSingleAssetPrice(asset: TradableAsset, macro: MacroState, now: Date, ctx: SingleAssetContext): void {
+    if (asset === 'bitcoin' && macro.monetaryStandard === 'bitcoin') return;
     const config = ASSET_CONFIGS[asset];
     const priceKey = getAssetPriceKey(asset);
     const currentPrice = macro.assetPrices[priceKey] || 0;

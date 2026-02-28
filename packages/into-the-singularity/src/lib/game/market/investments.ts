@@ -3,6 +3,7 @@
 import type { Company, MacroState, InvestmentOrder, Portfolio } from '$lib/game/types';
 import type { TradableAsset } from '$lib/game/types/events';
 import { getCompanyByFounderId } from '$lib/game/utils/companyUtils';
+import { getBtcDisplayPrice } from '$lib/game/utils/currencyDisplay';
 import { isTradableAsset, getAssetPrice } from './assetKeys';
 import {
     BTC_PRE_TRADE_IMPACT_FRACTION,
@@ -43,7 +44,10 @@ export function calculatePortfolioValue(
     total += portfolio.stock_index * macro.assetPrices.stockIndex;
     total += portfolio.bond_index * macro.assetPrices.bondIndex;
     total += portfolio.gold * macro.assetPrices.gold;
-    total += portfolio.bitcoin * macro.assetPrices.bitcoin;
+    total +=
+        macro.monetaryStandard === 'bitcoin'
+            ? portfolio.bitcoin * getBtcDisplayPrice(macro)
+            : portfolio.bitcoin * macro.assetPrices.bitcoin;
     total += portfolio.real_estate * macro.assetPrices.realEstate;
 
     // Player company shares

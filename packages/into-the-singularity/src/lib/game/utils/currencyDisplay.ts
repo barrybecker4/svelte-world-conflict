@@ -193,3 +193,13 @@ export class CurrencyDisplay {
         return Math.max(assetPrice, supplyConsistentPrice);
     }
 }
+
+/**
+ * Get the BTC price used for converting numeraire to BTC display.
+ * Use this when showing "liquid Bitcoin" under Bitcoin standard so the same conversion
+ * as net worth is used (avoids portfolio showing 2M BTC while net worth shows 1k BTC).
+ */
+export function getBtcDisplayPrice(macro: MacroState | null | undefined): number {
+    if (!macro) return FALLBACK_BTC_PRICE;
+    return new CurrencyDisplay('bitcoin').getBtcPrice(macro);
+}
