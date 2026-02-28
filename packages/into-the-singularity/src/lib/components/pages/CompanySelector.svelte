@@ -25,11 +25,11 @@
                     onclick={() => onSelect(comp.id)}
                 >
                     {#if winnerCompanyId && comp.id === winnerCompanyId}
-                        <span class="mr-2">🏆</span>
+                        <span class="mr-1">🏆</span>
                     {:else if playerIsAIMap.get(comp.founderId)}
-                        <span class="mr-2">🤖</span>
+                        <span class="mr-1">🤖</span>
                     {:else}
-                        <span class="mr-2">👤</span>
+                        <span class="mr-1">👤</span>
                     {/if}
                     <span class={comp.status === 'bankrupt' ? 'line-through' : ''}>{comp.name}</span>
                     {#if comp.founderId === playerId}

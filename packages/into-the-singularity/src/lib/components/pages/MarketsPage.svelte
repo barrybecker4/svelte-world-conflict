@@ -44,10 +44,17 @@ import { INDUSTRIES } from '$lib/game/constants';
     // Macro history from API (on-demand, period-based refresh). Fallback to broadcast data.
     let macroHistoryForCharts = $state<{ macroHistory: import('$lib/game/types').MacroHistoryEntry[]; currentDate: Date | string } | null>(null);
     let refreshIntervalId: ReturnType<typeof setInterval> | null = null;
+    let lastBlackSwanCount = $state(-1);
 
-    const chartMacroHistory = $derived(
-        macroHistoryForCharts?.macroHistory ?? gameStateData?.macroHistory ?? []
-    );
+    const chartMacroHistory = $derived.by(() => {
+        const apiHist = macroHistoryForCharts?.macroHistory ?? [];
+        const broadcastHist = gameStateData?.macroHistory ?? [];
+        if (apiHist.length === 0) return broadcastHist;
+        if (broadcastHist.length === 0) return apiHist;
+        const apiLast = deserializeDate(apiHist[apiHist.length - 1].date as Date | string);
+        const broadcastLast = deserializeDate(broadcastHist[broadcastHist.length - 1].date as Date | string);
+        return broadcastLast >= apiLast ? broadcastHist : apiHist;
+    });
     const chartCurrentDate = $derived(
         macroHistoryForCharts?.currentDate ?? gameStateData?.currentDate ?? new Date()
     );
@@ -260,6 +267,15 @@ import { INDUSTRIES } from '$lib/game/constants';
     $effect(() => {
         timePeriod;
         if (gameId && refreshIntervalId !== null) setupRefreshInterval();
+    });
+
+    $effect(() => {
+        const log = gameStateData?.eventLog ?? [];
+        const blackSwanCount = log.filter((e: { type?: string }) => e.type === 'black_swan').length;
+        if (lastBlackSwanCount >= 0 && blackSwanCount > lastBlackSwanCount) {
+            refetchMacroHistory();
+        }
+        lastBlackSwanCount = blackSwanCount;
     });
 
     onDestroy(() => {

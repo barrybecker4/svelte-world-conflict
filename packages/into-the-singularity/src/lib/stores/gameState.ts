@@ -3,6 +3,7 @@
 import { writable, get, type Writable } from 'svelte/store';
 import type { GameState, Company, MacroState, GameStateData } from '$lib/game/types';
 import { deserializeGameState } from '$lib/game/state/gameStateDeserializer';
+import { deserializeDate } from '$lib/game/utils/serializationUtils';
 
 // Main game state store
 export const gameState: Writable<GameState | null> = writable(null);
@@ -41,8 +42,9 @@ export function initializeGameState(state: GameStateData | GameState, playerId?:
 /**
  * Update game state (called when simulation ticks or WebSocket updates).
  * Preserves the fuller macro history when the incoming update has fewer entries (e.g. WebSocket
- * broadcast trims to ~100 while tick returns full 200). Prevents charts from flipping between
- * 3, 4, and 5 data points for "Last 5 Years".
+ * broadcast trims to ~7), but merges the incoming tail so event-driven price moves (e.g. black
+ * swan stock drops) from the broadcast are visible on charts instead of being overwritten by
+ * stale API-fetched data.
  * Similarly preserves the fuller event log when incoming has fewer (WebSocket broadcasts
  * only last 30 entries). Prevents Events page from flipping between long and short lists.
  */
@@ -52,12 +54,18 @@ export function updateGameState(state: GameState | GameStateData, playerId?: str
     }
     const deserialized = deserializeGameState(state);
     const current = get(gameState);
-    if (
-        current?.macroHistory &&
-        deserialized.macroHistory &&
-        current.macroHistory.length > deserialized.macroHistory.length
-    ) {
-        deserialized.macroHistory = current.macroHistory;
+    if (current?.macroHistory && deserialized.macroHistory) {
+        const incoming = deserialized.macroHistory;
+        const curr = current.macroHistory;
+        if (curr.length > incoming.length && incoming.length > 0) {
+            const incomingLast = deserializeDate(incoming[incoming.length - 1].date as Date | string);
+            const currLast = deserializeDate(curr[curr.length - 1].date as Date | string);
+            if (incomingLast >= currLast) {
+                deserialized.macroHistory = curr.slice(0, -incoming.length).concat(incoming);
+            } else {
+                deserialized.macroHistory = curr;
+            }
+        }
     }
     if (
         current?.eventLog &&
