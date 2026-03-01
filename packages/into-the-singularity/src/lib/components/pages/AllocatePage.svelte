@@ -167,40 +167,30 @@ import { WEEKS_PER_YEAR, getMaxHumanEmployeesPerCompany } from '$lib/game/consta
     let stepLoanRepay = $derived(Math.max(1, maxLoanRepay / 1000));
 
     // Calculate projected workforce based on AI payroll percentage (human count capped at 1% of population)
-    // Use smoothed discretionary so projection does not jump with weekly remaining or daily revenue
-    let projectedWorkforce = $derived.by(() => {
-        if (!company || !macro) return { humanCount: 0, cappedHumanCount: 0, aiCount: 0, totalPayroll: 0, humanPayroll: 0, aiPayroll: 0 };
-
+    // Use smoothed discretionary so projection does not jump with weekly remaining or daily revenue.
+    const ZERO_PROJECTED = { humanCount: 0, cappedHumanCount: 0, aiCount: 0, totalPayroll: 0, humanPayroll: 0, aiPayroll: 0 };
+    let lastValidProjectedWorkforce = $state<typeof ZERO_PROJECTED | null>(null);
+    let rawProjectedWorkforce = $derived.by(() => {
+        if (!company || !macro) return null;
         const smoothedDiscretionary = CorporateCalculator.calculateSmoothedWeeklyDiscretionary(company);
         const payrollCategories = budget.engineeringPercent + budget.manufacturingPercent;
         const totalPayrollBudget = smoothedDiscretionary * (payrollCategories / 100);
-        
-        // Split based on AI payroll percentage
         const humanPayroll = totalPayrollBudget * (1 - budget.aiPayrollPercent / 100);
         const aiPayroll = totalPayrollBudget * (budget.aiPayrollPercent / 100);
-        
-        // Calculate headcount (effective salary includes inflation and scarcity)
         const effectiveAnnualSalary = getEffectiveHumanSalary(company, macro);
         const weeklySalary = effectiveAnnualSalary / WEEKS_PER_YEAR;
-
         const humanCount = humanPayroll > 0 ? Math.floor(humanPayroll / weeklySalary) : 0;
         const maxHumanForCompany = getMaxHumanEmployeesPerCompany(macro.globalPopulation);
         const cappedHumanCount = Math.min(humanCount, maxHumanForCompany);
-        
-        // For AI, use effective cost per human-equivalent (effectiveAICost is monthly)
         const effectiveAICost = CorporateCalculator.calculateEffectiveAICostPerHumanEquivalent(company, macro);
-        const weeklyAICost = effectiveAICost * 12 / 52; // Monthly to weekly (same ratio as human salary)
+        const weeklyAICost = effectiveAICost * 12 / 52;
         const aiCount = aiPayroll > 0 ? Math.floor(aiPayroll / weeklyAICost) : 0;
-        
-        return {
-            humanCount,
-            cappedHumanCount,
-            aiCount,
-            totalPayroll: totalPayrollBudget,
-            humanPayroll,
-            aiPayroll
-        };
+        return { humanCount, cappedHumanCount, aiCount, totalPayroll: totalPayrollBudget, humanPayroll, aiPayroll };
     });
+    $effect(() => {
+        if (rawProjectedWorkforce) lastValidProjectedWorkforce = rawProjectedWorkforce;
+    });
+    let projectedWorkforce = $derived(rawProjectedWorkforce ?? lastValidProjectedWorkforce ?? ZERO_PROJECTED);
 
     async function submitBudget() {
         if (!company || !gameId || !playerId) return;
