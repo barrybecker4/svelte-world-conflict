@@ -1,7 +1,7 @@
 // Proposal execution logic
 
 import { v4 as uuidv4 } from 'uuid';
-import type { Proposal, ProposalTerms, Company, GameState, TradeItem } from '../types';
+import type { Proposal, ProposalTerms, Company, GameState, MacroState, TradeItem } from '../types';
 import { addDays } from '../utils/dateUtils';
 import { getMaxHumanEmployeesPerCompany } from '$lib/game/constants/gameConstants';
 
@@ -169,17 +169,18 @@ function executeAlliance(fromCompany: Company, toCompany: Company, terms: Propos
  * Execute a trade
  */
 function executeTrade(fromCompany: Company, toCompany: Company, terms: ProposalTerms, gameState: GameState): void {
+    const macro = gameState.macro;
     // Transfer items from fromCompany to toCompany
     if (terms.offering) {
         for (const item of terms.offering) {
-            transferItem(item, fromCompany, toCompany);
+            transferItem(item, fromCompany, toCompany, macro);
         }
     }
 
     // Transfer items from toCompany to fromCompany
     if (terms.requesting) {
         for (const item of terms.requesting) {
-            transferItem(item, toCompany, fromCompany);
+            transferItem(item, toCompany, fromCompany, macro);
         }
     }
 }
@@ -266,7 +267,7 @@ function executeBusinessUnitSale(buyer: Company, seller: Company, terms: Proposa
 /**
  * Transfer a trade item between companies
  */
-function transferItem(item: TradeItem, from: Company, to: Company): void {
+function transferItem(item: TradeItem, from: Company, to: Company, macro?: MacroState): void {
     switch (item.type) {
         case 'cash':
             if (from.cash < item.amount) {
@@ -276,11 +277,22 @@ function transferItem(item: TradeItem, from: Company, to: Company): void {
             to.cash += item.amount;
             break;
         case 'bitcoin':
-            if (from.portfolio.bitcoin < item.amount) {
-                throw new Error('Insufficient bitcoin for trade transfer');
+            if (macro?.monetaryStandard === 'bitcoin') {
+                const btcPrice = macro.assetPrices?.bitcoin ?? 0;
+                if (btcPrice <= 0) throw new Error('Bitcoin price not available for trade transfer');
+                const fiatAmount = item.amount * btcPrice;
+                if (from.cash < fiatAmount) {
+                    throw new Error('Insufficient bitcoin for trade transfer');
+                }
+                from.cash -= fiatAmount;
+                to.cash += fiatAmount;
+            } else {
+                if (from.portfolio.bitcoin < item.amount) {
+                    throw new Error('Insufficient bitcoin for trade transfer');
+                }
+                from.portfolio.bitcoin -= item.amount;
+                to.portfolio.bitcoin += item.amount;
             }
-            from.portfolio.bitcoin -= item.amount;
-            to.portfolio.bitcoin += item.amount;
             break;
         case 'shares':
             if (!item.playerId) {

@@ -1,5 +1,6 @@
 import { logger } from 'multiplayer-framework/shared';
 import type { Company, ActiveEvent, PendingPolicyQuestion, GameEvent } from '$lib/game/types';
+import { BITCOIN_EVENTS } from '$lib/game/events/definitions/bitcoinEvents';
 
 export interface PeriodicChecksState {
     lastEventCount: number;
@@ -8,6 +9,7 @@ export interface PeriodicChecksState {
     previousCompanyStatus: 'active' | 'bankrupt' | 'acquired' | null;
     seenSharePriceWarningIds: Set<string>;
     seenBankruptcyEventIds: Set<string>;
+    seenWorldEventDialogIds: Set<string>;
 }
 
 export interface PeriodicChecksResult {
@@ -149,20 +151,64 @@ export interface PeriodicChecksStateRef {
     previousCompanyStatus: 'active' | 'bankrupt' | 'acquired' | null;
     seenSharePriceWarningIds: Set<string>;
     seenBankruptcyEventIds: Set<string>;
+    seenWorldEventDialogIds: Set<string>;
+}
+
+const BITCOIN_STANDARD_EVENT_ID = 'bitcoin_standard';
+
+function findUnseenBitcoinStandardFromEventLog(
+    eventLog: GameEvent[],
+    seenWorldEventDialogIds: Set<string>
+): GameEvent | null {
+    return (
+        eventLog.find(
+            (e: GameEvent) =>
+                e.type === 'world_event' &&
+                (e.data as { eventId?: string } | undefined)?.eventId === BITCOIN_STANDARD_EVENT_ID &&
+                !seenWorldEventDialogIds.has(e.id)
+        ) ?? null
+    );
 }
 
 export function applyBlackSwanAndBankruptcy(
     state: PeriodicChecksStateRef,
     company: Company,
-    gameStateData: { macro: { activeEvents: ActiveEvent[] }; eventLog?: GameEvent[] },
+    gameStateData: { macro: { activeEvents: ActiveEvent[]; monetaryStandard?: string }; eventLog?: GameEvent[] },
     result: PeriodicChecksResultMutable
 ): void {
     const macro = gameStateData.macro;
     const activeEvents = macro.activeEvents;
     const currentEventCount = activeEvents.length;
     const blackSwanResult = computeBlackSwanEvents(state.lastEventCount, currentEventCount, activeEvents);
-    result.blackSwanEvents = blackSwanResult.blackSwanEvents;
+    result.blackSwanEvents = [...blackSwanResult.blackSwanEvents];
     result.lastEventCount = blackSwanResult.lastEventCount;
+
+    const eventLog = gameStateData.eventLog ?? [];
+    if (
+        macro.monetaryStandard === 'bitcoin' &&
+        eventLog.length > 0 &&
+        state.seenWorldEventDialogIds
+    ) {
+        const logEntry = findUnseenBitcoinStandardFromEventLog(eventLog, state.seenWorldEventDialogIds);
+        if (logEntry) {
+            const catalogEvent = BITCOIN_EVENTS.find(e => e.id === BITCOIN_STANDARD_EVENT_ID);
+            if (catalogEvent) {
+                const ts = logEntry.timestamp instanceof Date ? logEntry.timestamp : new Date(logEntry.timestamp as string);
+                result.blackSwanEvents.push({
+                    id: catalogEvent.id,
+                    name: catalogEvent.name,
+                    description: catalogEvent.description,
+                    startDate: ts,
+                    endDate: null,
+                    severity: catalogEvent.severity,
+                    appliedEffects: [],
+                    isGood: catalogEvent.isGood ?? false
+                });
+                state.seenWorldEventDialogIds.add(logEntry.id);
+            }
+        }
+    }
+
     const currentStatus = company.status;
     result.bankruptCompany = computeBankruptCompany(state.previousCompanyStatus, currentStatus, company);
     result.previousCompanyStatus = currentStatus;

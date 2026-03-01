@@ -2,7 +2,7 @@
  * Validates proposal terms per deal type before create or accept.
  */
 
-import type { GameState, Proposal, ProposalTerms, ProposalType, Company, TradeItem } from '../types';
+import type { GameState, MacroState, Proposal, ProposalTerms, ProposalType, Company, TradeItem } from '../types';
 import { getMilestone } from '../techTree/techTreeMilestones';
 import { getPatent } from '../patents/patents';
 
@@ -60,7 +60,7 @@ export class DealValidator {
             case 'alliance':
                 return this.validateAlliance(terms);
             case 'trade':
-                return this.validateTrade(terms, fromCompany, toCompany);
+                return this.validateTrade(terms, fromCompany, toCompany, gameState.macro);
             case 'patent_license':
                 return this.validatePatentLicense(terms, fromCompany, toCompany);
             case 'cross_license':
@@ -113,23 +113,28 @@ export class DealValidator {
         return null;
     }
 
-    private static validateTrade(terms: ProposalTerms, from: Company, to: Company): string | null {
+    private static validateTrade(terms: ProposalTerms, from: Company, to: Company, macro: MacroState): string | null {
         if (terms.offering) {
             for (const item of terms.offering) {
-                const err = this.validateTradeItem(item, from, true);
+                const err = this.validateTradeItem(item, from, true, macro);
                 if (err) return err;
             }
         }
         if (terms.requesting) {
             for (const item of terms.requesting) {
-                const err = this.validateTradeItem(item, to, false);
+                const err = this.validateTradeItem(item, to, false, macro);
                 if (err) return err;
             }
         }
         return null;
     }
 
-    private static validateTradeItem(item: TradeItem, company: Company, isOffering: boolean): string | null {
+    private static validateTradeItem(
+        item: TradeItem,
+        company: Company,
+        isOffering: boolean,
+        macro?: MacroState
+    ): string | null {
         switch (item.type) {
             case 'cash':
                 if (item.amount < 0) return 'Cash amount cannot be negative';
@@ -139,8 +144,16 @@ export class DealValidator {
                 break;
             case 'bitcoin':
                 if (item.amount < 0) return 'Bitcoin amount cannot be negative';
-                if (isOffering && (company.portfolio.bitcoin ?? 0) < item.amount) {
-                    return 'Company does not have enough bitcoin';
+                if (isOffering) {
+                    if (macro?.monetaryStandard === 'bitcoin') {
+                        const btcPrice = macro.assetPrices?.bitcoin ?? 0;
+                        if (btcPrice <= 0) return 'Bitcoin price not available';
+                        if (company.cash / btcPrice < item.amount) {
+                            return 'Company does not have enough bitcoin';
+                        }
+                    } else if ((company.portfolio.bitcoin ?? 0) < item.amount) {
+                        return 'Company does not have enough bitcoin';
+                    }
                 }
                 break;
             case 'shares':

@@ -76,28 +76,22 @@ describe('loans - calculateCreditAvailability', () => {
         const company = makeCompany({
             valuation: 0,
             valuationAtStartOfYear: 0,
-            portfolio: { ...createEmptyPortfolio(), bitcoin: 100 }
+            cash: 5_000_000
         });
         const macro = makeMacro({ monetaryStandard: 'bitcoin' });
         const credit = calculateCreditAvailability(company, macro);
         expect(credit).toBe(0);
     });
 
-    it('Bitcoin: credit scales with BTC collateral ratio', () => {
-        const portfolio = createEmptyPortfolio();
-        portfolio.bitcoin = 100;
+    it('Bitcoin: credit scales with cash collateral ratio', () => {
         const company = makeCompany({
             valuation: 5_000_000,
             valuationAtStartOfYear: 5_000_000,
-            portfolio
+            cash: 5_000_000
         });
-        const macro = makeMacro({
-            monetaryStandard: 'bitcoin',
-            assetPrices: { stockIndex: 100, bondIndex: 100, gold: 2000, bitcoin: 50_000, realEstate: 300_000 }
-        });
+        const macro = makeMacro({ monetaryStandard: 'bitcoin' });
         const credit = calculateCreditAvailability(company, macro);
-        expect(credit).toBeGreaterThan(0);
-        expect(credit).toBeLessThan(2_500_000);
+        expect(credit).toBe(250_000);
     });
 });
 

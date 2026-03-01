@@ -35,6 +35,10 @@ function serializePolicyState(macro: GameState['macro']): GameStateData['macro']
 export function serializeGameState(gameState: GameState, humanPlayerIds?: Set<PlayerId>): GameStateData {
     const { events, ...stateWithoutEvents } = gameState;
     const macro = serializePolicyState(gameState.macro);
+    const eventLog = (gameState.eventLog ?? []).map(e => ({
+        ...e,
+        timestamp: e.timestamp instanceof Date ? e.timestamp.toISOString() : (e.timestamp as string)
+    }));
     return {
         ...stateWithoutEvents,
         macro,
@@ -54,7 +58,8 @@ export function serializeGameState(gameState: GameState, humanPlayerIds?: Set<Pl
         macroHistory: (gameState.macroHistory || []).map(entry => ({
             date: entry.date instanceof Date ? entry.date.toISOString() : entry.date,
             indicators: entry.indicators
-        }))
+        })),
+        eventLog
     };
 }
 

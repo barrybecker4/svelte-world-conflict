@@ -47,9 +47,8 @@ export function calculateCreditAvailability(company: Company, macro: MacroState)
     }
     const valuationAtStartOfYear = company.valuationAtStartOfYear || company.valuation;
     if (valuationAtStartOfYear <= 0) return 0;
-    const btcReserves = company.portfolio?.bitcoin || 0;
-    const btcValue = btcReserves * macro.assetPrices.bitcoin;
-    const collateralRatio = btcValue / valuationAtStartOfYear;
+    const collateralValue = company.cash;
+    const collateralRatio = collateralValue / valuationAtStartOfYear;
     const baseCreditLine = valuationAtStartOfYear / 2;
     return baseCreditLine * 0.1 * Math.min(1, collateralRatio * 2);
 }
