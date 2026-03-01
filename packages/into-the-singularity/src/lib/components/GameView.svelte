@@ -92,6 +92,7 @@
     let seenIncomingProposalIds = $state<Set<string>>(new Set());
     let seenSharePriceWarningIds = $state<Set<string>>(new Set());
     let seenBankruptcyEventIds = $state<Set<string>>(new Set());
+    let seenWorldEventDialogIds = $state<Set<string>>(new Set());
     let showPolicyModal = $state(false);
     let showInstructionsModal = $state(false);
     let isSendingBootVote = $state(false);
@@ -421,7 +422,8 @@
                     policyQuestionsPrompted,
                     previousCompanyStatus,
                     seenSharePriceWarningIds,
-                    seenBankruptcyEventIds
+                    seenBankruptcyEventIds,
+                    seenWorldEventDialogIds
                 });
                 if (policyRes.showPolicyModal) {
                     showPolicyModal = true;
@@ -471,7 +473,8 @@
                         policyQuestionsPrompted,
                         previousCompanyStatus,
                         seenSharePriceWarningIds,
-                        seenBankruptcyEventIds
+                        seenBankruptcyEventIds,
+                        seenWorldEventDialogIds
                     }
                 );
                 lastEventCount = res.lastEventCount;

@@ -59,7 +59,7 @@ export const EXTRAORDINARY_EVENTS: BlackSwanEvent[] = [
         id: 'humanity_wipeout',
         name: 'Humanity Wiped Out',
         description: 'A catastrophic event wipes out humanity. The game ends immediately.',
-        baseProbability: 0.0005,
+        baseProbability: 0.0001,
         severity: 5,
         duration: { type: 'instant' },
         primaryEffects: [],

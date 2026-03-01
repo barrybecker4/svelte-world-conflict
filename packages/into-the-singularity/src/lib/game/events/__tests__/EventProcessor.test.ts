@@ -238,8 +238,8 @@ describe('processBlackSwanEvents', () => {
         const c = state.companies.get('c1')!;
         expect(c.portfolio.bond_index).toBe(0);
         const expectedBtc = (bondQty * bondPrice) / btcPrice;
-        expect(c.portfolio.bitcoin).toBe(expectedBtc);
-        expect(c.cash).toBe(initialCash);
+        expect(c.portfolio.bitcoin).toBe(0);
+        expect(c.cash).toBe(initialCash + expectedBtc * btcPrice);
     });
 
     it('caps bond conversion at allocable supply and revalues BTC when conversion would exceed supply', () => {
@@ -270,13 +270,16 @@ describe('processBlackSwanEvents', () => {
         triggerBitcoinStandardEvent(state);
 
         const totalBondDollars = 1_000_000 * bondPrice + 500_000 * bondPrice;
+        const effectiveBtcPrice = totalBondDollars / maxGameHoldings;
         expect(companyA.portfolio.bond_index).toBe(0);
         expect(companyB.portfolio.bond_index).toBe(0);
-        const totalBtc = (companyA.portfolio.bitcoin ?? 0) + (companyB.portfolio.bitcoin ?? 0);
-        expect(totalBtc).toBeCloseTo(maxGameHoldings, 10);
-        expect(companyA.portfolio.bitcoin).toBeCloseTo(maxGameHoldings * (1_000_000 * bondPrice) / totalBondDollars, 10);
-        expect(companyB.portfolio.bitcoin).toBeCloseTo(maxGameHoldings * (500_000 * bondPrice) / totalBondDollars, 10);
-        expect(state.macro.assetPrices.bitcoin).toBeCloseTo(totalBondDollars / maxGameHoldings, 5);
+        expect(companyA.portfolio.bitcoin).toBe(0);
+        expect(companyB.portfolio.bitcoin).toBe(0);
+        expect(state.macro.assetPrices.bitcoin).toBeCloseTo(effectiveBtcPrice, 5);
+        const btcShareA = maxGameHoldings * (1_000_000 * bondPrice) / totalBondDollars;
+        const btcShareB = maxGameHoldings * (500_000 * bondPrice) / totalBondDollars;
+        expect(companyA.cash).toBeCloseTo(1_000_000 + btcShareA * effectiveBtcPrice, 0);
+        expect(companyB.cash).toBeCloseTo(1_000_000 + btcShareB * effectiveBtcPrice, 0);
     });
 
     it('reduces debtToGdp at transition using government BTC reserve (one-time paydown)', () => {

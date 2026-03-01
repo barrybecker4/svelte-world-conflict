@@ -23,9 +23,7 @@
         isBitcoinStandard
             ? (() => {
                   const displayPrice = getBtcDisplayPrice(macro);
-                  return displayPrice > 0
-                      ? company.cash / displayPrice + (company.portfolio?.bitcoin ?? 0)
-                      : company.portfolio?.bitcoin ?? 0;
+                  return displayPrice > 0 ? company.cash / displayPrice : 0;
               })()
             : btcPrice > 0
               ? company.cash / btcPrice + (company.portfolio?.bitcoin ?? 0)

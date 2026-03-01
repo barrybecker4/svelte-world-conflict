@@ -76,8 +76,10 @@
                         />
                     </div>
                 {/if}
-                <div>
-                    <p class="text-gray-300">{event.description}</p>
+                <div class="space-y-3">
+                    {#each event.description.split(/\n\n+/).filter(Boolean) as paragraph}
+                        <p class="text-gray-300">{paragraph}</p>
+                    {/each}
                 </div>
 
                 <div class="flex items-center gap-4">

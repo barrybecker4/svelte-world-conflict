@@ -412,7 +412,8 @@ import { INDUSTRIES } from '$lib/game/constants';
                         />
                     </div>
 
-                    <!-- Bond Index -->
+                    {#if !isBitcoinStandard}
+                    <!-- Bond Index: hidden under Bitcoin standard (bonds make little sense under hard money) -->
                     <div class="flex flex-col" style="min-height: {MARKET_TIME_SERIES_CHART_HEIGHT_PX}px">
                         <LineChart
                             title="Bond Index"
@@ -424,6 +425,7 @@ import { INDUSTRIES } from '$lib/game/constants';
                             yAxisFormat={(v) => formatCurrency(v)}
                         />
                     </div>
+                    {/if}
 
                     <!-- Gold -->
                     <div class="flex flex-col" style="min-height: {MARKET_TIME_SERIES_CHART_HEIGHT_PX}px">
