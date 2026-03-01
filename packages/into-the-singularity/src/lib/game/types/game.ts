@@ -3,7 +3,7 @@
 import type { Industry, Location, StartingTier, EndCondition, PlayerId } from './core';
 import type { Company, PublicCompanyInfo } from './company';
 import type { MacroState, MacroHistoryEntry, MacroHistorySnapshot } from './macro';
-import type { BlackSwanEvent, GameEvent } from './events';
+import type { BlackSwanEvent, GameEvent, SerializedGameEvent } from './events';
 import type { Proposal, Alliance } from './proposals';
 
 export interface GameConfiguration {
@@ -125,7 +125,7 @@ export interface GameStateData {
     alliances: Alliance[];
     /** Optional for deserialization input; server restores from catalog when absent */
     events?: BlackSwanEvent[];
-    eventLog: GameEvent[];
+    eventLog: SerializedGameEvent[];
     techMilestones: import('../techTree/techTreeMilestones').TechMilestone[];
     currentDate: string; // ISO string
     tickCount: number;
