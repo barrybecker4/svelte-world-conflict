@@ -14,6 +14,8 @@ import {
     updateInterestRates,
     updateUnemployment,
     updateDebtToGdp,
+    updateEnergyThroughput,
+    updateMedianHomePriceBtc,
     updateMarketSentiment,
     updateFearIndexMeanReversion,
     updatePoliticalStabilityMeanReversion,
@@ -46,19 +48,15 @@ function ensureLastUpdateDates(macro: MacroState, currentDate: Date): void {
     if (!macro.lastBtcSupplyDecay) macro.lastBtcSupplyDecay = new Date(currentDate);
 }
 
-function updateGdpIfQuarterly(macro: MacroState, gameState: GameState): void {
-    const lastUpdate = macro.lastGdpUpdate;
-    const currentDate = gameState.currentDate;
-    if (!lastUpdate || !shouldUpdateQuarterly(lastUpdate, currentDate)) return;
-    updateGDPGrowth(macro);
-    macro.lastGdpUpdate = new Date(currentDate);
-}
-
-function updateDebtToGdpIfQuarterly(macro: MacroState, gameState: GameState): void {
+function runQuarterlyUpdatesSharedWithGdp(macro: MacroState, gameState: GameState): void {
     const lastUpdate = macro.lastGdpUpdate;
     const currentDate = gameState.currentDate;
     if (!lastUpdate || !shouldUpdateQuarterly(lastUpdate, currentDate)) return;
     updateDebtToGdp(macro);
+    updateGDPGrowth(macro);
+    updateEnergyThroughput(macro);
+    updateMedianHomePriceBtc(macro);
+    macro.lastGdpUpdate = new Date(currentDate);
 }
 
 function updateInflationIfMonthly(macro: MacroState, gameState: GameState): void {
@@ -119,8 +117,7 @@ export function updateMacroEconomy(macro: MacroState, gameState: GameState): voi
     macro.companyBtcHoldings = aggregateCompanyBtcHoldings(gameState);
     ensureLastUpdateDates(macro, currentDate);
 
-    updateDebtToGdpIfQuarterly(macro, gameState);
-    updateGdpIfQuarterly(macro, gameState);
+    runQuarterlyUpdatesSharedWithGdp(macro, gameState);
     updateInflationIfMonthly(macro, gameState);
     updateUnemploymentIfQuarterly(macro, gameState);
     updateInterestRatesIfFedMeeting(macro, gameState);

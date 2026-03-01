@@ -93,7 +93,7 @@ describe('shouldRecordByGranularity', () => {
             date: new Date(2025, 5, 1),
             indicators: snap()
         };
-        expect(shouldRecordByGranularity(previous, new Date(2025, 5, 2), true, 10, 0)).toBe(false);
+        expect(shouldRecordByGranularity(previous, new Date(2025, 5, 2), false, 10, 0)).toBe(false);
     });
 
     it('returns true when within last 30 days and 3+ days since last entry', () => {

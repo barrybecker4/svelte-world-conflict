@@ -11,6 +11,9 @@ export const BTC_AVAILABLE_SUPPLY = 18_700_000;
  */
 export const EXTERNAL_BTC_HOLDING_FRACTION = 0.9;
 
+/** At Bitcoin standard transition: fraction of allocable supply (maxGameHoldings) treated as government reserve for one-time debt paydown. */
+export const GOVERNMENT_BTC_RESERVE_FRACTION = 0.10;
+
 /** When allocable supply gets scarce, price escalates. Base multiplier at utilization=1. */
 export const BTC_SCARCITY_BASE_MULTIPLIER = 75;
 

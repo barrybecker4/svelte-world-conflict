@@ -206,6 +206,9 @@ function aggregateYearlyData(
 interface SnapshotSum {
     gdpGrowthRate: number;
     globalGdp: number;
+    globalGdpBtc: number;
+    energyThroughputTwPerDay: number;
+    medianHomePriceBtc: number;
     inflationRate: number;
     unemploymentRate: number;
     interestRate: number;
@@ -228,6 +231,9 @@ function initialSum(): SnapshotSum {
     return {
         gdpGrowthRate: 0,
         globalGdp: 0,
+        globalGdpBtc: 0,
+        energyThroughputTwPerDay: 0,
+        medianHomePriceBtc: 0,
         inflationRate: 0,
         unemploymentRate: 0,
         interestRate: 0,
@@ -253,6 +259,9 @@ function addSnapshotToSum(acc: SnapshotSum, snap: MacroHistorySnapshot): Snapsho
     return {
         gdpGrowthRate: acc.gdpGrowthRate + snap.gdpGrowthRate,
         globalGdp: acc.globalGdp + (snap.globalGdp ?? 100_000_000_000_000),
+        globalGdpBtc: acc.globalGdpBtc + (snap.globalGdpBtc ?? 0),
+        energyThroughputTwPerDay: acc.energyThroughputTwPerDay + (snap.energyThroughputTwPerDay ?? 0),
+        medianHomePriceBtc: acc.medianHomePriceBtc + (snap.medianHomePriceBtc ?? 0),
         inflationRate: acc.inflationRate + snap.inflationRate,
         unemploymentRate: acc.unemploymentRate + snap.unemploymentRate,
         interestRate: acc.interestRate + snap.interestRate,
@@ -281,6 +290,9 @@ function buildAveragedSnapshot(
     return {
         gdpGrowthRate: sum.gdpGrowthRate / count,
         globalGdp: lastSnapshot.globalGdp ?? 100_000_000_000_000,
+        globalGdpBtc: lastSnapshot.globalGdpBtc,
+        energyThroughputTwPerDay: lastSnapshot.energyThroughputTwPerDay,
+        medianHomePriceBtc: lastSnapshot.medianHomePriceBtc,
         inflationRate: sum.inflationRate / count,
         unemploymentRate: sum.unemploymentRate / count,
         interestRate: sum.interestRate / count,

@@ -84,7 +84,7 @@ describe('Inflation Economic Overhaul integration tests', () => {
             expect(state.macro.debtToGdp).not.toBe(initial);
         });
 
-        it('debtToGdp does not update under Bitcoin standard', () => {
+        it('debtToGdp decreases toward zero under Bitcoin standard (quarterly paydown)', () => {
             const config = minimalConfig();
             const setup = minimalPlayerSetup();
             const state = createInitialGameState(config, setup, 'player-1');
@@ -96,7 +96,8 @@ describe('Inflation Economic Overhaul integration tests', () => {
                 updateDebtToGdp(state.macro);
             }
 
-            expect(state.macro.debtToGdp).toBe(initial);
+            expect(state.macro.debtToGdp).toBeLessThan(initial);
+            expect(state.macro.debtToGdp).toBeGreaterThanOrEqual(0);
         });
     });
 

@@ -56,6 +56,7 @@ function computeGlobalGdpCurrent(macro: MacroState | null): number | null {
     const gdp = macro.globalGdp ?? 100_000_000_000_000;
     const standard = macro.monetaryStandard;
     if (standard === 'bitcoin') {
+        if (macro.globalGdpBtc != null) return macro.globalGdpBtc;
         const bitcoinPrice = macro.assetPrices?.bitcoin || 1;
         return gdp / bitcoinPrice;
     }
@@ -69,6 +70,7 @@ function getGdpGrowthRateFromPoint(point: AggregatedDataPoint): number {
 
 function getGlobalGdpFromPointBitcoin(point: AggregatedDataPoint): number {
     const indicators = point.indicators;
+    if (indicators.globalGdpBtc != null) return indicators.globalGdpBtc;
     const gdp = indicators.globalGdp ?? 100_000_000_000_000;
     const prices = indicators.assetPrices;
     const bitcoinPrice = prices?.bitcoin || 1;
@@ -119,15 +121,11 @@ function getAiWorkforceFromPoint(point: AggregatedDataPoint): number {
 
 function buildGdpChartData(
     input: WorldChartsInput,
-    currentValue: number | null
+    currentValue: number | null,
+    isBitcoin: boolean
 ): { labels: string[]; datasets: ChartDataset[] } {
-    return singleSeries(
-        input.historyData,
-        'GDP Growth Rate',
-        getGdpGrowthRateFromPoint,
-        DEFAULT_CHART_COLOR,
-        currentValue
-    );
+    const label = isBitcoin ? 'Real output growth' : 'GDP Growth Rate';
+    return singleSeries(input.historyData, label, getGdpGrowthRateFromPoint, DEFAULT_CHART_COLOR, currentValue);
 }
 
 function buildGlobalGdpChartData(
@@ -248,7 +246,7 @@ export function buildWorldCharts(input: WorldChartsInput): WorldChartsResult {
     const aiWorkforceCurrent = macro ? calculateAIWorkforcePercentage(macro) * 100 : null;
 
     return {
-        gdpChartData: buildGdpChartData(input, gdpCurrent),
+        gdpChartData: buildGdpChartData(input, gdpCurrent, isBitcoin ?? false),
         globalGdpChartData: buildGlobalGdpChartData(input, isBitcoin ?? false, globalGdpCurrent),
         inflationChartData: buildInflationChartData(input, isBitcoin ?? false, inflationCurrent),
         unemploymentChartData: buildUnemploymentChartData(input, unemploymentCurrent),

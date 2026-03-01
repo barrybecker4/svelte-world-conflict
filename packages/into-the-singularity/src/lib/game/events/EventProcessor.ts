@@ -6,7 +6,9 @@ import { calculateEndDate, daysBetween } from '../utils/dateUtils';
 import {
     DAYS_PER_YEAR,
     BLACK_SWAN_GRACE_PERIOD_DAYS,
-    MAX_OCCURRED_EVENT_IDS
+    MAX_OCCURRED_EVENT_IDS,
+    GOVERNMENT_BTC_RESERVE_FRACTION,
+    MEDIAN_HOME_BTC_INITIAL
 } from '../constants/gameConstants';
 import { appendEvent } from '../utils/eventLogUtils';
 import { v4 as uuidv4 } from 'uuid';
@@ -234,6 +236,55 @@ function convertBondsToBitcoinForAllCompanies(state: GameState): void {
 }
 
 /**
+ * At Bitcoin standard transition: governments use a synthetic BTC reserve (fraction of allocable supply)
+ * to perform a one-time partial paydown of sovereign debt. Sets macro.debtToGdp to the new value.
+ * Optionally appends an event log entry with before/after debt-to-GDP.
+ */
+function applyDebtPaydownAtBitcoinStandard(state: GameState): void {
+    const macro = state.macro;
+    const globalGdp = macro.globalGdp ?? 100_000_000_000_000;
+    const bitcoinPrice = macro.assetPrices?.bitcoin ?? 0;
+    if (bitcoinPrice <= 0 || globalGdp <= 0) return;
+
+    const companies = getCompaniesMap(state);
+    const { maxGameHoldings } = getBtcSupplyInfo(macro, companies);
+    const governmentReserveBtc = maxGameHoldings * GOVERNMENT_BTC_RESERVE_FRACTION;
+
+    const debtInBtc = (macro.debtToGdp * globalGdp) / bitcoinPrice;
+    const btcUsedForPaydown = Math.min(governmentReserveBtc, debtInBtc);
+    const debtReduction = btcUsedForPaydown * bitcoinPrice;
+    const previousDebtToGdp = macro.debtToGdp;
+    macro.debtToGdp = Math.max(0, macro.debtToGdp - debtReduction / globalGdp);
+
+    if (previousDebtToGdp !== macro.debtToGdp) {
+        const prevPct = Math.round(previousDebtToGdp * 100);
+        const newPct = Math.round(macro.debtToGdp * 100);
+        appendEvent(state, {
+            id: uuidv4(),
+            type: 'world_event',
+            timestamp: new Date(state.currentDate),
+            title: 'Debt paydown',
+            description: `Governments used Bitcoin reserves to pay down debt; debt-to-GDP fell from ${prevPct}% to ${newPct}%.`,
+            severity: 2,
+            isGood: true,
+            data: { debtPaydown: true }
+        });
+    }
+}
+
+/**
+ * Set BTC-numeraire GDP and velocity at transition. Called from triggerBitcoinStandardEvent.
+ */
+function setGdpBtcAtBitcoinStandardTransition(macro: import('../types').MacroState): void {
+    const globalGdp = macro.globalGdp ?? 100_000_000_000_000;
+    const bitcoinPrice = macro.assetPrices?.bitcoin ?? 1;
+    if (bitcoinPrice <= 0) return;
+    macro.globalGdpBtc = globalGdp / bitcoinPrice;
+    if (macro.velocityOfMoney == null) macro.velocityOfMoney = 1.0;
+    if (macro.medianHomePriceBtc == null) macro.medianHomePriceBtc = MEDIAN_HOME_BTC_INITIAL;
+}
+
+/**
  * Trigger the bitcoin_standard event when the game transitions to Bitcoin standard.
  * Called from GameLoop after checkMonetaryStandardTransition. Pushes to occurredEventIds,
  * adds ActiveEvent to activeEvents, and appends to event log so the client shows the popup.
@@ -241,6 +292,8 @@ function convertBondsToBitcoinForAllCompanies(state: GameState): void {
  */
 export function triggerBitcoinStandardEvent(state: GameState): void {
     convertBondsToBitcoinForAllCompanies(state);
+    applyDebtPaydownAtBitcoinStandard(state);
+    setGdpBtcAtBitcoinStandardTransition(state.macro);
 
     const macro = state.macro;
     if (!macro.occurredEventIds) macro.occurredEventIds = [];
