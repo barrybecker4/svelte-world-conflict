@@ -30,6 +30,12 @@ describe('getPurchasingPowerMultiplier', () => {
         expect(getPurchasingPowerMultiplier(inflated)).toBeGreaterThan(getPurchasingPowerMultiplier(base));
     });
 
+    it('increases with cumulative inflation under transitional', () => {
+        const base = makeMacro({ monetaryStandard: 'transitional', cumulativeInflation: 0 });
+        const inflated = makeMacro({ monetaryStandard: 'transitional', cumulativeInflation: 0.5 });
+        expect(getPurchasingPowerMultiplier(inflated)).toBe(1.5);
+    });
+
     it('decreases with BTC deflation over time', () => {
         const macro = makeMacro({
             monetaryStandard: 'bitcoin',

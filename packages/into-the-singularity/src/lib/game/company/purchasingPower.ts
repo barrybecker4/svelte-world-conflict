@@ -8,7 +8,7 @@ import type { MacroState } from '$lib/game/types';
 
 /** Multiplier for base-dollar constants: under inflation, costs rise; under deflation, costs fall. */
 export function getPurchasingPowerMultiplier(macro: MacroState): number {
-    if (macro.monetaryStandard === 'fiat') {
+    if (macro.monetaryStandard === 'fiat' || macro.monetaryStandard === 'transitional') {
         return 1 + macro.cumulativeInflation;
     }
     return Math.pow(1 - macro.btcDeflationRate, macro.yearsOnBtcStandard);

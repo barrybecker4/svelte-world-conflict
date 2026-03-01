@@ -261,6 +261,17 @@ describe('getEffectiveHumanSalary', () => {
         expect(getEffectiveHumanSalary(company, inflated)).toBeGreaterThan(getEffectiveHumanSalary(company, base));
     });
 
+    it('increases with cumulative inflation under transitional (high-inflation phase)', () => {
+        const company = makeCompany({ industry: 'ai_ml' });
+        const base = makeMacro({ monetaryStandard: 'transitional', cumulativeInflation: 0 });
+        const inflated = makeMacro({ monetaryStandard: 'transitional', cumulativeInflation: 0.4 });
+        expect(getEffectiveHumanSalary(company, inflated)).toBeGreaterThan(getEffectiveHumanSalary(company, base));
+        expect(getEffectiveHumanSalary(company, inflated)).toBeCloseTo(
+            getEffectiveHumanSalary(company, base) * 1.4,
+            0
+        );
+    });
+
     it('is lower with high unemployment (no scarcity bonus)', () => {
         const company = makeCompany({ industry: 'ai_ml' });
         const lowUnemp = makeMacro({ unemploymentRate: 0.03 });

@@ -140,7 +140,7 @@ export function calculateDailyRevenue(company: Company, macro: MacroState): numb
  * and the unemployment discount is not applied so salaries can increase.
  */
 function applyMonetaryStandardToSalary(salary: number, macro: MacroState): number {
-    if (macro.monetaryStandard === 'fiat') {
+    if (macro.monetaryStandard === 'fiat' || macro.monetaryStandard === 'transitional') {
         return salary * (1 + macro.cumulativeInflation);
     }
     return salary * Math.pow(1 - macro.btcDeflationRate, macro.yearsOnBtcStandard);
