@@ -278,4 +278,31 @@ describe('processBlackSwanEvents', () => {
         expect(companyB.portfolio.bitcoin).toBeCloseTo(maxGameHoldings * (500_000 * bondPrice) / totalBondDollars, 10);
         expect(state.macro.assetPrices.bitcoin).toBeCloseTo(totalBondDollars / maxGameHoldings, 5);
     });
+
+    it('reduces debtToGdp at transition using government BTC reserve (one-time paydown)', () => {
+        const btcPrice = 50_000;
+        const state = minimalGameState({
+            macro: {
+                ...minimalGameState().macro,
+                monetaryStandard: 'bitcoin',
+                occurredEventIds: [],
+                debtToGdp: 1.2,
+                globalGdp: 100_000_000_000_000,
+                assetPrices: {
+                    stockIndex: 100,
+                    bondIndex: 100,
+                    gold: 2000,
+                    bitcoin: btcPrice,
+                    realEstate: 300_000
+                }
+            } as unknown as MacroState,
+            companies: new Map()
+        });
+        const debtBefore = state.macro.debtToGdp;
+
+        triggerBitcoinStandardEvent(state);
+
+        expect(state.macro.debtToGdp).toBeLessThan(debtBefore);
+        expect(state.macro.debtToGdp).toBeGreaterThanOrEqual(0);
+    });
 });

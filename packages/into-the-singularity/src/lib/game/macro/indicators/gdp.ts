@@ -7,6 +7,11 @@ const BASE_GROWTH = 0.025;
 const NEUTRAL_RATE = 0.03;
 const QUARTERLY_FACTOR = 0.25;
 
+/** Under Bitcoin standard: velocity of money growth per quarter (~2% per year). */
+const VELOCITY_GROWTH_PER_QUARTER = 0.005;
+/** Under Bitcoin standard: velocity cap (multiplier). */
+const VELOCITY_CEILING = 1.5;
+
 function computeGrowthComponents(macro: MacroState): {
     baseGrowth: number;
     maxCap: number;
@@ -55,4 +60,19 @@ export function updateGDPGrowth(macro: MacroState): void {
     const effectiveQuarterlyGrowth = macro.gdpGrowthRate * QUARTERLY_FACTOR * growthFactor;
     const currentGdp = macro.globalGdp || 100_000_000_000_000;
     macro.globalGdp = currentGdp * (1 + effectiveQuarterlyGrowth);
+
+    if (macro.monetaryStandard === 'bitcoin' && macro.globalGdpBtc != null) {
+        const realQuarterly = effectiveQuarterlyGrowth;
+        const deflationQuarterly = (macro.btcDeflationRate ?? 0) * QUARTERLY_FACTOR;
+        let vel = macro.velocityOfMoney ?? 1.0;
+        vel = Math.min(VELOCITY_CEILING, vel * (1 + VELOCITY_GROWTH_PER_QUARTER));
+        macro.velocityOfMoney = vel;
+        const velocityUplift = (vel - 1) * 0.01;
+        macro.globalGdpBtc =
+            macro.globalGdpBtc *
+            (1 + realQuarterly) *
+            (1 - deflationQuarterly) *
+            (1 + velocityUplift);
+        if (macro.globalGdpBtc <= 0) macro.globalGdpBtc = 1e-9;
+    }
 }

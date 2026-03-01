@@ -1,7 +1,7 @@
 // Initial macro state for new games
 
 import type { GameConfiguration, MacroState } from '$lib/game/types';
-import { BTC_AVAILABLE_SUPPLY } from '$lib/game/constants/gameConstants';
+import { BTC_AVAILABLE_SUPPLY, ENERGY_THROUGHPUT_BASELINE_TW_PER_DAY } from '$lib/game/constants/gameConstants';
 import { TECH_CATEGORIES } from '$lib/game/techTree/techTree';
 
 export function computeInitialWealthBaseline(
@@ -23,6 +23,7 @@ export function createInitialMacroState(config: GameConfiguration): MacroState {
     return {
         gdpGrowthRate: 0.025,
         globalGdp: 100_000_000_000_000,
+        energyThroughputTwPerDay: ENERGY_THROUGHPUT_BASELINE_TW_PER_DAY,
         inflationRate: 0.03,
         interestRate: 0.05,
         unemploymentRate: 0.05,

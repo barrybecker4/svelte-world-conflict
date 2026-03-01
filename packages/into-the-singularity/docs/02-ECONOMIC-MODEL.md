@@ -24,7 +24,13 @@ Daily costs (payroll, AI services, infrastructure, debt service, discretionary f
 
 ### 5.5 Global GDP
 
-GDP level and growth rate updates, tech/milestone boosts, growth cap and floor, and unemployment cap are in **`src/lib/game/macro/macroEconomy.ts`** and **`src/lib/game/macro/macroIndicators.ts`**.
+GDP level and growth rate updates, tech/milestone boosts, growth cap and floor, and unemployment cap are in **`src/lib/game/macro/macroEconomy.ts`** and **`src/lib/game/macro/indicators/gdp.ts`**.
+
+**Under Bitcoin standard:** The game distinguishes *real output growth* (the rate at which quantity of goods and services grows) from *nominal GDP in BTC*. With a fixed money supply, nominal GDP in BTC can **fall** over time even as real living standards rise (as in the 19th century gold standard). At transition, `globalGdpBtc` is set from `globalGdp / bitcoinPrice`; each quarter it is updated with real growth, deflation, and a small velocity-of-money term so it may trend down. The UI labels the growth rate "Real output growth" under Bitcoin standard. Velocity of money is modeled with a small upward drift and ceiling (**`gdp.ts`**).
+
+### 5.5.1 Energy Throughput and Median Home Price
+
+**Energy throughput** (TW/day, baseline 18) is a post-scarcity-friendly growth metric: it grows with fusion/space milestones and real output (**`src/lib/game/macro/indicators/energyAndHousing.ts`**). **Median home price** (in BTC under Bitcoin standard, or derived from real estate otherwise) reflects land scarcity; under Bitcoin standard it can fall with deflation but is floored by land value.
 
 ### 5.6 Company Valuation
 
@@ -52,22 +58,29 @@ Events that change fiat confidence or Bitcoin adoption are defined by their effe
 
 ### 6.5 Economic Behavior Under Bitcoin Standard
 
-Under Bitcoin standard, deflation is tied to global GDP growth: **deflation = g/(1+g)** where g = GDP growth rate (fixed money supply implies prices fall to 1/(1+g); e.g. 100% growth → 50% deflation, things cost half as much). 
-During **transitional** (mixed system, still displayed in fiat), inflation is not capped: the same fiat-style drivers apply but with a stronger loss-of-confidence term so inflation can run away as the fiat system breaks down; 
-cumulative inflation is accumulated so displayed fiat values reflect that. 
+Under Bitcoin standard, deflation is tied to real output growth: **deflation = g/(1+g)** where g = real GDP growth rate (fixed money supply implies prices fall; e.g. 100% growth → 50% deflation). Nominal GDP measured in BTC may fall over time while real prosperity rises.  
+During **transitional** (mixed system, still displayed in fiat), inflation is not capped: the same fiat-style drivers apply but with a stronger loss-of-confidence term so inflation can run away as the fiat system breaks down; cumulative inflation is accumulated so displayed fiat values reflect that.  
 Behavioral differences (inflation vs deflation, wages, borrowing, valuations) are implemented where formulas branch on `macro.monetaryStandard`: **`src/lib/game/company/formulas.ts`**, **`src/lib/game/market/loans.ts`**, **`src/lib/game/macro/macroIndicators.ts`**, **`src/lib/game/company/CorporateCalculator.ts`**.
 
-### 6.6 Lending & Borrowing Mechanics
+### 6.6 Debt Under Bitcoin Standard
+
+Under a hard money standard, governments cannot monetize debt. At **transition**, a one-time partial paydown of sovereign debt is applied using a synthetic government BTC reserve (fraction of allocable supply; see **`GOVERNMENT_BTC_RESERVE_FRACTION`** in **`bitcoinConstants.ts`**). **`src/lib/game/events/EventProcessor.ts`** (`applyDebtPaydownAtBitcoinStandard`) computes the paydown; the achievement dialog in **`bitcoinEvents.ts`** explains reserve paydown, phased surpluses, and why government debt is not feasible under hard money. After transition, **`src/lib/game/macro/indicators/debtToGdp.ts`** applies a quarterly paydown toward zero (no new debt; remaining debt paid via primary surpluses).
+
+### 6.7 Lending & Borrowing Mechanics
 
 Loan cost and credit availability under fiat vs Bitcoin standard: **`src/lib/game/market/loans.ts`**.
 
-### 6.7 Wage Dynamics Under Bitcoin Standard
+### 6.8 Wage Dynamics Under Bitcoin Standard
 
 Payroll and wage logic under deflation (if modeled) are in **`src/lib/game/company/formulas.ts`** and **`src/lib/server/game/WorkforceProcessor.ts`**.
 
-### 6.8 Currency Display Toggle
+### 6.9 Currency Display Toggle
 
 Display mode (fiat vs Bitcoin) and formatting: **`src/lib/game/utils/currencyDisplay.ts`**, **`src/lib/composables/useCurrencyFormatter.ts`**, **`src/lib/stores/currencyDisplay.ts`**.
+
+### 6.10 Macro Tooltips (Post-Scarcity Framing)
+
+In-game tooltips for macro indicators (GDP, real output growth, inflation, unemployment, debt/GDP, energy throughput, median home) explain why metrics can behave differently under a Bitcoin standard and post-scarcity (e.g. nominal GDP in BTC falling while living standards rise; high unemployment as leisure). Copy is centralized in **`src/lib/game/utils/macroTooltipCopy.ts`** and keyed by metric and `monetaryStandard`; **WorldPage** and **DashboardPage** use it for **MetricTooltip** text.
 
 ---
 

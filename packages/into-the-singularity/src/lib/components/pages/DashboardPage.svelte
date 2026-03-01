@@ -3,7 +3,8 @@
     import { currencyMode } from '$lib/stores/currencyDisplay';
     import { INDUSTRIES, LOCATIONS } from '$lib/game/constants';
     import { calculateLoanCost, calculateCreditAvailability } from '$lib/game/market/loans';
-    import { formatCurrency as formatCurrencyUtil, formatSharePrice as formatSharePriceUtil, formatLargeCurrency } from '$lib/utils/currencyFormatting';
+    import { formatCurrency as formatCurrencyUtil, formatSharePrice as formatSharePriceUtil, formatLargeCurrency, formatEnergyThroughputTwPerDay } from '$lib/utils/currencyFormatting';
+    import { getMacroTooltip } from '$lib/game/utils/macroTooltipCopy';
     import { MetricTooltip, CurrencyAmount } from 'shared-ui';
 
     let company = $derived($currentCompany);
@@ -185,18 +186,20 @@
                 <div>
                     <div class="text-xs text-gray-400 flex items-center">
                         Global GDP
-                        <MetricTooltip text={macro.monetaryStandard === 'bitcoin'
-                            ? "Total global economic output in BTC. Grows with technological advancement (AI, fusion, etc.)."
-                            : "Total global economic output in USD. Grows exponentially with technological advancement (AI, fusion, etc.)."} />
+                        <MetricTooltip text={getMacroTooltip('globalGdp', macro.monetaryStandard)} />
                     </div>
                     <div class="text-base font-semibold">
-                        {formatLargeCurrency(macro.globalGdp ?? 100_000_000_000_000, macro, mode)}
+                        {formatLargeCurrency(
+                            macro.monetaryStandard === 'bitcoin' && macro.globalGdpBtc != null
+                                ? macro.globalGdpBtc * (macro.assetPrices?.bitcoin ?? 1)
+                                : (macro.globalGdp ?? 100_000_000_000_000),
+                            macro, mode)}
                     </div>
                 </div>
                 <div>
                     <div class="text-xs text-gray-400 flex items-center">
-                        GDP Growth
-                        <MetricTooltip text="The annual growth rate of the global Gross Domestic Product. Higher GDP growth indicates a stronger economy and can boost company revenues." />
+                        {macro.monetaryStandard === 'bitcoin' ? 'Real output growth' : 'GDP Growth'}
+                        <MetricTooltip text={getMacroTooltip('gdpGrowthRate', macro.monetaryStandard)} />
                     </div>
                     <div class="text-base font-semibold">
                         {(macro.gdpGrowthRate >= 1 ? (macro.gdpGrowthRate * 100).toFixed(0) : (macro.gdpGrowthRate * 100).toFixed(1))}%
@@ -205,9 +208,7 @@
                 <div>
                     <div class="text-xs text-gray-400 flex items-center">
                         Inflation
-                        <MetricTooltip text={macro.monetaryStandard === 'bitcoin' 
-                            ? "The rate of price change. Under Bitcoin standard, inflation is typically negative (prices decrease) as the fixed supply makes money more valuable over time."
-                            : "The rate at which prices increase. Inflation erodes purchasing power, making money less valuable over time."} />
+                        <MetricTooltip text={getMacroTooltip('inflation', macro.monetaryStandard)} />
                     </div>
                     <div class="text-base font-semibold">
                         {macro.monetaryStandard === 'bitcoin'
@@ -218,7 +219,7 @@
                 <div>
                     <div class="text-xs text-gray-400 flex items-center">
                         Unemployment
-                        <MetricTooltip text="The percentage of the workforce that is unemployed. High unemployment can reduce consumer spending and economic growth." />
+                        <MetricTooltip text={getMacroTooltip('unemployment', macro.monetaryStandard)} />
                     </div>
                     <div class="text-base font-semibold">
                         {Math.min(100, Math.max(0, macro.unemploymentRate * 100)).toFixed(1)}%
@@ -227,10 +228,30 @@
                 <div>
                     <div class="text-xs text-gray-400 flex items-center">
                         Debt/GDP
-                        <MetricTooltip text="Global debt relative to GDP. High debt limits ability to raise interest rates (fiscal dominance) and increases inflation risk. Most nations exceed 100%." />
+                        <MetricTooltip text={getMacroTooltip('debtToGdp', macro.monetaryStandard)} />
                     </div>
                     <div class="text-base font-semibold">
                         {(macro.debtToGdp * 100).toFixed(0)}%
+                    </div>
+                </div>
+                <div>
+                    <div class="text-xs text-gray-400 flex items-center">
+                        Energy Throughput
+                        <MetricTooltip text={getMacroTooltip('energyThroughput', macro.monetaryStandard)} />
+                    </div>
+                    <div class="text-base font-semibold">
+                        {formatEnergyThroughputTwPerDay(macro.energyThroughputTwPerDay ?? 18)}
+                    </div>
+                </div>
+                <div>
+                    <div class="text-xs text-gray-400 flex items-center">
+                        Median Home {macro.monetaryStandard === 'bitcoin' ? '(₿)' : ''}
+                        <MetricTooltip text={getMacroTooltip('medianHomePrice', macro.monetaryStandard)} />
+                    </div>
+                    <div class="text-base font-semibold">
+                        {macro.monetaryStandard === 'bitcoin' && macro.medianHomePriceBtc != null
+                            ? formatCurrencyUtil(macro.medianHomePriceBtc * (macro.assetPrices?.bitcoin ?? 1), macro, mode)
+                            : (macro.assetPrices?.realEstate != null ? formatCurrencyUtil((macro.assetPrices.realEstate ?? 0) * 1.5, macro, mode) : '—')}
                     </div>
                 </div>
                 <div>

@@ -116,6 +116,12 @@ export const MAX_OCCURRED_EVENT_IDS = 60;
 /** Policy vote timeout in real time (ms). Time is paused until this expires or all vote. */
 export const POLICY_VOTE_TIMEOUT_MS = 60 * 1000;
 
+/** Energy throughput 2026 baseline (TW/day). */
+export const ENERGY_THROUGHPUT_BASELINE_TW_PER_DAY = 18;
+
+/** Median home price in BTC at game start / at Bitcoin standard transition (~5 BTC). */
+export const MEDIAN_HOME_BTC_INITIAL = 5;
+
 /** Policy vote timeout slider: min 0 (no vote), max 5m, step 30s (ms) */
 export const POLICY_VOTE_TIMEOUT_MS_MIN = 0;
 export const POLICY_VOTE_TIMEOUT_MS_MAX = 5 * 60 * 1000;

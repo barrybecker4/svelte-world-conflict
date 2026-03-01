@@ -83,3 +83,11 @@ export function formatCurrency(
     const btcPrice = currencyDisplay.getBtcPrice(macro);
     return currencyDisplay.format(amount, btcPrice, macro);
 }
+
+/**
+ * Format energy throughput (TW/day) for display: compact number + " TW/day" (e.g. 18 TW/day, 1.20M TW/day).
+ */
+export function formatEnergyThroughputTwPerDay(value: number | null | undefined): string {
+    if (value == null || isNaN(value) || value < 0) return '0 TW/day';
+    return `${formatCompactNumber(value)} TW/day`;
+}

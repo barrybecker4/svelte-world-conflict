@@ -137,7 +137,11 @@ export function calculateBitcoinReturnAdjustment(
             : 0;
 
     let wealthShareAnchor = 0;
-    const globalWealth = (macro.globalGdp ?? RETURN_DEFAULT_GLOBAL_GDP) * RETURN_WEALTH_TO_GDP_MULTIPLIER;
+    const btcPrice = macro.assetPrices?.bitcoin ?? 1;
+    const globalWealth =
+        macro.monetaryStandard === 'bitcoin' && macro.globalGdpBtc != null && btcPrice > 0
+            ? macro.globalGdpBtc * btcPrice * RETURN_WEALTH_TO_GDP_MULTIPLIER
+            : (macro.globalGdp ?? RETURN_DEFAULT_GLOBAL_GDP) * RETURN_WEALTH_TO_GDP_MULTIPLIER;
     const supply = macro.btcCirculatingSupply ?? BTC_AVAILABLE_SUPPLY;
     if (adoptionFactor > RETURN_WEALTH_ANCHOR_MIN_ADOPTION && supply > 0) {
         const targetMarketCap = globalWealth * adoptionFactor;

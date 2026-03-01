@@ -27,6 +27,9 @@ export function createMacroSnapshotFromMacro(macro: MacroState): MacroHistorySna
     return {
         gdpGrowthRate: macro.gdpGrowthRate,
         globalGdp: macro.globalGdp,
+        globalGdpBtc: macro.globalGdpBtc,
+        energyThroughputTwPerDay: macro.energyThroughputTwPerDay,
+        medianHomePriceBtc: macro.medianHomePriceBtc,
         inflationRate: macro.inflationRate,
         unemploymentRate: macro.unemploymentRate,
         interestRate: macro.interestRate,

@@ -7,6 +7,10 @@ import type { PolicyDecision, PendingPolicyQuestion } from './policy';
 export interface MacroHistorySnapshot {
     gdpGrowthRate: number;
     globalGdp: number;
+    /** Under Bitcoin standard: GDP in BTC (may be present in history after transition). */
+    globalGdpBtc?: number;
+    energyThroughputTwPerDay?: number;
+    medianHomePriceBtc?: number;
     inflationRate: number;
     unemploymentRate: number;
     interestRate: number;
@@ -46,6 +50,14 @@ export interface MacroState {
     gdpGrowthRate: number;
     /** Global GDP in USD (e.g. 100e12 = $100T). Grows exponentially with tech advancement. */
     globalGdp: number;
+    /** Under Bitcoin standard: global GDP measured in BTC. May fall over time as deflation outweighs real growth. */
+    globalGdpBtc?: number;
+    /** Under Bitcoin standard: velocity of money (multiplier). Small upward drift, ceiling. Used in GDP-in-BTC update. */
+    velocityOfMoney?: number;
+    /** Global energy throughput (TW/day). 2026 baseline ~18; grows with fusion/space. */
+    energyThroughputTwPerDay?: number;
+    /** Median home price in BTC. Under bitcoin standard can fall with deflation; land scarcity keeps a floor. */
+    medianHomePriceBtc?: number;
     inflationRate: number;
     interestRate: number;
     unemploymentRate: number;
