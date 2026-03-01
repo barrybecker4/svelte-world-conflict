@@ -40,19 +40,14 @@
   let bottom = $derived(100 - y);
 </script>
 
-<div
-  class="tooltip"
-  class:visible
-  class:passthrough
-  style="bottom: {bottom}%; left: {left}%; width: {width}%"
-  onclick={!passthrough ? handleClick : undefined}
-  onkeydown={!passthrough ? (e) => e.key === 'Enter' && handleClick() : undefined}
-  role={passthrough ? undefined : 'button'}
-  tabindex={passthrough ? undefined : 0}
-  title={passthrough ? undefined : 'Click to dismiss'}
->
-  {text}
-  {#if passthrough}
+{#if passthrough}
+  <div
+    class="tooltip"
+    class:visible
+    class:passthrough
+    style="bottom: {bottom}%; left: {left}%; width: {width}%"
+  >
+    {text}
     <button
       type="button"
       class="dismiss-btn"
@@ -61,8 +56,20 @@
     >
       Got it
     </button>
-  {/if}
-</div>
+  </div>
+{:else}
+  <button
+    type="button"
+    class="tooltip"
+    class:visible
+    style="bottom: {bottom}%; left: {left}%; width: {width}%"
+    onclick={handleClick}
+    onkeydown={(e) => e.key === 'Enter' && handleClick()}
+    title="Click to dismiss"
+  >
+    {text}
+  </button>
+{/if}
 
 <style>
   .tooltip {

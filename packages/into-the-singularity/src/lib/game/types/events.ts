@@ -117,3 +117,6 @@ export interface GameEvent {
     isGood?: boolean;
     data?: Record<string, unknown>;
 }
+
+/** JSON-serialized form of GameEvent (timestamp as ISO string) */
+export type SerializedGameEvent = Omit<GameEvent, 'timestamp'> & { timestamp: string };
