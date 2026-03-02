@@ -1,17 +1,25 @@
 <script lang="ts">
-    import type { Company } from '$lib/game/types';
+    import type { Company, MacroState } from '$lib/game/types';
     import { MetricTooltip, CurrencyAmount } from 'shared-ui';
     import { formatEmployeeCount } from '$lib/game/utils/companyUtils';
+    import { formatBitcoinAmount } from '$lib/game/utils/currencyDisplay';
 
     interface Props {
         selectedCompany: Company;
+        macro: MacroState | null;
         formatCurrency: (amount: number | null | undefined) => string;
     }
 
-    let { selectedCompany, formatCurrency }: Props = $props();
+    let { selectedCompany, macro, formatCurrency }: Props = $props();
 
     const annualRevenue = $derived(selectedCompany.trailingAnnualRevenue || selectedCompany.dailyRevenue * 365);
     const dailyProfit = $derived(selectedCompany.dailyRevenue - selectedCompany.dailyCosts.total);
+    const isBitcoinStandard = $derived(macro?.monetaryStandard === 'bitcoin');
+    const cashDisplay = $derived(
+        isBitcoinStandard
+            ? formatBitcoinAmount(selectedCompany.cash)
+            : formatCurrency(selectedCompany.cash)
+    );
 </script>
 
 <div class="game-panel p-4">
@@ -22,7 +30,7 @@
                 Cash
                 <MetricTooltip text="Liquid cash available to the company. Cash is used for operations, investments, and can be held as reserves." />
             </div>
-            <div class="text-base font-semibold"><CurrencyAmount value={formatCurrency(selectedCompany.cash)} /></div>
+            <div class="text-base font-semibold"><CurrencyAmount value={cashDisplay} /></div>
         </div>
         <div>
             <div class="text-xs text-gray-400 flex items-center">

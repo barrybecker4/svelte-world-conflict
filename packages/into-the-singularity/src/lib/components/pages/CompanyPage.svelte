@@ -268,7 +268,7 @@
         {/if}
 
         <CompanyOverview selectedCompany={selectedCompany} isEditable={isEditable} />
-        <FinancialMetrics selectedCompany={selectedCompany} formatCurrency={formatCurrency} />
+        <FinancialMetrics selectedCompany={selectedCompany} macro={macro} formatCurrency={formatCurrency} />
         <StockPriceSection
             selectedCompany={selectedCompany}
             timePeriod={timePeriod}

@@ -24,6 +24,21 @@ import {
     prunePolicyDecisions
 } from '$lib/game/policy/policyQueue';
 
+/**
+ * Under Bitcoin standard, portfolio.bitcoin was merged into cash at transition.
+ * Zero it for all companies so display and calculations never double-count or show inflated BTC.
+ * Fixes old saves and any stray state.
+ */
+function ensureBitcoinStandardPortfolioSanity(state: GameState): void {
+    if (state.macro.monetaryStandard !== 'bitcoin') return;
+    for (const company of state.companies.values()) {
+        if (company.status !== 'active') continue;
+        if (company.portfolio && typeof company.portfolio === 'object' && (company.portfolio.bitcoin ?? 0) !== 0) {
+            company.portfolio.bitcoin = 0;
+        }
+    }
+}
+
 function hasUnvotedQuestion(
     pendingPolicyQuestions: Array<{ resolved?: boolean; votes?: Map<string, unknown> | Record<string, unknown> }>,
     humanPlayerIds: Set<string>
@@ -76,6 +91,7 @@ export class GameLoop {
         this.ensurePolicyState();
         if (this.maybePauseForPendingPolicy(humanPlayerIds)) return;
 
+        ensureBitcoinStandardPortfolioSanity(this.state);
         this.advanceMacroAndRecordSnapshot();
         this.updateCompaniesDaily();
         generatePeriodicEvents(this.state);

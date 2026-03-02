@@ -3,7 +3,6 @@
 import type { Company, MacroState, InvestmentOrder, Portfolio } from '$lib/game/types';
 import type { TradableAsset } from '$lib/game/types/events';
 import { getCompanyByFounderId } from '$lib/game/utils/companyUtils';
-import { getBtcDisplayPrice } from '$lib/game/utils/currencyDisplay';
 import { isTradableAsset, getAssetPrice } from './assetKeys';
 import {
     BTC_PRE_TRADE_IMPACT_FRACTION,
@@ -45,17 +44,8 @@ export function calculatePortfolioValue(
     total += portfolio.bond_index * macro.assetPrices.bondIndex;
     total += portfolio.gold * macro.assetPrices.gold;
     if (macro.monetaryStandard === 'bitcoin') {
-        const btcPrice = getBtcDisplayPrice(macro);
-        const valueAsBtc = portfolio.bitcoin * btcPrice;
-        const globalWealth =
-            macro.globalGdp != null && macro.globalGdp > 0 ? macro.globalGdp * 4 : null;
-        if (globalWealth != null && valueAsBtc > globalWealth) {
-            throw new Error(
-                `Invalid portfolio.bitcoin: value (${portfolio.bitcoin} * price) exceeds global wealth. ` +
-                    `portfolio.bitcoin must be in BTC, not satoshis.`
-            );
-        }
-        total += valueAsBtc;
+        // Under Bitcoin standard, portfolio.bitcoin was merged into cash at transition; do not count it here to avoid double-counting or inflated display.
+        // total += 0 for bitcoin
     } else {
         total += portfolio.bitcoin * macro.assetPrices.bitcoin;
     }

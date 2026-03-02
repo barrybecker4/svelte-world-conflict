@@ -19,9 +19,10 @@
     const isBitcoinStandard = $derived(macro?.monetaryStandard === 'bitcoin');
     const companyLabel = $derived(isOwnCompany ? 'your company' : 'this company');
     const btcPrice = $derived(macro?.assetPrices?.bitcoin ?? 0);
-    const liquidBitcoin = $derived(
+    /** Under Bitcoin standard, cash is the only liquid BTC (portfolio.bitcoin was merged in at transition). */
+    const cashOrLiquidBtc = $derived(
         isBitcoinStandard
-            ? company.cash + (company.portfolio?.bitcoin ?? 0)
+            ? company.cash
             : btcPrice > 0
               ? company.cash / btcPrice + (company.portfolio?.bitcoin ?? 0)
               : 0
@@ -33,10 +34,10 @@
         {#if isBitcoinStandard}
             <div>
                 <div class="text-xs text-gray-400 flex items-center">
-                    Bitcoin
-                    <MetricTooltip text="Liquid bitcoin: cash reserves plus bitcoin holdings. Under bitcoin standard there is no separate fiat." />
+                    Cash
+                    <MetricTooltip text="Cash reserves in BTC. Under Bitcoin standard the unit of account is Bitcoin; there is no separate Bitcoin asset." />
                 </div>
-                <div class="text-base font-semibold"><CurrencyAmount value={formatBitcoinAmount(liquidBitcoin)} /></div>
+                <div class="text-base font-semibold"><CurrencyAmount value={formatBitcoinAmount(cashOrLiquidBtc)} /></div>
                 <div class="text-xs text-gray-500">—</div>
             </div>
         {:else}

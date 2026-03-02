@@ -363,21 +363,18 @@ describe('investments - calculatePortfolioValue', () => {
         expect(value).toBe(1000 * 10);
     });
 
-    it('throws when portfolio.bitcoin value exceeds global wealth (fail-fast on wrong unit)', () => {
-        const displaySupply = BTC_AVAILABLE_SUPPLY * (1 - EXTERNAL_BTC_HOLDING_FRACTION);
+    it('under Bitcoin standard ignores portfolio.bitcoin (merged into cash at transition)', () => {
         const portfolio = createEmptyPortfolio();
-        portfolio.bitcoin = displaySupply + 1;
+        portfolio.bitcoin = 1e6;
         const company = makeCompany({ portfolio });
         const companies = new Map<string, Company>([[company.id, company]]);
-        const globalGdp = 1e15;
         const macro = makeMacro({
             monetaryStandard: 'bitcoin',
-            globalGdp,
+            globalGdp: 1e15,
             btcCirculatingSupply: BTC_AVAILABLE_SUPPLY
         });
-        expect(() => calculatePortfolioValue(portfolio, macro, companies)).toThrow(
-            /portfolio\.bitcoin must be in BTC/
-        );
+        const value = calculatePortfolioValue(portfolio, macro, companies);
+        expect(value).toBe(0);
     });
 });
 
