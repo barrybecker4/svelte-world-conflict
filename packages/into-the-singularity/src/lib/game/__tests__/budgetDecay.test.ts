@@ -32,7 +32,6 @@ function makeCompanyForDecay(overrides: {
     const wb = {
         rdPercent: 20,
         marketingPercent: overrides.marketingPercent ?? 15,
-        lobbyingPercent: 5,
         engineeringPercent: overrides.engineeringPercent ?? 5,
         manufacturingPercent: overrides.manufacturingPercent ?? 5,
         aiPayrollPercent: 0,
@@ -60,7 +59,6 @@ function makeCompanyForDecay(overrides: {
             debtService: 0,
             rdSpend: 0,
             marketingSpend: 0,
-            lobbyingSpend: 0,
             total: 0
         },
         weeklyRevenue: 0,
@@ -100,7 +98,6 @@ function makeCompanyForDecay(overrides: {
             survivalBonus: 0,
             massLayoffs: 0,
             workerExploitation: 0,
-            excessiveLobbying: 0,
             crisisProfiteering: 0
         },
         timeVote: 1
@@ -282,8 +279,7 @@ describe('Budget allocation consequences - budget efficiency range', () => {
             rdPercent: 0,
             marketingPercent: 0,
             manufacturingPercent: 0,
-            engineeringPercent: 0,
-            lobbyingPercent: 25
+            engineeringPercent: 0
         };
         const efficiency = calculateBudgetAllocationEfficiency(veryBadBudget, 'ai_ml');
         expect(efficiency).toBeGreaterThanOrEqual(0.25);
@@ -295,8 +291,7 @@ describe('Budget allocation consequences - budget efficiency range', () => {
             rdPercent: 5,
             marketingPercent: 0,
             manufacturingPercent: 0,
-            engineeringPercent: 2,
-            lobbyingPercent: 5
+            engineeringPercent: 2
         };
         const efficiency = calculateBudgetAllocationEfficiency(belowPenaltyBudget, 'ai_ml');
         expect(efficiency).toBeLessThan(1.0);
@@ -308,8 +303,7 @@ describe('Budget allocation consequences - budget efficiency range', () => {
             rdPercent: 72,
             marketingPercent: 8,
             manufacturingPercent: 5,
-            engineeringPercent: 10,
-            lobbyingPercent: 5
+            engineeringPercent: 10
         };
         const efficiency = calculateBudgetAllocationEfficiency(aboveBonusBudget, 'ai_ml');
         expect(efficiency).toBeGreaterThan(1.0);

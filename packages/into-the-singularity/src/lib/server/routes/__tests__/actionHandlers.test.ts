@@ -78,7 +78,6 @@ describe('executeAction', () => {
         const budget = {
             rdPercent: 10,
             marketingPercent: 20,
-            lobbyingPercent: 0,
             engineeringPercent: 30,
             manufacturingPercent: 30,
             aiPayrollPercent: 50,

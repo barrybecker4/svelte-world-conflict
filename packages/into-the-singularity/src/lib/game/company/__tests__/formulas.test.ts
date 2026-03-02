@@ -19,7 +19,6 @@ function makeCompany(overrides: Partial<Company> & { industry: Industry }): Comp
         debtService: 0,
         rdSpend: 0,
         marketingSpend: 0,
-        lobbyingSpend: 0,
         total: 0
     };
     const base: Company = {
@@ -53,7 +52,6 @@ function makeCompany(overrides: Partial<Company> & { industry: Industry }): Comp
         weeklyBudget: {
             rdPercent: 20,
             marketingPercent: 15,
-            lobbyingPercent: 5,
             engineeringPercent: 0,
             manufacturingPercent: 0,
             aiPayrollPercent: 0,
@@ -83,7 +81,6 @@ function makeCompany(overrides: Partial<Company> & { industry: Industry }): Comp
             survivalBonus: 0,
             massLayoffs: 0,
             workerExploitation: 0,
-            excessiveLobbying: 0,
             crisisProfiteering: 0
         },
         timeVote: 1
@@ -296,7 +293,7 @@ describe('calculateDailyCosts', () => {
         expect(costs.total).toBeGreaterThanOrEqual(fixed);
         const discretionary = costs.total - fixed;
         expect(discretionary).toBeGreaterThanOrEqual(0);
-        expect(costs.rdSpend + costs.marketingSpend + costs.lobbyingSpend).toBeLessThanOrEqual(discretionary);
+        expect(costs.rdSpend + costs.marketingSpend).toBeLessThanOrEqual(discretionary);
     });
 
     it('includes payroll and infrastructure for human employees', () => {

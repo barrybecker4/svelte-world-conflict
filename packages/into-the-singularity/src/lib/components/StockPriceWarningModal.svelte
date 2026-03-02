@@ -56,7 +56,7 @@
                         </li>
                         <li class="flex gap-2">
                             <span class="text-amber-400 font-bold">3.</span>
-                            <span><strong>Review expense allocations:</strong> Visit the Allocate page and consider cuts to R&D, marketing, and lobbying if they exceed your revenue.</span>
+                            <span><strong>Review expense allocations:</strong> Visit the Allocate page and consider cuts to R&D, marketing, engineering, and manufacturing if they exceed your revenue.</span>
                         </li>
                     </ul>
                 </div>

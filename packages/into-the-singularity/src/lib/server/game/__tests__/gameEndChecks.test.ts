@@ -30,7 +30,6 @@ function company(overrides: Partial<Company> & { id: string; status: Company['st
             debtService: 0,
             rdSpend: 0,
             marketingSpend: 0,
-            lobbyingSpend: 0,
             total: 0
         },
         weeklyRevenue: 0,
@@ -51,7 +50,6 @@ function company(overrides: Partial<Company> & { id: string; status: Company['st
         weeklyBudget: {
             rdPercent: 0,
             marketingPercent: 0,
-            lobbyingPercent: 0,
             engineeringPercent: 0,
             manufacturingPercent: 0,
             aiPayrollPercent: 0,
@@ -81,7 +79,6 @@ function company(overrides: Partial<Company> & { id: string; status: Company['st
             survivalBonus: 0,
             massLayoffs: 0,
             workerExploitation: 0,
-            excessiveLobbying: 0,
             crisisProfiteering: 0
         },
         timeVote: 1

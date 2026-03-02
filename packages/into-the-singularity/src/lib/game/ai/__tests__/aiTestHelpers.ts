@@ -9,7 +9,6 @@ const defaultDailyCosts = {
     debtService: 0,
     rdSpend: 0,
     marketingSpend: 0,
-    lobbyingSpend: 0,
     total: 0
 };
 
@@ -65,7 +64,6 @@ const baseCompany: Company = {
     weeklyBudget: {
         rdPercent: 0,
         marketingPercent: 0,
-        lobbyingPercent: 0,
         engineeringPercent: 0,
         manufacturingPercent: 0,
         aiPayrollPercent: 0,
@@ -86,7 +84,6 @@ const baseCompany: Company = {
         survivalBonus: 0,
         massLayoffs: 0,
         workerExploitation: 0,
-        excessiveLobbying: 0,
         crisisProfiteering: 0
     },
     timeVote: 1

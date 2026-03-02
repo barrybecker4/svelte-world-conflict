@@ -10,17 +10,13 @@
         onInput?: () => void;
         /** Recommended [min, max] range for this allocation (e.g. industry-specific optimal) */
         recommendedRange?: [number, number];
-        /** Recommended max only (e.g. lobbying - values 0 to max are safe) */
-        recommendedMax?: number;
         /** Optional tooltip text (supports multiple paragraphs with \n\n) */
         tooltip?: string;
     }
 
-    let { id, label, value: propValue, amount, onChange, onInput, recommendedRange, recommendedMax, tooltip }: Props = $props();
+    let { id, label, value: propValue, amount, onChange, onInput, recommendedRange, tooltip }: Props = $props();
 
-    const effectiveRange = $derived(
-        recommendedRange ?? (recommendedMax != null ? [0, recommendedMax] : undefined)
-    );
+    const effectiveRange = $derived(recommendedRange);
     const displayAmount = $derived(amount);
     
     // Local state for the slider input - initialize with prop value
@@ -63,12 +59,7 @@
             {#if effectiveRange}
                 {@const [rangeMin, rangeMax] = effectiveRange}
                 <span class="text-xs text-gray-500 whitespace-nowrap">
-                    {#if recommendedMax != null && recommendedRange == null}
-                        Recommended max: {rangeMax}%
-                    {/if}
-                    {#if recommendedRange != null}
-                        Recommended for your industry: {rangeMin}-{rangeMax}%
-                    {/if}
+                    Recommended for your industry: {rangeMin}-{rangeMax}%
                 </span>
             {/if}
         </span>

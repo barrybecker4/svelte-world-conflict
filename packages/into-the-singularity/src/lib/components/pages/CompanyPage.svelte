@@ -172,7 +172,7 @@
     // Values below this are treated as 0 so dust (e.g. floating-point debt) does not dominate the pie when discretionary is 0
     const COST_BREAKDOWN_DUST = 1e-12;
 
-    // Single cost breakdown: R&D, Marketing, Lobbying, Engineering, Manufacturing, Debt Service (from company.dailyCosts)
+    // Single cost breakdown: R&D, Marketing, Engineering, Manufacturing, Debt Service (from company.dailyCosts)
     const costBreakdownPieData = $derived.by(() => {
         if (!selectedCompany) return { labels: [] as string[], data: [] as number[], colors: [] as string[], total: 0 };
 
@@ -184,7 +184,6 @@
         const rawItems = [
             { label: 'R&D', value: costs.rdSpend, color: '#8b5cf6' },
             { label: 'Marketing', value: costs.marketingSpend, color: '#ec4899' },
-            { label: 'Lobbying', value: costs.lobbyingSpend, color: '#06b6d4' },
             {
                 label: 'Engineering',
                 value: discretionaryDaily * (wb.engineeringPercent / 100),

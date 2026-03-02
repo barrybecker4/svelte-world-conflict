@@ -171,7 +171,6 @@ function calculateDailyBudgetConsumption(
     const totalPercent =
         weeklyBudget.rdPercent +
         weeklyBudget.marketingPercent +
-        weeklyBudget.lobbyingPercent +
         weeklyBudget.engineeringPercent +
         weeklyBudget.manufacturingPercent +
         getReservePercent(weeklyBudget);

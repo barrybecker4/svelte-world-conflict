@@ -36,7 +36,6 @@ function makeCompany(overrides: Partial<Company>): Company {
             debtService: 0,
             rdSpend: 0,
             marketingSpend: 0,
-            lobbyingSpend: 0,
             total: 0
         },
         weeklyRevenue: 0,
@@ -57,7 +56,6 @@ function makeCompany(overrides: Partial<Company>): Company {
         weeklyBudget: {
             rdPercent: 20,
             marketingPercent: 15,
-            lobbyingPercent: 5,
             engineeringPercent: 0,
             manufacturingPercent: 0,
             aiPayrollPercent: 0,
@@ -594,7 +592,6 @@ describe('Bitcoin market integration', () => {
                 weeklyBudget: {
                     rdPercent: 0,
                     marketingPercent: 0,
-                    lobbyingPercent: 0,
                     engineeringPercent: 0,
                     manufacturingPercent: 0,
                     aiPayrollPercent: 0,

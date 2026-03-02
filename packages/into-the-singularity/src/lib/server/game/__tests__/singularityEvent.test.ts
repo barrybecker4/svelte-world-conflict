@@ -65,28 +65,22 @@ describe('singularity deferred event', () => {
             const setup = minimalPlayerSetup();
             const state = createInitialGameState(config, setup, 'player-1');
             state.macro.achievedMilestones = ['asi'];
+            // ASI at least 180 days before so minDaysAfterPrereq is satisfied
+            const gameDate = new Date(2050, 0, 1);
             state.macro.achievedMilestoneDates = {
-                asi: addDays(new Date(2048, 0, 1), -400).toISOString()
+                asi: addDays(gameDate, -200).toISOString()
             };
             state.macro.singularityReached = false;
-            let gameDate = new Date(2048, 0, 1);
-            let unlockDate: Date | null = null;
+            // Pre-set singularity progress to 100 so it unlocks on first advanceGlobalTech (tests scheduling, not progress formula)
+            const singularityMilestone = TECH_MILESTONES.find(m => m.id === 'singularity');
+            if (singularityMilestone) singularityMilestone.globalProgress = 100;
 
-            for (let i = 0; i < 400; i++) {
-                const before = state.macro.achievedMilestones.includes('singularity');
-                advanceGlobalTech(state.macro, gameDate);
-                if (!before && state.macro.achievedMilestones.includes('singularity')) {
-                    unlockDate = new Date(gameDate);
-                    break;
-                }
-                gameDate = addDays(gameDate, 1);
-            }
+            advanceGlobalTech(state.macro, gameDate);
 
             expect(state.macro.achievedMilestones).toContain('singularity');
             expect(state.macro.singularityReached).toBe(false);
             expect(state.macro.singularityEventScheduledFor).toBeDefined();
-            expect(unlockDate).not.toBeNull();
-            expect(state.macro.singularityEventScheduledFor!.getTime()).toBe(addDays(unlockDate!, 7).getTime());
+            expect(state.macro.singularityEventScheduledFor!.getTime()).toBe(addDays(gameDate, 7).getTime());
         });
 
         it('does not unlock milestone until minDaysAfterPrereq has passed since latest prerequisite', () => {

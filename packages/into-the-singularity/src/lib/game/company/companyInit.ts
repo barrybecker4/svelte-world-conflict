@@ -34,7 +34,6 @@ export function buildInitialDailyCosts(startingEmployees: number, baseAnnualSala
         debtService: 0,
         rdSpend: 0,
         marketingSpend: 0,
-        lobbyingSpend: 0,
         total: payroll + infrastructure
     };
 }
@@ -46,7 +45,6 @@ export function buildInitialWeeklyBudget(industry: Industry): WeeklyBudget {
     return {
         rdPercent: 20,
         marketingPercent: 15,
-        lobbyingPercent: 5,
         engineeringPercent,
         manufacturingPercent,
         aiPayrollPercent: 0,
@@ -88,7 +86,6 @@ export function buildInitialHumanityMetrics(startingEmployees: number): Humanity
         survivalBonus: 0,
         massLayoffs: 0,
         workerExploitation: 0,
-        excessiveLobbying: 0,
         crisisProfiteering: 0
     };
 }

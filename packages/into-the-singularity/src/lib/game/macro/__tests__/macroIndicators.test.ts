@@ -233,7 +233,7 @@ describe('updateBitcoinAdoption', () => {
             creditUsed: 0,
             totalDebt: 0,
             dailyRevenue: 0,
-            dailyCosts: { payroll: 0, aiServices: 0, infrastructure: 0, debtService: 0, rdSpend: 0, marketingSpend: 0, lobbyingSpend: 0, total: 0 },
+            dailyCosts: { payroll: 0, aiServices: 0, infrastructure: 0, debtService: 0, rdSpend: 0, marketingSpend: 0, total: 0 },
             weeklyRevenue: 0,
             trailingAnnualRevenue: 0,
             revenueGrowthRate: 0,
@@ -249,7 +249,7 @@ describe('updateBitcoinAdoption', () => {
             humanEmployees: 0,
             aiEmployees: { assistants: 0, workers: 0, managers: 0, executives: 0 },
             humanWorkforce: { count: 0, averageSalary: 0 },
-            weeklyBudget: { rdPercent: 0, marketingPercent: 0, lobbyingPercent: 0, engineeringPercent: 0, manufacturingPercent: 0, aiPayrollPercent: 0, hiringPlan: { humans: 0, aiAssistants: 0, aiWorkers: 0, aiManagers: 0, aiExecutives: 0 }, investmentOrders: [], loanRequest: 0, loanRepayment: 0 },
+            weeklyBudget: { rdPercent: 0, marketingPercent: 0, engineeringPercent: 0, manufacturingPercent: 0, aiPayrollPercent: 0, hiringPlan: { humans: 0, aiAssistants: 0, aiWorkers: 0, aiManagers: 0, aiExecutives: 0 }, investmentOrders: [], loanRequest: 0, loanRepayment: 0 },
             weeklyBudgetRemaining: 0,
             techState: { cumulativeRDSpend: 0, rdEfficiency: 1, milestoneProgress: new Map(), unlockedMilestones: [], firstMoverBonuses: new Map(), rdFocus: null, unlockedPatents: [], patentProgress: new Map() },
             humanityMetrics: { techAcceleration: 0, jobsCreatedNet: 0, ubiContributions: 0, carbonNeutrality: 0 }

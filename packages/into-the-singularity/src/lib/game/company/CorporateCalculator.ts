@@ -174,7 +174,7 @@ export class CorporateCalculator {
     }
 
     /**
-     * Calculate available discretionary budget for R&D/marketing/lobbying
+     * Calculate available discretionary budget for R&D/marketing/engineering/manufacturing
      * Based on revenue minus fixed costs.
      * In early years (yearsElapsed < DISCRETIONARY_CAP_YEARS), discretionary is capped so person-cost stays >= ~30% of total.
      */
