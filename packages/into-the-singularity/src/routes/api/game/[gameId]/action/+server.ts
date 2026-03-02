@@ -8,6 +8,7 @@ import { GameStorage } from '$lib/server/storage/GameStorage';
 import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifications';
 import { handleApiError, requirePlatform, saveGameWithConflictHandling } from '$lib/server/api-utils';
 import { executeAction } from '$lib/server/routes/actionHandlers';
+import { refreshGameLoopCacheAfterExternalSave } from '$lib/server/game/GameLoopService';
 import type { GameRecord } from '$lib/game/types';
 import { logger } from 'multiplayer-framework/shared';
 
@@ -39,6 +40,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         const conflictResponse = await saveGameWithConflictHandling(storage, game, expectedLastUpdateAt);
         if (conflictResponse) return conflictResponse;
 
+        refreshGameLoopCacheAfterExternalSave(gameId, game, storage);
         fireGameUpdateNotification(game, gameId);
         return json({ success: true });
     } catch (error) {
