@@ -161,8 +161,16 @@ export async function processGameTick(gameId: string, storage: GameStorage): Pro
             if (fresh.status === 'COMPLETED') {
                 activeLoops.delete(gameId);
             } else if (active && fresh.gameState) {
+                const prevState = active.loop.getState();
+                const freshDeserialized = deserializeGameState(fresh.gameState);
+                const prevCount = (prevState.macroHistory ?? []).length;
+                const freshCount = (freshDeserialized.macroHistory ?? []).length;
+                let mergedState = freshDeserialized;
+                if (prevCount > freshCount && prevState.macroHistory && prevState.macroHistory.length > 0) {
+                    mergedState = { ...freshDeserialized, macroHistory: prevState.macroHistory };
+                }
                 active.game = fresh;
-                active.loop = new GameLoop(deserializeGameState(fresh.gameState));
+                active.loop = new GameLoop(mergedState);
             }
             return fresh;
         }

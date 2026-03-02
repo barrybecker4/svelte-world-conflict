@@ -41,17 +41,38 @@ function minimalPlayerSetup(overrides: Partial<PlayerSetup> = {}): PlayerSetup {
 }
 
 describe('black swan macro history', () => {
-    it('updateLastSnapshotAfterEvents records post-event asset prices so asset charts show the drop', () => {
+    it('updateLastSnapshotAfterEvents updates last entry with post-event asset prices', () => {
         const state = createInitialGameState(minimalConfig(), minimalPlayerSetup(), 'player-1');
         state.currentDate = new Date('2030-02-15');
-        state.macroHistory = [];
+        // Seed a pre-event entry (as recordSnapshot does in the real game loop before events fire)
+        state.macroHistory = [
+            {
+                date: new Date(state.currentDate),
+                indicators: {
+                    gdpGrowthRate: 0,
+                    globalGdp: state.macro.globalGdp ?? 1e14,
+                    inflationRate: 0,
+                    unemploymentRate: 0,
+                    interestRate: 0,
+                    debtToGdp: 1,
+                    marketSentiment: 0.5,
+                    bitcoinAdoption: 0,
+                    fiatConfidence: 50,
+                    btcDeflationRate: 0,
+                    aiWorkforcePercentage: 0,
+                    assetPrices: { stockIndex: 1000, bondIndex: 100, gold: 2000, bitcoin: 50000, realEstate: 100 },
+                    companySharePrices: {}
+                }
+            }
+        ];
 
         const majorWar = BLACK_SWAN_EVENTS.find(e => e.id === 'major_war');
         if (!majorWar) throw new Error('major_war event not found');
         applyPrimaryEffectsForEvent(majorWar, state);
         updateLastSnapshotAfterEvents(state);
 
-        expect(state.macroHistory.length).toBeGreaterThanOrEqual(1);
+        // Entry count stays at 1 (no new entry created — only updated in-place)
+        expect(state.macroHistory.length).toBe(1);
         const last = state.macroHistory[state.macroHistory.length - 1];
         expect(last.indicators.assetPrices?.stockIndex).toBe(750);
         expect(last.indicators.assetPrices?.gold).toBe(2200);

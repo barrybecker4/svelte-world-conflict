@@ -55,7 +55,7 @@ describe('getHistoryForPeriod', () => {
         expect(result.every(r => r.indicators && r.date && r.label)).toBe(true);
     });
 
-    it('returns weekly aggregated data for year period', () => {
+    it('returns 4-week bucket aggregated data for year period (at most 14 points)', () => {
         const now = new Date('2025-06-15');
         const history: MacroHistoryEntry[] = [];
         for (let i = 0; i < 20; i++) {
@@ -65,7 +65,26 @@ describe('getHistoryForPeriod', () => {
         }
         const result = getHistoryForPeriod(history, 'year', now);
         expect(result.length).toBeGreaterThan(0);
-        expect(result.length).toBeLessThanOrEqual(history.length);
+        // A 365-day window spans at most 14 epoch-anchored 28-day periods
+        expect(result.length).toBeLessThanOrEqual(14);
+        expect(result.every(r => r.indicators && r.date && r.label)).toBe(true);
+    });
+
+    it('year period labels are stable as currentDate advances (epoch-anchored buckets)', () => {
+        const history: MacroHistoryEntry[] = [
+            entry(new Date('2025-01-15')),
+            entry(new Date('2025-03-01')),
+            entry(new Date('2025-06-01'))
+        ];
+        const result1 = getHistoryForPeriod(history, 'year', new Date('2025-06-15'));
+        const result2 = getHistoryForPeriod(history, 'year', new Date('2025-07-20'));
+        expect(result1.length).toBeGreaterThan(0);
+        expect(result2.length).toBeGreaterThan(0);
+        const labels1 = result1.map(r => r.label).join(',');
+        const labels2 = result2.map(r => r.label).join(',');
+        // Epoch-anchored buckets: same entries always map to the same bucket keys,
+        // so labels are identical regardless of when the chart is rendered.
+        expect(labels1).toBe(labels2);
     });
 
     it('returns yearly aggregated data for 5years period', () => {

@@ -9,8 +9,7 @@ import {
     RECENT_MONTH_GRANULARITY_DAYS,
     RECENT_YEAR_DAYS,
     MONTHLY_GRANULARITY_DAYS,
-    YEARLY_GRANULARITY_DAYS,
-    DAILY_GRANULARITY_UNTIL_ENTRIES
+    YEARLY_GRANULARITY_DAYS
 } from '../constants/gameConstants';
 import { calculateAIWorkforcePercentage } from '../macro/macroIndicators';
 import { daysBetween } from './dateUtils';
@@ -107,28 +106,32 @@ export function hasSignificantChanges(previous: MacroHistorySnapshot, current: M
     return false;
 }
 
+/** Target points for Last Month chart (backfill when below this). */
+const TARGET_ENTRIES_LAST_MONTH = 10;
+/** Target 4-week buckets for Last Year chart (backfill when below this). */
+const TARGET_ENTRIES_LAST_YEAR = 13;
+
 /**
- * Record at fixed intervals. Trimming (MAX_MACRO_HISTORY_ENTRIES) caps total array size.
+ * Record at fixed 3-day intervals when the last-30-day window has fewer than
+ * TARGET_ENTRIES_LAST_MONTH entries. This naturally bootstraps a new game (ramp
+ * from 1 to 10 points over the first ~27 days) and maintains steady state thereafter
+ * without any transition-period dips.
  *
- * - First 10 entries: daily (bootstrap new-game "Last Month" chart)
- * - Last 30 days: every 3 days (~10 points for Last Month chart)
- * - Days 31-365: every 30 days (~12 points for Last Year chart)
- * - 365+ days: every 365 days (5 points for Last 5 Years chart)
+ * With RECENT_MONTH_GRANULARITY_DAYS=3 and MAX_MACRO_HISTORY_ENTRIES=150, this also
+ * yields ~122 entries/year — enough for 13 four-week buckets in the Last Year chart.
+ *
+ * Year-boundary entries are always recorded to anchor the Last 5 Years chart.
  */
 export function shouldRecordByGranularity(
     previous: MacroHistoryEntry | null,
     currentDate: Date,
-    valuesChanged: boolean,
     historyLength: number,
-    _entriesInLast30Days: number
+    entriesInLast30Days: number,
+    entriesInLast365Days: number
 ): boolean {
     if (!previous) {
         return true;
     }
-
-    // Always record when asset prices or key indicators changed significantly (e.g. black swan
-    // events); updateLastSnapshotAfterEvents will overwrite with post-event snapshot.
-    if (valuesChanged) return true;
 
     // Always record when we cross a year boundary (ensures 5-year chart gets one point per year)
     const prevYear = deserializeDate(previous.date as Date | string).getFullYear();
@@ -136,23 +139,16 @@ export function shouldRecordByGranularity(
         return true;
     }
 
-    const gap = Math.abs(daysBetween(previous.date, currentDate));
+    const prevDate = deserializeDate(previous.date as Date | string);
+    const gap = Math.abs(daysBetween(prevDate, currentDate));
 
-    // First 10 entries: daily so "Last Month" chart fills quickly in new games
-    if (historyLength < DAILY_GRANULARITY_UNTIL_ENTRIES) {
-        return gap >= 1;
+    // Record at 3-day intervals to maintain ~10 entries in the last 30 days.
+    // This also bootstraps a new game smoothly (0→10 points over first 27 days)
+    // without the transition-period dip caused by daily bootstrap entries aging out faster
+    // than 3-day replacements can refill them.
+    if (entriesInLast30Days < TARGET_ENTRIES_LAST_MONTH && gap >= RECENT_MONTH_GRANULARITY_DAYS) {
+        return true;
     }
 
-    // Last 30 days: every 3 days (trimming caps total entries, no per-window cap needed)
-    if (gap <= RECENT_MONTH_DAYS) {
-        return gap >= RECENT_MONTH_GRANULARITY_DAYS;
-    }
-
-    // Last year (31-365 days): every 30 days
-    if (gap <= RECENT_YEAR_DAYS) {
-        return gap >= MONTHLY_GRANULARITY_DAYS;
-    }
-
-    // Years 2-5: every 365 days
-    return gap >= YEARLY_GRANULARITY_DAYS;
+    return false;
 }

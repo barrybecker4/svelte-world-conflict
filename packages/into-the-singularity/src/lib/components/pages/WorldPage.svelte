@@ -28,9 +28,11 @@
     let refreshIntervalId: ReturnType<typeof setInterval> | null = null;
     let lastBlackSwanCount = $state(-1);
 
-    const chartMacroHistory = $derived(
-        macroHistoryForCharts?.macroHistory ?? gameStateData?.macroHistory ?? []
-    );
+    const chartMacroHistory = $derived.by(() => {
+        const apiHist = macroHistoryForCharts?.macroHistory ?? [];
+        const broadcastHist = gameStateData?.macroHistory ?? [];
+        return apiHist.length > 0 ? apiHist : broadcastHist;
+    });
     const chartCurrentDate = $derived(
         macroHistoryForCharts?.currentDate ?? gameStateData?.currentDate ?? new Date()
     );
@@ -38,10 +40,13 @@
     // Reactive currency formatter - updates when mode changes
     let formatCurrency = $derived((amount: number | null | undefined) => formatCurrencyUtil(amount, macro, mode));
 
+    // Window end = live game date so chart slides as time advances (not stale API currentDate)
+    const chartWindowEndDate = $derived(deserializeDate(gameStateData?.currentDate ?? chartCurrentDate));
+
     // Get aggregated history data for selected time period
     let historyData = $derived(
         chartMacroHistory.length > 0 && macro
-            ? getHistoryForPeriod(chartMacroHistory, timePeriod, deserializeDate(chartCurrentDate))
+            ? getHistoryForPeriod(chartMacroHistory, timePeriod, chartWindowEndDate)
             : []
     );
 
@@ -91,7 +96,9 @@
     async function refetchMacroHistory() {
         if (!gameId) return;
         const result = await fetchMacroHistory(gameId);
-        if (result) macroHistoryForCharts = result;
+        if (!result) return;
+        const currentCount = macroHistoryForCharts?.macroHistory?.length ?? 0;
+        if (result.macroHistory.length >= currentCount) macroHistoryForCharts = result;
     }
 
     function setupRefreshInterval() {

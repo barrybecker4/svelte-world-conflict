@@ -7,18 +7,21 @@ import { deserializeDate } from '$lib/game/utils/serializationUtils';
 import {
     MAX_HISTORY_DAYS,
     MAX_MACRO_HISTORY_ENTRIES,
-    RECENT_FULL_MACRO_ENTRIES
+    RECENT_FULL_MACRO_ENTRIES,
+    RECENT_MONTH_DAYS,
+    RECENT_YEAR_DAYS
 } from '$lib/game/constants/gameConstants';
 import type { MacroHistoryEntry } from '$lib/game/types';
 import {
     createMacroSnapshotFromGameState,
-    hasSignificantChanges,
     shouldRecordByGranularity
 } from '$lib/game/utils/macroSnapshotUtils';
 
 /**
- * Trim macro history to maxEntries while preserving one entry per year for the last 5 years.
- * Ensures the 5-year chart always has data for each year when available.
+ * Trim macro history to maxEntries while preserving:
+ * - One entry per year for the last 5 years (5-year chart).
+ * - All entries in the last 365 days (Last Year chart 4-week buckets).
+ * Remaining slots filled with newest entries older than 1 year.
  */
 function trimMacroHistoryPreservingYearlyAnchors(
     history: MacroHistoryEntry[],
@@ -27,6 +30,11 @@ function trimMacroHistoryPreservingYearlyAnchors(
 ): MacroHistoryEntry[] {
     const currentYear = currentDate.getFullYear();
     const yearsNeeded = [currentYear - 4, currentYear - 3, currentYear - 2, currentYear - 1, currentYear];
+
+    const oneYearAgo = new Date(currentDate);
+    oneYearAgo.setDate(oneYearAgo.getDate() - RECENT_YEAR_DAYS);
+    const oneYearAgoTime = oneYearAgo.getTime();
+    const currentTime = currentDate.getTime();
 
     const anchorsByYear = new Map<number, MacroHistoryEntry>();
     for (const entry of history) {
@@ -38,13 +46,38 @@ function trimMacroHistoryPreservingYearlyAnchors(
     const anchors = Array.from(anchorsByYear.values());
     const anchorDates = new Set(anchors.map(e => deserializeDate(e.date as Date | string).getTime()));
 
-    const kept: MacroHistoryEntry[] = [...anchors];
-    for (let i = history.length - 1; i >= 0 && kept.length < maxEntries; i--) {
-        const e = history[i];
-        const t = deserializeDate(e.date as Date | string).getTime();
-        if (!anchorDates.has(t)) {
+    const lastYearEntries: MacroHistoryEntry[] = [];
+    for (const entry of history) {
+        const t = deserializeDate(entry.date as Date | string).getTime();
+        if (t >= oneYearAgoTime && t <= currentTime && !anchorDates.has(t)) {
+            lastYearEntries.push(entry);
+        }
+    }
+    lastYearEntries.sort((a, b) => deserializeDate(a.date as Date | string).getTime() - deserializeDate(b.date as Date | string).getTime());
+
+    const kept: MacroHistoryEntry[] = [...anchors, ...lastYearEntries];
+    if (kept.length < maxEntries) {
+        const keptTimes = new Set(kept.map(e => deserializeDate(e.date as Date | string).getTime()));
+        const older = history.filter(
+            e => deserializeDate(e.date as Date | string).getTime() < oneYearAgoTime && !keptTimes.has(deserializeDate(e.date as Date | string).getTime())
+        );
+        older.sort((a, b) => deserializeDate(b.date as Date | string).getTime() - deserializeDate(a.date as Date | string).getTime());
+        for (const e of older) {
+            if (kept.length >= maxEntries) break;
             kept.push(e);
         }
+    }
+    if (kept.length > maxEntries) {
+        // Drop the oldest non-anchor entries to stay within the cap.
+        // Anchors are preserved so the 5-year chart always has one point per year.
+        const anchorTimes = new Set(anchors.map(e => deserializeDate(e.date as Date | string).getTime()));
+        const nonAnchors = kept
+            .filter(e => !anchorTimes.has(deserializeDate(e.date as Date | string).getTime()))
+            .sort((a, b) => deserializeDate(a.date as Date | string).getTime() - deserializeDate(b.date as Date | string).getTime());
+        const slotsForNonAnchors = maxEntries - anchors.length;
+        const keptNonAnchors = nonAnchors.slice(nonAnchors.length - slotsForNonAnchors);
+        return [...anchors, ...keptNonAnchors]
+            .sort((a, b) => deserializeDate(a.date as Date | string).getTime() - deserializeDate(b.date as Date | string).getTime());
     }
     kept.sort((a, b) => deserializeDate(a.date as Date | string).getTime() - deserializeDate(b.date as Date | string).getTime());
     return kept;
@@ -56,19 +89,32 @@ function trimMacroHistoryPreservingYearlyAnchors(
  * - Years 2-5: monthly granularity (~48 entries)
  * - Always record on significant changes
  */
+function countEntriesInLastDays(history: { date: Date | string }[], currentDate: Date, days: number): number {
+    const cutoff = new Date(currentDate);
+    cutoff.setDate(cutoff.getDate() - days);
+    const cutoffTime = cutoff.getTime();
+    const currentTime = currentDate.getTime();
+    return history.filter(entry => {
+        const t = deserializeDate(entry.date as Date | string).getTime();
+        return t >= cutoffTime && t <= currentTime && Number.isFinite(t);
+    }).length;
+}
+
 export function recordSnapshot(state: GameState): void {
     const previousSnapshot = state.macroHistory.length > 0 ? state.macroHistory[state.macroHistory.length - 1] : null;
 
     const currentSnapshot: MacroHistorySnapshot = createMacroSnapshotFromGameState(state);
     const currentDate = new Date(state.currentDate);
 
-    const valuesChanged = !previousSnapshot || hasSignificantChanges(previousSnapshot.indicators, currentSnapshot);
+    const entriesInLast30Days = countEntriesInLastDays(state.macroHistory, currentDate, RECENT_MONTH_DAYS);
+    const entriesInLast365Days = countEntriesInLastDays(state.macroHistory, currentDate, RECENT_YEAR_DAYS);
+
     const shouldRecord = shouldRecordByGranularity(
         previousSnapshot,
         currentDate,
-        valuesChanged,
         state.macroHistory.length,
-        0
+        entriesInLast30Days,
+        entriesInLast365Days
     );
 
     if (shouldRecord) {
@@ -111,49 +157,14 @@ export function updateAssetPrices(state: GameState): void {
     }
 }
 
-function isSameCalendarDay(a: Date, b: Date): boolean {
-    return (
-        a.getFullYear() === b.getFullYear() &&
-        a.getMonth() === b.getMonth() &&
-        a.getDate() === b.getDate()
-    );
-}
-
 /**
- * Update macro history so the current day's snapshot reflects event-driven price changes
- * (and any other instant effects). Called after black swan events are applied so charts
- * show sharp moves (e.g. exchange hack -20% Bitcoin, major war -25% stocks) on the correct day.
- * Guarantees exactly one entry for the current calendar day with the post-event snapshot:
- * overwrites the last entry if it is same day, otherwise pushes a new entry for today.
+ * Update the most recent macro history entry's indicators to reflect event-driven price changes
+ * (e.g. exchange hack -20% Bitcoin, major war -25% stocks). Called after black swan events.
+ * Never creates new entries — recordSnapshot owns the decision of when to record.
  */
 export function updateLastSnapshotAfterEvents(state: GameState): void {
+    if (state.macroHistory.length === 0) return;
     const snapshot = createMacroSnapshotFromGameState(state);
-    const today = new Date(state.currentDate);
-
-    if (state.macroHistory.length > 0) {
-        const last = state.macroHistory[state.macroHistory.length - 1];
-        const lastDate = deserializeDate(last.date as Date | string);
-        if (isSameCalendarDay(lastDate, today)) {
-            state.macroHistory[state.macroHistory.length - 1] = { ...last, indicators: snapshot };
-            return;
-        }
-    }
-
-    state.macroHistory.push({ date: today, indicators: snapshot });
-
-    const maxEntries = Math.min(MAX_HISTORY_DAYS, MAX_MACRO_HISTORY_ENTRIES);
-    if (state.macroHistory.length > maxEntries) {
-        state.macroHistory = trimMacroHistoryPreservingYearlyAnchors(
-            state.macroHistory,
-            today,
-            maxEntries
-        );
-    }
-
-    const keepFullCount = Math.min(RECENT_FULL_MACRO_ENTRIES, state.macroHistory.length);
-    if (state.macroHistory.length > keepFullCount) {
-        for (let i = 0; i < state.macroHistory.length - keepFullCount; i++) {
-            state.macroHistory[i].indicators.companySharePrices = {};
-        }
-    }
+    const last = state.macroHistory[state.macroHistory.length - 1];
+    state.macroHistory[state.macroHistory.length - 1] = { ...last, indicators: snapshot };
 }
