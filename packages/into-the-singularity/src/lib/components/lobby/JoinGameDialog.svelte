@@ -46,7 +46,7 @@
 
     const tiers = Object.entries(STARTING_TIERS).map(([key, config]) => ({
         key: key as StartingTier,
-        name: key === 'small' ? 'Small' : key === 'medium' ? 'Medium' : 'Large',
+        name: key === 'small' ? 'Startup' : key === 'medium' ? 'Medium' : 'Large',
         capitalRange: config.capitalRange,
         employeeRange: config.employeeRange
     }));
