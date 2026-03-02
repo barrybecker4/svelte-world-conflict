@@ -192,6 +192,9 @@ function calculateBondReturnAdjustment(macro: MacroState): number {
     return -macro.inflationRate * 0.3 + (1 - normalizedStability) * 0.01 + -normalizedFear * 0.15;
 }
 
+/** Max annual upward pull when gold is below inflation-adjusted baseline (fiat/transitional). */
+const GOLD_BELOW_BASELINE_PULL_CAP_ANNUAL = 0.04;
+
 function calculateGoldReturnAdjustment(macro: MacroState, currentPrice: number): number {
     const realRate = macro.interestRate - macro.inflationRate;
     const normalizedFear = macro.fearIndex / 100;
@@ -200,22 +203,49 @@ function calculateGoldReturnAdjustment(macro: MacroState, currentPrice: number):
         (1 - macro.fiatConfidence / 100) * 0.1 +
         -realRate * 0.1 +
         (macro.fiatConfidence < 50 ? 0.05 : 0);
-    const goldBaseline = 2800;
+    const goldBaseline = macro.initialGoldPrice ?? 2800;
     const inflationAdjusted = goldBaseline * (1 + macro.cumulativeInflation);
-    const priceRatio = currentPrice / inflationAdjusted;
-    const meanReversion = priceRatio > 3 ? Math.max(-0.15, -0.05 * (priceRatio - 3)) : 0;
+    const priceRatio = inflationAdjusted > 0 ? currentPrice / inflationAdjusted : 0;
+    let meanReversion = priceRatio > 3 ? Math.max(-0.15, -0.05 * (priceRatio - 3)) : 0;
+    const isFiatOrTransitional =
+        macro.monetaryStandard === 'fiat' || macro.monetaryStandard === 'transitional';
+    if (isFiatOrTransitional && priceRatio < 1 && priceRatio > 0) {
+        const shortfall = 1 - priceRatio;
+        const upwardPull = Math.min(
+            GOLD_BELOW_BASELINE_PULL_CAP_ANNUAL,
+            shortfall * 0.08
+        );
+        meanReversion += upwardPull;
+    }
     return Math.max(-0.1, Math.min(0.15, raw + meanReversion));
 }
 
-function calculateRealEstateReturnAdjustment(macro: MacroState): number {
+/** Max annual upward pull when real estate is below inflation-adjusted baseline (fiat/transitional). */
+const REAL_ESTATE_BELOW_BASELINE_PULL_CAP_ANNUAL = 0.04;
+
+function calculateRealEstateReturnAdjustment(macro: MacroState, currentPrice: number): number {
     const btcPenalty = macro.monetaryStandard === 'bitcoin' ? -0.05 : 0;
-    return (
+    let adjustment =
         -macro.interestRate * 0.6 +
         -Math.max(0, macro.interestRate - 0.05) * 0.2 +
         (macro.globalPopulation / 8_000_000_000 - 1) * 0.015 +
         macro.gdpGrowthRate * 0.2 +
-        btcPenalty
-    );
+        btcPenalty;
+    const isFiatOrTransitional =
+        macro.monetaryStandard === 'fiat' || macro.monetaryStandard === 'transitional';
+    if (isFiatOrTransitional) {
+        const reBaseline = macro.initialRealEstateIndex ?? 400;
+        const inflationAdjusted = reBaseline * (1 + macro.cumulativeInflation);
+        const priceRatio = inflationAdjusted > 0 ? currentPrice / inflationAdjusted : 0;
+        if (priceRatio < 1 && priceRatio > 0) {
+            const shortfall = 1 - priceRatio;
+            adjustment += Math.min(
+                REAL_ESTATE_BELOW_BASELINE_PULL_CAP_ANNUAL,
+                shortfall * 0.08
+            );
+        }
+    }
+    return adjustment;
 }
 
 /**
@@ -250,7 +280,7 @@ export function calculateExpectedReturn(
             );
             break;
         case 'real_estate':
-            adjustment = calculateRealEstateReturnAdjustment(macro);
+            adjustment = calculateRealEstateReturnAdjustment(macro, currentPrice);
             break;
     }
     const regimeMultiplier = getStructuralRegimeMultiplier(asset, macro);

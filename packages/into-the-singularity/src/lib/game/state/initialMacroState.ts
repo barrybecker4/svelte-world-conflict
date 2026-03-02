@@ -37,6 +37,9 @@ export function createInitialMacroState(config: GameConfiguration): MacroState {
             realEstate: config.initialAssetPrices.realEstateIndex
         },
         initialStockIndex: config.initialAssetPrices.stockIndex,
+        initialGoldPrice: config.initialAssetPrices.goldPerOz,
+        initialBitcoinPrice: config.initialAssetPrices.bitcoinPrice,
+        initialRealEstateIndex: config.initialAssetPrices.realEstateIndex,
         marketSentiment: 0.5,
         fearIndex: 20,
         monetaryStandard: 'fiat',

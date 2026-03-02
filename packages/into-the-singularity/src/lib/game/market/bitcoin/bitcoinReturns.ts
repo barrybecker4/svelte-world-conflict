@@ -39,6 +39,7 @@ import {
     RETURN_ADOPTION_SCARCITY_QUADRATIC,
     RETURN_AI_DEMAND_EXPONENT,
     RETURN_BTC_BASELINE_PRICE,
+    RETURN_BTC_BELOW_BASELINE_PULL_CAP_ANNUAL,
     RETURN_BTC_MEAN_REVERSION_RATIO_THRESHOLD,
     RETURN_BTC_MEAN_REVERSION_CAP,
     RETURN_BTC_MEAN_REVERSION_SLOPE,
@@ -126,8 +127,9 @@ export function calculateBitcoinReturnAdjustment(
         ) * (RETURN_SCARCITY_ADOPTION_BLEND_BASE + adoptionFactor * RETURN_SCARCITY_ADOPTION_BLEND_BASE);
     const adoptionScarcityPremium = adoptionFactor * adoptionFactor * RETURN_ADOPTION_SCARCITY_QUADRATIC;
     const aiDemandPremium = Math.pow(aiWorkforcePct, RETURN_AI_DEMAND_EXPONENT) * AI_DEMAND_PREMIUM_CAP;
-    const btcInflationAdjusted = RETURN_BTC_BASELINE_PRICE * (1 + macro.cumulativeInflation);
-    const btcPriceRatio = currentPrice / btcInflationAdjusted;
+    const btcBaseline = macro.initialBitcoinPrice ?? RETURN_BTC_BASELINE_PRICE;
+    const btcInflationAdjusted = btcBaseline * (1 + macro.cumulativeInflation);
+    const btcPriceRatio = btcInflationAdjusted > 0 ? currentPrice / btcInflationAdjusted : 0;
     let btcMeanReversion =
         btcPriceRatio > RETURN_BTC_MEAN_REVERSION_RATIO_THRESHOLD
             ? Math.max(
@@ -135,6 +137,15 @@ export function calculateBitcoinReturnAdjustment(
                   RETURN_BTC_MEAN_REVERSION_SLOPE * (btcPriceRatio - RETURN_BTC_MEAN_REVERSION_RATIO_THRESHOLD)
               )
             : 0;
+    const isFiatOrTransitional =
+        macro.monetaryStandard === 'fiat' || macro.monetaryStandard === 'transitional';
+    if (isFiatOrTransitional && btcPriceRatio < 1 && btcPriceRatio > 0) {
+        const shortfall = 1 - btcPriceRatio;
+        btcMeanReversion += Math.min(
+            RETURN_BTC_BELOW_BASELINE_PULL_CAP_ANNUAL,
+            shortfall * 0.1
+        );
+    }
 
     let wealthShareAnchor = 0;
     const btcPrice = macro.assetPrices?.bitcoin ?? 1;

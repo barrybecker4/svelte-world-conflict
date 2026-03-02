@@ -142,6 +142,12 @@ export function deserializeMacroState(macro: SerializedMacro | null | undefined)
         deserializeMacroPolicyState(raw);
     const initialStockIndex =
         typeof raw.initialStockIndex === 'number' ? raw.initialStockIndex : 5000;
+    const initialGoldPrice =
+        typeof raw.initialGoldPrice === 'number' ? raw.initialGoldPrice : undefined;
+    const initialBitcoinPrice =
+        typeof raw.initialBitcoinPrice === 'number' ? raw.initialBitcoinPrice : undefined;
+    const initialRealEstateIndex =
+        typeof raw.initialRealEstateIndex === 'number' ? raw.initialRealEstateIndex : undefined;
     const globalGdp =
         typeof raw.globalGdp === 'number' ? raw.globalGdp : 100_000_000_000_000;
     const btcCirculatingSupply =
@@ -152,6 +158,9 @@ export function deserializeMacroState(macro: SerializedMacro | null | undefined)
     return {
         ...raw,
         initialStockIndex,
+        initialGoldPrice,
+        initialBitcoinPrice,
+        initialRealEstateIndex,
         activeEvents: deserializeActiveEvents(raw.activeEvents),
         pendingCascades: deserializePendingCascades(raw.pendingCascades),
         occurredEventIds: Array.isArray(raw.occurredEventIds)
