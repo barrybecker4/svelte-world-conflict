@@ -23,6 +23,7 @@ function makeMacro(overrides: Partial<MacroState> = {}): MacroState {
         companyBtcHoldings: 0,
         globalGdp: 100_000_000_000_000,
         cumulativeInflation: 0,
+        monetaryStandard: 'fiat',
         ...overrides
     } as MacroState;
 }
@@ -180,6 +181,46 @@ describe('calculateBitcoinReturnAdjustment', () => {
                 0
             );
             expect(adj6_5 - adj8).toBeCloseTo(0.03, 2);
+        });
+    });
+
+    describe('inflation baseline upward pull (fiat/transitional)', () => {
+        it('when price is below inflation-adjusted baseline under fiat, adjustment is higher than at baseline', () => {
+            const baseline = 100_000;
+            const inflationAdjusted = baseline * 1.1;
+            const belowPrice = inflationAdjusted * 0.8;
+            const atBaselinePrice = inflationAdjusted;
+            const adjBelow = calculateBitcoinReturnAdjustment(
+                makeMacro({ initialBitcoinPrice: baseline, cumulativeInflation: 0.1, monetaryStandard: 'fiat' }),
+                belowPrice,
+                2028,
+                0
+            );
+            const adjAt = calculateBitcoinReturnAdjustment(
+                makeMacro({ initialBitcoinPrice: baseline, cumulativeInflation: 0.1, monetaryStandard: 'fiat' }),
+                atBaselinePrice,
+                2028,
+                0
+            );
+            expect(adjBelow).toBeGreaterThan(adjAt);
+        });
+
+        it('under Bitcoin standard, no inflation upward pull when price is below baseline', () => {
+            const baseline = 100_000;
+            const belowPrice = baseline * 0.8;
+            const adjFiat = calculateBitcoinReturnAdjustment(
+                makeMacro({ initialBitcoinPrice: baseline, cumulativeInflation: 0.1, monetaryStandard: 'fiat' }),
+                belowPrice,
+                2028,
+                0
+            );
+            const adjBtc = calculateBitcoinReturnAdjustment(
+                makeMacro({ initialBitcoinPrice: baseline, cumulativeInflation: 0.1, monetaryStandard: 'bitcoin' }),
+                belowPrice,
+                2028,
+                0
+            );
+            expect(adjFiat).toBeGreaterThan(adjBtc);
         });
     });
 });

@@ -68,6 +68,12 @@ export interface MacroState {
     assetPrices: Record<string, number>;
     /** Initial stock index at game start; used for depressed-stock recovery baseline. */
     initialStockIndex?: number;
+    /** Initial gold price at game start; used for inflation-adjusted baseline (fiat/transitional). */
+    initialGoldPrice?: number;
+    /** Initial bitcoin price at game start; used for inflation-adjusted baseline (fiat/transitional). */
+    initialBitcoinPrice?: number;
+    /** Initial real estate index at game start; used for inflation-adjusted baseline (fiat/transitional). */
+    initialRealEstateIndex?: number;
     marketSentiment: number;
     fearIndex: number;
 
