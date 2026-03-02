@@ -371,6 +371,26 @@ describe('applyGameEndChecks', () => {
         expect(record.winnerCompanyId).toBeUndefined();
     });
 
+    it('completes game with endReason all_humans_out when only human goes bankrupt (AIs still active)', () => {
+        const record = gameRecord({
+            players: [
+                { playerId: 'human1', companyId: 'humanCo', name: 'Human', isAI: false, joinedAt: 0 },
+                { playerId: 'ai1', companyId: 'aiCo', name: 'AI', isAI: true, joinedAt: 0 }
+            ]
+        });
+        const state = gameState({
+            companies: new Map([
+                ['humanCo', company({ id: 'humanCo', founderId: 'human1', status: 'bankrupt' })],
+                ['aiCo', company({ id: 'aiCo', founderId: 'ai1', status: 'active' })]
+            ])
+        });
+        const changed = applyGameEndChecks(record, state);
+        expect(changed).toBe(true);
+        expect(record.status).toBe('COMPLETED');
+        expect(record.endReason).toBe('all_humans_out');
+        expect(record.winnerCompanyId).toBeUndefined();
+    });
+
     it('completes game at endYear with winner by netWorth', () => {
         const record = gameRecord();
         const state = gameState({

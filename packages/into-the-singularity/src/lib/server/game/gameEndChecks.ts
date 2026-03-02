@@ -42,6 +42,23 @@ function markCompletedNoWinner(
 }
 
 /**
+ * True when there is at least one human player and none of them have a non-bankrupt company.
+ * Used to end the game when the last human goes bankrupt (so we don't keep ticking for AIs only).
+ */
+function isAllHumansOut(gameRecord: GameRecord, currentState: GameState): boolean {
+    const humanPlayerIds = new Set(
+        gameRecord.players.filter(p => !p.isAI).map(p => p.playerId)
+    );
+    if (humanPlayerIds.size === 0) return false;
+    const companies = currentState.companies;
+    const list = companies instanceof Map ? Array.from(companies.values()) : Object.values(companies);
+    const hasActiveHuman = list.some(
+        c => c && c.status !== 'bankrupt' && c.founderId && humanPlayerIds.has(c.founderId)
+    );
+    return !hasActiveHuman;
+}
+
+/**
  * Apply game completion checks to gameRecord based on current state.
  * Mutates gameRecord when a completion condition is met.
  * Returns true if status changed to COMPLETED.
@@ -63,6 +80,11 @@ export function applyGameEndChecks(gameRecord: GameRecord, currentState: GameSta
 
     if (areAllCompaniesBankrupt(currentState.companies)) {
         markCompletedWithWinner(gameRecord, 'tie');
+        return true;
+    }
+
+    if (isAllHumansOut(gameRecord, currentState)) {
+        markCompletedNoWinner(gameRecord, 'all_humans_out');
         return true;
     }
 
