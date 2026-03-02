@@ -110,38 +110,6 @@ export function decideMarketingPercent(context: AIDecisionContext): number {
 }
 
 /**
- * Decide lobbying percentage
- */
-export function decideLobbyingPercent(context: AIDecisionContext): number {
-    const { company, macro, difficulty } = context;
-
-    let baseLobbying = 5;
-
-    const regExposure = macro.regulatoryEnvironment[company.industry];
-    if (regExposure > 0.7) baseLobbying = 15;
-    if (regExposure > 0.5 && regExposure <= 0.7) baseLobbying = 10;
-
-    // Increase if political stability is low
-    if (macro.politicalStability < 50) {
-        baseLobbying += 5;
-    }
-
-    // Only lobby if cash rich
-    const cashRatio = calculateCashRatio(company);
-    if (cashRatio < 0.15) {
-        baseLobbying = 0;
-    }
-
-    const difficultyMultiplier = getDifficultyMultiplier(difficulty, {
-        easy: 0.5,
-        medium: 1.0,
-        hard: 1.5
-    });
-
-    return Math.max(0, Math.min(100, baseLobbying * difficultyMultiplier));
-}
-
-/**
  * Decide engineering percentage based on industry and difficulty
  */
 export function decideEngineeringPercent(context: AIDecisionContext): number {

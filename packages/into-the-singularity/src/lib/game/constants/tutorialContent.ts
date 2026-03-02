@@ -25,7 +25,7 @@ export const TUTORIAL_CARDS: TutorialCard[] = [
         title: 'Budget & allocation',
         icon: '💰',
         content: [
-            'Use <b>Allocate</b> to set your weekly budget: R&D, workforce, operations, lobbying, and discretionary spending.',
+            'Use <b>Allocate</b> to set your weekly budget: R&D, workforce, operations, and discretionary spending.',
             'Budget is spent over the week; adjust next week based on cash flow and goals.',
             'Keep enough liquidity for costs and opportunities—running out of cash can lead to bankruptcy.'
         ]

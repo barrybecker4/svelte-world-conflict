@@ -39,7 +39,6 @@ describe('buildInitialWeeklyBudget', () => {
         const budget = buildInitialWeeklyBudget('ai_ml');
         expect(budget.rdPercent).toBe(20);
         expect(budget.marketingPercent).toBe(15);
-        expect(budget.lobbyingPercent).toBe(5);
         expect(budget.engineeringPercent).toBe(10);
         expect(budget.manufacturingPercent).toBe(3);
         expect(budget.hiringPlan.humans).toBe(0);

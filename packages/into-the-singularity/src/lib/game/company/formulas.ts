@@ -200,7 +200,6 @@ export function calculateDailyCosts(company: Company, macro: MacroState): DailyC
         debtService: annualDebtService / DAYS_PER_YEAR,
         rdSpend: (weeklyDiscretionary * (wb.rdPercent / 100)) / DAYS_PER_WEEK,
         marketingSpend: (weeklyDiscretionary * (wb.marketingPercent / 100)) / DAYS_PER_WEEK,
-        lobbyingSpend: (weeklyDiscretionary * (wb.lobbyingPercent / 100)) / DAYS_PER_WEEK,
         total: 0
     };
 

@@ -93,19 +93,13 @@ export function processWeeklyUpdates(state: GameState): void {
             company.brandStrength = Math.max(0, company.brandStrength - brandDecay);
         }
 
-        // 4. Apply lobbying spending
-        const weeklyLobbying = calculateWeeklySpending(company, 'lobbying', state.macro);
-        if (weeklyLobbying > 0) {
-            applyLobbyingEffects(company, weeklyLobbying, state);
-        }
-
-        // 5. Apply engineering spending
+        // 4. Apply engineering spending
         const weeklyEngineering = calculateWeeklySpending(company, 'engineering', state.macro);
         if (weeklyEngineering > 0) {
             applyEngineeringEffects(company, weeklyEngineering);
         }
 
-        // 6. Apply manufacturing spending
+        // 5. Apply manufacturing spending
         const weeklyManufacturing = calculateWeeklySpending(company, 'manufacturing', state.macro);
         if (weeklyManufacturing > 0) {
             applyManufacturingEffects(company, weeklyManufacturing);
@@ -120,26 +114,26 @@ export function processWeeklyUpdates(state: GameState): void {
         const brandCap = getMaxAchievableBrand(company.weeklyBudget, company.industry);
         company.brandStrength = Math.min(company.brandStrength, brandCap);
 
-        // 7. Process investment orders
+        // 6. Process investment orders
         if (company.weeklyBudget.investmentOrders.length > 0) {
             processInvestmentOrders(company, state.macro, state.companies);
             company.weeklyBudget.investmentOrders = []; // Clear processed orders
         }
 
-        // 8. Process loans
+        // 7. Process loans
         processLoans(company);
 
-        // 9. Update credit line
+        // 8. Update credit line
         updateCreditLine(company, state.macro);
 
-        // 10. Reset weekly revenue counter
+        // 9. Reset weekly revenue counter
         company.weeklyRevenue = 0;
     }
 
-    // 11. Redistribute market share by industry (quality, brand, growth, floor 0.01%, cap)
+    // 9. Redistribute market share by industry (quality, brand, growth, floor 0.01%, cap)
     CorporateCalculator.redistributeMarketShareByIndustry(state.companies, state.macro);
 
-    // 12. Prune proposals to prevent unbounded memory growth in long games
+    // 10. Prune proposals to prevent unbounded memory growth in long games
     cleanupExpiredProposals(state);
     pruneOldProposals(state);
 }
@@ -176,7 +170,7 @@ export function getWeeklyQualityDecay(company: Company): number {
  */
 function calculateWeeklySpending(
     company: Company,
-    category: 'rd' | 'marketing' | 'lobbying' | 'engineering' | 'manufacturing',
+    category: 'rd' | 'marketing' | 'engineering' | 'manufacturing',
     macro?: GameState['macro']
 ): number {
     const discretionary =
@@ -188,30 +182,10 @@ function calculateWeeklySpending(
             ? company.weeklyBudget.rdPercent
             : category === 'marketing'
               ? company.weeklyBudget.marketingPercent
-              : category === 'lobbying'
-                ? company.weeklyBudget.lobbyingPercent
-                : category === 'engineering'
+              : category === 'engineering'
                   ? company.weeklyBudget.engineeringPercent
                   : company.weeklyBudget.manufacturingPercent;
     return discretionary * (percent / 100);
-}
-
-/**
- * Apply lobbying effects
- */
-function applyLobbyingEffects(company: Company, lobbyingSpend: number, state: GameState): void {
-    // Diminishing returns
-    const effectiveness = Math.log10(lobbyingSpend + 1) / 10;
-
-    // Influence regulatory environment
-    const currentReg = state.macro.regulatoryEnvironment[company.industry];
-    const improvement = effectiveness * 0.01;
-    state.macro.regulatoryEnvironment[company.industry] = Math.min(1, currentReg + improvement);
-
-    // Track for humanity score
-    if (lobbyingSpend > company.weeklyRevenue * 0.1) {
-        company.humanityMetrics.excessiveLobbying += effectiveness * 10;
-    }
 }
 
 /**

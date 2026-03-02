@@ -77,8 +77,9 @@ function checkPlayerActionCause(
     if (dailyCosts.payroll > dailyRevenue * 0.5) highCostCategories.push('excessive payroll');
     if (dailyCosts.aiServices > dailyRevenue * 0.3) highCostCategories.push('high AI service costs');
     if (dailyCosts.debtService > dailyRevenue * 0.2) highCostCategories.push('heavy debt burden');
-    const discretionarySpend =
-        dailyCosts.rdSpend + dailyCosts.marketingSpend + dailyCosts.lobbyingSpend;
+    const fixedCosts =
+        dailyCosts.payroll + dailyCosts.aiServices + dailyCosts.infrastructure + dailyCosts.debtService;
+    const discretionarySpend = dailyCosts.total - fixedCosts;
     if (discretionarySpend > dailyRevenue * 0.4) {
         highCostCategories.push('high discretionary spending');
     }

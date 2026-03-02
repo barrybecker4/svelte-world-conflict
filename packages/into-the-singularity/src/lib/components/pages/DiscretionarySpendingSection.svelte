@@ -12,10 +12,6 @@ Low R&D causes product quality to decay over time (especially when engineering a
 
 Low marketing causes brand strength to decay and caps your maximum achievable brand. High marketing helps you win and retain customers but uses discretionary budget that could go to R&D or engineering. Consumer-facing industries typically benefit from higher marketing.`;
 
-    const TOOLTIP_LOBBYING = `Lobbying influences your industry's regulatory environment. Higher regulation lowers the per-company market share cap (from 50% toward 30%), which can help smaller players limit a dominant competitor.
-
-Going above your industry's recommended lobbying max incurs an efficiency penalty. Lobbying uses discretionary budget and has diminishing returns. If you are the market leader, raising regulation caps your own share. Reserve lobbying for when regulatory exposure is high or you need to cap a rival.`;
-
     const TOOLTIP_ENGINEERING = `Engineering supports product quality and revenue through the engineering efficiency multiplier. Allocating within your industry's recommended range improves budget efficiency and avoids quality decay.
 
 Low engineering (especially combined with low manufacturing) causes product quality to decay and caps your maximum achievable quality. High engineering is important in technical industries but competes with R&D and manufacturing for budget.`;
@@ -24,7 +20,7 @@ Low engineering (especially combined with low manufacturing) causes product qual
 
 Low manufacturing (especially combined with low engineering) causes product quality to decay and caps your maximum achievable quality. Higher manufacturing helps deliver consistent quality at scale.`;
 
-    const TOOLTIP_RESERVE = `Reserve is the unallocated portion of your discretionary budget—whatever is left after R&D, marketing, lobbying, engineering, and manufacturing. Keeping a small reserve (at least 5%) avoids a mild efficiency penalty for having no buffer.
+    const TOOLTIP_RESERVE = `Reserve is the unallocated portion of your discretionary budget—whatever is left after R&D, marketing, engineering, and manufacturing. Keeping a small reserve (at least 5%) avoids a mild efficiency penalty for having no buffer.
 
 There is no penalty for holding a high reserve. A larger reserve gives you flexibility for future weeks, hiring, or investments.`;
 
@@ -45,20 +41,19 @@ There is no penalty for holding a high reserve. A larger reserve gives you flexi
 
     const rdAmount = $derived(discretionaryBudget * (budget.rdPercent / 100));
     const marketingAmount = $derived(discretionaryBudget * (budget.marketingPercent / 100));
-    const lobbyingAmount = $derived(discretionaryBudget * (budget.lobbyingPercent / 100));
     const engineeringAmount = $derived(discretionaryBudget * (budget.engineeringPercent / 100));
     const manufacturingAmount = $derived(discretionaryBudget * (budget.manufacturingPercent / 100));
     const reserveAmount = $derived(discretionaryBudget * (reservePercent / 100));
 
-    function sumOfFive(): number {
-        return budget.rdPercent + budget.marketingPercent + budget.lobbyingPercent +
+    function sumOfFour(): number {
+        return budget.rdPercent + budget.marketingPercent +
                budget.engineeringPercent + budget.manufacturingPercent;
     }
 
     function handleRdChange(newValue: number) {
         budget.rdPercent = newValue;
         onBudgetChange?.();
-        if (sumOfFive() > 100) {
+        if (sumOfFour() > 100) {
             normalizePercentages();
         }
     }
@@ -66,15 +61,7 @@ There is no penalty for holding a high reserve. A larger reserve gives you flexi
     function handleMarketingChange(newValue: number) {
         budget.marketingPercent = newValue;
         onBudgetChange?.();
-        if (sumOfFive() > 100) {
-            normalizePercentages();
-        }
-    }
-
-    function handleLobbyingChange(newValue: number) {
-        budget.lobbyingPercent = newValue;
-        onBudgetChange?.();
-        if (sumOfFive() > 100) {
+        if (sumOfFour() > 100) {
             normalizePercentages();
         }
     }
@@ -82,7 +69,7 @@ There is no penalty for holding a high reserve. A larger reserve gives you flexi
     function handleEngineeringChange(newValue: number) {
         budget.engineeringPercent = newValue;
         onBudgetChange?.();
-        if (sumOfFive() > 100) {
+        if (sumOfFour() > 100) {
             normalizePercentages();
         }
     }
@@ -90,7 +77,7 @@ There is no penalty for holding a high reserve. A larger reserve gives you flexi
     function handleManufacturingChange(newValue: number) {
         budget.manufacturingPercent = newValue;
         onBudgetChange?.();
-        if (sumOfFive() > 100) {
+        if (sumOfFour() > 100) {
             normalizePercentages();
         }
     }
@@ -125,15 +112,6 @@ There is no penalty for holding a high reserve. A larger reserve gives you flexi
             onChange={handleMarketingChange}
             recommendedRange={getRecommendedRange(prefs?.marketingGuidance)}
             tooltip={TOOLTIP_MARKETING}
-        />
-        <BudgetSlider
-            id="lobbying-percent"
-            label="Lobbying"
-            value={budget.lobbyingPercent}
-            amount={formatCurrency(lobbyingAmount)}
-            onChange={handleLobbyingChange}
-            recommendedMax={prefs?.lobbyingMax}
-            tooltip={TOOLTIP_LOBBYING}
         />
         <BudgetSlider
             id="engineering-percent"

@@ -28,7 +28,6 @@ import { WEEKS_PER_YEAR, getMaxHumanEmployeesPerCompany } from '$lib/game/consta
     let budget = $state<WeeklyBudget>({
         rdPercent: 0,
         marketingPercent: 0,
-        lobbyingPercent: 0,
         engineeringPercent: 0,
         manufacturingPercent: 0,
         aiPayrollPercent: 0,
@@ -79,8 +78,8 @@ import { WEEKS_PER_YEAR, getMaxHumanEmployeesPerCompany } from '$lib/game/consta
             : CorporateCalculator.calculateSmoothedWeeklyDiscretionary(company, macro ?? undefined))
         : 0);
 
-    // Sum of the five allocation buckets only; reserve is derived as leftover
-    let allocatedPercent = $derived(budget.rdPercent + budget.marketingPercent + budget.lobbyingPercent +
+    // Sum of the four allocation buckets only; reserve is derived as leftover
+    let allocatedPercent = $derived(budget.rdPercent + budget.marketingPercent +
         budget.engineeringPercent + budget.manufacturingPercent);
 
     let reservePercent = $derived(Math.max(0, 100 - allocatedPercent));
@@ -96,7 +95,6 @@ import { WEEKS_PER_YEAR, getMaxHumanEmployeesPerCompany } from '$lib/game/consta
             const scale = 100 / allocatedPercent;
             budget.rdPercent *= scale;
             budget.marketingPercent *= scale;
-            budget.lobbyingPercent *= scale;
             budget.engineeringPercent *= scale;
             budget.manufacturingPercent *= scale;
         }

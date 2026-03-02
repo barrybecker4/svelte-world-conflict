@@ -66,7 +66,6 @@ describe('generateAIBudget', () => {
         const sum =
             budget.rdPercent +
             budget.marketingPercent +
-            budget.lobbyingPercent +
             budget.engineeringPercent +
             budget.manufacturingPercent +
             getReservePercent(budget);
@@ -82,7 +81,6 @@ describe('generateAIBudget', () => {
         expect(
             budget.rdPercent +
                 budget.marketingPercent +
-                budget.lobbyingPercent +
                 budget.engineeringPercent +
                 budget.manufacturingPercent
         ).toBeLessThanOrEqual(100);

@@ -6,7 +6,6 @@ import {
     type AIDifficulty,
     decideRDPercent,
     decideMarketingPercent,
-    decideLobbyingPercent,
     decideEngineeringPercent,
     decideManufacturingPercent,
     decideAiPayrollPercent,
@@ -20,20 +19,18 @@ import { INDUSTRY_MILESTONE_ORDER } from './aiConstants';
 export type { AIDifficulty } from './AiDecisionHeuristics';
 
 /**
- * Scale five budget percentages to sum to at most 100. Reserve is always derived as leftover.
+ * Scale four budget percentages to sum to at most 100. Reserve is always derived as leftover.
  */
 function scaleBudgetPercentages(budget: WeeklyBudget): void {
-    const sumFive =
+    const sumFour =
         budget.rdPercent +
         budget.marketingPercent +
-        budget.lobbyingPercent +
         budget.engineeringPercent +
         budget.manufacturingPercent;
-    if (sumFive > 100) {
-        const scale = 100 / sumFive;
+    if (sumFour > 100) {
+        const scale = 100 / sumFour;
         budget.rdPercent *= scale;
         budget.marketingPercent *= scale;
-        budget.lobbyingPercent *= scale;
         budget.engineeringPercent *= scale;
         budget.manufacturingPercent *= scale;
     }
@@ -54,7 +51,6 @@ export function generateAIBudget(company: Company, state: GameState, difficulty:
     const budget: WeeklyBudget = {
         rdPercent: decideRDPercent(context),
         marketingPercent: decideMarketingPercent(context),
-        lobbyingPercent: decideLobbyingPercent(context),
         engineeringPercent: decideEngineeringPercent(context),
         manufacturingPercent: decideManufacturingPercent(context),
         aiPayrollPercent: decideAiPayrollPercent(context),

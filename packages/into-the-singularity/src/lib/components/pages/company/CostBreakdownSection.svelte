@@ -13,13 +13,13 @@
 <div class="game-panel p-4">
     <h2 class="text-xl font-bold mb-2 flex items-center gap-1">
         Daily Cost Breakdown
-        <MetricTooltip text="Allocated budget and debt service: R&D, Marketing, Lobbying, Engineering, Manufacturing, Debt Service. Matches your allocation sliders." />
+        <MetricTooltip text="Allocated budget and debt service: R&D, Marketing, Engineering, Manufacturing, Debt Service. Matches your allocation sliders." />
     </h2>
     <div class="flex items-center gap-2 mb-1.5">
         <span class="text-base font-semibold text-white"><CurrencyAmount value={formatCurrency(costBreakdownPieData.total)} />/day</span>
         <span class="text-xs text-gray-400 flex items-center gap-1">
             Daily cost (allocated + debt)
-            <MetricTooltip text="Allocated budget and debt service: R&D, Marketing, Lobbying, Engineering, Manufacturing, Debt Service. Matches your allocation sliders." />
+            <MetricTooltip text="Allocated budget and debt service: R&D, Marketing, Engineering, Manufacturing, Debt Service. Matches your allocation sliders." />
         </span>
     </div>
     {#if costBreakdownPieData.data.length > 0}

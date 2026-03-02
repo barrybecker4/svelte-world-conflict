@@ -37,7 +37,6 @@ export interface WeeklyBudget {
     // Discretionary spending (percentages). Reserve is derived as leftover.
     rdPercent: number; // 0-100
     marketingPercent: number;
-    lobbyingPercent: number;
     engineeringPercent: number;
     manufacturingPercent: number;
 
@@ -61,18 +60,16 @@ export interface WeeklyBudget {
     loanRepayment: number;
 }
 
-/** Reserve percent = 100 minus sum of five discretionary categories. */
+/** Reserve percent = 100 minus sum of four discretionary categories. */
 export function getReservePercent(wb: {
     rdPercent: number;
     marketingPercent: number;
-    lobbyingPercent: number;
     engineeringPercent: number;
     manufacturingPercent: number;
 }): number {
     const sum =
         wb.rdPercent +
         wb.marketingPercent +
-        wb.lobbyingPercent +
         wb.engineeringPercent +
         wb.manufacturingPercent;
     return Math.max(0, 100 - sum);
@@ -85,7 +82,6 @@ export interface DailyCosts {
     debtService: number;
     rdSpend: number;
     marketingSpend: number;
-    lobbyingSpend: number;
     total: number;
 }
 
@@ -116,7 +112,6 @@ export interface HumanityMetrics {
     // Negative
     massLayoffs: number;
     workerExploitation: number;
-    excessiveLobbying: number;
     crisisProfiteering: number;
 }
 

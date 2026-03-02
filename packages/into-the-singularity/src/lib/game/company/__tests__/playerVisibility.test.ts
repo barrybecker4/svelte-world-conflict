@@ -28,7 +28,6 @@ function makeCompany(overrides: Partial<Company> = {}): Company {
             debtService: 0,
             rdSpend: 0,
             marketingSpend: 0,
-            lobbyingSpend: 0,
             total: 0
         },
         weeklyRevenue: 0,
@@ -49,7 +48,6 @@ function makeCompany(overrides: Partial<Company> = {}): Company {
         weeklyBudget: {
             rdPercent: 20,
             marketingPercent: 15,
-            lobbyingPercent: 5,
             engineeringPercent: 0,
             manufacturingPercent: 0,
             aiPayrollPercent: 0,
@@ -79,7 +77,6 @@ function makeCompany(overrides: Partial<Company> = {}): Company {
             survivalBonus: 0,
             massLayoffs: 0,
             workerExploitation: 0,
-            excessiveLobbying: 0,
             crisisProfiteering: 0
         },
         timeVote: 1
