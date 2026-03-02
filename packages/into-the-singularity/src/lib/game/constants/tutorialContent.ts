@@ -27,7 +27,7 @@ export const TUTORIAL_CARDS: TutorialCard[] = [
         content: [
             'Use <b>Allocate</b> to set your weekly budget: R&D, workforce, operations, and discretionary spending.',
             'Budget is spent over the week; adjust next week based on cash flow and goals.',
-            'Keep enough liquidity for costs and opportunities—running out of cash can lead to bankruptcy.'
+            'Keep enough liquidity for costs and opportunitie — negative cash hurts net worth and can make it harder to operate.'
         ]
     },
     {
@@ -97,7 +97,7 @@ export const TUTORIAL_CARDS: TutorialCard[] = [
         title: 'Bankruptcy & leaving',
         icon: '⚠️',
         content: [
-            'If your company runs out of cash and cannot meet obligations, it may go bankrupt and you are eliminated.',
+            'Bankruptcy occurs when your company\'s valuation or share price collapses (e.g. from sustained losses or market conditions); you are then eliminated.',
             'You can <b>Declare bankruptcy</b> from the sidebar to quit and spectate; use <b>Leave</b> when the game allows.',
             'Bankrupt or resigned players can stay to watch the rest of the game.'
         ]
