@@ -45,6 +45,12 @@ describe('CurrencyDisplay', () => {
             expect(display.format(100, btcPrice)).toBe('$100.00');
         });
 
+        it('should format negative USD like positive (K/M/B and commas)', () => {
+            const display = new CurrencyDisplay('fiat');
+            expect(display.format(-81243.5, btcPrice)).toBe('-$81.24K');
+            expect(display.format(-1322300000, btcPrice)).toBe('-$1.32B');
+        });
+
         it('should format BTC in bitcoin mode (max 5 significant digits)', () => {
             const display = new CurrencyDisplay('bitcoin');
             expect(display.format(1000, btcPrice)).toBe('₿0.01');
@@ -110,6 +116,17 @@ describe('CurrencyDisplay', () => {
             expect(display.formatUSD(1e12)).toBe('$1.00T');
             expect(display.formatUSD(1e15)).toBe('$1.00Q');
             expect(display.formatUSD(1e18)).toBe('$1.00P');
+        });
+
+        it('should format negative amounts with same units and commas as positives', () => {
+            const display = new CurrencyDisplay('fiat');
+            expect(display.formatUSD(-100)).toBe('-$100.00');
+            expect(display.formatUSD(-999.5)).toBe('-$999.50');
+            expect(display.formatUSD(-81243.5)).toBe('-$81.24K');
+            expect(display.formatUSD(-1322300000)).toBe('-$1.32B');
+            expect(display.formatUSD(-1000)).toBe('-$1.00K');
+            expect(display.formatUSD(-1_000_000)).toBe('-$1.00M');
+            expect(display.formatUSD(-50000)).toBe('-$50.00K');
         });
     });
 

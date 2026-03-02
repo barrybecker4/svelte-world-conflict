@@ -63,14 +63,25 @@ const USD_TIERS: { threshold: number; divisor: number; suffix: string }[] = [
 ];
 
 function formatScaledUSD(rounded: number): string | null {
+    const absRounded = Math.abs(rounded);
+    const negative = rounded < 0;
     for (const { threshold, divisor, suffix } of USD_TIERS) {
-        if (rounded >= threshold) {
-            const scaled = rounded / divisor;
+        if (absRounded >= threshold) {
+            const scaled = absRounded / divisor;
             const s = scaled >= 1000 ? formatNumberWithCommas(scaled) : scaled.toFixed(2);
-            return `$${s}${suffix}`;
+            const prefix = negative ? '-$' : '$';
+            return `${prefix}${s}${suffix}`;
         }
     }
     return null;
+}
+
+/** Add thousands separators to a number formatted with toFixed(2). */
+function addCommasToFixed(value: number): string {
+    const fixed = value.toFixed(2);
+    const [intPart, decPart] = fixed.split('.');
+    const withCommas = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    return decPart !== undefined ? `${withCommas}.${decPart}` : withCommas;
 }
 
 const SATOSHI_PER_BTC = 100_000_000;
@@ -162,9 +173,8 @@ export class CurrencyDisplay {
         const rounded = toMaxSignificantDigits(amount);
         const scaled = formatScaledUSD(rounded);
         if (scaled !== null) return scaled;
-        const str = rounded.toPrecision(MAX_SIGNIFICANT_DIGITS);
-        const fixed = str.includes('e') ? rounded.toFixed(2) : parseFloat(str).toFixed(2);
-        return `$${fixed}`;
+        if (rounded < 0) return `-$${addCommasToFixed(Math.abs(rounded))}`;
+        return `$${addCommasToFixed(rounded)}`;
     }
 
     /**
