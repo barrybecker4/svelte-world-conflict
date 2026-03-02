@@ -269,6 +269,7 @@
                         </div>
                         <div class="text-base font-semibold">{(macro.marketSentiment * 100).toFixed(0)}/100</div>
                     </div>
+                    {#if macro.monetaryStandard !== 'bitcoin'}
                     <div>
                         <div class="text-xs text-gray-400 flex items-center">
                             Bitcoin Adoption
@@ -283,6 +284,7 @@
                         </div>
                         <div class="text-base font-semibold">{macro.fiatConfidence.toFixed(1)}/100</div>
                     </div>
+                    {/if}
                     <div>
                         <div class="text-xs text-gray-400 flex items-center">
                             Monetary Standard
