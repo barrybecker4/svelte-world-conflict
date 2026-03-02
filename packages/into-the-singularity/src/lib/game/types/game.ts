@@ -101,7 +101,7 @@ export interface GameRecord {
     startedAt?: number;
     completedAt?: number;
     winnerCompanyId?: string; // Set when game ends with one non-bankrupt player or by end year (most assets)
-    endReason?: 'last_standing' | 'end_year' | 'tie' | 'singularity';
+    endReason?: 'last_standing' | 'end_year' | 'tie' | 'singularity' | 'humanity_wipeout';
     pendingConfiguration?: PendingGameConfiguration;
     gameType?: 'MULTIPLAYER' | 'AI';
     playerSetups?: Map<number, PlayerSetup>; // Map slotIndex to PlayerSetup for PENDING games

@@ -324,6 +324,38 @@ describe('applyGameEndChecks', () => {
         expect(record.winnerCompanyId).toBe('b');
     });
 
+    it('completes game with humanity_wipeout when extinctionReached, no winner', () => {
+        const record = gameRecord();
+        const state = gameState({
+            macro: { extinctionReached: true, singularityReached: false } as GameState['macro'],
+            companies: new Map([
+                ['a', company({ id: 'a', status: 'active', netWorth: 100 })],
+                ['b', company({ id: 'b', status: 'active', netWorth: 500 })]
+            ])
+        });
+        const changed = applyGameEndChecks(record, state);
+        expect(changed).toBe(true);
+        expect(record.status).toBe('COMPLETED');
+        expect(record.endReason).toBe('humanity_wipeout');
+        expect(record.winnerCompanyId).toBeUndefined();
+    });
+
+    it('extinction takes precedence over singularity', () => {
+        const record = gameRecord();
+        const state = gameState({
+            macro: { extinctionReached: true, singularityReached: true } as GameState['macro'],
+            companies: new Map([
+                ['a', company({ id: 'a', status: 'active', netWorth: 100 })],
+                ['b', company({ id: 'b', status: 'active', netWorth: 500 })]
+            ])
+        });
+        const changed = applyGameEndChecks(record, state);
+        expect(changed).toBe(true);
+        expect(record.status).toBe('COMPLETED');
+        expect(record.endReason).toBe('humanity_wipeout');
+        expect(record.winnerCompanyId).toBeUndefined();
+    });
+
     it('completes game with endReason tie when all companies are bankrupt', () => {
         const record = gameRecord();
         const state = gameState({

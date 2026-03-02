@@ -218,7 +218,7 @@ export class GameLoop {
             e => e.id === 'humanity_wipeout' || e.id === 'nuclear_war_extinction'
         );
         if (hasExtinction) {
-            this.state.macro.singularityReached = true;
+            this.state.macro.extinctionReached = true;
         }
 
         const macro = this.state.macro;

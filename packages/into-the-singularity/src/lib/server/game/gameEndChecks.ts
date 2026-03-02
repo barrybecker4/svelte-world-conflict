@@ -31,6 +31,16 @@ function markCompletedWithWinner(
     }
 }
 
+function markCompletedNoWinner(
+    gameRecord: GameRecord,
+    endReason: NonNullable<GameRecord['endReason']>
+): void {
+    gameRecord.status = 'COMPLETED';
+    gameRecord.completedAt = Date.now();
+    gameRecord.endReason = endReason;
+    delete gameRecord.winnerCompanyId;
+}
+
 /**
  * Apply game completion checks to gameRecord based on current state.
  * Mutates gameRecord when a completion condition is met.
@@ -38,6 +48,11 @@ function markCompletedWithWinner(
  */
 export function applyGameEndChecks(gameRecord: GameRecord, currentState: GameState): boolean {
     if (gameRecord.status !== 'ACTIVE') return false;
+
+    if (currentState.macro?.extinctionReached) {
+        markCompletedNoWinner(gameRecord, 'humanity_wipeout');
+        return true;
+    }
 
     if (currentState.macro?.singularityReached) {
         const result = getWinnerByNetWorth(currentState.companies);
