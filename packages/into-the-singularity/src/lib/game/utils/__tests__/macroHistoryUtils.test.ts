@@ -77,68 +77,71 @@ describe('hasSignificantChanges', () => {
 
 describe('shouldRecordByGranularity', () => {
     it('returns true when no previous entry', () => {
-        expect(shouldRecordByGranularity(null, new Date(2025, 5, 15), false, 0, 0)).toBe(true);
+        expect(shouldRecordByGranularity(null, new Date(2025, 5, 15), 0, 0, 0)).toBe(true);
     });
 
-    it('records daily for first 10 entries (new game)', () => {
+    it('does not record at 1-day gap even early in the game', () => {
         const previous: MacroHistoryEntry = {
             date: new Date(2025, 5, 1),
             indicators: snap()
         };
-        expect(shouldRecordByGranularity(previous, new Date(2025, 5, 2), false, 1, 1)).toBe(true);
+        // gap = 1 < 3; entriesInLast30Days = 1 < 10 but gap check fails — no daily bootstrap
+        expect(shouldRecordByGranularity(previous, new Date(2025, 5, 2), 1, 1, 1)).toBe(false);
     });
 
-    it('returns false when 1 day gap after first 10 entries (uses 3-day tier)', () => {
+    it('records at 3-day gap early in the game (natural bootstrap)', () => {
         const previous: MacroHistoryEntry = {
             date: new Date(2025, 5, 1),
             indicators: snap()
         };
-        expect(shouldRecordByGranularity(previous, new Date(2025, 5, 2), false, 10, 0)).toBe(false);
+        // gap = 3 >= 3; entriesInLast30Days = 1 < 10 → record
+        expect(shouldRecordByGranularity(previous, new Date(2025, 5, 4), 1, 1, 1)).toBe(true);
     });
 
-    it('returns true when within last 30 days and 3+ days since last entry', () => {
+    it('does not record when last-month full and gap < 3', () => {
+        const previous: MacroHistoryEntry = {
+            date: new Date(2025, 5, 1),
+            indicators: snap()
+        };
+        // entriesInLast30Days 10 >= 10; gap 1 < 3 → no record
+        expect(shouldRecordByGranularity(previous, new Date(2025, 5, 2), 30, 10, 0)).toBe(false);
+    });
+
+    it('does not record when last-month window is full (10+ entries)', () => {
+        const previous: MacroHistoryEntry = {
+            date: new Date(2025, 5, 1),
+            indicators: snap()
+        };
+        const currentDate = new Date(2025, 5, 5); // 4 days; but window is already full
+        expect(shouldRecordByGranularity(previous, currentDate, 50, 25, 25)).toBe(false);
+    });
+
+    it('records when last-month window is low and 3+ days since last entry', () => {
         const previous: MacroHistoryEntry = {
             date: new Date(2025, 5, 10),
             indicators: snap()
         };
-        const currentDate = new Date(2025, 5, 14); // 4 days later
-        expect(shouldRecordByGranularity(previous, currentDate, false, 25, 0)).toBe(true);
+        const currentDate = new Date(2025, 5, 14); // 4 days; few entries in window
+        expect(shouldRecordByGranularity(previous, currentDate, 25, 0, 0)).toBe(true);
     });
 
-    it('returns false when within last 30 days and fewer than 3 days since last entry', () => {
-        const previous: MacroHistoryEntry = {
-            date: new Date(2025, 5, 10),
-            indicators: snap()
-        };
-        const currentDate = new Date(2025, 5, 11); // 1 day later
-        expect(shouldRecordByGranularity(previous, currentDate, false, 25, 0)).toBe(false);
-    });
-
-    it('records every 3 days regardless of how many entries in 30-day window', () => {
+    it('does not record when last-month window is low but gap < 3', () => {
         const previous: MacroHistoryEntry = {
             date: new Date(2025, 5, 1),
             indicators: snap()
         };
-        const currentDate = new Date(2025, 5, 5); // 4 days, even with many entries in window
-        expect(shouldRecordByGranularity(previous, currentDate, false, 50, 25)).toBe(true);
+        // entriesInLast30Days 1 < 10 but gap = 1 < 3 so last-month check does not fire
+        expect(shouldRecordByGranularity(previous, new Date(2025, 5, 2), 15, 1, 1)).toBe(false);
     });
 
-    it('uses monthly for 31-365 day gaps', () => {
+    it('records when last-month is low even with large gap (old entry aged out)', () => {
         const previous: MacroHistoryEntry = {
             date: new Date(2025, 2, 1),
             indicators: snap()
         };
-        const currentDate = new Date(2025, 4, 5); // 64 days - last-year tier, 64 >= 30
-        expect(shouldRecordByGranularity(previous, currentDate, false, 58, 0)).toBe(true);
-    });
-
-    it('does not record when gap is 14 days in the monthly tier (31-365 days)', () => {
-        const previous: MacroHistoryEntry = {
-            date: new Date(2025, 0, 1),
-            indicators: snap()
-        };
-        const currentDate = new Date(2025, 1, 15); // 45 days - monthly tier
-        expect(shouldRecordByGranularity(previous, currentDate, false, 50, 0)).toBe(true);
+        // 64-day gap; entriesInLast30Days = 0: last-month tier fires (0 < 10, gap >= 3)
+        const currentDate = new Date(2025, 4, 5);
+        expect(shouldRecordByGranularity(previous, currentDate, 58, 0, 5)).toBe(true);
     });
 
     it('records when crossing year boundary (for 5-year chart)', () => {
@@ -147,7 +150,17 @@ describe('shouldRecordByGranularity', () => {
             indicators: snap()
         };
         const currentDate = new Date(2025, 0, 1); // Jan 1 - new year
-        expect(shouldRecordByGranularity(previous, currentDate, false, 58, 0)).toBe(true);
+        expect(shouldRecordByGranularity(previous, currentDate, 58, 10, 50)).toBe(true);
+    });
+
+    it('does not record when last-month full and no year boundary', () => {
+        const previous: MacroHistoryEntry = {
+            date: new Date(2025, 0, 1),
+            indicators: snap()
+        };
+        // Stable state: 10 entries in last 30 days, no year boundary, gap = 3
+        const currentDate = new Date(2025, 0, 4);
+        expect(shouldRecordByGranularity(previous, currentDate, 50, 10, 50)).toBe(false);
     });
 
 });

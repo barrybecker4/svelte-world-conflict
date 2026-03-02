@@ -206,10 +206,15 @@
         };
     });
 
+    // Window end = live game date so chart slides as time advances (not stale API currentDate)
+    const chartWindowEndDate = $derived(
+        deserializeDate((gameStateSnapshot as GameState | null)?.currentDate ?? chartCurrentDate)
+    );
+
     // Get aggregated history data for selected time period
     const historyData = $derived.by(() => {
         if (!chartMacroHistory.length || !macro) return [];
-        return getHistoryForPeriod(chartMacroHistory, timePeriod, deserializeDate(chartCurrentDate));
+        return getHistoryForPeriod(chartMacroHistory, timePeriod, chartWindowEndDate);
     });
 
     const sharePriceChartData = $derived.by((): { labels: string[]; datasets: Dataset[] } => {
@@ -225,7 +230,9 @@
     async function refetchMacroHistory() {
         if (!gameId) return;
         const result = await fetchMacroHistory(gameId);
-        if (result) macroHistoryForCharts = result;
+        if (!result) return;
+        const currentCount = macroHistoryForCharts?.macroHistory?.length ?? 0;
+        if (result.macroHistory.length >= currentCount) macroHistoryForCharts = result;
     }
 
     function setupRefreshInterval() {

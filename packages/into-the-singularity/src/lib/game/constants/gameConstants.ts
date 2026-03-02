@@ -47,8 +47,10 @@ export const AI_INFRASTRUCTURE_PERCENT = 0.08;
 /** Maximum macro history days (5 years) */
 export const MAX_HISTORY_DAYS = 1825;
 
-/** Hard cap on macro history array length to avoid worker OOM in long games */
-export const MAX_MACRO_HISTORY_ENTRIES = 70;
+/** Hard cap on macro history array length to avoid worker OOM in long games.
+ * Needs to hold a full year at 3-day recording granularity (≈122 entries) plus
+ * yearly anchors (5) and a margin. 150 covers all charts with room to spare. */
+export const MAX_MACRO_HISTORY_ENTRIES = 150;
 
 /** Max macro history entries sent in WebSocket broadcast. Chart data fetched on-demand via macro-history API. */
 export const BROADCAST_MACRO_HISTORY_ENTRIES = 70;
@@ -56,12 +58,14 @@ export const BROADCAST_MACRO_HISTORY_ENTRIES = 70;
 /** Recent entries sent in broadcast for "current" displays. Chart data fetched on-demand via macro-history API. */
 export const BROADCAST_MACRO_HISTORY_RECENT_ENTRIES = 7;
 
-/** Macro history refresh intervals when on chart page (ms). */
+/** Macro history refresh intervals when on chart page (ms). Shorter so charts get full history sooner. */
 export const MACRO_HISTORY_REFRESH_MS_WEEK_MONTH_YEAR = 2000;
 export const MACRO_HISTORY_REFRESH_MS_5YEARS = 10000;
 
-/** Recent entries keep full companySharePrices for share price charts; older entries strip to reduce memory */
-export const RECENT_FULL_MACRO_ENTRIES = 15;
+/** Keep companySharePrices on all retained macro history entries so Last Year and Last 5 Years
+ * company share price charts have real data in every bucket (not just the last few months).
+ * We cap at MAX_MACRO_HISTORY_ENTRIES so total size stays bounded. */
+export const RECENT_FULL_MACRO_ENTRIES = MAX_MACRO_HISTORY_ENTRIES;
 
 /** Macro history: 10 for last month (3-day) + 12 for last year (monthly) + 5 for last 5 years (yearly) = 27 */
 export const RECENT_MONTH_DAYS = 30;

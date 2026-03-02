@@ -49,11 +49,7 @@ import { INDUSTRIES } from '$lib/game/constants';
     const chartMacroHistory = $derived.by(() => {
         const apiHist = macroHistoryForCharts?.macroHistory ?? [];
         const broadcastHist = gameStateData?.macroHistory ?? [];
-        if (apiHist.length === 0) return broadcastHist;
-        if (broadcastHist.length === 0) return apiHist;
-        const apiLast = deserializeDate(apiHist[apiHist.length - 1].date as Date | string);
-        const broadcastLast = deserializeDate(broadcastHist[broadcastHist.length - 1].date as Date | string);
-        return broadcastLast >= apiLast ? broadcastHist : apiHist;
+        return apiHist.length > 0 ? apiHist : broadcastHist;
     });
     const chartCurrentDate = $derived(
         macroHistoryForCharts?.currentDate ?? gameStateData?.currentDate ?? new Date()
@@ -62,10 +58,13 @@ import { INDUSTRIES } from '$lib/game/constants';
     // Reactive currency formatter - updates when mode changes
     let formatCurrency = $derived((amount: number | null | undefined) => formatCurrencyUtil(amount, macro, mode));
 
+    // Window end = live game date so chart slides as time advances (not stale API currentDate)
+    const chartWindowEndDate = $derived(deserializeDate(gameStateData?.currentDate ?? chartCurrentDate));
+
     // Get aggregated history data for selected time period
     let historyData = $derived(
         chartMacroHistory.length > 0 && macro
-            ? getHistoryForPeriod(chartMacroHistory, timePeriod, deserializeDate(chartCurrentDate))
+            ? getHistoryForPeriod(chartMacroHistory, timePeriod, chartWindowEndDate)
             : []
     );
 
@@ -219,7 +218,9 @@ import { INDUSTRIES } from '$lib/game/constants';
     async function refetchMacroHistory() {
         if (!gameId) return;
         const result = await fetchMacroHistory(gameId);
-        if (result) macroHistoryForCharts = result;
+        if (!result) return;
+        const currentCount = macroHistoryForCharts?.macroHistory?.length ?? 0;
+        if (result.macroHistory.length >= currentCount) macroHistoryForCharts = result;
     }
 
     function setupRefreshInterval() {

@@ -80,7 +80,7 @@ function getStartDateForPeriod(
 
 function getAggregatorForPeriod(period: TimePeriod): AggregatorFn {
     if (period === 'week' || period === 'month') return aggregateDailyData;
-    if (period === 'year') return aggregateWeeklyData;
+    if (period === 'year') return aggregateBy4WeekBuckets;
     if (period === '5years') return aggregateYearlyData;
     const exhaustive: never = period;
     throw new Error(`Unknown period: ${exhaustive}`);
@@ -94,8 +94,7 @@ export function getHistoryForPeriod(
     if (history.length === 0) return [];
     const endDate = new Date(currentDate);
     const startDate = getStartDateForPeriod(period, endDate, history);
-    const aggregator = getAggregatorForPeriod(period);
-    return aggregator(history, startDate, endDate);
+    return getAggregatorForPeriod(period)(history, startDate, endDate);
 }
 
 function mapEntryToDataPoint(entry: MacroHistoryEntry): AggregatedDataPoint {
@@ -161,6 +160,50 @@ function aggregateWeeklyData(
         mapWeekGroupToDataPoint(key, entries)
     );
     return sortByDate(points);
+}
+
+const MS_PER_4_WEEKS = 28 * 24 * 60 * 60 * 1000;
+
+/**
+ * Stable 4-week period key anchored to the Unix epoch.
+ * An entry always maps to the same key regardless of when the chart is rendered,
+ * so bucket contents only change when new data is recorded (not every tick).
+ */
+function get4WeekPeriodKey(date: Date): number {
+    return Math.floor(date.getTime() / MS_PER_4_WEEKS);
+}
+
+function groupEntriesBy4WeekBuckets(entries: MacroHistoryEntry[]): Map<number, MacroHistoryEntry[]> {
+    const groups = new Map<number, MacroHistoryEntry[]>();
+    for (const entry of entries) {
+        const key = get4WeekPeriodKey(toEntryDate(entry));
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key)!.push(entry);
+    }
+    return groups;
+}
+
+function map4WeekBucketToDataPoint(
+    bucketKey: number,
+    entries: MacroHistoryEntry[]
+): AggregatedDataPoint {
+    const bucketStart = new Date(bucketKey * MS_PER_4_WEEKS);
+    const snapshots = entries.map(entry => entry.indicators);
+    const averaged = averageIndicatorSnapshots(snapshots);
+    const label = formatDateLabel(bucketStart, 'month');
+    return { date: bucketStart, indicators: averaged, label };
+}
+
+function aggregateBy4WeekBuckets(
+    history: MacroHistoryEntry[],
+    startDate: Date,
+    endDate: Date
+): AggregatedDataPoint[] {
+    const filtered = filterHistoryByDateRange(history, startDate, endDate);
+    if (filtered.length === 0) return [];
+    const buckets = groupEntriesBy4WeekBuckets(filtered);
+    const sortedKeys = Array.from(buckets.keys()).sort((a, b) => a - b);
+    return sortedKeys.map(key => map4WeekBucketToDataPoint(key, buckets.get(key)!));
 }
 
 function getYearFromEntry(entry: MacroHistoryEntry): number {
