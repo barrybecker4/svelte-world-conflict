@@ -21,6 +21,37 @@ import { TimeControlImpl } from '$lib/game/time/TimeControl';
 import { objectToMap, deserializeDate } from '$lib/game/utils/serializationUtils';
 import { CompanyDeserializer } from '$lib/game/utils/CompanyDeserializer';
 import { deserializeMacroState } from '$lib/game/state/gameStateDeserializerMacro';
+import {
+    EXTERNAL_BTC_HOLDING_FRACTION,
+    BTC_AVAILABLE_SUPPLY
+} from '$lib/game/constants/gameConstants';
+
+/**
+ * Under Bitcoin standard, portfolio.bitcoin must be in BTC and total held cannot exceed allocable supply.
+ * Throws if loaded state violates this so we fail fast instead of displaying wrong values.
+ */
+function assertPortfolioBitcoinUnits(
+    companies: Map<string, Company>,
+    macro: { monetaryStandard?: string; btcCirculatingSupply?: number }
+): void {
+    if (macro?.monetaryStandard !== 'bitcoin') return;
+    const supply = macro.btcCirculatingSupply ?? BTC_AVAILABLE_SUPPLY;
+    if (supply == null || supply <= 0) return;
+    const displaySupply = supply * (1 - EXTERNAL_BTC_HOLDING_FRACTION);
+    if (displaySupply <= 0) return;
+    let totalHeld = 0;
+    for (const company of companies.values()) {
+        if (!company.portfolio || typeof company.portfolio !== 'object') continue;
+        const raw = company.portfolio.bitcoin ?? 0;
+        if (Number.isFinite(raw) && raw > 0) totalHeld += raw;
+    }
+    if (totalHeld > displaySupply) {
+        throw new Error(
+            `Invalid state: total portfolio.bitcoin (${totalHeld}) exceeds allocable supply (${displaySupply}). ` +
+                `portfolio.bitcoin must be in BTC, not satoshis.`
+        );
+    }
+}
 
 interface SerializedGameState {
     companies?: Record<string, Company> | Map<string, Company>;
@@ -125,6 +156,9 @@ export function deserializeGameState(
     const macro = serialized.macro
         ? deserializeMacroState(serialized.macro as Parameters<typeof deserializeMacroState>[0])
         : serialized.macro;
+    if (macro) {
+        assertPortfolioBitcoinUnits(companies, macro);
+    }
     const macroHistory = deserializeMacroHistory(serialized.macroHistory);
     const events: BlackSwanEvent[] = serialized.events ?? [];
 

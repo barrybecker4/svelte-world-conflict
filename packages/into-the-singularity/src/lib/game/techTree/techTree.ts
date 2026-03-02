@@ -67,7 +67,25 @@ export function advanceGlobalTech(macro: MacroState, gameDate: Date): void {
         const randomAdjustment = (Math.random() - 0.5) * 5;
         const baseDelta = (targetProgress - milestone.globalProgress) * 0.01 + randomAdjustment;
         const categoryMultiplier = macro.techProgressMultiplier?.[milestone.category] ?? 1.0;
-        const progressDelta = baseDelta * categoryMultiplier;
+        let progressDelta = baseDelta * categoryMultiplier;
+
+        if (
+            milestone.globalProgress >= 100 &&
+            milestone.minDaysAfterPrereq != null &&
+            milestone.prerequisites.length > 0
+        ) {
+            const dates = macro.achievedMilestoneDates ?? {};
+            let latestPrereqTime = 0;
+            for (const p of milestone.prerequisites) {
+                const t = dates[p] ? new Date(dates[p]).getTime() : 0;
+                if (t > latestPrereqTime) latestPrereqTime = t;
+            }
+            const daysSince =
+                (gameDate.getTime() - latestPrereqTime) / (24 * 60 * 60 * 1000);
+            if (daysSince < milestone.minDaysAfterPrereq && progressDelta < 0) {
+                progressDelta = 0;
+            }
+        }
 
         milestone.globalProgress = Math.max(0, Math.min(100, milestone.globalProgress + progressDelta));
 
@@ -81,7 +99,10 @@ export function advanceGlobalTech(macro: MacroState, gameDate: Date): void {
                 }
                 const daysSince =
                     (gameDate.getTime() - latestPrereqTime) / (24 * 60 * 60 * 1000);
-                if (daysSince < milestone.minDaysAfterPrereq) continue;
+                if (daysSince < milestone.minDaysAfterPrereq) {
+                    milestone.globalProgress = 100;
+                    continue;
+                }
             }
             macro.achievedMilestones.push(milestone.id);
             if (!macro.achievedMilestoneDates) macro.achievedMilestoneDates = {};

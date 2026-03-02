@@ -44,10 +44,21 @@ export function calculatePortfolioValue(
     total += portfolio.stock_index * macro.assetPrices.stockIndex;
     total += portfolio.bond_index * macro.assetPrices.bondIndex;
     total += portfolio.gold * macro.assetPrices.gold;
-    total +=
-        macro.monetaryStandard === 'bitcoin'
-            ? portfolio.bitcoin * getBtcDisplayPrice(macro)
-            : portfolio.bitcoin * macro.assetPrices.bitcoin;
+    if (macro.monetaryStandard === 'bitcoin') {
+        const btcPrice = getBtcDisplayPrice(macro);
+        const valueAsBtc = portfolio.bitcoin * btcPrice;
+        const globalWealth =
+            macro.globalGdp != null && macro.globalGdp > 0 ? macro.globalGdp * 4 : null;
+        if (globalWealth != null && valueAsBtc > globalWealth) {
+            throw new Error(
+                `Invalid portfolio.bitcoin: value (${portfolio.bitcoin} * price) exceeds global wealth. ` +
+                    `portfolio.bitcoin must be in BTC, not satoshis.`
+            );
+        }
+        total += valueAsBtc;
+    } else {
+        total += portfolio.bitcoin * macro.assetPrices.bitcoin;
+    }
     total += portfolio.real_estate * macro.assetPrices.realEstate;
 
     // Player company shares
