@@ -70,6 +70,13 @@
     let isSubmitting = $state(false);
 
     const price = $derived(macro ? getPrice(selectedAsset, macro) : 0);
+    const isBitcoinStandard = $derived(macro?.monetaryStandard === 'bitcoin');
+    const btcPrice = $derived(macro?.assetPrices?.bitcoin ?? 1);
+    const priceInSpendCurrency = $derived(
+        isBitcoinStandard && price > 0 && btcPrice > 0 && selectedAsset !== 'bitcoin'
+            ? price / btcPrice
+            : price
+    );
     const cashAfterFee = $derived(
         selectedAsset === 'bitcoin' && cashAmount > 0 ? cashAmount * (1 - BTC_TRADE_FEE_RATE) : cashAmount
     );
@@ -89,10 +96,10 @@
         return { quantity: qty, effectivePrice };
     });
     const quantityPreview = $derived(
-        price > 0 && cashAmount > 0
+        priceInSpendCurrency > 0 && cashAmount > 0
             ? selectedAsset === 'bitcoin' && btcPreview
                 ? btcPreview.quantity
-                : cashAmount / price
+                : cashAmount / priceInSpendCurrency
             : 0
     );
     const naiveQuantity = $derived(
@@ -123,6 +130,12 @@
         cashAmount <= company.cash &&
         price > 0 &&
         !isSubmitting
+    );
+
+    const cashFormatter = $derived(
+        isBitcoinStandard
+            ? (amount: number | null | undefined) => formatBitcoinAmount(amount ?? 0)
+            : formatCurrency
     );
 
     function handleClose() {
@@ -172,7 +185,7 @@
 >
     {#if company && macro}
         <div class="space-y-4">
-            <p class="text-sm text-gray-400">Spend cash at current market price. Available: <CurrencyAmount value={formatCurrency(company.cash)} /></p>
+            <p class="text-sm text-gray-400">Spend cash at current market price. Available: <CurrencyAmount value={cashFormatter(company.cash)} /></p>
 
             <div>
                 <p class="text-sm text-gray-400 block mb-2">Asset</p>
@@ -201,7 +214,7 @@
                     cashBalance={company.cash}
                     value={cashAmount}
                     onValueChange={(v) => { cashAmount = v; error = null; }}
-                    {formatCurrency}
+                    formatCurrency={cashFormatter}
                 />
             </div>
 

@@ -215,11 +215,6 @@ import { INDUSTRIES } from '$lib/game/constants';
     });
 
     const isBitcoinStandard = $derived(macro?.monetaryStandard === 'bitcoin');
-    const liquidBitcoin = $derived(
-        isBitcoinStandard && macro && company
-            ? company.cash + (company.portfolio?.bitcoin ?? 0)
-            : 0
-    );
 
     async function refetchMacroHistory() {
         if (!gameId) return;
@@ -345,10 +340,13 @@ import { INDUSTRIES } from '$lib/game/constants';
                 </div>
                 <div>
                     <div class="text-xs text-gray-400 flex items-center">
-                        Bitcoin
-                        <MetricTooltip text={isBitcoinStandard
-                            ? "Under bitcoin standard the unit of account is fixed: 1 BTC = 1 BTC."
-                            : "Current market price of Bitcoin. Bitcoin is a decentralized digital currency with a fixed supply, making it a deflationary asset."} />
+                        {#if isBitcoinStandard}
+                            Cash
+                            <MetricTooltip text="Under Bitcoin standard all values are denominated in BTC. Cash is the unit of account." />
+                        {:else}
+                            Bitcoin
+                            <MetricTooltip text="Current market price of Bitcoin. Bitcoin is a decentralized digital currency with a fixed supply, making it a deflationary asset." />
+                        {/if}
                     </div>
                     <div class="text-base font-semibold">
                         {#if isBitcoinStandard}
