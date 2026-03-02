@@ -441,6 +441,13 @@
         gameId = resolved.gameId;
         playerId = resolved.playerId;
 
+        // Clear stale state from a previous game so we never show its dialogs (e.g. "Bitcoin standard achieved")
+        gameState.set(null);
+        currentCompany.set(null);
+        macroState.set(null);
+        lastEventCount = -1;
+        seenWorldEventDialogIds = new Set();
+
         const state = get(gameState);
         const currentCompanyVal = get(currentCompany);
         requestedTimeRate = getRequestedTimeRateFromState(state, playerId);

@@ -173,7 +173,11 @@ function findUnseenBitcoinStandardFromEventLog(
 export function applyBlackSwanAndBankruptcy(
     state: PeriodicChecksStateRef,
     company: Company,
-    gameStateData: { macro: { activeEvents: ActiveEvent[]; monetaryStandard?: string }; eventLog?: GameEvent[] },
+    gameStateData: {
+        macro: { activeEvents: ActiveEvent[]; monetaryStandard?: string };
+        eventLog?: GameEvent[];
+        config?: { startDate?: Date | string };
+    },
     result: PeriodicChecksResultMutable
 ): void {
     const macro = gameStateData.macro;
@@ -184,6 +188,12 @@ export function applyBlackSwanAndBankruptcy(
     result.lastEventCount = blackSwanResult.lastEventCount;
 
     const eventLog = gameStateData.eventLog ?? [];
+    const gameStartDate = gameStateData.config?.startDate
+        ? typeof gameStateData.config.startDate === 'string'
+            ? new Date(gameStateData.config.startDate)
+            : gameStateData.config.startDate
+        : null;
+
     if (
         macro.monetaryStandard === 'bitcoin' &&
         eventLog.length > 0 &&
@@ -191,20 +201,24 @@ export function applyBlackSwanAndBankruptcy(
     ) {
         const logEntry = findUnseenBitcoinStandardFromEventLog(eventLog, state.seenWorldEventDialogIds);
         if (logEntry) {
-            const catalogEvent = BITCOIN_EVENTS.find(e => e.id === BITCOIN_STANDARD_EVENT_ID);
-            if (catalogEvent) {
-                const ts = logEntry.timestamp instanceof Date ? logEntry.timestamp : new Date(logEntry.timestamp as string);
-                result.blackSwanEvents.push({
-                    id: catalogEvent.id,
-                    name: catalogEvent.name,
-                    description: catalogEvent.description,
-                    startDate: ts,
-                    endDate: null,
-                    severity: catalogEvent.severity,
-                    appliedEffects: [],
-                    isGood: catalogEvent.isGood ?? false
-                });
-                state.seenWorldEventDialogIds.add(logEntry.id);
+            const ts = logEntry.timestamp instanceof Date ? logEntry.timestamp : new Date(logEntry.timestamp as string);
+            const isFromThisGame =
+                !gameStartDate || (!isNaN(gameStartDate.getTime()) && ts >= gameStartDate);
+            if (isFromThisGame) {
+                const catalogEvent = BITCOIN_EVENTS.find(e => e.id === BITCOIN_STANDARD_EVENT_ID);
+                if (catalogEvent) {
+                    result.blackSwanEvents.push({
+                        id: catalogEvent.id,
+                        name: catalogEvent.name,
+                        description: catalogEvent.description,
+                        startDate: ts,
+                        endDate: null,
+                        severity: catalogEvent.severity,
+                        appliedEffects: [],
+                        isGood: catalogEvent.isGood ?? false
+                    });
+                    state.seenWorldEventDialogIds.add(logEntry.id);
+                }
             }
         }
     }
