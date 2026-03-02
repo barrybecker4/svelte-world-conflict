@@ -142,6 +142,8 @@ export interface MacroState {
     // Game progress
     yearsElapsed: number;
     singularityReached: boolean;
+    /** Set when humanity_wipeout or nuclear_war_extinction fires; game ends with no winner. */
+    extinctionReached?: boolean;
     /** When set, the singularity_near event will be triggered on this date (1 week after singularity tech unlock). */
     singularityEventScheduledFor?: Date;
 

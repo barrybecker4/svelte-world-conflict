@@ -128,9 +128,11 @@
     let weWon = $derived.by(() =>
         computeWeWon(weWonLastStanding, gameStatus, gameWinnerCompanyId, company?.id)
     );
-    /** Game ended from server record (COMPLETED) or from state (e.g. singularity reached) so Leave shows even if status update was missed */
+    /** Game ended from server record (COMPLETED) or from state (singularity/extinction) so Leave shows even if status update was missed */
     let gameEnded = $derived(
-        gameStatus === 'COMPLETED' || (macro?.singularityReached === true)
+        gameStatus === 'COMPLETED' ||
+            (macro?.singularityReached === true) ||
+            (macro?.extinctionReached === true)
     );
     let showLeaveActions = $derived(computeShowLeaveActions(hasQuitGame, company?.status, weWon, gameEnded));
 
@@ -406,6 +408,7 @@
                 voteUpdateCounter++;
                 if (companyAfterUpdate) handleCompanyStatusChange(companyAfterUpdate);
                 const newState = get(gameState);
+                if (newState?.macro?.extinctionReached) clearTickIntervalSync();
                 const newCompany = get(currentCompany);
                 playSoundsForMilestonesAndPatents(
                     prevState,

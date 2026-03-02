@@ -21,11 +21,13 @@
     const dateText = $derived(formatGameEndDate(endDate ?? undefined));
 
     const message = $derived(
-        isTie
-            ? 'All players went bankrupt.'
-            : winnerName
-              ? `Game over – ${winnerName} won.`
-              : 'Game over – A winner was declared.'
+        endReason === 'humanity_wipeout'
+            ? 'Everyone loses – humanity was wiped out.'
+            : isTie
+              ? 'All players went bankrupt.'
+              : winnerName
+                ? `Game over – ${winnerName} won.`
+                : 'Game over – A winner was declared.'
     );
 </script>
 

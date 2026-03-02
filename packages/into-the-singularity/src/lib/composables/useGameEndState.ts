@@ -14,7 +14,9 @@ export const GAME_END_REASON_LABELS: Record<string, string> = {
     tie:
         'All companies went bankrupt.',
     singularity:
-        'The technological singularity was reached; winner by highest net worth at that time.'
+        'The technological singularity was reached; winner by highest net worth at that time.',
+    humanity_wipeout:
+        'Humanity was wiped out; no winner.'
 };
 
 export function getGameEndReasonText(reason: string | undefined): string {
