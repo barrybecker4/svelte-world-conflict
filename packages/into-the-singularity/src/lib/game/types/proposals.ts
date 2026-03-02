@@ -13,6 +13,7 @@ export type ProposalType =
 
 export interface TradeItem {
     type: 'cash' | 'bitcoin' | 'shares' | 'asset';
+    /** For bitcoin: amount in BTC (not satoshis). */
     amount: number;
     assetName?: string; // For asset type
     playerId?: string; // For shares type

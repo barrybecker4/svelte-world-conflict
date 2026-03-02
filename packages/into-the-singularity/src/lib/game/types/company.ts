@@ -27,6 +27,7 @@ export interface Portfolio {
     stock_index: number;
     bond_index: number;
     gold: number;
+    /** Bitcoin holdings in BTC (not satoshis). Used with asset price for portfolio value. */
     bitcoin: number;
     real_estate: number;
     player_companies: Map<string, number>;
