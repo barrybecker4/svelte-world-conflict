@@ -23,11 +23,13 @@
     const message = $derived(
         endReason === 'humanity_wipeout'
             ? 'Everyone loses – humanity was wiped out.'
-            : isTie
-              ? 'All players went bankrupt.'
-              : winnerName
-                ? `Game over – ${winnerName} won.`
-                : 'Game over – A winner was declared.'
+            : endReason === 'all_humans_out'
+              ? 'All human players went bankrupt or left. Game over.'
+              : isTie
+                ? 'All players went bankrupt.'
+                : winnerName
+                  ? `Game over – ${winnerName} won.`
+                  : 'Game over – A winner was declared.'
     );
 </script>
 
