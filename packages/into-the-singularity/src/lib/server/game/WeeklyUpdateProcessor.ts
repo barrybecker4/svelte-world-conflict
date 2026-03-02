@@ -182,7 +182,7 @@ function calculateWeeklySpending(
     const discretionary =
         company.weeklyBudgetRemaining !== undefined
             ? company.weeklyBudgetRemaining
-            : CorporateCalculator.calculateDiscretionaryBudget(company, macro);
+            : CorporateCalculator.calculateSmoothedWeeklyDiscretionary(company, macro);
     const percent =
         category === 'rd'
             ? company.weeklyBudget.rdPercent

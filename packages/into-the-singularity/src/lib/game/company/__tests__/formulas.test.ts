@@ -294,7 +294,9 @@ describe('calculateDailyCosts', () => {
         const costs = calculateDailyCosts(company, macro);
         const fixed = costs.payroll + costs.aiServices + costs.infrastructure + costs.debtService;
         expect(costs.total).toBeGreaterThanOrEqual(fixed);
-        expect(costs.total).toBeCloseTo(fixed + costs.rdSpend + costs.marketingSpend + costs.lobbyingSpend, 5);
+        const discretionary = costs.total - fixed;
+        expect(discretionary).toBeGreaterThanOrEqual(0);
+        expect(costs.rdSpend + costs.marketingSpend + costs.lobbyingSpend).toBeLessThanOrEqual(discretionary);
     });
 
     it('includes payroll and infrastructure for human employees', () => {
@@ -303,6 +305,21 @@ describe('calculateDailyCosts', () => {
         const costs = calculateDailyCosts(company, macro);
         expect(costs.payroll).toBeGreaterThan(0);
         expect(costs.infrastructure).toBeGreaterThan(0);
+    });
+
+    it('returns same dailyCosts.total regardless of weeklyRevenue (smoothed discretionary)', () => {
+        const company = makeCompany({
+            industry: 'ai_ml',
+            humanEmployees: 50,
+            trailingAnnualRevenue: 10e6,
+            dailyRevenue: 30_000
+        });
+        const macro = makeMacro();
+        company.dailyCosts = calculateDailyCosts(company, macro);
+        const totalWithZeroWeekly = calculateDailyCosts(company, macro).total;
+        company.weeklyRevenue = 200_000;
+        const costsWithAccumulatedWeekly = calculateDailyCosts(company, macro);
+        expect(costsWithAccumulatedWeekly.total).toBe(totalWithZeroWeekly);
     });
 });
 

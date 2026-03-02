@@ -13,9 +13,7 @@
     import { getHistoryForPeriod, type TimePeriod } from '$lib/game/macro/macroHistory';
     import { deserializeDate } from '$lib/game/utils/serializationUtils';
     import { buildSharePriceChartData } from '$lib/game/charts/sharePriceChartData';
-    import { getSmoothedDailyCosts } from '$lib/game/company/formulas';
     import { CorporateCalculator } from '$lib/game/company/CorporateCalculator';
-    import { DAYS_PER_WEEK } from '$lib/game/constants/gameConstants';
     import { logger } from 'multiplayer-framework/shared';
     import CompanySelector from '$lib/components/pages/CompanySelector.svelte';
     import CompanyOverview from '$lib/components/pages/company/CompanyOverview.svelte';
@@ -174,20 +172,29 @@
     // Values below this are treated as 0 so dust (e.g. floating-point debt) does not dominate the pie when discretionary is 0
     const COST_BREAKDOWN_DUST = 1e-12;
 
-    // Single cost breakdown: R&D, Marketing, Lobbying, Engineering, Manufacturing, Debt Service (matches allocation sliders)
+    // Single cost breakdown: R&D, Marketing, Lobbying, Engineering, Manufacturing, Debt Service (from company.dailyCosts)
     const costBreakdownPieData = $derived.by(() => {
         if (!selectedCompany) return { labels: [] as string[], data: [] as number[], colors: [] as string[], total: 0 };
 
-        const smoothedWeekly = CorporateCalculator.calculateSmoothedWeeklyDiscretionary(selectedCompany);
-        const costs = getSmoothedDailyCosts(selectedCompany);
+        const costs = selectedCompany.dailyCosts;
         const wb = selectedCompany.weeklyBudget;
-        const daily = DAYS_PER_WEEK;
+        const fixedDaily =
+            costs.payroll + costs.aiServices + costs.infrastructure + costs.debtService;
+        const discretionaryDaily = costs.total - fixedDaily;
         const rawItems = [
-            { label: 'R&D', value: (smoothedWeekly * (wb.rdPercent / 100)) / daily, color: '#8b5cf6' },
-            { label: 'Marketing', value: (smoothedWeekly * (wb.marketingPercent / 100)) / daily, color: '#ec4899' },
-            { label: 'Lobbying', value: (smoothedWeekly * (wb.lobbyingPercent / 100)) / daily, color: '#06b6d4' },
-            { label: 'Engineering', value: (smoothedWeekly * (wb.engineeringPercent / 100)) / daily, color: '#84cc16' },
-            { label: 'Manufacturing', value: (smoothedWeekly * (wb.manufacturingPercent / 100)) / daily, color: '#eab308' },
+            { label: 'R&D', value: costs.rdSpend, color: '#8b5cf6' },
+            { label: 'Marketing', value: costs.marketingSpend, color: '#ec4899' },
+            { label: 'Lobbying', value: costs.lobbyingSpend, color: '#06b6d4' },
+            {
+                label: 'Engineering',
+                value: discretionaryDaily * (wb.engineeringPercent / 100),
+                color: '#84cc16'
+            },
+            {
+                label: 'Manufacturing',
+                value: discretionaryDaily * (wb.manufacturingPercent / 100),
+                color: '#eab308'
+            },
             { label: 'Debt Service', value: costs.debtService, color: '#ef4444' }
         ];
         const items = rawItems.map((i) => ({ ...i, value: Math.abs(i.value) < COST_BREAKDOWN_DUST ? 0 : i.value }));

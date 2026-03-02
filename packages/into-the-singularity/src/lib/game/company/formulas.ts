@@ -188,8 +188,8 @@ export function calculateDailyCosts(company: Company, macro: MacroState): DailyC
     const effectiveRate = macro.interestRate + creditSpread;
     const annualDebtService = company.totalDebt * effectiveRate;
 
-    // === DISCRETIONARY (from weekly budget; five categories + reserve = 100%, /7 for daily) ===
-    const weeklyDiscretionary = CorporateCalculator.calculateDiscretionaryBudget(company, macro);
+    // === DISCRETIONARY (smoothed: average weekly from trailing annual / 52, same caps as raw; /7 for daily) ===
+    const weeklyDiscretionary = CorporateCalculator.calculateSmoothedWeeklyDiscretionary(company, macro);
     const wb = company.weeklyBudget;
     const discretionaryDailyCost = weeklyDiscretionary / DAYS_PER_WEEK;
 
@@ -207,33 +207,6 @@ export function calculateDailyCosts(company: Company, macro: MacroState): DailyC
     costs.total = costs.payroll + costs.aiServices + costs.infrastructure + costs.debtService + discretionaryDailyCost;
 
     return costs;
-}
-
-/**
- * Daily cost breakdown with smoothed discretionary (R&D, marketing, lobbying).
- * Uses average weekly discretionary (trailing annual revenue / 52 minus fixed costs) so the
- * pie chart does not swing wildly as weekly revenue accumulates through the week.
- * Use for display only; game logic continues to use calculateDailyCosts.
- */
-export function getSmoothedDailyCosts(company: Company): DailyCosts {
-    const smoothedWeekly = CorporateCalculator.calculateSmoothedWeeklyDiscretionary(company);
-    const wb = company.weeklyBudget;
-    const fixedDaily =
-        company.dailyCosts.payroll +
-        company.dailyCosts.aiServices +
-        company.dailyCosts.infrastructure +
-        company.dailyCosts.debtService;
-    const discretionaryDaily = smoothedWeekly / DAYS_PER_WEEK;
-    return {
-        payroll: company.dailyCosts.payroll,
-        aiServices: company.dailyCosts.aiServices,
-        infrastructure: company.dailyCosts.infrastructure,
-        debtService: company.dailyCosts.debtService,
-        rdSpend: (smoothedWeekly * (wb.rdPercent / 100)) / DAYS_PER_WEEK,
-        marketingSpend: (smoothedWeekly * (wb.marketingPercent / 100)) / DAYS_PER_WEEK,
-        lobbyingSpend: (smoothedWeekly * (wb.lobbyingPercent / 100)) / DAYS_PER_WEEK,
-        total: fixedDaily + discretionaryDaily
-    };
 }
 
 function getMonetaryStandardAdjustment(macro: MacroState): number {

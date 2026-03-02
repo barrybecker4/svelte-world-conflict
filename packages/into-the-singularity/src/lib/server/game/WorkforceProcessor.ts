@@ -43,7 +43,7 @@ export function computeAndSetHumanLaborScarcity(state: GameState): void {
         const discretionary =
             c.weeklyBudgetRemaining !== undefined
                 ? c.weeklyBudgetRemaining
-                : CorporateCalculator.calculateDiscretionaryBudget(c, state.macro);
+                : CorporateCalculator.calculateSmoothedWeeklyDiscretionary(c, state.macro);
         const payrollCategories = c.weeklyBudget.engineeringPercent + c.weeklyBudget.manufacturingPercent;
         const totalPayrollBudget = discretionary * (payrollCategories / 100);
         const humanPayrollBudget = totalPayrollBudget * (1 - (c.weeklyBudget.aiPayrollPercent ?? 0) / 100);
@@ -79,7 +79,7 @@ export function processWorkforceChanges(company: Company, state: GameState): voi
     const discretionary =
         company.weeklyBudgetRemaining !== undefined
             ? company.weeklyBudgetRemaining
-            : CorporateCalculator.calculateDiscretionaryBudget(company, state.macro);
+            : CorporateCalculator.calculateSmoothedWeeklyDiscretionary(company, state.macro);
     const totalPayrollBudget = discretionary * (payrollCategories / 100);
 
     const humanPayrollBudget = totalPayrollBudget * (1 - aiPayrollPercent / 100);

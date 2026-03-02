@@ -31,7 +31,7 @@ export function updateCompany(company: Company, state: GameState): void {
 
     const dayOfWeek = state.currentDate.getDay();
     if (dayOfWeek === 0) {
-        const discretionary = CorporateCalculator.calculateDiscretionaryBudget(company, state.macro);
+        const discretionary = CorporateCalculator.calculateSmoothedWeeklyDiscretionary(company, state.macro);
         company.weeklyBudgetRemaining = discretionary;
     } else {
         applyDailyBudgetConsumption(company, state.macro);
@@ -166,7 +166,7 @@ function calculateDailyBudgetConsumption(
     const discretionary =
         company.weeklyBudgetRemaining !== undefined
             ? company.weeklyBudgetRemaining
-            : CorporateCalculator.calculateDiscretionaryBudget(company, macro);
+            : CorporateCalculator.calculateSmoothedWeeklyDiscretionary(company, macro);
     const weeklyBudget = company.weeklyBudget;
     const totalPercent =
         weeklyBudget.rdPercent +

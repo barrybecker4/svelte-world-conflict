@@ -209,11 +209,11 @@ export class CorporateCalculator {
     }
 
     /**
-     * Smoothed weekly discretionary for display (e.g. cost breakdown pie chart).
-     * Uses average weekly revenue (trailing annual / 52) instead of accumulating weekly revenue,
-     * so the breakdown does not swing from low early in the week to high at end of week.
+     * Smoothed weekly discretionary: uses average weekly revenue (trailing annual / 52) instead of
+     * accumulating weekly revenue, so daily costs do not swing from low early in the week to high at end of week.
+     * When macro is provided, applies the same early-game cap and restart minimum as calculateDiscretionaryBudget.
      */
-    static calculateSmoothedWeeklyDiscretionary(company: Company): number {
+    static calculateSmoothedWeeklyDiscretionary(company: Company, macro?: MacroState): number {
         const weeklyRevenue =
             company.trailingAnnualRevenue > 0 ? company.trailingAnnualRevenue / 52 : company.dailyRevenue * 7;
         const weeklyFixedCosts =
@@ -222,7 +222,23 @@ export class CorporateCalculator {
                 company.dailyCosts.debtService +
                 (company.dailyCosts.aiServices * 30) / 7) *
             7;
-        return Math.max(0, weeklyRevenue - weeklyFixedCosts);
+        let discretionary = Math.max(0, weeklyRevenue - weeklyFixedCosts);
+
+        const totalHeadcount = this.calculateTotalHeadcount(company);
+        if (
+            macro &&
+            macro.yearsElapsed < DISCRETIONARY_CAP_YEARS &&
+            totalHeadcount >= DISCRETIONARY_CAP_MIN_HEADCOUNT
+        ) {
+            const weeklyPersonCost =
+                company.dailyCosts.payroll * (1 + HUMAN_INFRASTRUCTURE_PERCENT) * DAYS_PER_WEEK;
+            const cap = weeklyPersonCost * MAX_DISCRETIONARY_AS_MULTIPLE_OF_PERSON_COST;
+            discretionary = Math.min(discretionary, cap);
+        }
+        if (totalHeadcount === 0 && company.cash >= MIN_RESTART_CASH) {
+            discretionary = Math.max(discretionary, MIN_RESTART_WEEKLY_BUDGET);
+        }
+        return discretionary;
     }
 
     /**
