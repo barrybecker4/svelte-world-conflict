@@ -277,3 +277,27 @@ export function getGameState(gameId: string): GameState | null {
 export function isGameLoopRunning(gameId: string): boolean {
     return activeLoops.has(gameId);
 }
+
+/**
+ * Refresh the game loop cache after an external save (e.g. asset_trade action).
+ * Ensures the next tick poll returns up-to-date state so the client does not
+ * overwrite correct UI with stale cached state.
+ */
+export function refreshGameLoopCacheAfterExternalSave(
+    gameId: string,
+    savedGame: GameRecord,
+    storage: GameStorage
+): void {
+    const active = activeLoops.get(gameId);
+    if (!active || !savedGame.gameState) return;
+    const freshDeserialized = deserializeGameState(savedGame.gameState);
+    const prevState = active.loop.getState();
+    const prevCount = (prevState.macroHistory ?? []).length;
+    const freshCount = (freshDeserialized.macroHistory ?? []).length;
+    let mergedState = freshDeserialized;
+    if (prevCount > freshCount && prevState.macroHistory && prevState.macroHistory.length > 0) {
+        mergedState = { ...freshDeserialized, macroHistory: prevState.macroHistory };
+    }
+    active.game = savedGame;
+    active.loop = new GameLoop(mergedState);
+}
