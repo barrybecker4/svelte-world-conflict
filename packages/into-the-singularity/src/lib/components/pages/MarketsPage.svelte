@@ -9,7 +9,7 @@
     import { getHistoryForPeriod, type TimePeriod, type AggregatedDataPoint } from '$lib/game/macro/macroHistory';
     import { deserializeDate } from '$lib/game/utils/serializationUtils';
     import { formatCurrency as formatCurrencyUtil, formatLargeCurrency } from '$lib/utils/currencyFormatting';
-    import { formatBitcoinAmount, CurrencyDisplay } from '$lib/game/utils/currencyDisplay';
+    import { formatBitcoinAmount } from '$lib/game/utils/currencyDisplay';
     import { formatCompactNumber } from '$lib/utils/compactNumberFormatting';
     import { MetricTooltip, CurrencyAmount } from 'shared-ui';
     import PortfolioPanel from '$lib/components/PortfolioPanel.svelte';
@@ -215,10 +215,9 @@ import { INDUSTRIES } from '$lib/game/constants';
     });
 
     const isBitcoinStandard = $derived(macro?.monetaryStandard === 'bitcoin');
-    const btcPrice = $derived(macro ? new CurrencyDisplay('bitcoin').getBtcPrice(macro) : 0);
     const liquidBitcoin = $derived(
         isBitcoinStandard && macro && company
-            ? company.cash / (btcPrice || 1) + (company.portfolio?.bitcoin ?? 0)
+            ? company.cash + (company.portfolio?.bitcoin ?? 0)
             : 0
     );
 

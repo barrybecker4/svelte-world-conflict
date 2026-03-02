@@ -135,6 +135,12 @@ function updateSingleAssetPrice(asset: TradableAsset, macro: MacroState, now: Da
     if (asset === 'stock_index') {
         expectedReturn = applyStockExpectedReturnFloor(expectedReturn, macro);
     }
+    if (
+        asset === 'bitcoin' &&
+        (macro.monetaryStandard === 'fiat' || macro.monetaryStandard === 'transitional')
+    ) {
+        expectedReturn += macro.inflationRate * 0.2;
+    }
 
     let dailyReturn = expectedReturn / 365;
     let burstMultiplier = 1;

@@ -239,7 +239,7 @@ describe('processBlackSwanEvents', () => {
         expect(c.portfolio.bond_index).toBe(0);
         const expectedBtc = (bondQty * bondPrice) / btcPrice;
         expect(c.portfolio.bitcoin).toBe(0);
-        expect(c.cash).toBe(initialCash + expectedBtc * btcPrice);
+        expect(c.cash).toBe(initialCash / btcPrice + expectedBtc);
     });
 
     it('caps bond conversion at allocable supply and revalues BTC when conversion would exceed supply', () => {
@@ -278,8 +278,8 @@ describe('processBlackSwanEvents', () => {
         expect(state.macro.assetPrices.bitcoin).toBeCloseTo(effectiveBtcPrice, 5);
         const btcShareA = maxGameHoldings * (1_000_000 * bondPrice) / totalBondDollars;
         const btcShareB = maxGameHoldings * (500_000 * bondPrice) / totalBondDollars;
-        expect(companyA.cash).toBeCloseTo(1_000_000 + btcShareA * effectiveBtcPrice, 0);
-        expect(companyB.cash).toBeCloseTo(1_000_000 + btcShareB * effectiveBtcPrice, 0);
+        expect(companyA.cash).toBeCloseTo(1_000_000 / effectiveBtcPrice + btcShareA, 0);
+        expect(companyB.cash).toBeCloseTo(1_000_000 / effectiveBtcPrice + btcShareB, 0);
     });
 
     it('reduces debtToGdp at transition using government BTC reserve (one-time paydown)', () => {
