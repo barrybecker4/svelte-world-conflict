@@ -255,6 +255,30 @@ function mergePortfolioBitcoinIntoCashForAllCompanies(state: GameState): void {
 }
 
 /**
+ * At Bitcoin standard transition: convert each company's cash, debt, and credit from fiat to BTC
+ * so that from then on these are stored in BTC. Call after mergePortfolioBitcoinIntoCashForAllCompanies.
+ */
+function convertCashToBtcForAllCompanies(state: GameState): void {
+    const companies = getCompaniesMap(state);
+    const btcPrice = state.macro.assetPrices?.bitcoin ?? 0;
+    if (btcPrice <= 0) return;
+
+    for (const company of companies.values()) {
+        if (company.status !== 'active') continue;
+        company.cash = company.cash / btcPrice;
+        if (company.totalDebt != null && company.totalDebt > 0) {
+            company.totalDebt = company.totalDebt / btcPrice;
+        }
+        if (company.creditUsed != null && company.creditUsed > 0) {
+            company.creditUsed = company.creditUsed / btcPrice;
+        }
+        if (company.creditLine != null && company.creditLine > 0) {
+            company.creditLine = company.creditLine / btcPrice;
+        }
+    }
+}
+
+/**
  * At Bitcoin standard transition: governments use a synthetic BTC reserve (fraction of allocable supply)
  * to perform a one-time partial paydown of sovereign debt. Sets macro.debtToGdp to the new value.
  * Optionally appends an event log entry with before/after debt-to-GDP.
@@ -312,6 +336,7 @@ function setGdpBtcAtBitcoinStandardTransition(macro: import('../types').MacroSta
 export function triggerBitcoinStandardEvent(state: GameState): void {
     convertBondsToBitcoinForAllCompanies(state);
     mergePortfolioBitcoinIntoCashForAllCompanies(state);
+    convertCashToBtcForAllCompanies(state);
     applyDebtPaydownAtBitcoinStandard(state);
     setGdpBtcAtBitcoinStandardTransition(state.macro);
 

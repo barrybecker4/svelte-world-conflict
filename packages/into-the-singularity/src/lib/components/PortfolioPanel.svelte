@@ -1,7 +1,7 @@
 <script lang="ts">
     import type { Company, MacroState } from '$lib/game/types';
     import { formatCompactNumber } from '$lib/utils/compactNumberFormatting';
-    import { formatBitcoinAmount, getBtcDisplayPrice } from '$lib/game/utils/currencyDisplay';
+    import { formatBitcoinAmount } from '$lib/game/utils/currencyDisplay';
     import { MetricTooltip, CurrencyAmount } from 'shared-ui';
 
     interface Props {
@@ -21,10 +21,7 @@
     const btcPrice = $derived(macro?.assetPrices?.bitcoin ?? 0);
     const liquidBitcoin = $derived(
         isBitcoinStandard
-            ? (() => {
-                  const displayPrice = getBtcDisplayPrice(macro);
-                  return displayPrice > 0 ? company.cash / displayPrice : 0;
-              })()
+            ? company.cash + (company.portfolio?.bitcoin ?? 0)
             : btcPrice > 0
               ? company.cash / btcPrice + (company.portfolio?.bitcoin ?? 0)
               : 0

@@ -143,7 +143,7 @@ export function calculateBitcoinReturnAdjustment(
         const shortfall = 1 - btcPriceRatio;
         btcMeanReversion += Math.min(
             RETURN_BTC_BELOW_BASELINE_PULL_CAP_ANNUAL,
-            shortfall * 0.1
+            shortfall * 0.25
         );
     }
 

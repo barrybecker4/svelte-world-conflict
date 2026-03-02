@@ -278,14 +278,11 @@ function transferItem(item: TradeItem, from: Company, to: Company, macro?: Macro
             break;
         case 'bitcoin':
             if (macro?.monetaryStandard === 'bitcoin') {
-                const btcPrice = macro.assetPrices?.bitcoin ?? 0;
-                if (btcPrice <= 0) throw new Error('Bitcoin price not available for trade transfer');
-                const fiatAmount = item.amount * btcPrice;
-                if (from.cash < fiatAmount) {
+                if (from.cash < item.amount) {
                     throw new Error('Insufficient bitcoin for trade transfer');
                 }
-                from.cash -= fiatAmount;
-                to.cash += fiatAmount;
+                from.cash -= item.amount;
+                to.cash += item.amount;
             } else {
                 if (from.portfolio.bitcoin < item.amount) {
                     throw new Error('Insufficient bitcoin for trade transfer');

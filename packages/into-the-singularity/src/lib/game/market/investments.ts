@@ -172,6 +172,10 @@ function executeMarketOrder(
     if (resolved.error) return { success: false, error: resolved.error };
 
     let price = resolved.price;
+    if (macro.monetaryStandard === 'bitcoin') {
+        const btcPrice = macro.assetPrices?.bitcoin ?? 1;
+        if (btcPrice > 0) price = price / btcPrice;
+    }
     let quantity: number;
 
     const portfolio = company.portfolio as Portfolio;

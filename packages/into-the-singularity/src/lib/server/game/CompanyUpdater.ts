@@ -22,7 +22,13 @@ export function updateCompany(company: Company, state: GameState): void {
 
     company.dailyRevenue = dailyRevenue;
     company.dailyCosts = dailyCosts;
-    company.cash += dailyRevenue - dailyCosts.total;
+    const netDaily = dailyRevenue - dailyCosts.total;
+    if (state.macro.monetaryStandard === 'bitcoin') {
+        const btcPrice = state.macro.assetPrices?.bitcoin ?? 1;
+        company.cash += btcPrice > 0 ? netDaily / btcPrice : 0;
+    } else {
+        company.cash += netDaily;
+    }
 
     if (company.status === 'bankrupt') return;
 
@@ -76,7 +82,15 @@ export function updateCompany(company: Company, state: GameState): void {
     const macro = state.macro;
     const companies = state.companies;
     const portfolioValue = calculatePortfolioValue(company.portfolio, macro, companies);
-    company.netWorth = company.cash + company.valuation + portfolioValue - company.totalDebt;
+    if (macro.monetaryStandard === 'bitcoin') {
+        const btcPrice = macro.assetPrices?.bitcoin ?? 1;
+        company.netWorth =
+            btcPrice > 0
+                ? company.cash + (company.valuation + portfolioValue) / btcPrice - company.totalDebt
+                : company.cash - company.totalDebt;
+    } else {
+        company.netWorth = company.cash + company.valuation + portfolioValue - company.totalDebt;
+    }
 
     const totalCosts = dailyCosts.total;
     company.profitMargin = dailyRevenue > 0 ? (dailyRevenue - totalCosts) / dailyRevenue : 0;

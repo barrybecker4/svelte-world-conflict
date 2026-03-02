@@ -105,7 +105,7 @@ export function processWorkforceChanges(company: Company, state: GameState): voi
     }
     const actualHumanChange = Math.max(-maxWeeklyChange, Math.min(maxWeeklyChange, humanChange));
 
-    applyHumanEmployeeChanges(company, actualHumanChange, weeklySalary);
+    applyHumanEmployeeChanges(company, actualHumanChange, weeklySalary, state.macro);
 
     company.humanEmployees = Math.min(company.humanEmployees, maxHumanPerCompany);
     company.humanWorkforce.count = company.humanEmployees;
@@ -129,7 +129,7 @@ export function processWorkforceChanges(company: Company, state: GameState): voi
         executives: clampChange(targetAICounts.executives - company.aiEmployees.executives, maxAIChange)
     };
 
-    applyAIEmployeeChanges(company, aiChanges, gameYear);
+    applyAIEmployeeChanges(company, aiChanges, gameYear, state.macro);
 
     company.humanWorkforce.averageSalary = getEffectiveHumanSalary(company, state.macro);
 }
@@ -138,13 +138,23 @@ function clampChange(change: number, max: number): number {
     return Math.max(-max, Math.min(max, change));
 }
 
-function applyHumanEmployeeChanges(company: Company, actualChange: number, weeklySalary: number): void {
+function applyHumanEmployeeChanges(
+    company: Company,
+    actualChange: number,
+    weeklySalary: number,
+    macro: GameState['macro']
+): void {
     if (actualChange === 0) return;
 
-    if (actualChange > 0 && company.cash >= actualChange * weeklySalary) {
+    const costFiat = actualChange * weeklySalary;
+    const costNumeraire =
+        macro.monetaryStandard === 'bitcoin'
+            ? costFiat / (macro.assetPrices?.bitcoin ?? 1)
+            : costFiat;
+    if (actualChange > 0 && company.cash >= costNumeraire) {
         company.humanEmployees += actualChange;
         company.humanWorkforce.count = company.humanEmployees;
-        company.cash -= actualChange * weeklySalary;
+        company.cash -= costNumeraire;
         company.humanityMetrics.jobsCreatedNet += actualChange;
     } else if (actualChange < 0) {
         company.humanEmployees = Math.max(0, company.humanEmployees + actualChange);
@@ -156,25 +166,35 @@ function applyHumanEmployeeChanges(company: Company, actualChange: number, weekl
     }
 }
 
-function applyAIEmployeeChanges(company: Company, changes: AITierCounts, gameYear: number): void {
-    const totalCost =
+function applyAIEmployeeChanges(
+    company: Company,
+    changes: AITierCounts,
+    gameYear: number,
+    macro: GameState['macro']
+): void {
+    const totalCostFiat =
         (changes.workers > 0 ? (changes.workers * getAIMonthlyCost('worker', gameYear)) / 4 : 0) +
         (changes.assistants > 0 ? (changes.assistants * getAIMonthlyCost('assistant', gameYear)) / 4 : 0) +
         (changes.managers > 0 ? (changes.managers * getAIMonthlyCost('manager', gameYear)) / 4 : 0) +
         (changes.executives > 0 ? (changes.executives * getAIMonthlyCost('executive', gameYear)) / 4 : 0);
 
+    const totalCostNumeraire =
+        macro.monetaryStandard === 'bitcoin'
+            ? totalCostFiat / (macro.assetPrices?.bitcoin ?? 1)
+            : totalCostFiat;
+
     const availableCash = company.cash + Math.max(0, (company.creditLine ?? 0) - (company.creditUsed ?? 0));
-    if (totalCost > availableCash && totalCost > 0) return;
+    if (totalCostNumeraire > availableCash && totalCostNumeraire > 0) return;
 
     company.aiEmployees.workers = Math.max(0, company.aiEmployees.workers + changes.workers);
     company.aiEmployees.assistants = Math.max(0, company.aiEmployees.assistants + changes.assistants);
     company.aiEmployees.managers = Math.max(0, company.aiEmployees.managers + changes.managers);
     company.aiEmployees.executives = Math.max(0, company.aiEmployees.executives + changes.executives);
-    if (totalCost > 0) {
-        if (totalCost <= company.cash) {
-            company.cash -= totalCost;
+    if (totalCostNumeraire > 0) {
+        if (totalCostNumeraire <= company.cash) {
+            company.cash -= totalCostNumeraire;
         } else {
-            const loanNeeded = totalCost - company.cash;
+            const loanNeeded = totalCostNumeraire - company.cash;
             company.cash = 0;
             company.creditUsed = (company.creditUsed ?? 0) + loanNeeded;
             company.totalDebt = (company.totalDebt ?? 0) + loanNeeded;

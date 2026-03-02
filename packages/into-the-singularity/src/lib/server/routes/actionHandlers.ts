@@ -80,7 +80,13 @@ function removeTimeVoteAndAppendBankruptEvent(
     const macro = state.macro;
     const companies = state.companies;
     const portfolioValue = calculatePortfolioValue(company.portfolio, macro, companies);
-    company.netWorth = company.cash + portfolioValue - company.totalDebt;
+    if (macro.monetaryStandard === 'bitcoin') {
+        const btcPrice = macro.assetPrices?.bitcoin ?? 1;
+        company.netWorth =
+            btcPrice > 0 ? company.cash + portfolioValue / btcPrice - company.totalDebt : company.cash - company.totalDebt;
+    } else {
+        company.netWorth = company.cash + portfolioValue - company.totalDebt;
+    }
 
     const eventLog = state.eventLog;
     if (!eventLog) state.eventLog = [];
@@ -170,7 +176,15 @@ function handleAssetTrade(game: GameRecord, company: Company, data: unknown): st
     if (!result.success) return result.error ?? 'Trade failed';
 
     const portfolioValue = calculatePortfolioValue(company.portfolio, stateMacro, stateCompanies);
-    company.netWorth = company.cash + company.valuation + portfolioValue - company.totalDebt;
+    if (stateMacro.monetaryStandard === 'bitcoin') {
+        const btcPrice = stateMacro.assetPrices?.bitcoin ?? 1;
+        company.netWorth =
+            btcPrice > 0
+                ? company.cash + (company.valuation + portfolioValue) / btcPrice - company.totalDebt
+                : company.cash - company.totalDebt;
+    } else {
+        company.netWorth = company.cash + company.valuation + portfolioValue - company.totalDebt;
+    }
     return null;
 }
 
@@ -185,10 +199,12 @@ function handlePolicyVote(game: GameRecord, company: Company, playerId: string, 
     const lobbyDollars = payload.lobbyDollars;
     if (!questionId || !vote || typeof lobbyDollars !== 'number') return 'Invalid policy vote data';
     if (vote !== 'yes' && vote !== 'no') return 'Vote must be yes or no';
-    const maxLobby = Math.min(Math.floor(company.cash * 0.5), 10_000_000);
-    if (lobbyDollars > maxLobby) return 'Lobby amount cannot exceed 50% of available funds';
-
     let gameState = game.gameState!;
+    const maxLobby =
+        gameState.macro.monetaryStandard === 'bitcoin'
+            ? Math.min(company.cash * 0.5, 10_000_000)
+            : Math.min(Math.floor(company.cash * 0.5), 10_000_000);
+    if (lobbyDollars > maxLobby) return 'Lobby amount cannot exceed 50% of available funds';
     const macroState = gameState.macro;
     if (!(macroState.policyDecisions instanceof Map)) {
         gameState = deserializeGameState(gameState);
@@ -228,7 +244,13 @@ function handleStockBuyback(game: GameRecord, company: Company, data: unknown): 
     if (typeof amount !== 'number' || amount <= 0) return 'Invalid buyback amount';
     if (company.cash < amount) return 'Insufficient cash for buyback';
     if (company.sharePrice <= 0) return 'Share price must be positive to execute buyback';
-    const sharesToRetire = Math.floor(amount / company.sharePrice);
+    const gameState = game.gameState!;
+    const macro = gameState.macro;
+    const amountForShares =
+        macro.monetaryStandard === 'bitcoin'
+            ? amount * (macro.assetPrices?.bitcoin ?? 1)
+            : amount;
+    const sharesToRetire = Math.floor(amountForShares / company.sharePrice);
     if (sharesToRetire <= 0) return 'Amount too small to retire any shares';
     const newSharesOutstanding = company.sharesOutstanding - sharesToRetire;
     if (newSharesOutstanding < MIN_SHARES_OUTSTANDING) {
@@ -238,11 +260,17 @@ function handleStockBuyback(game: GameRecord, company: Company, data: unknown): 
     company.sharesOutstanding = newSharesOutstanding;
     company.sharePrice = company.valuation / company.sharesOutstanding;
 
-    const gameState = game.gameState!;
-    const macro = gameState.macro;
     const companies = gameState.companies;
     const portfolioValue = calculatePortfolioValue(company.portfolio, macro, companies);
-    company.netWorth = company.cash + company.valuation + portfolioValue - company.totalDebt;
+    if (macro.monetaryStandard === 'bitcoin') {
+        const btcPrice = macro.assetPrices?.bitcoin ?? 1;
+        company.netWorth =
+            btcPrice > 0
+                ? company.cash + (company.valuation + portfolioValue) / btcPrice - company.totalDebt
+                : company.cash - company.totalDebt;
+    } else {
+        company.netWorth = company.cash + company.valuation + portfolioValue - company.totalDebt;
+    }
     return null;
 }
 

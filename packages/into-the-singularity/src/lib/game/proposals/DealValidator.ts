@@ -146,9 +146,7 @@ export class DealValidator {
                 if (item.amount < 0) return 'Bitcoin amount cannot be negative';
                 if (isOffering) {
                     if (macro?.monetaryStandard === 'bitcoin') {
-                        const btcPrice = macro.assetPrices?.bitcoin ?? 0;
-                        if (btcPrice <= 0) return 'Bitcoin price not available';
-                        if (company.cash / btcPrice < item.amount) {
+                        if (company.cash < item.amount) {
                             return 'Company does not have enough bitcoin';
                         }
                     } else if ((company.portfolio.bitcoin ?? 0) < item.amount) {

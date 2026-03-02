@@ -38,7 +38,8 @@ export function calculateLoanCost(loanAmount: number, nominalInterestRate: numbe
 }
 
 /**
- * Calculate credit availability for a company
+ * Calculate credit availability for a company.
+ * Under Bitcoin standard returns BTC (company.cash and valuation are in BTC for comparison).
  */
 export function calculateCreditAvailability(company: Company, macro: MacroState): number {
     if (macro.monetaryStandard === 'fiat') {
@@ -47,9 +48,12 @@ export function calculateCreditAvailability(company: Company, macro: MacroState)
     }
     const valuationAtStartOfYear = company.valuationAtStartOfYear || company.valuation;
     if (valuationAtStartOfYear <= 0) return 0;
+    const btcPrice = macro.assetPrices?.bitcoin ?? 1;
+    const valuationInBtc = btcPrice > 0 ? valuationAtStartOfYear / btcPrice : 0;
+    if (valuationInBtc <= 0) return 0;
     const collateralValue = company.cash;
-    const collateralRatio = collateralValue / valuationAtStartOfYear;
-    const baseCreditLine = valuationAtStartOfYear / 2;
+    const collateralRatio = collateralValue / valuationInBtc;
+    const baseCreditLine = valuationInBtc / 2;
     return baseCreditLine * 0.1 * Math.min(1, collateralRatio * 2);
 }
 
