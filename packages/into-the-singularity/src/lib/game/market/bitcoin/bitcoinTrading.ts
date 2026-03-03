@@ -15,7 +15,9 @@ import {
     BTC_UTILIZATION_IMPACT_BOOST_THRESHOLD,
     BTC_UTILIZATION_IMPACT_BOOST_STRENGTH,
     BTC_MIN_FILL_WHEN_EXHAUSTED,
-    BTC_LIQUIDITY_FLOOR
+    BTC_LIQUIDITY_FLOOR,
+    BTC_ORDER_SIZE_IMPACT_THRESHOLD,
+    BTC_ORDER_SIZE_IMPACT_STRENGTH
 } from '$lib/game/constants/gameConstants';
 
 export function getTotalBitcoinHeld(companies: Map<string, Company>): number {
@@ -49,6 +51,18 @@ function getScarcityFillFraction(availableRatio: number): number {
     return 0;
 }
 
+/**
+ * Order-size-relative price multiplier. When a single order seeks a large fraction of available supply,
+ * price rises (slippage). Prevents huge single orders at base price even when supply is abundant.
+ */
+function getOrderSizeImpactMultiplier(rawQuantity: number, available: number): number {
+    if (available <= 0) return 1;
+    const orderSizeRatio = rawQuantity / available;
+    if (orderSizeRatio <= BTC_ORDER_SIZE_IMPACT_THRESHOLD) return 1;
+    const excessRatio = orderSizeRatio - BTC_ORDER_SIZE_IMPACT_THRESHOLD;
+    return 1 + BTC_ORDER_SIZE_IMPACT_STRENGTH * excessRatio;
+}
+
 /** Trade execution: fractional fills and scarcity pricing. Price rises as supply depletes; exhausted allows min 1 BTC at astronomical price. */
 export function applyBtcScarcityPricing(
     basePrice: number,
@@ -65,8 +79,11 @@ export function applyBtcScarcityPricing(
     let price = basePrice * scarcityMultiplier * criticalMultiplier;
 
     const rawQuantity = orderAmount / price;
+    const orderSizeImpact = getOrderSizeImpactMultiplier(rawQuantity, available);
+    price *= orderSizeImpact;
+
     const fillFraction = getScarcityFillFraction(availableRatio);
-    let quantity = Math.min(rawQuantity * fillFraction, available);
+    let quantity = Math.min((orderAmount / price) * fillFraction, available);
 
     if (quantity < 1 && orderAmount > 0) {
         quantity = BTC_MIN_FILL_WHEN_EXHAUSTED;
@@ -104,6 +121,7 @@ export function computeBtcTradeImpact(
 /**
  * Effective base price for a buy order including pre-trade impact.
  * Use this so large orders see price rise before execution (reduces manipulation).
+ * Order-size-relative impact is applied in applyBtcScarcityPricing to avoid double-counting.
  */
 export function getBtcEffectiveBasePriceForBuy(
     basePrice: number,

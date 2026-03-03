@@ -68,8 +68,8 @@ const MIN_BOND_PRICE = 10;
 
 /** Inflation rate above which we enforce a floor on Bitcoin expected return (flight to Bitcoin). */
 const HIGH_INFLATION_THRESHOLD = 0.08;
-/** When inflation >= threshold, Bitcoin expected return is at least inflation * this (e.g. 1.1 = 10% premium). */
-const HIGH_INFLATION_BTC_FLOOR_MULTIPLIER = 1.1;
+/** When inflation >= threshold, Bitcoin expected return is at least inflation * this (e.g. 1.2 = 20% premium). */
+const HIGH_INFLATION_BTC_FLOOR_MULTIPLIER = 1.2;
 
 interface SingleAssetContext {
     interestRateChange: number;
@@ -144,7 +144,8 @@ function updateSingleAssetPrice(asset: TradableAsset, macro: MacroState, now: Da
         asset === 'bitcoin' &&
         (macro.monetaryStandard === 'fiat' || macro.monetaryStandard === 'transitional')
     ) {
-        expectedReturn += macro.inflationRate * 0.3;
+        const inflationCoeff = macro.inflationRate >= HIGH_INFLATION_THRESHOLD ? 0.5 : 0.4;
+        expectedReturn += macro.inflationRate * inflationCoeff;
         if (
             macro.inflationRate >= HIGH_INFLATION_THRESHOLD &&
             expectedReturn < macro.inflationRate * HIGH_INFLATION_BTC_FLOOR_MULTIPLIER
@@ -214,7 +215,7 @@ function updateSingleAssetPrice(asset: TradableAsset, macro: MacroState, now: Da
     }
 
     if (asset === 'bitcoin') {
-        const blended = currentPrice * 0.2 + newPrice * 0.8;
+        const blended = currentPrice * 0.3 + newPrice * 0.7;
         macro.assetPrices[priceKey] = Math.max(0.01, blended);
         return;
     }

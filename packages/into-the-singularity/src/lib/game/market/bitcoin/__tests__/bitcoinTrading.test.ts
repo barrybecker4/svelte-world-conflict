@@ -108,6 +108,20 @@ describe('applyBtcScarcityPricing', () => {
         expect(price).toBeGreaterThan(basePrice);
         expect(quantity).toBeLessThanOrEqual(1e9 / basePrice);
     });
+
+    it('large order gets worse execution than small order when supply is abundant (order-size impact)', () => {
+        const companies = new Map<string, Company>();
+        const macro = makeMacro({ assetPrices: { stockIndex: 100, bondIndex: 100, gold: 2000, bitcoin: 80_000, realEstate: 300_000 } });
+        const basePrice = 80_000;
+        const smallOrderAmount = 800_000;
+        const largeOrderAmount = 40_000_000_000;
+        const small = applyBtcScarcityPricing(basePrice, smallOrderAmount, macro, companies);
+        const large = applyBtcScarcityPricing(basePrice, largeOrderAmount, macro, companies);
+        expect(small.price).toBe(basePrice);
+        expect(large.price).toBeGreaterThan(basePrice);
+        const largeWouldGetAtBase = largeOrderAmount / basePrice;
+        expect(large.quantity).toBeLessThan(largeWouldGetAtBase * 0.9);
+    });
 });
 
 describe('applyLargeBtcTradeImpact', () => {
