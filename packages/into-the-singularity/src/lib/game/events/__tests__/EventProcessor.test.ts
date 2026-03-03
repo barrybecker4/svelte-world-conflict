@@ -311,7 +311,12 @@ describe('processBlackSwanEvents', () => {
         sixMonthsLater.setMonth(sixMonthsLater.getMonth() + 6);
         expect(state.macro.pendingCascades[0].triggerDate.getFullYear()).toBe(sixMonthsLater.getFullYear());
         expect(state.macro.pendingCascades[0].triggerDate.getMonth()).toBe(sixMonthsLater.getMonth());
-        expect(state.eventLog.some(e => e.type === 'world_event' && (e.data as { eventId?: string })?.eventId === 'bitcoin_standard_approaching')).toBe(true);
+        const logEntry = state.eventLog.find(
+            (e) => e.type === 'world_event' && (e.data as { eventId?: string })?.eventId === 'bitcoin_standard_approaching'
+        );
+        expect(logEntry).toBeDefined();
+        expect(logEntry?.description).not.toContain('{TRANSITION_DATE}');
+        expect(logEntry?.description).toMatch(/\bDecember\b.*2030/);
     });
 
     it('when bitcoin_standard cascade fires, conversion uses penalty multiplier (2x price = half BTC)', () => {

@@ -389,6 +389,16 @@ function setGdpBtcAtBitcoinStandardTransition(
     if (macro.medianHomePriceBtc == null) macro.medianHomePriceBtc = MEDIAN_HOME_BTC_INITIAL;
 }
 
+const TRANSITION_DATE_PLACEHOLDER = '{TRANSITION_DATE}';
+
+function formatTransitionDate(triggerDate: Date): string {
+    return triggerDate.toLocaleDateString('en-US', {
+        month: 'long',
+        day: 'numeric',
+        year: 'numeric'
+    });
+}
+
 /**
  * Trigger the bitcoin_standard_approaching event when adoption/confidence first cross the Bitcoin
  * standard threshold. Schedules bitcoin_standard for six months later via cascade. Called from GameLoop.
@@ -415,18 +425,36 @@ export function triggerBitcoinStandardApproachingEvent(state: GameState): void {
     };
     macro.activeEvents.push(activeEvent);
 
+    queueCascadeTriggers(event, state);
+
+    let logDescription = event.description;
+    if (logDescription.includes(TRANSITION_DATE_PLACEHOLDER)) {
+        const btcCascade = macro.pendingCascades?.find((c) => c.eventId === 'bitcoin_standard');
+        const triggerDate =
+            btcCascade?.triggerDate != null
+                ? btcCascade.triggerDate instanceof Date
+                    ? btcCascade.triggerDate
+                    : new Date(btcCascade.triggerDate as string)
+                : null;
+        const formatted =
+            triggerDate != null && !isNaN(triggerDate.getTime())
+                ? formatTransitionDate(triggerDate)
+                : null;
+        logDescription = formatted
+            ? logDescription.replace(TRANSITION_DATE_PLACEHOLDER, formatted)
+            : logDescription.replace(` on ${TRANSITION_DATE_PLACEHOLDER}`, '.');
+    }
+
     appendEvent(state, {
         id: uuidv4(),
         type: 'world_event',
         timestamp: new Date(state.currentDate),
         title: event.name,
-        description: event.description,
+        description: logDescription,
         severity: event.severity,
         isGood: event.isGood ?? false,
         data: { eventId: 'bitcoin_standard_approaching' }
     });
-
-    queueCascadeTriggers(event, state);
 }
 
 export interface BitcoinStandardTransitionOptions {
