@@ -2,6 +2,12 @@ import type { MacroState } from '../../types';
 import { calculateTechBias, calculateWealthChangeRate, calculateEffectiveQuarterlyGrowthFactor } from '../macroIndicatorsCalculations';
 import { getMaxGdpGrowthCap, calculateAIWorkforcePercentage } from './caps';
 import { calculateAggregateWealth } from './wealth';
+import {
+    BTC_AVAILABLE_SUPPLY,
+    EXTERNAL_BTC_HOLDING_FRACTION,
+    GDP_VELOCITY_AT_BTC_TRANSITION,
+    GDP_VELOCITY_MAX_EXTRA_FROM_AI
+} from '../../constants/bitcoinConstants';
 
 const BASE_GROWTH = 0.025;
 const NEUTRAL_RATE = 0.03;
@@ -11,6 +17,16 @@ const QUARTERLY_FACTOR = 0.25;
 const VELOCITY_GROWTH_PER_QUARTER = 0.005;
 /** Under Bitcoin standard: velocity cap (multiplier). */
 const VELOCITY_CEILING = 1.5;
+
+/**
+ * Effective velocity for GDP-in-BTC cap. Varies with AI workforce share via sqrt (diminishing returns).
+ * Prevents velocity from scaling linearly with unbounded AI growth. GDP cap = allocableSupply * this.
+ */
+function computeEffectiveVelocityForGdpCap(macro: MacroState): number {
+    const aiShare = calculateAIWorkforcePercentage(macro);
+    const extraFromAi = GDP_VELOCITY_MAX_EXTRA_FROM_AI * Math.sqrt(aiShare);
+    return GDP_VELOCITY_AT_BTC_TRANSITION + extraFromAi;
+}
 
 function computeGrowthComponents(macro: MacroState): {
     baseGrowth: number;
@@ -74,5 +90,11 @@ export function updateGDPGrowth(macro: MacroState): void {
             (1 - deflationQuarterly) *
             (1 + velocityUplift);
         if (macro.globalGdpBtc <= 0) macro.globalGdpBtc = 1e-9;
+
+        const supply = macro.btcCirculatingSupply ?? BTC_AVAILABLE_SUPPLY;
+        const allocableSupply = supply * (1 - EXTERNAL_BTC_HOLDING_FRACTION);
+        const effectiveVelocity = computeEffectiveVelocityForGdpCap(macro);
+        const maxGdpBtc = allocableSupply * effectiveVelocity;
+        macro.globalGdpBtc = Math.min(macro.globalGdpBtc, maxGdpBtc);
     }
 }

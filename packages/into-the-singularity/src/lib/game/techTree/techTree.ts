@@ -5,6 +5,7 @@ import { INDUSTRIES } from '../constants';
 import { TECH_MILESTONES } from './techTreeMilestones';
 import { RD_BASE_COST_PER_PERCENT, FIRST_MOVER_BONUS } from '../constants/gameConstants';
 import { addDays } from '../utils/dateUtils';
+import { normalRandom } from '../market/correlations';
 import type { TechEffect, TechMilestone } from './techTreeMilestones';
 export type { TechCategory, TechEffect, TechMilestone } from './techTreeMilestones';
 export {
@@ -16,6 +17,31 @@ export {
     getMilestonesByCategory
 } from './techTreeMilestones';
 export { calculateTechTreeLayout } from './techTreeLayout';
+
+/** Progress points lost per year before expected unlock. Ramp from 0% to 100% is 100/this many years (e.g. 20 => 5-year ramp). */
+const PROGRESS_RAMP_POINTS_PER_YEAR = 20;
+
+/** Daily random adjustment to progress: ±this value so unlock can occur between year boundaries. */
+const PROGRESS_RANDOM_ADJUSTMENT_RANGE = 0.5;
+
+/** Multiplier on milestone.variance for effective unlock year std dev. 0.5 => ~95% of unlocks in baseUnlockYear ± 2*variance. */
+const UNLOCK_YEAR_STD_DEV_MULTIPLIER = 0.5;
+
+/**
+ * Get or sample effective unlock year for a milestone (normal distribution around baseUnlockYear).
+ * Stored in macro.effectiveUnlockYears so the same game gets the same year every time.
+ */
+function getOrSampleEffectiveUnlockYear(macro: MacroState, milestone: TechMilestone): number {
+    if (!macro.effectiveUnlockYears) macro.effectiveUnlockYears = {};
+    let effective = macro.effectiveUnlockYears[milestone.id];
+    if (effective == null) {
+        const sigma = milestone.variance * UNLOCK_YEAR_STD_DEV_MULTIPLIER;
+        const offset = sigma * normalRandom();
+        effective = Math.round(milestone.baseUnlockYear + offset);
+        macro.effectiveUnlockYears[milestone.id] = effective;
+    }
+    return effective;
+}
 
 /**
  * Apply R&D investment to a tech milestone
@@ -60,14 +86,25 @@ export function advanceGlobalTech(macro: MacroState, gameDate: Date): void {
         const prereqsMet = milestone.prerequisites.every(p => macro.achievedMilestones.includes(p));
         if (!prereqsMet) continue;
 
-        // Progress toward expected year
-        const yearsUntilExpected = milestone.baseUnlockYear - gameYear;
-        const targetProgress = Math.max(0, Math.min(100, 100 - yearsUntilExpected * 20));
+        const effectiveUnlockYear = getOrSampleEffectiveUnlockYear(macro, milestone);
+        const yearsUntilExpected = effectiveUnlockYear - gameYear;
+        const targetProgress = Math.max(
+            0,
+            Math.min(100, 100 - yearsUntilExpected * PROGRESS_RAMP_POINTS_PER_YEAR)
+        );
 
-        const randomAdjustment = (Math.random() - 0.5) * 5;
+        const randomAdjustment = (Math.random() - 0.5) * 2 * PROGRESS_RANDOM_ADJUSTMENT_RANGE;
         const baseDelta = (targetProgress - milestone.globalProgress) * 0.01 + randomAdjustment;
         const categoryMultiplier = macro.techProgressMultiplier?.[milestone.category] ?? 1.0;
         let progressDelta = baseDelta * categoryMultiplier;
+
+        if (
+            milestone.globalProgress >= 100 &&
+            targetProgress >= 100 &&
+            progressDelta < 0
+        ) {
+            progressDelta = 0;
+        }
 
         if (
             milestone.globalProgress >= 100 &&

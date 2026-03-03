@@ -7,11 +7,14 @@ import type { GameState, Company, DailyCosts } from '$lib/game/types';
 import { getReservePercent } from '$lib/game/types';
 import { calculateDailyRevenue, calculateDailyCosts, calculateValuation } from '$lib/game/company/formulas';
 import { IDIOSYNCRATIC_DAILY_VARIANCE, VALUATION_SMOOTHING_ALPHA } from '$lib/game/constants/gameConstants';
-import { MIN_SHARE_PRICE_BTC_BANKRUPTCY } from '$lib/game/constants/bitcoinConstants';
+import {
+    MIN_SHARE_PRICE_BTC_BANKRUPTCY,
+    BTC_AVAILABLE_SUPPLY,
+    EXTERNAL_BTC_HOLDING_FRACTION
+} from '$lib/game/constants/bitcoinConstants';
 import { RandomNumberGenerator } from 'multiplayer-framework/shared';
 import { calculatePortfolioValue } from '$lib/game/market/investments';
 import { CorporateCalculator } from '$lib/game/company/CorporateCalculator';
-import { getDisplayCapSupply } from '$lib/game/utils/currencyDisplay';
 import { appendEvent } from '$lib/game/utils/eventLogUtils';
 import { determineBankruptcyCause } from './companyBankruptcyCause';
 
@@ -43,7 +46,8 @@ export function updateCompany(company: Company, state: GameState): void {
     const rawValuation = calculateValuation(company, state.macro);
     let previousValuation = company.valuation;
     if (state.macro.monetaryStandard === 'bitcoin') {
-        const cap = getDisplayCapSupply(state.macro);
+        const supply = state.macro.btcCirculatingSupply ?? BTC_AVAILABLE_SUPPLY;
+        const cap = supply * (1 - EXTERNAL_BTC_HOLDING_FRACTION);
         if (previousValuation > cap) {
             previousValuation = rawValuation;
         }
