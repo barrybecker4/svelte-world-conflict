@@ -21,7 +21,13 @@ export const BTC_SCARCITY_BASE_MULTIPLIER = 75;
 export const BTC_SCARCITY_EXPONENT = 4;
 
 /** Utilization above which an extra critical multiplier applies (scarcity zone). Lower = scarcity dynamics kick in sooner. */
-export const BTC_SCARCITY_CRITICAL_UTILIZATION = 0.35;
+export const BTC_SCARCITY_CRITICAL_UTILIZATION = 0.25;
+
+/** Order size as fraction of available supply above which order-size impact applies (e.g. 0.05 = 5%). Large orders face slippage even when supply is abundant. */
+export const BTC_ORDER_SIZE_IMPACT_THRESHOLD = 0.05;
+
+/** How strongly price rises with order-size ratio. Multiplier = 1 + this * excessOrderSizeRatio. */
+export const BTC_ORDER_SIZE_IMPACT_STRENGTH = 3;
 
 /** Extra price multiplier when utilization >= BTC_SCARCITY_CRITICAL_UTILIZATION. */
 export const BTC_SCARCITY_CRITICAL_MULTIPLIER = 6;

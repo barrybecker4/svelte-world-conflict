@@ -224,24 +224,34 @@ export function applyBlackSwanAndBankruptcy(
                 if (isFromThisGame) {
                     const catalogEvent = BITCOIN_EVENTS.find(e => e.id === eventId);
                     if (catalogEvent) {
-                        let description = catalogEvent.description;
-                        if (eventId === 'bitcoin_standard_approaching' && description.includes(TRANSITION_DATE_PLACEHOLDER)) {
-                            const btcCascade = macro.pendingCascades?.find(
-                                (c) => c.eventId === 'bitcoin_standard'
-                            );
-                            const triggerDate =
-                                btcCascade?.triggerDate != null
-                                    ? btcCascade.triggerDate instanceof Date
-                                        ? btcCascade.triggerDate
-                                        : new Date(btcCascade.triggerDate as string)
-                                    : null;
-                            const formatted =
-                                triggerDate != null && !isNaN(triggerDate.getTime())
-                                    ? formatTransitionDate(triggerDate)
-                                    : null;
-                            description = formatted
-                                ? description.replace(TRANSITION_DATE_PLACEHOLDER, formatted)
-                                : description.replace(` on ${TRANSITION_DATE_PLACEHOLDER}`, '.');
+                        let description: string;
+                        if (eventId === 'bitcoin_standard_approaching') {
+                            const logDesc = typeof logEntry.description === 'string' ? logEntry.description : '';
+                            if (logDesc && !logDesc.includes(TRANSITION_DATE_PLACEHOLDER)) {
+                                description = logDesc;
+                            } else {
+                                description = catalogEvent.description;
+                                if (description.includes(TRANSITION_DATE_PLACEHOLDER)) {
+                                    const btcCascade = macro.pendingCascades?.find(
+                                        (c) => c.eventId === 'bitcoin_standard'
+                                    );
+                                    const triggerDate =
+                                        btcCascade?.triggerDate != null
+                                            ? btcCascade.triggerDate instanceof Date
+                                                ? btcCascade.triggerDate
+                                                : new Date(btcCascade.triggerDate as string)
+                                            : null;
+                                    const formatted =
+                                        triggerDate != null && !isNaN(triggerDate.getTime())
+                                            ? formatTransitionDate(triggerDate)
+                                            : null;
+                                    description = formatted
+                                        ? description.replace(TRANSITION_DATE_PLACEHOLDER, formatted)
+                                        : description.replace(` on ${TRANSITION_DATE_PLACEHOLDER}`, '.');
+                                }
+                            }
+                        } else {
+                            description = catalogEvent.description;
                         }
                         result.blackSwanEvents.push({
                             id: catalogEvent.id,
