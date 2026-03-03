@@ -5,6 +5,7 @@
     import { calculateLoanCost, calculateCreditAvailability } from '$lib/game/market/loans';
     import { formatCurrency as formatCurrencyUtil, formatSharePrice as formatSharePriceUtil, formatLargeCurrency, formatEnergyThroughputTwPerDay } from '$lib/utils/currencyFormatting';
     import { getMacroTooltip } from '$lib/game/utils/macroTooltipCopy';
+    import { MEDIAN_HOME_USD_PER_REAL_ESTATE_INDEX } from '$lib/game/constants/gameConstants';
     import { formatBitcoinAmount } from '$lib/game/utils/currencyDisplay';
     import { MetricTooltip, CurrencyAmount } from 'shared-ui';
 
@@ -253,7 +254,7 @@
                     <div class="text-base font-semibold">
                         {macro.monetaryStandard === 'bitcoin' && macro.medianHomePriceBtc != null
                             ? formatCurrencyUtil(macro.medianHomePriceBtc * (macro.assetPrices?.bitcoin ?? 1), macro, mode)
-                            : (macro.assetPrices?.realEstate != null ? formatCurrencyUtil((macro.assetPrices.realEstate ?? 0) * 1.5, macro, mode) : '—')}
+                            : (macro.assetPrices?.realEstate != null ? formatCurrencyUtil((macro.assetPrices.realEstate ?? 0) * MEDIAN_HOME_USD_PER_REAL_ESTATE_INDEX, macro, mode) : '—')}
                     </div>
                 </div>
                 <div>

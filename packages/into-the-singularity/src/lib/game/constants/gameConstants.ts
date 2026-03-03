@@ -126,6 +126,9 @@ export const ENERGY_THROUGHPUT_BASELINE_TW_PER_DAY = 18;
 /** Median home price in BTC at game start / at Bitcoin standard transition (~5 BTC). */
 export const MEDIAN_HOME_BTC_INITIAL = 5;
 
+/** Multiplier to convert real estate index to median home price in USD. Index 400 -> $400k. */
+export const MEDIAN_HOME_USD_PER_REAL_ESTATE_INDEX = 1000;
+
 /** Policy vote timeout slider: min 0 (no vote), max 5m, step 30s (ms) */
 export const POLICY_VOTE_TIMEOUT_MS_MIN = 0;
 export const POLICY_VOTE_TIMEOUT_MS_MAX = 5 * 60 * 1000;
