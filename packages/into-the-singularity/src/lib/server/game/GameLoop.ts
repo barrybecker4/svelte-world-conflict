@@ -8,7 +8,12 @@ import type { Company } from '$lib/game/types';
 import { updateMarketPrices, decayStructuralRegimeShifts } from '$lib/game/market/MarketUpdater';
 import { updateMacroEconomy, updateGlobalAIPopulation } from '$lib/game/macro/macroEconomy';
 import { advanceGlobalTech, getMilestone } from '$lib/game/techTree/techTree';
-import { processBlackSwanEvents, triggerBitcoinStandardEvent, triggerSingularityNearEvent } from '$lib/game/events/EventProcessor';
+import {
+    processBlackSwanEvents,
+    triggerBitcoinStandardApproachingEvent,
+    triggerSingularityNearEvent
+} from '$lib/game/events/EventProcessor';
+import { wouldTransitionToBitcoin } from '$lib/game/macro/indicators/monetaryTransition';
 import { BLACK_SWAN_EVENTS } from '$lib/game/events/eventCatalog';
 import { appendEvent } from '$lib/game/utils/eventLogUtils';
 import { v4 as uuidv4 } from 'uuid';
@@ -160,8 +165,11 @@ export class GameLoop {
         updateMarketPrices(macro, currentDate);
         const oldStandard = macro.monetaryStandard;
         updateMacroEconomy(macro, this.state);
-        if (oldStandard !== 'bitcoin' && macro.monetaryStandard === 'bitcoin') {
-            triggerBitcoinStandardEvent(this.state);
+        if (
+            wouldTransitionToBitcoin(macro) &&
+            !(macro.occurredEventIds ?? []).includes('bitcoin_standard_approaching')
+        ) {
+            triggerBitcoinStandardApproachingEvent(this.state);
         }
         recordSnapshot(this.state);
         // Process black swan and tech milestones so event-driven price drops are applied

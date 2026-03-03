@@ -32,9 +32,9 @@ export const SCARCITY_PREMIUM_CAP = 0.08;
 export const AI_DEMAND_PREMIUM_CAP = 0.08;
 
 /** Utilization (share of allocable BTC held by game companies) above which daily return premium kicks in. */
-export const BTC_SCARCITY_THRESHOLD = 0.2;
+export const BTC_SCARCITY_THRESHOLD = 0.1;
 export const BTC_SCARCITY_STRENGTH = 0.85;
-export const BTC_SCARCITY_HIGH_UTIL = 0.8;
+export const BTC_SCARCITY_HIGH_UTIL = 0.6;
 
 /** Extra quadratic coefficient for utilization above HIGH_UTIL (strong premium when supply nearly exhausted). */
 export const BTC_SCARCITY_HIGH_UTIL_STRENGTH = 0.4;
@@ -100,9 +100,9 @@ export const RETURN_BTC_MEAN_REVERSION_CAP = -0.1;
 export const RETURN_BTC_MEAN_REVERSION_SLOPE = -0.03;
 
 /** Utilization above which mean reversion is dampened (supply scarce -> price stays elevated until selling). */
-export const RETURN_MEAN_REVERSION_UTILIZATION_THRESHOLD = 0.5;
-/** Blend factor: (util - threshold) * this; at 1.0 util, mean reversion = 0. */
-export const RETURN_MEAN_REVERSION_UTILIZATION_BLEND = 2;
+export const RETURN_MEAN_REVERSION_UTILIZATION_THRESHOLD = 0.35;
+/** Blend factor: (util - threshold) * this; full dampening reached at threshold + 1/blend. */
+export const RETURN_MEAN_REVERSION_UTILIZATION_BLEND = 3;
 
 /** Default global GDP ($) when macro does not provide it; used for wealth-share target. */
 export const RETURN_DEFAULT_GLOBAL_GDP = 100_000_000_000_000;

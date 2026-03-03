@@ -134,7 +134,7 @@ export const TECH_MILESTONES: TechMilestone[] = [
         description: 'Technological singularity reached',
         prerequisites: ['asi'],
         minDaysAfterPrereq: 180,
-        baseUnlockYear: 2050,
+        baseUnlockYear: 2051,
         variance: 6,
         globalProgress: 0,
         effects: [{ type: 'macro_change', macroField: 'singularityReached', macroValue: 1 }]

@@ -1,14 +1,29 @@
 import type { MacroState, GameState } from '../../types';
 import { updateCreditLine } from '$lib/game/market/loans';
 
+/** True if adoption/confidence would imply Bitcoin standard (used to trigger bitcoin_standard_approaching). */
+export function wouldTransitionToBitcoin(macro: MacroState): boolean {
+    return (
+        macro.bitcoinAdoption >= 60 ||
+        (macro.bitcoinAdoption > 45 && macro.fiatConfidence < 50)
+    );
+}
+
+/**
+ * Sets monetary standard from adoption/confidence. When the threshold for Bitcoin standard
+ * would be met, we stay in 'transitional' until the bitcoin_standard event fires (six months
+ * after bitcoin_standard_approaching); the actual switch to 'bitcoin' is done in
+ * triggerBitcoinStandardEvent.
+ */
 function setStandardFromAdoption(macro: MacroState): void {
-    if (macro.bitcoinAdoption >= 99) {
-        macro.monetaryStandard = 'bitcoin';
+    if (macro.monetaryStandard === 'bitcoin') return;
+    if (macro.bitcoinAdoption >= 25) {
+        macro.monetaryStandard = 'transitional';
         macro.fiatConfidence = 0;
         return;
     }
-    if (macro.bitcoinAdoption > 60 && macro.fiatConfidence < 40) {
-        macro.monetaryStandard = 'bitcoin';
+    if (macro.bitcoinAdoption > 20 && macro.fiatConfidence < 50) {
+        macro.monetaryStandard = 'transitional';
         macro.fiatConfidence = 0;
         return;
     }

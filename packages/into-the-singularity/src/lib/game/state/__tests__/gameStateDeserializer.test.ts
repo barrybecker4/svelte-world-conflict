@@ -3,7 +3,7 @@ import { deserializeGameState } from '../gameStateDeserializer';
 import { minimalGameState, minimalCompany } from '../../ai/__tests__/aiTestHelpers';
 import { TimeControlImpl } from '../../time/TimeControl';
 import { serializeGameState } from '../gameStateSerializer';
-import { EXTERNAL_BTC_HOLDING_FRACTION } from '../../constants/gameConstants';
+import { BTC_AVAILABLE_SUPPLY, EXTERNAL_BTC_HOLDING_FRACTION } from '../../constants/gameConstants';
 
 describe('deserializeGameState', () => {
     it('returns input unchanged when companies is already a Map', () => {
@@ -58,7 +58,7 @@ describe('deserializeGameState', () => {
     });
 
     it('throws when under Bitcoin standard and total portfolio.bitcoin exceeds allocable supply', () => {
-        const supply = 18_700_000;
+        const supply = BTC_AVAILABLE_SUPPLY;
         const displaySupply = supply * (1 - EXTERNAL_BTC_HOLDING_FRACTION);
         const companyState = minimalCompany({ id: 'c1' });
         companyState.portfolio.bitcoin = displaySupply + 1;

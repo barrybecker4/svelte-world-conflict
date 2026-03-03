@@ -8,7 +8,7 @@ import { getBtcSupplyInfo } from './bitcoinTrading';
 const BTC_SUPPLY_DECAY_RATE = 0.005; // 0.5% per year
 
 /** use 0.1 or higher during testing, but probably 0.001 is more realistic */
-const MONTHLY_BASE_ADOPTION_RATE = 0.01
+const MONTHLY_BASE_ADOPTION_RATE = 0.03
 
 /**
  * Decay circulating BTC supply to model lost coins.
@@ -38,6 +38,12 @@ export function updateBitcoinAdoption(macro: MacroState, gameState: GameState): 
     }
     if (macro.activeEvents && macro.activeEvents.length > 0) {
         growthMultiplier *= 1.5;
+    }
+    if (
+        (macro.monetaryStandard === 'fiat' || macro.monetaryStandard === 'transitional') &&
+        macro.inflationRate > 0.2
+    ) {
+        growthMultiplier *= 3;
     }
 
     let dailyGrowth = baseMonthlyGrowth * growthMultiplier;

@@ -1,5 +1,10 @@
 import { describe, it, expect, vi } from 'vitest';
-import { processBlackSwanEvents, cleanupExpiredEvents, triggerBitcoinStandardEvent } from '$lib/game/events/EventProcessor';
+import {
+    processBlackSwanEvents,
+    cleanupExpiredEvents,
+    triggerBitcoinStandardEvent,
+    triggerBitcoinStandardApproachingEvent
+} from '$lib/game/events/EventProcessor';
 import type { GameState, ActiveEvent, MacroState } from '$lib/game/types';
 import { minimalCompany } from '../../ai/__tests__/aiTestHelpers';
 import { createEmptyPortfolio } from '../../market/investments';
@@ -280,6 +285,62 @@ describe('processBlackSwanEvents', () => {
         const btcShareB = maxGameHoldings * (500_000 * bondPrice) / totalBondDollars;
         expect(companyA.cash).toBeCloseTo(1_000_000 / effectiveBtcPrice + btcShareA, 0);
         expect(companyB.cash).toBeCloseTo(1_000_000 / effectiveBtcPrice + btcShareB, 0);
+    });
+
+    it('triggerBitcoinStandardApproachingEvent pushes event and queues bitcoin_standard cascade six months later', () => {
+        const startDate = new Date('2030-01-01');
+        const currentDate = new Date('2030-06-15');
+        const state = minimalGameState({
+            config: { blackSwanMultiplier: 1, startDate } as GameState['config'],
+            currentDate,
+            macro: {
+                ...minimalGameState().macro,
+                monetaryStandard: 'transitional',
+                occurredEventIds: [],
+                pendingCascades: []
+            } as unknown as MacroState
+        });
+
+        triggerBitcoinStandardApproachingEvent(state);
+
+        expect(state.macro.occurredEventIds).toContain('bitcoin_standard_approaching');
+        expect(state.macro.activeEvents.some(e => e.id === 'bitcoin_standard_approaching')).toBe(true);
+        expect(state.macro.pendingCascades).toHaveLength(1);
+        expect(state.macro.pendingCascades[0].eventId).toBe('bitcoin_standard');
+        const sixMonthsLater = new Date(currentDate);
+        sixMonthsLater.setMonth(sixMonthsLater.getMonth() + 6);
+        expect(state.macro.pendingCascades[0].triggerDate.getFullYear()).toBe(sixMonthsLater.getFullYear());
+        expect(state.macro.pendingCascades[0].triggerDate.getMonth()).toBe(sixMonthsLater.getMonth());
+        expect(state.eventLog.some(e => e.type === 'world_event' && (e.data as { eventId?: string })?.eventId === 'bitcoin_standard_approaching')).toBe(true);
+    });
+
+    it('when bitcoin_standard cascade fires, conversion uses penalty multiplier (2x price = half BTC)', () => {
+        const startDate = new Date('2030-01-01');
+        const currentDate = new Date('2030-02-15');
+        const btcPrice = 50_000;
+        const cashDollars = 1_000_000;
+        const state = minimalGameState({
+            config: { blackSwanMultiplier: 1, startDate } as GameState['config'],
+            currentDate,
+            macro: {
+                ...minimalGameState().macro,
+                monetaryStandard: 'transitional',
+                occurredEventIds: [],
+                pendingCascades: [{ eventId: 'bitcoin_standard', triggerDate: currentDate }],
+                assetPrices: { stockIndex: 100, bondIndex: 100, gold: 2000, bitcoin: btcPrice, realEstate: 300_000 }
+            } as unknown as MacroState,
+            companies: new Map([['c1', minimalCompany({ id: 'c1', cash: cashDollars, portfolio: createEmptyPortfolio() })]])
+        });
+
+        processBlackSwanEvents(state);
+
+        expect(state.macro.monetaryStandard).toBe('bitcoin');
+        expect(state.macro.occurredEventIds).toContain('bitcoin_standard');
+        const c = state.companies.get('c1')!;
+        const atMarketBtc = cashDollars / btcPrice;
+        const atPenaltyBtc = cashDollars / (btcPrice * 2);
+        expect(c.cash).toBe(atPenaltyBtc);
+        expect(c.cash).toBeLessThan(atMarketBtc);
     });
 
     it('reduces debtToGdp at transition using government BTC reserve (one-time paydown)', () => {

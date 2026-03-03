@@ -2,6 +2,21 @@ import type { BlackSwanEvent } from '../../types';
 
 export const BITCOIN_EVENTS: BlackSwanEvent[] = [
     {
+        id: 'bitcoin_standard_approaching',
+        name: 'Bitcoin Standard Approaching',
+        description:
+            'The world is on track to adopt Bitcoin as the monetary standard. In six months, the transition will take effect.\n\n' +
+            'Any fiat (cash, debt, bonds, etc.) still held at that time will be converted to BTC at a penalty rate: you will receive half the BTC you would get at today\'s market price. Moving into Bitcoin now avoids this penalty and lets you lock in the current rate.',
+        baseProbability: 0,
+        severity: 2,
+        duration: { type: 'instant' },
+        primaryEffects: [],
+        secondaryEffects: [],
+        cascadeTriggers: [{ targetEvent: 'bitcoin_standard', probability: 1, delay: { type: 'months', count: 6 } }],
+        blockedByEvents: ['bitcoin_standard'],
+        isGood: true
+    },
+    {
         id: 'bitcoin_standard',
         name: 'Bitcoin Standard Achieved',
         description:

@@ -17,20 +17,25 @@ export function getDisplayCapSupply(macro: MacroState | null | undefined): numbe
 }
 
 /**
- * Format a BTC amount for display. Throws if amount exceeds allocable supply (logic error; fail fast).
- * Use when displaying company cash, net worth, debt, or credit under Bitcoin standard.
+ * Format a BTC amount for display. If amount exceeds allocable supply or is invalid (e.g. legacy
+ * data in wrong units), returns a short diagnostic so the UI does not crash and the user can see
+ * what is wrong; use when displaying company cash, net worth, debt, or credit under Bitcoin standard.
  */
 export function formatBitcoinAmountOrThrow(
     btc: number,
     macro: MacroState | null | undefined,
     label: string
 ): string {
+    if (!Number.isFinite(btc)) {
+        return `${label}: invalid (not a number)`;
+    }
+    if (btc < 0) {
+        return `${label}: invalid (negative)`;
+    }
     const cap = getDisplayCapSupply(macro);
     if (btc > cap) {
-        throw new Error(
-            `Logic error: ${label} (${btc} BTC) exceeds allocable Bitcoin supply (${cap}). ` +
-                'No entity can hold more than the game-allocable supply; fix the conversion or flow that produced this value.'
-        );
+        const capFormatted = formatBitcoinAmount(cap);
+        return `${label}: exceeds supply (max ${capFormatted})`;
     }
     return formatBitcoinAmount(btc);
 }

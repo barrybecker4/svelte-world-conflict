@@ -102,7 +102,7 @@
                 Valuation
                 <MetricTooltip text="The market value of your company, calculated based on annual revenue, growth rate, profitability, tech leadership, market sentiment, and monetary standard. This represents what investors believe your company is worth." />
             </div>
-            <div class="text-base font-semibold"><CurrencyAmount value={formatCurrency(selectedCompany.valuation)} /></div>
+            <div class="text-base font-semibold"><CurrencyAmount value={isBitcoinStandard ? formatBitcoinAmountOrThrow(selectedCompany.valuation, macro, 'Valuation') : formatCurrency(selectedCompany.valuation)} /></div>
         </div>
         <div>
             <div class="text-xs text-gray-400 flex items-center">
