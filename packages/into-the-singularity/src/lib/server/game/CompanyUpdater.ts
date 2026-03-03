@@ -10,6 +10,7 @@ import { IDIOSYNCRATIC_DAILY_VARIANCE, VALUATION_SMOOTHING_ALPHA } from '$lib/ga
 import { RandomNumberGenerator } from 'multiplayer-framework/shared';
 import { calculatePortfolioValue } from '$lib/game/market/investments';
 import { CorporateCalculator } from '$lib/game/company/CorporateCalculator';
+import { getDisplayCapSupply } from '$lib/game/utils/currencyDisplay';
 import { appendEvent } from '$lib/game/utils/eventLogUtils';
 import { determineBankruptcyCause } from './companyBankruptcyCause';
 
@@ -43,8 +44,18 @@ export function updateCompany(company: Company, state: GameState): void {
         applyDailyBudgetConsumption(company, state.macro);
     }
 
-    const rawValuation = calculateValuation(company, state.macro);
-    const previousValuation = company.valuation;
+    let rawValuation = calculateValuation(company, state.macro);
+    if (state.macro.monetaryStandard === 'bitcoin') {
+        const btcPrice = state.macro.assetPrices?.bitcoin ?? 1;
+        if (btcPrice > 0) rawValuation = rawValuation / btcPrice;
+    }
+    let previousValuation = company.valuation;
+    if (state.macro.monetaryStandard === 'bitcoin') {
+        const cap = getDisplayCapSupply(state.macro);
+        if (previousValuation > cap) {
+            previousValuation = rawValuation;
+        }
+    }
     const config = state.config;
     const startDate = config?.startDate ? new Date(config.startDate) : state.currentDate;
     const currentTime = state.currentDate.getTime();

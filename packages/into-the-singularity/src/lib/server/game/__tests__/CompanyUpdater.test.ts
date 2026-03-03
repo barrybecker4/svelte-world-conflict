@@ -3,6 +3,10 @@ import { updateCompany } from '../CompanyUpdater';
 import type { Company, GameState } from '$lib/game/types';
 import { createInitialGameState } from '$lib/game/state/gameStateFactory';
 import type { GameConfiguration, PlayerSetup } from '$lib/game/types';
+import {
+    BTC_AVAILABLE_SUPPLY,
+    EXTERNAL_BTC_HOLDING_FRACTION
+} from '$lib/game/constants/gameConstants';
 
 function minimalConfig(overrides: Partial<GameConfiguration> = {}): GameConfiguration {
     return {
@@ -78,6 +82,39 @@ describe('updateCompany', () => {
             expect(company1.sharePrice).toBe(company2.sharePrice);
         } finally {
             randomRestore.mockRestore();
+        }
+    });
+
+    it('under bitcoin standard keeps net worth within allocable supply when previous valuation was corrupt (USD-scale)', () => {
+        vi.spyOn(Math, 'random').mockReturnValue(0.5);
+        try {
+            const config = minimalConfig();
+            const state = createInitialGameState(config, minimalSetup(), 'player-1');
+            const company = Array.from(state.companies.values())[0];
+
+            state.macro.monetaryStandard = 'bitcoin';
+            state.macro.assetPrices = state.macro.assetPrices ?? {};
+            state.macro.assetPrices.bitcoin = 100_000;
+            state.macro.btcCirculatingSupply = BTC_AVAILABLE_SUPPLY;
+            state.macro.globalGdp = 1e14;
+
+            company.cash = 1000;
+            company.valuation = 50_000_000;
+            company.trailingAnnualRevenue = 10_000_000;
+            company.totalDebt = 0;
+            if (!company.portfolio) company.portfolio = { stock_index: 0, bond_index: 0, gold: 0, bitcoin: 0, real_estate: 0, player_companies: new Map() };
+            company.portfolio.stock_index = 0;
+            company.portfolio.real_estate = 0;
+
+            const cap = BTC_AVAILABLE_SUPPLY * (1 - EXTERNAL_BTC_HOLDING_FRACTION);
+            expect(company.valuation).toBeGreaterThan(cap);
+
+            updateCompany(company, state);
+
+            expect(company.netWorth).toBeLessThanOrEqual(cap * 1.01);
+            expect(company.valuation).toBeLessThanOrEqual(cap * 1.01);
+        } finally {
+            vi.restoreAllMocks();
         }
     });
 });

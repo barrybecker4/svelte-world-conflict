@@ -66,6 +66,11 @@ const CLUSTER_VOL_MULTIPLIER = 1.5;
 const BOND_DURATION = 7;
 const MIN_BOND_PRICE = 10;
 
+/** Inflation rate above which we enforce a floor on Bitcoin expected return (flight to Bitcoin). */
+const HIGH_INFLATION_THRESHOLD = 0.08;
+/** When inflation >= threshold, Bitcoin expected return is at least inflation * this (e.g. 1.1 = 10% premium). */
+const HIGH_INFLATION_BTC_FLOOR_MULTIPLIER = 1.1;
+
 interface SingleAssetContext {
     interestRateChange: number;
     isCorrelationBreakdown: boolean;
@@ -139,7 +144,13 @@ function updateSingleAssetPrice(asset: TradableAsset, macro: MacroState, now: Da
         asset === 'bitcoin' &&
         (macro.monetaryStandard === 'fiat' || macro.monetaryStandard === 'transitional')
     ) {
-        expectedReturn += macro.inflationRate * 0.2;
+        expectedReturn += macro.inflationRate * 0.3;
+        if (
+            macro.inflationRate >= HIGH_INFLATION_THRESHOLD &&
+            expectedReturn < macro.inflationRate * HIGH_INFLATION_BTC_FLOOR_MULTIPLIER
+        ) {
+            expectedReturn = macro.inflationRate * HIGH_INFLATION_BTC_FLOOR_MULTIPLIER;
+        }
     }
 
     let dailyReturn = expectedReturn / 365;

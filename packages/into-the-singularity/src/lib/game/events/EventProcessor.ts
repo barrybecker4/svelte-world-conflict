@@ -14,7 +14,11 @@ import { appendEvent } from '../utils/eventLogUtils';
 import { v4 as uuidv4 } from 'uuid';
 import { applyPrimaryEffectsForEvent, applySecondaryEffectsForEvent } from './eventEffects';
 import { getBtcSupplyInfo } from '../market/bitcoin';
+import { calculatePortfolioValue } from '../market/investments';
 import { queueCascadeTriggers } from './eventCascades';
+
+/** When Bitcoin standard is reached via cascade (six months after approaching), remaining fiat is converted at this multiple of current price (2 = half the BTC). */
+const BITCOIN_STANDARD_PENALTY_CONVERSION_MULTIPLIER = 2;
 
 /** Trim occurredEventIds to cap; preserves blocker IDs needed for event logic. */
 function pruneOccurredEventIds(occurredEventIds: string[]): void {
@@ -144,6 +148,13 @@ function checkPendingCascades(state: GameState): void {
             !event.blockedByEvents || !event.blockedByEvents.some(id => occurredEventIds.includes(id));
         if (!prereqsOk || !notBlocked) continue;
 
+        if (cascade.eventId === 'bitcoin_standard') {
+            triggerBitcoinStandardEvent(state, {
+                conversionPriceMultiplier: BITCOIN_STANDARD_PENALTY_CONVERSION_MULTIPLIER
+            });
+            continue;
+        }
+
         const activeEvent = triggerEvent(event, state);
         const logType = event.id === 'singularity' ? 'world_event' : 'black_swan';
         appendEvent(state, {
@@ -178,16 +189,18 @@ function getCompaniesMap(state: GameState): Map<string, import('../types').Compa
 
 /**
  * Convert all companies' bond holdings to Bitcoin at transition to Bitcoin standard.
- * Total BTC allocated is capped at allocable supply (maxGameHoldings). If bond value
- * would exceed that at market price, we allocate the available BTC proportionally and
- * revalue the Bitcoin price so total value is preserved (effective "raise the value of each BTC").
+ * Uses effectiveBtcPrice for dollar-to-BTC conversion (e.g. penalty rate when forced). Total BTC
+ * allocated is capped at allocable supply; if bond value would exceed that, we allocate proportionally.
+ * Returns the price to use for subsequent fiat-to-BTC conversions (revalued price if capped, else effectiveBtcPrice).
  */
-function convertBondsToBitcoinForAllCompanies(state: GameState): void {
+function convertBondsToBitcoinForAllCompanies(
+    state: GameState,
+    effectiveBtcPrice: number
+): number {
     const companies = getCompaniesMap(state);
     const macro = state.macro;
     const bondPrice = macro.assetPrices?.bondIndex ?? 0;
-    const btcPrice = macro.assetPrices?.bitcoin ?? 0;
-    if (bondPrice <= 0 || btcPrice <= 0) return;
+    if (bondPrice <= 0 || effectiveBtcPrice <= 0) return effectiveBtcPrice;
 
     const { maxGameHoldings, totalHeld } = getBtcSupplyInfo(macro, companies);
     const availableForConversion = Math.max(0, maxGameHoldings - totalHeld);
@@ -203,19 +216,19 @@ function convertBondsToBitcoinForAllCompanies(state: GameState): void {
         entries.push({ company, bondDollars: dollarsFromBonds });
         totalBondDollars += dollarsFromBonds;
     }
-    if (totalBondDollars <= 0) return;
+    if (totalBondDollars <= 0) return effectiveBtcPrice;
 
-    const totalBtcAtMarketPrice = totalBondDollars / btcPrice;
+    const totalBtcAtEffectivePrice = totalBondDollars / effectiveBtcPrice;
 
-    if (totalBtcAtMarketPrice <= availableForConversion) {
+    if (totalBtcAtEffectivePrice <= availableForConversion) {
         for (const { company, bondDollars } of entries) {
             company.portfolio!.bond_index = 0;
             company.cash += bondDollars;
-            const btcToAdd = bondDollars / btcPrice;
+            const btcToAdd = bondDollars / effectiveBtcPrice;
             company.portfolio!.bitcoin = (company.portfolio!.bitcoin ?? 0) + btcToAdd;
             company.cash -= bondDollars;
         }
-        return;
+        return effectiveBtcPrice;
     }
 
     if (availableForConversion <= 0) {
@@ -223,16 +236,17 @@ function convertBondsToBitcoinForAllCompanies(state: GameState): void {
             company.portfolio!.bond_index = 0;
             company.cash += bondDollars;
         }
-        return;
+        return effectiveBtcPrice;
     }
 
-    const effectiveBtcPrice = totalBondDollars / availableForConversion;
+    const revaluedPrice = totalBondDollars / availableForConversion;
     for (const { company, bondDollars } of entries) {
         company.portfolio!.bond_index = 0;
         const btcShare = availableForConversion * (bondDollars / totalBondDollars);
         company.portfolio!.bitcoin = (company.portfolio!.bitcoin ?? 0) + btcShare;
     }
-    macro.assetPrices!.bitcoin = effectiveBtcPrice;
+    macro.assetPrices!.bitcoin = revaluedPrice;
+    return revaluedPrice;
 }
 
 /**
@@ -245,7 +259,6 @@ function mergePortfolioBitcoinIntoCashForAllCompanies(state: GameState): void {
     if (btcPrice <= 0) return;
 
     for (const company of companies.values()) {
-        if (company.status !== 'active') continue;
         if (!company.portfolio || typeof company.portfolio !== 'object') continue;
         const btc = company.portfolio.bitcoin ?? 0;
         if (btc <= 0) continue;
@@ -255,53 +268,94 @@ function mergePortfolioBitcoinIntoCashForAllCompanies(state: GameState): void {
 }
 
 /**
- * At Bitcoin standard transition: convert each company's cash, debt, and credit from fiat to BTC
- * so that from then on these are stored in BTC. Call after mergePortfolioBitcoinIntoCashForAllCompanies.
+ * At Bitcoin standard transition: convert each company's cash, debt, credit, revenue, costs,
+ * and other numeraire-denominated fields from fiat to BTC using effectiveBtcPrice (e.g. penalty rate).
+ * Call after mergePortfolioBitcoinIntoCashForAllCompanies.
  */
-function convertCashToBtcForAllCompanies(state: GameState): void {
+function convertCashToBtcForAllCompanies(state: GameState, effectiveBtcPrice: number): void {
     const companies = getCompaniesMap(state);
-    const btcPrice = state.macro.assetPrices?.bitcoin ?? 0;
-    if (btcPrice <= 0) return;
+    const macro = state.macro;
+    if (effectiveBtcPrice <= 0) return;
 
     for (const company of companies.values()) {
-        if (company.status !== 'active') continue;
-        company.cash = company.cash / btcPrice;
+        company.cash = company.cash / effectiveBtcPrice;
         if (company.totalDebt != null && company.totalDebt > 0) {
-            company.totalDebt = company.totalDebt / btcPrice;
+            company.totalDebt = company.totalDebt / effectiveBtcPrice;
         }
         if (company.creditUsed != null && company.creditUsed > 0) {
-            company.creditUsed = company.creditUsed / btcPrice;
+            company.creditUsed = company.creditUsed / effectiveBtcPrice;
         }
         if (company.creditLine != null && company.creditLine > 0) {
-            company.creditLine = company.creditLine / btcPrice;
+            company.creditLine = company.creditLine / effectiveBtcPrice;
         }
-        if (company.valuation != null && company.valuation > 0) {
-            company.valuation = company.valuation / btcPrice;
+        if (company.valuation != null) {
+            company.valuation = company.valuation / effectiveBtcPrice;
         }
-        if (company.valuationAtStartOfYear != null && company.valuationAtStartOfYear > 0) {
-            company.valuationAtStartOfYear = company.valuationAtStartOfYear / btcPrice;
+        if (company.valuationAtStartOfYear != null) {
+            company.valuationAtStartOfYear = company.valuationAtStartOfYear / effectiveBtcPrice;
         }
+        if (company.trailingAnnualRevenue != null && company.trailingAnnualRevenue > 0) {
+            company.trailingAnnualRevenue = company.trailingAnnualRevenue / effectiveBtcPrice;
+        }
+        if (company.weeklyRevenue != null && company.weeklyRevenue > 0) {
+            company.weeklyRevenue = company.weeklyRevenue / effectiveBtcPrice;
+        }
+        if (company.weeklyBudgetRemaining != null && company.weeklyBudgetRemaining > 0) {
+            company.weeklyBudgetRemaining = company.weeklyBudgetRemaining / effectiveBtcPrice;
+        }
+        if (company.dailyRevenue != null && company.dailyRevenue !== 0) {
+            company.dailyRevenue = company.dailyRevenue / effectiveBtcPrice;
+        }
+        if (company.dailyCosts && typeof company.dailyCosts === 'object') {
+            const c = company.dailyCosts;
+            c.payroll = c.payroll / effectiveBtcPrice;
+            c.aiServices = c.aiServices / effectiveBtcPrice;
+            c.infrastructure = c.infrastructure / effectiveBtcPrice;
+            c.debtService = c.debtService / effectiveBtcPrice;
+            c.rdSpend = c.rdSpend / effectiveBtcPrice;
+            c.marketingSpend = c.marketingSpend / effectiveBtcPrice;
+            c.total = c.total / effectiveBtcPrice;
+        }
+        if (company.sharesOutstanding != null && company.sharesOutstanding > 0) {
+            company.sharePrice = company.valuation / company.sharesOutstanding;
+        }
+        if (
+            company.techState?.cumulativeRDSpend != null &&
+            company.techState.cumulativeRDSpend > 0
+        ) {
+            company.techState.cumulativeRDSpend =
+                company.techState.cumulativeRDSpend / effectiveBtcPrice;
+        }
+        const portfolioValue = company.portfolio
+            ? calculatePortfolioValue(company.portfolio, macro, companies)
+            : 0;
+        company.netWorth =
+            company.cash +
+            company.valuation +
+            portfolioValue / effectiveBtcPrice -
+            (company.totalDebt ?? 0);
     }
 }
 
 /**
  * At Bitcoin standard transition: governments use a synthetic BTC reserve (fraction of allocable supply)
- * to perform a one-time partial paydown of sovereign debt. Sets macro.debtToGdp to the new value.
- * Optionally appends an event log entry with before/after debt-to-GDP.
+ * to perform a one-time partial paydown of sovereign debt. Uses effectiveBtcPrice for debt-to-BTC conversion.
  */
-function applyDebtPaydownAtBitcoinStandard(state: GameState): void {
+function applyDebtPaydownAtBitcoinStandard(
+    state: GameState,
+    effectiveBtcPrice: number
+): void {
     const macro = state.macro;
     const globalGdp = macro.globalGdp ?? 100_000_000_000_000;
-    const bitcoinPrice = macro.assetPrices?.bitcoin ?? 0;
-    if (bitcoinPrice <= 0 || globalGdp <= 0) return;
+    if (effectiveBtcPrice <= 0 || globalGdp <= 0) return;
 
     const companies = getCompaniesMap(state);
     const { maxGameHoldings } = getBtcSupplyInfo(macro, companies);
     const governmentReserveBtc = maxGameHoldings * GOVERNMENT_BTC_RESERVE_FRACTION;
 
-    const debtInBtc = (macro.debtToGdp * globalGdp) / bitcoinPrice;
+    const debtInBtc = (macro.debtToGdp * globalGdp) / effectiveBtcPrice;
     const btcUsedForPaydown = Math.min(governmentReserveBtc, debtInBtc);
-    const debtReduction = btcUsedForPaydown * bitcoinPrice;
+    const debtReduction = btcUsedForPaydown * effectiveBtcPrice;
     const previousDebtToGdp = macro.debtToGdp;
     macro.debtToGdp = Math.max(0, macro.debtToGdp - debtReduction / globalGdp);
 
@@ -322,25 +376,73 @@ function applyDebtPaydownAtBitcoinStandard(state: GameState): void {
 }
 
 /**
- * Set BTC-numeraire GDP and velocity at transition. Called from triggerBitcoinStandardEvent.
+ * Set BTC-numeraire GDP and velocity at transition. Uses effectiveBtcPrice for GDP conversion.
  */
-function setGdpBtcAtBitcoinStandardTransition(macro: import('../types').MacroState): void {
+function setGdpBtcAtBitcoinStandardTransition(
+    macro: import('../types').MacroState,
+    effectiveBtcPrice: number
+): void {
     const globalGdp = macro.globalGdp ?? 100_000_000_000_000;
-    const bitcoinPrice = macro.assetPrices?.bitcoin ?? 1;
-    if (bitcoinPrice <= 0) return;
-    macro.globalGdpBtc = globalGdp / bitcoinPrice;
+    if (effectiveBtcPrice <= 0) return;
+    macro.globalGdpBtc = globalGdp / effectiveBtcPrice;
     if (macro.velocityOfMoney == null) macro.velocityOfMoney = 1.0;
     if (macro.medianHomePriceBtc == null) macro.medianHomePriceBtc = MEDIAN_HOME_BTC_INITIAL;
 }
 
 /**
+ * Trigger the bitcoin_standard_approaching event when adoption/confidence first cross the Bitcoin
+ * standard threshold. Schedules bitcoin_standard for six months later via cascade. Called from GameLoop.
+ */
+export function triggerBitcoinStandardApproachingEvent(state: GameState): void {
+    const event = BLACK_SWAN_EVENTS.find(e => e.id === 'bitcoin_standard_approaching');
+    if (!event) return;
+    if (state.macro.activeEvents.some(e => e.id === 'bitcoin_standard_approaching')) return;
+
+    const macro = state.macro;
+    if (!macro.occurredEventIds) macro.occurredEventIds = [];
+    macro.occurredEventIds.push('bitcoin_standard_approaching');
+    pruneOccurredEventIds(macro.occurredEventIds);
+
+    const activeEvent: ActiveEvent = {
+        id: event.id,
+        name: event.name,
+        description: event.description,
+        startDate: new Date(state.currentDate),
+        endDate: null,
+        severity: event.severity,
+        appliedEffects: [],
+        isGood: event.isGood ?? false
+    };
+    macro.activeEvents.push(activeEvent);
+
+    appendEvent(state, {
+        id: uuidv4(),
+        type: 'world_event',
+        timestamp: new Date(state.currentDate),
+        title: event.name,
+        description: event.description,
+        severity: event.severity,
+        isGood: event.isGood ?? false,
+        data: { eventId: 'bitcoin_standard_approaching' }
+    });
+
+    queueCascadeTriggers(event, state);
+}
+
+export interface BitcoinStandardTransitionOptions {
+    conversionPriceMultiplier?: number;
+}
+
+/**
  * Trigger the bitcoin_standard event when the game transitions to Bitcoin standard.
- * Called from GameLoop after checkMonetaryStandardTransition. Pushes to occurredEventIds,
- * adds ActiveEvent to activeEvents, and appends to event log so the client shows the popup.
- * Converts all companies' bond holdings to Bitcoin at market price.
+ * Called from cascade (six months after bitcoin_standard_approaching) or tests. Sets monetaryStandard,
+ * converts all companies' fiat to BTC (using effective price = market * conversionPriceMultiplier).
  * @throws if macro.assetPrices.bitcoin is missing or <= 0 (indicates a logic bug; fail fast).
  */
-export function triggerBitcoinStandardEvent(state: GameState): void {
+export function triggerBitcoinStandardEvent(
+    state: GameState,
+    options?: BitcoinStandardTransitionOptions
+): void {
     const macro = state.macro;
     const btcPrice = macro.assetPrices?.bitcoin;
     if (btcPrice == null || btcPrice <= 0 || !Number.isFinite(btcPrice)) {
@@ -349,11 +451,15 @@ export function triggerBitcoinStandardEvent(state: GameState): void {
                 'Ensure macro.assetPrices.bitcoin is set and positive before monetary standard can transition to bitcoin.'
         );
     }
-    convertBondsToBitcoinForAllCompanies(state);
+    macro.monetaryStandard = 'bitcoin';
+    const multiplier = options?.conversionPriceMultiplier ?? 1;
+    const effectiveBtcPrice = btcPrice * multiplier;
+
+    const priceForRest = convertBondsToBitcoinForAllCompanies(state, effectiveBtcPrice);
     mergePortfolioBitcoinIntoCashForAllCompanies(state);
-    convertCashToBtcForAllCompanies(state);
-    applyDebtPaydownAtBitcoinStandard(state);
-    setGdpBtcAtBitcoinStandardTransition(macro);
+    convertCashToBtcForAllCompanies(state, priceForRest);
+    applyDebtPaydownAtBitcoinStandard(state, priceForRest);
+    setGdpBtcAtBitcoinStandardTransition(macro, priceForRest);
 
     if (!macro.occurredEventIds) macro.occurredEventIds = [];
     macro.occurredEventIds.push('bitcoin_standard');

@@ -3,8 +3,8 @@
 /** Theoretical Bitcoin supply cap (21M). Mined gradually; some lost; after ~2028 lost ~= mined. */
 export const BTC_MAX_SUPPLY = 21_000_000;
 
-/** Available supply for game dynamics. Safe approximation: ~18.7M (accounts for unmined + lost). */
-export const BTC_AVAILABLE_SUPPLY = 18_700_000;
+/** Available supply for game dynamics. Safe approximation: ~18.3M (accounts for unmined + lost). */
+export const BTC_AVAILABLE_SUPPLY = 18_300_000;
 
 /** Fraction of circulating supply held by external market (retail, institutions, hodlers).
  * Game companies compete for the remaining (1 - EXTERNAL_BTC_HOLDING_FRACTION).
@@ -21,7 +21,7 @@ export const BTC_SCARCITY_BASE_MULTIPLIER = 75;
 export const BTC_SCARCITY_EXPONENT = 4;
 
 /** Utilization above which an extra critical multiplier applies (scarcity zone). Lower = scarcity dynamics kick in sooner. */
-export const BTC_SCARCITY_CRITICAL_UTILIZATION = 0.45;
+export const BTC_SCARCITY_CRITICAL_UTILIZATION = 0.35;
 
 /** Extra price multiplier when utilization >= BTC_SCARCITY_CRITICAL_UTILIZATION. */
 export const BTC_SCARCITY_CRITICAL_MULTIPLIER = 6;
@@ -44,8 +44,8 @@ export const BTC_TRADE_FEE_RATE = 0.005;
 /** Liquidity floor: minimum BTC always available. Allows totalHeld to exceed maxGameHoldings by up to this. */
 export const BTC_LIQUIDITY_FLOOR = 500;
 
-/** Utilization above which price impact is boosted (0.4 = 40% of allocable supply held). */
-export const BTC_UTILIZATION_IMPACT_BOOST_THRESHOLD = 0.4;
+/** Utilization above which price impact is boosted (0.3 = 30% of allocable supply held). */
+export const BTC_UTILIZATION_IMPACT_BOOST_THRESHOLD = 0.3;
 
 /** When utilization > threshold, impact multiplied by 1 + (utilization - threshold) * this. */
 export const BTC_UTILIZATION_IMPACT_BOOST_STRENGTH = 2;

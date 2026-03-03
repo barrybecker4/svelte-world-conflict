@@ -74,6 +74,12 @@ export function updateGameState(state: GameState | GameStateData, playerId?: str
     ) {
         deserialized.eventLog = current.eventLog;
     }
+    if (
+        current?.macro?.monetaryStandard === 'bitcoin' &&
+        deserialized.macro?.monetaryStandard !== 'bitcoin'
+    ) {
+        deserialized.macro.monetaryStandard = 'bitcoin';
+    }
     gameState.set(deserialized);
     updateDerivedStores(deserialized);
 }

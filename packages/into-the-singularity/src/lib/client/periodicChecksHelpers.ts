@@ -154,17 +154,18 @@ export interface PeriodicChecksStateRef {
     seenWorldEventDialogIds: Set<string>;
 }
 
-const BITCOIN_STANDARD_EVENT_ID = 'bitcoin_standard';
+const WORLD_EVENT_DIALOG_IDS = ['bitcoin_standard_approaching', 'bitcoin_standard'] as const;
 
-function findUnseenBitcoinStandardFromEventLog(
+function findUnseenWorldEventByEventId(
     eventLog: GameEvent[],
-    seenWorldEventDialogIds: Set<string>
+    seenWorldEventDialogIds: Set<string>,
+    eventId: string
 ): GameEvent | null {
     return (
         eventLog.find(
             (e: GameEvent) =>
                 e.type === 'world_event' &&
-                (e.data as { eventId?: string } | undefined)?.eventId === BITCOIN_STANDARD_EVENT_ID &&
+                (e.data as { eventId?: string } | undefined)?.eventId === eventId &&
                 !seenWorldEventDialogIds.has(e.id)
         ) ?? null
     );
@@ -194,30 +195,33 @@ export function applyBlackSwanAndBankruptcy(
             : gameStateData.config.startDate
         : null;
 
-    if (
-        macro.monetaryStandard === 'bitcoin' &&
-        eventLog.length > 0 &&
-        state.seenWorldEventDialogIds
-    ) {
-        const logEntry = findUnseenBitcoinStandardFromEventLog(eventLog, state.seenWorldEventDialogIds);
-        if (logEntry) {
-            const ts = logEntry.timestamp instanceof Date ? logEntry.timestamp : new Date(logEntry.timestamp as string);
-            const isFromThisGame =
-                !gameStartDate || (!isNaN(gameStartDate.getTime()) && ts >= gameStartDate);
-            if (isFromThisGame) {
-                const catalogEvent = BITCOIN_EVENTS.find(e => e.id === BITCOIN_STANDARD_EVENT_ID);
-                if (catalogEvent) {
-                    result.blackSwanEvents.push({
-                        id: catalogEvent.id,
-                        name: catalogEvent.name,
-                        description: catalogEvent.description,
-                        startDate: ts,
-                        endDate: null,
-                        severity: catalogEvent.severity,
-                        appliedEffects: [],
-                        isGood: catalogEvent.isGood ?? false
-                    });
-                    state.seenWorldEventDialogIds.add(logEntry.id);
+    if (eventLog.length > 0 && state.seenWorldEventDialogIds) {
+        for (const eventId of WORLD_EVENT_DIALOG_IDS) {
+            if (eventId === 'bitcoin_standard' && macro.monetaryStandard !== 'bitcoin') continue;
+            const logEntry = findUnseenWorldEventByEventId(
+                eventLog,
+                state.seenWorldEventDialogIds,
+                eventId
+            );
+            if (logEntry) {
+                const ts = logEntry.timestamp instanceof Date ? logEntry.timestamp : new Date(logEntry.timestamp as string);
+                const isFromThisGame =
+                    !gameStartDate || (!isNaN(gameStartDate.getTime()) && ts >= gameStartDate);
+                if (isFromThisGame) {
+                    const catalogEvent = BITCOIN_EVENTS.find(e => e.id === eventId);
+                    if (catalogEvent) {
+                        result.blackSwanEvents.push({
+                            id: catalogEvent.id,
+                            name: catalogEvent.name,
+                            description: catalogEvent.description,
+                            startDate: ts,
+                            endDate: null,
+                            severity: catalogEvent.severity,
+                            appliedEffects: [],
+                            isGood: catalogEvent.isGood ?? false
+                        });
+                        state.seenWorldEventDialogIds.add(logEntry.id);
+                    }
                 }
             }
         }

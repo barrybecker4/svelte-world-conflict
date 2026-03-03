@@ -5,6 +5,7 @@ import {
     calculateBitcoinReturnAdjustment
 } from '../bitcoinReturns';
 import { RETURN_BTC_BASELINE_PRICE } from '../constants';
+import { BTC_AVAILABLE_SUPPLY } from '$lib/game/constants/gameConstants';
 import type { MacroState } from '$lib/game/types';
 
 function makeMacro(overrides: Partial<MacroState> = {}): MacroState {
@@ -19,7 +20,7 @@ function makeMacro(overrides: Partial<MacroState> = {}): MacroState {
         aiProductivityGain: 0.01,
         yearsElapsed: 0,
         yearsOnBtcStandard: 0,
-        btcCirculatingSupply: 18_700_000,
+        btcCirculatingSupply: BTC_AVAILABLE_SUPPLY,
         companyBtcHoldings: 0,
         globalGdp: 100_000_000_000_000,
         cumulativeInflation: 0,
@@ -31,7 +32,7 @@ function makeMacro(overrides: Partial<MacroState> = {}): MacroState {
 describe('getBtcScarcityUtilizationPremium', () => {
     it('returns 0 when utilization below threshold', () => {
         expect(getBtcScarcityUtilizationPremium(0)).toBe(0);
-        expect(getBtcScarcityUtilizationPremium(0.2)).toBe(0);
+        expect(getBtcScarcityUtilizationPremium(0.05)).toBe(0);
     });
 
     it('returns moderate premium at 50% utilization', () => {
@@ -43,7 +44,7 @@ describe('getBtcScarcityUtilizationPremium', () => {
     it('returns strong premium at 80% utilization', () => {
         const premium = getBtcScarcityUtilizationPremium(0.8);
         expect(premium).toBeGreaterThan(0.15);
-        expect(premium).toBeLessThan(0.6);
+        expect(premium).toBeLessThanOrEqual(1);
     });
 
     it('returns strongest premium at 100% utilization', () => {

@@ -5,6 +5,7 @@ import {
     BTC_AVAILABLE_SUPPLY,
     EXTERNAL_BTC_HOLDING_FRACTION
 } from '$lib/game/constants/gameConstants';
+import { formatBitcoinAmount } from '$lib/game/utils/currencyDisplay';
 import { formatCompactCurrency, formatCompactNumber } from '$lib/utils/compactNumberFormatting';
 
 function getBtcDisplayCap(macro: MacroState): number {
@@ -29,7 +30,7 @@ export function formatSharePrice(
         return macro?.monetaryStandard === 'bitcoin' ? '₿0' : '$0.00';
     }
     if (macro?.monetaryStandard === 'bitcoin') {
-        return formatCurrency(amount, macro, 'bitcoin');
+        return formatBitcoinAmount(amount);
     }
     if (amount >= 1) {
         return formatCurrency(amount, macro, mode);

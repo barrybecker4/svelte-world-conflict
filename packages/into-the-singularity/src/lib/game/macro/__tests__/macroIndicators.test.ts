@@ -11,12 +11,14 @@ import {
     updateBitcoinAdoption,
     updateFiatConfidence,
     checkMonetaryStandardTransition,
+    wouldTransitionToBitcoin,
     updateFearIndexMeanReversion,
     updatePoliticalStabilityMeanReversion
 } from '../macroIndicators';
 import type { MacroState, GameState } from '../../types';
 import type { Company } from '../../types';
 import { createEmptyPortfolio } from '../../market/investments';
+import { BTC_AVAILABLE_SUPPLY } from '../../constants/gameConstants';
 
 const BASE_ASSET_PRICES = {
     stockIndex: 100,
@@ -194,7 +196,7 @@ describe('updateGDPGrowth', () => {
 });
 
 describe('updateBitcoinAdoption', () => {
-    const supply = 18_700_000;
+    const supply = BTC_AVAILABLE_SUPPLY;
     const maxGameHoldings = supply * 0.25;
 
     it('increases adoption more when company BTC holdings are high', () => {
@@ -412,7 +414,7 @@ describe('checkMonetaryStandardTransition', () => {
         expect(macro.monetaryStandard).toBe('transitional');
     });
 
-    it('transitions to bitcoin when adoption > 60 and fiat confidence < 40', () => {
+    it('stays transitional when adoption > 60 and fiat confidence < 40 (bitcoin_standard fires via cascade six months later)', () => {
         const macro = minimalMacro({
             monetaryStandard: 'fiat',
             bitcoinAdoption: 65,
@@ -420,11 +422,11 @@ describe('checkMonetaryStandardTransition', () => {
         }) as MacroState;
         const gameState = minimalGameState(macro);
         checkMonetaryStandardTransition(macro, gameState);
-        expect(macro.monetaryStandard).toBe('bitcoin');
+        expect(macro.monetaryStandard).toBe('transitional');
         expect(macro.fiatConfidence).toBe(0);
     });
 
-    it('transitions to bitcoin when adoption >= 99 regardless of fiat confidence', () => {
+    it('stays transitional when adoption >= 99 (bitcoin_standard fires via cascade six months later)', () => {
         const macro = minimalMacro({
             monetaryStandard: 'transitional',
             bitcoinAdoption: 100,
@@ -432,21 +434,25 @@ describe('checkMonetaryStandardTransition', () => {
         }) as MacroState;
         const gameState = minimalGameState(macro);
         checkMonetaryStandardTransition(macro, gameState);
-        expect(macro.monetaryStandard).toBe('bitcoin');
+        expect(macro.monetaryStandard).toBe('transitional');
         expect(macro.fiatConfidence).toBe(0);
     });
 
-    it('resets yearsOnBtcStandard when transitioning to bitcoin', () => {
+    it('wouldTransitionToBitcoin returns true when adoption/confidence threshold met', () => {
+        expect(wouldTransitionToBitcoin(minimalMacro({ bitcoinAdoption: 99, fiatConfidence: 50 }) as MacroState)).toBe(true);
+        expect(wouldTransitionToBitcoin(minimalMacro({ bitcoinAdoption: 65, fiatConfidence: 35 }) as MacroState)).toBe(true);
+        expect(wouldTransitionToBitcoin(minimalMacro({ bitcoinAdoption: 50, fiatConfidence: 40 }) as MacroState)).toBe(false);
+    });
+
+    it('preserves bitcoin standard once set by bitcoin_standard event', () => {
         const macro = minimalMacro({
-            monetaryStandard: 'fiat',
-            yearsOnBtcStandard: 5,
-            bitcoinAdoption: 65,
-            fiatConfidence: 35
+            monetaryStandard: 'bitcoin',
+            bitcoinAdoption: 100,
+            fiatConfidence: 0
         }) as MacroState;
         const gameState = minimalGameState(macro);
         checkMonetaryStandardTransition(macro, gameState);
         expect(macro.monetaryStandard).toBe('bitcoin');
-        expect(macro.yearsOnBtcStandard).toBe(0);
     });
 });
 

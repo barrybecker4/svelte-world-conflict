@@ -41,10 +41,10 @@ function makeGameState(macro: MacroState, companies: Map<string, Company>): Game
 
 describe('decayBtcCirculatingSupply', () => {
     it('reduces supply by decay factor', () => {
-        const macro = makeMacro({ btcCirculatingSupply: 18_700_000 });
+        const macro = makeMacro({ btcCirculatingSupply: BTC_AVAILABLE_SUPPLY });
         decayBtcCirculatingSupply(macro);
-        expect(macro.btcCirculatingSupply).toBeLessThan(18_700_000);
-        expect(macro.btcCirculatingSupply).toBeCloseTo(18_700_000 * (1 - 0.005), -3);
+        expect(macro.btcCirculatingSupply).toBeLessThan(BTC_AVAILABLE_SUPPLY);
+        expect(macro.btcCirculatingSupply).toBeCloseTo(BTC_AVAILABLE_SUPPLY * (1 - 0.005), -3);
     });
 
     it('floors supply at 10M', () => {
@@ -94,5 +94,32 @@ describe('updateBitcoinAdoption', () => {
             updateBitcoinAdoption(macro, gameState);
         }
         expect(macro.bitcoinAdoption).toBeGreaterThan(initial);
+    });
+
+    it('increases adoption more when inflation > 20%', () => {
+        const random = Math.random;
+        Math.random = () => 0.5;
+        try {
+            const companies = new Map<string, Company>();
+            const baseMacro = {
+                bitcoinAdoption: 15,
+                btcCirculatingSupply: BTC_AVAILABLE_SUPPLY,
+                companyBtcHoldings: 0,
+                fiatConfidence: 60,
+                activeEvents: [],
+                monetaryStandard: 'fiat' as const
+            };
+            const macroLow = makeMacro({ ...baseMacro, inflationRate: 0.05 });
+            const macroHigh = makeMacro({ ...baseMacro, inflationRate: 0.25 });
+            const gameStateLow = makeGameState(macroLow, companies);
+            const gameStateHigh = makeGameState(macroHigh, companies);
+            for (let i = 0; i < 200; i++) {
+                updateBitcoinAdoption(macroLow, gameStateLow);
+                updateBitcoinAdoption(macroHigh, gameStateHigh);
+            }
+            expect(macroHigh.bitcoinAdoption).toBeGreaterThan(macroLow.bitcoinAdoption);
+        } finally {
+            Math.random = random;
+        }
     });
 });
