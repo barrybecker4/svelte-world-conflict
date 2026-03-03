@@ -30,7 +30,9 @@ export function createEmptyPortfolio(): Portfolio {
 }
 
 /**
- * Calculate total portfolio value
+ * Calculate total portfolio value.
+ * Under Bitcoin standard, returns BTC (asset prices are stored in BTC; Option A).
+ * Under fiat/transitional, returns dollars.
  */
 export function calculatePortfolioValue(
     portfolio: Portfolio,
@@ -39,19 +41,19 @@ export function calculatePortfolioValue(
 ): number {
     let total = 0;
 
-    // Standard assets
-    total += portfolio.stock_index * macro.assetPrices.stockIndex;
-    total += portfolio.bond_index * macro.assetPrices.bondIndex;
-    total += portfolio.gold * macro.assetPrices.gold;
     if (macro.monetaryStandard === 'bitcoin') {
-        // Under Bitcoin standard, portfolio.bitcoin was merged into cash at transition; do not count it here to avoid double-counting or inflated display.
-        // total += 0 for bitcoin
+        total += portfolio.stock_index * macro.assetPrices.stockIndex;
+        total += portfolio.bond_index * macro.assetPrices.bondIndex;
+        total += portfolio.gold * macro.assetPrices.gold;
+        total += portfolio.real_estate * macro.assetPrices.realEstate;
     } else {
+        total += portfolio.stock_index * macro.assetPrices.stockIndex;
+        total += portfolio.bond_index * macro.assetPrices.bondIndex;
+        total += portfolio.gold * macro.assetPrices.gold;
         total += portfolio.bitcoin * macro.assetPrices.bitcoin;
+        total += portfolio.real_estate * macro.assetPrices.realEstate;
     }
-    total += portfolio.real_estate * macro.assetPrices.realEstate;
 
-    // Player company shares
     for (const [founderId, shares] of portfolio.player_companies) {
         const company = getCompanyByFounderId(companies, founderId);
         if (company) {
@@ -162,10 +164,7 @@ function executeMarketOrder(
     if (resolved.error) return { success: false, error: resolved.error };
 
     let price = resolved.price;
-    if (macro.monetaryStandard === 'bitcoin') {
-        const btcPrice = macro.assetPrices?.bitcoin ?? 1;
-        if (btcPrice > 0) price = price / btcPrice;
-    }
+    // Under Bitcoin standard, non-BTC asset prices are already in BTC (Option A)
     let quantity: number;
 
     const portfolio = company.portfolio as Portfolio;

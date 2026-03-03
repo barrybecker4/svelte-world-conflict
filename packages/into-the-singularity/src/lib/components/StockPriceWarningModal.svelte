@@ -39,7 +39,7 @@
             <div class="space-y-6">
                 <div class="bg-amber-900 bg-opacity-30 border border-amber-700 rounded-lg p-4">
                     <p class="text-xl text-amber-200 font-semibold">
-                        Your company's stock has dropped below $1. Bankruptcy risk is imminent.
+                        {event.description ?? "Your company's stock has dropped below $1. Bankruptcy risk is imminent."}
                     </p>
                 </div>
 

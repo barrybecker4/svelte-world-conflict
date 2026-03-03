@@ -1,6 +1,7 @@
 <script lang="ts">
     import { currentCompany, macroState } from '$lib/stores/gameState';
     import { currencyMode } from '$lib/stores/currencyDisplay';
+    import { toNumeraireForDisplayCost } from '$lib/game/utils/currencyDisplay';
     import { AI_TIERS, getAIAnnualCost } from '$lib/game/constants';
     import { formatCurrency as formatCurrencyUtil } from '$lib/utils/currencyFormatting';
     import { MetricTooltip, CurrencyAmount } from 'shared-ui';
@@ -13,6 +14,8 @@
 
     // Reactive currency formatter - updates when mode changes
     let formatCurrency = $derived((amount: number | null | undefined) => formatCurrencyUtil(amount, macro, mode));
+    // AI costs from getAIAnnualCost are in dollars; convert to numeraire for display when bitcoin standard
+    let costInNumeraire = $derived((dollars: number) => toNumeraireForDisplayCost(dollars, macro));
 </script>
 
 {#if company && macro}
@@ -78,13 +81,13 @@
                             <div class="text-right">
                                 <div class="text-base font-semibold">{formatEmployeeCount(tier.count)}</div>
                                 {#if isAvailable}
-                                    <div class="text-xs text-gray-400"><CurrencyAmount value={formatCurrency(annualCost)} />/yr</div>
+                                    <div class="text-xs text-gray-400"><CurrencyAmount value={formatCurrency(costInNumeraire(annualCost))} />/yr</div>
                                 {/if}
                             </div>
                         </div>
                         {#if isAvailable && tier.count > 0}
                             <div class="text-xs text-gray-500">
-                                Total: <CurrencyAmount value={formatCurrency(annualCost * tier.count)} />/yr
+                                Total: <CurrencyAmount value={formatCurrency(costInNumeraire(annualCost * tier.count))} />/yr
                             </div>
                         {/if}
                     </div>

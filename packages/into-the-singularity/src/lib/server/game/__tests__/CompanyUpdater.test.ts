@@ -97,10 +97,12 @@ describe('updateCompany', () => {
             state.macro.assetPrices.bitcoin = 100_000;
             state.macro.btcCirculatingSupply = BTC_AVAILABLE_SUPPLY;
             state.macro.globalGdp = 1e14;
+            state.macro.globalGdpBtc = 1e6;
+            state.macro.btcPerDollarAtTransition = 1 / 100_000;
 
             company.cash = 1000;
             company.valuation = 50_000_000;
-            company.trailingAnnualRevenue = 10_000_000;
+            company.trailingAnnualRevenue = 100;
             company.totalDebt = 0;
             if (!company.portfolio) company.portfolio = { stock_index: 0, bond_index: 0, gold: 0, bitcoin: 0, real_estate: 0, player_companies: new Map() };
             company.portfolio.stock_index = 0;

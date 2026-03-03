@@ -1,7 +1,7 @@
 // Corporate metrics calculator - encapsulates all company-related calculations
 
 import type { Company, MacroState, Industry, AIEmployeeCounts } from '$lib/game/types';
-import { INDUSTRIES, getAIMonthlyCost } from '$lib/game/constants';
+import { INDUSTRIES, INDUSTRY_IDS, getAIMonthlyCost } from '$lib/game/constants';
 import { calculateBudgetAllocationEfficiency } from '$lib/game/constants/industryBudgetPreferences';
 import {
     DAYS_PER_YEAR,
@@ -32,28 +32,42 @@ export class CorporateCalculator {
     /**
      * Calculate current Total Addressable Market (TAM) for an industry
      * TAM grows over time based on economic growth, tech milestones, and events.
-     * Under fiat/transitional, nominal TAM scales with cumulative inflation.
+     * Under fiat/transitional, nominal TAM scales with cumulative inflation (output in dollars).
+     * Under Bitcoin standard, TAM is derived from globalGdpBtc natively (output in BTC).
      * Financial services TAM shrinks as bitcoin adoption rises (less borrowing/lending, deflation).
      */
     static calculateCurrentTAM(industry: Industry, macro: MacroState): number {
         const industryConfig = INDUSTRIES[industry];
         const baseTAM = industryConfig.baseTAM;
 
-        // TAM grows with GDP growth over time
-        const yearsElapsed = macro.yearsElapsed;
-        const cumulativeGrowth = Math.pow(1 + macro.gdpGrowthRate, yearsElapsed);
-
         // Apply event-based TAM modifiers (events + tech milestones)
         const eventModifier = macro.industryTAMModifiers?.[industry] || 1.0;
 
+        if (macro.monetaryStandard === 'bitcoin' && macro.globalGdpBtc != null && macro.globalGdpBtc > 0) {
+            const totalBaseTAM = INDUSTRY_IDS.reduce(
+                (sum, id) => sum + INDUSTRIES[id].baseTAM,
+                0
+            );
+            const industryShare = totalBaseTAM > 0 ? baseTAM / totalBaseTAM : 0;
+            let tamBtc = industryShare * macro.globalGdpBtc * eventModifier;
+
+            if (industry === 'finance') {
+                const financeMultiplier =
+                    1 - (macro.bitcoinAdoption / 100) * (1 - FINANCE_TAM_AT_FULL_BTC_STANDARD);
+                tamBtc *= financeMultiplier;
+            }
+
+            return tamBtc;
+        }
+
+        const yearsElapsed = macro.yearsElapsed;
+        const cumulativeGrowth = Math.pow(1 + macro.gdpGrowthRate, yearsElapsed);
         let tam = baseTAM * cumulativeGrowth * eventModifier;
 
-        // Nominal TAM grows with inflation under fiat/transitional (revenue aligns with cost inflation)
         if (macro.monetaryStandard === 'fiat' || macro.monetaryStandard === 'transitional') {
             tam *= 1 + macro.cumulativeInflation;
         }
 
-        // Financial services TAM falls as bitcoin adoption rises (90% drop at full bitcoin standard)
         if (industry === 'finance') {
             const financeMultiplier =
                 1 - (macro.bitcoinAdoption / 100) * (1 - FINANCE_TAM_AT_FULL_BTC_STANDARD);
@@ -131,16 +145,25 @@ export class CorporateCalculator {
     /**
      * Calculate average AI cost per human-equivalent employee
      * Accounts for productivity multiplier (more productive AI = lower effective cost)
+     * Under Bitcoin standard, returns cost in BTC.
      */
     static calculateEffectiveAICostPerHumanEquivalent(company: Company, macro: MacroState): number {
         const gameYear = new Date().getFullYear() + macro.yearsElapsed;
         const productivityMultiplier = this.calculateAIProductivityMultiplier(company, macro);
 
-        // Use worker tier as baseline (most common)
-        const baseAICost = getAIMonthlyCost('worker', gameYear);
+        let baseAICost = getAIMonthlyCost('worker', gameYear);
+        if (macro.monetaryStandard === 'bitcoin') {
+            const btcPerDollar =
+                (macro.btcPerDollarAtTransition ?? 0) > 0
+                    ? macro.btcPerDollarAtTransition!
+                    : macro.assetPrices?.bitcoin && macro.assetPrices.bitcoin > 0
+                      ? 1 / macro.assetPrices.bitcoin
+                      : 1;
+            baseAICost *=
+                btcPerDollar *
+                Math.pow(1 - (macro.btcDeflationRate ?? 0), macro.yearsOnBtcStandard ?? 0);
+        }
 
-        // Effective cost = actual cost / productivity multiplier
-        // If 1 AI = 1.5 humans, then effective cost per human = cost / 1.5
         return baseAICost / productivityMultiplier;
     }
 

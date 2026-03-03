@@ -1,7 +1,7 @@
 <script lang="ts">
     import type { Company, MacroState } from '$lib/game/types';
     import { formatCompactNumber } from '$lib/utils/compactNumberFormatting';
-    import { formatBitcoinAmount, formatBitcoinAmountOrThrow } from '$lib/game/utils/currencyDisplay';
+    import { formatBitcoinAmount, formatBitcoinAmountOrThrow, toNumeraireForDisplay } from '$lib/game/utils/currencyDisplay';
     import { MetricTooltip, CurrencyAmount } from 'shared-ui';
 
     interface Props {
@@ -57,7 +57,7 @@
             <MetricTooltip text={`Number of stock index shares owned by ${companyLabel}. The value below shows the total market value of these holdings.`} />
         </div>
         <div class="text-base font-semibold">{formatCompactNumber(company.portfolio.stock_index)} shares</div>
-        <div class="text-xs text-gray-500"><CurrencyAmount value={formatCurrency(company.portfolio.stock_index * macro.assetPrices.stockIndex)} /></div>
+        <div class="text-xs text-gray-500"><CurrencyAmount value={formatCurrency(isBitcoinStandard ? company.portfolio.stock_index * macro.assetPrices.stockIndex : toNumeraireForDisplay(company.portfolio.stock_index * macro.assetPrices.stockIndex, macro))} /></div>
     </div>
     {#if !isBitcoinStandard}
         <div>
@@ -66,7 +66,7 @@
                 <MetricTooltip text={`Number of bond index shares owned by ${companyLabel}. The value below shows the total market value of these holdings.`} />
             </div>
             <div class="text-base font-semibold">{formatCompactNumber(company.portfolio.bond_index)} shares</div>
-            <div class="text-xs text-gray-500"><CurrencyAmount value={formatCurrency(company.portfolio.bond_index * macro.assetPrices.bondIndex)} /></div>
+            <div class="text-xs text-gray-500"><CurrencyAmount value={formatCurrency(isBitcoinStandard ? company.portfolio.bond_index * macro.assetPrices.bondIndex : toNumeraireForDisplay(company.portfolio.bond_index * macro.assetPrices.bondIndex, macro))} /></div>
         </div>
     {/if}
     <div>
@@ -75,7 +75,7 @@
             <MetricTooltip text={`Amount of gold (in ounces) owned by ${companyLabel}. The value below shows the total market value of these holdings.`} />
         </div>
         <div class="text-base font-semibold">{formatCompactNumber(company.portfolio.gold)} oz</div>
-        <div class="text-xs text-gray-500"><CurrencyAmount value={formatCurrency(company.portfolio.gold * macro.assetPrices.gold)} /></div>
+        <div class="text-xs text-gray-500"><CurrencyAmount value={formatCurrency(isBitcoinStandard ? company.portfolio.gold * macro.assetPrices.gold : toNumeraireForDisplay(company.portfolio.gold * macro.assetPrices.gold, macro))} /></div>
     </div>
     {#if !isBitcoinStandard}
         <div>
@@ -84,7 +84,7 @@
                 <MetricTooltip text={`Amount of Bitcoin owned by ${companyLabel}. The value below shows the total market value of these holdings.`} />
             </div>
             <div class="text-base font-semibold"><CurrencyAmount value={formatBitcoinAmount(company.portfolio.bitcoin)} /></div>
-            <div class="text-xs text-gray-500"><CurrencyAmount value={formatCurrency(company.portfolio.bitcoin * macro.assetPrices.bitcoin)} /></div>
+            <div class="text-xs text-gray-500"><CurrencyAmount value={formatCurrency(toNumeraireForDisplay(company.portfolio.bitcoin * macro.assetPrices.bitcoin, macro))} /></div>
         </div>
     {/if}
     <div>
@@ -93,6 +93,6 @@
             <MetricTooltip text={`Number of real estate units owned by ${companyLabel}. The value below shows the total market value of these holdings.`} />
         </div>
         <div class="text-base font-semibold">{formatCompactNumber(company.portfolio.real_estate)} units</div>
-        <div class="text-xs text-gray-500"><CurrencyAmount value={formatCurrency(company.portfolio.real_estate * macro.assetPrices.realEstate)} /></div>
+        <div class="text-xs text-gray-500"><CurrencyAmount value={formatCurrency(isBitcoinStandard ? company.portfolio.real_estate * macro.assetPrices.realEstate : toNumeraireForDisplay(company.portfolio.real_estate * macro.assetPrices.realEstate, macro))} /></div>
     </div>
 </div>
