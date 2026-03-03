@@ -1,7 +1,7 @@
 <script lang="ts">
     import type { Company, MacroState } from '$lib/game/types';
     import { formatCompactNumber } from '$lib/utils/compactNumberFormatting';
-    import { formatBitcoinAmount } from '$lib/game/utils/currencyDisplay';
+    import { formatBitcoinAmount, formatBitcoinAmountOrThrow } from '$lib/game/utils/currencyDisplay';
     import { MetricTooltip, CurrencyAmount } from 'shared-ui';
 
     interface Props {
@@ -37,7 +37,7 @@
                     Cash
                     <MetricTooltip text="Cash reserves in BTC. Under Bitcoin standard the unit of account is Bitcoin; there is no separate Bitcoin asset." />
                 </div>
-                <div class="text-base font-semibold"><CurrencyAmount value={formatBitcoinAmount(cashOrLiquidBtc)} /></div>
+                <div class="text-base font-semibold"><CurrencyAmount value={formatBitcoinAmountOrThrow(cashOrLiquidBtc, macro, 'Cash')} /></div>
                 <div class="text-xs text-gray-500">—</div>
             </div>
         {:else}

@@ -23,6 +23,13 @@ export function createMacroSnapshotFromMacro(macro: MacroState): MacroHistorySna
     if (macro.globalGdp == null) {
         throw new Error('macro.globalGdp is required');
     }
+    const btcPrice = macro.assetPrices?.bitcoin;
+    if (btcPrice == null || btcPrice <= 0 || !Number.isFinite(btcPrice)) {
+        throw new Error(
+            `Cannot record macro snapshot: assetPrices.bitcoin must be a positive number (got ${btcPrice}). ` +
+                'Indicates a logic bug; fix the code path that left Bitcoin price invalid.'
+        );
+    }
     return {
         gdpGrowthRate: macro.gdpGrowthRate,
         globalGdp: macro.globalGdp,
@@ -42,7 +49,7 @@ export function createMacroSnapshotFromMacro(macro: MacroState): MacroHistorySna
             stockIndex: macro.assetPrices.stockIndex || 0,
             bondIndex: macro.assetPrices.bondIndex || 0,
             gold: macro.assetPrices.gold || 0,
-            bitcoin: macro.assetPrices.bitcoin || 0,
+            bitcoin: btcPrice,
             realEstate: macro.assetPrices.realEstate || 0
         },
         companySharePrices: {}

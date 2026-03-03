@@ -7,13 +7,32 @@ import {
 } from '$lib/game/constants/gameConstants';
 
 /** Max BTC to show when displaying in BTC. Under bitcoin standard uses allocable supply; otherwise circulating. */
-function getDisplayCapSupply(macro: MacroState | null | undefined): number {
+export function getDisplayCapSupply(macro: MacroState | null | undefined): number {
     const supply = macro?.btcCirculatingSupply ?? BTC_AVAILABLE_SUPPLY;
     if (supply == null || supply <= 0) return BTC_AVAILABLE_SUPPLY;
     if (macro?.monetaryStandard === 'bitcoin') {
         return supply * (1 - EXTERNAL_BTC_HOLDING_FRACTION);
     }
     return supply;
+}
+
+/**
+ * Format a BTC amount for display. Throws if amount exceeds allocable supply (logic error; fail fast).
+ * Use when displaying company cash, net worth, debt, or credit under Bitcoin standard.
+ */
+export function formatBitcoinAmountOrThrow(
+    btc: number,
+    macro: MacroState | null | undefined,
+    label: string
+): string {
+    const cap = getDisplayCapSupply(macro);
+    if (btc > cap) {
+        throw new Error(
+            `Logic error: ${label} (${btc} BTC) exceeds allocable Bitcoin supply (${cap}). ` +
+                'No entity can hold more than the game-allocable supply; fix the conversion or flow that produced this value.'
+        );
+    }
+    return formatBitcoinAmount(btc);
 }
 
 export type CurrencyMode = 'fiat' | 'bitcoin';
@@ -134,9 +153,14 @@ export class CurrencyDisplay {
         }
         const useBtcOnly = macro?.monetaryStandard === 'bitcoin';
         if (useBtcOnly || this.mode === 'bitcoin') {
-            let btcAmount = amountInFiat / btcPrice;
+            const btcAmount = amountInFiat / btcPrice;
             const cap = getDisplayCapSupply(macro);
-            btcAmount = Math.min(btcAmount, cap);
+            if (btcAmount > cap) {
+                throw new Error(
+                    `Logic error: amount (${btcAmount} BTC) exceeds allocable Bitcoin supply (${cap}). ` +
+                        'Fix the conversion or flow that produced this value.'
+                );
+            }
             return this.formatBTC(btcAmount);
         }
         return this.formatUSD(amountInFiat);
@@ -151,10 +175,15 @@ export class CurrencyDisplay {
             return this.format(amountInFiat, btcPrice, macro);
         }
         const usd = this.formatUSD(amountInFiat ?? 0);
-        let btcAmount = amountInFiat != null && !isNaN(amountInFiat) ? amountInFiat / btcPrice : 0;
+        const btcAmount = amountInFiat != null && !isNaN(amountInFiat) ? amountInFiat / btcPrice : 0;
         if (this.mode === 'bitcoin') {
             const cap = getDisplayCapSupply(macro);
-            btcAmount = Math.min(btcAmount, cap);
+            if (btcAmount > cap) {
+                throw new Error(
+                    `Logic error: amount (${btcAmount} BTC) exceeds allocable Bitcoin supply (${cap}). ` +
+                        'Fix the conversion or flow that produced this value.'
+                );
+            }
         }
         const btc = this.formatBTC(btcAmount);
 

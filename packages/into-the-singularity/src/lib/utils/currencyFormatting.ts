@@ -57,9 +57,14 @@ export function formatLargeCurrency(
         const currencyDisplay = new CurrencyDisplay('bitcoin');
         const btcPrice = currencyDisplay.getBtcPrice(macro);
         if (btcPrice <= 0) return '₿0';
-        let btcAmount = amount / btcPrice;
+        const btcAmount = amount / btcPrice;
         const cap = getBtcDisplayCap(macro);
-        btcAmount = Math.min(btcAmount, cap);
+        if (btcAmount > cap) {
+            throw new Error(
+                `Logic error: amount (${btcAmount} BTC) exceeds allocable Bitcoin supply (${cap}). ` +
+                    'Fix the conversion or flow that produced this value.'
+            );
+        }
         return `₿${formatCompactNumber(btcAmount)}`;
     }
     return formatCompactCurrency(amount);

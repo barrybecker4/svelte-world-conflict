@@ -180,8 +180,8 @@ function handleAssetTrade(game: GameRecord, company: Company, data: unknown): st
         const btcPrice = stateMacro.assetPrices?.bitcoin ?? 1;
         company.netWorth =
             btcPrice > 0
-                ? company.cash + (company.valuation + portfolioValue) / btcPrice - company.totalDebt
-                : company.cash - company.totalDebt;
+                ? company.cash + company.valuation + portfolioValue / btcPrice - (company.totalDebt ?? 0)
+                : company.cash - (company.totalDebt ?? 0);
     } else {
         company.netWorth = company.cash + company.valuation + portfolioValue - company.totalDebt;
     }
@@ -266,8 +266,8 @@ function handleStockBuyback(game: GameRecord, company: Company, data: unknown): 
         const btcPrice = macro.assetPrices?.bitcoin ?? 1;
         company.netWorth =
             btcPrice > 0
-                ? company.cash + (company.valuation + portfolioValue) / btcPrice - company.totalDebt
-                : company.cash - company.totalDebt;
+                ? company.cash + company.valuation + portfolioValue / btcPrice - (company.totalDebt ?? 0)
+                : company.cash - (company.totalDebt ?? 0);
     } else {
         company.netWorth = company.cash + company.valuation + portfolioValue - company.totalDebt;
     }

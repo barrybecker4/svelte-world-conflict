@@ -86,8 +86,8 @@ export function updateCompany(company: Company, state: GameState): void {
         const btcPrice = macro.assetPrices?.bitcoin ?? 1;
         company.netWorth =
             btcPrice > 0
-                ? company.cash + (company.valuation + portfolioValue) / btcPrice - company.totalDebt
-                : company.cash - company.totalDebt;
+                ? company.cash + company.valuation + portfolioValue / btcPrice - (company.totalDebt ?? 0)
+                : company.cash - (company.totalDebt ?? 0);
     } else {
         company.netWorth = company.cash + company.valuation + portfolioValue - company.totalDebt;
     }

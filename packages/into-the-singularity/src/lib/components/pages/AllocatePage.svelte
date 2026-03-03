@@ -261,6 +261,7 @@ import { WEEKS_PER_YEAR, getMaxHumanEmployeesPerCompany } from '$lib/game/consta
             {maxLoanRepay}
             {stepLoanRepay}
             {company}
+            {macro}
             {formatCurrency}
             onBudgetChange={() => onBudgetChange()}
         />

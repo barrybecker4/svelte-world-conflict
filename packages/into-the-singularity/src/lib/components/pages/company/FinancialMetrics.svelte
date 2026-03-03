@@ -2,7 +2,7 @@
     import type { Company, MacroState } from '$lib/game/types';
     import { MetricTooltip, CurrencyAmount } from 'shared-ui';
     import { formatEmployeeCount } from '$lib/game/utils/companyUtils';
-    import { formatBitcoinAmount } from '$lib/game/utils/currencyDisplay';
+    import { formatBitcoinAmountOrThrow } from '$lib/game/utils/currencyDisplay';
 
     interface Props {
         selectedCompany: Company;
@@ -17,8 +17,28 @@
     const isBitcoinStandard = $derived(macro?.monetaryStandard === 'bitcoin');
     const cashDisplay = $derived(
         isBitcoinStandard
-            ? formatBitcoinAmount(selectedCompany.cash)
+            ? formatBitcoinAmountOrThrow(selectedCompany.cash, macro, 'Cash')
             : formatCurrency(selectedCompany.cash)
+    );
+    const netWorthDisplay = $derived(
+        isBitcoinStandard
+            ? formatBitcoinAmountOrThrow(selectedCompany.netWorth, macro, 'Net worth')
+            : formatCurrency(selectedCompany.netWorth)
+    );
+    const totalDebtDisplay = $derived(
+        isBitcoinStandard
+            ? formatBitcoinAmountOrThrow(selectedCompany.totalDebt ?? 0, macro, 'Total debt')
+            : formatCurrency(selectedCompany.totalDebt)
+    );
+    const creditLineDisplay = $derived(
+        isBitcoinStandard
+            ? formatBitcoinAmountOrThrow(selectedCompany.creditLine ?? 0, macro, 'Credit line')
+            : formatCurrency(selectedCompany.creditLine)
+    );
+    const creditAvailableDisplay = $derived(
+        isBitcoinStandard
+            ? formatBitcoinAmountOrThrow((selectedCompany.creditLine ?? 0) - (selectedCompany.creditUsed ?? 0), macro, 'Credit available')
+            : formatCurrency((selectedCompany.creditLine ?? 0) - (selectedCompany.creditUsed ?? 0))
     );
 </script>
 
@@ -37,9 +57,9 @@
                 Credit Line
                 <MetricTooltip text="The maximum amount of credit available to your company. Typically 50% of your valuation at the start of the year. Under Bitcoin standard, credit requires Bitcoin collateral." />
             </div>
-            <div class="text-base font-semibold"><CurrencyAmount value={formatCurrency(selectedCompany.creditLine)} /></div>
+            <div class="text-base font-semibold"><CurrencyAmount value={creditLineDisplay} /></div>
             <div class="text-xs text-gray-500 mt-0.5">
-                Available: <CurrencyAmount value={formatCurrency(selectedCompany.creditLine - selectedCompany.creditUsed)} />
+                Available: <CurrencyAmount value={creditAvailableDisplay} />
             </div>
         </div>
         <div>
@@ -47,7 +67,7 @@
                 Total Debt
                 <MetricTooltip text="The total amount of money your company owes, including loans and credit used. Debt incurs interest costs that must be paid daily." />
             </div>
-            <div class="text-base font-semibold"><CurrencyAmount value={formatCurrency(selectedCompany.totalDebt)} /></div>
+            <div class="text-base font-semibold"><CurrencyAmount value={totalDebtDisplay} /></div>
         </div>
         <div>
             <div class="text-xs text-gray-400 flex items-center">
@@ -89,7 +109,7 @@
                 Net Worth
                 <MetricTooltip text="The total financial position of the company: Cash + Valuation + Portfolio Value - Total Debt. This represents the company's true financial worth including all assets and liabilities." />
             </div>
-            <div class="text-base font-semibold"><CurrencyAmount value={formatCurrency(selectedCompany.netWorth)} /></div>
+            <div class="text-base font-semibold"><CurrencyAmount value={netWorthDisplay} /></div>
         </div>
         <div>
             <div class="text-xs text-gray-400 flex items-center">
