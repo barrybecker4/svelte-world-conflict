@@ -380,13 +380,17 @@ function applyDebtPaydownAtBitcoinStandard(
 /**
  * At Bitcoin standard transition: convert asset prices (stock index, bonds, gold, real estate) from
  * dollars to BTC once. Thereafter they evolve in BTC. Bitcoin is the numeraire and not converted.
+ * Uses marketBtcPrice for median home so it reflects true BTC purchasing power; effectiveBtcPrice
+ * (which can be distorted by bond conversion) is used for asset price conversion.
  */
 function convertAssetPricesToBtcAtTransition(
     macro: import('../types').MacroState,
-    effectiveBtcPrice: number
+    effectiveBtcPrice: number,
+    marketBtcPrice: number
 ): void {
     if (effectiveBtcPrice <= 0) return;
     const btcPerDollar = 1 / effectiveBtcPrice;
+    const realEstateIndex = macro.assetPrices?.realEstate;
     const keys: (keyof typeof macro.assetPrices)[] = ['stockIndex', 'bondIndex', 'gold', 'realEstate'];
     for (const key of keys) {
         const val = macro.assetPrices[key];
@@ -394,11 +398,11 @@ function convertAssetPricesToBtcAtTransition(
             macro.assetPrices[key] = val * btcPerDollar;
         }
     }
-    const realEstateBtc = macro.assetPrices.realEstate;
-    if (typeof realEstateBtc === 'number' && realEstateBtc > 0) {
-        macro.medianHomePriceBtc =
-            realEstateBtc * MEDIAN_HOME_USD_PER_REAL_ESTATE_INDEX || MEDIAN_HOME_BTC_INITIAL;
-    }
+    const medianHomeUsd =
+        (typeof realEstateIndex === 'number' && realEstateIndex > 0 ? realEstateIndex : 400) *
+        MEDIAN_HOME_USD_PER_REAL_ESTATE_INDEX;
+    macro.medianHomePriceBtc =
+        marketBtcPrice > 0 ? medianHomeUsd / marketBtcPrice : MEDIAN_HOME_BTC_INITIAL;
 }
 
 /**
@@ -519,7 +523,7 @@ export function triggerBitcoinStandardEvent(
     applyDebtPaydownAtBitcoinStandard(state, priceForRest);
     setGdpBtcAtBitcoinStandardTransition(macro, priceForRest);
     macro.btcPerDollarAtTransition = priceForRest > 0 ? 1 / priceForRest : undefined;
-    convertAssetPricesToBtcAtTransition(macro, priceForRest);
+    convertAssetPricesToBtcAtTransition(macro, priceForRest, btcPrice);
 
     if (!macro.occurredEventIds) macro.occurredEventIds = [];
     macro.occurredEventIds.push('bitcoin_standard');
