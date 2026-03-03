@@ -308,29 +308,67 @@ export function decideInvestments(context: AIDecisionContext): WeeklyBudget['inv
         return orders;
     }
 
-    const investCapPct = getDifficultyMultiplier(difficulty, { easy: 0.05, medium: 0.1, hard: 0.15 });
+    const investCapPct = getDifficultyMultiplier(difficulty, { easy: 0.05, medium: 0.12, hard: 0.2 });
     const maxInvestTotal = company.cash * investCapPct;
     let investedSoFar = 0;
+    const MIN_ORDER = 100;
 
-    if (
-        macro.bitcoinAdoption > 0.4 &&
-        macro.assetPrices.bitcoin > 0 &&
-        investedSoFar < maxInvestTotal
-    ) {
-        const btcAmount = Math.min(maxInvestTotal - investedSoFar, company.cash * 0.05);
-        if (btcAmount > 100) {
-            orders.push({ asset: 'bitcoin', type: 'market', side: 'buy', amount: btcAmount });
-            investedSoFar += btcAmount;
-        }
+    function addBuy(
+        asset: 'bitcoin' | 'stock_index' | 'bond_index' | 'gold',
+        cashFraction: number,
+        priceKey: keyof typeof macro.assetPrices,
+        condition: boolean
+    ): void {
+        if (!condition || investedSoFar >= maxInvestTotal) return;
+        const price = macro.assetPrices[priceKey] ?? 0;
+        if (price <= 0) return;
+        const amount = Math.min(maxInvestTotal - investedSoFar, company.cash * cashFraction);
+        if (amount <= MIN_ORDER) return;
+        orders.push({ asset, type: 'market', side: 'buy', amount });
+        investedSoFar += amount;
     }
 
-    if (
-        macro.marketSentiment > 0.4 &&
-        investedSoFar < maxInvestTotal
-    ) {
-        const stockAmount = Math.min(maxInvestTotal - investedSoFar, company.cash * 0.08);
-        if (stockAmount > 100) {
-            orders.push({ asset: 'stock_index', type: 'market', side: 'buy', amount: stockAmount });
+    if (difficulty === 'easy') {
+        if (
+            macro.bitcoinAdoption > 40 &&
+            (macro.assetPrices?.bitcoin ?? 0) > 0 &&
+            investedSoFar < maxInvestTotal
+        ) {
+            addBuy('bitcoin', 0.05, 'bitcoin', true);
+        }
+        if (macro.marketSentiment > 0.4 && investedSoFar < maxInvestTotal) {
+            addBuy('stock_index', 0.08, 'stockIndex', (macro.assetPrices?.stockIndex ?? 0) > 0);
+        }
+    } else if (difficulty === 'medium') {
+        if (
+            macro.bitcoinAdoption > 2 &&
+            (macro.assetPrices?.bitcoin ?? 0) > 0 &&
+            investedSoFar < maxInvestTotal
+        ) {
+            addBuy('bitcoin', 0.08, 'bitcoin', true);
+        }
+        if (macro.marketSentiment > 0.4 && investedSoFar < maxInvestTotal) {
+            addBuy('stock_index', 0.06, 'stockIndex', (macro.assetPrices?.stockIndex ?? 0) > 0);
+        }
+        if (macro.inflationRate > 0.05 && investedSoFar < maxInvestTotal) {
+            addBuy('gold', 0.03, 'gold', (macro.assetPrices?.gold ?? 0) > 0);
+        }
+        if (
+            macro.monetaryStandard !== 'bitcoin' &&
+            investedSoFar < maxInvestTotal &&
+            (macro.assetPrices?.bondIndex ?? 0) > 0
+        ) {
+            addBuy('bond_index', 0.02, 'bondIndex', true);
+        }
+    } else {
+        if ((macro.assetPrices?.bitcoin ?? 0) > 0 && investedSoFar < maxInvestTotal) {
+            addBuy('bitcoin', 0.20, 'bitcoin', true);
+        }
+        if (macro.marketSentiment > 0.4 && investedSoFar < maxInvestTotal) {
+            addBuy('stock_index', 0.04, 'stockIndex', (macro.assetPrices?.stockIndex ?? 0) > 0);
+        }
+        if (macro.inflationRate > 0.05 && investedSoFar < maxInvestTotal) {
+            addBuy('gold', 0.02, 'gold', (macro.assetPrices?.gold ?? 0) > 0);
         }
     }
 
