@@ -155,6 +155,17 @@ export function deserializeMacroState(macro: SerializedMacro | null | undefined)
             ? raw.btcCirculatingSupply
             : BTC_AVAILABLE_SUPPLY;
 
+    const assetPrices = raw.assetPrices && typeof raw.assetPrices === 'object' ? raw.assetPrices as Record<string, unknown> : null;
+    if (assetPrices != null) {
+        const btc = assetPrices.bitcoin;
+        if (btc == null || typeof btc !== 'number' || btc <= 0 || !Number.isFinite(btc)) {
+            throw new Error(
+                `Invalid persisted state: assetPrices.bitcoin must be a positive number (got ${btc}). ` +
+                    'Refusing to load state with missing or invalid Bitcoin price.'
+            );
+        }
+    }
+
     return {
         ...raw,
         initialStockIndex,

@@ -275,6 +275,12 @@ function convertCashToBtcForAllCompanies(state: GameState): void {
         if (company.creditLine != null && company.creditLine > 0) {
             company.creditLine = company.creditLine / btcPrice;
         }
+        if (company.valuation != null && company.valuation > 0) {
+            company.valuation = company.valuation / btcPrice;
+        }
+        if (company.valuationAtStartOfYear != null && company.valuationAtStartOfYear > 0) {
+            company.valuationAtStartOfYear = company.valuationAtStartOfYear / btcPrice;
+        }
     }
 }
 
@@ -332,15 +338,23 @@ function setGdpBtcAtBitcoinStandardTransition(macro: import('../types').MacroSta
  * Called from GameLoop after checkMonetaryStandardTransition. Pushes to occurredEventIds,
  * adds ActiveEvent to activeEvents, and appends to event log so the client shows the popup.
  * Converts all companies' bond holdings to Bitcoin at market price.
+ * @throws if macro.assetPrices.bitcoin is missing or <= 0 (indicates a logic bug; fail fast).
  */
 export function triggerBitcoinStandardEvent(state: GameState): void {
+    const macro = state.macro;
+    const btcPrice = macro.assetPrices?.bitcoin;
+    if (btcPrice == null || btcPrice <= 0 || !Number.isFinite(btcPrice)) {
+        throw new Error(
+            `Bitcoin standard transition requires a valid assetPrices.bitcoin (got ${btcPrice}). ` +
+                'Ensure macro.assetPrices.bitcoin is set and positive before monetary standard can transition to bitcoin.'
+        );
+    }
     convertBondsToBitcoinForAllCompanies(state);
     mergePortfolioBitcoinIntoCashForAllCompanies(state);
     convertCashToBtcForAllCompanies(state);
     applyDebtPaydownAtBitcoinStandard(state);
-    setGdpBtcAtBitcoinStandardTransition(state.macro);
+    setGdpBtcAtBitcoinStandardTransition(macro);
 
-    const macro = state.macro;
     if (!macro.occurredEventIds) macro.occurredEventIds = [];
     macro.occurredEventIds.push('bitcoin_standard');
     pruneOccurredEventIds(macro.occurredEventIds);

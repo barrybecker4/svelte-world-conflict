@@ -247,8 +247,8 @@ describe('CurrencyDisplay', () => {
         });
     });
 
-    describe('BTC display cap at supply', () => {
-        it('should cap displayed BTC at btcCirculatingSupply when macro is provided', () => {
+    describe('BTC display throws when amount exceeds allocable supply', () => {
+        it('should throw when converted BTC exceeds btcCirculatingSupply (macro provided)', () => {
             const display = new CurrencyDisplay('bitcoin');
             const supply = BTC_AVAILABLE_SUPPLY;
             const macroWithSupply: MacroState = {
@@ -259,33 +259,21 @@ describe('CurrencyDisplay', () => {
             };
             const displayPrice = display.getBtcPrice(macroWithSupply);
             const hugeFiat = 1e18;
-            const uncappedBtc = hugeFiat / displayPrice;
-            expect(uncappedBtc).toBeGreaterThan(supply);
-            const result = display.format(hugeFiat, displayPrice, macroWithSupply);
-            expect(result).toContain('₿');
-            expect(result).not.toMatch(/₿[0-9,]*(T|B|M|K)/);
-            const match = result.match(/₿([\d,]+)/);
-            expect(match).not.toBeNull();
-            const displayedBtc = parseFloat((match![1] ?? '').replace(/,/g, ''));
-            expect(displayedBtc).toBeLessThanOrEqual(supply + 1);
+            expect(() => display.format(hugeFiat, displayPrice, macroWithSupply)).toThrow(
+                /exceeds allocable Bitcoin supply/
+            );
         });
 
-        it('should cap at BTC_AVAILABLE_SUPPLY when macro has no btcCirculatingSupply', () => {
+        it('should throw when converted BTC exceeds supply (macro has no btcCirculatingSupply)', () => {
             const display = new CurrencyDisplay('bitcoin');
             const btcPrice = 1;
             const hugeFiat = 1e20;
-            const result = display.format(hugeFiat, btcPrice);
-            expect(result).toContain('₿');
-            const match = result.match(/₿([\d,]+)/);
-            expect(match).not.toBeNull();
-            const displayedBtc = parseFloat((match![1] ?? '').replace(/,/g, ''));
-            expect(displayedBtc).toBeLessThanOrEqual(BTC_AVAILABLE_SUPPLY + 1);
+            expect(() => display.format(hugeFiat, btcPrice)).toThrow(/exceeds allocable Bitcoin supply/);
         });
 
-        it('should cap at allocable supply under bitcoin standard (not full circulating)', () => {
+        it('should throw when amount exceeds allocable supply under bitcoin standard', () => {
             const display = new CurrencyDisplay('bitcoin');
             const supply = BTC_AVAILABLE_SUPPLY;
-            const allocableSupply = supply * (1 - EXTERNAL_BTC_HOLDING_FRACTION);
             const macroBtcStandard: MacroState = {
                 ...macro,
                 monetaryStandard: 'bitcoin',
@@ -295,13 +283,9 @@ describe('CurrencyDisplay', () => {
             };
             const displayPrice = display.getBtcPrice(macroBtcStandard);
             const hugeFiat = 1e18;
-            const result = display.format(hugeFiat, displayPrice, macroBtcStandard);
-            expect(result).toContain('₿');
-            const match = result.match(/₿([\d,]+)/);
-            expect(match).not.toBeNull();
-            const displayedBtc = parseFloat((match![1] ?? '').replace(/,/g, ''));
-            expect(displayedBtc).toBeLessThanOrEqual(allocableSupply + 1);
-            expect(displayedBtc).toBeLessThan(supply);
+            expect(() => display.format(hugeFiat, displayPrice, macroBtcStandard)).toThrow(
+                /exceeds allocable Bitcoin supply/
+            );
         });
     });
 

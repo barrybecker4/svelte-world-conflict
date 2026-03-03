@@ -1,6 +1,10 @@
 // Loan and credit calculations under different monetary standards
 
 import type { Company, MacroState } from '$lib/game/types';
+import {
+    BTC_AVAILABLE_SUPPLY,
+    EXTERNAL_BTC_HOLDING_FRACTION
+} from '$lib/game/constants/gameConstants';
 
 export interface LoanAnalysis {
     nominalRate: number;
@@ -38,23 +42,30 @@ export function calculateLoanCost(loanAmount: number, nominalInterestRate: numbe
 }
 
 /**
+ * Allocable BTC supply (max any company's credit/cash can be under Bitcoin standard).
+ */
+function getAllocableSupply(macro: MacroState): number {
+    const supply = macro.btcCirculatingSupply ?? BTC_AVAILABLE_SUPPLY;
+    return supply * (1 - EXTERNAL_BTC_HOLDING_FRACTION);
+}
+
+/**
  * Calculate credit availability for a company.
- * Under Bitcoin standard returns BTC (company.cash and valuation are in BTC for comparison).
+ * Under Bitcoin standard, valuation and cash are already in BTC (converted at transition); returns BTC capped at allocable supply.
  */
 export function calculateCreditAvailability(company: Company, macro: MacroState): number {
     if (macro.monetaryStandard === 'fiat') {
         const valuationAtStartOfYear = company.valuationAtStartOfYear || company.valuation;
         return valuationAtStartOfYear / 2;
     }
-    const valuationAtStartOfYear = company.valuationAtStartOfYear || company.valuation;
-    if (valuationAtStartOfYear <= 0) return 0;
-    const btcPrice = macro.assetPrices?.bitcoin ?? 1;
-    const valuationInBtc = btcPrice > 0 ? valuationAtStartOfYear / btcPrice : 0;
-    if (valuationInBtc <= 0) return 0;
+    const valuationInBtc = company.valuationAtStartOfYear ?? company.valuation;
+    if (valuationInBtc == null || valuationInBtc <= 0) return 0;
     const collateralValue = company.cash;
-    const collateralRatio = collateralValue / valuationInBtc;
+    const collateralRatio = valuationInBtc > 0 ? collateralValue / valuationInBtc : 0;
     const baseCreditLine = valuationInBtc / 2;
-    return baseCreditLine * 0.1 * Math.min(1, collateralRatio * 2);
+    const raw = baseCreditLine * 0.1 * Math.min(1, collateralRatio * 2);
+    const cap = getAllocableSupply(macro);
+    return Math.min(raw, cap);
 }
 
 /**

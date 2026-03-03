@@ -5,11 +5,13 @@
     import { calculateLoanCost, calculateCreditAvailability } from '$lib/game/market/loans';
     import { formatCurrency as formatCurrencyUtil, formatSharePrice as formatSharePriceUtil, formatLargeCurrency, formatEnergyThroughputTwPerDay } from '$lib/utils/currencyFormatting';
     import { getMacroTooltip } from '$lib/game/utils/macroTooltipCopy';
+    import { formatBitcoinAmount } from '$lib/game/utils/currencyDisplay';
     import { MetricTooltip, CurrencyAmount } from 'shared-ui';
 
     let company = $derived($currentCompany);
     let macro = $derived($macroState);
     let mode = $derived($currencyMode);
+    let isBitcoinStandard = $derived(macro?.monetaryStandard === 'bitcoin');
 
     // Reactive currency formatter - updates when mode changes
     let formatCurrency = $derived((amount: number | null | undefined) => formatCurrencyUtil(amount, macro, mode));
@@ -140,9 +142,9 @@
                         Credit Line
                         <MetricTooltip text="The maximum amount of credit available to your company. Typically 50% of your valuation at the start of the year. Under Bitcoin standard, credit requires Bitcoin collateral." />
                     </div>
-                    <div class="text-base font-semibold"><CurrencyAmount value={formatCurrency(company.creditLine)} /></div>
+                    <div class="text-base font-semibold"><CurrencyAmount value={isBitcoinStandard ? formatBitcoinAmount(company.creditLine) : formatCurrency(company.creditLine)} /></div>
                     <div class="text-xs text-gray-500 mt-0.5">
-                        Available: <CurrencyAmount value={formatCurrency(company.creditLine - company.creditUsed)} />
+                        Available: <CurrencyAmount value={isBitcoinStandard ? formatBitcoinAmount(company.creditLine - company.creditUsed) : formatCurrency(company.creditLine - company.creditUsed)} />
                     </div>
                 </div>
                 <div>
@@ -150,7 +152,7 @@
                         Total Debt
                         <MetricTooltip text="The total amount of money your company owes, including loans and credit used. Debt incurs interest costs that must be paid daily." />
                     </div>
-                    <div class="text-base font-semibold"><CurrencyAmount value={formatCurrency(company.totalDebt)} /></div>
+                    <div class="text-base font-semibold"><CurrencyAmount value={isBitcoinStandard ? formatBitcoinAmount(company.totalDebt) : formatCurrency(company.totalDebt)} /></div>
                     <div class="text-xs text-gray-500 mt-0.5">
                         Interest Rate: {(macro.interestRate * 100).toFixed(1)}%
                     </div>

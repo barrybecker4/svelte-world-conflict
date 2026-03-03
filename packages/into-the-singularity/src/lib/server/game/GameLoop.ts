@@ -23,6 +23,10 @@ import {
     resolvePendingPolicyQuestionsByRealtimeDeadline,
     prunePolicyDecisions
 } from '$lib/game/policy/policyQueue';
+import {
+    BTC_AVAILABLE_SUPPLY,
+    EXTERNAL_BTC_HOLDING_FRACTION
+} from '$lib/game/constants/gameConstants';
 
 /**
  * Under Bitcoin standard, portfolio.bitcoin was merged into cash at transition.
@@ -36,6 +40,30 @@ function ensureBitcoinStandardPortfolioSanity(state: GameState): void {
         if (company.portfolio && typeof company.portfolio === 'object' && (company.portfolio.bitcoin ?? 0) !== 0) {
             company.portfolio.bitcoin = 0;
         }
+    }
+}
+
+/** Allocable BTC supply; no single company can hold/owe more than this under Bitcoin standard. */
+function getAllocableSupply(state: GameState): number {
+    const supply = state.macro.btcCirculatingSupply ?? BTC_AVAILABLE_SUPPLY;
+    return supply * (1 - EXTERNAL_BTC_HOLDING_FRACTION);
+}
+
+/**
+ * Under Bitcoin standard, clamp company cash, credit, debt and valuation to allocable supply.
+ * Fixes old saves where conversion did not run or data was left in fiat.
+ */
+function ensureBitcoinStandardFinancialSanity(state: GameState): void {
+    if (state.macro.monetaryStandard !== 'bitcoin') return;
+    const cap = getAllocableSupply(state);
+    for (const company of state.companies.values()) {
+        if (company.status !== 'active') continue;
+        if (company.cash > cap) company.cash = cap;
+        if ((company.creditLine ?? 0) > cap) company.creditLine = cap;
+        if ((company.creditUsed ?? 0) > cap) company.creditUsed = cap;
+        if ((company.totalDebt ?? 0) > cap) company.totalDebt = cap;
+        if (company.valuation > cap) company.valuation = cap;
+        if ((company.valuationAtStartOfYear ?? 0) > cap) company.valuationAtStartOfYear = cap;
     }
 }
 
@@ -92,6 +120,7 @@ export class GameLoop {
         if (this.maybePauseForPendingPolicy(humanPlayerIds)) return;
 
         ensureBitcoinStandardPortfolioSanity(this.state);
+        ensureBitcoinStandardFinancialSanity(this.state);
         this.advanceMacroAndRecordSnapshot();
         this.updateCompaniesDaily();
         generatePeriodicEvents(this.state);
@@ -125,18 +154,19 @@ export class GameLoop {
 
     private advanceMacroAndRecordSnapshot(): void {
         const macro = this.state.macro;
+        const currentDate = this.state.currentDate;
+        // Update asset prices before monetary transition so triggerBitcoinStandardEvent
+        // always has a valid macro.assetPrices.bitcoin (MarketUpdater floors at 0.01).
+        updateMarketPrices(macro, currentDate);
         const oldStandard = macro.monetaryStandard;
         updateMacroEconomy(macro, this.state);
         if (oldStandard !== 'bitcoin' && macro.monetaryStandard === 'bitcoin') {
             triggerBitcoinStandardEvent(this.state);
         }
         recordSnapshot(this.state);
-        // Process black swan and tech milestones before daily market update so event-driven
-        // price drops (e.g. "Stock markets drop 15%") are applied to the previous close and
-        // are visible on charts instead of being applied after the simulated daily move.
+        // Process black swan and tech milestones so event-driven price drops are applied
+        // and visible on charts; updateLastSnapshotAfterEvents refreshes the last entry.
         this.processBlackSwanAndTechMilestones();
-        const currentDate = this.state.currentDate;
-        updateMarketPrices(macro, currentDate);
         updateAssetPrices(this.state);
     }
 

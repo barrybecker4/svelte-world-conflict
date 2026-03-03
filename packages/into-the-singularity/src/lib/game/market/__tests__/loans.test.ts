@@ -83,11 +83,11 @@ describe('loans - calculateCreditAvailability', () => {
         expect(credit).toBe(0);
     });
 
-    it('Bitcoin: credit scales with cash collateral ratio (returns BTC)', () => {
+    it('Bitcoin: credit scales with cash collateral ratio (valuation already in BTC)', () => {
         const company = makeCompany({
-            valuation: 5_000_000,
-            valuationAtStartOfYear: 5_000_000,
-            cash: 5_000_000
+            valuation: 100,
+            valuationAtStartOfYear: 100,
+            cash: 100
         });
         const macro = makeMacro({ monetaryStandard: 'bitcoin' });
         const credit = calculateCreditAvailability(company, macro);

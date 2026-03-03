@@ -1,6 +1,7 @@
 <script lang="ts">
     import { CurrencyAmount } from 'shared-ui';
     import type { GameState, Company, MacroState } from '$lib/game/types';
+    import { formatBitcoinAmountOrThrow } from '$lib/game/utils/currencyDisplay';
 
     interface Props {
         gameStateData: GameState;
@@ -70,11 +71,11 @@
         <div class="flex items-center gap-4">
             <div>
                 <div class="text-sm text-gray-400">Cash</div>
-                <div class="text-lg font-semibold"><CurrencyAmount value={formatCurrency(company?.cash || 0)} /></div>
+                <div class="text-lg font-semibold"><CurrencyAmount value={macro?.monetaryStandard === 'bitcoin' ? formatBitcoinAmountOrThrow(company?.cash ?? 0, macro, 'Cash') : formatCurrency(company?.cash || 0)} /></div>
             </div>
             <div>
                 <div class="text-sm text-gray-400">Net Worth</div>
-                <div class="text-lg font-semibold"><CurrencyAmount value={formatCurrency(company?.netWorth || 0)} /></div>
+                <div class="text-lg font-semibold"><CurrencyAmount value={macro?.monetaryStandard === 'bitcoin' ? formatBitcoinAmountOrThrow(company?.netWorth ?? 0, macro, 'Net worth') : formatCurrency(company?.netWorth || 0)} /></div>
             </div>
             {#if macro?.monetaryStandard !== 'bitcoin'}
                 <div>
