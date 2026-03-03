@@ -56,8 +56,9 @@ function getAllocableSupply(state: GameState): number {
 }
 
 /**
- * Under Bitcoin standard, clamp company cash, credit, debt and valuation to allocable supply.
- * Fixes old saves where conversion did not run or data was left in fiat.
+ * Under Bitcoin standard, clamp company cash, credit and debt to allocable supply.
+ * Fixes old saves where conversion did not run or data was left in fiat scale.
+ * Valuation and net worth are not clamped; they are derived from the supply-anchored formula.
  */
 function ensureBitcoinStandardFinancialSanity(state: GameState): void {
     if (state.macro.monetaryStandard !== 'bitcoin') return;
@@ -68,8 +69,6 @@ function ensureBitcoinStandardFinancialSanity(state: GameState): void {
         if ((company.creditLine ?? 0) > cap) company.creditLine = cap;
         if ((company.creditUsed ?? 0) > cap) company.creditUsed = cap;
         if ((company.totalDebt ?? 0) > cap) company.totalDebt = cap;
-        if (company.valuation > cap) company.valuation = cap;
-        if ((company.valuationAtStartOfYear ?? 0) > cap) company.valuationAtStartOfYear = cap;
     }
 }
 

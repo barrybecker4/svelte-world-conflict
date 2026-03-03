@@ -95,6 +95,8 @@ export interface MacroState {
     achievedMilestones: string[];
     /** When each global milestone was achieved (ISO date string). Used for minDaysAfterPrereq. */
     achievedMilestoneDates?: Record<string, string>;
+    /** Sampled unlock year per milestone (normal around baseUnlockYear). Set when prereqs first met so unlock timing is stable per game. */
+    effectiveUnlockYears?: Record<string, number>;
     globalAIPopulation: GlobalAIPopulation;
     aiProductivityGain: number;
     energyCostMultiplier: number;

@@ -18,6 +18,13 @@ import {
     TAM_REVENUE_SCALE_TIME_CAP,
     TAM_REVENUE_SCALE_ANNUAL_GROWTH
 } from '$lib/game/constants/gameConstants';
+import {
+    BTC_AVAILABLE_SUPPLY,
+    EXTERNAL_BTC_HOLDING_FRACTION,
+    GDP_VELOCITY_AT_BTC_TRANSITION,
+    GDP_VELOCITY_MAX_EXTRA_FROM_AI
+} from '$lib/game/constants/bitcoinConstants';
+import { calculateAIWorkforcePercentage } from '$lib/game/macro/indicators/caps';
 import { getMilestone } from '$lib/game/techTree/techTreeMilestones';
 import { getPatent, isPatentId } from '$lib/game/patents/patents';
 import {
@@ -261,8 +268,20 @@ function applyStockIndexEvents(valuation: number, macro: MacroState, companyId: 
 }
 
 /**
+ * Under Bitcoin standard: effective velocity for GDP cap (and valuation scaling).
+ * Matches gdp.ts logic so valuation stays consistent with GDP-in-BTC cap.
+ */
+function getEffectiveVelocityForValuation(macro: MacroState): number {
+    const aiShare = calculateAIWorkforcePercentage(macro);
+    return GDP_VELOCITY_AT_BTC_TRANSITION + GDP_VELOCITY_MAX_EXTRA_FROM_AI * Math.sqrt(aiShare);
+}
+
+/**
  * Calculate company valuation
  * Full formula: annualRevenue * industryPSRatio * growthPremium * profitFactor * techPremium * sentiment * standardAdjustment
+ * Under Bitcoin standard: valuation is anchored to allocable supply so total market cap is economically consistent
+ * with fixed supply and velocity. Revenue share of GDP × (effective P/S / velocity) × allocableSupply.
+ * With deflation, revenue in BTC falls over time so valuation can decline for a successful company.
  */
 export function calculateValuation(company: Company, macro: MacroState): number {
     const annualRevenue = getAnnualRevenue(company);
@@ -279,15 +298,37 @@ export function calculateValuation(company: Company, macro: MacroState): number 
     const sentimentFactor = 1 + (macro.marketSentiment - 0.5) * 0.6;
     const standardAdjustment = getMonetaryStandardAdjustment(macro);
 
-    const operationalValuation =
-        annualRevenue *
-        basePSRatio *
-        effectiveGrowthPremium *
-        profitFactor *
-        techPremium *
-        sentimentFactor *
-        standardAdjustment *
-        budgetEfficiency;
+    let operationalValuation: number;
+
+    if (
+        macro.monetaryStandard === 'bitcoin' &&
+        macro.globalGdpBtc != null &&
+        macro.globalGdpBtc > 0
+    ) {
+        const supply = macro.btcCirculatingSupply ?? BTC_AVAILABLE_SUPPLY;
+        const allocableSupply = supply * (1 - EXTERNAL_BTC_HOLDING_FRACTION);
+        const effectiveVelocity = getEffectiveVelocityForValuation(macro);
+        const revenueShare = Math.min(1, annualRevenue / macro.globalGdpBtc);
+        const effectiveMultiple =
+            basePSRatio *
+            effectiveGrowthPremium *
+            profitFactor *
+            techPremium *
+            sentimentFactor *
+            standardAdjustment *
+            budgetEfficiency;
+        operationalValuation = allocableSupply * revenueShare * (effectiveMultiple / effectiveVelocity);
+    } else {
+        operationalValuation =
+            annualRevenue *
+            basePSRatio *
+            effectiveGrowthPremium *
+            profitFactor *
+            techPremium *
+            sentimentFactor *
+            standardAdjustment *
+            budgetEfficiency;
+    }
 
     let valuation = applyNetCashToValuation(operationalValuation, company, annualRevenue);
     valuation = applyStockIndexEvents(valuation, macro, company.id);

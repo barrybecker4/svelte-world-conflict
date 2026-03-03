@@ -213,6 +213,12 @@ export function deserializeMacroState(macro: SerializedMacro | null | undefined)
             typeof raw.achievedMilestoneDates === 'object' &&
             !Array.isArray(raw.achievedMilestoneDates)
                 ? (raw.achievedMilestoneDates as Record<string, string>)
-                : {}
+                : {},
+        effectiveUnlockYears:
+            raw.effectiveUnlockYears &&
+            typeof raw.effectiveUnlockYears === 'object' &&
+            !Array.isArray(raw.effectiveUnlockYears)
+                ? (raw.effectiveUnlockYears as Record<string, number>)
+                : undefined
     } as MacroState;
 }

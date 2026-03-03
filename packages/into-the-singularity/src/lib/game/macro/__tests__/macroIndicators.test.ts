@@ -18,7 +18,12 @@ import {
 import type { MacroState, GameState } from '../../types';
 import type { Company } from '../../types';
 import { createEmptyPortfolio } from '../../market/investments';
-import { BTC_AVAILABLE_SUPPLY } from '../../constants/gameConstants';
+import {
+    BTC_AVAILABLE_SUPPLY,
+    EXTERNAL_BTC_HOLDING_FRACTION,
+    GDP_VELOCITY_AT_BTC_TRANSITION,
+    GDP_VELOCITY_MAX_EXTRA_FROM_AI
+} from '../../constants/gameConstants';
 
 const BASE_ASSET_PRICES = {
     stockIndex: 100,
@@ -192,6 +197,31 @@ describe('updateGDPGrowth', () => {
             updateGDPGrowth(macro);
         }
         expect(macro.globalGdp).toBeGreaterThan(initialGdp * 1.05);
+    });
+
+    it('caps globalGdpBtc at allocableSupply * effectiveVelocity under Bitcoin standard', () => {
+        const supply = BTC_AVAILABLE_SUPPLY;
+        const allocableSupply = supply * (1 - EXTERNAL_BTC_HOLDING_FRACTION);
+        const macro = macroForGDP({
+            monetaryStandard: 'bitcoin',
+            globalGdpBtc: 1e12,
+            btcCirculatingSupply: supply,
+            laborForce: 160_000_000,
+            globalAIPopulation: {
+                total: 80_000_000,
+                byTier: { assistant: 0, worker: 80_000_000, manager: 0, executive: 0 }
+            }
+        }) as MacroState;
+        const aiShare = calculateAIWorkforcePercentage(macro);
+        const effectiveVelocity =
+            GDP_VELOCITY_AT_BTC_TRANSITION + GDP_VELOCITY_MAX_EXTRA_FROM_AI * Math.sqrt(aiShare);
+        const maxGdpBtc = allocableSupply * effectiveVelocity;
+
+        macro.previousAggregateWealth = macro.aggregateWealth ?? 0;
+        updateGDPGrowth(macro);
+
+        expect(macro.globalGdpBtc).toBeLessThanOrEqual(maxGdpBtc * 1.001);
+        expect(macro.globalGdpBtc).toBeGreaterThan(0);
     });
 });
 

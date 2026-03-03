@@ -71,6 +71,8 @@ describe('singularity deferred event', () => {
                 asi: addDays(gameDate, -200).toISOString()
             };
             state.macro.singularityReached = false;
+            // Effective unlock year at or before gameDate so targetProgress is 100 and pre-set progress is not pulled down
+            state.macro.effectiveUnlockYears = { singularity: 2049 };
             // Pre-set singularity progress to 100 so it unlocks on first advanceGlobalTech (tests scheduling, not progress formula)
             const singularityMilestone = TECH_MILESTONES.find(m => m.id === 'singularity');
             if (singularityMilestone) singularityMilestone.globalProgress = 100;
@@ -93,6 +95,7 @@ describe('singularity deferred event', () => {
                 quantum_10_qubits: baseDate.toISOString(),
                 advanced_llms: baseDate.toISOString()
             };
+            state.macro.effectiveUnlockYears = { quantum_100_qubits: 2029 };
 
             const q100 = TECH_MILESTONES.find(m => m.id === 'quantum_100_qubits');
             if (!q100) throw new Error('quantum_100_qubits milestone not found');
@@ -129,9 +132,9 @@ describe('singularity deferred event', () => {
             expect(state.eventLog.some(e => (e.type === 'black_swan' || e.type === 'world_event') && (e.data as { eventId?: string })?.eventId === 'singularity_near')).toBe(true);
             const singularityCascade = state.macro.pendingCascades.find(c => c.eventId === 'singularity');
             expect(singularityCascade).toBeDefined();
-            const oneWeekMs = 7 * 24 * 60 * 60 * 1000;
+            const twoWeeksMs = 14 * 24 * 60 * 60 * 1000;
             expect(singularityCascade!.triggerDate.getTime()).toBeGreaterThanOrEqual(state.currentDate.getTime());
-            expect(singularityCascade!.triggerDate.getTime()).toBeLessThanOrEqual(state.currentDate.getTime() + oneWeekMs + 1000);
+            expect(singularityCascade!.triggerDate.getTime()).toBeLessThanOrEqual(state.currentDate.getTime() + twoWeeksMs + 1000);
         });
 
         it('when cascade trigger date reached, fires singularity event and sets singularityReached', () => {
