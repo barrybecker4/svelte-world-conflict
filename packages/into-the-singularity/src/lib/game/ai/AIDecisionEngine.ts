@@ -45,7 +45,8 @@ export function generateAIBudget(company: Company, state: GameState, difficulty:
         macro: state.macro,
         otherCompanies: Array.from(state.companies.values()).filter(c => c.id !== company.id),
         gameYear: state.currentDate.getFullYear(),
-        difficulty
+        difficulty,
+        currentDate: state.currentDate
     };
 
     const budget: WeeklyBudget = {

@@ -3,9 +3,11 @@ import {
     calculateCashRatio,
     getDifficultyMultiplier,
     decideRDPercent,
+    decideInvestments,
     decideLoanRequest,
     decideLoanRepayment
 } from '../AiDecisionHeuristics';
+import { addDays } from '$lib/game/utils/dateUtils';
 import { minimalCompany, minimalMacro } from './aiTestHelpers';
 
 describe('calculateCashRatio', () => {
@@ -136,6 +138,72 @@ describe('decideLoanRequest', () => {
         const ctx = { ...baseContext, company };
         const result = decideLoanRequest(ctx);
         expect(result).toBeGreaterThan(0);
+    });
+});
+
+describe('decideInvestments', () => {
+    it('returns BTC buy order when bitcoin_standard_approaching occurred and currentDate is past company conversion week', () => {
+        const triggerDate = new Date('2035-07-01');
+        const approachDate = addDays(triggerDate, -26 * 7);
+        const macro = minimalMacro({
+            occurredEventIds: ['bitcoin_standard_approaching'],
+            monetaryStandard: 'fiat',
+            assetPrices: { stockIndex: 100, bondIndex: 100, gold: 2000, bitcoin: 50000, realEstateIndex: 300000 },
+            pendingCascades: [{ eventId: 'bitcoin_standard', triggerDate }]
+        });
+        const company = minimalCompany({
+            id: 'ai-convert-co',
+            cash: 100_000,
+            valuation: 1_000_000,
+            portfolio: { stock_index: 0, bond_index: 0, gold: 0, bitcoin: 0, real_estate: 0, player_companies: new Map() }
+        });
+        const currentDate = addDays(approachDate, 20 * 7);
+        const context = {
+            company,
+            macro,
+            otherCompanies: [],
+            gameYear: 2035,
+            difficulty: 'medium' as const,
+            currentDate
+        };
+        const orders = decideInvestments(context);
+        expect(orders).toHaveLength(1);
+        expect(orders[0]).toMatchObject({
+            asset: 'bitcoin',
+            type: 'market',
+            side: 'buy'
+        });
+        expect(orders[0].amount).toBeGreaterThanOrEqual(company.cash * 0.6);
+        expect(orders[0].amount).toBeLessThanOrEqual(company.cash * 0.8);
+    });
+
+    it('returns no BTC conversion when monetary standard already bitcoin', () => {
+        const triggerDate = new Date('2035-07-01');
+        const approachDate = addDays(triggerDate, -26 * 7);
+        const macro = minimalMacro({
+            occurredEventIds: ['bitcoin_standard_approaching'],
+            monetaryStandard: 'bitcoin',
+            assetPrices: { stockIndex: 100, bondIndex: 100, gold: 2000, bitcoin: 50000, realEstateIndex: 300000 },
+            pendingCascades: [{ eventId: 'bitcoin_standard', triggerDate }]
+        });
+        const company = minimalCompany({
+            id: 'c1',
+            cash: 100_000,
+            valuation: 1_000_000,
+            portfolio: { stock_index: 0, bond_index: 0, gold: 0, bitcoin: 0, real_estate: 0, player_companies: new Map() }
+        });
+        const currentDate = addDays(approachDate, 25 * 7);
+        const context = {
+            company,
+            macro,
+            otherCompanies: [],
+            gameYear: 2035,
+            difficulty: 'medium' as const,
+            currentDate
+        };
+        const orders = decideInvestments(context);
+        const btcBuys = orders.filter((o) => o.asset === 'bitcoin' && o.side === 'buy');
+        expect(btcBuys.length).toBe(0);
     });
 });
 

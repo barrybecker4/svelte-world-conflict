@@ -171,11 +171,25 @@ function findUnseenWorldEventByEventId(
     );
 }
 
+const TRANSITION_DATE_PLACEHOLDER = '{TRANSITION_DATE}';
+
+function formatTransitionDate(triggerDate: Date): string {
+    return triggerDate.toLocaleDateString('en-US', {
+        month: 'long',
+        day: 'numeric',
+        year: 'numeric'
+    });
+}
+
 export function applyBlackSwanAndBankruptcy(
     state: PeriodicChecksStateRef,
     company: Company,
     gameStateData: {
-        macro: { activeEvents: ActiveEvent[]; monetaryStandard?: string };
+        macro: {
+            activeEvents: ActiveEvent[];
+            monetaryStandard?: string;
+            pendingCascades?: { eventId: string; triggerDate: Date }[];
+        };
         eventLog?: GameEvent[];
         config?: { startDate?: Date | string };
     },
@@ -210,10 +224,29 @@ export function applyBlackSwanAndBankruptcy(
                 if (isFromThisGame) {
                     const catalogEvent = BITCOIN_EVENTS.find(e => e.id === eventId);
                     if (catalogEvent) {
+                        let description = catalogEvent.description;
+                        if (eventId === 'bitcoin_standard_approaching' && description.includes(TRANSITION_DATE_PLACEHOLDER)) {
+                            const btcCascade = macro.pendingCascades?.find(
+                                (c) => c.eventId === 'bitcoin_standard'
+                            );
+                            const triggerDate =
+                                btcCascade?.triggerDate != null
+                                    ? btcCascade.triggerDate instanceof Date
+                                        ? btcCascade.triggerDate
+                                        : new Date(btcCascade.triggerDate as string)
+                                    : null;
+                            const formatted =
+                                triggerDate != null && !isNaN(triggerDate.getTime())
+                                    ? formatTransitionDate(triggerDate)
+                                    : null;
+                            description = formatted
+                                ? description.replace(TRANSITION_DATE_PLACEHOLDER, formatted)
+                                : description.replace(` on ${TRANSITION_DATE_PLACEHOLDER}`, '.');
+                        }
                         result.blackSwanEvents.push({
                             id: catalogEvent.id,
                             name: catalogEvent.name,
-                            description: catalogEvent.description,
+                            description,
                             startDate: ts,
                             endDate: null,
                             severity: catalogEvent.severity,

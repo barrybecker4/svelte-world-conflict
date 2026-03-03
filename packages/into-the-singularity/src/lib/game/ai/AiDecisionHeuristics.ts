@@ -2,6 +2,7 @@
 
 import type { Company, WeeklyBudget, GameState, AiDifficulty, Industry } from '../types';
 import { calculateCreditAvailability } from '$lib/game/market/loans';
+import { addDays } from '$lib/game/utils/dateUtils';
 import {
     INDUSTRY_BUDGET_PREFERENCES,
     getMinAdvisable
@@ -29,6 +30,7 @@ export interface AIDecisionContext {
     otherCompanies: Company[];
     gameYear: number;
     difficulty: AiDifficulty;
+    currentDate?: Date;
 }
 
 function getBaseResearchAndDevelopmentByIndustry(industry: Industry): number {
@@ -43,6 +45,12 @@ function getBaseResearchAndDevelopmentByIndustry(industry: Industry): number {
 export function calculateCashRatio(company: Company): number {
     if (company.valuation === 0) return 0;
     return company.cash / company.valuation;
+}
+
+function simpleHash(str: string): number {
+    let h = 0;
+    for (let i = 0; i < str.length; i++) h = ((h << 5) - h + str.charCodeAt(i)) | 0;
+    return Math.abs(h);
 }
 
 /**
@@ -230,14 +238,54 @@ export function decideHiringPlan(context: AIDecisionContext): WeeklyBudget['hiri
     return plan;
 }
 
+/** Minimum cash for AI to attempt bitcoin standard conversion (avoid tiny orders) */
+const MIN_CASH_FOR_BTC_CONVERSION = 1000;
+
+/** Fraction of cash to convert when bitcoin standard approaching (60-80% range) */
+const BITCOIN_STANDARD_CONVERSION_FRACTION = 0.7;
+
 /**
  * Decide investment orders. Conservative and difficulty-aware.
  * Sells assets when cash-poor to avoid bankruptcy.
+ * Once bitcoin_standard_approaching has fired, AI companies convert cash to BTC at a random week during the 6-month window.
  */
 export function decideInvestments(context: AIDecisionContext): WeeklyBudget['investmentOrders'] {
-    const { company, macro, difficulty } = context;
+    const { company, macro, difficulty, currentDate } = context;
     const orders: WeeklyBudget['investmentOrders'] = [];
     const cashRatio = calculateCashRatio(company);
+
+    const bitcoinStandardApproaching =
+        macro.occurredEventIds?.includes('bitcoin_standard_approaching') &&
+        macro.monetaryStandard !== 'bitcoin' &&
+        (macro.assetPrices?.bitcoin ?? 0) > 0 &&
+        company.cash >= MIN_CASH_FOR_BTC_CONVERSION &&
+        currentDate != null;
+    if (bitcoinStandardApproaching) {
+        const btcCascade = macro.pendingCascades?.find((c) => c.eventId === 'bitcoin_standard');
+        const triggerDate =
+            btcCascade?.triggerDate != null
+                ? btcCascade.triggerDate instanceof Date
+                    ? btcCascade.triggerDate
+                    : new Date(btcCascade.triggerDate as string)
+                : null;
+        if (triggerDate != null && !isNaN(triggerDate.getTime())) {
+            const approachDate = addDays(triggerDate, -26 * 7);
+            const weekIndex = simpleHash(company.id) % 26;
+            const companyConversionDate = addDays(approachDate, weekIndex * 7);
+            if (currentDate >= companyConversionDate) {
+                const convertAmount = company.cash * BITCOIN_STANDARD_CONVERSION_FRACTION;
+                if (convertAmount > MIN_CASH_FOR_BTC_CONVERSION) {
+                    orders.push({
+                        asset: 'bitcoin',
+                        type: 'market',
+                        side: 'buy',
+                        amount: convertAmount
+                    });
+                    return orders;
+                }
+            }
+        }
+    }
 
     if (cashRatio < 0.08) {
         const portfolio = company.portfolio;
