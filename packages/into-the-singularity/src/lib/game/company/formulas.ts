@@ -113,7 +113,11 @@ export function calculateDailyRevenue(company: Company, macro: MacroState): numb
 
     let standardMultiplier = 1.0;
     if (macro.monetaryStandard === 'bitcoin') {
-        standardMultiplier = 1 - macro.btcDeflationRate;
+        if (macro.globalGdpBtc == null) {
+            standardMultiplier = 1 - macro.btcDeflationRate;
+        } else {
+            standardMultiplier = Math.pow(1 - (macro.btcDeflationRate ?? 0), macro.yearsOnBtcStandard ?? 0);
+        }
     }
 
     const randomFactor = 0.96 + Math.random() * 0.08; // ±4% daily variance
@@ -138,12 +142,20 @@ export function calculateDailyRevenue(company: Company, macro: MacroState): numb
  * Single source of truth for payroll cost and displayed average salary.
  * When human labor is scarce (demand exceeds supply), wages rise via humanLaborScarcityMultiplier
  * and the unemployment discount is not applied so salaries can increase.
+ * Under Bitcoin standard, salary is in BTC natively (converted at transition rate, then deflated).
  */
-function applyMonetaryStandardToSalary(salary: number, macro: MacroState): number {
+function applyMonetaryStandardToSalary(salaryDollars: number, macro: MacroState): number {
     if (macro.monetaryStandard === 'fiat' || macro.monetaryStandard === 'transitional') {
-        return salary * (1 + macro.cumulativeInflation);
+        return salaryDollars * (1 + macro.cumulativeInflation);
     }
-    return salary * Math.pow(1 - macro.btcDeflationRate, macro.yearsOnBtcStandard);
+    const btcPerDollar =
+        (macro.btcPerDollarAtTransition ?? 0) > 0
+            ? macro.btcPerDollarAtTransition!
+            : macro.assetPrices?.bitcoin && macro.assetPrices.bitcoin > 0
+              ? 1 / macro.assetPrices.bitcoin
+              : 1;
+    const salaryBtc = salaryDollars * btcPerDollar;
+    return salaryBtc * Math.pow(1 - (macro.btcDeflationRate ?? 0), macro.yearsOnBtcStandard ?? 0);
 }
 
 export function getEffectiveHumanSalary(company: Company, macro: MacroState): number {
@@ -174,7 +186,18 @@ export function calculateDailyCosts(company: Company, macro: MacroState): DailyC
     // === AI SERVICES ===
     // Calculate AI costs based on current AI employees
     // Note: Workforce will be automatically adjusted in weekly updates based on aiPayrollPercent
-    const aiMonthlyCosts = CorporateCalculator.calculateAICosts(company.aiEmployees, macro);
+    let aiMonthlyCosts = CorporateCalculator.calculateAICosts(company.aiEmployees, macro);
+    if (macro.monetaryStandard === 'bitcoin') {
+        const btcPerDollar =
+            (macro.btcPerDollarAtTransition ?? 0) > 0
+                ? macro.btcPerDollarAtTransition!
+                : macro.assetPrices?.bitcoin && macro.assetPrices.bitcoin > 0
+                  ? 1 / macro.assetPrices.bitcoin
+                  : 1;
+        aiMonthlyCosts *=
+            btcPerDollar *
+            Math.pow(1 - (macro.btcDeflationRate ?? 0), macro.yearsOnBtcStandard ?? 0);
+    }
     const aiDailyCosts = aiMonthlyCosts / 30;
 
     // === INFRASTRUCTURE (percent of employee cost: human = office/benefits, AI = hosting/APIs) ===

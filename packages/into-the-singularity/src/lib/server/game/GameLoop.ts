@@ -32,6 +32,7 @@ import {
     BTC_AVAILABLE_SUPPLY,
     EXTERNAL_BTC_HOLDING_FRACTION
 } from '$lib/game/constants/gameConstants';
+import { MIN_SHARE_PRICE_BTC_WARNING } from '$lib/game/constants/bitcoinConstants';
 
 /**
  * Under Bitcoin standard, portfolio.bitcoin was merged into cash at transition.
@@ -273,27 +274,45 @@ export class GameLoop {
     }
 
     private updateOneCompanyDaily(company: Company): void {
-        const SHARE_PRICE_WARNING_THRESHOLD = 0.99;
         const GRACE_PERIOD_DAYS = 7;
+        const macro = this.state.macro;
+        const isBitcoinStandard = macro.monetaryStandard === 'bitcoin';
+        const baselineSharePrice =
+            (company.valuationAtStartOfYear ?? 0) > 0 && (company.sharesOutstanding ?? 0) > 0
+                ? (company.valuationAtStartOfYear ?? 0) / (company.sharesOutstanding ?? 1)
+                : company.sharePrice;
+
         const previousPrice = this.broadcastState.previousSharePriceByCompany.get(company.id) ?? company.sharePrice;
         updateCompany(company, this.state);
         const tickCount = this.state.tickCount;
         const sharePrice = company.sharePrice;
-        if (
-            tickCount >= GRACE_PERIOD_DAYS &&
-            previousPrice >= 1 &&
-            sharePrice < SHARE_PRICE_WARNING_THRESHOLD
-        ) {
-            appendEvent(this.state, {
-                id: uuidv4(),
-                type: 'share_price_warning',
-                timestamp: new Date(this.state.currentDate),
-                title: 'Stock Price Warning',
-                description: `${company.name}'s stock has dropped below $1 (current: $${sharePrice.toFixed(4)}). Bankruptcy risk is imminent. Consider stock buybacks, selling parts of the company, or reviewing expense allocations.`,
-                companyId: company.id,
-                companyName: company.name,
-                data: { sharePrice }
-            });
+
+        let shouldWarn = false;
+        let warningDesc = '';
+        if (tickCount >= GRACE_PERIOD_DAYS) {
+            if (isBitcoinStandard) {
+                shouldWarn =
+                    baselineSharePrice > 0 &&
+                    sharePrice < baselineSharePrice * 0.2 &&
+                    sharePrice < MIN_SHARE_PRICE_BTC_WARNING &&
+                    previousPrice >= baselineSharePrice * 0.2;
+                warningDesc = `${company.name}'s stock has dropped to 20% or less of its start-of-year level (current: ${sharePrice.toFixed(6)} BTC/share). Bankruptcy risk is imminent.`;
+            } else {
+                shouldWarn = previousPrice >= 1 && sharePrice < 0.99;
+                warningDesc = `${company.name}'s stock has dropped below $1 (current: $${sharePrice.toFixed(4)}). Bankruptcy risk is imminent.`;
+            }
+            if (shouldWarn) {
+                appendEvent(this.state, {
+                    id: uuidv4(),
+                    type: 'share_price_warning',
+                    timestamp: new Date(this.state.currentDate),
+                    title: 'Stock Price Warning',
+                    description: `${warningDesc} Consider stock buybacks, selling parts of the company, or reviewing expense allocations.`,
+                    companyId: company.id,
+                    companyName: company.name,
+                    data: { sharePrice }
+                });
+            }
         }
         this.broadcastState.previousSharePriceByCompany.set(company.id, company.sharePrice);
     }

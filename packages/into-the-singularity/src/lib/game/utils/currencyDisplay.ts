@@ -6,6 +6,38 @@ import {
     EXTERNAL_BTC_HOLDING_FRACTION
 } from '$lib/game/constants/gameConstants';
 
+/** Convert dollar amount to BTC when under Bitcoin standard. Returns amount unchanged when fiat. */
+export function toNumeraireForDisplay(amountDollars: number, macro: MacroState | null | undefined): number {
+    if (!macro || macro.monetaryStandard !== 'bitcoin') return amountDollars;
+    const btcPerDollar =
+        (macro.btcPerDollarAtTransition ?? 0) > 0
+            ? macro.btcPerDollarAtTransition!
+            : macro.assetPrices?.bitcoin && macro.assetPrices.bitcoin > 0
+              ? 1 / macro.assetPrices.bitcoin
+              : 1;
+    return amountDollars * btcPerDollar;
+}
+
+/**
+ * Convert dollar cost to display numeraire. Under Bitcoin standard applies btcPerDollar and deflation
+ * (matches WorkforceProcessor logic). Use for displaying config costs (e.g. getAIAnnualCost).
+ */
+export function toNumeraireForDisplayCost(
+    amountDollars: number,
+    macro: MacroState | null | undefined
+): number {
+    if (!macro || macro.monetaryStandard !== 'bitcoin') return amountDollars;
+    const btcPerDollar =
+        (macro.btcPerDollarAtTransition ?? 0) > 0
+            ? macro.btcPerDollarAtTransition!
+            : macro.assetPrices?.bitcoin && macro.assetPrices.bitcoin > 0
+              ? 1 / macro.assetPrices.bitcoin
+              : 1;
+    const deflation =
+        Math.pow(1 - (macro.btcDeflationRate ?? 0), macro.yearsOnBtcStandard ?? 0);
+    return amountDollars * btcPerDollar * deflation;
+}
+
 /** Max BTC to show when displaying in BTC. Under bitcoin standard uses allocable supply; otherwise circulating. */
 export function getDisplayCapSupply(macro: MacroState | null | undefined): number {
     const supply = macro?.btcCirculatingSupply ?? BTC_AVAILABLE_SUPPLY;
@@ -150,15 +182,25 @@ export class CurrencyDisplay {
 
     /**
      * Format amount in selected currency.
-     * When macro.monetaryStandard === 'bitcoin', always returns BTC-only (no USD).
+     * When macro.monetaryStandard === 'bitcoin', amount is already in BTC (no division).
+     * Otherwise amount is in fiat; divide by btcPrice when displaying in bitcoin mode.
      */
-    format(amountInFiat: number | null | undefined, btcPrice: number, macro?: MacroState | null): string {
-        if (amountInFiat == null || isNaN(amountInFiat)) {
+    format(amount: number | null | undefined, btcPrice: number, macro?: MacroState | null): string {
+        if (amount == null || isNaN(amount)) {
             return macro?.monetaryStandard === 'bitcoin' ? '₿0' : '$0.00';
         }
-        const useBtcOnly = macro?.monetaryStandard === 'bitcoin';
-        if (useBtcOnly || this.mode === 'bitcoin') {
-            const btcAmount = amountInFiat / btcPrice;
+        if (macro?.monetaryStandard === 'bitcoin') {
+            const cap = getDisplayCapSupply(macro);
+            if (amount > cap) {
+                throw new Error(
+                    `Logic error: amount (${amount} BTC) exceeds allocable Bitcoin supply (${cap}). ` +
+                        'Fix the conversion or flow that produced this value.'
+                );
+            }
+            return this.formatBTC(amount);
+        }
+        if (this.mode === 'bitcoin') {
+            const btcAmount = btcPrice > 0 ? amount / btcPrice : 0;
             const cap = getDisplayCapSupply(macro);
             if (btcAmount > cap) {
                 throw new Error(
@@ -168,19 +210,19 @@ export class CurrencyDisplay {
             }
             return this.formatBTC(btcAmount);
         }
-        return this.formatUSD(amountInFiat);
+        return this.formatUSD(amount);
     }
 
     /**
      * Format with both currencies shown.
-     * When macro.monetaryStandard === 'bitcoin', returns BTC-only (no dual currency).
+     * When macro.monetaryStandard === 'bitcoin', amount is already BTC; returns BTC-only.
      */
-    formatDual(amountInFiat: number | null | undefined, btcPrice: number, macro?: MacroState | null): string {
+    formatDual(amount: number | null | undefined, btcPrice: number, macro?: MacroState | null): string {
         if (macro?.monetaryStandard === 'bitcoin') {
-            return this.format(amountInFiat, btcPrice, macro);
+            return this.format(amount, btcPrice, macro);
         }
-        const usd = this.formatUSD(amountInFiat ?? 0);
-        const btcAmount = amountInFiat != null && !isNaN(amountInFiat) ? amountInFiat / btcPrice : 0;
+        const usd = this.formatUSD(amount ?? 0);
+        const btcAmount = amount != null && !isNaN(amount) ? amount / btcPrice : 0;
         if (this.mode === 'bitcoin') {
             const cap = getDisplayCapSupply(macro);
             if (btcAmount > cap) {

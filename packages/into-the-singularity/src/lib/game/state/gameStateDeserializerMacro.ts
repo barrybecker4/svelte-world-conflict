@@ -166,8 +166,20 @@ export function deserializeMacroState(macro: SerializedMacro | null | undefined)
         }
     }
 
+    const btcPriceFromAssets =
+        assetPrices != null && typeof (assetPrices as { bitcoin?: number }).bitcoin === 'number'
+            ? (assetPrices as { bitcoin: number }).bitcoin
+            : 0;
+    const btcPerDollarAtTransition =
+        typeof raw.btcPerDollarAtTransition === 'number' && raw.btcPerDollarAtTransition > 0
+            ? raw.btcPerDollarAtTransition
+            : raw.monetaryStandard === 'bitcoin' && btcPriceFromAssets > 0
+              ? 1 / btcPriceFromAssets
+              : undefined;
+
     return {
         ...raw,
+        btcPerDollarAtTransition,
         initialStockIndex,
         initialGoldPrice,
         initialBitcoinPrice,

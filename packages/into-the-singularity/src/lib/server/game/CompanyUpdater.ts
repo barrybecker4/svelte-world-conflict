@@ -7,6 +7,7 @@ import type { GameState, Company, DailyCosts } from '$lib/game/types';
 import { getReservePercent } from '$lib/game/types';
 import { calculateDailyRevenue, calculateDailyCosts, calculateValuation } from '$lib/game/company/formulas';
 import { IDIOSYNCRATIC_DAILY_VARIANCE, VALUATION_SMOOTHING_ALPHA } from '$lib/game/constants/gameConstants';
+import { MIN_SHARE_PRICE_BTC_BANKRUPTCY } from '$lib/game/constants/bitcoinConstants';
 import { RandomNumberGenerator } from 'multiplayer-framework/shared';
 import { calculatePortfolioValue } from '$lib/game/market/investments';
 import { CorporateCalculator } from '$lib/game/company/CorporateCalculator';
@@ -24,17 +25,12 @@ export function updateCompany(company: Company, state: GameState): void {
     company.dailyRevenue = dailyRevenue;
     company.dailyCosts = dailyCosts;
     const netDaily = dailyRevenue - dailyCosts.total;
-    if (state.macro.monetaryStandard === 'bitcoin') {
-        const btcPrice = state.macro.assetPrices?.bitcoin ?? 1;
-        company.cash += btcPrice > 0 ? netDaily / btcPrice : 0;
-    } else {
-        company.cash += netDaily;
-    }
+    company.cash += netDaily;
 
     if (company.status === 'bankrupt') return;
 
     company.weeklyRevenue += dailyRevenue;
-    updateTrailingAnnualRevenue(company, dailyRevenue);
+    updateTrailingAnnualRevenue(company, dailyRevenue, state.macro);
 
     const dayOfWeek = state.currentDate.getDay();
     if (dayOfWeek === 0) {
@@ -44,11 +40,7 @@ export function updateCompany(company: Company, state: GameState): void {
         applyDailyBudgetConsumption(company, state.macro);
     }
 
-    let rawValuation = calculateValuation(company, state.macro);
-    if (state.macro.monetaryStandard === 'bitcoin') {
-        const btcPrice = state.macro.assetPrices?.bitcoin ?? 1;
-        if (btcPrice > 0) rawValuation = rawValuation / btcPrice;
-    }
+    const rawValuation = calculateValuation(company, state.macro);
     let previousValuation = company.valuation;
     if (state.macro.monetaryStandard === 'bitcoin') {
         const cap = getDisplayCapSupply(state.macro);
@@ -84,33 +76,43 @@ export function updateCompany(company: Company, state: GameState): void {
 
     company.sharePrice = company.valuation / company.sharesOutstanding;
 
-    const SHARE_PRICE_BANKRUPTCY_THRESHOLD = 0.001;
-    if (!inBankruptcyGracePeriod && company.sharePrice < SHARE_PRICE_BANKRUPTCY_THRESHOLD) {
-        declareSharePriceBankruptcy(company, state);
-        return;
+    const macro = state.macro;
+    const isBitcoinStandard = macro.monetaryStandard === 'bitcoin';
+    let sharePriceBankrupt = false;
+    if (!inBankruptcyGracePeriod) {
+        if (isBitcoinStandard) {
+            const baselineSharePrice =
+                (company.valuationAtStartOfYear ?? 0) > 0 && (company.sharesOutstanding ?? 0) > 0
+                    ? (company.valuationAtStartOfYear ?? 0) / (company.sharesOutstanding ?? 1)
+                    : 0;
+            sharePriceBankrupt =
+                baselineSharePrice > 0 && company.sharePrice < baselineSharePrice * 0.01;
+            if (!sharePriceBankrupt && company.sharePrice < MIN_SHARE_PRICE_BTC_BANKRUPTCY) {
+                sharePriceBankrupt = true;
+            }
+        } else {
+            sharePriceBankrupt = company.sharePrice < 0.001;
+        }
+        if (sharePriceBankrupt) {
+            declareSharePriceBankruptcy(company, state, isBitcoinStandard);
+            return;
+        }
     }
 
-    const macro = state.macro;
     const companies = state.companies;
     const portfolioValue = calculatePortfolioValue(company.portfolio, macro, companies);
-    if (macro.monetaryStandard === 'bitcoin') {
-        const btcPrice = macro.assetPrices?.bitcoin ?? 1;
-        company.netWorth =
-            btcPrice > 0
-                ? company.cash + company.valuation + portfolioValue / btcPrice - (company.totalDebt ?? 0)
-                : company.cash - (company.totalDebt ?? 0);
-    } else {
-        company.netWorth = company.cash + company.valuation + portfolioValue - company.totalDebt;
-    }
+    company.netWorth =
+        company.cash + company.valuation + portfolioValue - (company.totalDebt ?? 0);
 
     const totalCosts = dailyCosts.total;
     company.profitMargin = dailyRevenue > 0 ? (dailyRevenue - totalCosts) / dailyRevenue : 0;
     company.revenueGrowthRate = CorporateCalculator.calculateRevenueGrowthRate(company);
 }
 
-function updateTrailingAnnualRevenue(company: Company, dailyRevenue: number): void {
+function updateTrailingAnnualRevenue(company: Company, dailyRevenue: number, macro?: { monetaryStandard?: string }): void {
     const annualized = dailyRevenue * 365;
     const previousTrailing = company.trailingAnnualRevenue;
+    const minFloor = macro?.monetaryStandard === 'bitcoin' ? 1e-6 : 1000;
     if (previousTrailing > 0) {
         const alphaRevenue = 0.08;
         const newTrailing = previousTrailing * (1 - alphaRevenue) + annualized * alphaRevenue;
@@ -118,7 +120,7 @@ function updateTrailingAnnualRevenue(company: Company, dailyRevenue: number): vo
         company.trailingAnnualRevenue = Math.max(newTrailing, floor);
         return;
     }
-    company.trailingAnnualRevenue = Math.max(annualized, 1000);
+    company.trailingAnnualRevenue = Math.max(annualized, minFloor);
 }
 
 function applyDailyBudgetConsumption(company: Company, macro: GameState['macro']): void {
@@ -151,14 +153,16 @@ function declareValuationBankruptcy(
     appendBankruptEvent(state, company);
 }
 
-function declareSharePriceBankruptcy(company: Company, state: GameState): void {
-    const SHARE_PRICE_BANKRUPTCY_THRESHOLD = 0.001;
+function declareSharePriceBankruptcy(company: Company, state: GameState, isBitcoinStandard: boolean): void {
     company.status = 'bankrupt';
     company.valuation = 0;
     company.sharePrice = 0;
+    const desc = isBitcoinStandard
+        ? "Your company's stock price fell below 1% of its start-of-year level, triggering automatic delisting and bankruptcy."
+        : "Your company's stock price fell below $0.001, triggering automatic delisting and bankruptcy.";
     company.bankruptcyCause = {
         type: 'market_forces',
-        description: `Your company's stock price fell below $${SHARE_PRICE_BANKRUPTCY_THRESHOLD.toFixed(3)}, triggering automatic delisting and bankruptcy.`,
+        description: desc,
         details: {}
     };
     appendBankruptEvent(state, company);

@@ -1,7 +1,7 @@
 // Stock bubble/burst and depressed recovery logic
 
 import type { MacroState } from '$lib/game/types';
-import { getStockRecoveryDailyReturn } from './assetReturns';
+import { getStockRecoveryDailyReturn, getStockBaselineInPriceUnits } from './assetReturns';
 
 const STOCK_MOMENTUM_DAYS = 90;
 const BUBBLE_RISK_THRESHOLD = 0.7;
@@ -52,7 +52,7 @@ export function applyStockBubbleEffects(
     let modifiedReturn = dailyReturn;
     let burstMultiplier = 1;
 
-    const baseline = (macro.initialStockIndex ?? 5000) * (1 + macro.cumulativeInflation);
+    const baseline = getStockBaselineInPriceUnits(macro);
     const priceRatio = baseline > 0 ? currentPrice / baseline : 0;
     const bubbleRisk = macro.bubbleRiskIndex ?? 0;
 

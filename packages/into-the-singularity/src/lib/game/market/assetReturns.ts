@@ -46,13 +46,21 @@ export function isTotalCollapse(macro: MacroState): boolean {
  * When below inflation-adjusted baseline (priceRatio < 1): at least inflation + STOCK_DEPRESSED_RECOVERY_REAL_FLOOR (1% real).
  * Exported for unit tests and used by MarketUpdater.
  */
+export function getStockBaselineInPriceUnits(macro: MacroState): number {
+    const base = (macro.initialStockIndex ?? 5000) * (1 + macro.cumulativeInflation);
+    if (macro.monetaryStandard === 'bitcoin' && (macro.btcPerDollarAtTransition ?? 0) > 0) {
+        return base * macro.btcPerDollarAtTransition!;
+    }
+    return base;
+}
+
 export function applyDepressedStockNetDailyReturnFloor(
     dailyReturn: number,
     macro: MacroState,
     currentPrice: number
 ): number {
     if (isTotalCollapse(macro)) return dailyReturn;
-    const baseline = (macro.initialStockIndex ?? 5000) * (1 + macro.cumulativeInflation);
+    const baseline = getStockBaselineInPriceUnits(macro);
     const priceRatio = baseline > 0 ? currentPrice / baseline : 0;
     const realFloor =
         priceRatio < STOCK_DEPRESSED_FLOOR_THRESHOLD
@@ -79,7 +87,7 @@ export function applyStockExpectedReturnFloor(expectedReturn: number, macro: Mac
  */
 export function getStockRecoveryDailyReturn(macro: MacroState, currentPrice: number): number {
     if (macro.activeEvents.some(e => TOTAL_COLLAPSE_EVENT_IDS.has(e.id))) return 0;
-    const baseline = (macro.initialStockIndex ?? 5000) * (1 + macro.cumulativeInflation);
+    const baseline = getStockBaselineInPriceUnits(macro);
     const priceRatio = baseline > 0 ? currentPrice / baseline : 0;
 
     if (priceRatio < STOCK_DEPRESSED_THRESHOLD) {
@@ -195,6 +203,14 @@ function calculateBondReturnAdjustment(macro: MacroState): number {
 /** Max annual upward pull when gold is below inflation-adjusted baseline (fiat/transitional). */
 const GOLD_BELOW_BASELINE_PULL_CAP_ANNUAL = 0.04;
 
+function getGoldBaselineInPriceUnits(macro: MacroState): number {
+    const base = (macro.initialGoldPrice ?? 2800) * (1 + macro.cumulativeInflation);
+    if (macro.monetaryStandard === 'bitcoin' && (macro.btcPerDollarAtTransition ?? 0) > 0) {
+        return base * macro.btcPerDollarAtTransition!;
+    }
+    return base;
+}
+
 function calculateGoldReturnAdjustment(macro: MacroState, currentPrice: number): number {
     const realRate = macro.interestRate - macro.inflationRate;
     const normalizedFear = macro.fearIndex / 100;
@@ -203,8 +219,7 @@ function calculateGoldReturnAdjustment(macro: MacroState, currentPrice: number):
         (1 - macro.fiatConfidence / 100) * 0.1 +
         -realRate * 0.1 +
         (macro.fiatConfidence < 50 ? 0.05 : 0);
-    const goldBaseline = macro.initialGoldPrice ?? 2800;
-    const inflationAdjusted = goldBaseline * (1 + macro.cumulativeInflation);
+    const inflationAdjusted = getGoldBaselineInPriceUnits(macro);
     const priceRatio = inflationAdjusted > 0 ? currentPrice / inflationAdjusted : 0;
     let meanReversion = priceRatio > 3 ? Math.max(-0.15, -0.05 * (priceRatio - 3)) : 0;
     const isFiatOrTransitional =
@@ -223,6 +238,14 @@ function calculateGoldReturnAdjustment(macro: MacroState, currentPrice: number):
 /** Max annual upward pull when real estate is below inflation-adjusted baseline (fiat/transitional). */
 const REAL_ESTATE_BELOW_BASELINE_PULL_CAP_ANNUAL = 0.04;
 
+function getRealEstateBaselineInPriceUnits(macro: MacroState): number {
+    const base = (macro.initialRealEstateIndex ?? 400) * (1 + macro.cumulativeInflation);
+    if (macro.monetaryStandard === 'bitcoin' && (macro.btcPerDollarAtTransition ?? 0) > 0) {
+        return base * macro.btcPerDollarAtTransition!;
+    }
+    return base;
+}
+
 function calculateRealEstateReturnAdjustment(macro: MacroState, currentPrice: number): number {
     const btcPenalty = macro.monetaryStandard === 'bitcoin' ? -0.05 : 0;
     let adjustment =
@@ -234,8 +257,7 @@ function calculateRealEstateReturnAdjustment(macro: MacroState, currentPrice: nu
     const isFiatOrTransitional =
         macro.monetaryStandard === 'fiat' || macro.monetaryStandard === 'transitional';
     if (isFiatOrTransitional) {
-        const reBaseline = macro.initialRealEstateIndex ?? 400;
-        const inflationAdjusted = reBaseline * (1 + macro.cumulativeInflation);
+        const inflationAdjusted = getRealEstateBaselineInPriceUnits(macro);
         const priceRatio = inflationAdjusted > 0 ? currentPrice / inflationAdjusted : 0;
         if (priceRatio < 1 && priceRatio > 0) {
             const shortfall = 1 - priceRatio;

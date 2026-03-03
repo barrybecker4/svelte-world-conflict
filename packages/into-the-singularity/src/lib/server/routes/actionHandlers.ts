@@ -80,13 +80,7 @@ function removeTimeVoteAndAppendBankruptEvent(
     const macro = state.macro;
     const companies = state.companies;
     const portfolioValue = calculatePortfolioValue(company.portfolio, macro, companies);
-    if (macro.monetaryStandard === 'bitcoin') {
-        const btcPrice = macro.assetPrices?.bitcoin ?? 1;
-        company.netWorth =
-            btcPrice > 0 ? company.cash + portfolioValue / btcPrice - company.totalDebt : company.cash - company.totalDebt;
-    } else {
-        company.netWorth = company.cash + portfolioValue - company.totalDebt;
-    }
+    company.netWorth = company.cash + portfolioValue - (company.totalDebt ?? 0);
 
     const eventLog = state.eventLog;
     if (!eventLog) state.eventLog = [];
@@ -176,15 +170,8 @@ function handleAssetTrade(game: GameRecord, company: Company, data: unknown): st
     if (!result.success) return result.error ?? 'Trade failed';
 
     const portfolioValue = calculatePortfolioValue(company.portfolio, stateMacro, stateCompanies);
-    if (stateMacro.monetaryStandard === 'bitcoin') {
-        const btcPrice = stateMacro.assetPrices?.bitcoin ?? 1;
-        company.netWorth =
-            btcPrice > 0
-                ? company.cash + company.valuation + portfolioValue / btcPrice - (company.totalDebt ?? 0)
-                : company.cash - (company.totalDebt ?? 0);
-    } else {
-        company.netWorth = company.cash + company.valuation + portfolioValue - company.totalDebt;
-    }
+    company.netWorth =
+        company.cash + company.valuation + portfolioValue - (company.totalDebt ?? 0);
     return null;
 }
 
@@ -246,10 +233,7 @@ function handleStockBuyback(game: GameRecord, company: Company, data: unknown): 
     if (company.sharePrice <= 0) return 'Share price must be positive to execute buyback';
     const gameState = game.gameState!;
     const macro = gameState.macro;
-    const amountForShares =
-        macro.monetaryStandard === 'bitcoin'
-            ? amount * (macro.assetPrices?.bitcoin ?? 1)
-            : amount;
+    const amountForShares = amount;
     const sharesToRetire = Math.floor(amountForShares / company.sharePrice);
     if (sharesToRetire <= 0) return 'Amount too small to retire any shares';
     const newSharesOutstanding = company.sharesOutstanding - sharesToRetire;
@@ -262,15 +246,8 @@ function handleStockBuyback(game: GameRecord, company: Company, data: unknown): 
 
     const companies = gameState.companies;
     const portfolioValue = calculatePortfolioValue(company.portfolio, macro, companies);
-    if (macro.monetaryStandard === 'bitcoin') {
-        const btcPrice = macro.assetPrices?.bitcoin ?? 1;
-        company.netWorth =
-            btcPrice > 0
-                ? company.cash + company.valuation + portfolioValue / btcPrice - (company.totalDebt ?? 0)
-                : company.cash - (company.totalDebt ?? 0);
-    } else {
-        company.netWorth = company.cash + company.valuation + portfolioValue - company.totalDebt;
-    }
+    company.netWorth =
+        company.cash + company.valuation + portfolioValue - (company.totalDebt ?? 0);
     return null;
 }
 

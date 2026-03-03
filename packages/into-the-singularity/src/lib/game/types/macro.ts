@@ -88,6 +88,8 @@ export interface MacroState {
     btcDeflationRate: number;
     cumulativeInflation: number;
     yearsOnBtcStandard: number;
+    /** Set at Bitcoin standard transition. 1 / effectiveBtcPrice. Used to convert dollar constants to BTC once; post-transition logic works in BTC natively. */
+    btcPerDollarAtTransition?: number;
 
     // Tech
     achievedMilestones: string[];

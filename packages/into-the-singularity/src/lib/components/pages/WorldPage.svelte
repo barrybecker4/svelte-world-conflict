@@ -209,7 +209,7 @@
                         </div>
                         <div class="text-base font-semibold">{formatLargeCurrency(
                             macro.monetaryStandard === 'bitcoin' && macro.globalGdpBtc != null
-                                ? macro.globalGdpBtc * (macro.assetPrices?.bitcoin ?? 1)
+                                ? macro.globalGdpBtc
                                 : (macro.globalGdp ?? 100_000_000_000_000),
                             macro, mode)}</div>
                     </div>
@@ -266,7 +266,7 @@
                         </div>
                         <div class="text-base font-semibold">
                             {macro.monetaryStandard === 'bitcoin' && macro.medianHomePriceBtc != null
-                                ? formatCurrencyUtil(macro.medianHomePriceBtc * (macro.assetPrices?.bitcoin ?? 1), macro, mode)
+                                ? formatCurrencyUtil(macro.medianHomePriceBtc, macro, mode)
                                 : (macro.assetPrices?.realEstate != null ? formatCurrencyUtil((macro.assetPrices.realEstate ?? 0) * MEDIAN_HOME_USD_PER_REAL_ESTATE_INDEX, macro, mode) : '—')}
                         </div>
                     </div>

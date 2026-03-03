@@ -8,8 +8,10 @@ import {
     BLACK_SWAN_GRACE_PERIOD_DAYS,
     MAX_OCCURRED_EVENT_IDS,
     GOVERNMENT_BTC_RESERVE_FRACTION,
-    MEDIAN_HOME_BTC_INITIAL
+    MEDIAN_HOME_BTC_INITIAL,
+    MEDIAN_HOME_USD_PER_REAL_ESTATE_INDEX
 } from '../constants/gameConstants';
+import { BTC_AVAILABLE_SUPPLY, EXTERNAL_BTC_HOLDING_FRACTION, GDP_VELOCITY_AT_BTC_TRANSITION } from '../constants/bitcoinConstants';
 import { appendEvent } from '../utils/eventLogUtils';
 import { v4 as uuidv4 } from 'uuid';
 import { applyPrimaryEffectsForEvent, applySecondaryEffectsForEvent } from './eventEffects';
@@ -376,6 +378,30 @@ function applyDebtPaydownAtBitcoinStandard(
 }
 
 /**
+ * At Bitcoin standard transition: convert asset prices (stock index, bonds, gold, real estate) from
+ * dollars to BTC once. Thereafter they evolve in BTC. Bitcoin is the numeraire and not converted.
+ */
+function convertAssetPricesToBtcAtTransition(
+    macro: import('../types').MacroState,
+    effectiveBtcPrice: number
+): void {
+    if (effectiveBtcPrice <= 0) return;
+    const btcPerDollar = 1 / effectiveBtcPrice;
+    const keys: (keyof typeof macro.assetPrices)[] = ['stockIndex', 'bondIndex', 'gold', 'realEstate'];
+    for (const key of keys) {
+        const val = macro.assetPrices[key];
+        if (typeof val === 'number' && val > 0) {
+            macro.assetPrices[key] = val * btcPerDollar;
+        }
+    }
+    const realEstateBtc = macro.assetPrices.realEstate;
+    if (typeof realEstateBtc === 'number' && realEstateBtc > 0) {
+        macro.medianHomePriceBtc =
+            realEstateBtc * MEDIAN_HOME_USD_PER_REAL_ESTATE_INDEX || MEDIAN_HOME_BTC_INITIAL;
+    }
+}
+
+/**
  * Set BTC-numeraire GDP and velocity at transition. Uses effectiveBtcPrice for GDP conversion.
  */
 function setGdpBtcAtBitcoinStandardTransition(
@@ -384,7 +410,11 @@ function setGdpBtcAtBitcoinStandardTransition(
 ): void {
     const globalGdp = macro.globalGdp ?? 100_000_000_000_000;
     if (effectiveBtcPrice <= 0) return;
-    macro.globalGdpBtc = globalGdp / effectiveBtcPrice;
+    const rawGdpBtc = globalGdp / effectiveBtcPrice;
+    const supply = macro.btcCirculatingSupply ?? BTC_AVAILABLE_SUPPLY;
+    const allocableSupply = supply * (1 - EXTERNAL_BTC_HOLDING_FRACTION);
+    const supplyCappedGdpBtc = allocableSupply * GDP_VELOCITY_AT_BTC_TRANSITION;
+    macro.globalGdpBtc = Math.min(rawGdpBtc, supplyCappedGdpBtc);
     if (macro.velocityOfMoney == null) macro.velocityOfMoney = 1.0;
     if (macro.medianHomePriceBtc == null) macro.medianHomePriceBtc = MEDIAN_HOME_BTC_INITIAL;
 }
@@ -488,6 +518,8 @@ export function triggerBitcoinStandardEvent(
     convertCashToBtcForAllCompanies(state, priceForRest);
     applyDebtPaydownAtBitcoinStandard(state, priceForRest);
     setGdpBtcAtBitcoinStandardTransition(macro, priceForRest);
+    macro.btcPerDollarAtTransition = priceForRest > 0 ? 1 / priceForRest : undefined;
+    convertAssetPricesToBtcAtTransition(macro, priceForRest);
 
     if (!macro.occurredEventIds) macro.occurredEventIds = [];
     macro.occurredEventIds.push('bitcoin_standard');

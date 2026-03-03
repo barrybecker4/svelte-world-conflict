@@ -14,6 +14,9 @@ export const EXTERNAL_BTC_HOLDING_FRACTION = 0.9;
 /** At Bitcoin standard transition: fraction of allocable supply (maxGameHoldings) treated as government reserve for one-time debt paydown. */
 export const GOVERNMENT_BTC_RESERVE_FRACTION = 0.10;
 
+/** At Bitcoin standard transition: max velocity (GDP/supply) for globalGdpBtc. Caps nominal GDP to allocableSupply * this so revenue stays within supply constraints. Typical velocity 10-30. */
+export const GDP_VELOCITY_AT_BTC_TRANSITION = 20;
+
 /** When allocable supply gets scarce, price escalates. Base multiplier at utilization=1. */
 export const BTC_SCARCITY_BASE_MULTIPLIER = 75;
 
@@ -61,3 +64,9 @@ export const DEFAULT_BITCOIN_PRICE = 80_000;
 
 /** When allocable supply exhausted, minimum BTC per buy order (trickle at astronomical price). */
 export const BTC_MIN_FILL_WHEN_EXHAUSTED = 1;
+
+/** Minimum share price (BTC) below which we warn: 1 sat. Avoids spam when prices are small but healthy. */
+export const MIN_SHARE_PRICE_BTC_WARNING = 1e-8;
+
+/** Minimum share price (BTC) for bankruptcy floor: 0.01 sat. Below this = delisting. */
+export const MIN_SHARE_PRICE_BTC_BANKRUPTCY = 1e-10;

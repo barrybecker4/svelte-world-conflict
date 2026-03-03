@@ -1,6 +1,7 @@
 import { logger } from 'multiplayer-framework/shared';
 import type { Company, ActiveEvent, PendingPolicyQuestion, GameEvent } from '$lib/game/types';
 import { BITCOIN_EVENTS } from '$lib/game/events/definitions/bitcoinEvents';
+import { MIN_SHARE_PRICE_BTC_WARNING } from '$lib/game/constants/bitcoinConstants';
 
 export interface PeriodicChecksState {
     lastEventCount: number;
@@ -41,6 +42,10 @@ export interface BlackSwanResult {
     lastEventCount: number;
 }
 
+const WORLD_EVENT_DIALOG_IDS = ['bitcoin_standard_approaching', 'bitcoin_standard'] as const;
+/** Events handled via event log (with placeholder replacement); exclude from generic activeEvents slice. */
+const WORLD_EVENT_DIALOG_IDS_SET = new Set(WORLD_EVENT_DIALOG_IDS);
+
 export function computeBlackSwanEvents(
     lastEventCount: number,
     currentEventCount: number,
@@ -49,7 +54,9 @@ export function computeBlackSwanEvents(
     if (lastEventCount < 0 || currentEventCount <= lastEventCount) {
         return { blackSwanEvents: [], lastEventCount: Math.max(lastEventCount, currentEventCount) };
     }
-    const slice = activeEvents.slice(lastEventCount);
+    const slice = activeEvents
+        .slice(lastEventCount)
+        .filter((e) => !WORLD_EVENT_DIALOG_IDS_SET.has(e.id));
     return { blackSwanEvents: slice, lastEventCount: currentEventCount };
 }
 
@@ -153,8 +160,6 @@ export interface PeriodicChecksStateRef {
     seenBankruptcyEventIds: Set<string>;
     seenWorldEventDialogIds: Set<string>;
 }
-
-const WORLD_EVENT_DIALOG_IDS = ['bitcoin_standard_approaching', 'bitcoin_standard'] as const;
 
 function findUnseenWorldEventByEventId(
     eventLog: GameEvent[],
@@ -276,7 +281,11 @@ export function applyBlackSwanAndBankruptcy(
 }
 
 export function applyEventLogChecks(
-    gameStateData: { eventLog?: GameEvent[]; companies?: Map<string, Company> },
+    gameStateData: {
+        eventLog?: GameEvent[];
+        companies?: Map<string, Company>;
+        macro?: { monetaryStandard?: string };
+    },
     company: Company,
     state: PeriodicChecksStateRef,
     result: PeriodicChecksResultMutable
@@ -285,7 +294,17 @@ export function applyEventLogChecks(
     const sharePriceWarning = findUnseenSharePriceWarning(eventLog, company.id, state.seenSharePriceWarningIds);
     if (sharePriceWarning) {
         state.seenSharePriceWarningIds.add(sharePriceWarning.id);
-        if (company.sharePrice < SHARE_PRICE_WARNING_THRESHOLD) {
+        const isBitcoinStandard = gameStateData.macro?.monetaryStandard === 'bitcoin';
+        const baselineSharePrice =
+            (company.valuationAtStartOfYear ?? 0) > 0 && (company.sharesOutstanding ?? 0) > 0
+                ? (company.valuationAtStartOfYear ?? 0) / (company.sharesOutstanding ?? 1)
+                : Infinity;
+        const stillInDanger = isBitcoinStandard
+            ? baselineSharePrice > 0 &&
+              company.sharePrice < baselineSharePrice * 0.2 &&
+              company.sharePrice < MIN_SHARE_PRICE_BTC_WARNING
+            : company.sharePrice < SHARE_PRICE_WARNING_THRESHOLD;
+        if (stillInDanger) {
             result.stockPriceWarningEvent = sharePriceWarning;
         }
     }
