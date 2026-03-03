@@ -1,5 +1,9 @@
 import type { MacroState } from '../../types';
-import { ENERGY_THROUGHPUT_BASELINE_TW_PER_DAY, MEDIAN_HOME_BTC_INITIAL } from '../../constants/gameConstants';
+import {
+    ENERGY_THROUGHPUT_BASELINE_TW_PER_DAY,
+    MEDIAN_HOME_BTC_INITIAL,
+    MEDIAN_HOME_USD_PER_REAL_ESTATE_INDEX
+} from '../../constants/gameConstants';
 
 const QUARTERLY_FACTOR = 0.25;
 /** Base quarterly growth in energy throughput (before milestones). */
@@ -45,8 +49,8 @@ export function updateMedianHomePriceBtc(macro: MacroState): void {
     if (standard !== 'bitcoin') {
         if (macro.medianHomePriceBtc == null) {
             const btcPrice = macro.assetPrices?.bitcoin ?? 1;
-            const realEstate = macro.assetPrices?.realEstate ?? 300_000;
-            const medianHomeUsd = realEstate * 1.5;
+            const realEstate = macro.assetPrices?.realEstate ?? 400;
+            const medianHomeUsd = realEstate * MEDIAN_HOME_USD_PER_REAL_ESTATE_INDEX;
             macro.medianHomePriceBtc = btcPrice > 0 ? medianHomeUsd / btcPrice : MEDIAN_HOME_BTC_INITIAL;
         }
         return;

@@ -13,6 +13,7 @@
     import { deserializeDate } from '$lib/game/utils/serializationUtils';
     import { MetricTooltip } from 'shared-ui';
     import { getMacroTooltip } from '$lib/game/utils/macroTooltipCopy';
+    import { MEDIAN_HOME_USD_PER_REAL_ESTATE_INDEX } from '$lib/game/constants/gameConstants';
     import type { GameStateData, GameState } from '$lib/game/types';
     import { fetchMacroHistory, getRefreshIntervalMs } from '$lib/composables/useMacroHistory';
 
@@ -266,7 +267,7 @@
                         <div class="text-base font-semibold">
                             {macro.monetaryStandard === 'bitcoin' && macro.medianHomePriceBtc != null
                                 ? formatCurrencyUtil(macro.medianHomePriceBtc * (macro.assetPrices?.bitcoin ?? 1), macro, mode)
-                                : (macro.assetPrices?.realEstate != null ? formatCurrencyUtil((macro.assetPrices.realEstate ?? 0) * 1.5, macro, mode) : '—')}
+                                : (macro.assetPrices?.realEstate != null ? formatCurrencyUtil((macro.assetPrices.realEstate ?? 0) * MEDIAN_HOME_USD_PER_REAL_ESTATE_INDEX, macro, mode) : '—')}
                         </div>
                     </div>
                     <div>
