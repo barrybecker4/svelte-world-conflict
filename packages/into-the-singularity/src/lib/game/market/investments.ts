@@ -67,6 +67,7 @@ export function calculatePortfolioValue(
 /**
  * Execute a single immediate market order for a tradable asset (no player_company).
  * Used by the Markets page Buy/Sell UI.
+ * On success, returns quantity and executedPrice so the client can show actual fill.
  */
 export function executeImmediateAssetTrade(
     company: Company,
@@ -75,7 +76,7 @@ export function executeImmediateAssetTrade(
     amount: number,
     macro: MacroState,
     companies: Map<string, Company>
-): { success: boolean; error?: string } {
+): { success: boolean; error?: string; quantity?: number; executedPrice?: number } {
     if (!isTradableAsset(asset)) return { success: false, error: 'Invalid asset' };
     if (typeof amount !== 'number' || amount <= 0) return { success: false, error: 'Invalid amount' };
     if (side === 'buy' && asset === 'bitcoin' && macro.monetaryStandard === 'bitcoin') {
@@ -95,7 +96,12 @@ export function executeImmediateAssetTrade(
     }
     const order: InvestmentOrder = { asset, type: 'market', side, amount };
     const result = executeMarketOrder(company, order, macro, companies);
-    return result.success ? { success: true } : { success: false, error: result.error };
+    if (!result.success) return { success: false, error: result.error };
+    return {
+        success: true,
+        quantity: result.quantity,
+        executedPrice: result.executedPrice
+    };
 }
 
 function resolveOrderPrice(

@@ -68,6 +68,7 @@
     let cashAmount = $state<number>(0);
     let error = $state<string | null>(null);
     let isSubmitting = $state(false);
+    let receivedQuantity = $state<number | null>(null);
 
     const price = $derived(macro ? getPrice(selectedAsset, macro) : 0);
     const isBitcoinStandard = $derived(macro?.monetaryStandard === 'bitcoin');
@@ -142,6 +143,7 @@
         if (!isSubmitting) {
             error = null;
             cashAmount = 0;
+            receivedQuantity = null;
             onclose();
         }
     }
@@ -161,13 +163,21 @@
                 }),
             });
             const jsonPromise = response.json();
-            const data = await jsonPromise.catch(() => ({}));
+            const data = (await jsonPromise.catch(() => ({}))) as {
+                error?: string;
+                assetTrade?: { quantity?: number; executedPrice?: number };
+            };
             if (!response.ok) {
-                error = (data as { error?: string }).error ?? 'Buy failed';
+                error = data.error ?? 'Buy failed';
                 return;
             }
             cashAmount = 0;
-            handleClose();
+            if (selectedAsset === 'bitcoin' && data.assetTrade?.quantity != null) {
+                receivedQuantity = data.assetTrade.quantity;
+                setTimeout(handleClose, 1800);
+            } else {
+                handleClose();
+            }
         } catch (error) {
             logger.error('Buy asset error:', error);
             error = 'Request failed';
@@ -235,10 +245,13 @@
                     {/if}
                 </p>
                 {#if selectedAsset === 'bitcoin' && cashAmount > 0}
-                    <p class="text-xs text-gray-500">0.5% fee applies to Bitcoin trades.</p>
+                    <p class="text-xs text-gray-500">0.5% fee applies to Bitcoin trades. Actual amount may be less when supply is limited or other players trade.</p>
                 {/if}
             {/if}
 
+            {#if receivedQuantity != null && selectedAsset === 'bitcoin'}
+                <p class="text-sm text-green-400">You received <CurrencyAmount value={formatBitcoinAmount(receivedQuantity)} />.</p>
+            {/if}
             {#if error}
                 <p class="text-amber-400 text-sm">{error}</p>
             {/if}

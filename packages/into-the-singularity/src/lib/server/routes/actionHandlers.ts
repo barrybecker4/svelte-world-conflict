@@ -142,7 +142,11 @@ function handleInvestmentOrder(company: Company, data: unknown): string | null {
     return null;
 }
 
-function handleAssetTrade(game: GameRecord, company: Company, data: unknown): string | null {
+function handleAssetTrade(
+    game: GameRecord,
+    company: Company,
+    data: unknown
+): string | null | { assetTrade: { quantity?: number; executedPrice?: number } } {
     if (company.status !== 'active') return 'Company is not active';
     const payload = data as { side?: string; asset?: string; amount?: number };
     const side = payload?.side;
@@ -172,7 +176,12 @@ function handleAssetTrade(game: GameRecord, company: Company, data: unknown): st
     const portfolioValue = calculatePortfolioValue(company.portfolio, stateMacro, stateCompanies);
     company.netWorth =
         company.cash + company.valuation + portfolioValue - (company.totalDebt ?? 0);
-    return null;
+    return {
+        assetTrade: {
+            quantity: result.quantity,
+            executedPrice: result.executedPrice
+        }
+    };
 }
 
 function handlePolicyVote(game: GameRecord, company: Company, playerId: string, data: unknown): string | null {
@@ -293,9 +302,11 @@ function handleBootVote(
 }
 
 /**
- * Execute action and mutate game. Returns error message or null on success.
+ * Execute action and mutate game. Returns error message, null on success, or success payload (e.g. asset_trade fill details).
  */
-export function executeAction(ctx: ActionContext): string | null {
+export function executeAction(
+    ctx: ActionContext
+): string | null | { assetTrade: { quantity?: number; executedPrice?: number } } {
     const { game, playerId, action, data } = ctx;
     if (!game.gameState) return 'Game not found';
 
@@ -314,6 +325,7 @@ export function executeAction(ctx: ActionContext): string | null {
     }
 
     let error: string | null = null;
+    let assetTradePayload: { quantity?: number; executedPrice?: number } | null = null;
     switch (action) {
         case 'budget_update':
             error = handleBudgetUpdate(company, data);
@@ -327,9 +339,12 @@ export function executeAction(ctx: ActionContext): string | null {
         case 'investment_order':
             error = handleInvestmentOrder(company, data);
             break;
-        case 'asset_trade':
-            error = handleAssetTrade(game, company, data);
+        case 'asset_trade': {
+            const tradeResult = handleAssetTrade(game, company, data);
+            if (typeof tradeResult === 'string') error = tradeResult;
+            else if (tradeResult && typeof tradeResult === 'object') assetTradePayload = tradeResult.assetTrade;
             break;
+        }
         case 'policy_vote':
             error = handlePolicyVote(game, company, playerId, data);
             break;
@@ -348,5 +363,5 @@ export function executeAction(ctx: ActionContext): string | null {
     if (error !== null) return error;
 
     applyGameEndChecks(game, game.gameState!);
-    return null;
+    return assetTradePayload ? { assetTrade: assetTradePayload } : null;
 }
