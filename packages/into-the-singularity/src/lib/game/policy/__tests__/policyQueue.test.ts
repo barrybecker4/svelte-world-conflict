@@ -3,10 +3,11 @@ import {
     recordPolicyVote,
     prunePolicyDecisions,
     resolvePendingPolicyQuestionsByRealtimeDeadline,
-    hasUnvotedPendingPolicy
+    hasUnvotedPendingPolicy,
+    getActiveHumanPlayerIds
 } from '../policyQueue';
 import type { PendingPolicyQuestion, PolicyDecision, PolicyQuestion } from '$lib/game/types/policy';
-import { minimalMacro, minimalGameState } from '$lib/game/ai/__tests__/aiTestHelpers';
+import { minimalMacro, minimalGameState, minimalCompany } from '$lib/game/ai/__tests__/aiTestHelpers';
 import { MAX_POLICY_DECISIONS } from '$lib/game/constants/gameConstants';
 
 function minimalPolicyQuestion(overrides: Partial<PolicyQuestion> = {}): PolicyQuestion {
@@ -150,6 +151,22 @@ describe('resolvePendingPolicyQuestionsByRealtimeDeadline', () => {
 
         expect(result).toBe(false);
         expect(macro.policyDecisions.size).toBe(0);
+    });
+});
+
+describe('getActiveHumanPlayerIds', () => {
+    it('excludes away player so time can advance when present player votes', () => {
+        const state = minimalGameState();
+        const c1 = minimalCompany({ id: 'c1', founderId: 'p1', status: 'active' });
+        const c2 = minimalCompany({ id: 'c2', founderId: 'p2', status: 'active', name: 'Co2' });
+        state.companies = new Map([
+            [c1.id, c1],
+            [c2.id, c2]
+        ]);
+        state.macro.awayPlayerId = 'p2';
+        const active = getActiveHumanPlayerIds(state, new Set(['p1', 'p2']));
+        expect(active.has('p1')).toBe(true);
+        expect(active.has('p2')).toBe(false);
     });
 });
 

@@ -134,8 +134,8 @@ export async function processGameTick(gameId: string, storage: GameStorage): Pro
     const daysToProcess = shouldPauseTime ? 0 : Math.floor(active.accumulatedDays);
     active.accumulatedDays -= daysToProcess;
 
-    // Throttled and no days to process - skip save, leave lastTickAt unchanged
-    if (effectiveElapsedMs === 0 && daysToProcess === 0) {
+    // Throttled and no days to process - skip save unless we resolved policy (must persist so time can resume)
+    if (effectiveElapsedMs === 0 && daysToProcess === 0 && !stateChanged) {
         return game;
     }
 

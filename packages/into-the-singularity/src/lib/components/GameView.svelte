@@ -425,6 +425,17 @@
                     seenBankruptcyEventIds,
                     seenWorldEventDialogIds
                 });
+                lastEventCount = policyRes.lastEventCount;
+                lastPolicyDebugLog = policyRes.lastPolicyDebugLog;
+                previousCompanyStatus = policyRes.previousCompanyStatus;
+                if (policyRes.blackSwanEvents?.length) {
+                    const hadNone = blackSwanPending.length === 0;
+                    blackSwanPending = [...blackSwanPending, ...policyRes.blackSwanEvents];
+                    if (hadNone) playSoundSafe(audioSystem, SOUNDS.BLACK_SWAN_ALARM);
+                }
+                if (policyRes.bankruptCompany) bankruptCompany = policyRes.bankruptCompany;
+                if (policyRes.otherPlayerBankruptEvent) otherPlayerBankruptEvent = policyRes.otherPlayerBankruptEvent;
+                if (policyRes.stockPriceWarningEvent) stockPriceWarningEvent = policyRes.stockPriceWarningEvent;
                 if (policyRes.showPolicyModal) {
                     showPolicyModal = true;
                     playSoundSafe(audioSystem, SOUNDS.POLICY_VOTE);

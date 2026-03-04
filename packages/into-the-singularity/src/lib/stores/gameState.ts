@@ -67,12 +67,18 @@ export function updateGameState(state: GameState | GameStateData, playerId?: str
             }
         }
     }
-    if (
-        current?.eventLog &&
-        deserialized.eventLog &&
-        current.eventLog.length > deserialized.eventLog.length
-    ) {
-        deserialized.eventLog = current.eventLog;
+    if (current?.eventLog && deserialized.eventLog) {
+        const curr = current.eventLog;
+        const incoming = deserialized.eventLog;
+        if (curr.length > incoming.length && incoming.length > 0) {
+            const currIds = new Set(curr.map((e) => e.id));
+            const newEntries = incoming.filter((e) => !currIds.has(e.id));
+            if (newEntries.length > 0) {
+                deserialized.eventLog = [...curr, ...newEntries];
+            } else {
+                deserialized.eventLog = curr;
+            }
+        }
     }
     if (
         current?.macro?.monetaryStandard === 'bitcoin' &&
