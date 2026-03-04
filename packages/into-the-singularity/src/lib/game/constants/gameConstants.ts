@@ -67,12 +67,12 @@ export const MACRO_HISTORY_REFRESH_MS_5YEARS = 10000;
  * We cap at MAX_MACRO_HISTORY_ENTRIES so total size stays bounded. */
 export const RECENT_FULL_MACRO_ENTRIES = MAX_MACRO_HISTORY_ENTRIES;
 
-/** Macro history: 10 for last month (3-day) + 12 for last year (monthly) + 5 for last 5 years (yearly) = 27 */
+/** Macro history: 10 for last month (3-day) + 12 for last year (monthly) + 10 for last 5 years (half-yearly) */
 export const RECENT_MONTH_DAYS = 30;
 export const RECENT_YEAR_DAYS = 365;
 export const RECENT_MONTH_GRANULARITY_DAYS = 3; // Every 3 days → 10 points for Last Month
 export const MONTHLY_GRANULARITY_DAYS = 30; // Every 30 days → 12 points for Last Year
-export const YEARLY_GRANULARITY_DAYS = 365; // Every 365 days → 5 points for Last 5 Years
+export const YEARLY_GRANULARITY_DAYS = 365; // Half-year boundaries → up to 10 points for Last 5 Years
 export const DAILY_GRANULARITY_UNTIL_ENTRIES = 10; // First 10 entries: daily so "Last Month" chart fills quickly
 
 /** R&D base cost for 1% progress ($10M) */

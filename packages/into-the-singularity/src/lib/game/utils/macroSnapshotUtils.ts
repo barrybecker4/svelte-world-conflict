@@ -146,7 +146,13 @@ export function shouldRecordByGranularity(
         return true;
     }
 
+    // Record when we cross a half-year boundary so the 5-year chart has one point per 6 months.
     const prevDate = deserializeDate(previous.date as Date | string);
+    const halfYearKey = (y: number, m: number) => y * 2 + Math.floor(m / 6);
+    if (halfYearKey(currentDate.getFullYear(), currentDate.getMonth()) !== halfYearKey(prevDate.getFullYear(), prevDate.getMonth())) {
+        return true;
+    }
+
     const gap = Math.abs(daysBetween(prevDate, currentDate));
 
     // Record at 3-day intervals to maintain ~10 entries in the last 30 days.

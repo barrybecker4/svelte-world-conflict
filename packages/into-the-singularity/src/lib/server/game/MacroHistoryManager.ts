@@ -17,33 +17,45 @@ import {
     shouldRecordByGranularity
 } from '$lib/game/utils/macroSnapshotUtils';
 
+/** Half-year key: year * 2 + 0 (Jan–Jun) or 1 (Jul–Dec). */
+function getHalfYearKey(date: Date): number {
+    return date.getFullYear() * 2 + Math.floor(date.getMonth() / 6);
+}
+
 /**
  * Trim macro history to maxEntries while preserving:
- * - One entry per year for the last 5 years (5-year chart).
+ * - One entry per half-year for the last 5 years (5-year chart).
  * - All entries in the last 365 days (Last Year chart 4-week buckets).
  * Remaining slots filled with newest entries older than 1 year.
  */
-function trimMacroHistoryPreservingYearlyAnchors(
+function trimMacroHistoryPreservingHalfYearlyAnchors(
     history: MacroHistoryEntry[],
     currentDate: Date,
     maxEntries: number
 ): MacroHistoryEntry[] {
-    const currentYear = currentDate.getFullYear();
-    const yearsNeeded = [currentYear - 4, currentYear - 3, currentYear - 2, currentYear - 1, currentYear];
+    const currentKey = getHalfYearKey(currentDate);
+    const halfYearsNeeded = new Set<number>();
+    for (let k = currentKey - 9; k <= currentKey; k++) {
+        halfYearsNeeded.add(k);
+    }
 
     const oneYearAgo = new Date(currentDate);
     oneYearAgo.setDate(oneYearAgo.getDate() - RECENT_YEAR_DAYS);
     const oneYearAgoTime = oneYearAgo.getTime();
     const currentTime = currentDate.getTime();
 
-    const anchorsByYear = new Map<number, MacroHistoryEntry>();
-    for (const entry of history) {
-        const y = deserializeDate(entry.date as Date | string).getFullYear();
-        if (yearsNeeded.includes(y) && !anchorsByYear.has(y)) {
-            anchorsByYear.set(y, entry);
+    const sortedByDate = [...history].sort(
+        (a, b) => deserializeDate(a.date as Date | string).getTime() - deserializeDate(b.date as Date | string).getTime()
+    );
+    const anchorsByHalfYear = new Map<number, MacroHistoryEntry>();
+    for (const entry of sortedByDate) {
+        const d = deserializeDate(entry.date as Date | string);
+        const key = getHalfYearKey(d);
+        if (halfYearsNeeded.has(key) && !anchorsByHalfYear.has(key)) {
+            anchorsByHalfYear.set(key, entry);
         }
     }
-    const anchors = Array.from(anchorsByYear.values());
+    const anchors = Array.from(anchorsByHalfYear.values());
     const anchorDates = new Set(anchors.map(e => deserializeDate(e.date as Date | string).getTime()));
 
     const lastYearEntries: MacroHistoryEntry[] = [];
@@ -68,8 +80,6 @@ function trimMacroHistoryPreservingYearlyAnchors(
         }
     }
     if (kept.length > maxEntries) {
-        // Drop the oldest non-anchor entries to stay within the cap.
-        // Anchors are preserved so the 5-year chart always has one point per year.
         const anchorTimes = new Set(anchors.map(e => deserializeDate(e.date as Date | string).getTime()));
         const nonAnchors = kept
             .filter(e => !anchorTimes.has(deserializeDate(e.date as Date | string).getTime()))
@@ -124,10 +134,10 @@ export function recordSnapshot(state: GameState): void {
         });
     }
 
-    // Cap by entry count. Preserve one entry per year for last 5 years so 5-year chart has data.
+    // Cap by entry count. Preserve one entry per half-year for last 5 years so 5-year chart has data.
     const maxEntries = Math.min(MAX_HISTORY_DAYS, MAX_MACRO_HISTORY_ENTRIES);
     if (state.macroHistory.length > maxEntries) {
-        state.macroHistory = trimMacroHistoryPreservingYearlyAnchors(
+        state.macroHistory = trimMacroHistoryPreservingHalfYearlyAnchors(
             state.macroHistory,
             currentDate,
             maxEntries

@@ -153,6 +153,15 @@ describe('shouldRecordByGranularity', () => {
         expect(shouldRecordByGranularity(previous, currentDate, 58, 10, 50)).toBe(true);
     });
 
+    it('records when crossing half-year boundary (e.g. Jul 1 for 5-year chart)', () => {
+        const previous: MacroHistoryEntry = {
+            date: new Date(2025, 5, 30),
+            indicators: snap()
+        };
+        const currentDate = new Date(2025, 6, 1); // Jul 1 - new half-year
+        expect(shouldRecordByGranularity(previous, currentDate, 58, 10, 50)).toBe(true);
+    });
+
     it('does not record when last-month full and no year boundary', () => {
         const previous: MacroHistoryEntry = {
             date: new Date(2025, 0, 1),
