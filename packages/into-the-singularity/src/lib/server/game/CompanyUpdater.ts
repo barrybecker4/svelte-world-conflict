@@ -15,6 +15,7 @@ import {
 import { RandomNumberGenerator } from 'multiplayer-framework/shared';
 import { calculatePortfolioValue } from '$lib/game/market/investments';
 import { CorporateCalculator } from '$lib/game/company/CorporateCalculator';
+import { clearCompanyEmployees } from '$lib/game/company/clearCompanyEmployees';
 import { appendEvent } from '$lib/game/utils/eventLogUtils';
 import { determineBankruptcyCause } from './companyBankruptcyCause';
 
@@ -154,6 +155,7 @@ function declareValuationBankruptcy(
         dailyRevenue,
         dailyCosts
     );
+    clearCompanyEmployees(company);
     appendBankruptEvent(state, company);
 }
 
@@ -169,6 +171,7 @@ function declareSharePriceBankruptcy(company: Company, state: GameState, isBitco
         description: desc,
         details: {}
     };
+    clearCompanyEmployees(company);
     appendBankruptEvent(state, company);
     const timeControl = state.timeControl;
     if (timeControl?.removePlayerVote) {

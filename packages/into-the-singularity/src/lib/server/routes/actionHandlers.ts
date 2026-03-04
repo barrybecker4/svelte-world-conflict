@@ -8,6 +8,7 @@ import { deserializeGameState } from '$lib/game/state/gameStateDeserializer';
 import { calculatePortfolioValue, executeImmediateAssetTrade } from '$lib/game/market/investments';
 import { recordPolicyVote } from '$lib/game/policy/policyQueue';
 import { appendEvent } from '$lib/game/utils/eventLogUtils';
+import { clearCompanyEmployees } from '$lib/game/company/clearCompanyEmployees';
 import { applyGameEndChecks } from '$lib/server/game/gameEndChecks';
 import type { Company, GameRecord, WeeklyBudget, InvestmentOrder } from '$lib/game/types';
 
@@ -103,6 +104,7 @@ function declareCompanyBankrupt(company: Company, game: GameRecord, cause: Compa
     company.valuation = 0;
     company.sharePrice = 0;
     company.bankruptcyCause = cause;
+    clearCompanyEmployees(company);
     removeTimeVoteAndAppendBankruptEvent(company, game);
 }
 
