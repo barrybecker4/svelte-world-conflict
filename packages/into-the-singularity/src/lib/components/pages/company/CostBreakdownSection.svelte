@@ -22,13 +22,14 @@
             <MetricTooltip text="Allocated budget and debt service: R&D, Marketing, Engineering, Manufacturing, Debt Service. Matches your allocation sliders." />
         </span>
     </div>
-    {#if costBreakdownPieData.data.length > 0}
+    {#if costBreakdownPieData.data.length > 0 && costBreakdownPieData.total > 0}
         <PieChart
             title="Cost breakdown"
             labels={costBreakdownPieData.labels}
             data={costBreakdownPieData.data}
             colors={costBreakdownPieData.colors}
             height="280px"
+            animate={false}
             valueFormat={(value) => formatCurrency(value)}
         />
     {:else}
