@@ -55,11 +55,11 @@ describe('loans - calculateLoanCost', () => {
 });
 
 describe('loans - calculateCreditAvailability', () => {
-    it('fiat: credit line is half valuation', () => {
+    it('fiat: credit line is 10% of valuation', () => {
         const company = makeCompany({ valuation: 10_000_000, valuationAtStartOfYear: 10_000_000 });
         const macro = makeMacro({ monetaryStandard: 'fiat' });
         const credit = calculateCreditAvailability(company, macro);
-        expect(credit).toBe(5_000_000);
+        expect(credit).toBe(1_000_000);
     });
 
     it('fiat: uses valuationAtStartOfYear when present', () => {
@@ -69,7 +69,7 @@ describe('loans - calculateCreditAvailability', () => {
         });
         const macro = makeMacro({ monetaryStandard: 'fiat' });
         const credit = calculateCreditAvailability(company, macro);
-        expect(credit).toBe(4_000_000);
+        expect(credit).toBe(800_000);
     });
 
     it('Bitcoin: returns 0 when valuation is 0', () => {
@@ -91,7 +91,7 @@ describe('loans - calculateCreditAvailability', () => {
         });
         const macro = makeMacro({ monetaryStandard: 'bitcoin' });
         const credit = calculateCreditAvailability(company, macro);
-        expect(credit).toBe(5);
+        expect(credit).toBe(1);
     });
 });
 
@@ -117,7 +117,7 @@ describe('loans - updateCreditLine', () => {
         const company = makeCompany({ valuation: 10_000_000, creditLine: 0 });
         const macro = makeMacro({ monetaryStandard: 'fiat' });
         updateCreditLine(company, macro);
-        expect(company.creditLine).toBe(5_000_000);
+        expect(company.creditLine).toBe(1_000_000);
     });
 
     it('forces repayment when credit used exceeds new limit', () => {
@@ -125,13 +125,13 @@ describe('loans - updateCreditLine', () => {
             valuation: 10_000_000,
             valuationAtStartOfYear: 10_000_000,
             creditLine: 5_000_000,
-            creditUsed: 6_000_000,
-            totalDebt: 6_000_000
+            creditUsed: 2_000_000,
+            totalDebt: 2_000_000
         });
         const macro = makeMacro({ monetaryStandard: 'fiat' });
         updateCreditLine(company, macro);
-        expect(company.creditLine).toBe(5_000_000);
-        expect(company.creditUsed).toBe(5_000_000);
-        expect(company.totalDebt).toBe(5_000_000);
+        expect(company.creditLine).toBe(1_000_000);
+        expect(company.creditUsed).toBe(1_000_000);
+        expect(company.totalDebt).toBe(1_000_000);
     });
 });

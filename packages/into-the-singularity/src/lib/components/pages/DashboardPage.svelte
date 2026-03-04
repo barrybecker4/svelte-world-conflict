@@ -141,7 +141,7 @@
                 <div>
                     <div class="text-xs text-gray-400 flex items-center">
                         Credit Line
-                        <MetricTooltip text="The maximum amount of credit available to your company. Typically 50% of your valuation at the start of the year. Under Bitcoin standard, credit requires Bitcoin collateral." />
+                        <MetricTooltip text="The maximum amount of credit available to your company. Typically 10% of your valuation at the start of the year. Under Bitcoin standard, credit requires Bitcoin collateral." />
                     </div>
                     <div class="text-base font-semibold"><CurrencyAmount value={isBitcoinStandard ? formatBitcoinAmount(company.creditLine) : formatCurrency(company.creditLine)} /></div>
                     <div class="text-xs text-gray-500 mt-0.5">
