@@ -102,11 +102,19 @@ describe('executeAction', () => {
         );
     });
 
-    it('succeeds for declare_bankruptcy and marks company bankrupt', () => {
+    it('succeeds for declare_bankruptcy and marks company bankrupt with 0 employees', () => {
         const game = gameWithPlayer(playerId);
         const company = Array.from(game.gameState!.companies.values())[0];
         expect(company.status).toBe('active');
         expect(executeAction({ game, playerId, action: 'declare_bankruptcy', data: {} })).toBeNull();
         expect(company.status).toBe('bankrupt');
+        expect(company.humanEmployees).toBe(0);
+        expect(company.aiEmployees).toEqual({
+            assistants: 0,
+            workers: 0,
+            managers: 0,
+            executives: 0
+        });
+        expect(company.humanWorkforce.count).toBe(0);
     });
 });
