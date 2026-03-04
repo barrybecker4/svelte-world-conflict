@@ -87,7 +87,7 @@ describe('getHistoryForPeriod', () => {
         expect(labels1).toBe(labels2);
     });
 
-    it('returns yearly aggregated data for 5years period', () => {
+    it('returns half-yearly aggregated data for 5years period (up to 10 points)', () => {
         const now = new Date('2025-06-15');
         const history: MacroHistoryEntry[] = [];
         for (let m = 0; m < 24; m++) {
@@ -96,7 +96,21 @@ describe('getHistoryForPeriod', () => {
         }
         const result = getHistoryForPeriod(history, '5years', now);
         expect(result.length).toBeGreaterThan(0);
-        expect(result.length).toBeLessThanOrEqual(5);
+        expect(result.length).toBeLessThanOrEqual(10);
+    });
+
+    it('5years period uses earliest snapshot in each half-year (first point reflects game start)', () => {
+        const now = new Date('2026-08-01');
+        const history: MacroHistoryEntry[] = [
+            entry(new Date('2026-02-15'), { assetPrices: { stockIndex: 100, bondIndex: 100, gold: 100, bitcoin: 80_000, realEstate: 100 } }),
+            entry(new Date('2026-04-01'), { assetPrices: { stockIndex: 105, bondIndex: 100, gold: 102, bitcoin: 95_000, realEstate: 100 } }),
+            entry(new Date('2026-07-10'), { assetPrices: { stockIndex: 110, bondIndex: 100, gold: 105, bitcoin: 100_000, realEstate: 100 } })
+        ];
+        const result = getHistoryForPeriod(history, '5years', now);
+        expect(result.length).toBeGreaterThanOrEqual(2);
+        const firstPoint = result[0];
+        expect(firstPoint.indicators.assetPrices?.bitcoin).toBe(80_000);
+        expect(firstPoint.label).toMatch(/Jan|Feb|Mar|Apr|May|Jun/);
     });
 });
 

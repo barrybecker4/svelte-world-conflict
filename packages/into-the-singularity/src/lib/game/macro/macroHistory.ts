@@ -81,7 +81,7 @@ function getStartDateForPeriod(
 function getAggregatorForPeriod(period: TimePeriod): AggregatorFn {
     if (period === 'week' || period === 'month') return aggregateDailyData;
     if (period === 'year') return aggregateBy4WeekBuckets;
-    if (period === '5years') return aggregateYearlyData;
+    if (period === '5years') return aggregateHalfYearlyData;
     const exhaustive: never = period;
     throw new Error(`Unknown period: ${exhaustive}`);
 }
@@ -206,6 +206,52 @@ function aggregateBy4WeekBuckets(
     return sortedKeys.map(key => map4WeekBucketToDataPoint(key, buckets.get(key)!));
 }
 
+function getHalfYearKey(date: Date): number {
+    return date.getFullYear() * 2 + Math.floor(date.getMonth() / 6);
+}
+
+function groupEntriesByHalfYear(entries: MacroHistoryEntry[]): Map<number, MacroHistoryEntry[]> {
+    const groups = new Map<number, MacroHistoryEntry[]>();
+    for (const entry of entries) {
+        const key = getHalfYearKey(toEntryDate(entry));
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key)!.push(entry);
+    }
+    return groups;
+}
+
+/**
+ * Use the earliest snapshot in the half-year so the 5-year chart shows price at start of each 6-month period.
+ */
+function mapHalfYearGroupToDataPoint(
+    key: number,
+    entries: MacroHistoryEntry[]
+): AggregatedDataPoint {
+    const sorted = [...entries].sort(
+        (a, b) => toEntryDate(a).getTime() - toEntryDate(b).getTime()
+    );
+    const first = sorted[0];
+    const year = Math.floor(key / 2);
+    const month = (key % 2) * 6;
+    const periodStart = new Date(year, month, 1);
+    const label = formatDateLabel(periodStart, 'halfYear');
+    return { date: periodStart, indicators: first.indicators, label };
+}
+
+function aggregateHalfYearlyData(
+    history: MacroHistoryEntry[],
+    startDate: Date,
+    endDate: Date
+): AggregatedDataPoint[] {
+    const filtered = filterHistoryByDateRange(history, startDate, endDate);
+    if (filtered.length === 0) return [];
+    const halfYearGroups = groupEntriesByHalfYear(filtered);
+    const points = Array.from(halfYearGroups.entries()).map(([key, entries]) =>
+        mapHalfYearGroupToDataPoint(key, entries)
+    );
+    return sortByDate(points);
+}
+
 function getYearFromEntry(entry: MacroHistoryEntry): number {
     return toEntryDate(entry).getFullYear();
 }
@@ -221,15 +267,21 @@ function groupEntriesByYear(entries: MacroHistoryEntry[]): Map<number, MacroHist
     return groups;
 }
 
+/**
+ * Use the earliest snapshot in the year so the 5-year chart shows price at start of each year
+ * (e.g. game start Feb 2026 = $80k), not the year-average which would overstate the first point.
+ */
 function mapYearGroupToDataPoint(
     year: number,
     entries: MacroHistoryEntry[]
 ): AggregatedDataPoint {
+    const sorted = [...entries].sort(
+        (a, b) => toEntryDate(a).getTime() - toEntryDate(b).getTime()
+    );
+    const first = sorted[0];
     const yearStart = new Date(year, 0, 1);
-    const snapshots = entries.map(entry => entry.indicators);
-    const averaged = averageIndicatorSnapshots(snapshots);
     const label = formatDateLabel(yearStart, 'year');
-    return { date: yearStart, indicators: averaged, label };
+    return { date: yearStart, indicators: first.indicators, label };
 }
 
 function aggregateYearlyData(
@@ -382,11 +434,12 @@ function getWeekNumber(date: Date): number {
     return Math.ceil(daysDiff / 7);
 }
 
-function formatDateLabel(date: Date, granularity: 'day' | 'week' | 'month' | 'year'): string {
+function formatDateLabel(date: Date, granularity: 'day' | 'week' | 'month' | 'year' | 'halfYear'): string {
     if (granularity === 'day') return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
     if (granularity === 'week') return `Week ${getWeekNumber(date)}`;
     if (granularity === 'month') return date.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
     if (granularity === 'year') return date.getFullYear().toString();
+    if (granularity === 'halfYear') return date.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
     const exhaustive: never = granularity;
     throw new Error(`Unknown granularity: ${exhaustive}`);
 }
