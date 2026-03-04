@@ -31,10 +31,10 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         }
 
         const expectedLastUpdateAt = game.lastUpdateAt || 0;
-        const error = executeAction({ game, playerId, action: action as any, data });
-        if (error) {
-            const status = error.includes('not found') ? 404 : error.includes('Invalid') ? 400 : 403;
-            return json({ error }, { status });
+        const result = executeAction({ game, playerId, action: action as any, data });
+        if (typeof result === 'string') {
+            const status = result.includes('not found') ? 404 : result.includes('Invalid') ? 400 : 403;
+            return json({ error: result }, { status });
         }
 
         const conflictResponse = await saveGameWithConflictHandling(storage, game, expectedLastUpdateAt);
@@ -42,7 +42,11 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
 
         refreshGameLoopCacheAfterExternalSave(gameId, game, storage);
         fireGameUpdateNotification(game, gameId);
-        return json({ success: true });
+        const payload =
+            result && typeof result === 'object' && 'assetTrade' in result
+                ? { success: true as const, assetTrade: result.assetTrade }
+                : { success: true as const };
+        return json(payload);
     } catch (error) {
         return handleApiError(error, 'executing action', { gameId: params.gameId, platform });
     }
