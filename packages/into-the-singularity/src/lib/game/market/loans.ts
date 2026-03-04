@@ -1,6 +1,9 @@
 // Loan and credit calculations under different monetary standards
 
 import type { Company, MacroState } from '$lib/game/types';
+
+/** Fraction of company valuation used as credit line (fiat and Bitcoin base). */
+const CREDIT_LINE_VALUATION_FRACTION = 0.1;
 import {
     BTC_AVAILABLE_SUPPLY,
     EXTERNAL_BTC_HOLDING_FRACTION
@@ -56,13 +59,13 @@ function getAllocableSupply(macro: MacroState): number {
 export function calculateCreditAvailability(company: Company, macro: MacroState): number {
     if (macro.monetaryStandard === 'fiat') {
         const valuationAtStartOfYear = company.valuationAtStartOfYear || company.valuation;
-        return valuationAtStartOfYear / 2;
+        return valuationAtStartOfYear * CREDIT_LINE_VALUATION_FRACTION;
     }
     const valuationInBtc = company.valuationAtStartOfYear ?? company.valuation;
     if (valuationInBtc == null || valuationInBtc <= 0) return 0;
     const collateralValue = company.cash;
     const collateralRatio = valuationInBtc > 0 ? collateralValue / valuationInBtc : 0;
-    const baseCreditLine = valuationInBtc / 2;
+    const baseCreditLine = valuationInBtc * CREDIT_LINE_VALUATION_FRACTION;
     const raw = baseCreditLine * 0.1 * Math.min(1, collateralRatio * 2);
     const cap = getAllocableSupply(macro);
     return Math.min(raw, cap);
