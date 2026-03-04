@@ -62,13 +62,18 @@ function recordDecisionAndAppendEvent(
 /**
  * Human players who can vote on policy (have an active company). Used so policy resolves
  * when all active humans have voted; bankrupt humans are excluded.
+ * Away players are excluded so time can advance when present players have voted
+ * (away players cannot vote and would otherwise block resolution until timeout).
  */
 export function getActiveHumanPlayerIds(state: GameState, humanPlayerIds: Set<string>): Set<string> {
+    const awayPlayerId = state.macro.awayPlayerId ?? null;
     const active = new Set<string>();
     for (const company of state.companies.values()) {
-        if (company.status === 'active' && humanPlayerIds.has(company.founderId)) {
-            active.add(company.founderId);
-        }
+        if (company.status !== 'active') continue;
+        const founderId = company.founderId;
+        if (!humanPlayerIds.has(founderId)) continue;
+        if (awayPlayerId != null && founderId === awayPlayerId) continue;
+        active.add(founderId);
     }
     return active;
 }
