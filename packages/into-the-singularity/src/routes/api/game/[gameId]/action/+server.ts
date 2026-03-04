@@ -6,9 +6,19 @@ import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { GameStorage } from '$lib/server/storage/GameStorage';
 import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifications';
-import { handleApiError, requirePlatform, saveGameWithConflictHandling } from '$lib/server/api-utils';
+import {
+    getHumanPlayerIds,
+    handleApiError,
+    requirePlatform,
+    saveGameWithConflictHandling,
+    serializeGameStateForResponse
+} from '$lib/server/api-utils';
 import { executeAction } from '$lib/server/routes/actionHandlers';
-import { refreshGameLoopCacheAfterExternalSave } from '$lib/server/game/GameLoopService';
+import {
+    getGameState,
+    processGameTick,
+    refreshGameLoopCacheAfterExternalSave
+} from '$lib/server/game/GameLoopService';
 import type { GameRecord } from '$lib/game/types';
 import { logger } from 'multiplayer-framework/shared';
 
@@ -41,11 +51,27 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         if (conflictResponse) return conflictResponse;
 
         refreshGameLoopCacheAfterExternalSave(gameId, game, storage);
-        fireGameUpdateNotification(game, gameId);
+
+        let gameStatePayload: import('$lib/game/types').GameStateData | undefined;
+        if (action === 'policy_vote') {
+            await processGameTick(gameId, storage);
+            const stateForResponse = getGameState(gameId);
+            if (stateForResponse) {
+                const humanIds = getHumanPlayerIds(game);
+                gameStatePayload = serializeGameStateForResponse(stateForResponse, humanIds);
+            }
+            fireGameUpdateNotification(game, gameId);
+        } else {
+            fireGameUpdateNotification(game, gameId);
+        }
+
         const payload =
             result && typeof result === 'object' && 'assetTrade' in result
                 ? { success: true as const, assetTrade: result.assetTrade }
                 : { success: true as const };
+        if (gameStatePayload) {
+            (payload as Record<string, unknown>).gameState = gameStatePayload;
+        }
         return json(payload);
     } catch (error) {
         return handleApiError(error, 'executing action', { gameId: params.gameId, platform });

@@ -649,10 +649,12 @@
                 },
                 { maxRetries: 3 }
             );
+            const jsonPayload = (await response.json().catch(() => ({}))) as {
+                error?: string;
+                gameState?: import('$lib/game/types').GameStateData;
+            };
             if (!response.ok) {
-                const jsonPromise = response.json();
-                const errorPayload = (await jsonPromise.catch(() => ({ error: 'Failed to submit vote' }))) as { error?: string };
-                const msg = errorPayload.error || '';
+                const msg = jsonPayload.error || '';
                 if (msg === 'You have already voted on this question') {
                     showPolicyModal = false;
                     policyQuestionsWeVotedOn.add(questionId);
@@ -672,12 +674,16 @@
                 showPolicyModal = false;
                 policyQuestionsWeVotedOn.add(questionId);
                 applyOptimisticPolicyVote(questionId, playerId, vote, lobbyDollars);
+                if (jsonPayload.gameState) {
+                    handleGameUpdate(jsonPayload.gameState);
+                } else {
+                    gameConnection.requestImmediateRefresh();
+                }
                 const next = getNextUnvotedPolicyQuestion();
                 if (next) {
                     showPolicyModal = true;
                     playSoundSafe(audioSystem, SOUNDS.POLICY_VOTE);
                 }
-                gameConnection.requestImmediateRefresh();
             }
         } catch (error: unknown) {
             logger.error('[GameView] Failed to submit policy vote:', error);
