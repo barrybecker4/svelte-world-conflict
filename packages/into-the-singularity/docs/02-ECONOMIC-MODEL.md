@@ -34,7 +34,10 @@ GDP level and growth rate updates, tech/milestone boosts, growth cap and floor, 
 
 ### 5.6 Company Valuation
 
-Valuation formula (revenue, P/S ratio, growth/profitability/tech premiums, monetary standard) is in **`src/lib/game/company/formulas.ts`** and **`src/lib/game/company/CorporateCalculator.ts`** (`getIndustryPSRatio`).
+Valuation formula (revenue, P/S ratio, growth/profitability/tech premiums, monetary standard) is in 
+**`src/lib/game/company/formulas.ts`** and **`src/lib/game/company/CorporateCalculator.ts`** (`getIndustryPSRatio`). 
+Under **Bitcoin standard**, company valuation is capped at 1× annual earnings (P/E ≤ 1) for profitable companies, 
+reflecting deflationary hard-money valuation; unprofitable companies are not subject to this cap.
 
 ---
 
@@ -60,7 +63,7 @@ Events that change fiat confidence or Bitcoin adoption are defined by their effe
 
 Under Bitcoin standard, deflation is tied to real output growth: **deflation = g/(1+g)** where g = real GDP growth rate (fixed money supply implies prices fall; e.g. 100% growth → 50% deflation). Nominal GDP measured in BTC may fall over time while real prosperity rises.  
 During **transitional** (mixed system, still displayed in fiat), inflation is not capped: the same fiat-style drivers apply but with a stronger loss-of-confidence term so inflation can run away as the fiat system breaks down; cumulative inflation is accumulated so displayed fiat values reflect that.  
-Behavioral differences (inflation vs deflation, wages, borrowing, valuations) are implemented where formulas branch on `macro.monetaryStandard`: **`src/lib/game/company/formulas.ts`**, **`src/lib/game/market/loans.ts`**, **`src/lib/game/macro/macroIndicators.ts`**, **`src/lib/game/company/CorporateCalculator.ts`**.
+Behavioral differences (inflation vs deflation, wages, borrowing, valuations) are implemented where formulas branch on `macro.monetaryStandard`: **`src/lib/game/company/formulas.ts`**, **`src/lib/game/market/loans.ts`**, **`src/lib/game/macro/macroIndicators.ts`**, **`src/lib/game/company/CorporateCalculator.ts`**. Under Bitcoin standard, **company valuation is capped at 1× annual earnings** (P/E ≤ 1) for profitable companies, reflecting the deflationary money supply: equity value does not exceed one year of earnings.
 
 ### 6.6 Debt Under Bitcoin Standard
 

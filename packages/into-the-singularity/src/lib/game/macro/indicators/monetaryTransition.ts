@@ -5,7 +5,7 @@ import { updateCreditLine } from '$lib/game/market/loans';
 export function wouldTransitionToBitcoin(macro: MacroState): boolean {
     return (
         macro.bitcoinAdoption >= 60 ||
-        (macro.bitcoinAdoption > 45 && macro.fiatConfidence < 50)
+        (macro.bitcoinAdoption > 50 && macro.fiatConfidence < 50)
     );
 }
 
