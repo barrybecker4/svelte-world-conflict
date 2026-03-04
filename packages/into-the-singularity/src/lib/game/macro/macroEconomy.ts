@@ -103,12 +103,14 @@ function updateBtcSupplyDecayIfAnnually(macro: MacroState, gameState: GameState)
 function applyCumulativeInflationDaily(macro: MacroState): void {
     const standard = macro.monetaryStandard;
     if (standard === 'fiat' || standard === 'transitional') {
-        macro.cumulativeInflation += macro.inflationRate / 365;
+        const dailyFactor = 1 + macro.inflationRate / 365;
+        macro.cumulativeInflation = (1 + macro.cumulativeInflation) * dailyFactor - 1;
         return;
     }
     if (standard === 'bitcoin') {
         macro.yearsOnBtcStandard += 1 / 365;
-        macro.cumulativeInflation -= macro.btcDeflationRate / 365;
+        const dailyDeflationFactor = 1 - (macro.btcDeflationRate ?? 0) / 365;
+        macro.cumulativeInflation = (1 + macro.cumulativeInflation) * dailyDeflationFactor - 1;
     }
 }
 

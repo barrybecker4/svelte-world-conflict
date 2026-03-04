@@ -143,5 +143,38 @@ describe('calculateExpectedReturn - inflation baseline upward pull', () => {
             );
             expect(returnFiat).toBeGreaterThan(returnBtc);
         });
+
+        it('higher expected return when inflation is high and rates are high (reduced interest penalty)', () => {
+            const initialRe = 400;
+            const price = initialRe * 1.2;
+            const highRate = 0.12;
+            const lowInflation = makeMacro({
+                initialRealEstateIndex: initialRe,
+                monetaryStandard: 'transitional',
+                inflationRate: 0.03,
+                interestRate: highRate
+            });
+            const highInflation = makeMacro({
+                initialRealEstateIndex: initialRe,
+                monetaryStandard: 'transitional',
+                inflationRate: 0.2,
+                interestRate: highRate
+            });
+            const returnLowInflation = calculateExpectedReturn(
+                'real_estate',
+                lowInflation,
+                price,
+                gameDate,
+                MINIMAL_ASSET_CONFIGS
+            );
+            const returnHighInflation = calculateExpectedReturn(
+                'real_estate',
+                highInflation,
+                price,
+                gameDate,
+                MINIMAL_ASSET_CONFIGS
+            );
+            expect(returnHighInflation).toBeGreaterThan(returnLowInflation);
+        });
     });
 });
