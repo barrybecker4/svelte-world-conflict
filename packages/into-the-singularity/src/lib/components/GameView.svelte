@@ -364,9 +364,6 @@
         if (newCompany?.techState) {
             const milestones = newCompany.techState.unlockedMilestones ?? [];
             const patents = newCompany.techState.unlockedPatents ?? [];
-            if (prevCompany && milestones.length > prevMilestones.length) {
-                playSoundSafe(audioSystem, SOUNDS.MILESTONE_UNLOCKED);
-            }
             if (prevCompany && patents.length > prevPatents.length) {
                 playSoundSafe(audioSystem, SOUNDS.PATENT_ISSUED);
             }
