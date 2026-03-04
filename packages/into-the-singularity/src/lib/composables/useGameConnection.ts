@@ -6,6 +6,8 @@ import {
     IDLE_SLOW_POLL_MS,
     IDLE_DELAY_MS,
     buildTickCallback,
+    fetchTickPayload,
+    extractRecordFromTickResult,
     extractRecordFromMessage,
     getTickIntervalFromFocus,
     isDocumentVisible,
@@ -195,6 +197,20 @@ export function useGameConnection() {
         return connectPromise;
     }
 
+    /**
+     * Fetch latest state immediately (e.g. after policy vote) so UI updates within one round-trip
+     * instead of waiting for the next scheduled poll (1s or 10s when idle).
+     */
+    async function requestImmediateRefresh(): Promise<void> {
+        if (connectedGameId == null || connectedOnGameUpdate == null) return;
+        const result = await fetchTickPayload(connectedGameId);
+        if (!result) return;
+        if (result.status === 'COMPLETED') stopTickPolling();
+        if (!result.gameState) return;
+        const record = extractRecordFromTickResult(result);
+        connectedOnGameUpdate(result.gameState, record);
+    }
+
     function disconnect(): void {
         if (visibilityHandler != null && typeof document !== 'undefined') {
             document.removeEventListener('visibilitychange', visibilityHandler);
@@ -214,5 +230,5 @@ export function useGameConnection() {
         }
     }
 
-    return { connect, disconnect };
+    return { connect, disconnect, requestImmediateRefresh };
 }

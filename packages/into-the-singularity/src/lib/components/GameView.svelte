@@ -499,7 +499,7 @@
                     showPolicyModal = true;
                     playSoundSafe(audioSystem, SOUNDS.POLICY_VOTE);
                 }
-            }, 1000);
+            }, 500);
         }
     });
 
@@ -657,12 +657,14 @@
                     showPolicyModal = false;
                     policyQuestionsWeVotedOn.add(questionId);
                     applyOptimisticPolicyVote(questionId, playerId, vote, lobbyDollars);
+                    gameConnection.requestImmediateRefresh();
                     return;
                 }
                 if (isPolicyAlreadyResolvedError(msg)) {
                     showPolicyModal = false;
                     policyQuestionsWeVotedOn.add(questionId);
                     markPolicyQuestionResolvedOptimistically(questionId);
+                    gameConnection.requestImmediateRefresh();
                     return;
                 }
                 alert(msg || 'Failed to submit vote');
@@ -675,6 +677,7 @@
                     showPolicyModal = true;
                     playSoundSafe(audioSystem, SOUNDS.POLICY_VOTE);
                 }
+                gameConnection.requestImmediateRefresh();
             }
         } catch (error: unknown) {
             logger.error('[GameView] Failed to submit policy vote:', error);
