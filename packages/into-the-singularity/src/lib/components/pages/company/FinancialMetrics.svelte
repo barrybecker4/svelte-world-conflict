@@ -121,7 +121,7 @@
         <div>
             <div class="text-xs text-gray-400 flex items-center">
                 Human Employees
-                <MetricTooltip text="Total number of human employees working for the company. Human employees require salaries." />
+                <MetricTooltip text="Total number of human employees working for the company. Human employees require salaries and benefits." />
             </div>
             <div class="text-base font-semibold">{formatEmployeeCount(selectedCompany.humanEmployees)}</div>
         </div>
