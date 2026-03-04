@@ -389,6 +389,38 @@ describe('calculateValuation', () => {
         const valB = calculateValuation(companyB, macro);
         expect(valA).not.toBe(valB);
     });
+
+    it('under Bitcoin standard, valuation is capped at 1x annual earnings when profitable', () => {
+        const annualRevenue = 1e6;
+        const profitMargin = 0.2;
+        const annualEarnings = annualRevenue * profitMargin;
+        const company = makeCompany({
+            industry: 'ai_ml',
+            trailingAnnualRevenue: annualRevenue,
+            profitMargin
+        });
+        const macro = makeMacro({
+            monetaryStandard: 'bitcoin',
+            globalGdpBtc: 1e9
+        });
+        const valuation = calculateValuation(company, macro);
+        expect(valuation).toBeLessThanOrEqual(annualEarnings);
+        expect(valuation).toBeGreaterThan(0);
+    });
+
+    it('under fiat, valuation can exceed 1x annual earnings', () => {
+        const annualRevenue = 1e6;
+        const profitMargin = 0.1;
+        const annualEarnings = annualRevenue * profitMargin;
+        const company = makeCompany({
+            industry: 'ai_ml',
+            trailingAnnualRevenue: annualRevenue,
+            profitMargin
+        });
+        const macro = makeMacro({ monetaryStandard: 'fiat' });
+        const valuation = calculateValuation(company, macro);
+        expect(valuation).toBeGreaterThan(annualEarnings);
+    });
 });
 
 describe('suggestedLicenseValue', () => {

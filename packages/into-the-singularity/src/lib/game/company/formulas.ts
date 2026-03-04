@@ -332,6 +332,10 @@ export function calculateValuation(company: Company, macro: MacroState): number 
 
     let valuation = applyNetCashToValuation(operationalValuation, company, annualRevenue);
     valuation = applyStockIndexEvents(valuation, macro, company.id);
+    if (macro.monetaryStandard === 'bitcoin') {
+        const annualEarnings = annualRevenue * company.profitMargin;
+        if (annualEarnings > 0) valuation = Math.min(valuation, annualEarnings);
+    }
     return Math.max(0, valuation);
 }
 
