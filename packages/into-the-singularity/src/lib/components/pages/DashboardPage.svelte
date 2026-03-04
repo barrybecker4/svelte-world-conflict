@@ -115,7 +115,7 @@
                 <div>
                     <div class="text-xs text-gray-400 flex items-center">
                         Share Price
-                        <MetricTooltip text="The current market price per share of your company's stock. Calculated as Valuation divided by 1,000,000 shares outstanding." />
+                        <MetricTooltip text="The current market price per share of your company's stock. Calculated as Valuation divided by 10,000,000 shares outstanding." />
                     </div>
                     <div class="text-base font-semibold"><CurrencyAmount value={formatSharePrice(company.sharePrice)} /></div>
                 </div>

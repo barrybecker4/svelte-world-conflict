@@ -34,9 +34,9 @@ export const TUTORIAL_CARDS: TutorialCard[] = [
         title: 'Company & workforce',
         icon: '👥',
         content: [
-            'The <b>Company</b> page shows valuation, revenue, costs, market share, and your portfolio.',
-            'The <b>Workforce</b> page lets you hire humans and AI tiers (Assistant, Worker, Manager, Executive) as they unlock.',
-            'AI costs drop over time; balance automation with humanity score for victory.'
+            'The <b>Company</b> page shows valuation, revenue, costs, market share, and asset portfolios for all player companies.',
+            'The <b>Workforce</b> page shows the costs and breakdown of humans and AI employees.',
+            'AIs improve and become less expensive over time.'
         ]
     },
     {
@@ -89,8 +89,8 @@ export const TUTORIAL_CARDS: TutorialCard[] = [
         icon: '⏱️',
         content: [
             'Use the time control in the top bar to vote on simulation speed (0–10 game-days per second).',
-            'Victory is goes to the player with the highest <b>net worth</b> when the game ends.',
-            'The game is over when singularity reached, only one company left, time limit reached, or extinction.'
+            'Victory goes to the player with the highest <b>net worth</b> when the game ends.',
+            'The game is over when singularity reached, only one company left, time limit reached, or extinction occurs.'
         ]
     },
     {

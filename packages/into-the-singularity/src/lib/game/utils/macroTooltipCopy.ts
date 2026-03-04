@@ -22,9 +22,9 @@ const TOOLTIPS_FIAT: Record<MacroTooltipMetric, string> = {
     debtToGdp:
         'Global debt relative to GDP. High debt limits ability to raise interest rates (fiscal dominance) and increases inflation risk. Most nations exceed 100%.',
     energyThroughput:
-        'Global energy use in terawatts per day. A better growth metric than GDP when scarcity is abolished; grows with fusion and space development.',
+        'Global energy use in terawatts per day. A better growth metric than GDP in a post-scarcity world; grows with fusion and space development.',
     medianHomePrice:
-        'Median home price. Under Bitcoin standard shown in BTC; land remains scarce so the value is dominated by location.',
+        'Median home price. Over time, land and location, because of their scarcity, dominate the price of a property.',
     general:
         'Traditional economic metrics were designed for a world of scarce resources and expanding money. If scarcity is largely abolished by fusion, AI, and robotics, those metrics can become misleading.'
 };
@@ -41,7 +41,7 @@ const TOOLTIPS_BITCOIN: Record<MacroTooltipMetric, string> = {
     debtToGdp:
         "Under Bitcoin standard, governments cannot maintain debt; expenditure requires taxation. Debt is paid down from reserves at transition and then over time. No new sovereign debt.",
     energyThroughput:
-        "A better growth metric than GDP when scarcity is abolished. GDP measures spending; when energy and labor are abundant, GDP can approach zero from abundance, not poverty. Energy throughput tracks what remains scarce and valuable—our use of energy grows even as it becomes cheaper.",
+        "A better growth metric than GDP in a post-scarcity world. GDP measures spending; when energy and labor are abundant, GDP can approach zero from abundance, not poverty. Energy throughput tracks what remains scarce and valuable—our use of energy grows even as it becomes cheaper.",
     medianHomePrice:
         "Land and location remain genuinely scarce. The structure on the land becomes cheap with technology; the cost is dominated by land. In BTC terms the median home price can fall over time with deflation but land retains value.",
     general:
