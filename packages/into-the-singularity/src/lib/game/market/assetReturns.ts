@@ -236,7 +236,9 @@ function calculateGoldReturnAdjustment(macro: MacroState, currentPrice: number):
 }
 
 /** Max annual upward pull when real estate is below inflation-adjusted baseline (fiat/transitional). */
-const REAL_ESTATE_BELOW_BASELINE_PULL_CAP_ANNUAL = 0.04;
+const REAL_ESTATE_BELOW_BASELINE_PULL_CAP_ANNUAL = 0.08;
+/** Shortfall coefficient: extra return per unit shortfall below baseline (stronger catch-up). */
+const REAL_ESTATE_BELOW_BASELINE_SHORTFALL_COEFF = 0.15;
 
 function getRealEstateBaselineInPriceUnits(macro: MacroState): number {
     const base = (macro.initialRealEstateIndex ?? 400) * (1 + macro.cumulativeInflation);
@@ -246,11 +248,20 @@ function getRealEstateBaselineInPriceUnits(macro: MacroState): number {
     return base;
 }
 
+/** Inflation rate above which we scale down the interest-rate penalty on real estate so it can track inflation. */
+const REAL_ESTATE_HIGH_INFLATION_THRESHOLD = 0.15;
+/** When inflation is above threshold, interest-rate terms are multiplied by this (reduced penalty). */
+const REAL_ESTATE_HIGH_INFLATION_INTEREST_SCALE = 0.4;
+
 function calculateRealEstateReturnAdjustment(macro: MacroState, currentPrice: number): number {
     const btcPenalty = macro.monetaryStandard === 'bitcoin' ? -0.05 : 0;
+    const highInflation =
+        (macro.monetaryStandard === 'fiat' || macro.monetaryStandard === 'transitional') &&
+        (macro.inflationRate ?? 0) >= REAL_ESTATE_HIGH_INFLATION_THRESHOLD;
+    const interestScale = highInflation ? REAL_ESTATE_HIGH_INFLATION_INTEREST_SCALE : 1;
     let adjustment =
-        -macro.interestRate * 0.6 +
-        -Math.max(0, macro.interestRate - 0.05) * 0.2 +
+        -macro.interestRate * 0.6 * interestScale +
+        -Math.max(0, macro.interestRate - 0.05) * 0.2 * interestScale +
         (macro.globalPopulation / 8_000_000_000 - 1) * 0.015 +
         macro.gdpGrowthRate * 0.2 +
         btcPenalty;
@@ -263,7 +274,7 @@ function calculateRealEstateReturnAdjustment(macro: MacroState, currentPrice: nu
             const shortfall = 1 - priceRatio;
             adjustment += Math.min(
                 REAL_ESTATE_BELOW_BASELINE_PULL_CAP_ANNUAL,
-                shortfall * 0.08
+                shortfall * REAL_ESTATE_BELOW_BASELINE_SHORTFALL_COEFF
             );
         }
     }

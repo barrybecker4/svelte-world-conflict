@@ -276,6 +276,25 @@ describe('getEffectiveHumanSalary', () => {
         expect(getEffectiveHumanSalary(company, highUnemp)).toBeLessThan(getEffectiveHumanSalary(company, lowUnemp));
     });
 
+    it('reduces unemployment discount when inflation is high so wages track inflation', () => {
+        const company = makeCompany({ industry: 'ai_ml' });
+        const highUnempLowInflation = makeMacro({
+            monetaryStandard: 'fiat',
+            cumulativeInflation: 0.5,
+            inflationRate: 0.03,
+            unemploymentRate: 0.2
+        });
+        const highUnempHighInflation = makeMacro({
+            monetaryStandard: 'fiat',
+            cumulativeInflation: 0.5,
+            inflationRate: 0.15,
+            unemploymentRate: 0.2
+        });
+        expect(getEffectiveHumanSalary(company, highUnempHighInflation)).toBeGreaterThan(
+            getEffectiveHumanSalary(company, highUnempLowInflation)
+        );
+    });
+
     it('increases with humanLaborScarcityMultiplier when demand exceeds supply', () => {
         const company = makeCompany({ industry: 'ai_ml' });
         const macro = makeMacro({ humanLaborScarcityMultiplier: 1 });
