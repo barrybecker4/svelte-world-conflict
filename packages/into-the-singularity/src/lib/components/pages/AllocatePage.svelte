@@ -9,7 +9,7 @@ import { calculateLoanCost } from '$lib/game/market/loans';
     import { logger } from 'multiplayer-framework/shared';
     import { formatCurrency as formatCurrencyUtil, formatSharePrice as formatSharePriceUtil } from '$lib/utils/currencyFormatting';
     import { CurrencyAmount } from 'shared-ui';
-    import { INDUSTRY_BUDGET_PREFERENCES, getEngMfgOutlierBelow, getMinAdvisable } from '$lib/game/constants/industryBudgetPreferences';
+    import { INDUSTRY_BUDGET_PREFERENCES, getEngMfgOutlierBelow, getMarketingOutlierBelow, getMinAdvisable } from '$lib/game/constants/industryBudgetPreferences';
     import DiscretionarySpendingSection from './DiscretionarySpendingSection.svelte';
     import AllocateWorkforceSection from './allocate/AllocateWorkforceSection.svelte';
     import AllocateLoanSection from './allocate/AllocateLoanSection.svelte';
@@ -94,6 +94,16 @@ import { WEEKS_PER_YEAR, getMaxHumanEmployeesPerCompany } from '$lib/game/consta
     });
     const showQualityRecoveryHint = $derived(
         company?.status === 'active' && company.productQuality < 20 && qualityRecoveryThreshold != null
+    );
+
+    const brandRecoveryThreshold = $derived.by(() => {
+        if (!company?.industry) return null;
+        const prefs = INDUSTRY_BUDGET_PREFERENCES[company.industry];
+        const mktMin = getMinAdvisable(prefs.marketingGuidance, 5);
+        return Math.max(getMarketingOutlierBelow(prefs), mktMin);
+    });
+    const showBrandRecoveryHint = $derived(
+        company?.status === 'active' && company.brandStrength < 20 && brandRecoveryThreshold != null
     );
 
     function onBudgetChange() {
@@ -250,6 +260,11 @@ import { WEEKS_PER_YEAR, getMaxHumanEmployeesPerCompany } from '$lib/game/consta
             {#if showQualityRecoveryHint && qualityRecoveryThreshold != null}
                 <div class="rounded bg-amber-900/30 border border-amber-700/50 text-amber-200 px-4 py-3 text-sm" role="status">
                     Raise Engineering + Manufacturing to at least {qualityRecoveryThreshold}% to stop quality decay; then R&D will restore quality.
+                </div>
+            {/if}
+            {#if showBrandRecoveryHint && brandRecoveryThreshold != null}
+                <div class="rounded bg-amber-900/30 border border-amber-700/50 text-amber-200 px-4 py-3 text-sm" role="status">
+                    Raise Marketing to at least {brandRecoveryThreshold}% to stop brand decay; then marketing will restore brand strength.
                 </div>
             {/if}
 

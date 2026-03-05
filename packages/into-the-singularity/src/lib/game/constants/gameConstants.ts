@@ -108,6 +108,9 @@ export const QUALITY_DECAY_MULTIPLIER_WHEN_LOW_ENG_MFG = 2.5;
 /** Bonus quality points per week when quality is below 10 and eng+mfg are at or above threshold (recovery boost) */
 export const QUALITY_RECOVERY_BONUS_PER_WEEK = 2;
 
+/** Bonus brand points per week when brand is below 10 and marketing is at or above threshold (recovery boost) */
+export const BRAND_RECOVERY_BONUS_PER_WEEK = 2;
+
 /** Proposal expiration days */
 export const PROPOSAL_EXPIRATION_DAYS = 7;
 
