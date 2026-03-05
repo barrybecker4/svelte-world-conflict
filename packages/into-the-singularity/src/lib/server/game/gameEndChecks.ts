@@ -2,7 +2,7 @@
  * Game end condition checks (last player standing, end year, tie, etc.)
  */
 
-import type { GameRecord, GameState } from '$lib/game/types';
+import type { GameRecord, GameState, Company } from '$lib/game/types';
 import { END_YEAR_OPTIONS } from '$lib/game/constants';
 import {
     getCurrentGameYear,
@@ -41,6 +41,14 @@ function markCompletedNoWinner(
     delete gameRecord.winnerCompanyId;
 }
 
+function getCompaniesList(
+    companies: Map<string, Company> | Record<string, Company>
+): Company[] {
+    return companies instanceof Map
+        ? Array.from(companies.values())
+        : (Object.values(companies) as Company[]);
+}
+
 /**
  * True when there is at least one human player and none of them have a non-bankrupt company.
  * Used to end the game when the last human goes bankrupt (so we don't keep ticking for AIs only).
@@ -50,8 +58,7 @@ function isAllHumansOut(gameRecord: GameRecord, currentState: GameState): boolea
         gameRecord.players.filter(p => !p.isAI).map(p => p.playerId)
     );
     if (humanPlayerIds.size === 0) return false;
-    const companies = currentState.companies;
-    const list = companies instanceof Map ? Array.from(companies.values()) : Object.values(companies);
+    const list = getCompaniesList(currentState.companies);
     const hasActiveHuman = list.some(
         c => c && c.status !== 'bankrupt' && c.founderId && humanPlayerIds.has(c.founderId)
     );

@@ -20,8 +20,9 @@ export type { LobbyGame, GameCreatedPayload, JoinGameResult, CreateGameResult } 
  * Sort games by creation time (newest first)
  */
 export function sortGamesByCreatedAt<T extends { createdAt?: number }>(games: T[]): T[] {
-    const now = Date.now();
-    return [...games].sort((a, b) => now - (a.createdAt || 0) - (now - (b.createdAt || 0)));
+    const copy = [...games];
+    copy.sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0));
+    return copy;
 }
 
 /**

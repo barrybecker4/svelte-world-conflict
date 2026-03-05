@@ -5,7 +5,8 @@
  */
 
 import { logger } from 'multiplayer-framework/shared';
-import { SOUNDS, SOUND_CONFIGS, type SoundType } from './sounds';
+import { SOUNDS, type SoundType } from './sounds';
+import { SOUND_CONFIGS } from './soundConfigs';
 import { SOUND_FILE_URLS } from './soundFiles';
 import { BaseAudioSystem } from 'multiplayer-framework/shared';
 
