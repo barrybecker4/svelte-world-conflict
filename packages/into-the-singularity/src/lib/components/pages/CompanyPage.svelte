@@ -223,7 +223,10 @@
         }
         return buildSharePriceChartData({
             historyData,
-            selectedCompany
+            selectedCompany,
+            btcPerDollarAtTransition: macro.monetaryStandard === 'bitcoin' ? macro.btcPerDollarAtTransition : undefined,
+            bitcoinStandardTransitionDate:
+                macro.monetaryStandard === 'bitcoin' ? macro.bitcoinStandardTransitionDate : undefined
         }) as { labels: string[]; datasets: Dataset[] };
         });
 

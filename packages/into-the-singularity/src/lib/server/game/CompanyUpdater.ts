@@ -12,7 +12,7 @@ import {
     EXTERNAL_BTC_HOLDING_FRACTION,
     SHARE_PRICE_WARNING_BASELINE_RATIO
 } from '$lib/game/constants/bitcoinConstants';
-import { getMinSharePriceBtcBankruptcy } from '$lib/game/company/purchasingPower';
+import { getMinSharePriceBtcBankruptcy, getBaselineSharePriceForWarning } from '$lib/game/company/purchasingPower';
 import { RandomNumberGenerator } from 'multiplayer-framework/shared';
 import { calculatePortfolioValue } from '$lib/game/market/investments';
 import { CorporateCalculator } from '$lib/game/company/CorporateCalculator';
@@ -92,10 +92,11 @@ export function updateCompany(company: Company, state: GameState, options?: Upda
     let sharePriceBankrupt = false;
     if (!inBankruptcyGracePeriod) {
         if (isBitcoinStandard) {
-            const baselineSharePrice =
-                (company.valuationAtStartOfYear ?? 0) > 0 && (company.sharesOutstanding ?? 0) > 0
-                    ? (company.valuationAtStartOfYear ?? 0) / (company.sharesOutstanding ?? 1)
-                    : 0;
+            const baselineSharePrice = getBaselineSharePriceForWarning(
+                company,
+                macro,
+                state.currentDate
+            );
             const minSharePriceBtc = getMinSharePriceBtcBankruptcy(macro);
             sharePriceBankrupt =
                 baselineSharePrice > 0 && company.sharePrice < baselineSharePrice * 0.01;

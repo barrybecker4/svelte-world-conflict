@@ -9,6 +9,7 @@ import {
 } from '$lib/game/constants/industryBudgetPreferences';
 import { CorporateCalculator } from '$lib/game/company/CorporateCalculator';
 import { getEffectiveHumanSalary } from '$lib/game/company/formulas';
+import { getBaselineSharePriceForWarning } from '$lib/game/company/purchasingPower';
 import {
     getWeeklyFinancials,
     isInHiringDistress,
@@ -456,7 +457,7 @@ const STOCK_BUYBACK_CASH_FRACTION = 0.15;
 
 /** Under Bitcoin standard, AI uses surplus profits to buy back shares to preserve shareholder value. */
 export function decideStockBuyback(context: AIDecisionContext): number {
-    const { company, macro, difficulty } = context;
+    const { company, macro, difficulty, currentDate } = context;
 
     if (macro.monetaryStandard !== 'bitcoin') return 0;
     if (company.sharePrice <= 0 || company.cash <= 0) return 0;
@@ -464,10 +465,11 @@ export function decideStockBuyback(context: AIDecisionContext): number {
     const cashRatio = calculateCashRatio(company);
     if (cashRatio < 0.1) return 0;
 
-    const baselineSharePrice =
-        (company.valuationAtStartOfYear ?? 0) > 0 && (company.sharesOutstanding ?? 0) > 0
-            ? (company.valuationAtStartOfYear ?? 0) / (company.sharesOutstanding ?? 1)
-            : 0;
+    const baselineSharePrice = getBaselineSharePriceForWarning(
+        company,
+        macro,
+        currentDate ?? new Date()
+    );
     const sharePriceRatio = baselineSharePrice > 0 ? company.sharePrice / baselineSharePrice : 1;
     const lowSharePrice = sharePriceRatio < 0.8;
 
