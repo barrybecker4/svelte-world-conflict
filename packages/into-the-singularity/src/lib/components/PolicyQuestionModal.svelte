@@ -1,10 +1,28 @@
 <script lang="ts">
     import type { PendingPolicyQuestion, MacroState } from '$lib/game/types';
+    import type { Industry } from '$lib/game/types';
     import { formatGameDate } from '$lib/stores/gameState';
     import { formatCompactCurrency } from '$lib/utils/compactNumberFormatting';
     import { getPolicyImagePath } from '$lib/game/policy/policyImages';
+    import { INDUSTRIES } from '$lib/game/constants';
     import { speak, cancel } from 'multiplayer-framework/shared';
     import { audioSystem } from '$lib/client/audio';
+
+    /** Format industry impact for one outcome: "X benefit" and optionally "Y suffer" (derived from who benefits from the other outcome). */
+    function formatIndustryImpactForOutcome(
+        benefitFromThisOutcome: Industry[] | undefined,
+        benefitFromOtherOutcome: Industry[] | undefined
+    ): string | null {
+        if (!benefitFromThisOutcome?.length && !benefitFromOtherOutcome?.length) return null;
+        const parts: string[] = [];
+        if (benefitFromThisOutcome?.length) {
+            parts.push(`${benefitFromThisOutcome.map((id) => INDUSTRIES[id].name).join(', ')} benefit`);
+        }
+        if (benefitFromOtherOutcome?.length) {
+            parts.push(`${benefitFromOtherOutcome.map((id) => INDUSTRIES[id].name).join(', ')} suffer`);
+        }
+        return parts.join('; ') || null;
+    }
 
     let {
         pendingQuestion = null,
@@ -149,10 +167,16 @@
                     </div>
                 {/if}
 
-                {#if pendingQuestion.question.consequenceYes || pendingQuestion.question.consequenceNo}
+                {#if pendingQuestion.question.consequenceYes || pendingQuestion.question.consequenceNo || formatIndustryImpactForOutcome(pendingQuestion.question.industryBenefitYes, pendingQuestion.question.industryBenefitNo) || formatIndustryImpactForOutcome(pendingQuestion.question.industryBenefitNo, pendingQuestion.question.industryBenefitYes)}
                     <div class="text-sm text-gray-400 space-y-1">
                         <p><strong>If Yes:</strong> {pendingQuestion.question.consequenceYes || '—'}</p>
+                        {#if formatIndustryImpactForOutcome(pendingQuestion.question.industryBenefitYes, pendingQuestion.question.industryBenefitNo)}
+                            <p class="text-gray-500 italic">Industry impact: {formatIndustryImpactForOutcome(pendingQuestion.question.industryBenefitYes, pendingQuestion.question.industryBenefitNo)}</p>
+                        {/if}
                         <p><strong>If No:</strong> {pendingQuestion.question.consequenceNo || '—'}</p>
+                        {#if formatIndustryImpactForOutcome(pendingQuestion.question.industryBenefitNo, pendingQuestion.question.industryBenefitYes)}
+                            <p class="text-gray-500 italic">Industry impact: {formatIndustryImpactForOutcome(pendingQuestion.question.industryBenefitNo, pendingQuestion.question.industryBenefitYes)}</p>
+                        {/if}
                     </div>
                 {/if}
 

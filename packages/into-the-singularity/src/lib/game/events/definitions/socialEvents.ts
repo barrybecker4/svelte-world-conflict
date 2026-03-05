@@ -34,7 +34,13 @@ export const SOCIAL_EVENTS: BlackSwanEvent[] = [
         duration: { type: 'months', count: 3 },
         primaryEffects: [
             { type: 'gdp_change', absolute: -0.02, description: 'GDP growth drops 2%' },
-            { type: 'political_stability_change', absolute: -30, description: 'Political stability drops 30 points' }
+            { type: 'political_stability_change', absolute: -30, description: 'Political stability drops 30 points' },
+            {
+                type: 'industry_tam_multiply',
+                target: 'defense',
+                factor: 1.1,
+                description: 'Defense industry TAM increases 10%'
+            }
         ],
         secondaryEffects: [
             {
@@ -57,7 +63,13 @@ export const SOCIAL_EVENTS: BlackSwanEvent[] = [
         severity: 2,
         duration: { type: 'months', count: 6 },
         primaryEffects: [
-            { type: 'political_stability_change', absolute: -40, description: 'Political stability drops 40 points' }
+            { type: 'political_stability_change', absolute: -40, description: 'Political stability drops 40 points' },
+            {
+                type: 'industry_tam_multiply',
+                target: 'defense',
+                factor: 1.1,
+                description: 'Defense industry TAM increases 10%'
+            }
         ],
         secondaryEffects: [
             {

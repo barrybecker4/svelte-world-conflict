@@ -147,4 +147,28 @@ describe('applyPolicyDecisionEffects', () => {
             'Unknown policy effect macroField: unknownField'
         );
     });
+
+    it('applies industry TAM multipliers when industryTamEffectsYes/No are set', () => {
+        const macro = minimalMacro();
+        expect(macro.industryTAMModifiers).toBeUndefined();
+        const question: PolicyQuestion = {
+            id: 'test',
+            milestoneId: 'test',
+            questionText: 'Test?',
+            baseProbability: 0.5,
+            requirements: [],
+            effectsYes: [],
+            effectsNo: [],
+            industryTamEffectsYes: [
+                { target: 'biotech', factor: 1.1 },
+                { target: 'ai_ml', factor: 0.95 }
+            ],
+            industryTamEffectsNo: [{ target: 'robotics', factor: 0.9 }]
+        };
+        applyPolicyDecisionEffects(macro, question, 'yes');
+        expect(macro.industryTAMModifiers?.biotech).toBeCloseTo(1.1, 10);
+        expect(macro.industryTAMModifiers?.ai_ml).toBeCloseTo(0.95, 10);
+        applyPolicyDecisionEffects(macro, question, 'no');
+        expect(macro.industryTAMModifiers?.robotics).toBeCloseTo(0.9, 10);
+    });
 });

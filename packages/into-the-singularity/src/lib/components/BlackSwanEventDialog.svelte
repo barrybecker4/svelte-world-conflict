@@ -3,7 +3,7 @@
     import { formatGameDate } from '$lib/stores/gameState';
     import { getBlackSwanEventImagePath } from '$lib/game/events/eventImages';
     import { speak, cancel } from 'multiplayer-framework/shared';
-    import { audioSystem } from '$lib/client/audio';
+    import { audioSystem, getBlackSwanSoundForEvent, playSoundSafe } from '$lib/client/audio';
 
     let { event = null, onClose = () => {} }: { event?: ActiveEvent | null, onClose?: () => void } = $props();
 
@@ -21,6 +21,8 @@
         if (lastSpokenEventId === e.id) return;
         lastSpokenEventId = e.id;
         speak(e.name, { voicePreset: 'urgent' });
+        const sound = getBlackSwanSoundForEvent(e.id);
+        playSoundSafe(audioSystem, sound);
     });
 
     function handleClose() {

@@ -61,6 +61,15 @@ export function applyPolicyDecisionEffects(macro: MacroState, question: PolicyQu
     for (const effect of effects) {
         applyEffect(macro, effect);
     }
+
+    const industryTamEffects = outcome === 'yes' ? question.industryTamEffectsYes : question.industryTamEffectsNo;
+    if (industryTamEffects?.length) {
+        const mods = macro.industryTAMModifiers ?? {};
+        macro.industryTAMModifiers = mods;
+        for (const { target, factor } of industryTamEffects) {
+            mods[target] = (mods[target] ?? 1.0) * factor;
+        }
+    }
 }
 
 function applyEffect(macro: MacroState, effect: PolicyEffectDescriptor): void {

@@ -15,6 +15,18 @@ export const TECHNOLOGY_DISASTER_EVENTS: BlackSwanEvent[] = [
             { type: 'stock_change', factor: 0.7, description: 'Stock markets drop 30%' },
             { type: 'gdp_change', absolute: -0.1, description: 'GDP growth drops 10%' },
             { type: 'population_change', absolute: -0.05, description: '5% of humanity lost to grey goo' },
+            {
+                type: 'industry_tam_multiply',
+                target: 'robotics',
+                factor: 0.85,
+                description: 'Robotics industry TAM decreases 15% (backlash against advanced automation)'
+            },
+            {
+                type: 'industry_tam_multiply',
+                target: 'ai_ml',
+                factor: 0.85,
+                description: 'AI industry TAM decreases 15% (backlash against advanced automation)'
+            },
             { type: 'market_sentiment_change', absolute: -50, description: 'Market sentiment drops 50 points' },
             { type: 'fear_index_change', absolute: 70, description: 'Fear index increases 70 points' }
         ],
@@ -65,6 +77,12 @@ export const TECHNOLOGY_DISASTER_EVENTS: BlackSwanEvent[] = [
             { type: 'gdp_change', absolute: -0.08, description: 'GDP growth drops 8%' },
             { type: 'political_stability_change', absolute: -60, description: 'Political stability drops 60 points' },
             { type: 'regulatory_change', absolute: -0.5, description: 'Regulatory environment decreases 50%' },
+            {
+                type: 'industry_tam_multiply',
+                target: 'ai_ml',
+                factor: 0.75,
+                description: 'AI industry TAM decreases 25% (trust collapse in AI)'
+            },
             { type: 'market_sentiment_change', absolute: -55, description: 'Market sentiment drops 55 points' },
             { type: 'fear_index_change', absolute: 75, description: 'Fear index increases 75 points' }
         ],

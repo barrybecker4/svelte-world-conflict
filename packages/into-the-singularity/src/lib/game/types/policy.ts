@@ -1,5 +1,7 @@
 // Policy decision type definitions
 
+import type { Industry } from './core';
+
 export interface PolicyRequirement {
     decisionId: string;
     value: 'yes' | 'no';
@@ -14,6 +16,12 @@ export interface PolicyEffectDescriptor {
     description: string;
 }
 
+/** Industry TAM multiplier applied when this policy outcome is resolved. Stacks with event modifiers. */
+export interface PolicyIndustryTamEffect {
+    target: Industry;
+    factor: number;
+}
+
 export interface PolicyQuestion {
     id: string;
     milestoneId: string;
@@ -22,6 +30,14 @@ export interface PolicyQuestion {
     requirements: PolicyRequirement[];
     effectsYes: PolicyEffectDescriptor[];
     effectsNo: PolicyEffectDescriptor[];
+    /** Industry TAM multipliers applied when outcome is yes (multiplicative on macro.industryTAMModifiers). */
+    industryTamEffectsYes?: PolicyIndustryTamEffect[];
+    /** Industry TAM multipliers applied when outcome is no. */
+    industryTamEffectsNo?: PolicyIndustryTamEffect[];
+    /** Industries that benefit from a yes vote (for consequences UI). */
+    industryBenefitYes?: Industry[];
+    /** Industries that benefit from a no vote (for consequences UI). Suffer from the opposite outcome is derived in the UI. */
+    industryBenefitNo?: Industry[];
     consequenceYes?: string;
     consequenceNo?: string;
 }
