@@ -29,7 +29,8 @@ export type EventEffectType =
     | 'population_change'
     | 'tech_milestone_unlock'
     | 'structural_regime_shift'
-    | 'asset_price_change';
+    | 'asset_price_change'
+    | 'gold_baseline_to_current';
 
 /** Payload for structural_regime_shift: long-term asset return modifiers that decay over time */
 export interface StructuralRegimeShiftPayload {

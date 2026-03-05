@@ -49,6 +49,15 @@ export function applyAssetPriceChange(effect: EventEffect, macro: MacroState): v
 }
 
 /**
+ * Set gold mean-reversion baseline to current gold price (e.g. after Gold Transmutation so it does not recover).
+ */
+export function applyGoldBaselineToCurrent(_effect: EventEffect, macro: MacroState): void {
+    const current = macro.assetPrices.gold;
+    const value = typeof current === 'number' && Number.isFinite(current) ? Math.max(0, current) : 0;
+    macro.initialGoldPrice = value;
+}
+
+/**
  * Apply GDP change effect
  */
 export function applyGDPChange(effect: EventEffect, macro: MacroState): void {
@@ -264,7 +273,8 @@ const EFFECT_HANDLERS: Record<EventEffectType, EffectHandler> = {
     structural_regime_shift: (effect, macro) => {
         if (effect.target) applyStructuralRegimeShift(effect, macro, effect.target);
     },
-    asset_price_change: applyAssetPriceChange
+    asset_price_change: applyAssetPriceChange,
+    gold_baseline_to_current: applyGoldBaselineToCurrent
 };
 
 /**

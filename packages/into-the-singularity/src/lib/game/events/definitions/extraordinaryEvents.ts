@@ -67,6 +67,25 @@ export const EXTRAORDINARY_EVENTS: BlackSwanEvent[] = [
         cascadeTriggers: []
     },
     {
+        id: 'gold_transmutation',
+        name: 'Gold Transmutation',
+        description:
+            'Lab production of gold using particle accelerators has become cheaper than mining. Post-ASI optimization of the process has crossed the threshold: the price of gold drops 90% and does not recover.',
+        baseProbability: 0.03,
+        prerequisites: ['asi'],
+        severity: 3,
+        duration: { type: 'instant' },
+        primaryEffects: [
+            { type: 'asset_price_change', target: 'gold', factor: 0.1, description: 'Gold price drops 90%' },
+            {
+                type: 'gold_baseline_to_current',
+                description: 'Gold baseline set to new price so it does not recover'
+            }
+        ],
+        secondaryEffects: [],
+        cascadeTriggers: []
+    },
+    {
         id: 'singularity_near',
         name: 'Approaching the Singularity',
         description:
