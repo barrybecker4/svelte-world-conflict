@@ -66,6 +66,12 @@ export const GEOPOLITICAL_EVENTS: BlackSwanEvent[] = [
         primaryEffects: [
             { type: 'stock_change', factor: 0.9, description: 'Stock markets drop 10%' },
             { type: 'asset_price_change', target: 'gold', factor: 1.05, description: 'Gold rises 5% as safe haven' },
+            {
+                type: 'industry_tam_multiply',
+                target: 'defense',
+                factor: 1.15,
+                description: 'Defense industry TAM increases 15%'
+            },
             { type: 'fear_index_change', absolute: 50, description: 'Fear index increases 50 points' }
         ],
         secondaryEffects: [

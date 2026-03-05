@@ -122,6 +122,12 @@ export const CATASTROPHIC_EVENTS: BlackSwanEvent[] = [
             { type: 'gdp_change', absolute: -0.04, description: 'GDP growth drops 4%' },
             { type: 'inflation_change', absolute: 0.05, description: 'Inflation increases 5%' },
             { type: 'energy_cost_change', factor: 1.5, description: 'Energy costs increase 50%' },
+            {
+                type: 'industry_tam_multiply',
+                target: 'energy',
+                factor: 1.25,
+                description: 'Energy industry TAM increases 25% (scarcity drives investment in alternatives)'
+            },
             { type: 'market_sentiment_change', absolute: -30, description: 'Market sentiment drops 30 points' },
             { type: 'fear_index_change', absolute: 40, description: 'Fear index increases 40 points' }
         ],

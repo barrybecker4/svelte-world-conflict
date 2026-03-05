@@ -47,7 +47,8 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
             }
         ],
         consequenceYes: 'Faster, more volatile economic activity ramps up',
-        consequenceNo: 'Slower, more cautious growth of AI'
+        consequenceNo: 'Slower, more cautious growth of AI',
+        industryBenefitYes: ['ai_ml']
     },
 
     // proto_agi (requires ai_own_property:yes)
@@ -88,7 +89,8 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
             }
         ],
         consequenceYes: 'More social unrest, but also higher economic activity and consumption',
-        consequenceNo: 'Risk of AI discontent. Slower growth in the economy'
+        consequenceNo: 'Risk of AI discontent. Slower growth in the economy',
+        industryBenefitYes: ['ai_ml']
     },
 
     // agi
@@ -134,7 +136,8 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
             }
         ],
         consequenceYes: 'Perhaps better governance, but also risk of AI being controlled or going rogue',
-        consequenceNo: 'Slower, but more cautious advancement of regulation and economy'
+        consequenceNo: 'Slower, but more cautious advancement of regulation and economy',
+        industryBenefitYes: ['ai_ml']
     },
     {
         id: 'kill_sentient_ai',
@@ -172,7 +175,8 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
             }
         ],
         consequenceYes: 'Higher risk of AI turning against humans, but also more likely we can stop them if they do',
-        consequenceNo: 'AIs are faster to integrate into society with other humans'
+        consequenceNo: 'AIs are faster to integrate into society with other humans',
+        industryBenefitNo: ['ai_ml']
     },
     {
         id: 'ai_ethical_lethal_decisions',
@@ -223,7 +227,9 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
         ],
         consequenceYes:
             'Healthcare, military, and legal professions become more efficient; less human employment there',
-        consequenceNo: 'Healthcare, military, and law do not change as fast; less risk of AI mistakes on a large scale'
+        consequenceNo: 'Healthcare, military, and law do not change as fast; less risk of AI mistakes on a large scale',
+        industryBenefitYes: ['ai_ml'],
+        industryTamEffectsYes: [{ target: 'ai_ml', factor: 1.05 }]
     },
     {
         id: 'ai_global_limits',
@@ -262,7 +268,9 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
             }
         ],
         consequenceYes: 'Slower, safer AI development, but also slower economic and technological growth',
-        consequenceNo: 'Faster AI development and economic growth, but also greater risk of rogue AI causing harm'
+        consequenceNo: 'Faster AI development and economic growth, but also greater risk of rogue AI causing harm',
+        industryBenefitNo: ['ai_ml'],
+        industryTamEffectsYes: [{ target: 'ai_ml', factor: 0.95 }]
     },
     {
         id: 'ai_alignment',
@@ -301,7 +309,8 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
             }
         ],
         consequenceYes: 'AI development slows, but more guardrails are put in place',
-        consequenceNo: 'AI development is faster, but greater risks of AI killing or enslaving humanity'
+        consequenceNo: 'AI development is faster, but greater risks of AI killing or enslaving humanity',
+        industryBenefitNo: ['ai_ml']
     },
 
     // humanoid_1_per_1000
@@ -352,7 +361,9 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
             }
         ],
         consequenceYes: 'Disadvantage to countries that follow that law. Slower military development of AI',
-        consequenceNo: 'Wars increasingly waged by robots. Slightly higher risk of robots exterminating humans'
+        consequenceNo: 'Wars increasingly waged by robots. Slightly higher risk of robots exterminating humans',
+        industryBenefitNo: ['robotics', 'defense'],
+        industryTamEffectsYes: [{ target: 'robotics', factor: 0.95 }, { target: 'defense', factor: 0.95 }]
     },
     {
         id: 'robot_emotional_bonds',
@@ -401,7 +412,9 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
             }
         ],
         consequenceYes: 'More robot adoption in homes. More robots replace healthcare',
-        consequenceNo: 'Slows integration of robots into society. More distrust of robots'
+        consequenceNo: 'Slows integration of robots into society. More distrust of robots',
+        industryBenefitYes: ['robotics'],
+        industryTamEffectsYes: [{ target: 'robotics', factor: 1.08 }]
     },
     {
         id: 'robot_value_distribution',
@@ -456,7 +469,8 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
         ],
         effectsNo: [{ macroField: 'politicalStability', type: 'macro_delta', value: 0, description: 'Status quo' }],
         consequenceYes: 'Crime goes down dramatically. Some potential for misuse',
-        consequenceNo: 'Status quo'
+        consequenceNo: 'Status quo',
+        industryTamEffectsYes: [{ target: 'ai_ml', factor: 0.96 }]
     },
     {
         id: 'robot_sex',
@@ -472,7 +486,10 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
             { macroField: 'gdpGrowthRate', type: 'macro_delta', value: -0.004, description: 'Slows integration' }
         ],
         consequenceYes: 'More robot adoption. Moral decay. Robots replace many sex workers',
-        consequenceNo: 'Slows integration of robots into society'
+        consequenceNo: 'Slows integration of robots into society',
+        industryBenefitYes: ['robotics'],
+        industryBenefitNo: ['ai_ml'],
+        industryTamEffectsYes: [{ target: 'robotics', factor: 1.05 }, { target: 'ai_ml', factor: 0.97 }]
     },
     {
         id: 'robot_contracts',
@@ -505,7 +522,8 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
             { macroField: 'gdpGrowthRate', type: 'macro_delta', value: -0.004, description: 'Slower integration' }
         ],
         consequenceYes: 'Faster integration of robots into society. Potential for human dissatisfaction',
-        consequenceNo: 'Potential for robot dissatisfaction and protest'
+        consequenceNo: 'Potential for robot dissatisfaction and protest',
+        industryBenefitYes: ['robotics', 'ai_ml']
     },
     {
         id: 'robot_responsibility',
@@ -527,7 +545,8 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
             { macroField: 'gdpGrowthRate', type: 'macro_delta', value: -0.005, description: 'Slower development' }
         ],
         consequenceYes: 'Faster robot integration into society',
-        consequenceNo: 'Slower development of robots, more robot safety guardrails'
+        consequenceNo: 'Slower development of robots, more robot safety guardrails',
+        industryBenefitYes: ['robotics']
     },
 
     // fusion_5_percent
@@ -566,7 +585,8 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
             }
         ],
         consequenceYes: 'Helps reach climate change goals at expense of large cost to developed nations',
-        consequenceNo: 'More inequality between nations. Slower to solve climate change'
+        consequenceNo: 'More inequality between nations. Slower to solve climate change',
+        industryBenefitYes: ['energy']
     },
     {
         id: 'fusion_commons',
@@ -604,7 +624,8 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
             }
         ],
         consequenceYes: 'Helps reach climate goals. Some nations may use technology for nefarious purposes',
-        consequenceNo: 'Developing nations catch up faster. Greater global economic activity'
+        consequenceNo: 'Developing nations catch up faster. Greater global economic activity',
+        industryBenefitYes: ['energy']
     },
 
     // fusion_10_percent
@@ -640,7 +661,8 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
             }
         ],
         consequenceYes: 'Slower, more efficient, more cautious economic and technological expansion',
-        consequenceNo: 'Slightly higher energy costs'
+        consequenceNo: 'Slightly higher energy costs',
+        industryBenefitNo: ['energy']
     },
 
     // gene_editing_diseases
@@ -685,7 +707,8 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
             }
         ],
         consequenceYes: 'Faster progress toward disease eradication. Mistakes result in babies with deformities',
-        consequenceNo: 'Humans stay as they are. Somewhat slower technological advancement'
+        consequenceNo: 'Humans stay as they are. Somewhat slower technological advancement',
+        industryBenefitYes: ['biotech']
     },
     {
         id: 'genetic_capabilities',
@@ -726,6 +749,12 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
                 type: 'macro_delta',
                 value: -0.01,
                 description: 'Unintended consequences possible'
+            },
+            {
+                macroField: 'techProgressMultiplier_biotech',
+                type: 'macro_delta',
+                value: 0.03,
+                description: 'Faster biotech progress'
             }
         ],
         effectsNo: [
@@ -734,7 +763,8 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
         ],
         consequenceYes:
             'Faster progress toward curing all disease. Possible unintended consequences. More elderly people',
-        consequenceNo: 'Slower, more cautious progress'
+        consequenceNo: 'Slower, more cautious progress',
+        industryBenefitYes: ['biotech']
     },
 
     // gene_editing_many_diseases
@@ -757,7 +787,8 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
             { macroField: 'lifeExpectancy', type: 'macro_delta', value: 0.5, description: 'Humans evolve slower' }
         ],
         consequenceYes: 'Humans evolve faster. Parents might choose strange things. Child has no say',
-        consequenceNo: 'Humans evolve slower'
+        consequenceNo: 'Humans evolve slower',
+        industryBenefitYes: ['biotech']
     },
     {
         id: 'genetic_enhancement_for_all',
@@ -816,13 +847,21 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
                 type: 'macro_delta',
                 value: 2,
                 description: 'Longer-lived people have lower time preference'
+            },
+            {
+                macroField: 'techProgressMultiplier_biotech',
+                type: 'macro_delta',
+                value: 0.04,
+                description: 'Faster biotech and longevity research'
             }
         ],
         effectsNo: [
             { macroField: 'lifeExpectancy', type: 'macro_delta', value: 0.5, description: 'Rate of increase slows' }
         ],
         consequenceYes: 'Path toward longevity escape velocity. Social and economic consequences for more elderly',
-        consequenceNo: 'Rate at which life expectancy increases slows'
+        consequenceNo: 'Rate at which life expectancy increases slows',
+        industryBenefitYes: ['biotech'],
+        industryTamEffectsYes: [{ target: 'biotech', factor: 1.1 }]
     },
     {
         id: 'life_extension_available_for_all',
@@ -857,7 +896,8 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
         ],
         consequenceYes:
             'More extreme social and economic consequences. Possible overpopulation if birth rates do not drop',
-        consequenceNo: 'Inequality as those with access accumulate even more wealth'
+        consequenceNo: 'Inequality as those with access accumulate even more wealth',
+        industryBenefitYes: ['biotech']
     },
     {
         id: 'chimeras',
@@ -884,7 +924,8 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
             { macroField: 'politicalStability', type: 'macro_delta', value: 0.01, description: 'Safer evolution' }
         ],
         consequenceYes: 'Humans with attributes of animals. Faster evolution. Mistakes may cause freaks',
-        consequenceNo: 'Slower, safer human evolution'
+        consequenceNo: 'Slower, safer human evolution',
+        industryBenefitYes: ['biotech']
     },
 
     // consumer_bci
@@ -919,7 +960,8 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
             }
         ],
         consequenceYes: 'Faster progress. Many interesting applications. Major privacy concerns',
-        consequenceNo: 'Status quo, slower BCI progress'
+        consequenceNo: 'Status quo, slower BCI progress',
+        industryBenefitYes: ['consumer_tech']
     },
     {
         id: 'cognitive_enhancement',
@@ -952,7 +994,8 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
             }
         ],
         consequenceYes: 'Faster human evolution, faster tech progress, more inequality',
-        consequenceNo: 'Slower, more cautious progress'
+        consequenceNo: 'Slower, more cautious progress',
+        industryBenefitYes: ['consumer_tech', 'semiconductors']
     },
 
     // cognitive_enhancement (neurotech)
