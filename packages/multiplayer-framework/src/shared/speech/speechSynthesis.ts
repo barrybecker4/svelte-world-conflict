@@ -30,7 +30,7 @@ function loadVoices(): SpeechSynthesisVoice[] {
     return voicesCache ?? [];
 }
 
-function ensureVoicesLoaded(): Promise<SpeechSynthesisVoice[]> {
+export function ensureVoicesLoaded(): Promise<SpeechSynthesisVoice[]> {
     const cached = loadVoices();
     if (cached.length > 0) return Promise.resolve(cached);
     return new Promise((resolve) => {
@@ -54,8 +54,8 @@ function ensureVoicesLoaded(): Promise<SpeechSynthesisVoice[]> {
     });
 }
 
-const NATURAL_HINTS = ['natural', 'neural', 'enhanced', 'premium', 'wavenet'];
-const PLEASANT_FEMALE_NAMES = [
+export const NATURAL_HINTS: readonly string[] = ['natural', 'neural', 'enhanced', 'premium', 'wavenet'];
+export const PLEASANT_FEMALE_NAMES: readonly string[] = [
     'samantha',
     'karen',
     'victoria',
@@ -132,6 +132,12 @@ export function speak(text: string, options?: SpeechOptions): void {
     utterance.rate = rate;
     utterance.pitch = pitch;
     utterance.volume = volume;
+
+    if (options?.voice) {
+        utterance.voice = options.voice;
+        synth.speak(utterance);
+        return;
+    }
 
     const trySetVoice = (voices: SpeechSynthesisVoice[]) => {
         const voice = selectVoice(preset, voices);
