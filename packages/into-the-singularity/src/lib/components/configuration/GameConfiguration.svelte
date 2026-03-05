@@ -19,6 +19,7 @@
     import PlayerSlotsManager from './PlayerSlotsManager.svelte';
     import PolicyImagesModal from './PolicyImagesModal.svelte';
     import EventImagesModal from './EventImagesModal.svelte';
+    import VoiceTestModal from './VoiceTestModal.svelte';
     import { MetricTooltip } from 'shared-ui';
     import { AudioButton, SoundTestModal } from 'shared-ui';
     import { audioSystem, SOUNDS, SOUND_ICONS } from '$lib/client/audio';
@@ -33,6 +34,7 @@
     let { onclose, ongameCreated }: Props = $props();
 
     let showSoundTestModal = $state(false);
+    let showVoiceTestModal = $state(false);
     let showPolicyImagesModal = $state(false);
     let showEventImagesModal = $state(false);
 
@@ -246,6 +248,15 @@
                             </button>
                         </MetricTooltip>
                     {/if}
+                    <MetricTooltip text="Try different voices and speak custom text">
+                        <button
+                            type="button"
+                            class="media-btn"
+                            onclick={() => (showVoiceTestModal = true)}
+                        >
+                            Test Voice
+                        </button>
+                    </MetricTooltip>
                     <MetricTooltip text="Preview all policy decision images at full resolution">
                         <button
                             type="button"
@@ -289,6 +300,13 @@
         onclose={() => (showSoundTestModal = false)}
         {soundList}
         onPlaySound={handlePlaySound}
+    />
+{/if}
+
+{#if showVoiceTestModal}
+    <VoiceTestModal
+        isOpen={showVoiceTestModal}
+        onclose={() => (showVoiceTestModal = false)}
     />
 {/if}
 

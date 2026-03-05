@@ -9,4 +9,6 @@ export interface SpeechOptions {
     pitch?: number;
     volume?: number;
     voicePreset?: VoicePreset;
+    /** When set, use this voice instead of preset-based selection. */
+    voice?: SpeechSynthesisVoice | null;
 }
