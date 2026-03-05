@@ -10,6 +10,7 @@ import { recordPolicyVote } from '$lib/game/policy/policyQueue';
 import { appendEvent } from '$lib/game/utils/eventLogUtils';
 import { clearCompanyEmployees } from '$lib/game/company/clearCompanyEmployees';
 import { applyGameEndChecks } from '$lib/server/game/gameEndChecks';
+import { appendGameEndEvent } from '$lib/server/game/appendGameEndEvent';
 import type { Company, GameRecord, WeeklyBudget, InvestmentOrder } from '$lib/game/types';
 
 const MIN_SHARES_OUTSTANDING = 100_000;
@@ -364,6 +365,8 @@ export function executeAction(
     }
     if (error !== null) return error;
 
-    applyGameEndChecks(game, game.gameState!);
+    if (applyGameEndChecks(game, game.gameState!)) {
+        appendGameEndEvent(game.gameState!, game);
+    }
     return assetTradePayload ? { assetTrade: assetTradePayload } : null;
 }

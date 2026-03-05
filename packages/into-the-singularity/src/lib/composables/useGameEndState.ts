@@ -1,31 +1,17 @@
 import type { GameStateData, GameState } from '$lib/game/types';
 import type { GameFetchData } from '$lib/composables/gameEndStateFetch';
 import { startGameEndFetch, startGameEndPoll } from '$lib/composables/gameEndStateFetch';
+import {
+    GAME_END_REASON_LABELS,
+    getGameEndReasonText as getGameEndReasonTextImpl
+} from '$lib/game/gameEndReasons';
 
 export type { GameFetchData };
 export { startGameEndFetch, startGameEndPoll };
-
-/** Human-readable explanation for each game end reason (shown in victory/defeat dialogs). */
-export const GAME_END_REASON_LABELS: Record<string, string> = {
-    last_standing:
-        'Only one company remained (all others went bankrupt or quit).',
-    end_year:
-        'The game reached the configured end year; winner by highest net worth.',
-    tie:
-        'All companies went bankrupt.',
-    singularity:
-        'The technological singularity was reached; winner by highest net worth at that time.',
-    humanity_wipeout:
-        'Humanity was wiped out; no winner.',
-    all_humans_out:
-        'All human players went bankrupt or left; the game has ended.'
-};
+export { GAME_END_REASON_LABELS };
 
 export function getGameEndReasonText(reason: string | undefined): string {
-    if (!reason) return 'The game ended.';
-    const label = GAME_END_REASON_LABELS[reason];
-    if (label != null) return label;
-    return `Game ended (${reason}).`;
+    return getGameEndReasonTextImpl(reason);
 }
 
 const MONTH_NAMES = [

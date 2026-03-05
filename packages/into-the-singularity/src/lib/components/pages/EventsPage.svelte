@@ -89,6 +89,8 @@
                 return 'bg-amber-500';
             case 'company_bankrupt':
                 return 'bg-red-600';
+            case 'game_end':
+                return 'bg-violet-600';
             default:
                 return 'bg-gray-500';
         }
@@ -147,6 +149,7 @@
                         <option value="macro_change">Macro Changes</option>
                         <option value="policy_resolved">Policy Decisions</option>
                         <option value="share_price_warning">Stock Price Warnings</option>
+                        <option value="game_end">Game End</option>
                     </select>
                 </div>
             </div>

@@ -13,6 +13,7 @@ import { processTimeControl } from './TimeControlProcessor';
 import { getActiveHumanPlayerIds, hasUnvotedPendingPolicy } from '$lib/game/policy/policyQueue';
 import { hasPendingProposalsInvolvingHumans } from '$lib/game/proposals/proposals';
 import { applyGameEndChecks } from './gameEndChecks';
+import { appendGameEndEvent } from './appendGameEndEvent';
 import { processDaysWithEndYearCheck } from './timeControlUtils';
 import { logIfMemoryPressure } from './memoryPressureLogger';
 
@@ -147,7 +148,10 @@ export async function processGameTick(gameId: string, storage: GameStorage): Pro
     const currentState = active.loop.getState();
     logIfMemoryPressure(currentState, gameId);
     const gameCompleted = applyGameEndChecks(game, currentState);
-    if (gameCompleted) stateChanged = true;
+    if (gameCompleted) {
+        appendGameEndEvent(currentState, game);
+        stateChanged = true;
+    }
 
     game.lastTickAt = now;
     if (stateChanged) game.gameState = currentState;
