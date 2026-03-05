@@ -5,8 +5,12 @@
     import { currencyMode } from '$lib/stores/currencyDisplay';
     import { loadGameCreator } from '$lib/client/stores/clientStorage';
     import { LineChart } from 'shared-ui';
-    import type { Dataset } from 'shared-ui';
     import { getHistoryForPeriod, type TimePeriod, type AggregatedDataPoint } from '$lib/game/macro/macroHistory';
+    import {
+        buildAllMarketChartDatas,
+        getChartLabelsWithNow,
+        MARKET_TIME_SERIES_CHART_HEIGHT_PX
+    } from '$lib/game/macro/marketsChartData';
     import { deserializeDate } from '$lib/game/utils/serializationUtils';
     import { formatCurrency as formatCurrencyUtil, formatLargeCurrency } from '$lib/utils/currencyFormatting';
     import { formatBitcoinAmount } from '$lib/game/utils/currencyDisplay';
@@ -104,114 +108,10 @@ import { INDUSTRIES } from '$lib/game/constants';
         ];
     });
 
-    const MARKET_TIME_SERIES_CHART_HEIGHT_PX = 160; // 30% less than previous 200px
-
-    // Chart colors
-    const CHART_COLORS = {
-        stockIndex: '#3b82f6', // blue
-        bondIndex: '#10b981', // green
-        gold: '#f59e0b', // amber
-        bitcoin: '#f97316', // orange
-        realEstate: '#8b5cf6', // purple
-    };
-
-    function getChartLabelsWithNow(
-        historyData: AggregatedDataPoint[],
-        hasMacro: boolean
-    ): string[] {
-        const labels = historyData.map((d) => d.label);
-        if (!hasMacro) return labels;
-        const withNow = [...labels, 'Now'];
-        return withNow;
-    }
-
     const chartLabelsWithNow = $derived(getChartLabelsWithNow(chartHistoryData, !!macro));
-
-    type AssetPriceKey = 'stockIndex' | 'bondIndex' | 'gold' | 'bitcoin' | 'realEstate';
-
-    function historyPricesForAsset(
-        history: AggregatedDataPoint[],
-        assetKey: AssetPriceKey,
-        currentPrice: number
-    ): number[] {
-        const prices = history.map((d) => {
-            const ap = d.indicators.assetPrices;
-            const price = ap ? ap[assetKey] : undefined;
-            return price != null && price > 0 ? price : currentPrice;
-        });
-        return prices;
-    }
-
-    function appendCurrentPrice(prices: number[], current: number | undefined, hasMacro: boolean): number[] {
-        if (!hasMacro || current == null) return prices;
-        return [...prices, current];
-    }
-
-    // Prepare chart data for each asset; append "Now" with current price so chart reflects live price after trades
-    let stockChartData = $derived({
-        labels: chartLabelsWithNow,
-        datasets: [{
-            label: 'Stock Index',
-            data: (() => {
-                const current = macro?.assetPrices?.stockIndex ?? 0;
-                const prices = historyPricesForAsset(chartHistoryData, 'stockIndex', current);
-                return appendCurrentPrice(prices, macro?.assetPrices?.stockIndex, !!macro);
-            })(),
-            color: CHART_COLORS.stockIndex
-        }] as Dataset[]
-    });
-
-    let bondChartData = $derived({
-        labels: chartLabelsWithNow,
-        datasets: [{
-            label: 'Bond Index',
-            data: (() => {
-                const current = macro?.assetPrices?.bondIndex ?? 0;
-                const prices = historyPricesForAsset(chartHistoryData, 'bondIndex', current);
-                return appendCurrentPrice(prices, macro?.assetPrices?.bondIndex, !!macro);
-            })(),
-            color: CHART_COLORS.bondIndex
-        }] as Dataset[]
-    });
-
-    let goldChartData = $derived({
-        labels: chartLabelsWithNow,
-        datasets: [{
-            label: 'Gold (oz)',
-            data: (() => {
-                const current = macro?.assetPrices?.gold ?? 0;
-                const prices = historyPricesForAsset(chartHistoryData, 'gold', current);
-                return appendCurrentPrice(prices, macro?.assetPrices?.gold, !!macro);
-            })(),
-            color: CHART_COLORS.gold
-        }] as Dataset[]
-    });
-
-    let bitcoinChartData = $derived({
-        labels: chartLabelsWithNow,
-        datasets: [{
-            label: 'Bitcoin',
-            data: (() => {
-                const current = macro?.assetPrices?.bitcoin ?? 0;
-                const prices = historyPricesForAsset(chartHistoryData, 'bitcoin', current);
-                return appendCurrentPrice(prices, macro?.assetPrices?.bitcoin, !!macro);
-            })(),
-            color: CHART_COLORS.bitcoin
-        }] as Dataset[]
-    });
-
-    let realEstateChartData = $derived({
-        labels: chartLabelsWithNow,
-        datasets: [{
-            label: 'Real Estate',
-            data: (() => {
-                const current = macro?.assetPrices?.realEstate ?? 0;
-                const prices = historyPricesForAsset(chartHistoryData, 'realEstate', current);
-                return appendCurrentPrice(prices, macro?.assetPrices?.realEstate, !!macro);
-            })(),
-            color: CHART_COLORS.realEstate
-        }] as Dataset[]
-    });
+    const chartDatas = $derived(
+        buildAllMarketChartDatas(chartHistoryData, macro, chartLabelsWithNow)
+    );
 
     const isBitcoinStandard = $derived(macro?.monetaryStandard === 'bitcoin');
 
@@ -220,7 +120,8 @@ import { INDUSTRIES } from '$lib/game/constants';
         const result = await fetchMacroHistory(gameId);
         if (!result) return;
         const currentCount = macroHistoryForCharts?.macroHistory?.length ?? 0;
-        if (result.macroHistory.length >= currentCount) macroHistoryForCharts = result;
+        if (result.macroHistory.length < currentCount) return;
+        macroHistoryForCharts = result;
     }
 
     function setupRefreshInterval() {
@@ -236,12 +137,14 @@ import { INDUSTRIES } from '$lib/game/constants';
 
     function onVisibilityChange() {
         if (typeof document === 'undefined') return;
-        if (document.hidden && refreshIntervalId) {
-            clearInterval(refreshIntervalId);
-            refreshIntervalId = null;
-        } else if (!document.hidden && gameId) {
-            setupRefreshInterval();
+        if (document.hidden) {
+            if (refreshIntervalId) {
+                clearInterval(refreshIntervalId);
+                refreshIntervalId = null;
+            }
+            return;
         }
+        if (gameId) setupRefreshInterval();
     }
 
     onMount(() => {
@@ -401,8 +304,8 @@ import { INDUSTRIES } from '$lib/game/constants';
                     <div class="flex flex-col" style="min-height: {MARKET_TIME_SERIES_CHART_HEIGHT_PX}px">
                         <LineChart
                             title="Stock Index"
-                            labels={stockChartData.labels}
-                            datasets={stockChartData.datasets}
+                            labels={chartDatas.stockIndex.labels}
+                            datasets={chartDatas.stockIndex.datasets}
                             height={MARKET_TIME_SERIES_CHART_HEIGHT_PX + 'px'}
                             animate={false}
                             showLegend={false}
@@ -415,8 +318,8 @@ import { INDUSTRIES } from '$lib/game/constants';
                     <div class="flex flex-col" style="min-height: {MARKET_TIME_SERIES_CHART_HEIGHT_PX}px">
                         <LineChart
                             title="Bond Index"
-                            labels={bondChartData.labels}
-                            datasets={bondChartData.datasets}
+                            labels={chartDatas.bondIndex.labels}
+                            datasets={chartDatas.bondIndex.datasets}
                             height={MARKET_TIME_SERIES_CHART_HEIGHT_PX + 'px'}
                             animate={false}
                             showLegend={false}
@@ -429,8 +332,8 @@ import { INDUSTRIES } from '$lib/game/constants';
                     <div class="flex flex-col" style="min-height: {MARKET_TIME_SERIES_CHART_HEIGHT_PX}px">
                         <LineChart
                             title="Gold (oz)"
-                            labels={goldChartData.labels}
-                            datasets={goldChartData.datasets}
+                            labels={chartDatas.gold.labels}
+                            datasets={chartDatas.gold.datasets}
                             height={MARKET_TIME_SERIES_CHART_HEIGHT_PX + 'px'}
                             animate={false}
                             showLegend={false}
@@ -443,8 +346,8 @@ import { INDUSTRIES } from '$lib/game/constants';
                         <div class="flex flex-col" style="min-height: {MARKET_TIME_SERIES_CHART_HEIGHT_PX}px">
                             <LineChart
                                 title="Bitcoin"
-                                labels={bitcoinChartData.labels}
-                                datasets={bitcoinChartData.datasets}
+                                labels={chartDatas.bitcoin.labels}
+                                datasets={chartDatas.bitcoin.datasets}
                                 height={MARKET_TIME_SERIES_CHART_HEIGHT_PX + 'px'}
                                 animate={false}
                                 showLegend={false}
@@ -457,8 +360,8 @@ import { INDUSTRIES } from '$lib/game/constants';
                     <div class="flex flex-col" style="min-height: {MARKET_TIME_SERIES_CHART_HEIGHT_PX}px">
                         <LineChart
                             title="Real Estate"
-                            labels={realEstateChartData.labels}
-                            datasets={realEstateChartData.datasets}
+                            labels={chartDatas.realEstate.labels}
+                            datasets={chartDatas.realEstate.datasets}
                             height={MARKET_TIME_SERIES_CHART_HEIGHT_PX + 'px'}
                             animate={false}
                             showLegend={false}

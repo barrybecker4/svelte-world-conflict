@@ -12,6 +12,12 @@
     import { applyGameStateUpdate } from '$lib/client/applyGameStateUpdate';
     import { resolveGameAndPlayerId, getRequestedTimeRateFromState, getExistingBankruptcyEventIds } from '$lib/client/gameViewInit';
     import { runPeriodicGameChecks } from '$lib/client/runPeriodicGameChecks';
+    import { applyPeriodicChecksResult } from '$lib/client/gameViewUpdateHandler';
+    import { getGameOverWinnerName } from '$lib/client/gameOverWinner';
+    import {
+        parsePolicyVoteResponse,
+        getNextUnvotedPolicyQuestion as getNextUnvotedPolicyQuestionFromLib
+    } from '$lib/client/policyVoteHandler';
     import { useGameConnection } from '$lib/composables/useGameConnection';
     import { useTimeRate } from '$lib/composables/useTimeRate';
     import {
@@ -129,6 +135,27 @@
         setGameEndReason: (v: string | undefined) => { gameEndReason = v; }
     };
 
+    const periodicChecksSetters = {
+        setLastEventCount: (v: number) => { lastEventCount = v; },
+        setLastPolicyDebugLog: (v: number) => { lastPolicyDebugLog = v; },
+        setPreviousCompanyStatus: (v: 'active' | 'bankrupt' | 'acquired' | null) => {
+            previousCompanyStatus = v;
+        },
+        appendBlackSwanPending: (events: ActiveEvent[]) => {
+            blackSwanPending = [...blackSwanPending, ...events];
+        },
+        setStockPriceWarningEvent: (e: GameEvent | null) => {
+            stockPriceWarningEvent = e;
+        },
+        setBankruptCompany: (c: Company | null) => { bankruptCompany = c; },
+        setPendingBankruptCompany: (c: Company | null) => { pendingBankruptCompany = c; },
+        setOtherPlayerBankruptEvent: (e: GameEvent | null) => {
+            otherPlayerBankruptEvent = e;
+        },
+        setShowPolicyModal: (v: boolean) => { showPolicyModal = v; },
+        onShowPolicyModal: () => playSoundSafe(audioSystem, SOUNDS.POLICY_VOTE)
+    };
+
     let weWonLastStanding = $derived.by(() => computeWeWonLastStanding(gameStateData, playerId));
     let weWon = $derived.by(() =>
         computeWeWon(weWonLastStanding, gameStatus, gameWinnerCompanyId, company?.id)
@@ -141,17 +168,14 @@
     );
     let showLeaveActions = $derived(computeShowLeaveActions(hasQuitGame, company?.status, weWon, gameEnded));
 
-    let gameOverWinnerName = $derived.by(() => {
-        if (gameWinnerCompanyName) return gameWinnerCompanyName;
-        if (!gameWinnerCompanyId) return null;
-        if (gameStateData?.companies) {
-            const companiesObj = gameStateData.companies instanceof Map ? Object.fromEntries(gameStateData.companies) : gameStateData.companies;
-            const winnerCompany = companiesObj[gameWinnerCompanyId];
-            if (winnerCompany?.name) return winnerCompany.name;
-        }
-        const winnerPlayer = players.find((p) => p.companyId === gameWinnerCompanyId);
-        return winnerPlayer?.name ?? null;
-    });
+    let gameOverWinnerName = $derived.by(() =>
+        getGameOverWinnerName(
+            gameStateData,
+            gameWinnerCompanyId,
+            gameWinnerCompanyName,
+            players
+        )
+    );
 
     let gameOverWinnerDiagnostic = $state<string | null>(null);
     $effect(() => {
@@ -432,35 +456,12 @@
                     seenWorldEventDialogIds,
                     seenBlackSwanDialogEventIds
                 });
-                lastEventCount = policyRes.lastEventCount;
-                lastPolicyDebugLog = policyRes.lastPolicyDebugLog;
-                previousCompanyStatus = policyRes.previousCompanyStatus;
-                if (policyRes.blackSwanEvents?.length) {
-                    blackSwanPending = [...blackSwanPending, ...policyRes.blackSwanEvents];
-                }
-                if (policyRes.stockPriceWarningEvent) stockPriceWarningEvent = policyRes.stockPriceWarningEvent;
-                if (policyRes.bankruptCompany) {
-                    if (policyRes.stockPriceWarningEvent) {
-                        pendingBankruptCompany = policyRes.bankruptCompany;
-                    } else {
-                        bankruptCompany = policyRes.bankruptCompany;
-                    }
-                }
-                if (policyRes.otherPlayerBankruptEvent) otherPlayerBankruptEvent = policyRes.otherPlayerBankruptEvent;
-                if (policyRes.showPolicyModal) {
-                    showPolicyModal = true;
-                    playSoundSafe(audioSystem, SOUNDS.POLICY_VOTE);
-                }
+                applyPeriodicChecksResult(policyRes, periodicChecksSetters);
             }
         });
     }
 
-    onMount(async () => {
-        const resolved = resolveGameAndPlayerId();
-        gameId = resolved.gameId;
-        playerId = resolved.playerId;
-
-        // Clear stale state from a previous game so we never show its dialogs (e.g. "Bitcoin standard achieved")
+    function clearStaleGameState() {
         gameState.set(null);
         currentCompany.set(null);
         macroState.set(null);
@@ -469,69 +470,59 @@
         seenBlackSwanDialogEventIds = new Set();
         lastAcknowledgedSharePriceWarningYear = null;
         pendingBankruptCompany = null;
-
         const state = get(gameState);
         const currentCompanyVal = get(currentCompany);
         requestedTimeRate = getRequestedTimeRateFromState(state, playerId);
         if (currentCompanyVal) previousCompanyStatus = currentCompanyVal.status;
-
         const existingIds = getExistingBankruptcyEventIds(state, currentCompanyVal);
         if (existingIds.length > 0) {
             seenBankruptcyEventIds = new Set([...seenBankruptcyEventIds, ...existingIds]);
         }
+    }
 
+    function setupVisibilityListener() {
+        if (typeof document === 'undefined') return;
+        document.addEventListener('visibilitychange', onVisibilityChange);
+    }
+
+    function startPeriodicChecksInterval() {
+        if (!gameId || typeof window === 'undefined') return;
+        updateInterval = setInterval(() => {
+            const state = get(gameState);
+            const comp = get(currentCompany);
+            const res = runPeriodicGameChecks(
+                state,
+                comp,
+                playerId,
+                {
+                    lastEventCount,
+                    lastPolicyDebugLog,
+                    policyQuestionsPrompted,
+                    previousCompanyStatus,
+                    seenSharePriceWarningIds,
+                    lastAcknowledgedSharePriceWarningYear,
+                    seenBankruptcyEventIds,
+                    seenWorldEventDialogIds,
+                    seenBlackSwanDialogEventIds
+                }
+            );
+            applyPeriodicChecksResult(res, periodicChecksSetters);
+        }, 500);
+    }
+
+    onMount(async () => {
+        const resolved = resolveGameAndPlayerId();
+        gameId = resolved.gameId;
+        playerId = resolved.playerId;
+        clearStaleGameState();
         if (gameId && typeof window !== 'undefined') {
             await gameConnection.connect(gameId, playerId ?? undefined, handleGameUpdate, (record) => {
                 updateGameEndFromRecord(gameEndSetters, record);
                 if (record.status === 'COMPLETED') clearTickIntervalSync();
             });
         }
-
-        if (typeof document !== 'undefined') {
-            document.addEventListener('visibilitychange', onVisibilityChange);
-        }
-
-        if (gameId && typeof window !== 'undefined') {
-            updateInterval = setInterval(() => {
-                const state = get(gameState);
-                const comp = get(currentCompany);
-                const res = runPeriodicGameChecks(
-                    state,
-                    comp,
-                    playerId,
-                    {
-                        lastEventCount,
-                        lastPolicyDebugLog,
-                        policyQuestionsPrompted,
-                        previousCompanyStatus,
-                        seenSharePriceWarningIds,
-                        lastAcknowledgedSharePriceWarningYear,
-                        seenBankruptcyEventIds,
-                        seenWorldEventDialogIds,
-                        seenBlackSwanDialogEventIds
-                    }
-                );
-                lastEventCount = res.lastEventCount;
-                lastPolicyDebugLog = res.lastPolicyDebugLog;
-                previousCompanyStatus = res.previousCompanyStatus;
-                if (res.blackSwanEvents?.length) {
-                    blackSwanPending = [...blackSwanPending, ...res.blackSwanEvents];
-                }
-                if (res.stockPriceWarningEvent) stockPriceWarningEvent = res.stockPriceWarningEvent;
-                if (res.bankruptCompany) {
-                    if (res.stockPriceWarningEvent) {
-                        pendingBankruptCompany = res.bankruptCompany;
-                    } else {
-                        bankruptCompany = res.bankruptCompany;
-                    }
-                }
-                if (res.otherPlayerBankruptEvent) otherPlayerBankruptEvent = res.otherPlayerBankruptEvent;
-                if (res.showPolicyModal) {
-                    showPolicyModal = true;
-                    playSoundSafe(audioSystem, SOUNDS.POLICY_VOTE);
-                }
-            }, 500);
-        }
+        setupVisibilityListener();
+        startPeriodicChecksInterval();
     });
 
     onDestroy(() => {
@@ -617,10 +608,6 @@
         playSoundSafe(audioSystem, SOUNDS.CLICK);
     }
 
-    function isPolicyAlreadyResolvedError(msg: string): boolean {
-        return msg.includes('already resolved') || msg.includes('not found or already resolved');
-    }
-
     function applyOptimisticPolicyVote(
         questionId: string,
         pid: string,
@@ -640,14 +627,12 @@
     function getNextUnvotedPolicyQuestion(): import('$lib/game/types').PendingPolicyQuestion | null {
         const state = get(gameState);
         const comp = get(currentCompany);
-        const pending = state?.macro?.pendingPolicyQuestions;
-        if (!pending?.length || !playerId || comp?.status !== 'active') return null;
-        for (const pq of pending) {
-            if (pq.resolved) continue;
-            if (policyQuestionsWeVotedOn.has(pq.question.id)) continue;
-            return pq;
-        }
-        return null;
+        return getNextUnvotedPolicyQuestionFromLib(
+            state?.macro?.pendingPolicyQuestions,
+            playerId,
+            comp?.status,
+            policyQuestionsWeVotedOn
+        );
     }
 
     function markPolicyQuestionResolvedOptimistically(questionId: string) {
@@ -684,38 +669,35 @@
                 error?: string;
                 gameState?: import('$lib/game/types').GameStateData;
             };
-            if (!response.ok) {
-                const msg = jsonPayload.error || '';
-                const alreadyVoted = msg === 'You have already voted on this question';
-                const notFoundOrResolved =
-                    response.status === 404 && isPolicyAlreadyResolvedError(msg);
-                if (alreadyVoted || notFoundOrResolved) {
-                    showPolicyModal = false;
-                    policyQuestionsWeVotedOn.add(questionId);
-                    if (alreadyVoted) {
-                        applyOptimisticPolicyVote(questionId, playerId, vote, lobbyDollars);
-                    } else {
-                        markPolicyQuestionResolvedOptimistically(questionId);
-                    }
-                    gameConnection.requestImmediateRefresh();
-                    return;
-                }
-                gameConnection.requestImmediateRefresh();
-                alert(msg || 'Failed to submit vote');
-            } else {
+            const parsed = parsePolicyVoteResponse(response, jsonPayload);
+            if (parsed.kind === 'already_voted' || parsed.kind === 'not_found_resolved') {
                 showPolicyModal = false;
                 policyQuestionsWeVotedOn.add(questionId);
-                applyOptimisticPolicyVote(questionId, playerId, vote, lobbyDollars);
-                if (jsonPayload.gameState) {
-                    handleGameUpdate(jsonPayload.gameState);
+                if (parsed.kind === 'already_voted') {
+                    applyOptimisticPolicyVote(questionId, playerId, vote, lobbyDollars);
                 } else {
-                    gameConnection.requestImmediateRefresh();
+                    markPolicyQuestionResolvedOptimistically(questionId);
                 }
-                const next = getNextUnvotedPolicyQuestion();
-                if (next) {
-                    showPolicyModal = true;
-                    playSoundSafe(audioSystem, SOUNDS.POLICY_VOTE);
-                }
+                gameConnection.requestImmediateRefresh();
+                return;
+            }
+            if (parsed.kind === 'error') {
+                gameConnection.requestImmediateRefresh();
+                alert(parsed.message ?? 'Failed to submit vote');
+                return;
+            }
+            showPolicyModal = false;
+            policyQuestionsWeVotedOn.add(questionId);
+            applyOptimisticPolicyVote(questionId, playerId, vote, lobbyDollars);
+            if (parsed.gameState) {
+                handleGameUpdate(parsed.gameState);
+            } else {
+                gameConnection.requestImmediateRefresh();
+            }
+            const next = getNextUnvotedPolicyQuestion();
+            if (next) {
+                showPolicyModal = true;
+                playSoundSafe(audioSystem, SOUNDS.POLICY_VOTE);
             }
         } catch (error: unknown) {
             logger.error('[GameView] Failed to submit policy vote:', error);
