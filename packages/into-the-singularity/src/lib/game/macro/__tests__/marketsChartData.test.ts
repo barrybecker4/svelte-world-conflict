@@ -1,0 +1,123 @@
+import { describe, it, expect } from 'vitest';
+import {
+    getChartLabelsWithNow,
+    historyPricesForAsset,
+    appendCurrentPrice,
+    buildAssetChartDataset,
+    buildAllMarketChartDatas,
+    ASSET_KEYS,
+    CHART_COLORS,
+    ASSET_LABELS
+} from '../marketsChartData';
+import type { AggregatedDataPoint } from '../macroHistory';
+
+function makeDataPoint(label: string, stockIndex: number, bondIndex: number): AggregatedDataPoint {
+    return {
+        date: new Date(),
+        label,
+        indicators: {
+            assetPrices: { stockIndex, bondIndex, gold: 0, bitcoin: 0, realEstate: 0 },
+            gdpGrowthRate: 0,
+            globalGdp: 0,
+            inflationRate: 0,
+            unemploymentRate: 0,
+            interestRate: 0,
+            debtToGdp: 1,
+            marketSentiment: 0,
+            bitcoinAdoption: 0,
+            fiatConfidence: 0,
+            btcDeflationRate: 0,
+            aiWorkforcePercentage: 0,
+            companySharePrices: {}
+        }
+    } as AggregatedDataPoint;
+}
+
+describe('getChartLabelsWithNow', () => {
+    it('returns labels only when hasMacro is false', () => {
+        const history = [makeDataPoint('Jan', 1, 2)];
+        expect(getChartLabelsWithNow(history, false)).toEqual(['Jan']);
+    });
+
+    it('appends Now when hasMacro is true', () => {
+        const history = [makeDataPoint('Jan', 1, 2)];
+        expect(getChartLabelsWithNow(history, true)).toEqual(['Jan', 'Now']);
+    });
+});
+
+describe('historyPricesForAsset', () => {
+    it('maps history to prices for asset key', () => {
+        const history = [
+            makeDataPoint('a', 100, 50),
+            makeDataPoint('b', 110, 55)
+        ];
+        const prices = historyPricesForAsset(history, 'stockIndex', 90);
+        expect(prices).toEqual([100, 110]);
+    });
+
+    it('uses currentPrice when asset price missing or zero', () => {
+        const history = [
+            makeDataPoint('a', 0, 50),
+            makeDataPoint('b', 100, 0)
+        ];
+        expect(historyPricesForAsset(history, 'stockIndex', 99)).toEqual([99, 100]);
+        expect(historyPricesForAsset(history, 'bondIndex', 88)).toEqual([50, 88]);
+    });
+});
+
+describe('appendCurrentPrice', () => {
+    it('appends current when hasMacro and current defined', () => {
+        expect(appendCurrentPrice([1, 2], 3, true)).toEqual([1, 2, 3]);
+    });
+
+    it('returns unchanged when no macro', () => {
+        expect(appendCurrentPrice([1, 2], 3, false)).toEqual([1, 2]);
+    });
+
+    it('returns unchanged when current null/undefined', () => {
+        expect(appendCurrentPrice([1, 2], undefined, true)).toEqual([1, 2]);
+        expect(appendCurrentPrice([1, 2], null as any, true)).toEqual([1, 2]);
+    });
+});
+
+describe('buildAssetChartDataset', () => {
+    it('returns dataset with label, data, color', () => {
+        const history = [makeDataPoint('Jan', 10, 20)];
+        const ds = buildAssetChartDataset(
+            'stockIndex',
+            history,
+            10,
+            true,
+            '#fff',
+            'Stock Index'
+        );
+        expect(ds.label).toBe('Stock Index');
+        expect(ds.data).toEqual([10, 10]);
+        expect(ds.color).toBe('#fff');
+    });
+});
+
+describe('buildAllMarketChartDatas', () => {
+    it('returns record with all asset keys', () => {
+        const history = [makeDataPoint('Jan', 1, 2)];
+        const macro = {
+            assetPrices: { stockIndex: 1, bondIndex: 2, gold: 3, bitcoin: 4, realEstate: 5 }
+        } as any;
+        const labels = ['Jan', 'Now'];
+        const result = buildAllMarketChartDatas(history, macro, labels);
+        for (const key of ASSET_KEYS) {
+            expect(result[key]).toBeDefined();
+            expect(result[key].labels).toEqual(labels);
+            expect(result[key].datasets.length).toBe(1);
+            expect(result[key].datasets[0].label).toBe(ASSET_LABELS[key]);
+            expect(result[key].datasets[0].color).toBe(CHART_COLORS[key]);
+        }
+    });
+
+    it('appends Now with current price when macro present', () => {
+        const history = [makeDataPoint('Jan', 100, 50)];
+        const macro = { assetPrices: { stockIndex: 105, bondIndex: 55 } } as any;
+        const result = buildAllMarketChartDatas(history, macro, ['Jan', 'Now']);
+        expect(result.stockIndex.datasets[0].data).toEqual([100, 105]);
+    });
+});

@@ -6,8 +6,7 @@
     import { PROPOSAL_TYPE_LABELS } from '$lib/game/constants/dealConstants';
     import { SHARES_OUTSTANDING } from '$lib/game/constants/gameConstants';
     import { INDUSTRIES } from '$lib/game/constants';
-    import { TECH_MILESTONES } from '$lib/game/techTree/techTreeMilestones';
-    import { getPatent } from '$lib/game/patents/patents';
+    import { licensableName, getLicensables, toggleLicenseList } from '$lib/game/deal/dealLicensableUtils';
     import { sendProposal, respondToProposal } from '$lib/client/dealApi';
     import LicensableCheckboxes from './LicensableCheckboxes.svelte';
     import DealStepAiOutcome from './deal/DealStepAiOutcome.svelte';
@@ -15,26 +14,14 @@
     import DealStepSelect from './deal/DealStepSelect.svelte';
     import DealStepType from './deal/DealStepType.svelte';
 
-    function licensableName(id: string): string {
-        return getPatent(id)?.name ?? TECH_MILESTONES.find((x) => x.id === id)?.name ?? id;
-    }
-
-    function getLicensables(c: Company): string[] {
-        const milestones = c.techState.unlockedMilestones ?? [];
-        const patents = c.techState.unlockedPatents ?? [];
-        return [...milestones, ...patents];
-    }
-
-    function toggleLicenseList(
+    function onToggleLicenseList(
         key: 'licensesFromInitiator' | 'licensesFromRecipient',
         id: string,
         checked: boolean
     ) {
-        const list = [...(terms[key] ?? [])];
-        if (checked) list.push(id);
-        else list.splice(list.indexOf(id), 1);
-        terms = { ...terms, [key]: list };
+        terms = toggleLicenseList(terms, key, id, checked);
     }
+
     interface Props {
         isOpen: boolean;
         gameId: string | null;
@@ -212,19 +199,22 @@
                 return;
             }
             onProposalSent?.();
-            if (!result.aiResponse) {
+            const response = result.aiResponse;
+            if (!response) {
                 handleClose();
                 return;
             }
-            aiOutcome = result.aiResponse;
+            aiOutcome = response;
             aiOutcomeTargetName = selectedTargetCompany.name;
-            if (result.aiResponse === 'counter' && result.counterProposal) {
-                pendingCounterProposal = result.counterProposal;
-            }
-            if (result.aiResponse === 'counter' && result.newProposalId && gameState?.proposals) {
-                const proposalsMap = gameState.proposals;
-                const counter = proposalsMap.get(result.newProposalId);
-                if (counter) pendingCounterProposal = counter;
+            if (response === 'counter') {
+                const fromResult = result.counterProposal;
+                if (fromResult) pendingCounterProposal = fromResult;
+                const newId = result.newProposalId;
+                const proposals = gameState?.proposals;
+                if (newId && proposals) {
+                    const fromMap = proposals.get(newId);
+                    if (fromMap) pendingCounterProposal = fromMap;
+                }
             }
             step = 'aiOutcome';
         } finally {
@@ -372,7 +362,7 @@
                         ids={getLicensables(company)}
                         selectedIds={terms.licensesFromInitiator ?? []}
                         getName={licensableName}
-                        onToggle={(id, checked) => toggleLicenseList('licensesFromInitiator', id, checked)}
+                        onToggle={(id, checked) => onToggleLicenseList('licensesFromInitiator', id, checked)}
                     />
                     {#if (terms.licensesFromInitiator?.length ?? 0) > 0 && macro && selectedTargetCompany}
                         <p class="text-xs text-gray-500 mb-2">
@@ -404,7 +394,7 @@
                         ids={getLicensables(company)}
                         selectedIds={terms.licensesFromInitiator ?? []}
                         getName={licensableName}
-                        onToggle={(id, checked) => toggleLicenseList('licensesFromInitiator', id, checked)}
+                        onToggle={(id, checked) => onToggleLicenseList('licensesFromInitiator', id, checked)}
                     />
                 {/if}
                 {#if selectedTargetCompany}
@@ -413,7 +403,7 @@
                         ids={getLicensables(selectedTargetCompany)}
                         selectedIds={terms.licensesFromRecipient ?? []}
                         getName={licensableName}
-                        onToggle={(id, checked) => toggleLicenseList('licensesFromRecipient', id, checked)}
+                        onToggle={(id, checked) => onToggleLicenseList('licensesFromRecipient', id, checked)}
                     />
                 {/if}
                 {#if company}

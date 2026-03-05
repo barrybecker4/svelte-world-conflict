@@ -31,27 +31,23 @@
     const svgWidth = $derived(Math.max(1200, maxX));
     const svgHeight = $derived(Math.max(800, maxY));
     
-    // Build prerequisite connections
-    const connections = $derived(() => {
+    const connections = $derived.by(() => {
         const conns: Array<{ from: { x: number; y: number }; to: { x: number; y: number } }> = [];
         const nodePositions = new Map<string, { x: number; y: number }>();
-        
         for (const node of layout) {
             nodePositions.set(node.milestone.id, { x: node.x, y: node.y });
         }
-        
         for (const node of layout) {
             for (const prereqId of node.milestone.prerequisites) {
                 const prereqPos = nodePositions.get(prereqId);
                 if (prereqPos) {
                     conns.push({
                         from: prereqPos,
-                        to: { x: node.x, y: node.y },
+                        to: { x: node.x, y: node.y }
                     });
                 }
             }
         }
-        
         return conns;
     });
     
@@ -61,20 +57,17 @@
     
     const categories = $derived(Array.from(milestonesByCategory.keys()));
     
-    const filteredLayout = $derived(() => {
+    const filteredLayout = $derived.by(() => {
         let filtered = layout;
-        
         if (selectedCategory && selectedCategory !== 'all') {
-            filtered = filtered.filter(n => n.milestone.category === selectedCategory);
+            filtered = filtered.filter((n) => n.milestone.category === selectedCategory);
         }
-        
         if (selectedStatus && selectedStatus !== 'all') {
-            filtered = filtered.filter(n => {
+            filtered = filtered.filter((n) => {
                 const status = getMilestoneUnlockStatus(n.milestone, company, macro);
                 return status === selectedStatus;
             });
         }
-        
         return filtered;
     });
     
@@ -250,7 +243,7 @@
                         class="absolute inset-0 w-full h-full pointer-events-none z-0"
                         style="width: {svgWidth}px; height: {svgHeight}px;"
                     >
-                    {#each connections() as conn}
+                    {#each connections as conn}
                         <line
                             x1={conn.from.x}
                             y1={conn.from.y}
@@ -277,7 +270,7 @@
                     
                     <!-- Nodes Container (on top of lines) -->
                     <div class="absolute inset-0 z-10" style="width: {svgWidth}px; height: {svgHeight}px;">
-                    {#each filteredLayout() as node}
+                    {#each filteredLayout as node}
                         {@const status = getMilestoneUnlockStatus(node.milestone, company, macro)}
                         {@const progress = getMilestoneProgress(node.milestone, company, macro)}
                         {@const isCompanyUnlocked = company.techState.unlockedMilestones.includes(node.milestone.id)}
