@@ -288,7 +288,7 @@
     $effect(() => {
         const running =
             actualTimeRate > 0 &&
-            !hasPolicyVotePending &&
+            pendingPolicyQuestion == null &&
             !hasDealPending &&
             !gameEnded;
         if (!running) {
@@ -696,17 +696,17 @@
             };
             if (!response.ok) {
                 const msg = jsonPayload.error || '';
-                if (msg === 'You have already voted on this question') {
+                const alreadyVoted = msg === 'You have already voted on this question';
+                const notFoundOrResolved =
+                    response.status === 404 || isPolicyAlreadyResolvedError(msg);
+                if (alreadyVoted || notFoundOrResolved) {
                     showPolicyModal = false;
                     policyQuestionsWeVotedOn.add(questionId);
-                    applyOptimisticPolicyVote(questionId, playerId, vote, lobbyDollars);
-                    gameConnection.requestImmediateRefresh();
-                    return;
-                }
-                if (isPolicyAlreadyResolvedError(msg)) {
-                    showPolicyModal = false;
-                    policyQuestionsWeVotedOn.add(questionId);
-                    markPolicyQuestionResolvedOptimistically(questionId);
+                    if (alreadyVoted) {
+                        applyOptimisticPolicyVote(questionId, playerId, vote, lobbyDollars);
+                    } else {
+                        markPolicyQuestionResolvedOptimistically(questionId);
+                    }
                     gameConnection.requestImmediateRefresh();
                     return;
                 }
