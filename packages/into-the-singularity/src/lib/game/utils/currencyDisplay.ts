@@ -192,10 +192,7 @@ export class CurrencyDisplay {
         if (macro?.monetaryStandard === 'bitcoin') {
             const cap = getDisplayCapSupply(macro);
             if (amount > cap) {
-                throw new Error(
-                    `Logic error: amount (${amount} BTC) exceeds allocable Bitcoin supply (${cap}). ` +
-                        'Fix the conversion or flow that produced this value.'
-                );
+                return `exceeds supply (max ${formatBitcoinAmount(cap)})`;
             }
             return this.formatBTC(amount);
         }
@@ -203,10 +200,7 @@ export class CurrencyDisplay {
             const btcAmount = btcPrice > 0 ? amount / btcPrice : 0;
             const cap = getDisplayCapSupply(macro);
             if (btcAmount > cap) {
-                throw new Error(
-                    `Logic error: amount (${btcAmount} BTC) exceeds allocable Bitcoin supply (${cap}). ` +
-                        'Fix the conversion or flow that produced this value.'
-                );
+                return `exceeds supply (max ${formatBitcoinAmount(cap)})`;
             }
             return this.formatBTC(btcAmount);
         }
@@ -226,10 +220,7 @@ export class CurrencyDisplay {
         if (this.mode === 'bitcoin') {
             const cap = getDisplayCapSupply(macro);
             if (btcAmount > cap) {
-                throw new Error(
-                    `Logic error: amount (${btcAmount} BTC) exceeds allocable Bitcoin supply (${cap}). ` +
-                        'Fix the conversion or flow that produced this value.'
-                );
+                return `${this.formatUSD(amount ?? 0)} (exceeds supply, max ${formatBitcoinAmount(cap)})`;
             }
         }
         const btc = this.formatBTC(btcAmount);

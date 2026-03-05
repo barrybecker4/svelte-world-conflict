@@ -213,7 +213,7 @@
                     {/each}
                 </div>
                 <p class="text-xs text-gray-500 mt-1">
-                    Price: <CurrencyAmount value={formatCurrency(getPrice(selectedAsset, macro))} />
+                    Price: <CurrencyAmount value={formatCurrency(priceInSpendCurrency)} />
                 </p>
             </div>
 

@@ -37,6 +37,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         const game = await storage.getGame(gameId);
 
         if (!game || !game.gameState) {
+            logger.warn(`[action] Game not found: gameId=${gameId}`);
             return json({ error: 'Game not found' }, { status: 404 });
         }
 
@@ -44,6 +45,9 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         const result = executeAction({ game, playerId, action: action as any, data });
         if (typeof result === 'string') {
             const status = result.includes('not found') ? 404 : result.includes('Invalid') ? 400 : 403;
+            if (status === 404) {
+                logger.warn(`[action] ${action} rejected: ${result} gameId=${gameId} playerId=${playerId}`);
+            }
             return json({ error: result }, { status });
         }
 
