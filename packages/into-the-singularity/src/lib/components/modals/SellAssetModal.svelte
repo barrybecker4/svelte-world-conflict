@@ -74,6 +74,13 @@ import { formatBitcoinAmount } from '$lib/game/utils/currencyDisplay';
     const price = $derived(
         selectedAsset && macro ? getPrice(selectedAsset, macro) : 0,
     );
+    const btcPrice = $derived(macro?.assetPrices?.bitcoin ?? 1);
+    const isBitcoinStandard = $derived(macro?.monetaryStandard === 'bitcoin');
+    const priceInSpendCurrency = $derived(
+        isBitcoinStandard && price > 0 && btcPrice > 0 && selectedAsset !== 'bitcoin'
+            ? price / btcPrice
+            : price
+    );
 
     const cashPreview = $derived.by(() => {
         if (quantityToSell <= 0 || price <= 0) return 0;
@@ -193,7 +200,7 @@ import { formatBitcoinAmount } from '$lib/game/utils/currencyDisplay';
                     </div>
                     {#if selectedAsset}
                         <p class="text-xs text-gray-500 mt-1">
-                            Price: <CurrencyAmount value={formatCurrency(getPrice(selectedAsset, macro))} />
+                            Price: <CurrencyAmount value={formatCurrency(priceInSpendCurrency)} />
                         </p>
                     {/if}
                 </div>

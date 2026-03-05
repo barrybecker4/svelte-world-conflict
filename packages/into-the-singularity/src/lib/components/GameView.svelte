@@ -698,7 +698,7 @@
                 const msg = jsonPayload.error || '';
                 const alreadyVoted = msg === 'You have already voted on this question';
                 const notFoundOrResolved =
-                    response.status === 404 || isPolicyAlreadyResolvedError(msg);
+                    response.status === 404 && isPolicyAlreadyResolvedError(msg);
                 if (alreadyVoted || notFoundOrResolved) {
                     showPolicyModal = false;
                     policyQuestionsWeVotedOn.add(questionId);
@@ -710,6 +710,7 @@
                     gameConnection.requestImmediateRefresh();
                     return;
                 }
+                gameConnection.requestImmediateRefresh();
                 alert(msg || 'Failed to submit vote');
             } else {
                 showPolicyModal = false;
