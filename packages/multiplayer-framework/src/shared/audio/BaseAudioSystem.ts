@@ -82,14 +82,18 @@ export class BaseAudioSystem {
         const buffer = this.audioContext.createBuffer(1, samples, sampleRate);
         const data = buffer.getChannelData(0);
 
+        const attackTime = 0.01;
+        const decayTime = 0.05;
+        const releaseTime = 0.08;
+        const sustainTime = Math.max(0, length - attackTime - decayTime - releaseTime);
         const envelopeParams: EnvelopeParams = {
-            attackTime: 0.01,
-            decayTime: 0.05,
-            sustainTime: 0.05,
-            releaseTime: 0.05,
-            sustainLevel: 0.5
+            attackTime,
+            decayTime,
+            sustainTime,
+            releaseTime,
+            sustainLevel: 0.6
         };
-        const slideTime = 0.1;
+        const slideTime = length > 0.8 ? Math.min(length * 0.4, 0.65) : Math.min(0.15, length * 0.4);
 
         let phase = 0;
 

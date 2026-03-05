@@ -4,7 +4,7 @@
  */
 
 import type { SoundConfig } from 'multiplayer-framework/shared';
-import { VOLUME_LEVELS } from 'multiplayer-framework/shared';
+import { VOLUME_LEVELS, getExplosionSoundConfig, getAlarmBellSoundConfig } from 'multiplayer-framework/shared';
 
 export const SOUNDS = {
     // UI sounds
@@ -14,6 +14,8 @@ export const SOUNDS = {
 
     // Game events - popups and alerts
     BLACK_SWAN_ALARM: 'black-swan-alarm',
+    BLACK_SWAN_EXPLOSION: 'black-swan-explosion',
+    BLACK_SWAN_ALARM_BELL: 'black-swan-alarm-bell',
     DEAL_POPUP: 'deal-popup',
     POLICY_VOTE: 'policy-vote',
     TIME_TICK: 'time-tick',
@@ -99,6 +101,8 @@ export const SOUND_CONFIGS: Partial<Record<SoundType, SoundConfig>> = {
 
     // Air-raid style siren: rising then falling pitch, two full cycles
     [SOUNDS.BLACK_SWAN_ALARM]: buildBlackSwanAlarmConfig(),
+    [SOUNDS.BLACK_SWAN_EXPLOSION]: getExplosionSoundConfig(),
+    [SOUNDS.BLACK_SWAN_ALARM_BELL]: getAlarmBellSoundConfig(),
     [SOUNDS.DEAL_POPUP]: {
         type: 'note',
         frequencies: [
@@ -208,6 +212,8 @@ export const SOUND_ICONS: Record<string, string> = {
     HOVER: 'hover',
     ERROR: 'error',
     BLACK_SWAN_ALARM: 'alarm',
+    BLACK_SWAN_EXPLOSION: 'explosion',
+    BLACK_SWAN_ALARM_BELL: 'alarm-bell',
     DEAL_POPUP: 'deal',
     POLICY_VOTE: 'policy',
     TIME_TICK: 'tick',
