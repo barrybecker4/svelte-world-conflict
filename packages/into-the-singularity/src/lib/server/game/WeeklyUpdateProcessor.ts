@@ -7,8 +7,10 @@ import { CorporateCalculator } from '$lib/game/company/CorporateCalculator';
 import { processWorkforceChanges, computeAndSetHumanLaborScarcity } from './WorkforceProcessor';
 import { applyRDInvestment } from '$lib/game/techTree/techTree';
 import { applyRDToPatents } from '$lib/game/patents/patents';
-import { processInvestmentOrders } from '$lib/game/market/investments';
+import { processInvestmentOrders, calculatePortfolioValue } from '$lib/game/market/investments';
 import { updateCreditLine } from '$lib/game/market/loans';
+
+const MIN_SHARES_OUTSTANDING = 100_000;
 import {
     RD_BASE_COST_PER_PATENT,
     BRAND_DECAY_PER_MONTH,
@@ -123,17 +125,42 @@ export function processWeeklyUpdates(state: GameState): void {
         // 7. Process loans
         processLoans(company);
 
-        // 8. Update credit line
+        // 8. Process AI stock buyback (under Bitcoin standard)
+        const buybackAmount = company.weeklyBudget.stockBuybackAmount ?? 0;
+        if (company.isAI && buybackAmount > 0 && company.sharePrice > 0 && company.cash >= buybackAmount) {
+            const sharesToRetire = Math.floor(buybackAmount / company.sharePrice);
+            const newSharesOutstanding = company.sharesOutstanding - sharesToRetire;
+            if (sharesToRetire > 0 && newSharesOutstanding >= MIN_SHARES_OUTSTANDING) {
+                company.cash -= buybackAmount;
+                company.sharesOutstanding = newSharesOutstanding;
+                company.sharePrice = company.valuation / company.sharesOutstanding;
+                const portfolioValue = calculatePortfolioValue(
+                    company.portfolio,
+                    state.macro,
+                    state.companies
+                );
+                company.netWorth =
+                    company.cash +
+                    company.valuation +
+                    portfolioValue -
+                    (company.totalDebt ?? 0);
+            }
+        }
+        if (company.weeklyBudget.stockBuybackAmount != null) {
+            company.weeklyBudget.stockBuybackAmount = 0;
+        }
+
+        // 9. Update credit line
         updateCreditLine(company, state.macro);
 
-        // 9. Reset weekly revenue counter
+        // 10. Reset weekly revenue counter
         company.weeklyRevenue = 0;
     }
 
-    // 9. Redistribute market share by industry (quality, brand, growth, floor 0.01%, cap)
+    // 11. Redistribute market share by industry (quality, brand, growth, floor 0.01%, cap)
     CorporateCalculator.redistributeMarketShareByIndustry(state.companies, state.macro);
 
-    // 10. Prune proposals to prevent unbounded memory growth in long games
+    // 12. Prune proposals to prevent unbounded memory growth in long games
     cleanupExpiredProposals(state);
     pruneOldProposals(state);
 }

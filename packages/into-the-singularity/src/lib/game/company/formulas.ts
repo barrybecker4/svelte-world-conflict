@@ -247,10 +247,18 @@ function getMonetaryStandardAdjustment(macro: MacroState): number {
     return 1.0;
 }
 
-function applyNetCashToValuation(operationalValuation: number, company: Company, annualRevenue: number): number {
-    const netCash = company.cash - company.totalDebt;
+function applyNetCashToValuation(
+    operationalValuation: number,
+    company: Company,
+    annualRevenue: number,
+    macro?: { monetaryStandard?: string }
+): number {
+    const netCash = company.cash - (company.totalDebt ?? 0);
     const cashWeight = 0.5;
-    const maxCashContribution = annualRevenue * 2;
+    let maxCashContribution = annualRevenue * 2;
+    if (macro?.monetaryStandard === 'bitcoin' && netCash > 0) {
+        maxCashContribution = Math.max(maxCashContribution, Math.min(netCash * cashWeight, annualRevenue * 10));
+    }
     const netCashAdjustment = netCash >= 0 ? Math.min(maxCashContribution, netCash * cashWeight) : netCash * 0.8;
     return operationalValuation + netCashAdjustment;
 }
@@ -333,11 +341,14 @@ export function calculateValuation(company: Company, macro: MacroState): number 
             budgetEfficiency;
     }
 
-    let valuation = applyNetCashToValuation(operationalValuation, company, annualRevenue);
+    let valuation = applyNetCashToValuation(operationalValuation, company, annualRevenue, macro);
     valuation = applyStockIndexEvents(valuation, macro, company.id);
     if (macro.monetaryStandard === 'bitcoin') {
         const annualEarnings = annualRevenue * company.profitMargin;
-        if (annualEarnings > 0) valuation = Math.min(valuation, annualEarnings);
+        const netCash = company.cash - (company.totalDebt ?? 0);
+        if (annualEarnings > 0 && netCash <= annualRevenue * 2) {
+            valuation = Math.min(valuation, annualEarnings);
+        }
     }
     return Math.max(0, valuation);
 }

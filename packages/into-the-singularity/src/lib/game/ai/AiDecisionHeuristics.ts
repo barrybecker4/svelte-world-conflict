@@ -450,3 +450,35 @@ export function decideLoanRepayment(context: AIDecisionContext): number {
 
     return repayment * difficultyMultiplier;
 }
+
+/** Max fraction of cash AI may spend on buybacks in one week. */
+const STOCK_BUYBACK_CASH_FRACTION = 0.15;
+
+/** Under Bitcoin standard, AI uses surplus profits to buy back shares to preserve shareholder value. */
+export function decideStockBuyback(context: AIDecisionContext): number {
+    const { company, macro, difficulty } = context;
+
+    if (macro.monetaryStandard !== 'bitcoin') return 0;
+    if (company.sharePrice <= 0 || company.cash <= 0) return 0;
+
+    const cashRatio = calculateCashRatio(company);
+    if (cashRatio < 0.1) return 0;
+
+    const baselineSharePrice =
+        (company.valuationAtStartOfYear ?? 0) > 0 && (company.sharesOutstanding ?? 0) > 0
+            ? (company.valuationAtStartOfYear ?? 0) / (company.sharesOutstanding ?? 1)
+            : 0;
+    const sharePriceRatio = baselineSharePrice > 0 ? company.sharePrice / baselineSharePrice : 1;
+    const lowSharePrice = sharePriceRatio < 0.8;
+
+    const surplusCash = company.cash * STOCK_BUYBACK_CASH_FRACTION;
+    const difficultyMultiplier = getDifficultyMultiplier(difficulty, {
+        easy: 0.5,
+        medium: 0.75,
+        hard: 1.0
+    });
+    let amount = surplusCash * difficultyMultiplier;
+    if (lowSharePrice) amount *= 1.5;
+
+    return Math.max(0, Math.floor(amount));
+}

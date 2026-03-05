@@ -8,10 +8,11 @@ import { getReservePercent } from '$lib/game/types';
 import { calculateDailyRevenue, calculateDailyCosts, calculateValuation } from '$lib/game/company/formulas';
 import { IDIOSYNCRATIC_DAILY_VARIANCE, VALUATION_SMOOTHING_ALPHA } from '$lib/game/constants/gameConstants';
 import {
-    MIN_SHARE_PRICE_BTC_BANKRUPTCY,
     BTC_AVAILABLE_SUPPLY,
-    EXTERNAL_BTC_HOLDING_FRACTION
+    EXTERNAL_BTC_HOLDING_FRACTION,
+    SHARE_PRICE_WARNING_BASELINE_RATIO
 } from '$lib/game/constants/bitcoinConstants';
+import { getMinSharePriceBtcBankruptcy } from '$lib/game/company/purchasingPower';
 import { RandomNumberGenerator } from 'multiplayer-framework/shared';
 import { calculatePortfolioValue } from '$lib/game/market/investments';
 import { CorporateCalculator } from '$lib/game/company/CorporateCalculator';
@@ -19,10 +20,15 @@ import { clearCompanyEmployees } from '$lib/game/company/clearCompanyEmployees';
 import { appendEvent } from '$lib/game/utils/eventLogUtils';
 import { determineBankruptcyCause } from './companyBankruptcyCause';
 
+export interface UpdateCompanyOptions {
+    /** Previous tick share price; when provided and we declare share-price bankruptcy, we may append a share_price_warning first if we crossed the 20% threshold. */
+    previousSharePrice?: number;
+}
+
 /**
  * Update a single company for one day
  */
-export function updateCompany(company: Company, state: GameState): void {
+export function updateCompany(company: Company, state: GameState, options?: UpdateCompanyOptions): void {
     const dailyRevenue = calculateDailyRevenue(company, state.macro);
     const dailyCosts = calculateDailyCosts(company, state.macro);
 
@@ -90,17 +96,53 @@ export function updateCompany(company: Company, state: GameState): void {
                 (company.valuationAtStartOfYear ?? 0) > 0 && (company.sharesOutstanding ?? 0) > 0
                     ? (company.valuationAtStartOfYear ?? 0) / (company.sharesOutstanding ?? 1)
                     : 0;
+            const minSharePriceBtc = getMinSharePriceBtcBankruptcy(macro);
             sharePriceBankrupt =
                 baselineSharePrice > 0 && company.sharePrice < baselineSharePrice * 0.01;
-            if (!sharePriceBankrupt && company.sharePrice < MIN_SHARE_PRICE_BTC_BANKRUPTCY) {
+            if (!sharePriceBankrupt && company.sharePrice < minSharePriceBtc) {
                 sharePriceBankrupt = true;
+            }
+            if (sharePriceBankrupt) {
+                const netCash = company.cash - (company.totalDebt ?? 0);
+                const annualCosts = (dailyCosts.total ?? 0) * 365;
+                const cashSolvent = netCash >= 0 && company.cash >= annualCosts;
+                if (cashSolvent) {
+                    sharePriceBankrupt = false;
+                }
+            }
+            if (sharePriceBankrupt) {
+                const previousPrice = options?.previousSharePrice ?? company.sharePrice;
+                if (
+                    baselineSharePrice > 0 &&
+                    previousPrice >= baselineSharePrice * SHARE_PRICE_WARNING_BASELINE_RATIO
+                ) {
+                    const pct = Math.round(SHARE_PRICE_WARNING_BASELINE_RATIO * 100);
+                    const warningDesc = `${company.name}'s stock has dropped to ${pct}% or less of its start-of-year level (current: ${company.sharePrice.toFixed(6)} BTC/share). Bankruptcy risk is imminent.`;
+                    appendEvent(state, {
+                        id: uuidv4(),
+                        type: 'share_price_warning',
+                        timestamp: new Date(state.currentDate),
+                        title: 'Stock Price Warning',
+                        description: `${warningDesc} Consider stock buybacks, selling parts of the company, or reviewing expense allocations.`,
+                        companyId: company.id,
+                        companyName: company.name,
+                        data: { sharePrice: company.sharePrice }
+                    });
+                }
+                declareSharePriceBankruptcy(company, state, isBitcoinStandard);
+                return;
             }
         } else {
             sharePriceBankrupt = company.sharePrice < 0.001;
-        }
-        if (sharePriceBankrupt) {
-            declareSharePriceBankruptcy(company, state, isBitcoinStandard);
-            return;
+            if (sharePriceBankrupt) {
+                const netCash = company.cash - (company.totalDebt ?? 0);
+                const annualCosts = (dailyCosts.total ?? 0) * 365;
+                if (netCash >= 0 && company.cash >= annualCosts) sharePriceBankrupt = false;
+            }
+            if (sharePriceBankrupt) {
+                declareSharePriceBankruptcy(company, state, isBitcoinStandard);
+                return;
+            }
         }
     }
 

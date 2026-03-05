@@ -57,7 +57,8 @@ export function buildInitialWeeklyBudget(industry: Industry): WeeklyBudget {
         },
         investmentOrders: [],
         loanRequest: 0,
-        loanRepayment: 0
+        loanRepayment: 0,
+        stockBuybackAmount: 0
     };
 }
 

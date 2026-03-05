@@ -35,6 +35,16 @@ export function runPeriodicGameChecks(
     applyBlackSwanAndBankruptcy(state, company, gameStateData, result);
     applyEventLogChecks(gameStateData, company, state, result);
 
+    const ackYear = state.lastAcknowledgedSharePriceWarningYear;
+    if (result.stockPriceWarningEvent != null && ackYear != null) {
+        const currentYear = gameStateData.currentDate instanceof Date
+            ? gameStateData.currentDate.getFullYear()
+            : new Date(gameStateData.currentDate).getFullYear();
+        if (currentYear <= ackYear) {
+            result.stockPriceWarningEvent = null;
+        }
+    }
+
     const pending = gameStateData.macro.pendingPolicyQuestions;
     const firstUnvoted = getFirstUnvotedPendingQuestion(pending, playerId);
     const unresolvedCount = pending?.filter(question => !question.resolved).length ?? 0;
