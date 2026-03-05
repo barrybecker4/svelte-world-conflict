@@ -14,6 +14,7 @@ import { logger } from 'multiplayer-framework/shared';
 import { processTimeControl } from './TimeControlProcessor';
 import { processDaysWithEndYearCheck } from './timeControlUtils';
 import { applyGameEndChecks } from './gameEndChecks';
+import { appendGameEndEvent } from './appendGameEndEvent';
 import { saveGameWithVersionRetry } from './gameRoomPersistence';
 import { getActiveHumanPlayerIds, hasUnvotedPendingPolicy } from '$lib/game/policy/policyQueue';
 import { hasPendingProposalsInvolvingHumans } from '$lib/game/proposals/proposals';
@@ -266,6 +267,7 @@ export class GameRoom {
 
         const currentState = gameLoop.getState();
         if (applyGameEndChecks(gameRecord, currentState)) {
+            appendGameEndEvent(currentState, gameRecord);
             stateChanged = true;
         }
 
