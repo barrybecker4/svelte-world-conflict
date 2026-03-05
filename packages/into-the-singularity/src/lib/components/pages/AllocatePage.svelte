@@ -9,6 +9,7 @@ import { calculateLoanCost } from '$lib/game/market/loans';
     import { logger } from 'multiplayer-framework/shared';
     import { formatCurrency as formatCurrencyUtil, formatSharePrice as formatSharePriceUtil } from '$lib/utils/currencyFormatting';
     import { CurrencyAmount } from 'shared-ui';
+    import { INDUSTRY_BUDGET_PREFERENCES, getEngMfgOutlierBelow, getMinAdvisable } from '$lib/game/constants/industryBudgetPreferences';
     import DiscretionarySpendingSection from './DiscretionarySpendingSection.svelte';
     import AllocateWorkforceSection from './allocate/AllocateWorkforceSection.svelte';
     import AllocateLoanSection from './allocate/AllocateLoanSection.svelte';
@@ -83,6 +84,17 @@ import { WEEKS_PER_YEAR, getMaxHumanEmployeesPerCompany } from '$lib/game/consta
         budget.engineeringPercent + budget.manufacturingPercent);
 
     let reservePercent = $derived(Math.max(0, 100 - allocatedPercent));
+
+    const qualityRecoveryThreshold = $derived.by(() => {
+        if (!company?.industry) return null;
+        const prefs = INDUSTRY_BUDGET_PREFERENCES[company.industry];
+        const engMin = getMinAdvisable(prefs.engineeringGuidance, 10);
+        const mfgMin = getMinAdvisable(prefs.manufacturingGuidance, 3);
+        return Math.max(getEngMfgOutlierBelow(prefs), engMin + mfgMin);
+    });
+    const showQualityRecoveryHint = $derived(
+        company?.status === 'active' && company.productQuality < 20 && qualityRecoveryThreshold != null
+    );
 
     function onBudgetChange() {
         hasUserModified = true;
@@ -234,6 +246,12 @@ import { WEEKS_PER_YEAR, getMaxHumanEmployeesPerCompany } from '$lib/game/consta
     <div class="flex flex-col">
         <div class="space-y-4 pb-24">
             <h2 class="text-xl font-bold">Weekly Budget Allocation</h2>
+
+            {#if showQualityRecoveryHint && qualityRecoveryThreshold != null}
+                <div class="rounded bg-amber-900/30 border border-amber-700/50 text-amber-200 px-4 py-3 text-sm" role="status">
+                    Raise Engineering + Manufacturing to at least {qualityRecoveryThreshold}% to stop quality decay; then R&D will restore quality.
+                </div>
+            {/if}
 
             <DiscretionarySpendingSection
             {budget}

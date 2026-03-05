@@ -17,6 +17,7 @@ import {
     BRAND_DECAY_EXTRA_WHEN_ZERO_PER_MONTH,
     QUALITY_DECAY_PER_MONTH,
     QUALITY_DECAY_MULTIPLIER_WHEN_LOW_ENG_MFG,
+    QUALITY_RECOVERY_BONUS_PER_WEEK,
     WEEKS_PER_MONTH
 } from '$lib/game/constants/gameConstants';
 import { cleanupExpiredProposals, pruneOldProposals } from '$lib/game/proposals/proposals';
@@ -109,6 +110,12 @@ export function processWeeklyUpdates(state: GameState): void {
         const qualityDecay = getWeeklyQualityDecay(company);
         if (qualityDecay > 0) {
             company.productQuality = Math.max(0, company.productQuality - qualityDecay);
+        }
+        if (company.productQuality < 10 && qualityDecay === 0) {
+            company.productQuality = Math.min(
+                10,
+                company.productQuality + QUALITY_RECOVERY_BONUS_PER_WEEK
+            );
         }
 
         const qualityCap = getMaxAchievableQuality(company.weeklyBudget, company.industry);
