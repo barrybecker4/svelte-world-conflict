@@ -4,7 +4,8 @@
     import { goto } from '$app/navigation';
     import { gameState, currentCompany, macroState, formatGameDate, updateGameState } from '$lib/stores/gameState';
     import { currencyMode, toggleCurrencyMode } from '$lib/stores/currencyDisplay';
-    import { formatCurrency as formatCurrencyUtil } from '$lib/utils/currencyFormatting';
+    import { formatCurrency as formatCurrencyUtil, formatSharePrice as formatSharePriceUtil } from '$lib/utils/currencyFormatting';
+    import { formatCompactCurrency } from '$lib/utils/compactNumberFormatting';
     import { loadGameCreator } from '$lib/client/stores/clientStorage';
     import type { GameStateData, GameState, PlayerRecord, Company, ActiveEvent, Proposal, GameEvent } from '$lib/game/types';
     import { logger } from 'multiplayer-framework/shared';
@@ -83,6 +84,8 @@
     let showFeedbackDialog = $state(false);
     let playerName = $state<string | undefined>(undefined);
     let bankruptCompany = $state<Company | null>(null);
+    /** When both warning and bankruptcy arrive, show warning first; after dismiss, promote to bankruptCompany. */
+    let pendingBankruptCompany = $state<Company | null>(null);
     let otherPlayerBankruptEvent = $state<GameEvent | null>(null);
     let stockPriceWarningEvent = $state<GameEvent | null>(null);
     let showDeclareBankruptcyModal = $state(false);
@@ -91,8 +94,10 @@
     let showDealModal = $state(false);
     let seenIncomingProposalIds = $state<Set<string>>(new Set());
     let seenSharePriceWarningIds = $state<Set<string>>(new Set());
+    let lastAcknowledgedSharePriceWarningYear = $state<number | null>(null);
     let seenBankruptcyEventIds = $state<Set<string>>(new Set());
     let seenWorldEventDialogIds = $state<Set<string>>(new Set());
+    let seenBlackSwanDialogEventIds = $state<Set<string>>(new Set());
     let showPolicyModal = $state(false);
     let showInstructionsModal = $state(false);
     let isSendingBootVote = $state(false);
@@ -422,8 +427,10 @@
                     policyQuestionsPrompted,
                     previousCompanyStatus,
                     seenSharePriceWarningIds,
+                    lastAcknowledgedSharePriceWarningYear,
                     seenBankruptcyEventIds,
-                    seenWorldEventDialogIds
+                    seenWorldEventDialogIds,
+                    seenBlackSwanDialogEventIds
                 });
                 lastEventCount = policyRes.lastEventCount;
                 lastPolicyDebugLog = policyRes.lastPolicyDebugLog;
@@ -433,9 +440,15 @@
                     blackSwanPending = [...blackSwanPending, ...policyRes.blackSwanEvents];
                     if (hadNone) playSoundSafe(audioSystem, SOUNDS.BLACK_SWAN_ALARM);
                 }
-                if (policyRes.bankruptCompany) bankruptCompany = policyRes.bankruptCompany;
-                if (policyRes.otherPlayerBankruptEvent) otherPlayerBankruptEvent = policyRes.otherPlayerBankruptEvent;
                 if (policyRes.stockPriceWarningEvent) stockPriceWarningEvent = policyRes.stockPriceWarningEvent;
+                if (policyRes.bankruptCompany) {
+                    if (policyRes.stockPriceWarningEvent) {
+                        pendingBankruptCompany = policyRes.bankruptCompany;
+                    } else {
+                        bankruptCompany = policyRes.bankruptCompany;
+                    }
+                }
+                if (policyRes.otherPlayerBankruptEvent) otherPlayerBankruptEvent = policyRes.otherPlayerBankruptEvent;
                 if (policyRes.showPolicyModal) {
                     showPolicyModal = true;
                     playSoundSafe(audioSystem, SOUNDS.POLICY_VOTE);
@@ -455,6 +468,9 @@
         macroState.set(null);
         lastEventCount = -1;
         seenWorldEventDialogIds = new Set();
+        seenBlackSwanDialogEventIds = new Set();
+        lastAcknowledgedSharePriceWarningYear = null;
+        pendingBankruptCompany = null;
 
         const state = get(gameState);
         const currentCompanyVal = get(currentCompany);
@@ -491,8 +507,10 @@
                         policyQuestionsPrompted,
                         previousCompanyStatus,
                         seenSharePriceWarningIds,
+                        lastAcknowledgedSharePriceWarningYear,
                         seenBankruptcyEventIds,
-                        seenWorldEventDialogIds
+                        seenWorldEventDialogIds,
+                        seenBlackSwanDialogEventIds
                     }
                 );
                 lastEventCount = res.lastEventCount;
@@ -503,9 +521,15 @@
                     blackSwanPending = [...blackSwanPending, ...res.blackSwanEvents];
                     if (hadNone) playSoundSafe(audioSystem, SOUNDS.BLACK_SWAN_ALARM);
                 }
-                if (res.bankruptCompany) bankruptCompany = res.bankruptCompany;
-                if (res.otherPlayerBankruptEvent) otherPlayerBankruptEvent = res.otherPlayerBankruptEvent;
                 if (res.stockPriceWarningEvent) stockPriceWarningEvent = res.stockPriceWarningEvent;
+                if (res.bankruptCompany) {
+                    if (res.stockPriceWarningEvent) {
+                        pendingBankruptCompany = res.bankruptCompany;
+                    } else {
+                        bankruptCompany = res.bankruptCompany;
+                    }
+                }
+                if (res.otherPlayerBankruptEvent) otherPlayerBankruptEvent = res.otherPlayerBankruptEvent;
                 if (res.showPolicyModal) {
                     showPolicyModal = true;
                     playSoundSafe(audioSystem, SOUNDS.POLICY_VOTE);
@@ -776,11 +800,40 @@
             }}
         />
 
-        <BankruptcyDialog company={bankruptCompany} onClose={() => { playClick(); bankruptCompany = null; }} />
+        <BankruptcyDialog
+            company={bankruptCompany}
+            formatCurrency={(amount) => (macro ? formatCurrencyUtil(amount ?? 0, macro, mode) : formatCompactCurrency(amount))}
+            formatSharePrice={(amount) => (macro ? formatSharePriceUtil(amount, macro, mode) : '$0.00')}
+            onClose={() => { playClick(); bankruptCompany = null; }}
+        />
 
-        <OtherPlayerBankruptcyDialog event={otherPlayerBankruptEvent} onClose={() => { playClick(); otherPlayerBankruptEvent = null; }} />
+        <OtherPlayerBankruptcyDialog
+            event={otherPlayerBankruptEvent}
+            macro={macro}
+            formatCurrency={macro ? (amount: number) => formatCurrencyUtil(amount ?? 0, macro, mode) : null}
+            onClose={() => { playClick(); otherPlayerBankruptEvent = null; }}
+        />
 
-        <StockPriceWarningModal event={stockPriceWarningEvent} onClose={() => { playClick(); stockPriceWarningEvent = null; }} />
+        <StockPriceWarningModal
+            event={stockPriceWarningEvent}
+            isBitcoinStandard={$gameState?.macro?.monetaryStandard === 'bitcoin'}
+            onClose={() => {
+                playClick();
+                const state = get(gameState);
+                const currentDate = state?.currentDate;
+                if (currentDate != null) {
+                    lastAcknowledgedSharePriceWarningYear =
+                        currentDate instanceof Date
+                            ? currentDate.getFullYear()
+                            : new Date(currentDate).getFullYear();
+                }
+                stockPriceWarningEvent = null;
+                if (pendingBankruptCompany) {
+                    bankruptCompany = pendingBankruptCompany;
+                    pendingBankruptCompany = null;
+                }
+            }}
+        />
 
         <DeclareBankruptcyConfirmModal
             isOpen={showDeclareBankruptcyModal}

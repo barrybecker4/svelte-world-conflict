@@ -1,7 +1,11 @@
 <script lang="ts">
     import type { GameEvent } from '$lib/game/types';
 
-    let { event = null, onClose = () => {} }: { event?: GameEvent | null; onClose?: () => void } = $props();
+    let {
+        event = null,
+        onClose = () => {},
+        isBitcoinStandard = false
+    }: { event?: GameEvent | null; onClose?: () => void; isBitcoinStandard?: boolean } = $props();
 </script>
 
 {#if event && event.type === 'share_price_warning'}
@@ -48,7 +52,14 @@
                     <ul class="space-y-3 text-gray-300">
                         <li class="flex gap-2">
                             <span class="text-amber-400 font-bold">1.</span>
-                            <span><strong>Stock buybacks:</strong> Use cash to buy back company shares, reducing shares outstanding and raising the price per share.</span>
+                            <span>
+                                <strong>Stock buybacks:</strong>
+                                {#if isBitcoinStandard}
+                                    Use surplus profits to buy back company shares; under the Bitcoin standard, buybacks are a key way to preserve shareholder value.
+                                {:else}
+                                    Use cash to buy back company shares, reducing shares outstanding and raising the price per share.
+                                {/if}
+                            </span>
                         </li>
                         <li class="flex gap-2">
                             <span class="text-amber-400 font-bold">2.</span>

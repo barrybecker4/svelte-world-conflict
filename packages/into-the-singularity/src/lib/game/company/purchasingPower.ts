@@ -5,11 +5,33 @@
  */
 
 import type { MacroState } from '$lib/game/types';
+import {
+    MIN_SHARE_PRICE_BTC_BANKRUPTCY,
+    MIN_SHARE_PRICE_BTC_WARNING
+} from '$lib/game/constants/bitcoinConstants';
 
 /** Multiplier for base-dollar constants: under inflation, costs rise; under deflation, costs fall. */
 export function getPurchasingPowerMultiplier(macro: MacroState): number {
     if (macro.monetaryStandard === 'fiat' || macro.monetaryStandard === 'transitional') {
         return 1 + macro.cumulativeInflation;
     }
-    return Math.pow(1 - macro.btcDeflationRate, macro.yearsOnBtcStandard);
+    return Math.pow(1 - (macro.btcDeflationRate ?? 0), macro.yearsOnBtcStandard ?? 0);
+}
+
+/**
+ * Effective minimum share price (BTC) for bankruptcy under Bitcoin standard.
+ * Scales with cumulative deflation so we do not delist when nominal price is small but real value is substantial.
+ */
+export function getMinSharePriceBtcBankruptcy(macro: MacroState): number {
+    if (macro.monetaryStandard !== 'bitcoin') return MIN_SHARE_PRICE_BTC_BANKRUPTCY;
+    return MIN_SHARE_PRICE_BTC_BANKRUPTCY * getPurchasingPowerMultiplier(macro);
+}
+
+/**
+ * Effective minimum share price (BTC) for low-price warning under Bitcoin standard.
+ * Scales with cumulative deflation to match bankruptcy floor semantics.
+ */
+export function getMinSharePriceBtcWarning(macro: MacroState): number {
+    if (macro.monetaryStandard !== 'bitcoin') return MIN_SHARE_PRICE_BTC_WARNING;
+    return MIN_SHARE_PRICE_BTC_WARNING * getPurchasingPowerMultiplier(macro);
 }

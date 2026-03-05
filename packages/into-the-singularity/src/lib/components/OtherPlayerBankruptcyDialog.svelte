@@ -1,7 +1,17 @@
 <script lang="ts">
     import type { GameEvent } from '$lib/game/types';
 
-    let { event = null, onClose = () => {} }: { event?: GameEvent | null; onClose?: () => void } = $props();
+    let {
+        event = null,
+        onClose = () => {},
+        macro = null,
+        formatCurrency = null
+    }: {
+        event?: GameEvent | null;
+        onClose?: () => void;
+        macro?: { monetaryStandard?: string } | null;
+        formatCurrency?: ((amount: number) => string) | null;
+    } = $props();
     const companyName = $derived(event?.companyName ?? 'Unknown');
 </script>
 

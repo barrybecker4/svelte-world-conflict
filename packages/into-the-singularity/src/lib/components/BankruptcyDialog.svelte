@@ -3,7 +3,17 @@
     import { formatGameDate } from '$lib/stores/gameState';
     import { formatCompactCurrency } from '$lib/utils/compactNumberFormatting';
 
-    let { company = null, onClose = () => {} }: { company?: Company | null, onClose?: () => void } = $props();
+    let {
+        company = null,
+        onClose = () => {},
+        formatCurrency = (amount: number) => formatCompactCurrency(amount),
+        formatSharePrice = (_amount: number) => '$0.00'
+    }: {
+        company?: Company | null;
+        onClose?: () => void;
+        formatCurrency?: (amount: number) => string;
+        formatSharePrice?: (amount: number) => string;
+    } = $props();
 
     function getCauseTypeLabel(type: BankruptcyCause['type']): string {
         switch (type) {
@@ -86,7 +96,7 @@
             <div class="space-y-6">
                 <div class="bg-red-900 bg-opacity-30 border border-red-700 rounded-lg p-4">
                     <p class="text-xl text-red-200 font-semibold">
-                        {company.name} has gone bankrupt. Your share price dropped to $0.00, and you are now out of the game.
+                        {company.name} has gone bankrupt. Your share price dropped to {formatSharePrice(0)}, and you are now out of the game.
                     </p>
                 </div>
 
@@ -131,19 +141,19 @@
                     <div class="grid grid-cols-2 gap-4 text-sm">
                         <div>
                             <div class="text-gray-400">Final Valuation</div>
-                            <div class="text-red-400 font-semibold">$0.00</div>
+                            <div class="text-red-400 font-semibold">{formatSharePrice(0)}</div>
                         </div>
                         <div>
                             <div class="text-gray-400">Final Share Price</div>
-                            <div class="text-red-400 font-semibold">$0.00</div>
+                            <div class="text-red-400 font-semibold">{formatSharePrice(0)}</div>
                         </div>
                         <div>
                             <div class="text-gray-400">Final Cash</div>
-                            <div class="text-gray-300">{formatCompactCurrency(company.cash)}</div>
+                            <div class="text-gray-300">{formatCurrency(company.cash)}</div>
                         </div>
                         <div>
                             <div class="text-gray-400">Total Debt</div>
-                            <div class="text-gray-300">{formatCompactCurrency(company.totalDebt)}</div>
+                            <div class="text-gray-300">{formatCurrency(company.totalDebt ?? 0)}</div>
                         </div>
                     </div>
                 </div>

@@ -58,6 +58,9 @@ export interface WeeklyBudget {
     // Financing
     loanRequest: number;
     loanRepayment: number;
+
+    /** AI-only: amount of cash to spend on stock buyback this week (0 = none). */
+    stockBuybackAmount?: number;
 }
 
 /** Reserve percent = 100 minus sum of four discretionary categories. */

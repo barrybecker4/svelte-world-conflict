@@ -252,19 +252,17 @@ function convertBondsToBitcoinForAllCompanies(
 }
 
 /**
- * At Bitcoin standard transition: merge each company's portfolio.bitcoin into cash (as fiat value)
- * and zero portfolio.bitcoin so Cash and portfolio "Bitcoin" display the same. Call after convertBondsToBitcoinForAllCompanies.
+ * At Bitcoin standard transition: add each company's portfolio.bitcoin to cash (both already in BTC)
+ * and zero portfolio.bitcoin. Call after convertCashToBtcForAllCompanies so cash is already in BTC;
+ * portfolio BTC is left as-is (not converted at penalty rate).
  */
 function mergePortfolioBitcoinIntoCashForAllCompanies(state: GameState): void {
     const companies = getCompaniesMap(state);
-    const btcPrice = state.macro.assetPrices?.bitcoin ?? 0;
-    if (btcPrice <= 0) return;
-
     for (const company of companies.values()) {
         if (!company.portfolio || typeof company.portfolio !== 'object') continue;
         const btc = company.portfolio.bitcoin ?? 0;
         if (btc <= 0) continue;
-        company.cash += btc * btcPrice;
+        company.cash += btc;
         company.portfolio.bitcoin = 0;
     }
 }
@@ -518,8 +516,8 @@ export function triggerBitcoinStandardEvent(
     const effectiveBtcPrice = btcPrice * multiplier;
 
     const priceForRest = convertBondsToBitcoinForAllCompanies(state, effectiveBtcPrice);
-    mergePortfolioBitcoinIntoCashForAllCompanies(state);
     convertCashToBtcForAllCompanies(state, priceForRest);
+    mergePortfolioBitcoinIntoCashForAllCompanies(state);
     applyDebtPaydownAtBitcoinStandard(state, priceForRest);
     setGdpBtcAtBitcoinStandardTransition(macro, priceForRest);
     macro.btcPerDollarAtTransition = priceForRest > 0 ? 1 / priceForRest : undefined;

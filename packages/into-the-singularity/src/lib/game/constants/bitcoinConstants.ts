@@ -73,3 +73,6 @@ export const MIN_SHARE_PRICE_BTC_WARNING = 1e-8;
 
 /** Minimum share price (BTC) for bankruptcy floor: 0.01 sat. Below this = delisting. */
 export const MIN_SHARE_PRICE_BTC_BANKRUPTCY = 1e-10;
+
+/** Share price (as fraction of start-of-year baseline) below which we show the low-price warning. 0.4 = 40%; warning shown earlier than the 1% bankruptcy level. */
+export const SHARE_PRICE_WARNING_BASELINE_RATIO = 0.4;

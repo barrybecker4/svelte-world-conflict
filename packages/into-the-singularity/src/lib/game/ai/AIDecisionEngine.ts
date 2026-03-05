@@ -12,7 +12,8 @@ import {
     decideHiringPlan,
     decideInvestments,
     decideLoanRequest,
-    decideLoanRepayment
+    decideLoanRepayment,
+    decideStockBuyback
 } from './AiDecisionHeuristics';
 import { INDUSTRY_MILESTONE_ORDER } from './aiConstants';
 
@@ -58,7 +59,8 @@ export function generateAIBudget(company: Company, state: GameState, difficulty:
         hiringPlan: decideHiringPlan(context),
         investmentOrders: decideInvestments(context),
         loanRequest: decideLoanRequest(context),
-        loanRepayment: decideLoanRepayment(context)
+        loanRepayment: decideLoanRepayment(context),
+        stockBuybackAmount: decideStockBuyback(context)
     };
 
     scaleBudgetPercentages(budget);

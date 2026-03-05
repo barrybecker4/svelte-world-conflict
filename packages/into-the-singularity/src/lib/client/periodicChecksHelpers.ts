@@ -1,7 +1,8 @@
 import { logger } from 'multiplayer-framework/shared';
 import type { Company, ActiveEvent, PendingPolicyQuestion, GameEvent } from '$lib/game/types';
 import { BITCOIN_EVENTS } from '$lib/game/events/definitions/bitcoinEvents';
-import { MIN_SHARE_PRICE_BTC_WARNING } from '$lib/game/constants/bitcoinConstants';
+import type { MacroState } from '$lib/game/types';
+import { SHARE_PRICE_WARNING_BASELINE_RATIO } from '$lib/game/constants/bitcoinConstants';
 
 export interface PeriodicChecksState {
     lastEventCount: number;
@@ -9,8 +10,12 @@ export interface PeriodicChecksState {
     policyQuestionsPrompted: Set<string>;
     previousCompanyStatus: 'active' | 'bankrupt' | 'acquired' | null;
     seenSharePriceWarningIds: Set<string>;
+    /** Game year when user last acknowledged the stock price warning; do not show again until next year or bankruptcy. */
+    lastAcknowledgedSharePriceWarningYear?: number | null;
     seenBankruptcyEventIds: Set<string>;
     seenWorldEventDialogIds: Set<string>;
+    /** Event ids we have already shown a Black Swan dialog for (avoids duplicate dialogs; used for log fallback). */
+    seenBlackSwanDialogEventIds: Set<string>;
 }
 
 export interface PeriodicChecksResult {
@@ -44,7 +49,11 @@ export interface BlackSwanResult {
 
 const WORLD_EVENT_DIALOG_IDS = ['bitcoin_standard_approaching', 'bitcoin_standard'] as const;
 /** Events handled via event log (with placeholder replacement); exclude from generic activeEvents slice. */
-const WORLD_EVENT_DIALOG_IDS_SET = new Set(WORLD_EVENT_DIALOG_IDS);
+const WORLD_EVENT_DIALOG_IDS_SET = new Set<string>(WORLD_EVENT_DIALOG_IDS);
+
+/** Singularity events are logged as world_event; show dialog from event log when activeEvents slice was missed (e.g. game ended). */
+const SINGULARITY_EVENT_IDS = ['singularity_near', 'singularity'] as const;
+const SINGULARITY_EVENT_IDS_SET = new Set<string>(SINGULARITY_EVENT_IDS);
 
 export function computeBlackSwanEvents(
     lastEventCount: number,
@@ -159,6 +168,7 @@ export interface PeriodicChecksStateRef {
     seenSharePriceWarningIds: Set<string>;
     seenBankruptcyEventIds: Set<string>;
     seenWorldEventDialogIds: Set<string>;
+    seenBlackSwanDialogEventIds: Set<string>;
 }
 
 function findUnseenWorldEventByEventId(
@@ -206,6 +216,9 @@ export function applyBlackSwanAndBankruptcy(
     const blackSwanResult = computeBlackSwanEvents(state.lastEventCount, currentEventCount, activeEvents);
     result.blackSwanEvents = [...blackSwanResult.blackSwanEvents];
     result.lastEventCount = blackSwanResult.lastEventCount;
+    for (const e of blackSwanResult.blackSwanEvents) {
+        state.seenBlackSwanDialogEventIds.add(e.id);
+    }
 
     const eventLog = gameStateData.eventLog ?? [];
     const gameStartDate = gameStateData.config?.startDate
@@ -275,6 +288,83 @@ export function applyBlackSwanAndBankruptcy(
         }
     }
 
+    // Fallback: show dialog for black_swan log entries we have not yet shown (handles out-of-order
+    // broadcasts or merged eventLog where activeEvents slice missed the event).
+    if (eventLog.length > 0 && state.seenBlackSwanDialogEventIds) {
+        const blackSwanLogEntries = eventLog
+            .filter(
+                (e: GameEvent) =>
+                    e.type === 'black_swan' &&
+                    (e.data as { eventId?: string } | undefined)?.eventId != null
+            )
+            .sort((a, b) => {
+                const ta = a.timestamp instanceof Date ? a.timestamp.getTime() : new Date(a.timestamp as string).getTime();
+                const tb = b.timestamp instanceof Date ? b.timestamp.getTime() : new Date(b.timestamp as string).getTime();
+                return ta - tb;
+            });
+        const activeEventIds = new Set(activeEvents.map((e) => e.id));
+        for (const logEntry of blackSwanLogEntries) {
+            const eventId = (logEntry.data as { eventId: string }).eventId;
+            if (
+                WORLD_EVENT_DIALOG_IDS_SET.has(eventId) ||
+                state.seenBlackSwanDialogEventIds.has(eventId) ||
+                activeEventIds.has(eventId)
+            ) {
+                continue;
+            }
+            const ts = logEntry.timestamp instanceof Date ? logEntry.timestamp : new Date(logEntry.timestamp as string);
+            const isFromThisGame =
+                !gameStartDate || (!isNaN(gameStartDate.getTime()) && ts >= gameStartDate);
+            if (!isFromThisGame) continue;
+            state.seenBlackSwanDialogEventIds.add(eventId);
+            result.blackSwanEvents.push({
+                id: eventId,
+                name: typeof logEntry.title === 'string' ? logEntry.title : 'Event',
+                description: typeof logEntry.description === 'string' ? logEntry.description : '',
+                startDate: ts,
+                endDate: null,
+                severity: typeof logEntry.severity === 'number' ? logEntry.severity : 2,
+                appliedEffects: [],
+                isGood: logEntry.isGood === true
+            });
+        }
+    }
+
+    // Fallback: singularity_near and singularity are logged as world_event; show dialog from event log
+    // when activeEvents slice was missed (e.g. game ended same tick and client got completed before slice).
+    if (eventLog.length > 0 && state.seenBlackSwanDialogEventIds) {
+        const singularityLogEntries = eventLog
+            .filter(
+                (e: GameEvent) =>
+                    e.type === 'world_event' &&
+                    SINGULARITY_EVENT_IDS_SET.has((e.data as { eventId?: string } | undefined)?.eventId ?? '')
+            )
+            .sort((a, b) => {
+                const ta = a.timestamp instanceof Date ? a.timestamp.getTime() : new Date(a.timestamp as string).getTime();
+                const tb = b.timestamp instanceof Date ? b.timestamp.getTime() : new Date(b.timestamp as string).getTime();
+                return ta - tb;
+            });
+        for (const logEntry of singularityLogEntries) {
+            const eventId = (logEntry.data as { eventId: string }).eventId;
+            if (state.seenBlackSwanDialogEventIds.has(eventId)) continue;
+            const ts = logEntry.timestamp instanceof Date ? logEntry.timestamp : new Date(logEntry.timestamp as string);
+            const isFromThisGame =
+                !gameStartDate || (!isNaN(gameStartDate.getTime()) && ts >= gameStartDate);
+            if (!isFromThisGame) continue;
+            state.seenBlackSwanDialogEventIds.add(eventId);
+            result.blackSwanEvents.push({
+                id: eventId,
+                name: typeof logEntry.title === 'string' ? logEntry.title : 'Event',
+                description: typeof logEntry.description === 'string' ? logEntry.description : '',
+                startDate: ts,
+                endDate: null,
+                severity: typeof logEntry.severity === 'number' ? logEntry.severity : 2,
+                appliedEffects: [],
+                isGood: logEntry.isGood === true
+            });
+        }
+    }
+
     const currentStatus = company.status;
     result.bankruptCompany = computeBankruptCompany(state.previousCompanyStatus, currentStatus, company);
     result.previousCompanyStatus = currentStatus;
@@ -293,7 +383,6 @@ export function applyEventLogChecks(
     const eventLog = gameStateData.eventLog ?? [];
     const sharePriceWarning = findUnseenSharePriceWarning(eventLog, company.id, state.seenSharePriceWarningIds);
     if (sharePriceWarning) {
-        state.seenSharePriceWarningIds.add(sharePriceWarning.id);
         const isBitcoinStandard = gameStateData.macro?.monetaryStandard === 'bitcoin';
         const baselineSharePrice =
             (company.valuationAtStartOfYear ?? 0) > 0 && (company.sharesOutstanding ?? 0) > 0
@@ -301,11 +390,17 @@ export function applyEventLogChecks(
                 : Infinity;
         const stillInDanger = isBitcoinStandard
             ? baselineSharePrice > 0 &&
-              company.sharePrice < baselineSharePrice * 0.2 &&
-              company.sharePrice < MIN_SHARE_PRICE_BTC_WARNING
+              company.sharePrice < baselineSharePrice * SHARE_PRICE_WARNING_BASELINE_RATIO
             : company.sharePrice < SHARE_PRICE_WARNING_THRESHOLD;
         if (stillInDanger) {
+            for (const ev of eventLog) {
+                if (ev.type === 'share_price_warning' && ev.companyId === company.id) {
+                    state.seenSharePriceWarningIds.add(ev.id);
+                }
+            }
             result.stockPriceWarningEvent = sharePriceWarning;
+        } else {
+            state.seenSharePriceWarningIds.add(sharePriceWarning.id);
         }
     }
     const otherBankruptcy = findUnseenOtherBankruptcyEvent(
