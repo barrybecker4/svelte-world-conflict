@@ -1,4 +1,3 @@
-import { logger } from 'multiplayer-framework/shared';
 import type { GameState, Company } from '$lib/game/types';
 import {
     applyBlackSwanAndBankruptcy,
@@ -47,18 +46,12 @@ export function runPeriodicGameChecks(
 
     const pending = gameStateData.macro.pendingPolicyQuestions;
     const firstUnvoted = getFirstUnvotedPendingQuestion(pending, playerId);
-    const unresolvedCount = pending?.filter(question => !question.resolved).length ?? 0;
-    const debugMessage =
-        `[runPeriodicGameChecks] pending=${pending?.length ?? 0}, unresolved=${unresolvedCount}, ` +
-        `playerId=${playerId ?? 'null'}, companyStatus=${company?.status ?? 'n/a'}, ` +
-        `firstUnvoted=${firstUnvoted?.question?.id ?? 'none'}`;
-    updatePolicyDebugLog(!!(pending?.length || shouldLogPolicy), now, result, debugMessage);
+    const questionId = firstUnvoted?.question?.id;
+    updatePolicyDebugLog(shouldLogPolicy, now, result, '');
 
-    if (shouldShowPolicyModal(pending, playerId, company.status, firstUnvoted, state.policyQuestionsPrompted)) {
-        const questionId = firstUnvoted!.question.id;
+    if (shouldShowPolicyModal(pending, playerId, company.status, firstUnvoted, state.policyQuestionsPrompted) && questionId) {
         state.policyQuestionsPrompted.add(questionId);
         result.showPolicyModal = true;
-        logger.info(`[runPeriodicGameChecks] Opening policy modal for question "${questionId}"`);
     }
 
     return result;
