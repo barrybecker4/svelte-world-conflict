@@ -216,3 +216,28 @@ describe('eventEffectHandlers - fail-fast', () => {
         ).toThrow('unknown milestone id');
     });
 });
+
+describe('eventEffectHandlers - gold_baseline_to_current', () => {
+    it('sets initialGoldPrice to current gold price', () => {
+        const macro = minimalMacro({
+            assetPrices: { stockIndex: 100, bondIndex: 100, gold: 280, bitcoin: 100, realEstate: 100 }
+        });
+        expect(macro.initialGoldPrice).toBeUndefined();
+        applyEventEffect(
+            { type: 'gold_baseline_to_current', description: 'Gold baseline set to new price' },
+            macro
+        );
+        expect(macro.initialGoldPrice).toBe(280);
+    });
+
+    it('sets initialGoldPrice to 0 when gold price is 0 or invalid', () => {
+        const macro = minimalMacro({
+            assetPrices: { stockIndex: 100, bondIndex: 100, gold: 0, bitcoin: 100, realEstate: 100 }
+        });
+        applyEventEffect(
+            { type: 'gold_baseline_to_current', description: 'Gold baseline set to new price' },
+            macro
+        );
+        expect(macro.initialGoldPrice).toBe(0);
+    });
+});
