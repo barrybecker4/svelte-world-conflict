@@ -376,6 +376,19 @@ function applyDebtPaydownAtBitcoinStandard(
 }
 
 /**
+ * At Bitcoin standard transition: store each company's share price (now in BTC) as the baseline
+ * for the low-price warning for the rest of that calendar year.
+ */
+function setSharePriceAtBtcTransitionForAllCompanies(state: GameState): void {
+    const companies = getCompaniesMap(state);
+    for (const company of companies.values()) {
+        if (company.status === 'active' && Number.isFinite(company.sharePrice) && company.sharePrice > 0) {
+            company.sharePriceAtBtcTransition = company.sharePrice;
+        }
+    }
+}
+
+/**
  * At Bitcoin standard transition: convert asset prices (stock index, bonds, gold, real estate) from
  * dollars to BTC once. Thereafter they evolve in BTC. Bitcoin is the numeraire and not converted.
  * Uses marketBtcPrice for median home so it reflects true BTC purchasing power; effectiveBtcPrice
@@ -521,7 +534,9 @@ export function triggerBitcoinStandardEvent(
     applyDebtPaydownAtBitcoinStandard(state, priceForRest);
     setGdpBtcAtBitcoinStandardTransition(macro, priceForRest);
     macro.btcPerDollarAtTransition = priceForRest > 0 ? 1 / priceForRest : undefined;
+    macro.bitcoinStandardTransitionDate = new Date(state.currentDate);
     convertAssetPricesToBtcAtTransition(macro, priceForRest, btcPrice);
+    setSharePriceAtBtcTransitionForAllCompanies(state);
 
     if (!macro.occurredEventIds) macro.occurredEventIds = [];
     macro.occurredEventIds.push('bitcoin_standard');

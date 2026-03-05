@@ -200,6 +200,9 @@ export function deserializeMacroState(macro: SerializedMacro | null | undefined)
         singularityEventScheduledFor: deserializeOptionalDate(
             raw.singularityEventScheduledFor
         ),
+        bitcoinStandardTransitionDate: deserializeOptionalDate(
+            raw.bitcoinStandardTransitionDate
+        ),
         globalGdp,
         btcCirculatingSupply,
         policyDecisions,

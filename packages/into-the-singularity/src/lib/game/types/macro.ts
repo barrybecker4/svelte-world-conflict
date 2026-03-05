@@ -90,6 +90,8 @@ export interface MacroState {
     yearsOnBtcStandard: number;
     /** Set at Bitcoin standard transition. 1 / effectiveBtcPrice. Used to convert dollar constants to BTC once; post-transition logic works in BTC natively. */
     btcPerDollarAtTransition?: number;
+    /** Date when Bitcoin standard transition occurred. Used to normalize share price charts and low-price warning baseline. */
+    bitcoinStandardTransitionDate?: Date;
 
     // Tech
     achievedMilestones: string[];

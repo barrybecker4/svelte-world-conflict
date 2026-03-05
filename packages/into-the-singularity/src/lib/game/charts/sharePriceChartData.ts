@@ -1,5 +1,6 @@
 import type { AggregatedDataPoint } from '$lib/game/macro/macroHistory';
 import { SHARES_OUTSTANDING } from '$lib/game/constants/gameConstants';
+import { deserializeDate } from '$lib/game/utils/serializationUtils';
 
 export interface SharePriceChartParams {
     historyData: AggregatedDataPoint[];
@@ -9,6 +10,10 @@ export interface SharePriceChartParams {
         sharesOutstanding: number;
         valuationAtStartOfYear: number;
     };
+    /** When under Bitcoin standard: convert pre-transition (USD) history prices to BTC for a consistent chart. */
+    btcPerDollarAtTransition?: number;
+    /** When under Bitcoin standard: history points before this date are in USD and get converted. */
+    bitcoinStandardTransitionDate?: Date | string | null;
 }
 
 export interface SharePriceChartResult {
@@ -17,11 +22,30 @@ export interface SharePriceChartResult {
 }
 
 /**
+ * Normalize a historical share price to BTC when we are under Bitcoin standard and the point is pre-transition.
+ */
+function toBtcIfPreTransition(
+    price: number,
+    pointDate: Date,
+    btcPerDollarAtTransition: number,
+    transitionDate: Date
+): number {
+    if (pointDate >= transitionDate || !Number.isFinite(price) || price <= 0) return price;
+    return price * btcPerDollarAtTransition;
+}
+
+/**
  * Build share price chart data from persisted macro history.
  * Uses companySharePrices from each snapshot; forward-fills missing values (no synthetic backfill).
+ * Under Bitcoin standard, pre-transition prices (USD) are converted to BTC so the chart uses one unit.
  */
 export function buildSharePriceChartData(params: SharePriceChartParams): SharePriceChartResult {
-    const { historyData, selectedCompany } = params;
+    const { historyData, selectedCompany, btcPerDollarAtTransition, bitcoinStandardTransitionDate } = params;
+
+    const transitionDate =
+        bitcoinStandardTransitionDate != null && btcPerDollarAtTransition != null && btcPerDollarAtTransition > 0
+            ? deserializeDate(bitcoinStandardTransitionDate as Date | string)
+            : null;
 
     if (historyData.length === 0) {
         const startOfYearPrice =
@@ -53,8 +77,12 @@ export function buildSharePriceChartData(params: SharePriceChartParams): SharePr
     for (const dataPoint of historyData) {
         const persisted = dataPoint.indicators?.companySharePrices?.[companyId];
         if (typeof persisted === 'number' && Number.isFinite(persisted) && persisted > 0) {
-            lastKnown = persisted;
-            filteredPrices.push(persisted);
+            const normalized =
+                transitionDate != null && btcPerDollarAtTransition != null
+                    ? toBtcIfPreTransition(persisted, dataPoint.date, btcPerDollarAtTransition, transitionDate)
+                    : persisted;
+            lastKnown = normalized;
+            filteredPrices.push(normalized);
             continue;
         }
         filteredPrices.push(lastKnown);

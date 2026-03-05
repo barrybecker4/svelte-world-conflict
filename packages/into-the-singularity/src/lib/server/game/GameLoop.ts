@@ -33,6 +33,7 @@ import {
     EXTERNAL_BTC_HOLDING_FRACTION
 } from '$lib/game/constants/gameConstants';
 import { SHARE_PRICE_WARNING_BASELINE_RATIO } from '$lib/game/constants/bitcoinConstants';
+import { getBaselineSharePriceForWarning } from '$lib/game/company/purchasingPower';
 
 /**
  * Under Bitcoin standard, portfolio.bitcoin was merged into cash at transition.
@@ -280,10 +281,11 @@ export class GameLoop {
         const GRACE_PERIOD_DAYS = 7;
         const macro = this.state.macro;
         const isBitcoinStandard = macro.monetaryStandard === 'bitcoin';
-        const baselineSharePrice =
-            (company.valuationAtStartOfYear ?? 0) > 0 && (company.sharesOutstanding ?? 0) > 0
-                ? (company.valuationAtStartOfYear ?? 0) / (company.sharesOutstanding ?? 1)
-                : company.sharePrice;
+        const baselineSharePrice = getBaselineSharePriceForWarning(
+            company,
+            macro,
+            this.state.currentDate
+        );
 
         const tickCount = this.state.tickCount;
         const sharePriceStartOfDay = company.sharePrice;

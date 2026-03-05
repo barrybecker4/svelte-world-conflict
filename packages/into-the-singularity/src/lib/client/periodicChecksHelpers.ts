@@ -1,6 +1,7 @@
 import { logger } from 'multiplayer-framework/shared';
-import type { Company, ActiveEvent, PendingPolicyQuestion, GameEvent } from '$lib/game/types';
+import type { Company, ActiveEvent, PendingPolicyQuestion, GameEvent, MacroState } from '$lib/game/types';
 import { SHARE_PRICE_WARNING_BASELINE_RATIO } from '$lib/game/constants/bitcoinConstants';
+import { getBaselineSharePriceForWarning } from '$lib/game/company/purchasingPower';
 import {
     appendWorldEventDialogsFromLog,
     appendBlackSwanFallbackFromLog,
@@ -222,7 +223,8 @@ export function applyEventLogChecks(
     gameStateData: {
         eventLog?: GameEvent[];
         companies?: Map<string, Company>;
-        macro?: { monetaryStandard?: string };
+        macro?: MacroState;
+        currentDate?: Date;
     },
     company: Company,
     state: PeriodicChecksStateRef,
@@ -231,11 +233,15 @@ export function applyEventLogChecks(
     const eventLog = gameStateData.eventLog ?? [];
     const sharePriceWarning = findUnseenSharePriceWarning(eventLog, company.id, state.seenSharePriceWarningIds);
     if (sharePriceWarning) {
-        const isBitcoinStandard = gameStateData.macro?.monetaryStandard === 'bitcoin';
+        const macro = gameStateData.macro;
+        const currentDate = gameStateData.currentDate ?? new Date();
+        const isBitcoinStandard = macro?.monetaryStandard === 'bitcoin';
         const baselineSharePrice =
-            (company.valuationAtStartOfYear ?? 0) > 0 && (company.sharesOutstanding ?? 0) > 0
-                ? (company.valuationAtStartOfYear ?? 0) / (company.sharesOutstanding ?? 1)
-                : Infinity;
+            macro != null
+                ? getBaselineSharePriceForWarning(company, macro, currentDate)
+                : (company.valuationAtStartOfYear ?? 0) > 0 && (company.sharesOutstanding ?? 0) > 0
+                    ? (company.valuationAtStartOfYear ?? 0) / (company.sharesOutstanding ?? 1)
+                    : Infinity;
         const stillInDanger = isBitcoinStandard
             ? baselineSharePrice > 0 &&
               company.sharePrice < baselineSharePrice * SHARE_PRICE_WARNING_BASELINE_RATIO

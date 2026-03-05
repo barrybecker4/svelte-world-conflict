@@ -154,6 +154,8 @@ export interface Company {
     revenueGrowthRate: number;
     valuation: number;
     valuationAtStartOfYear: number; // Valuation at the start of the most recent year
+    /** Share price in BTC at the moment of Bitcoin standard transition; used as warning baseline for the rest of that year. */
+    sharePriceAtBtcTransition?: number;
     sharesOutstanding: number;
     sharePrice: number;
     profitMargin: number;

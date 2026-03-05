@@ -4,11 +4,43 @@
  * with inflation under fiat and deflation under Bitcoin, matching getEffectiveHumanSalary logic.
  */
 
-import type { MacroState } from '$lib/game/types';
+import type { Company, MacroState } from '$lib/game/types';
 import {
     MIN_SHARE_PRICE_BTC_BANKRUPTCY,
     MIN_SHARE_PRICE_BTC_WARNING
 } from '$lib/game/constants/bitcoinConstants';
+
+/**
+ * Baseline share price for the low-price warning. Under Bitcoin standard, if the transition
+ * happened in the current year, uses sharePriceAtBtcTransition so we compare to post-transition
+ * level; otherwise uses start-of-year valuation/shares.
+ */
+export function getBaselineSharePriceForWarning(
+    company: Company,
+    macro: MacroState,
+    currentDate: Date
+): number {
+    const hasValuation =
+        (company.valuationAtStartOfYear ?? 0) > 0 && (company.sharesOutstanding ?? 0) > 0;
+    const defaultBaseline = hasValuation
+        ? (company.valuationAtStartOfYear ?? 0) / (company.sharesOutstanding ?? 1)
+        : company.sharePrice;
+
+    if (macro.monetaryStandard !== 'bitcoin') return defaultBaseline;
+
+    const transitionDate = macro.bitcoinStandardTransitionDate;
+    if (
+        transitionDate != null &&
+        company.sharePriceAtBtcTransition != null &&
+        (company.sharesOutstanding ?? 0) > 0
+    ) {
+        const t = transitionDate instanceof Date ? transitionDate : new Date(transitionDate as string);
+        if (currentDate.getFullYear() === t.getFullYear()) {
+            return company.sharePriceAtBtcTransition;
+        }
+    }
+    return defaultBaseline;
+}
 
 /** Multiplier for base-dollar constants: under inflation, costs rise; under deflation, costs fall. */
 export function getPurchasingPowerMultiplier(macro: MacroState): number {
