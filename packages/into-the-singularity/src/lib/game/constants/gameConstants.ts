@@ -105,6 +105,9 @@ export const BRAND_DECAY_EXTRA_WHEN_ZERO_PER_MONTH = 4;
 /** Multiplier applied to quality decay when eng+mfg are below threshold (R&D alone cannot keep quality at 100) */
 export const QUALITY_DECAY_MULTIPLIER_WHEN_LOW_ENG_MFG = 2.5;
 
+/** Bonus quality points per week when quality is below 10 and eng+mfg are at or above threshold (recovery boost) */
+export const QUALITY_RECOVERY_BONUS_PER_WEEK = 2;
+
 /** Proposal expiration days */
 export const PROPOSAL_EXPIRATION_DAYS = 7;
 
