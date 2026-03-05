@@ -1,0 +1,31 @@
+/**
+ * Map Black Swan event IDs to sound effects (explosion, alarm bell, or generic alarm).
+ */
+
+import { SOUNDS, type SoundType } from './sounds';
+
+const EXPLOSION_EVENT_IDS = new Set([
+    'major_war',
+    'nuclear_war_limited',
+    'nuclear_war_collapse',
+    'nuclear_war_extinction',
+    'asteroid_impact',
+    'terrorist_attack'
+]);
+
+const ALARM_BELL_EVENT_IDS = new Set([
+    'climate_catastrophe',
+    'flash_crash',
+    'financial_crisis',
+    'sovereign_debt_crisis',
+    'nuclear_meltdown',
+    'grey_goo',
+    'ai_takeover',
+    'exchange_hack'
+]);
+
+export function getBlackSwanSoundForEvent(eventId: string): SoundType | string {
+    if (EXPLOSION_EVENT_IDS.has(eventId)) return SOUNDS.BLACK_SWAN_EXPLOSION;
+    if (ALARM_BELL_EVENT_IDS.has(eventId)) return SOUNDS.BLACK_SWAN_ALARM_BELL;
+    return SOUNDS.BLACK_SWAN_ALARM;
+}

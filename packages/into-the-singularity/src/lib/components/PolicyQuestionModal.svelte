@@ -3,6 +3,8 @@
     import { formatGameDate } from '$lib/stores/gameState';
     import { formatCompactCurrency } from '$lib/utils/compactNumberFormatting';
     import { getPolicyImagePath } from '$lib/game/policy/policyImages';
+    import { speak, cancel } from 'multiplayer-framework/shared';
+    import { audioSystem } from '$lib/client/audio';
 
     let {
         pendingQuestion = null,
@@ -32,10 +34,21 @@
     let lobbyDollars = $state(0);
     let countdownNow = $state(0);
     let policyImageLoadFailed = $state(false);
+    let lastSpokenQuestionId = $state<string | null>(null);
 
     $effect(() => {
         const id = pendingQuestion?.question.id;
         if (id != null) policyImageLoadFailed = false;
+    });
+
+    $effect(() => {
+        const pq = pendingQuestion;
+        const text = pq?.question.questionText;
+        const questionId = pq?.question.id;
+        if (!text || !questionId || !audioSystem.getIsEnabled()) return;
+        if (lastSpokenQuestionId === questionId) return;
+        lastSpokenQuestionId = questionId;
+        speak(text, { voicePreset: 'pleasant_female' });
     });
 
     $effect(() => {
@@ -81,11 +94,13 @@
     function handleSubmit() {
         if (!pendingQuestion || !selectedVote) return;
         if (lobbyError) return;
+        cancel();
         onVote(pendingQuestion.question.id, selectedVote, Math.max(0, lobbyDollars));
         onClose();
     }
 
     function handleClose() {
+        cancel();
         selectedVote = null;
         lobbyDollars = 0;
         onClose();

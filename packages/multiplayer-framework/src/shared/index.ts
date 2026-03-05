@@ -11,3 +11,4 @@ export * from './audio';
 export * from './validation';
 export * from './notifications';
 export * from './formatTimeAgo';
+export * from './speech';

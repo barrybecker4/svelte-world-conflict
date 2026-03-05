@@ -2,15 +2,31 @@
     import type { ActiveEvent } from '$lib/game/types';
     import { formatGameDate } from '$lib/stores/gameState';
     import { getBlackSwanEventImagePath } from '$lib/game/events/eventImages';
+    import { speak, cancel } from 'multiplayer-framework/shared';
+    import { audioSystem } from '$lib/client/audio';
 
     let { event = null, onClose = () => {} }: { event?: ActiveEvent | null, onClose?: () => void } = $props();
 
     let eventImageLoadFailed = $state(false);
+    let lastSpokenEventId = $state<string | null>(null);
 
     $effect(() => {
         const id = event?.id;
         if (id != null) eventImageLoadFailed = false;
     });
+
+    $effect(() => {
+        const e = event;
+        if (!e?.name || !audioSystem.getIsEnabled()) return;
+        if (lastSpokenEventId === e.id) return;
+        lastSpokenEventId = e.id;
+        speak(e.name, { voicePreset: 'urgent' });
+    });
+
+    function handleClose() {
+        cancel();
+        onClose();
+    }
 
     function getSeverityColor(severity: number): string {
         switch (severity) {
@@ -40,8 +56,8 @@
 {#if event}
     <div
         class="fixed inset-0 bg-black/45 backdrop-none-sm flex items-center justify-center z-50"
-        onclick={onClose}
-        onkeydown={(e) => e.key === 'Escape' && onClose()}
+        onclick={handleClose}
+        onkeydown={(e) => e.key === 'Escape' && handleClose()}
         role="button"
         tabindex="0"
         aria-label="Close dialog"
@@ -58,7 +74,7 @@
             <div class="flex items-center justify-between mb-4">
                 <h2 id="black-swan-title" class="text-2xl font-bold {themeTitle}">{event.name}</h2>
                 <button
-                    onclick={onClose}
+                    onclick={handleClose}
                     class="text-gray-400 hover:text-white text-2xl"
                 >
                     ×
@@ -108,7 +124,7 @@
 
                 <div class="flex justify-end pt-4">
                     <button
-                        onclick={onClose}
+                        onclick={handleClose}
                         class="px-6 py-2 {themeButton} rounded font-medium"
                     >
                         Acknowledge

@@ -54,7 +54,7 @@
     import GameSidebar from './layout/GameSidebar.svelte';
     import VictoryDialog from './VictoryDialog.svelte';
     import GameOverDialog from './GameOverDialog.svelte';
-    import { audioSystem, SOUNDS, playSoundSafe } from '$lib/client/audio';
+    import { audioSystem, SOUNDS, playSoundSafe, getBlackSwanSoundForEvent } from '$lib/client/audio';
 
     type PageId = 'dashboard' | 'company' | 'allocate' | 'workforce' | 'research' | 'markets' | 'world' | 'events';
 
@@ -438,7 +438,10 @@
                 if (policyRes.blackSwanEvents?.length) {
                     const hadNone = blackSwanPending.length === 0;
                     blackSwanPending = [...blackSwanPending, ...policyRes.blackSwanEvents];
-                    if (hadNone) playSoundSafe(audioSystem, SOUNDS.BLACK_SWAN_ALARM);
+                    if (hadNone) {
+                        const sound = getBlackSwanSoundForEvent(policyRes.blackSwanEvents[0].id);
+                        playSoundSafe(audioSystem, sound);
+                    }
                 }
                 if (policyRes.stockPriceWarningEvent) stockPriceWarningEvent = policyRes.stockPriceWarningEvent;
                 if (policyRes.bankruptCompany) {
@@ -519,7 +522,10 @@
                 if (res.blackSwanEvents?.length) {
                     const hadNone = blackSwanPending.length === 0;
                     blackSwanPending = [...blackSwanPending, ...res.blackSwanEvents];
-                    if (hadNone) playSoundSafe(audioSystem, SOUNDS.BLACK_SWAN_ALARM);
+                    if (hadNone) {
+                        const sound = getBlackSwanSoundForEvent(res.blackSwanEvents[0].id);
+                        playSoundSafe(audioSystem, sound);
+                    }
                 }
                 if (res.stockPriceWarningEvent) stockPriceWarningEvent = res.stockPriceWarningEvent;
                 if (res.bankruptCompany) {
