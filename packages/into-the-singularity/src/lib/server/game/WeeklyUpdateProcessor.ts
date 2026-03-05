@@ -18,6 +18,7 @@ import {
     QUALITY_DECAY_PER_MONTH,
     QUALITY_DECAY_MULTIPLIER_WHEN_LOW_ENG_MFG,
     QUALITY_RECOVERY_BONUS_PER_WEEK,
+    BRAND_RECOVERY_BONUS_PER_WEEK,
     WEEKS_PER_MONTH
 } from '$lib/game/constants/gameConstants';
 import { cleanupExpiredProposals, pruneOldProposals } from '$lib/game/proposals/proposals';
@@ -94,6 +95,12 @@ export function processWeeklyUpdates(state: GameState): void {
         const brandDecay = getWeeklyBrandDecay(company);
         if (brandDecay > 0) {
             company.brandStrength = Math.max(0, company.brandStrength - brandDecay);
+        }
+        if (company.brandStrength < 10 && brandDecay === 0) {
+            company.brandStrength = Math.min(
+                10,
+                company.brandStrength + BRAND_RECOVERY_BONUS_PER_WEEK
+            );
         }
 
         // 4. Apply engineering spending
