@@ -1,0 +1,61 @@
+import { writable } from 'svelte/store';
+
+export type ToastVariant = 'info' | 'success' | 'warning' | 'error';
+
+export interface ToastItem {
+    id: string;
+    title?: string;
+    message: string;
+    variant: ToastVariant;
+    duration: number;
+    createdAt: number;
+}
+
+export interface ToastOptions {
+    title?: string;
+    message: string;
+    variant?: ToastVariant;
+    duration?: number;
+}
+
+const DEFAULT_DURATION_MS = 10000;
+
+function generateId(): string {
+    return `toast-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+}
+
+function createToastStore() {
+    const { subscribe, update } = writable<ToastItem[]>([]);
+
+    return {
+        subscribe,
+        push(options: ToastOptions): string {
+            const id = generateId();
+            const duration = options.duration ?? DEFAULT_DURATION_MS;
+            const item: ToastItem = {
+                id,
+                title: options.title,
+                message: options.message,
+                variant: options.variant ?? 'info',
+                duration,
+                createdAt: Date.now()
+            };
+            update((list) => [...list, item]);
+            if (duration > 0 && typeof setTimeout !== 'undefined') {
+                setTimeout(() => {
+                    update((list) => list.filter((t) => t.id !== id));
+                }, duration);
+            }
+            return id;
+        },
+        remove(id: string): void {
+            update((list) => list.filter((t) => t.id !== id));
+        }
+    };
+}
+
+export const toastStore = createToastStore();
+
+export function toast(options: ToastOptions): string {
+    return toastStore.push(options);
+}
