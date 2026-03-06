@@ -19,7 +19,9 @@ import {
     QUALITY_DECAY_PER_MONTH,
     QUALITY_DECAY_MULTIPLIER_WHEN_LOW_ENG_MFG,
     QUALITY_RECOVERY_BONUS_PER_WEEK,
+    QUALITY_RECOVERY_THRESHOLD,
     BRAND_RECOVERY_BONUS_PER_WEEK,
+    BRAND_RECOVERY_THRESHOLD,
     WEEKS_PER_MONTH
 } from '$lib/game/constants/gameConstants';
 import { cleanupExpiredProposals, pruneOldProposals } from '$lib/game/proposals/proposals';
@@ -110,7 +112,7 @@ export function processWeeklyUpdates(state: GameState): void {
             company.brandStrength = Math.max(0, company.brandStrength - brandDecay);
         }
         const brandCap = getMaxAchievableBrand(company.weeklyBudget, company.industry);
-        if (company.brandStrength < 10 && brandDecay === 0) {
+        if (company.brandStrength < BRAND_RECOVERY_THRESHOLD && brandDecay === 0) {
             company.brandStrength = Math.min(
                 brandCap,
                 company.brandStrength + BRAND_RECOVERY_BONUS_PER_WEEK
@@ -133,7 +135,7 @@ export function processWeeklyUpdates(state: GameState): void {
             company.productQuality = Math.max(0, company.productQuality - qualityDecay);
         }
         const qualityCap = getMaxAchievableQuality(company.weeklyBudget, company.industry);
-        if (company.productQuality < 10 && qualityDecay === 0) {
+        if (company.productQuality < QUALITY_RECOVERY_THRESHOLD && qualityDecay === 0) {
             company.productQuality = Math.min(
                 qualityCap,
                 company.productQuality + QUALITY_RECOVERY_BONUS_PER_WEEK
