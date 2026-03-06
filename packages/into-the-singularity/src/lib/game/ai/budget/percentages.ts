@@ -149,7 +149,7 @@ export function decideAiPayrollPercent(context: AIDecisionContext): number {
     if (isInHiringDistress(financials, company)) return 0;
 
     const annualAiCostPerHumanEquivalent =
-        CorporateCalculator.calculateEffectiveAICostPerHumanEquivalent(company, macro) * 12;
+        CorporateCalculator.calculateEffectiveAICostPerHumanEquivalent(company, macro, gameYear) * 12;
     const annualHumanSalary = getEffectiveHumanSalary(company, macro);
     const isAiCostEffective = annualAiCostPerHumanEquivalent < annualHumanSalary * 1.2;
 

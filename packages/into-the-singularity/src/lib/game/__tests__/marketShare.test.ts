@@ -1,90 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import type { Company, Industry, MacroState } from '$lib/game/types';
+import type { Company, Industry } from '$lib/game/types';
 import { CorporateCalculator } from '$lib/game/company/CorporateCalculator';
-import { createEmptyPortfolio } from '$lib/game/market/investments';
 import { MARKET_SHARE_FLOOR_PERCENT, MARKET_SHARE_BASE_CAP_PERCENT } from '$lib/game/constants/gameConstants';
+import { makeCompany, makeMacro as makeBaseMacro } from '$lib/game/company/testUtils/factories';
 
-function makeCompany(overrides: Partial<Company> & { industry: Industry }): Company {
-    const dailyCosts = {
-        payroll: 0,
-        aiServices: 0,
-        infrastructure: 0,
-        debtService: 0,
-        rdSpend: 0,
-        marketingSpend: 0,
-        total: 0
-    };
-    const base: Company = {
-        id: 'c1',
-        name: 'Test Co',
-        founderId: 'p1',
-        industry: 'ai_ml',
-        location: 'san_francisco',
-        status: 'active',
-        cash: 1e6,
-        creditLine: 0,
-        creditUsed: 0,
-        totalDebt: 0,
-        dailyRevenue: 0,
-        dailyCosts,
-        weeklyRevenue: 0,
-        trailingAnnualRevenue: 1e6,
-        revenueGrowthRate: 0,
-        valuation: 5e6,
-        valuationAtStartOfYear: 5e6,
-        sharesOutstanding: 1_000_000,
-        sharePrice: 5,
-        profitMargin: 0,
-        netWorth: 6e6,
-        marketShare: 0.01,
-        productQuality: 50,
-        brandStrength: 50,
-        humanEmployees: 10,
-        aiEmployees: { assistants: 0, workers: 0, managers: 0, executives: 0 },
-        humanWorkforce: {
-            count: 10,
-            averageSalary: 100_000
-        },
-        weeklyBudget: {
-            rdPercent: 20,
-            marketingPercent: 15,
-            engineeringPercent: 0,
-            manufacturingPercent: 0,
-            aiPayrollPercent: 0,
-            hiringPlan: { humans: 0, aiAssistants: 0, aiWorkers: 0, aiManagers: 0, aiExecutives: 0 },
-            investmentOrders: [],
-            loanRequest: 0,
-            loanRepayment: 0
-        },
-        weeklyBudgetRemaining: 100_000,
-        portfolio: createEmptyPortfolio(),
-        techState: {
-            cumulativeRDSpend: 0,
-            rdEfficiency: 1,
-            milestoneProgress: new Map(),
-            unlockedMilestones: [],
-            firstMoverBonuses: new Map(),
-            rdFocus: null,
-            unlockedPatents: [],
-            patentProgress: new Map()
-        },
-        humanityMetrics: {
-            techAcceleration: 0,
-            jobsCreatedNet: 0,
-            ubiContributions: 0,
-            openResearch: 0,
-            crisisMitigation: 0,
-            survivalBonus: 0,
-            massLayoffs: 0,
-            workerExploitation: 0,
-            crisisProfiteering: 0
-        },
-        timeVote: 1
-    };
-    return { ...base, ...overrides };
-}
-
-function makeMacro(regulatoryOverrides?: Partial<Record<Industry, number>>): MacroState {
+function makeMacro(regulatoryOverrides?: Partial<Record<Industry, number>>) {
     const regulatoryEnvironment: Record<Industry, number> = {
         ai_ml: 0.5,
         robotics: 0.5,
@@ -100,71 +20,7 @@ function makeMacro(regulatoryOverrides?: Partial<Record<Industry, number>>): Mac
             regulatoryEnvironment[k as Industry] = v;
         }
     }
-    return {
-        gdpGrowthRate: 0.025,
-        globalGdp: 100e12,
-        inflationRate: 0.03,
-        interestRate: 0.05,
-        unemploymentRate: 0.05,
-        debtToGdp: 1,
-        laborForce: 160e6,
-        assetPrices: { stockIndex: 100, bondIndex: 100, gold: 2000, bitcoin: 50000, realEstate: 300000 },
-        marketSentiment: 0.5,
-        fearIndex: 20,
-        monetaryStandard: 'fiat',
-        fiatConfidence: 95,
-        bitcoinAdoption: 1,
-        btcCirculatingSupply: 19.5e6,
-        btcDeflationRate: 0,
-        cumulativeInflation: 0,
-        yearsOnBtcStandard: 0,
-        achievedMilestones: [],
-        globalAIPopulation: { total: 0, byTier: { assistant: 0, worker: 0, manager: 0, executive: 0 } },
-        aiProductivityGain: 0,
-        energyCostMultiplier: 1,
-        techProgressMultiplier: {} as MacroState['techProgressMultiplier'],
-        globalPopulation: 8e9,
-        populationGrowthRateMultiplier: 1,
-        lifeExpectancy: 75,
-        ubiAmount: 0,
-        politicalStability: 0.8,
-        regulatoryEnvironment,
-        activeEvents: [],
-        pendingCascades: [],
-        occurredEventIds: [],
-        policyDecisions: new Map(),
-        pendingPolicyQuestions: [],
-        yearsElapsed: 0,
-        singularityReached: false,
-        lastGdpUpdate: new Date(),
-        lastInflationUpdate: new Date(),
-        lastUnemploymentUpdate: new Date(),
-        lastInterestRateUpdate: new Date(),
-        lastBitcoinAdoptionUpdate: new Date(),
-        lastBtcSupplyDecay: new Date(),
-        interestRateHistory: [0.05],
-        effectiveInterestRate: 0.05,
-        marketStress: 0,
-        expectedInflation: 0.03,
-        expectedInterestRate: 0.05,
-        unemploymentHistory: [0.05],
-        previousUnemploymentRate: 0.05,
-        aggregateWealth: 0,
-        previousAggregateWealth: 0,
-        wealthChangeRate: 0,
-        assetCorrelations: {
-            stockBond: 0,
-            stockGold: 0,
-            stockBitcoin: 0,
-            stockRealEstate: 0,
-            bondGold: 0,
-            bondBitcoin: 0,
-            bondRealEstate: 0,
-            goldBitcoin: 0.1,
-            goldRealEstate: 0.1,
-            bitcoinRealEstate: 0.1
-        }
-    } as MacroState;
+    return makeBaseMacro({ regulatoryEnvironment });
 }
 
 describe('CorporateCalculator.computeCompetitivenessScore', () => {

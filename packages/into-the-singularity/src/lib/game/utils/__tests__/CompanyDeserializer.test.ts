@@ -93,4 +93,30 @@ describe('CompanyDeserializer.deserializeCompanyMaps', () => {
         expect(company.techState!.patentProgress instanceof Map).toBe(true);
         expect(Array.isArray(company.techState!.unlockedPatents)).toBe(true);
     });
+
+    it('normalizes partial techState fields needed by company calculations', () => {
+        const company = minimalCompany({
+            techState: {
+                milestoneProgress: {} as unknown as Map<string, number>,
+                firstMoverBonuses: undefined,
+                patentProgress: undefined,
+                licensedMilestones: { licensor: ['agi'] } as unknown as Map<string, string[]>,
+                unlockedMilestones: undefined,
+                unlockedPatents: undefined,
+                rdEfficiency: undefined,
+                rdFocus: 123 as unknown as string,
+                cumulativeRDSpend: undefined
+            } as unknown as Company['techState']
+        });
+
+        CompanyDeserializer.deserializeCompanyMaps(company);
+
+        expect(company.techState!.licensedMilestones instanceof Map).toBe(true);
+        expect(company.techState!.licensedMilestones?.get('licensor')).toEqual(['agi']);
+        expect(company.techState!.unlockedMilestones).toEqual([]);
+        expect(Array.isArray(company.techState!.unlockedPatents)).toBe(true);
+        expect(company.techState!.rdEfficiency).toBe(1);
+        expect(company.techState!.rdFocus).toBeNull();
+        expect(company.techState!.cumulativeRDSpend).toBe(0);
+    });
 });

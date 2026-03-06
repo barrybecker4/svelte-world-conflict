@@ -89,7 +89,11 @@ export function processWorkforceChanges(company: Company, state: GameState): voi
     let targetHumanCount = humanPayrollBudget > 0 ? Math.floor(humanPayrollBudget / weeklySalary) : 0;
     targetHumanCount = Math.min(targetHumanCount, availableForCompany, maxHumanPerCompany);
 
-    const effectiveAICost = CorporateCalculator.calculateEffectiveAICostPerHumanEquivalent(company, state.macro);
+    const effectiveAICost = CorporateCalculator.calculateEffectiveAICostPerHumanEquivalent(
+        company,
+        state.macro,
+        gameYear
+    );
     const weeklyAICost = (effectiveAICost * 12) / WEEKS_PER_YEAR; // Monthly to weekly
     const targetAIHumanEquivalent = aiPayrollBudget > 0 ? Math.floor(aiPayrollBudget / weeklyAICost) : 0;
 
