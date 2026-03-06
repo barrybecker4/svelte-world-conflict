@@ -45,7 +45,9 @@ export interface ProposalTerms {
     // For patent_license / cross_license
     licensesFromInitiator?: string[];
     licensesFromRecipient?: string[];
-    licenseFee?: number;
+    licenseFee?: number; // Used by patent_license and as a legacy fallback for older cross_license proposals
+    crossLicenseFeeFromInitiator?: number;
+    crossLicenseFeeFromRecipient?: number;
     crossLicense?: boolean;
 
     // For business_unit_sale

@@ -118,5 +118,80 @@ describe('DealValidator', () => {
                 })
             ).toBeNull();
         });
+
+        it('validates cross_license contributions for both companies', () => {
+            const state = minimalGameState();
+            const initiator = minimalCompany({
+                id: 'initiator',
+                cash: 100,
+                techState: {
+                    ...minimalCompany({ id: 'template' }).techState,
+                    unlockedMilestones: ['agi'],
+                    unlockedPatents: []
+                }
+            });
+            const recipient = minimalCompany({
+                id: 'recipient',
+                cash: 80,
+                techState: {
+                    ...minimalCompany({ id: 'template-2' }).techState,
+                    unlockedMilestones: ['agi'],
+                    unlockedPatents: []
+                }
+            });
+
+            state.companies.set(initiator.id, initiator);
+            state.companies.set(recipient.id, recipient);
+
+            expect(
+                DealValidator.validateProposal(state, initiator.id, recipient.id, 'cross_license', {
+                    licensesFromInitiator: ['agi'],
+                    licensesFromRecipient: ['agi'],
+                    crossLicenseFeeFromInitiator: 120
+                })
+            ).toBe('You do not have enough cash for your fee contribution');
+
+            expect(
+                DealValidator.validateProposal(state, initiator.id, recipient.id, 'cross_license', {
+                    licensesFromInitiator: ['agi'],
+                    licensesFromRecipient: ['agi'],
+                    crossLicenseFeeFromRecipient: 120
+                })
+            ).toBe('Recipient does not have enough cash for their fee contribution');
+        });
+
+        it('accepts a valid cross_license with both contributions', () => {
+            const state = minimalGameState();
+            const initiator = minimalCompany({
+                id: 'initiator',
+                cash: 200,
+                techState: {
+                    ...minimalCompany({ id: 'template-3' }).techState,
+                    unlockedMilestones: ['agi'],
+                    unlockedPatents: []
+                }
+            });
+            const recipient = minimalCompany({
+                id: 'recipient',
+                cash: 200,
+                techState: {
+                    ...minimalCompany({ id: 'template-4' }).techState,
+                    unlockedMilestones: ['agi'],
+                    unlockedPatents: []
+                }
+            });
+
+            state.companies.set(initiator.id, initiator);
+            state.companies.set(recipient.id, recipient);
+
+            expect(
+                DealValidator.validateProposal(state, initiator.id, recipient.id, 'cross_license', {
+                    licensesFromInitiator: ['agi'],
+                    licensesFromRecipient: ['agi'],
+                    crossLicenseFeeFromInitiator: 50,
+                    crossLicenseFeeFromRecipient: 25
+                })
+            ).toBeNull();
+        });
     });
 });

@@ -64,7 +64,11 @@ export function applyRDInvestment(company: Company, rdSpend: number, targetMiles
     company.techState.milestoneProgress.set(targetMilestone, newProgress);
 
     // First mover bonus if unlocked before global
-    if (newProgress >= 100 && milestone.globalProgress < 100) {
+    if (
+        newProgress >= 100 &&
+        milestone.globalProgress < 100 &&
+        !company.techState.unlockedMilestones.includes(targetMilestone)
+    ) {
         company.techState.unlockedMilestones.push(targetMilestone);
         company.techState.firstMoverBonuses.set(targetMilestone, FIRST_MOVER_BONUS);
     }

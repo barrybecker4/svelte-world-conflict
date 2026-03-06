@@ -71,6 +71,14 @@ function getPatentLicenseSuggestedTotal(
     }, 0);
 }
 
+function getCrossLicenseFeeFromInitiator(terms: ProposalTerms): number {
+    return terms.crossLicenseFeeFromInitiator ?? terms.licenseFee ?? 0;
+}
+
+function getCrossLicenseFeeFromRecipient(terms: ProposalTerms): number {
+    return terms.crossLicenseFeeFromRecipient ?? 0;
+}
+
 function getPatentLicenseDecision(
     proposal: Proposal,
     licensee: Company,
@@ -108,11 +116,12 @@ function getCrossLicenseDecision(
         fromCompany,
         macro
     );
-    const fee = proposal.terms.licenseFee ?? 0;
-    const isFairExchange = valueToAi >= valueFromAi * threshold;
+    const totalToAi = valueToAi + getCrossLicenseFeeFromInitiator(proposal.terms);
+    const totalFromAi = valueFromAi + getCrossLicenseFeeFromRecipient(proposal.terms);
+    const isFairExchange = totalToAi >= totalFromAi * threshold;
+
     if (!isFairExchange) return { response: 'decline' };
-    if (fee <= (valueToAi - valueFromAi) * 1.2) return { response: 'accept' };
-    return { response: 'decline' };
+    return { response: 'accept' };
 }
 
 function getBusinessUnitEffectiveShare(terms: ProposalTerms): number {

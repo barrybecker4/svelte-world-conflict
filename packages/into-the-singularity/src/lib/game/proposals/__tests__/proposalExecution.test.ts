@@ -122,4 +122,58 @@ describe('executeProposal', () => {
         expect(buyer.cash).toBe(50_000 - 20_000);
         expect(buyer.portfolio.player_companies.get(target.id)).toBe(200);
     });
+
+    it('executeCrossLicense licenses milestones both ways and transfers both fee contributions', () => {
+        const companies = new Map();
+        const fromCompany = minimalCompany({
+            id: 'from',
+            cash: 500,
+            techState: {
+                ...minimalCompany({ id: 'from-template' }).techState,
+                unlockedMilestones: ['agi'],
+                licensedMilestones: new Map()
+            } as any
+        });
+        const toCompany = minimalCompany({
+            id: 'to',
+            cash: 300,
+            techState: {
+                ...minimalCompany({ id: 'to-template' }).techState,
+                unlockedMilestones: ['agi'],
+                licensedMilestones: new Map()
+            } as any
+        });
+
+        companies.set(fromCompany.id, fromCompany);
+        companies.set(toCompany.id, toCompany);
+
+        const state = {
+            companies,
+            currentDate: new Date(),
+            alliances: [],
+            macro: { globalPopulation: 8e9 }
+        };
+        const proposal = {
+            id: 'p2',
+            fromCompanyId: fromCompany.id,
+            toCompanyId: toCompany.id,
+            type: 'cross_license' as const,
+            terms: {
+                licensesFromInitiator: ['agi'],
+                licensesFromRecipient: ['agi'],
+                crossLicenseFeeFromInitiator: 100,
+                crossLicenseFeeFromRecipient: 40
+            },
+            status: 'accepted' as const,
+            createdAt: new Date(),
+            expiresAt: new Date()
+        };
+
+        executeProposal(proposal, state as any);
+
+        expect(fromCompany.cash).toBe(500 - 100 + 40);
+        expect(toCompany.cash).toBe(300 + 100 - 40);
+        expect(toCompany.techState.licensedMilestones?.get(fromCompany.id)).toEqual(['agi']);
+        expect(fromCompany.techState.licensedMilestones?.get(toCompany.id)).toEqual(['agi']);
+    });
 });

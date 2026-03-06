@@ -14,7 +14,17 @@ export function licensableName(id: string): string {
 export function getLicensables(company: Company): string[] {
     const milestones = company.techState.unlockedMilestones ?? [];
     const patents = company.techState.unlockedPatents ?? [];
-    return [...milestones, ...patents];
+
+    return [...new Set([...milestones, ...patents])].sort((left, right) => {
+        const leftIsMilestone = TECH_MILESTONES.some((milestone) => milestone.id === left);
+        const rightIsMilestone = TECH_MILESTONES.some((milestone) => milestone.id === right);
+
+        if (leftIsMilestone !== rightIsMilestone) {
+            return leftIsMilestone ? -1 : 1;
+        }
+
+        return licensableName(left).localeCompare(licensableName(right));
+    });
 }
 
 export type LicenseListKey = 'licensesFromInitiator' | 'licensesFromRecipient';
@@ -28,7 +38,7 @@ export function toggleLicenseList(
     const current = terms[key] ?? [];
     const list = [...current];
     if (checked) {
-        list.push(id);
+        if (!list.includes(id)) list.push(id);
     } else {
         const index = list.indexOf(id);
         if (index >= 0) list.splice(index, 1);

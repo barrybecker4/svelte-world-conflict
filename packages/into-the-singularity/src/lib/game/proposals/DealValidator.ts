@@ -34,6 +34,14 @@ function validateLicensableIdList(
     return null;
 }
 
+function getCrossLicenseFeeFromInitiator(terms: ProposalTerms): number {
+    return terms.crossLicenseFeeFromInitiator ?? terms.licenseFee ?? 0;
+}
+
+function getCrossLicenseFeeFromRecipient(terms: ProposalTerms): number {
+    return terms.crossLicenseFeeFromRecipient ?? 0;
+}
+
 export class DealValidator {
     /**
      * Validate proposal terms when creating a new proposal.
@@ -188,9 +196,19 @@ export class DealValidator {
         if (errFrom) return errFrom;
         const errTo = validateLicensableIdList(to, toIds, 'Recipient', 'Duplicate item in recipient license list');
         if (errTo) return errTo;
-        const fee = terms.licenseFee ?? 0;
-        if (fee < 0) return 'License fee cannot be negative';
-        if (fee > 0 && from.cash < fee) return 'You do not have enough cash for fee';
+
+        const initiatorFee = getCrossLicenseFeeFromInitiator(terms);
+        const recipientFee = getCrossLicenseFeeFromRecipient(terms);
+
+        if (initiatorFee < 0 || recipientFee < 0) {
+            return 'Cross-license fee cannot be negative';
+        }
+        if (initiatorFee > 0 && from.cash < initiatorFee) {
+            return 'You do not have enough cash for your fee contribution';
+        }
+        if (recipientFee > 0 && to.cash < recipientFee) {
+            return 'Recipient does not have enough cash for their fee contribution';
+        }
         return null;
     }
 
