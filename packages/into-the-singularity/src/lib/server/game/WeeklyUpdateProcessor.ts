@@ -109,9 +109,10 @@ export function processWeeklyUpdates(state: GameState): void {
         if (brandDecay > 0) {
             company.brandStrength = Math.max(0, company.brandStrength - brandDecay);
         }
+        const brandCap = getMaxAchievableBrand(company.weeklyBudget, company.industry);
         if (company.brandStrength < 10 && brandDecay === 0) {
             company.brandStrength = Math.min(
-                10,
+                brandCap,
                 company.brandStrength + BRAND_RECOVERY_BONUS_PER_WEEK
             );
         }
@@ -131,16 +132,14 @@ export function processWeeklyUpdates(state: GameState): void {
         if (qualityDecay > 0) {
             company.productQuality = Math.max(0, company.productQuality - qualityDecay);
         }
+        const qualityCap = getMaxAchievableQuality(company.weeklyBudget, company.industry);
         if (company.productQuality < 10 && qualityDecay === 0) {
             company.productQuality = Math.min(
-                10,
+                qualityCap,
                 company.productQuality + QUALITY_RECOVERY_BONUS_PER_WEEK
             );
         }
-
-        const qualityCap = getMaxAchievableQuality(company.weeklyBudget, company.industry);
         company.productQuality = Math.min(company.productQuality, qualityCap);
-        const brandCap = getMaxAchievableBrand(company.weeklyBudget, company.industry);
         company.brandStrength = Math.min(company.brandStrength, brandCap);
 
         // 6. Process investment orders
