@@ -4,6 +4,14 @@ import type { Industry, MonetaryStandard } from './core';
 import type { ActiveEvent, PendingCascade, TradableAsset } from './events';
 import type { PolicyDecision, PendingPolicyQuestion } from './policy';
 
+export interface AssetPrices {
+    stockIndex: number;
+    bondIndex: number;
+    gold: number;
+    bitcoin: number;
+    realEstate: number;
+}
+
 export interface MacroHistorySnapshot {
     gdpGrowthRate: number;
     globalGdp: number;
@@ -20,13 +28,7 @@ export interface MacroHistorySnapshot {
     fiatConfidence: number;
     btcDeflationRate: number;
     aiWorkforcePercentage: number; // 0-1, percentage of productive workforce that is AI
-    assetPrices: {
-        stockIndex: number;
-        bondIndex: number;
-        gold: number;
-        bitcoin: number;
-        realEstate: number;
-    };
+    assetPrices: AssetPrices;
     companySharePrices: Record<string, number>;
 }
 
@@ -65,7 +67,7 @@ export interface MacroState {
     laborForce: number;
 
     // Markets
-    assetPrices: Record<string, number>;
+    assetPrices: AssetPrices;
     /** Initial stock index at game start; used for depressed-stock recovery baseline. */
     initialStockIndex?: number;
     /** Initial gold price at game start; used for inflation-adjusted baseline (fiat/transitional). */

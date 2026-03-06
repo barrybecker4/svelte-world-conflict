@@ -29,8 +29,8 @@ describe('createProposal', () => {
 
         const proposal = createProposal(fromId, toId, 'alliance', {}, state);
 
-        expect(proposal.fromPlayerId).toBe(fromId);
-        expect(proposal.toPlayerId).toBe(toId);
+        expect(proposal.fromCompanyId).toBe(fromId);
+        expect(proposal.toCompanyId).toBe(toId);
         expect(proposal.type).toBe('alliance');
         expect(proposal.status).toBe('pending');
         expect(proposal.id).toBeDefined();

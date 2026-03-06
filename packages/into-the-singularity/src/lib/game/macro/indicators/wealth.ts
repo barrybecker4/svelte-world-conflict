@@ -1,4 +1,4 @@
-import type { MacroState } from '../../types';
+import type { AssetPrices, MacroState } from '../../types';
 
 const WEALTH_MULTIPLIER = 1_000_000;
 const STOCK_SHARE = 0.5;
@@ -6,7 +6,7 @@ const BOND_SHARE = 0.3;
 const REAL_ESTATE_SHARE = 0.8;
 const GOLD_BITCOIN_SHARE = 0.2;
 
-function getAssetValue(prices: Record<string, number>, key: string): number {
+function getAssetValue(prices: AssetPrices, key: keyof AssetPrices): number {
     return prices[key] || 0;
 }
 

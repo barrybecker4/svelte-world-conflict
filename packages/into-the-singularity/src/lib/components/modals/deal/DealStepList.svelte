@@ -26,7 +26,7 @@
         <p class="text-sm text-gray-400 mb-2">Incoming</p>
         <ul class="space-y-2 mb-4">
             {#each pendingToMe as proposal}
-                {@const name = companyNameFor(proposal.fromPlayerId)}
+                {@const name = companyNameFor(proposal.fromCompanyId)}
                 <li>
                     <button
                         type="button"
@@ -44,7 +44,7 @@
         <p class="text-sm text-gray-400 mb-2">Outgoing</p>
         <ul class="space-y-2 mb-4">
             {#each pendingFromMe as proposal}
-                {@const name = companyNameFor(proposal.toPlayerId)}
+                {@const name = companyNameFor(proposal.toCompanyId)}
                 <li>
                     <div class="deal-row static">
                         <span>{name}</span>

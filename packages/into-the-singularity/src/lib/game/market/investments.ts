@@ -237,6 +237,15 @@ function executeMarketOrder(
     return { success: true, executedPrice: price, quantity };
 }
 
+function markCompletedAiStrategies(company: Company, order: InvestmentOrder): void {
+    if (order.strategyTag !== 'ai_bitcoin_standard_conversion') return;
+
+    company.aiState = {
+        ...company.aiState,
+        bitcoinStandardConversionCompleted: true
+    };
+}
+
 /**
  * Check if a limit order should execute
  */
@@ -278,6 +287,7 @@ export function processInvestmentOrders(company: Company, macro: MacroState, com
         if (order.type === 'market') {
             const result = executeMarketOrder(company, order, macro, companies);
             if (result.success) {
+                markCompletedAiStrategies(company, order);
                 executedOrders.push(order);
             }
         }
@@ -288,6 +298,7 @@ export function processInvestmentOrders(company: Company, macro: MacroState, com
         if (order.type === 'limit' && shouldExecuteLimitOrder(order, macro, companies)) {
             const result = executeMarketOrder(company, order, macro, companies);
             if (result.success) {
+                markCompletedAiStrategies(company, order);
                 executedOrders.push(order);
             }
         }

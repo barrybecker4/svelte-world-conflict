@@ -56,8 +56,8 @@ export interface ProposalTerms {
 
 export interface Proposal {
     id: string;
-    fromPlayerId: string;
-    toPlayerId: string;
+    fromCompanyId: string;
+    toCompanyId: string;
     type: ProposalType;
     terms: ProposalTerms;
     status: 'pending' | 'accepted' | 'declined' | 'countered' | 'expired';

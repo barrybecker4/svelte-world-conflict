@@ -13,7 +13,14 @@ import {
     resolveCompaniesMap,
     resolvePlayersList
 } from '$lib/game/proposals/proposalUtils';
-import type { ProposalType, ProposalTerms, GameRecord, Company, PlayerRecord } from '$lib/game/types';
+import type {
+    Company,
+    GameRecord,
+    PlayerRecord,
+    Proposal,
+    ProposalTerms,
+    ProposalType
+} from '$lib/game/types';
 import { logger } from 'multiplayer-framework/shared';
 
 export type CreateProposalBody = {
@@ -95,8 +102,8 @@ export async function handleCreateProposal(
     }
 
     await persistAndNotifyGame(storage, game);
-    logger.info(
-        `Proposal ${proposal.id} created from ${companyIds.fromCompanyId} to ${companyIds.toCompanyId}`
+    logger.debug(
+        `Proposal ${proposal.id} created from=${companyIds.fromCompanyId} to=${companyIds.toCompanyId} type=${proposal.type}`
     );
     return json({ proposal });
 }
@@ -148,29 +155,21 @@ function getCompanyIdsFromPlayers(
 
 async function handleAiProposalResponse(
     game: GameRecord,
-    proposal: { id: string },
+    proposal: Proposal,
     toCompany: Company,
     storage: GameStorage,
     fromCompanyId: string
 ): Promise<Response> {
     const difficulty = game.gameState!.config?.aiDifficulty ?? 'medium';
-    const aiResponse = evaluateProposalForAI(
-        proposal as any,
-        game.gameState!,
-        toCompany.id,
-        difficulty
-    );
-    const respondResult = respondToProposal(
-        proposal.id,
-        aiResponse.response,
-        game.gameState!,
-        aiResponse.counterTerms
-    );
+    const aiResponse = evaluateProposalForAI(proposal, game.gameState!, toCompany.id, difficulty);
+    const respondResult = respondToProposal(proposal.id, aiResponse.response, game.gameState!);
     if (!respondResult.success) {
         return json({ error: respondResult.error }, { status: 400 });
     }
     await persistAndNotifyGame(storage, game);
-    logger.info(`Proposal ${proposal.id} AI ${aiResponse.response} from ${fromCompanyId}`);
+    logger.debug(
+        `Proposal ${proposal.id} ai_response=${aiResponse.response} from=${fromCompanyId} to=${toCompany.id} type=${proposal.type}`
+    );
 
     const proposalsMap = game.gameState!.proposals;
     const counterProposal = respondResult.newProposalId
@@ -219,7 +218,7 @@ export async function handleRespondToProposal(
     if (!responderCompanyId) {
         return json({ error: 'Company not found for player' }, { status: 404 });
     }
-    if (proposal.toPlayerId !== responderCompanyId) {
+    if (proposal.toCompanyId !== responderCompanyId) {
         return json({ error: 'Not authorized to respond to this proposal' }, { status: 403 });
     }
 
@@ -234,7 +233,9 @@ export async function handleRespondToProposal(
     }
 
     await persistAndNotifyGame(storage, game);
-    logger.info(`Proposal ${proposalId} ${body.response.response} by ${body.playerId}`);
+    logger.debug(
+        `Proposal ${proposalId} response=${body.response.response} by=${body.playerId} company=${responderCompanyId}`
+    );
     return json({ success: true, newProposalId: result.newProposalId });
 }
 

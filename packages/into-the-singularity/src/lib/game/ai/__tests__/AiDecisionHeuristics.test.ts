@@ -5,10 +5,12 @@ import {
     decideRDPercent,
     decideInvestments,
     decideLoanRequest,
-    decideLoanRepayment
+    decideLoanRepayment,
+    AI_BITCOIN_STANDARD_CONVERSION_TAG
 } from '../AiDecisionHeuristics';
 import { addDays } from '$lib/game/utils/dateUtils';
 import { minimalCompany, minimalMacro } from './aiTestHelpers';
+import { processInvestmentOrders } from '$lib/game/market/investments';
 
 describe('calculateCashRatio', () => {
     it('returns 0 when valuation is 0', () => {
@@ -148,7 +150,7 @@ describe('decideInvestments', () => {
         const macro = minimalMacro({
             occurredEventIds: ['bitcoin_standard_approaching'],
             monetaryStandard: 'fiat',
-            assetPrices: { stockIndex: 100, bondIndex: 100, gold: 2000, bitcoin: 50000, realEstateIndex: 300000 },
+            assetPrices: { stockIndex: 100, bondIndex: 100, gold: 2000, bitcoin: 50000, realEstate: 300000 },
             pendingCascades: [{ eventId: 'bitcoin_standard', triggerDate }]
         });
         const company = minimalCompany({
@@ -183,7 +185,7 @@ describe('decideInvestments', () => {
         const macro = minimalMacro({
             occurredEventIds: ['bitcoin_standard_approaching'],
             monetaryStandard: 'bitcoin',
-            assetPrices: { stockIndex: 100, bondIndex: 100, gold: 2000, bitcoin: 50000, realEstateIndex: 300000 },
+            assetPrices: { stockIndex: 100, bondIndex: 100, gold: 2000, bitcoin: 50000, realEstate: 300000 },
             pendingCascades: [{ eventId: 'bitcoin_standard', triggerDate }]
         });
         const company = minimalCompany({
@@ -324,14 +326,12 @@ describe('decideInvestments', () => {
         const ordersLow = decideInvestments({
             company,
             macro: macroLow,
-            otherCompanies: [],
             gameYear: 2035,
             difficulty: 'hard' as const
         });
         const ordersHigh = decideInvestments({
             company,
             macro: macroHigh,
-            otherCompanies: [],
             gameYear: 2035,
             difficulty: 'hard' as const
         });
@@ -361,7 +361,6 @@ describe('decideInvestments', () => {
             const orders = decideInvestments({
                 company,
                 macro,
-                otherCompanies: [],
                 gameYear: 2035,
                 difficulty
             });
@@ -421,6 +420,77 @@ describe('decideInvestments', () => {
         const orders = decideInvestments(context);
         const bondBuys = orders.filter((o) => o.asset === 'bond_index' && o.side === 'buy');
         expect(bondBuys.length).toBeGreaterThanOrEqual(1);
+    });
+
+    it('does not schedule bitcoin-standard conversion more than once after tagged order executes', () => {
+        const triggerDate = new Date('2035-07-01');
+        const approachDate = addDays(triggerDate, -26 * 7);
+        const macro = minimalMacro({
+            occurredEventIds: ['bitcoin_standard_approaching'],
+            bitcoinAdoption: 0,
+            marketSentiment: 0,
+            inflationRate: 0,
+            monetaryStandard: 'fiat',
+            assetPrices: { stockIndex: 100, bondIndex: 100, gold: 2000, bitcoin: 50_000, realEstate: 300_000 },
+            pendingCascades: [{ eventId: 'bitcoin_standard', triggerDate }]
+        });
+        const company = minimalCompany({
+            id: 'ai-once',
+            cash: 200_000,
+            valuation: 1_000_000,
+            aiState: {},
+            portfolio: { stock_index: 0, bond_index: 0, gold: 0, bitcoin: 0, real_estate: 0, player_companies: new Map() }
+        });
+        const companies = new Map([[company.id, company]]);
+        const context = {
+            company,
+            macro,
+            otherCompanies: [],
+            gameYear: 2035,
+            difficulty: 'medium' as const,
+            currentDate: addDays(approachDate, 26 * 7)
+        };
+
+        const firstOrders = decideInvestments(context);
+        expect(firstOrders).toHaveLength(1);
+        expect(firstOrders[0].strategyTag).toBe(AI_BITCOIN_STANDARD_CONVERSION_TAG);
+
+        company.weeklyBudget.investmentOrders = firstOrders;
+        processInvestmentOrders(company, macro, companies);
+
+        expect(company.aiState?.bitcoinStandardConversionCompleted).toBe(true);
+
+        const secondOrders = decideInvestments(context);
+        expect(secondOrders.some((order) => order.strategyTag === AI_BITCOIN_STANDARD_CONVERSION_TAG)).toBe(false);
+    });
+
+    it('liquidates non-bitcoin assets before bitcoin during cash emergency', () => {
+        const company = minimalCompany({
+            id: 'cash-poor',
+            cash: 10_000,
+            valuation: 1_000_000,
+            portfolio: {
+                stock_index: 40,
+                bond_index: 30,
+                gold: 20,
+                bitcoin: 5,
+                real_estate: 0,
+                player_companies: new Map()
+            }
+        });
+        const macro = minimalMacro({
+            assetPrices: { stockIndex: 100, bondIndex: 100, gold: 2_000, bitcoin: 50_000, realEstate: 300_000 }
+        });
+
+        const orders = decideInvestments({
+            company,
+            macro,
+            gameYear: 2035,
+            difficulty: 'medium'
+        });
+
+        expect(orders.map((order) => order.asset)).toEqual(['stock_index', 'gold', 'bond_index']);
+        expect(orders.some((order) => order.asset === 'bitcoin')).toBe(false);
     });
 });
 

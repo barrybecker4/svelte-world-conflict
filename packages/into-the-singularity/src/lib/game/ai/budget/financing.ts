@@ -1,0 +1,87 @@
+import { calculateCreditAvailability } from '$lib/game/market/loans';
+import { getDeflationAdjustedBaselineSharePriceForWarning } from '$lib/game/company/purchasingPower';
+import { calculateCashRatio, getDifficultyMultiplier } from './percentages';
+import type { AIDecisionContext } from '../shared/context';
+
+const STOCK_BUYBACK_CASH_FRACTION = 0.15;
+
+export function decideLoanRequest(context: AIDecisionContext): number {
+    const { company, macro, difficulty } = context;
+    const cashRatio = calculateCashRatio(company);
+    const isProfitable = company.dailyRevenue > company.dailyCosts.total;
+    if (cashRatio > 0.2) return 0;
+    if (!isProfitable) return 0;
+    if (cashRatio < 0.02) return 0;
+
+    const debtRatio = company.valuation > 0 ? company.totalDebt / company.valuation : 0;
+    if (debtRatio >= 0.2) return 0;
+
+    const debtServiceRatio =
+        company.dailyRevenue > 0 ? company.dailyCosts.debtService / company.dailyRevenue : 0;
+    if (debtServiceRatio >= 0.15) return 0;
+    if (macro.monetaryStandard === 'bitcoin') return 0;
+
+    const creditLine = company.creditLine ?? calculateCreditAvailability(company, macro);
+    const creditUsed = company.creditUsed ?? 0;
+    const remainingCredit = Math.max(0, creditLine - creditUsed);
+    if (remainingCredit <= 0) return 0;
+
+    const requestAmount = remainingCredit * 0.15;
+    const difficultyMultiplier = getDifficultyMultiplier(difficulty, {
+        easy: 0.2,
+        medium: 0.35,
+        hard: 0.5
+    });
+
+    return requestAmount * difficultyMultiplier;
+}
+
+export function decideLoanRepayment(context: AIDecisionContext): number {
+    const { company, difficulty } = context;
+    if (company.totalDebt === 0) return 0;
+    if (calculateCashRatio(company) < 0.2) return 0;
+
+    const repaymentAmount = company.totalDebt * 0.1;
+    const difficultyMultiplier = getDifficultyMultiplier(difficulty, {
+        easy: 0.05,
+        medium: 0.1,
+        hard: 0.15
+    });
+
+    return repaymentAmount * difficultyMultiplier;
+}
+
+function getSharePriceRatio(context: AIDecisionContext): number {
+    const baselineSharePrice = getDeflationAdjustedBaselineSharePriceForWarning(
+        context.company,
+        context.macro,
+        context.currentDate ?? new Date()
+    );
+    if (baselineSharePrice <= 0) return 1;
+    return context.company.sharePrice / baselineSharePrice;
+}
+
+function applySharePriceMultiplier(amount: number, sharePriceRatio: number): number {
+    if (sharePriceRatio < 0.4) return amount * 2.5;
+    if (sharePriceRatio < 0.8) return amount * 1.5;
+    return amount;
+}
+
+export function decideStockBuyback(context: AIDecisionContext): number {
+    const { company, macro, difficulty } = context;
+    if (macro.monetaryStandard !== 'bitcoin') return 0;
+    if (company.sharePrice <= 0) return 0;
+    if (company.cash <= 0) return 0;
+    if (calculateCashRatio(company) < 0.1) return 0;
+
+    const surplusCash = company.cash * STOCK_BUYBACK_CASH_FRACTION;
+    const difficultyMultiplier = getDifficultyMultiplier(difficulty, {
+        easy: 0.5,
+        medium: 0.75,
+        hard: 1.0
+    });
+    const sharePriceRatio = getSharePriceRatio(context);
+    const baseAmount = surplusCash * difficultyMultiplier;
+
+    return Math.max(0, Math.floor(applySharePriceMultiplier(baseAmount, sharePriceRatio)));
+}

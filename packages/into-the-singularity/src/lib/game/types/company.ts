@@ -21,6 +21,7 @@ export interface InvestmentOrder {
     side: 'buy' | 'sell';
     amount: number;
     limitPrice?: number;
+    strategyTag?: 'ai_bitcoin_standard_conversion';
 }
 
 export interface Portfolio {
@@ -44,13 +45,7 @@ export interface WeeklyBudget {
     // 0% = all human employees, 100% = all AI employees
     aiPayrollPercent: number; // 0-100
 
-    hiringPlan: {
-        humans: number; // Positive = hire, negative = fire
-        aiAssistants: number;
-        aiWorkers: number;
-        aiManagers: number;
-        aiExecutives: number;
-    };
+    hiringPlan: HiringPlan;
 
     // Investment orders
     investmentOrders: InvestmentOrder[];
@@ -76,6 +71,24 @@ export function getReservePercent(wb: {
         wb.engineeringPercent +
         wb.manufacturingPercent;
     return Math.max(0, 100 - sum);
+}
+
+export interface HiringPlan {
+    humans: number;
+    aiAssistants: number;
+    aiWorkers: number;
+    aiManagers: number;
+    aiExecutives: number;
+}
+
+export function createEmptyHiringPlan(): HiringPlan {
+    return {
+        humans: 0,
+        aiAssistants: 0,
+        aiWorkers: 0,
+        aiManagers: 0,
+        aiExecutives: 0
+    };
 }
 
 export interface DailyCosts {
@@ -138,6 +151,9 @@ export interface Company {
     isAI?: boolean;
     /** AI difficulty for budget decisions; set at creation for AI companies */
     aiDifficulty?: 'easy' | 'medium' | 'hard';
+    aiState?: {
+        bitcoinStandardConversionCompleted?: boolean;
+    };
     location: Location;
     status: 'active' | 'bankrupt' | 'acquired';
     bankruptcyCause?: BankruptcyCause; // Set when company goes bankrupt

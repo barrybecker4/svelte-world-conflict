@@ -22,8 +22,8 @@ describe('serializeGameState', () => {
         state.macro = minimalMacro();
         state.proposals.set('p1', {
             id: 'p1',
-            fromPlayerId: 'a',
-            toPlayerId: 'b',
+            fromCompanyId: 'a',
+            toCompanyId: 'b',
             type: 'alliance',
             terms: {},
             status: 'pending',

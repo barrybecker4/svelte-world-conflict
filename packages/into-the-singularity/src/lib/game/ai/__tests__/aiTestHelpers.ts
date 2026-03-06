@@ -30,7 +30,7 @@ const defaultMacro = {
     regulatoryEnvironment: {} as Record<string, number>,
     bitcoinAdoption: 0,
     marketSentiment: 0.5,
-    assetPrices: { stockIndex: 100, bondIndex: 100, goldPerOz: 2000, bitcoin: 50000, realEstateIndex: 100 }
+    assetPrices: { stockIndex: 100, bondIndex: 100, gold: 2000, bitcoin: 50000, realEstate: 100 }
 };
 
 const baseCompany: Company = {
@@ -113,7 +113,7 @@ export function minimalMacro(overrides: Partial<MacroState> = {}): MacroState {
         unemploymentRate: 0.05,
         debtToGdp: 1,
         laborForce: 160e6,
-        assetPrices: { stockIndex: 100, bondIndex: 100, gold: 2000, bitcoin: 50000, realEstateIndex: 300000 },
+        assetPrices: { stockIndex: 100, bondIndex: 100, gold: 2000, bitcoin: 50000, realEstate: 300000 },
         marketSentiment: 0.5,
         fearIndex: 20,
         monetaryStandard: 'fiat',
