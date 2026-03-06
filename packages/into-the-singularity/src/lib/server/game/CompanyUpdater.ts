@@ -199,6 +199,9 @@ function declareValuationBankruptcy(
     company.status = 'bankrupt';
     company.valuation = 0;
     company.sharePrice = 0;
+    const portfolioValue = calculatePortfolioValue(company.portfolio, state.macro, state.companies);
+    company.netWorth =
+        company.cash + 0 + portfolioValue - (company.totalDebt ?? 0);
     company.bankruptcyCause = determineBankruptcyCause(
         company,
         state,
@@ -215,6 +218,9 @@ function declareSharePriceBankruptcy(company: Company, state: GameState, isBitco
     company.status = 'bankrupt';
     company.valuation = 0;
     company.sharePrice = 0;
+    const portfolioValue = calculatePortfolioValue(company.portfolio, state.macro, state.companies);
+    company.netWorth =
+        company.cash + 0 + portfolioValue - (company.totalDebt ?? 0);
     const desc = isBitcoinStandard
         ? "Your company's stock price fell below 1% of its start-of-year level, triggering automatic delisting and bankruptcy."
         : "Your company's stock price fell below $0.001, triggering automatic delisting and bankruptcy.";

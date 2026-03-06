@@ -8,6 +8,7 @@ import {
 import type { GameState, ActiveEvent, MacroState } from '$lib/game/types';
 import { minimalCompany } from '../../ai/__tests__/aiTestHelpers';
 import { createEmptyPortfolio } from '../../market/investments';
+import { calculateValuation } from '../../company/formulas';
 
 function minimalGameState(overrides: Partial<GameState> = {}): GameState {
     const now = new Date('2030-06-15');
@@ -377,5 +378,48 @@ describe('processBlackSwanEvents', () => {
 
         expect(state.macro.debtToGdp).toBeLessThan(debtBefore);
         expect(state.macro.debtToGdp).toBeGreaterThanOrEqual(0);
+    });
+
+    it('sets sharePriceAtBtcTransition to post-transition equilibrium (Bitcoin formula) for active companies', () => {
+        const btcPrice = 50_000;
+        const company = minimalCompany({
+            id: 'c1',
+            cash: 1_000_000,
+            valuation: 20_000_000,
+            trailingAnnualRevenue: 5_000_000,
+            sharesOutstanding: 10_000_000,
+            sharePrice: 2,
+            portfolio: createEmptyPortfolio()
+        });
+        const state = minimalGameState({
+            macro: {
+                ...minimalGameState().macro,
+                monetaryStandard: 'fiat',
+                occurredEventIds: [],
+                globalGdp: 100_000_000_000_000,
+                assetPrices: {
+                    stockIndex: 100,
+                    bondIndex: 100,
+                    gold: 2000,
+                    bitcoin: btcPrice,
+                    realEstate: 300_000
+                }
+            } as unknown as MacroState,
+            companies: new Map([['c1', company]])
+        });
+
+        triggerBitcoinStandardEvent(state);
+
+        const macro = state.macro;
+        expect(macro.monetaryStandard).toBe('bitcoin');
+        expect(macro.globalGdpBtc).toBeDefined();
+        expect(macro.globalGdpBtc).toBeGreaterThan(0);
+        const c = state.companies.get('c1')!;
+        expect(c.sharePriceAtBtcTransition).toBeDefined();
+        const expectedValuation = calculateValuation(c, macro);
+        if (expectedValuation > 0 && (c.sharesOutstanding ?? 0) > 0) {
+            const expectedBaseline = expectedValuation / (c.sharesOutstanding ?? 1);
+            expect(c.sharePriceAtBtcTransition).toBeCloseTo(expectedBaseline, 10);
+        }
     });
 });

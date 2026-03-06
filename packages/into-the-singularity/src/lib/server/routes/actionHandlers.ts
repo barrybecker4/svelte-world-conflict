@@ -12,8 +12,7 @@ import { clearCompanyEmployees } from '$lib/game/company/clearCompanyEmployees';
 import { applyGameEndChecks } from '$lib/server/game/gameEndChecks';
 import { appendGameEndEvent } from '$lib/server/game/appendGameEndEvent';
 import type { Company, GameRecord, WeeklyBudget, InvestmentOrder } from '$lib/game/types';
-
-const MIN_SHARES_OUTSTANDING = 100_000;
+import { MIN_SHARES_OUTSTANDING } from '$lib/game/constants/gameConstants';
 
 export type ActionType =
     | 'budget_update'

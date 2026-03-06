@@ -17,6 +17,7 @@ import { v4 as uuidv4 } from 'uuid';
 import { applyPrimaryEffectsForEvent, applySecondaryEffectsForEvent } from './eventEffects';
 import { getBtcSupplyInfo } from '../market/bitcoin';
 import { calculatePortfolioValue } from '../market/investments';
+import { calculateValuation } from '../company/formulas';
 import { queueCascadeTriggers } from './eventCascades';
 
 /** When Bitcoin standard is reached via cascade (six months after approaching), remaining fiat is converted at this multiple of current price (2 = half the BTC). */
@@ -376,13 +377,29 @@ function applyDebtPaydownAtBitcoinStandard(
 }
 
 /**
- * At Bitcoin standard transition: store each company's share price (now in BTC) as the baseline
- * for the low-price warning for the rest of that calendar year.
+ * At Bitcoin standard transition: set each company's share-price baseline and current
+ * valuation/share price to the post-transition equilibrium (valuation from Bitcoin formula / shares).
+ * Aligning current price with the baseline avoids the stock price warning firing immediately
+ * after transition when the converted fiat price is lower than the formula-derived price.
  */
 function setSharePriceAtBtcTransitionForAllCompanies(state: GameState): void {
+    const macro = state.macro;
     const companies = getCompaniesMap(state);
     for (const company of companies.values()) {
-        if (company.status === 'active' && Number.isFinite(company.sharePrice) && company.sharePrice > 0) {
+        if (company.status !== 'active') continue;
+        const shares = company.sharesOutstanding ?? 0;
+        if (shares <= 0) continue;
+        const newValuation = calculateValuation(company, macro);
+        if (newValuation > 0) {
+            const newSharePrice = newValuation / shares;
+            company.sharePriceAtBtcTransition = newSharePrice;
+            company.valuation = newValuation;
+            company.valuationAtStartOfYear = newValuation;
+            company.sharePrice = newSharePrice;
+            const portfolioValue = calculatePortfolioValue(company.portfolio, macro, companies);
+            company.netWorth =
+                company.cash + newValuation + portfolioValue - (company.totalDebt ?? 0);
+        } else if (Number.isFinite(company.sharePrice) && company.sharePrice > 0) {
             company.sharePriceAtBtcTransition = company.sharePrice;
         }
     }
