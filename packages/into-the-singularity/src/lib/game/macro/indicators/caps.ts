@@ -1,12 +1,10 @@
 import type { MacroState } from '../../types';
-import type { GlobalAIPopulation } from '../../types/macro';
 
 const SINGULARITY_GROWTH_MILESTONES = ['proto_agi', 'agi', 'asi', 'energy_free', 'singularity'];
-const AI_PRODUCTIVITY_CAP = 2.0;
+const AI_PRODUCTIVITY_CAP = 4.0;
 
 function getAITotal(macro: MacroState): number {
-    const population = macro.globalAIPopulation as GlobalAIPopulation;
-    return population?.total || 0;
+    return macro.globalAIPopulation?.total ?? 0;
 }
 
 function computeAIProductiveWorkforce(aiTotal: number): number {

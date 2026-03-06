@@ -9,29 +9,25 @@ export function wouldTransitionToBitcoin(macro: MacroState): boolean {
     );
 }
 
-/**
- * Sets monetary standard from adoption/confidence. When the threshold for Bitcoin standard
- * would be met, we stay in 'transitional' until the bitcoin_standard event fires (six months
- * after bitcoin_standard_approaching); the actual switch to 'bitcoin' is done in
- * triggerBitcoinStandardEvent.
- */
+function shouldResetFiatConfidence(macro: MacroState): boolean {
+    if (macro.bitcoinAdoption >= 25) return true;
+    return macro.bitcoinAdoption > 20 && macro.fiatConfidence < 50;
+}
+
+function shouldUseTransitionalStandard(macro: MacroState): boolean {
+    if (shouldResetFiatConfidence(macro)) return true;
+    if (macro.fiatConfidence < 60) return true;
+    return macro.inflationRate >= 0.2;
+}
+
 function setStandardFromAdoption(macro: MacroState): void {
     if (macro.monetaryStandard === 'bitcoin') return;
-    if (macro.bitcoinAdoption >= 25) {
-        macro.monetaryStandard = 'transitional';
-        macro.fiatConfidence = 0;
+    if (!shouldUseTransitionalStandard(macro)) {
+        macro.monetaryStandard = 'fiat';
         return;
     }
-    if (macro.bitcoinAdoption > 20 && macro.fiatConfidence < 50) {
-        macro.monetaryStandard = 'transitional';
-        macro.fiatConfidence = 0;
-        return;
-    }
-    if (macro.bitcoinAdoption > 30 || macro.fiatConfidence < 60 || macro.inflationRate >= 0.2) {
-        macro.monetaryStandard = 'transitional';
-        return;
-    }
-    macro.monetaryStandard = 'fiat';
+    if (shouldResetFiatConfidence(macro)) macro.fiatConfidence = 0;
+    macro.monetaryStandard = 'transitional';
 }
 
 function resetYearsOnBitcoinIfTransition(macro: MacroState, oldStandard: string): void {

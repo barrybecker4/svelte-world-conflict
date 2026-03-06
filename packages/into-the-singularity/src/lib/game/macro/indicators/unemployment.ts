@@ -1,5 +1,4 @@
-import type { MacroState, GameState } from '../../types';
-import type { GlobalAIPopulation } from '../../types/macro';
+import type { MacroState } from '../../types';
 import { getMaxUnemploymentCap } from './caps';
 
 const BASE_UNEMPLOYMENT = 0.05;
@@ -7,8 +6,7 @@ const UNEMPLOYMENT_FLOOR = 0.02;
 const MAX_HISTORY_DAYS = 180;
 
 function getAIImpact(macro: MacroState): number {
-    const population = macro.globalAIPopulation as GlobalAIPopulation;
-    const total = population?.total || 0;
+    const total = macro.globalAIPopulation?.total ?? 0;
     return (total / 1_000_000) * 0.001;
 }
 
@@ -24,7 +22,7 @@ function trimUnemploymentHistory(macro: MacroState): void {
     macro.unemploymentHistory = history.slice(-MAX_HISTORY_DAYS);
 }
 
-export function updateUnemployment(macro: MacroState, gameState: GameState): void {
+export function updateUnemployment(macro: MacroState): void {
     const aiImpact = getAIImpact(macro);
     const growthImpact = computeGrowthImpact(macro.gdpGrowthRate);
     macro.previousUnemploymentRate = macro.unemploymentRate;

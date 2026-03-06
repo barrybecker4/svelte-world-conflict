@@ -86,7 +86,6 @@ export function createInitialMacroState(config: GameConfiguration): MacroState {
         lastInflationUpdate: new Date(config.startDate),
         lastUnemploymentUpdate: new Date(config.startDate),
         lastInterestRateUpdate: new Date(config.startDate),
-        lastBitcoinAdoptionUpdate: new Date(config.startDate),
         lastBtcSupplyDecay: new Date(config.startDate),
         interestRateHistory: [0.05],
         effectiveInterestRate: 0.05,

@@ -22,7 +22,6 @@ export interface SerializedMacro {
     lastInflationUpdate?: unknown;
     lastUnemploymentUpdate?: unknown;
     lastInterestRateUpdate?: unknown;
-    lastBitcoinAdoptionUpdate?: unknown;
     lastBtcSupplyDecay?: unknown;
     singularityEventScheduledFor?: unknown;
     globalGdp?: number;
@@ -193,9 +192,6 @@ export function deserializeMacroState(macro: SerializedMacro | null | undefined)
         lastInflationUpdate: deserializeOptionalDate(raw.lastInflationUpdate),
         lastUnemploymentUpdate: deserializeOptionalDate(raw.lastUnemploymentUpdate),
         lastInterestRateUpdate: deserializeOptionalDate(raw.lastInterestRateUpdate),
-        lastBitcoinAdoptionUpdate: deserializeOptionalDate(
-            raw.lastBitcoinAdoptionUpdate
-        ),
         lastBtcSupplyDecay: deserializeOptionalDate(raw.lastBtcSupplyDecay),
         singularityEventScheduledFor: deserializeOptionalDate(
             raw.singularityEventScheduledFor
