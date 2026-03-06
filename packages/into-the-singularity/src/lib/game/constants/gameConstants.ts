@@ -6,6 +6,9 @@ export const DAYS_PER_YEAR = 365;
 /** No black swan event rolls for this many days after game start (grace period). */
 export const BLACK_SWAN_GRACE_PERIOD_DAYS = 30;
 
+/** No stock price warning for this many days after game start (grace period). */
+export const STOCK_PRICE_WARNING_GRACE_PERIOD_DAYS = 60;
+
 /** Days in a week */
 export const DAYS_PER_WEEK = 7;
 
@@ -17,6 +20,9 @@ export const WEEKS_PER_MONTH = WEEKS_PER_YEAR / 12;
 
 /** Shares outstanding for valuation calculation */
 export const SHARES_OUTSTANDING = 10_000_000;
+
+/** Minimum shares outstanding after a buyback (allows more buyback headroom when share price is low). */
+export const MIN_SHARES_OUTSTANDING = 10_000;
 
 /** Exponential smoothing alpha for valuation: each day valuation = (1-alpha)*prev + alpha*capped. Lower = slower adjustment toward raw valuation. */
 export const VALUATION_SMOOTHING_ALPHA = 0.2;

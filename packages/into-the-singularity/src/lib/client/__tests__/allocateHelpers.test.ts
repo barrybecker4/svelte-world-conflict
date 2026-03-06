@@ -36,7 +36,8 @@ describe('computeBuybackPreview', () => {
     });
 
     it('returns error when would go below min shares', () => {
-        const result = computeBuybackPreview(company, 1_100_000);
+        const lowShareCompany = { ...company, sharesOutstanding: 50_000, valuation: 500_000 };
+        const result = computeBuybackPreview(lowShareCompany, 410_000);
         expect(result).not.toBe(null);
         expect(result).toHaveProperty('error');
         if (result && 'error' in result) {

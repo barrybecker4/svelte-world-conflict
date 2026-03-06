@@ -11,9 +11,8 @@ import { applyRDToPatents } from '$lib/game/patents/patents';
 import { appendEvent } from '$lib/game/utils/eventLogUtils';
 import { processInvestmentOrders, calculatePortfolioValue } from '$lib/game/market/investments';
 import { updateCreditLine } from '$lib/game/market/loans';
-
-const MIN_SHARES_OUTSTANDING = 100_000;
 import {
+    MIN_SHARES_OUTSTANDING,
     RD_BASE_COST_PER_PATENT,
     BRAND_DECAY_PER_MONTH,
     BRAND_DECAY_EXTRA_WHEN_ZERO_PER_MONTH,

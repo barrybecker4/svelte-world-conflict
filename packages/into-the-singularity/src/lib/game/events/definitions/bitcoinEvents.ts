@@ -101,7 +101,7 @@ export const BITCOIN_EVENTS: BlackSwanEvent[] = [
         name: 'Bitcoin Quantum Crack',
         description:
             'An advanced quantum computer derives private keys from exposed public keys, stealing from the ~4 million Bitcoin with known outputs. Trust in Bitcoin security evaporates, triggering a massive sell-off. An emergency hard fork to quantum-resistant cryptography will likely to succeed within months, but price recovery could take many years.',
-        baseProbability: 0.02,
+        baseProbability: 0.015,
         prerequisites: ['quantum_100k_qubits'],
         blockedByEvents: ['btc_quantum_proof'],
         severity: 4,

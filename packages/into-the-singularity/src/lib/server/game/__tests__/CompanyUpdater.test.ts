@@ -7,6 +7,7 @@ import {
     BTC_AVAILABLE_SUPPLY,
     EXTERNAL_BTC_HOLDING_FRACTION
 } from '$lib/game/constants/gameConstants';
+import { calculatePortfolioValue } from '$lib/game/market/investments';
 
 function minimalConfig(overrides: Partial<GameConfiguration> = {}): GameConfiguration {
     return {
@@ -115,6 +116,67 @@ describe('updateCompany', () => {
 
             expect(company.netWorth).toBeLessThanOrEqual(cap * 1.01);
             expect(company.valuation).toBeLessThanOrEqual(cap * 1.01);
+        } finally {
+            vi.restoreAllMocks();
+        }
+    });
+
+    it('sets netWorth to cash + portfolio - debt when declaring valuation bankruptcy', () => {
+        const config = minimalConfig({ startDate: new Date('2030-01-01') });
+        const state = createInitialGameState(config, minimalSetup(), 'player-1');
+        const company = Array.from(state.companies.values())[0];
+        state.currentDate = new Date('2030-01-10');
+        company.valuation = 0;
+        company.trailingAnnualRevenue = 0;
+        company.cash = 50_000;
+        company.totalDebt = 10_000;
+        company.humanEmployees = 0;
+        company.aiEmployees = { assistants: 0, workers: 0, managers: 0, executives: 0 };
+        if (!company.portfolio) {
+            company.portfolio = { stock_index: 0, bond_index: 0, gold: 0, bitcoin: 0, real_estate: 0, player_companies: new Map() };
+        }
+
+        updateCompany(company, state);
+
+        expect(company.status).toBe('bankrupt');
+        expect(company.valuation).toBe(0);
+        expect(company.sharePrice).toBe(0);
+        const portfolioValue = calculatePortfolioValue(company.portfolio, state.macro, state.companies);
+        expect(company.netWorth).toBe(company.cash + 0 + portfolioValue - (company.totalDebt ?? 0));
+    });
+
+    it('sets netWorth to cash + portfolio - debt when declaring share-price bankruptcy', () => {
+        vi.spyOn(Math, 'random').mockReturnValue(0.5);
+        try {
+            const config = minimalConfig({ startDate: new Date('2030-01-01') });
+            const state = createInitialGameState(config, minimalSetup(), 'player-1');
+            const company = Array.from(state.companies.values())[0];
+            state.currentDate = new Date('2030-01-10');
+            state.macro.monetaryStandard = 'bitcoin';
+            state.macro.globalGdpBtc = 1e6;
+            state.macro.btcCirculatingSupply = BTC_AVAILABLE_SUPPLY;
+            company.valuation = 100;
+            company.sharesOutstanding = 10_000_000;
+            company.sharePrice = 0.000001;
+            company.sharePriceAtBtcTransition = 1;
+            company.valuationAtStartOfYear = 10_000_000;
+            company.cash = 1000;
+            company.dailyCosts = { payroll: 0, aiServices: 0, infrastructure: 0, debtService: 0, rdSpend: 0, marketingSpend: 0, total: 10 };
+            company.totalDebt = 0;
+            company.trailingAnnualRevenue = 1e6;
+            company.humanEmployees = 0;
+            company.aiEmployees = { assistants: 0, workers: 0, managers: 0, executives: 0 };
+            if (!company.portfolio) {
+                company.portfolio = { stock_index: 0, bond_index: 0, gold: 0, bitcoin: 0, real_estate: 0, player_companies: new Map() };
+            }
+
+            updateCompany(company, state);
+
+            expect(company.status).toBe('bankrupt');
+            expect(company.valuation).toBe(0);
+            expect(company.sharePrice).toBe(0);
+            const portfolioValue = calculatePortfolioValue(company.portfolio, state.macro, state.companies);
+            expect(company.netWorth).toBe(company.cash + 0 + portfolioValue - (company.totalDebt ?? 0));
         } finally {
             vi.restoreAllMocks();
         }

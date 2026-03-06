@@ -1,6 +1,7 @@
 import type { Company, WeeklyBudget } from '$lib/game/types';
+import { MIN_SHARES_OUTSTANDING } from '$lib/game/constants/gameConstants';
 
-export const MIN_SHARES_OUTSTANDING = 100_000;
+export { MIN_SHARES_OUTSTANDING };
 
 export interface BuybackPreviewSuccess {
     sharesRetired: number;

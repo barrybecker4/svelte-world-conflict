@@ -1,8 +1,7 @@
 <script lang="ts">
     import type { Company } from '$lib/game/types';
     import { MetricTooltip, CurrencyAmount, CashAmountSlider } from 'shared-ui';
-
-    const MIN_SHARES_OUTSTANDING = 100_000;
+    import { MIN_SHARES_OUTSTANDING } from '$lib/game/constants/gameConstants';
 
     interface Props {
         company: Company;

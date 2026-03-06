@@ -30,7 +30,8 @@ import {
 } from '$lib/game/policy/policyQueue';
 import {
     BTC_AVAILABLE_SUPPLY,
-    EXTERNAL_BTC_HOLDING_FRACTION
+    EXTERNAL_BTC_HOLDING_FRACTION,
+    STOCK_PRICE_WARNING_GRACE_PERIOD_DAYS
 } from '$lib/game/constants/gameConstants';
 import { SHARE_PRICE_WARNING_BASELINE_RATIO } from '$lib/game/constants/bitcoinConstants';
 import { getDeflationAdjustedBaselineSharePriceForWarning } from '$lib/game/company/purchasingPower';
@@ -278,7 +279,6 @@ export class GameLoop {
     }
 
     private updateOneCompanyDaily(company: Company): void {
-        const GRACE_PERIOD_DAYS = 7;
         const macro = this.state.macro;
         const isBitcoinStandard = macro.monetaryStandard === 'bitcoin';
         const baselineSharePrice = getDeflationAdjustedBaselineSharePriceForWarning(
@@ -294,7 +294,7 @@ export class GameLoop {
         const cooldownExpired = lastWarnedMs == null || nowMs - lastWarnedMs >= SHARE_PRICE_WARNING_COOLDOWN_MS;
 
         if (
-            tickCount >= GRACE_PERIOD_DAYS &&
+            tickCount >= STOCK_PRICE_WARNING_GRACE_PERIOD_DAYS &&
             company.status === 'active' &&
             cooldownExpired
         ) {
@@ -330,7 +330,7 @@ export class GameLoop {
 
         let shouldWarn = false;
         let warningDesc = '';
-        if (tickCount >= GRACE_PERIOD_DAYS && company.status !== 'bankrupt') {
+        if (tickCount >= STOCK_PRICE_WARNING_GRACE_PERIOD_DAYS && company.status !== 'bankrupt') {
             if (isBitcoinStandard) {
                 shouldWarn =
                     baselineSharePrice > 0 &&
