@@ -1,8 +1,3 @@
-/**
- * Fetch macro history for chart pages with period-based refresh.
- * Reduces worker payload by fetching on-demand instead of via broadcast.
- */
-
 import type { MacroHistoryEntry } from '$lib/game/types';
 import type { TimePeriod } from '$lib/game/macro/macroHistory';
 import {
@@ -29,9 +24,6 @@ function parseMacroHistoryResponse(
     return { macroHistory: history, currentDate };
 }
 
-/**
- * Fetch macro history from API. Returns null on error.
- */
 export async function fetchMacroHistory(
     gameId: string
 ): Promise<MacroHistoryFetchResult | null> {

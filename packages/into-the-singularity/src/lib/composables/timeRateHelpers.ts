@@ -7,7 +7,12 @@ export const MIN_TIME_RATE = 0;
 export const MAX_TIME_RATE = 10;
 
 export function clampTimeRate(rate: number): number {
+    if (!Number.isFinite(rate)) return MIN_TIME_RATE;
     return Math.max(MIN_TIME_RATE, Math.min(MAX_TIME_RATE, rate));
+}
+
+function getAiPlayerIds(players: PlayerRecord[]): Set<string> {
+    return new Set(players.filter((player) => player.isAI).map((player) => player.playerId));
 }
 
 export function getHumanPlayerIds(
@@ -20,8 +25,8 @@ export function getHumanPlayerIds(
         humanPlayerIds.add(voterId);
     }
     if (players.length === 0) return humanPlayerIds;
-    const aiPlayerIds = players.filter((player) => player.isAI).map((player) => player.playerId);
-    const aiSet = new Set(aiPlayerIds);
+
+    const aiSet = getAiPlayerIds(players);
     for (const aiId of aiSet) {
         humanPlayerIds.delete(aiId);
     }

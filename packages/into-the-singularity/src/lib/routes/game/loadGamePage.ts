@@ -5,15 +5,15 @@
 import { get } from 'svelte/store';
 import { gameState, initializeGameState } from '$lib/stores/gameState';
 import { loadGameCreator } from '$lib/client/stores/clientStorage';
-import type { GameStateData } from '$lib/game/types';
+import type { GameStateData, PendingGameConfiguration, PlayerRecord } from '$lib/game/types';
 import { logger } from 'multiplayer-framework/shared';
 import { validateGameId } from '$lib/utils/gameId';
 
 export type GamePageData = {
     status: string;
     gameId?: string;
-    players: unknown[];
-    pendingConfiguration?: unknown;
+    players: PlayerRecord[];
+    pendingConfiguration?: PendingGameConfiguration;
     [key: string]: unknown;
 };
 
@@ -77,11 +77,13 @@ async function fetchGameAndParse(
 
 function parseGameResponse(raw: Record<string, unknown>): GamePageData {
     const status = String(raw?.status ?? '');
-    const players = Array.isArray(raw?.players) ? raw.players : [];
+    const players = Array.isArray(raw?.players) ? (raw.players as PlayerRecord[]) : [];
+    const pendingConfiguration = raw.pendingConfiguration as PendingGameConfiguration | undefined;
     return {
         ...raw,
         status,
-        players
+        players,
+        pendingConfiguration
     };
 }
 

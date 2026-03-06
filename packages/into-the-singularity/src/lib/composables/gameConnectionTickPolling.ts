@@ -20,9 +20,13 @@ export interface GameEndRecord {
 }
 
 export async function fetchTickPayload(gameId: string): Promise<TickResult | null> {
-    const response = await fetch(`/api/game/${gameId}/tick`, { method: 'POST' });
-    const result = (await response.json()) as TickResult;
-    return result;
+    try {
+        const response = await fetch(`/api/game/${gameId}/tick`, { method: 'POST' });
+        if (!response.ok) return null;
+        return (await response.json()) as TickResult;
+    } catch {
+        return null;
+    }
 }
 
 function hasAnyGameEndField(result: TickResult): boolean {
@@ -60,6 +64,15 @@ export function extractRecordFromMessage(
         winnerCompanyName: message.winnerCompanyName,
         endReason: message.endReason
     };
+}
+
+export function extractRecordFromUnknown(
+    message: unknown
+): GameEndRecord | undefined {
+    if (!message || typeof message !== 'object') return undefined;
+
+    const typedMessage = message as GameEndRecord;
+    return extractRecordFromMessage(typedMessage);
 }
 
 export function isDocumentVisible(): boolean {

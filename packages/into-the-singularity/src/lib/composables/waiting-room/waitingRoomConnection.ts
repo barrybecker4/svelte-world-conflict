@@ -1,0 +1,22 @@
+import type { GameWebSocketClient } from '$lib/client/websocket/GameWebSocketClient';
+
+export interface WaitingRoomConnectionCallbacks {
+    onGameStarted: () => void;
+    onPlayerJoined: () => void;
+    onPlayerLeft: () => void;
+    onConnected: () => void;
+    onDisconnected: () => void;
+    onError: () => void;
+}
+
+export function registerWaitingRoomConnectionHandlers(
+    client: GameWebSocketClient,
+    callbacks: WaitingRoomConnectionCallbacks
+): void {
+    client.onGameStarted(callbacks.onGameStarted);
+    client.onPlayerJoined(callbacks.onPlayerJoined);
+    client.on('playerLeft', callbacks.onPlayerLeft);
+    client.onConnected(callbacks.onConnected);
+    client.onDisconnected(callbacks.onDisconnected);
+    client.onError(callbacks.onError);
+}

@@ -5,7 +5,7 @@
     import GameView from '$lib/components/GameView.svelte';
     import WaitingRoom from '$lib/components/waitingRoom/WaitingRoom.svelte';
     import { loadGamePage } from '$lib/routes/game/loadGamePage';
-    import type { PendingGameConfiguration } from '$lib/game/types';
+    import type { PendingGameConfiguration, PlayerRecord } from '$lib/game/types';
 
     let loading = $state(true);
     let error = $state<string | null>(null);
@@ -34,7 +34,11 @@
 
     const waitingRoomGame = $derived(
         gameData && (gameData.status === 'PENDING' || gameData.status === 'pending')
-            ? (gameData as { status: string; players: unknown[]; pendingConfiguration?: PendingGameConfiguration })
+            ? (gameData as {
+                status: string;
+                players: PlayerRecord[];
+                pendingConfiguration?: PendingGameConfiguration;
+            })
             : null
     );
     const showGameView = $derived(
