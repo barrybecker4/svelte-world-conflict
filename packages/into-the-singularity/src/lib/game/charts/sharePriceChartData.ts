@@ -1,6 +1,13 @@
 import type { AggregatedDataPoint } from '$lib/game/macro/macroHistory';
-import { SHARES_OUTSTANDING } from '$lib/game/constants/gameConstants';
-import { deserializeDate } from '$lib/game/utils/serializationUtils';
+import type { Dataset } from 'shared-ui';
+import {
+    getStartOfYearSharePrice,
+    getValidPositiveNumber
+} from './sharePriceChartNormalization';
+import {
+    buildFallbackSharePricePoints,
+    buildHistoricalSharePricePoints
+} from './sharePriceChartSeries';
 
 export interface SharePriceChartParams {
     historyData: AggregatedDataPoint[];
@@ -18,86 +25,61 @@ export interface SharePriceChartParams {
 
 export interface SharePriceChartResult {
     labels: string[];
-    datasets: { label: string; data: number[]; color: string }[];
+    datasets: Dataset[];
 }
 
-/**
- * Normalize a historical share price to BTC when we are under Bitcoin standard and the point is pre-transition.
- */
-function toBtcIfPreTransition(
-    price: number,
-    pointDate: Date,
-    btcPerDollarAtTransition: number,
-    transitionDate: Date
-): number {
-    if (pointDate >= transitionDate || !Number.isFinite(price) || price <= 0) return price;
-    return price * btcPerDollarAtTransition;
+const SHARE_PRICE_CHART_COLOR = '#3b82f6';
+const SHARE_PRICE_LABEL = 'Share Price';
+
+function toChartResult(data: number[], labels: string[]): SharePriceChartResult {
+    if (data.length === 0 || labels.length === 0) return { labels: [], datasets: [] };
+    return {
+        labels,
+        datasets: [{ label: SHARE_PRICE_LABEL, data, color: SHARE_PRICE_CHART_COLOR }]
+    };
 }
 
-/**
- * Build share price chart data from persisted macro history.
- * Uses companySharePrices from each snapshot; forward-fills missing values (no synthetic backfill).
- * Under Bitcoin standard, pre-transition prices (USD) are converted to BTC so the chart uses one unit.
- */
+function appendCurrentSharePrice(
+    labels: string[],
+    data: number[],
+    currentPrice: number | null
+): SharePriceChartResult {
+    if (currentPrice === null) return toChartResult(data, labels);
+    const labelsWithCurrent = [...labels, 'Current'];
+    const dataWithCurrent = [...data, currentPrice];
+    return toChartResult(dataWithCurrent, labelsWithCurrent);
+}
+
 export function buildSharePriceChartData(params: SharePriceChartParams): SharePriceChartResult {
     const { historyData, selectedCompany, btcPerDollarAtTransition, bitcoinStandardTransitionDate } = params;
-
-    const transitionDate =
-        bitcoinStandardTransitionDate != null && btcPerDollarAtTransition != null && btcPerDollarAtTransition > 0
-            ? deserializeDate(bitcoinStandardTransitionDate as Date | string)
-            : null;
+    const currentPrice = getValidPositiveNumber(selectedCompany.sharePrice);
+    const startOfYearPrice = getStartOfYearSharePrice(
+        selectedCompany.valuationAtStartOfYear,
+        selectedCompany.sharesOutstanding
+    );
 
     if (historyData.length === 0) {
-        const startOfYearPrice =
-            selectedCompany.valuationAtStartOfYear / (selectedCompany.sharesOutstanding || SHARES_OUTSTANDING);
-        const currentPrice = selectedCompany.sharePrice;
-        if (startOfYearPrice > 0 && currentPrice > 0) {
-            return {
-                labels: ['Start of Year', 'Current'],
-                datasets: [{ label: 'Share Price', data: [startOfYearPrice, currentPrice], color: '#3b82f6' }]
-            };
-        }
-        if (currentPrice > 0) {
-            return {
-                labels: ['Current'],
-                datasets: [{ label: 'Share Price', data: [currentPrice], color: '#3b82f6' }]
-            };
-        }
-        return { labels: [], datasets: [] };
+        const fallbackPoints = buildFallbackSharePricePoints(currentPrice, startOfYearPrice);
+        const labels = fallbackPoints.map(point => point.label);
+        const data = fallbackPoints.map(point => point.price);
+        return toChartResult(data, labels);
     }
 
-    const currentPrice = selectedCompany.sharePrice;
-    if (currentPrice <= 0) return { labels: [], datasets: [] };
-
-    const startOfYearPrice = selectedCompany.valuationAtStartOfYear / (selectedCompany.sharesOutstanding || SHARES_OUTSTANDING);
-    const companyId = selectedCompany.id;
-    const filteredPrices: number[] = [];
-    let lastKnown = startOfYearPrice > 0 ? startOfYearPrice : currentPrice;
-
-    for (const dataPoint of historyData) {
-        const persisted = dataPoint.indicators?.companySharePrices?.[companyId];
-        if (typeof persisted === 'number' && Number.isFinite(persisted) && persisted > 0) {
-            const normalized =
-                transitionDate != null && btcPerDollarAtTransition != null
-                    ? toBtcIfPreTransition(persisted, dataPoint.date, btcPerDollarAtTransition, transitionDate)
-                    : persisted;
-            lastKnown = normalized;
-            filteredPrices.push(normalized);
-            continue;
-        }
-        filteredPrices.push(lastKnown);
-    }
-
-    if (filteredPrices.length > 0) filteredPrices[filteredPrices.length - 1] = currentPrice;
-
-    const plainPrices = filteredPrices.map(p => {
-        const num = Number(p);
-        return Number.isFinite(num) && num > 0 ? num : 0;
+    const historicalPoints = buildHistoricalSharePricePoints({
+        companyId: selectedCompany.id,
+        historyData,
+        btcPerDollarAtTransition,
+        bitcoinStandardTransitionDate
     });
-    const plainLabels = historyData.map(d => String(d.label));
 
-    return {
-        labels: plainLabels,
-        datasets: [{ label: 'Share Price', data: plainPrices, color: '#3b82f6' }]
-    };
+    if (historicalPoints.length === 0) {
+        const fallbackPoints = buildFallbackSharePricePoints(currentPrice, startOfYearPrice);
+        const labels = fallbackPoints.map(point => point.label);
+        const data = fallbackPoints.map(point => point.price);
+        return toChartResult(data, labels);
+    }
+
+    const labels = historicalPoints.map(point => point.label);
+    const data = historicalPoints.map(point => point.price);
+    return appendCurrentSharePrice(labels, data, currentPrice);
 }

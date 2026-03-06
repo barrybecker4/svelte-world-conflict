@@ -22,7 +22,13 @@
     import type { GameStateData, GameState, Industry } from '$lib/game/types';
 import { CorporateCalculator } from '$lib/game/company/CorporateCalculator';
 import { INDUSTRIES } from '$lib/game/constants';
-    import { fetchMacroHistory, getRefreshIntervalMs } from '$lib/composables/useMacroHistory';
+    import {
+        fetchMacroHistory,
+        getChartCurrentDate,
+        getChartMacroHistory,
+        getRefreshIntervalMs,
+        shouldStoreFetchedMacroHistory
+    } from '$lib/composables/useMacroHistory';
 
     let company = $derived($currentCompany);
     let macro = $derived($macroState);
@@ -50,13 +56,11 @@ import { INDUSTRIES } from '$lib/game/constants';
     let refreshIntervalId: ReturnType<typeof setInterval> | null = null;
     let lastBlackSwanCount = $state(-1);
 
-    const chartMacroHistory = $derived.by(() => {
-        const apiHist = macroHistoryForCharts?.macroHistory ?? [];
-        const broadcastHist = gameStateData?.macroHistory ?? [];
-        return apiHist.length > 0 ? apiHist : broadcastHist;
-    });
+    const chartMacroHistory = $derived(
+        getChartMacroHistory(macroHistoryForCharts, gameStateData?.macroHistory ?? [])
+    );
     const chartCurrentDate = $derived(
-        macroHistoryForCharts?.currentDate ?? gameStateData?.currentDate ?? new Date()
+        getChartCurrentDate(macroHistoryForCharts, gameStateData?.currentDate)
     );
 
     // Reactive currency formatter - updates when mode changes
@@ -119,8 +123,7 @@ import { INDUSTRIES } from '$lib/game/constants';
         if (!gameId) return;
         const result = await fetchMacroHistory(gameId);
         if (!result) return;
-        const currentCount = macroHistoryForCharts?.macroHistory?.length ?? 0;
-        if (result.macroHistory.length < currentCount) return;
+        if (!shouldStoreFetchedMacroHistory(macroHistoryForCharts, result)) return;
         macroHistoryForCharts = result;
     }
 
