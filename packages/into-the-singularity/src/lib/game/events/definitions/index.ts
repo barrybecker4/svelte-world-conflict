@@ -1,5 +1,5 @@
 import type { BlackSwanEvent } from '../../types';
-import { FINANCIAL_EVENTS } from './financialEvents';
+import { FINANCIAL_EVENTS } from './financial';
 import { GEOPOLITICAL_EVENTS } from './geopoliticalEvents';
 import { SOCIAL_EVENTS } from './socialEvents';
 import { BITCOIN_EVENTS } from './bitcoinEvents';

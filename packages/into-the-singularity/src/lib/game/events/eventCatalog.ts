@@ -1,7 +1,7 @@
 // Black Swan Events Catalog
 
 import type { BlackSwanEvent } from '../types';
-import { BLACK_SWAN_EVENTS } from './eventDefinitions';
+import { BLACK_SWAN_EVENTS } from './definitions';
 
 export { BLACK_SWAN_EVENTS };
 
@@ -53,8 +53,7 @@ export function getBlockerEventIds(): Set<string> {
 }
 
 export function getAvailableEvents(
-    macro: PrerequisiteMacro & { occurredEventIds?: string[] },
-    _gameYear: number
+    macro: PrerequisiteMacro & { occurredEventIds?: string[] }
 ): BlackSwanEvent[] {
     const occurredEventIds = macro.occurredEventIds ?? [];
     return BLACK_SWAN_EVENTS.filter(event => {

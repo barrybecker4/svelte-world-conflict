@@ -1,6 +1,6 @@
 <script lang="ts">
     import { Modal, Button } from 'shared-ui';
-    import { getBlackSwanEventImagePath } from '$lib/game/events/eventImages';
+    import { getBlackSwanEventImagePath } from '$lib/client/eventImages';
 
     interface Props {
         isOpen: boolean;

@@ -1,4 +1,4 @@
-// Event system type definitions
+import type { Industry } from './core';
 
 export type EventDuration =
     | { type: 'instant' }
@@ -9,44 +9,140 @@ export type EventDuration =
 
 export type TradableAsset = 'stock_index' | 'bond_index' | 'gold' | 'bitcoin' | 'real_estate';
 
-export type EventEffectType =
-    | 'stock_change'
-    | 'gdp_change'
-    | 'unemployment_change'
-    | 'inflation_change'
-    | 'debt_to_gdp_change'
-    | 'fiat_confidence_change'
-    | 'bitcoin_price_change'
-    | 'bitcoin_adoption_change'
-    | 'market_sentiment_change'
-    | 'fear_index_change'
-    | 'industry_tam_multiply'
-    | 'industry_tam_collapse'
-    | 'political_stability_change'
-    | 'regulatory_change'
-    | 'ai_adoption_change'
-    | 'energy_cost_change'
-    | 'population_change'
-    | 'tech_milestone_unlock'
-    | 'structural_regime_shift'
-    | 'asset_price_change'
-    | 'gold_baseline_to_current';
-
-/** Payload for structural_regime_shift: long-term asset return modifiers that decay over time */
 export interface StructuralRegimeShiftPayload {
     durationYears: number;
-    decayRate: number; // Per year, e.g. 0.2
-    assetMultipliers: Partial<Record<TradableAsset, number>>; // Additive annual return modifier, e.g. -0.02 = -2%
+    decayRate: number;
+    assetMultipliers: Partial<Record<TradableAsset, number>>;
 }
 
-export interface EventEffect {
-    type: EventEffectType;
-    target?: string; // Industry, asset name, etc.
-    factor?: number; // Multiplier (e.g., 0.85 = -15%)
-    absolute?: number; // Absolute change
+interface BaseEventEffect {
     description: string;
-    structuralRegimeShift?: StructuralRegimeShiftPayload; // For type === 'structural_regime_shift'
 }
+
+export interface StockChangeEffect extends BaseEventEffect {
+    type: 'stock_change';
+    factor: number;
+    target?: 'bond_index';
+}
+
+interface AbsoluteEventEffect extends BaseEventEffect {
+    absolute: number;
+}
+
+interface FactorEventEffect extends BaseEventEffect {
+    factor: number;
+}
+
+export interface GdpChangeEffect extends AbsoluteEventEffect {
+    type: 'gdp_change';
+}
+
+export interface UnemploymentChangeEffect extends AbsoluteEventEffect {
+    type: 'unemployment_change';
+}
+
+export interface InflationChangeEffect extends AbsoluteEventEffect {
+    type: 'inflation_change';
+}
+
+export interface DebtToGdpChangeEffect extends AbsoluteEventEffect {
+    type: 'debt_to_gdp_change';
+}
+
+export interface FiatConfidenceChangeEffect extends AbsoluteEventEffect {
+    type: 'fiat_confidence_change';
+}
+
+export interface BitcoinPriceChangeEffect extends FactorEventEffect {
+    type: 'bitcoin_price_change';
+}
+
+export interface BitcoinAdoptionChangeEffect extends AbsoluteEventEffect {
+    type: 'bitcoin_adoption_change';
+}
+
+export interface MarketSentimentChangeEffect extends AbsoluteEventEffect {
+    type: 'market_sentiment_change';
+}
+
+export interface FearIndexChangeEffect extends AbsoluteEventEffect {
+    type: 'fear_index_change';
+}
+
+export interface IndustryTamMultiplyEffect extends FactorEventEffect {
+    type: 'industry_tam_multiply';
+    target: Industry;
+}
+
+export interface IndustryTamCollapseEffect extends BaseEventEffect {
+    type: 'industry_tam_collapse';
+    target: Industry;
+}
+
+export interface PoliticalStabilityChangeEffect extends AbsoluteEventEffect {
+    type: 'political_stability_change';
+}
+
+export interface RegulatoryChangeEffect extends AbsoluteEventEffect {
+    type: 'regulatory_change';
+}
+
+export interface AiAdoptionChangeEffect extends AbsoluteEventEffect {
+    type: 'ai_adoption_change';
+}
+
+export interface EnergyCostChangeEffect extends FactorEventEffect {
+    type: 'energy_cost_change';
+}
+
+export interface PopulationChangeEffect extends AbsoluteEventEffect {
+    type: 'population_change';
+}
+
+export interface TechMilestoneUnlockEffect extends BaseEventEffect {
+    type: 'tech_milestone_unlock';
+    target: string;
+}
+
+export interface StructuralRegimeShiftEffect extends BaseEventEffect {
+    type: 'structural_regime_shift';
+    target: string;
+    structuralRegimeShift: StructuralRegimeShiftPayload;
+}
+
+export interface AssetPriceChangeEffect extends FactorEventEffect {
+    type: 'asset_price_change';
+    target: TradableAsset;
+}
+
+export interface GoldBaselineToCurrentEffect extends BaseEventEffect {
+    type: 'gold_baseline_to_current';
+}
+
+export type EventEffect =
+    | StockChangeEffect
+    | GdpChangeEffect
+    | UnemploymentChangeEffect
+    | InflationChangeEffect
+    | DebtToGdpChangeEffect
+    | FiatConfidenceChangeEffect
+    | BitcoinPriceChangeEffect
+    | BitcoinAdoptionChangeEffect
+    | MarketSentimentChangeEffect
+    | FearIndexChangeEffect
+    | IndustryTamMultiplyEffect
+    | IndustryTamCollapseEffect
+    | PoliticalStabilityChangeEffect
+    | RegulatoryChangeEffect
+    | AiAdoptionChangeEffect
+    | EnergyCostChangeEffect
+    | PopulationChangeEffect
+    | TechMilestoneUnlockEffect
+    | StructuralRegimeShiftEffect
+    | AssetPriceChangeEffect
+    | GoldBaselineToCurrentEffect;
+
+export type EventEffectType = EventEffect['type'];
 
 export interface ConditionalEffect {
     probability: number;

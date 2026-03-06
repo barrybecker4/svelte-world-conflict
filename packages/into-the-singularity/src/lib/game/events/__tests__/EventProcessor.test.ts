@@ -70,14 +70,17 @@ describe('cleanupExpiredEvents', () => {
         expect(state.macro.activeEvents.map(e => e.id)).toEqual(['still_active']);
     });
 
-    it('keeps instant events (endDate null) so clients can show popups', () => {
+    it('keeps instant events on the day they trigger so clients can show popups', () => {
         const now = new Date('2030-06-15');
         const state = minimalGameState({
             currentDate: now,
             macro: {
                 ...minimalGameState().macro,
                 activeEvents: [
-                    activeEvent('instant_event', null),
+                    {
+                        ...activeEvent('instant_event', null),
+                        startDate: now
+                    },
                     activeEvent('duration_event', new Date('2031-01-01'))
                 ],
                 stockIndexEventFactors: { instant_event: 0.5, duration_event: 0.9 }
@@ -87,6 +90,28 @@ describe('cleanupExpiredEvents', () => {
         cleanupExpiredEvents(state);
 
         expect(state.macro.activeEvents.map(e => e.id)).toEqual(['instant_event', 'duration_event']);
+    });
+
+    it('removes instant events after their trigger day has passed', () => {
+        const state = minimalGameState({
+            currentDate: new Date('2030-06-16'),
+            macro: {
+                ...minimalGameState().macro,
+                activeEvents: [
+                    {
+                        ...activeEvent('instant_event', null),
+                        startDate: new Date('2030-06-15')
+                    },
+                    activeEvent('duration_event', new Date('2031-01-01'))
+                ],
+                stockIndexEventFactors: { instant_event: 0.5, duration_event: 0.9 }
+            } as unknown as MacroState
+        });
+
+        cleanupExpiredEvents(state);
+
+        expect(state.macro.activeEvents.map(e => e.id)).toEqual(['duration_event']);
+        expect(state.macro.stockIndexEventFactors).toEqual({ duration_event: 0.9 });
     });
 
     it('removes expired event ids from stockIndexEventFactors', () => {
@@ -215,6 +240,25 @@ describe('processBlackSwanEvents', () => {
         triggerBitcoinStandardEvent(state);
         expect(state.macro.occurredEventIds).toContain('bitcoin_standard');
         expect(state.macro.activeEvents.some(e => e.id === 'bitcoin_standard')).toBe(true);
+    });
+
+    it('throws when bitcoin standard transition is attempted without a valid bitcoin price', () => {
+        const state = minimalGameState({
+            macro: {
+                ...minimalGameState().macro,
+                assetPrices: {
+                    stockIndex: 100,
+                    bondIndex: 100,
+                    gold: 2000,
+                    bitcoin: 0,
+                    realEstate: 300_000
+                }
+            } as unknown as MacroState
+        });
+
+        expect(() => triggerBitcoinStandardEvent(state)).toThrow(
+            'Bitcoin standard transition requires a valid assetPrices.bitcoin'
+        );
     });
 
     it('converts bond holdings to Bitcoin at market price when bitcoin standard is triggered', () => {
