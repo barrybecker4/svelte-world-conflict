@@ -1,4 +1,5 @@
 import type { MacroState, PendingPolicyQuestion } from '$lib/game/types';
+import { getProposalValues } from '$lib/composables/policy/policyProposalUtils';
 
 const MILLISECONDS_PER_SECOND = 1000;
 const SECONDS_PER_MINUTE = 60;
@@ -28,9 +29,6 @@ function hasPlayerVoted(
     return playerId in votesRecord;
 }
 
-/**
- * First pending policy question the player hasn't voted on.
- */
 export function getPendingPolicyQuestion(
     macro: MacroState | null,
     playerId: string | null,
@@ -55,22 +53,12 @@ export function getHasPolicyVotePending(macro: MacroState | null): boolean {
     return pendingQuestions.some(isQuestionUnresolved);
 }
 
-/**
- * True when there are pending proposals (deals being negotiated).
- * Game time is paused in this state so all players can respond.
- */
 export function getHasDealPending(
     gameState: {
         proposals?: Map<string, { status: string }> | Record<string, { status: string }>;
     } | null
 ): boolean {
-    const proposals = gameState?.proposals;
-    if (!proposals) return false;
-    const proposalMap =
-        proposals instanceof Map
-            ? proposals
-            : new Map(Object.entries(proposals ?? {}));
-    const proposalValues = proposalMap.values();
+    const proposalValues = getProposalValues(gameState?.proposals);
     for (const proposal of proposalValues) {
         if (proposal.status === 'pending') return true;
     }

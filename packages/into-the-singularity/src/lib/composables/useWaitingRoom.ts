@@ -1,19 +1,20 @@
-import { goto } from '$app/navigation';
 import { logger } from 'multiplayer-framework/shared';
-import { loadGameCreator } from '$lib/client/stores/clientStorage';
 import { GameWebSocketClient } from '$lib/client/websocket/GameWebSocketClient';
-import type { PendingGameConfiguration } from '$lib/game/types';
 import {
     fetchWaitingRoomGame,
     startWaitingRoomGame,
     leaveWaitingRoomGame
 } from '$lib/composables/waitingRoomApi';
+import { fireWaitingRoomLeft, fireWaitingRoomStarted } from '$lib/composables/waiting-room/waitingRoomEvents';
+import {
+    loadWaitingRoomCreator,
+    clearWaitingRoomCreator
+} from '$lib/composables/waiting-room/waitingRoomCreator';
+import { registerWaitingRoomConnectionHandlers } from '$lib/composables/waiting-room/waitingRoomConnection';
+import { startWaitingRoomPolling } from '$lib/composables/waiting-room/waitingRoomPolling';
+import type { WaitingRoomGame } from '$lib/composables/waiting-room/waitingRoomTypes';
 
-export interface WaitingRoomGame {
-    status: string;
-    players: unknown[];
-    pendingConfiguration?: PendingGameConfiguration;
-}
+export type { WaitingRoomGame };
 
 export interface UseWaitingRoomParams {
     getGameId: () => string;
@@ -36,26 +37,9 @@ export interface UseWaitingRoomReturn {
     destroy: () => void;
 }
 
-function fireGameStarted(
-    dispatch: (event: string, detail?: unknown) => void,
-    gameId: string,
-    getOngameStarted: (() => ((event: CustomEvent<{ gameId: string }>) => void) | undefined) | undefined
-): void {
-    dispatch('gameStarted', { gameId });
-    const onGameStarted = getOngameStarted?.();
-    if (onGameStarted) {
-        const event = new CustomEvent('gameStarted', { detail: { gameId } });
-        onGameStarted(event);
-    }
-}
-
-function fireGameLeft(
-    dispatch: (event: string) => void,
-    getOngameLeft: (() => (() => void) | undefined) | undefined
-): void {
-    dispatch('gameLeft');
-    const onGameLeft = getOngameLeft?.();
-    if (onGameLeft) onGameLeft();
+function requireActiveWaitingRoomStatus(status: string | undefined): void {
+    if (status === 'ACTIVE') return;
+    throw new Error('Game did not enter ACTIVE state');
 }
 
 export function useWaitingRoom(params: UseWaitingRoomParams): UseWaitingRoomReturn {
@@ -72,15 +56,30 @@ export function useWaitingRoom(params: UseWaitingRoomParams): UseWaitingRoomRetu
         setIsCreator
     } = params;
 
-    let pollInterval: ReturnType<typeof setInterval> | null = null;
+    let stopPolling: (() => void) | null = null;
     let webSocketClient: GameWebSocketClient | null = null;
+    let hasStarted = false;
+
+    function notifyGameStarted(): void {
+        if (hasStarted) return;
+        hasStarted = true;
+        fireWaitingRoomStarted(dispatch, getGameId(), getOngameStarted);
+    }
+
+    function notifyGameLeft(): void {
+        fireWaitingRoomLeft(dispatch, getOngameLeft);
+    }
+
+    function updateConnectionState(isConnected: boolean): void {
+        setIsConnected(isConnected);
+    }
 
     async function refreshGame(): Promise<void> {
         const gameId = getGameId();
         try {
             const data = await fetchWaitingRoomGame(gameId);
             if (data.status === 'ACTIVE') {
-                fireGameStarted(dispatch, gameId, getOngameStarted);
+                notifyGameStarted();
                 return;
             }
             setGame(data);
@@ -95,9 +94,8 @@ export function useWaitingRoom(params: UseWaitingRoomParams): UseWaitingRoomRetu
         setError(null);
         try {
             const result = await startWaitingRoomGame(gameId);
-            if (result.status === 'ACTIVE') await refreshGame();
-            fireGameStarted(dispatch, gameId, getOngameStarted);
-            goto(`/game/${gameId}`);
+            requireActiveWaitingRoomStatus(result.status);
+            notifyGameStarted();
         } catch (error) {
             logger.error('[WaitingRoom] Start game error:', error);
             const message = error instanceof Error ? error.message : 'Failed to start game';
@@ -109,71 +107,81 @@ export function useWaitingRoom(params: UseWaitingRoomParams): UseWaitingRoomRetu
 
     async function handleLeaveGame(): Promise<void> {
         const gameId = getGameId();
-        const creatorInfo = loadGameCreator(gameId);
-        const playerId = creatorInfo?.playerId;
+        const creator = loadWaitingRoomCreator(gameId);
+        const playerId = creator.playerId;
         if (!playerId) {
-            fireGameLeft(dispatch, getOngameLeft);
-            goto('/');
+            notifyGameLeft();
             return;
         }
+
         try {
             const leaveResult = await leaveWaitingRoomGame(gameId, playerId);
-            if (leaveResult == null) {
-                const { removeGameCreator } = await import('$lib/client/stores/clientStorage');
-                removeGameCreator(gameId);
-            }
+            if (leaveResult == null) clearWaitingRoomCreator(gameId);
             if (leaveResult?.error) {
                 logger.warn('Failed to leave game:', leaveResult.error);
             }
         } catch (error) {
             logger.error('Failed to leave game:', error);
         } finally {
-            fireGameLeft(dispatch, getOngameLeft);
-            goto('/');
+            notifyGameLeft();
         }
     }
 
     function applyCreatorInfo(): void {
         const gameId = getGameId();
-        const creatorInfo = loadGameCreator(gameId);
-        if (!creatorInfo) return;
-        setCurrentPlayerId(creatorInfo.playerSlotIndex ?? null);
-        setIsCreator(creatorInfo.isCreator === true);
+        const creator = loadWaitingRoomCreator(gameId);
+        setCurrentPlayerId(creator.playerSlotIndex);
+        setIsCreator(creator.isCreator);
     }
 
-    function setupWebSocketHandlers(gameId: string): void {
+    function setupWebSocketHandlers(): void {
         if (!webSocketClient) return;
-        webSocketClient.onGameStarted(() => {
-            logger.debug('[WaitingRoom] gameStarted');
-            fireGameStarted(dispatch, gameId, getOngameStarted);
-            refreshGame();
+        registerWaitingRoomConnectionHandlers(webSocketClient, {
+            onGameStarted: () => {
+                notifyGameStarted();
+                void refreshGame();
+            },
+            onPlayerJoined: () => {
+                void refreshGame();
+            },
+            onPlayerLeft: () => {
+                void refreshGame();
+            },
+            onConnected: () => {
+                updateConnectionState(true);
+            },
+            onDisconnected: () => {
+                updateConnectionState(false);
+            },
+            onError: () => {
+                updateConnectionState(false);
+            }
         });
-        webSocketClient.onPlayerJoined(() => refreshGame());
-        webSocketClient.on('playerLeft', () => refreshGame());
     }
 
     async function mount(): Promise<void> {
         applyCreatorInfo();
         const gameId = getGameId();
-        const creatorInfo = loadGameCreator(gameId);
-        const playerId = creatorInfo?.playerId;
+        const creator = loadWaitingRoomCreator(gameId);
+        const playerId = creator.playerId ?? undefined;
         try {
             webSocketClient = new GameWebSocketClient(playerId);
-            setupWebSocketHandlers(gameId);
+            setupWebSocketHandlers();
             await webSocketClient.connect(gameId);
-            setIsConnected(true);
+            updateConnectionState(true);
         } catch (error) {
+            updateConnectionState(false);
             logger.error('Failed to connect WebSocket:', error);
         }
-        pollInterval = setInterval(refreshGame, 2000);
+
+        stopPolling = startWaitingRoomPolling(refreshGame);
         await refreshGame();
     }
 
     function destroy(): void {
-        if (pollInterval != null) {
-            clearInterval(pollInterval);
-            pollInterval = null;
-        }
+        stopPolling?.();
+        stopPolling = null;
+        updateConnectionState(false);
         if (webSocketClient != null) {
             webSocketClient.disconnect();
             webSocketClient = null;

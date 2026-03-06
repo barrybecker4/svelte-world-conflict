@@ -1,7 +1,7 @@
 <script lang="ts">
     import { onMount, onDestroy, createEventDispatcher } from 'svelte';
     import { CopyToClipboardButton } from 'shared-ui';
-    import type { PendingGameConfiguration, PlayerSlot } from '$lib/game/types';
+    import type { PendingGameConfiguration, PlayerRecord, PlayerSlot } from '$lib/game/types';
     import { useWaitingRoom } from '$lib/composables/useWaitingRoom';
 
     const dispatch = createEventDispatcher() as (event: string, detail?: unknown) => void;
@@ -10,7 +10,7 @@
         gameId: string;
         initialGame?: {
             status: string;
-            players: unknown[];
+            players: PlayerRecord[];
             pendingConfiguration?: PendingGameConfiguration;
         } | null;
         ongameStarted?: (event: CustomEvent<{ gameId: string }>) => void;
@@ -21,7 +21,7 @@
 
     let game = $state<{
         status: string;
-        players: unknown[];
+        players: PlayerRecord[];
         pendingConfiguration?: PendingGameConfiguration;
     } | null>(null);
     $effect(() => {
@@ -51,7 +51,7 @@
     onDestroy(() => waitingRoom.destroy());
 
     const playerSlots = $derived((game?.pendingConfiguration?.playerSlots || []) as PlayerSlot[]);
-    const players = $derived((game?.players ?? []) as { slotIndex?: number; name?: string }[]);
+    const players = $derived(game?.players ?? []);
 
     const getPlayerNameForSlot = (slotIndex: number): string | null => {
         const player = players.find((p) => p.slotIndex === slotIndex);
