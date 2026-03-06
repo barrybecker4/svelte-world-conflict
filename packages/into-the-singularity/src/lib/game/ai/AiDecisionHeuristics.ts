@@ -9,7 +9,7 @@ import {
 } from '$lib/game/constants/industryBudgetPreferences';
 import { CorporateCalculator } from '$lib/game/company/CorporateCalculator';
 import { getEffectiveHumanSalary } from '$lib/game/company/formulas';
-import { getBaselineSharePriceForWarning } from '$lib/game/company/purchasingPower';
+import { getDeflationAdjustedBaselineSharePriceForWarning } from '$lib/game/company/purchasingPower';
 import {
     getWeeklyFinancials,
     isInHiringDistress,
@@ -465,12 +465,13 @@ export function decideStockBuyback(context: AIDecisionContext): number {
     const cashRatio = calculateCashRatio(company);
     if (cashRatio < 0.1) return 0;
 
-    const baselineSharePrice = getBaselineSharePriceForWarning(
+    const baselineSharePrice = getDeflationAdjustedBaselineSharePriceForWarning(
         company,
         macro,
         currentDate ?? new Date()
     );
     const sharePriceRatio = baselineSharePrice > 0 ? company.sharePrice / baselineSharePrice : 1;
+    const inWarningZone = sharePriceRatio < 0.4;
     const lowSharePrice = sharePriceRatio < 0.8;
 
     const surplusCash = company.cash * STOCK_BUYBACK_CASH_FRACTION;
@@ -480,7 +481,8 @@ export function decideStockBuyback(context: AIDecisionContext): number {
         hard: 1.0
     });
     let amount = surplusCash * difficultyMultiplier;
-    if (lowSharePrice) amount *= 1.5;
+    if (inWarningZone) amount *= 2.5;
+    else if (lowSharePrice) amount *= 1.5;
 
     return Math.max(0, Math.floor(amount));
 }
