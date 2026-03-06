@@ -114,10 +114,16 @@ export const BRAND_DECAY_EXTRA_WHEN_ZERO_PER_MONTH = 4;
 /** Multiplier applied to quality decay when eng+mfg are below threshold (R&D alone cannot keep quality at 100) */
 export const QUALITY_DECAY_MULTIPLIER_WHEN_LOW_ENG_MFG = 2.5;
 
-/** Bonus quality points per week when quality is below 10 and eng+mfg are at or above threshold (recovery boost) */
+/** Below this quality, recovery bonus applies when eng+mfg are at or above threshold (recovery boost) */
+export const QUALITY_RECOVERY_THRESHOLD = 20;
+
+/** Bonus quality points per week when quality is below threshold and eng+mfg are at or above threshold (recovery boost) */
 export const QUALITY_RECOVERY_BONUS_PER_WEEK = 2;
 
-/** Bonus brand points per week when brand is below 10 and marketing is at or above threshold (recovery boost) */
+/** Below this brand strength, recovery bonus applies when marketing is at or above threshold (recovery boost) */
+export const BRAND_RECOVERY_THRESHOLD = 20;
+
+/** Bonus brand points per week when brand is below threshold and marketing is at or above threshold (recovery boost) */
 export const BRAND_RECOVERY_BONUS_PER_WEEK = 2;
 
 /** Proposal expiration days */
