@@ -75,7 +75,6 @@ function stripServerOnlyMacroFields(macro: GameStateData['macro']): GameStateDat
         lastInflationUpdate: _lastInflationUpdate,
         lastUnemploymentUpdate: _lastUnemploymentUpdate,
         lastInterestRateUpdate: _lastInterestRateUpdate,
-        lastBitcoinAdoptionUpdate: _lastBitcoinAdoptionUpdate,
         lastBtcSupplyDecay: _lastBtcSupplyDecay,
         // History arrays
         interestRateHistory: _interestRateHistory,

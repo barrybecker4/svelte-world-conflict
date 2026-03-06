@@ -144,7 +144,6 @@ export function minimalMacro(overrides: Partial<MacroState> = {}): MacroState {
         lastInflationUpdate: new Date(),
         lastUnemploymentUpdate: new Date(),
         lastInterestRateUpdate: new Date(),
-        lastBitcoinAdoptionUpdate: new Date(),
         lastBtcSupplyDecay: new Date(),
         interestRateHistory: [0.05],
         effectiveInterestRate: 0.05,

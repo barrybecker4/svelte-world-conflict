@@ -7,31 +7,17 @@ import {
     type AggregatedDataPoint
 } from '../macroHistory';
 import type { MacroHistoryEntry, MacroHistorySnapshot } from '../../types';
+import {
+    createMacroHistoryEntry,
+    createMacroHistorySnapshot
+} from './helpers/macroTestUtils';
 
 function snap(overrides: Partial<MacroHistorySnapshot> = {}): MacroHistorySnapshot {
-    return {
-        gdpGrowthRate: 0.03,
-        globalGdp: 100_000_000_000_000,
-        inflationRate: 0.03,
-        unemploymentRate: 0.05,
-        interestRate: 0.05,
-        debtToGdp: 1.0,
-        marketSentiment: 0.5,
-        bitcoinAdoption: 10,
-        fiatConfidence: 80,
-        btcDeflationRate: 0,
-        aiWorkforcePercentage: 0.1,
-        assetPrices: { stockIndex: 100, bondIndex: 100, gold: 100, bitcoin: 100, realEstate: 100 },
-        companySharePrices: {},
-        ...overrides
-    };
+    return createMacroHistorySnapshot(overrides);
 }
 
 function entry(date: Date, indicators?: Partial<MacroHistorySnapshot>): MacroHistoryEntry {
-    return {
-        date,
-        indicators: snap(indicators)
-    };
+    return createMacroHistoryEntry(date, indicators);
 }
 
 describe('getHistoryForPeriod', () => {
@@ -128,6 +114,21 @@ describe('filterHistoryByDateRange', () => {
         expect(result.length).toBe(2);
         expect(result.map(r => r.date.getTime())).toContain(new Date('2025-06-05').getTime());
         expect(result.map(r => r.date.getTime())).toContain(new Date('2025-06-10').getTime());
+    });
+
+    it('supports deserialized string dates at the history boundary', () => {
+        const start = new Date('2025-06-01');
+        const end = new Date('2025-06-15');
+        const history = [
+            {
+                date: '2025-06-05T00:00:00.000Z',
+                indicators: snap()
+            }
+        ] as unknown as MacroHistoryEntry[];
+
+        const result = filterHistoryByDateRange(history, start, end);
+
+        expect(result).toHaveLength(1);
     });
 
     it('returns empty for no matches', () => {

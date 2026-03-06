@@ -6,15 +6,11 @@ import {
     calculateFundamentalSentiment,
     sumFiatConfidenceFromEvents
 } from '../macroIndicatorsCalculations';
-import type { MacroState } from '../../types';
 import type { ActiveEvent } from '../../types/events';
+import { createMacroState } from './helpers/macroTestUtils';
 
-function minimalMacro(overrides: Partial<MacroState> = {}): MacroState {
-    return {
-        laborForce: 160_000_000,
-        globalAIPopulation: { total: 0, byTier: { assistant: 0, worker: 0, manager: 0, executive: 0 } },
-        achievedMilestones: [],
-        yearsElapsed: 0,
+function minimalMacro(overrides: Parameters<typeof createMacroState>[0] = {}) {
+    return createMacroState({
         gdpGrowthRate: 0.03,
         inflationRate: 0.03,
         interestRate: 0.05,
@@ -22,7 +18,7 @@ function minimalMacro(overrides: Partial<MacroState> = {}): MacroState {
         unemploymentRate: 0.05,
         fearIndex: 20,
         ...overrides
-    } as unknown as MacroState;
+    });
 }
 
 describe('calculateTechBias', () => {

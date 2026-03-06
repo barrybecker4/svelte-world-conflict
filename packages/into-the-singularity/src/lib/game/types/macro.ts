@@ -167,7 +167,6 @@ export interface MacroState {
     lastInflationUpdate?: Date; // Monthly
     lastUnemploymentUpdate?: Date; // Quarterly (every 3 months)
     lastInterestRateUpdate?: Date; // Every 6 weeks (Fed meetings)
-    lastBitcoinAdoptionUpdate?: Date; // Slow, continuous but tracked
     lastBtcSupplyDecay?: Date; // Annual decay for lost coins
 
     // Lag effects and expectations
