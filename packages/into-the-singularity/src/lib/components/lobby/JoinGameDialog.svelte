@@ -2,7 +2,7 @@
     import { onMount } from 'svelte';
     import { Modal } from 'shared-ui';
     import type { PlayerSetup, Industry, Location, StartingTier } from '$lib/game/types';
-    import { INDUSTRIES, LOCATIONS, STARTING_TIERS } from '$lib/game/constants';
+    import { INDUSTRIES, LOCATIONS, STARTING_TIER_OPTIONS } from '$lib/game/constants';
     import { formatCompactCurrency } from '$lib/utils/compactNumberFormatting';
 
     interface Props {
@@ -44,11 +44,11 @@
         name: config.name
     }));
 
-    const tiers = Object.entries(STARTING_TIERS).map(([key, config]) => ({
-        key: key as StartingTier,
-        name: key === 'small' ? 'Startup' : key === 'medium' ? 'Medium' : 'Large',
-        capitalRange: config.capitalRange,
-        employeeRange: config.employeeRange
+    const tiers = STARTING_TIER_OPTIONS.map((tier) => ({
+        key: tier.tier,
+        name: tier.label,
+        capitalRange: tier.capitalRange,
+        employeeRange: tier.employeeRange
     }));
 
     // Update company name when dialog opens or playerName changes

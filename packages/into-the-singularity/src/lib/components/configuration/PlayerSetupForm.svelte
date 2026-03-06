@@ -1,6 +1,6 @@
 <script lang="ts">
     import type { Industry, Location, StartingTier } from '$lib/game/types';
-    import { INDUSTRIES, LOCATIONS, STARTING_TIERS } from '$lib/game/constants';
+    import { INDUSTRIES, LOCATIONS, STARTING_TIER_OPTIONS } from '$lib/game/constants';
     import { MetricTooltip } from 'shared-ui';
 
     interface Props {
@@ -100,9 +100,9 @@
             onchange={(e) => onTierChange(e.currentTarget.value as StartingTier)}
             class="select"
         >
-            <option value="small">Startup ($1M-$5M, 10-50 employees)</option>
-            <option value="medium">Medium ($5M-$20M, 50-200 employees)</option>
-            <option value="large">Large ($20M-$100M, 200-1000 employees)</option>
+            {#each STARTING_TIER_OPTIONS as tier}
+                <option value={tier.tier}>{tier.optionLabel}</option>
+            {/each}
         </select>
     </div>
 </section>

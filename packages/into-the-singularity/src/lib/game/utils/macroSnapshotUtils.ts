@@ -7,9 +7,7 @@ import type { MacroState, MacroHistoryEntry, MacroHistorySnapshot, GameState } f
 import {
     RECENT_MONTH_DAYS,
     RECENT_MONTH_GRANULARITY_DAYS,
-    RECENT_YEAR_DAYS,
-    MONTHLY_GRANULARITY_DAYS,
-    YEARLY_GRANULARITY_DAYS
+    RECENT_YEAR_DAYS
 } from '../constants/gameConstants';
 import { calculateAIWorkforcePercentage } from '../macro/macroIndicators';
 import { daysBetween } from './dateUtils';

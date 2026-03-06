@@ -1,10 +1,10 @@
 <script lang="ts">
-    import { END_YEAR_OPTIONS } from '$lib/game/constants';
     import {
-        POLICY_VOTE_TIMEOUT_MS_MIN,
+        END_YEAR_OPTIONS,
         POLICY_VOTE_TIMEOUT_MS_MAX,
+        POLICY_VOTE_TIMEOUT_MS_MIN,
         POLICY_VOTE_TIMEOUT_MS_STEP
-    } from '$lib/game/constants/gameConstants';
+    } from '$lib/game/constants';
     import { MetricTooltip } from 'shared-ui';
 
     interface Props {
@@ -24,9 +24,6 @@
         policyVoteTimeoutMs,
         onPolicyVoteTimeoutMsChange
     }: Props = $props();
-
-    const currentYear = new Date().getFullYear();
-    const availableEndYears = $derived([...END_YEAR_OPTIONS].filter((y) => y >= currentYear));
 
     function formatPolicyTimeout(ms: number): string {
         if (ms === 0) return 'No vote';
@@ -96,7 +93,7 @@
             }}
         >
             <option value="">Unlimited</option>
-            {#each availableEndYears as year}
+            {#each END_YEAR_OPTIONS as year}
                 <option value={year}>{year}</option>
             {/each}
         </select>

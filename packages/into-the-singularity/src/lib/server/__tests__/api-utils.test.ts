@@ -1,5 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import {
+    POLICY_VOTE_TIMEOUT_MS_MAX,
+    POLICY_VOTE_TIMEOUT_MS_STEP,
+    STARTING_TIER_IDS
+} from '$lib/game/constants';
+import {
     validateGameConfig,
     validatePlayerSetup,
     versionConflictResponse,
@@ -32,6 +37,21 @@ describe('validateGameConfig', () => {
         expect(validateGameConfig({ ...validConfig, maxPlayers: 101 })).toEqual({
             valid: false,
             error: 'Max players must be between 2 and 100'
+        });
+    });
+
+    it('rejects non-finite numeric values', () => {
+        expect(validateGameConfig({ ...validConfig, maxPlayers: Number.NaN })).toEqual({
+            valid: false,
+            error: 'Max players must be between 2 and 100'
+        });
+        expect(validateGameConfig({ ...validConfig, aiPlayerCount: Number.NaN })).toEqual({
+            valid: false,
+            error: 'AI player count must be between 0 and (maxPlayers - 1)'
+        });
+        expect(validateGameConfig({ ...validConfig, baseTimeRate: Number.POSITIVE_INFINITY })).toEqual({
+            valid: false,
+            error: 'Base time rate must be between 0 and 10'
         });
     });
 
@@ -68,6 +88,28 @@ describe('validateGameConfig', () => {
         expect(validateGameConfig({ ...validConfig, endCondition: { type: 'endYear', year: 1999 } })).toEqual({
             valid: false,
             error: 'End year must be one of 2028, 2030, 2035, 2040, 2045, 2050'
+        });
+    });
+
+    it('rejects invalid end condition types', () => {
+        expect(validateGameConfig({ ...validConfig, endCondition: { type: 'never' } })).toEqual({
+            valid: false,
+            error: 'End condition type must be "any" or "endYear"'
+        });
+    });
+
+    it('validates policy vote timeout bounds and step size', () => {
+        expect(validateGameConfig({ ...validConfig, policyVoteTimeoutMs: 0 })).toEqual({ valid: true });
+        expect(validateGameConfig({ ...validConfig, policyVoteTimeoutMs: POLICY_VOTE_TIMEOUT_MS_MAX })).toEqual({
+            valid: true
+        });
+        expect(validateGameConfig({ ...validConfig, policyVoteTimeoutMs: POLICY_VOTE_TIMEOUT_MS_STEP - 1 })).toEqual({
+            valid: false,
+            error: 'Policy vote timeout must be 0 (no vote) or between 30s and 5m in 30s steps'
+        });
+        expect(validateGameConfig({ ...validConfig, policyVoteTimeoutMs: POLICY_VOTE_TIMEOUT_MS_MAX + 1 })).toEqual({
+            valid: false,
+            error: 'Policy vote timeout must be 0 (no vote) or between 30s and 5m in 30s steps'
         });
     });
 });
@@ -114,6 +156,12 @@ describe('validatePlayerSetup', () => {
             valid: false,
             error: 'Invalid starting tier'
         });
+    });
+
+    it('accepts every configured starting tier', () => {
+        for (const tier of STARTING_TIER_IDS) {
+            expect(validatePlayerSetup({ ...validSetup, startingTier: tier })).toEqual({ valid: true });
+        }
     });
 });
 
