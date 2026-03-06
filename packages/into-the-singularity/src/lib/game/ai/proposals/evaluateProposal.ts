@@ -63,11 +63,10 @@ function getTradeDecision(
 function getPatentLicenseSuggestedTotal(
     ids: string[],
     licensor: Company,
-    licensee: Company,
-    macro: GameState['macro']
+    licensee: Company
 ): number {
     return ids.reduce((total, id) => {
-        return total + suggestedLicensableValue(id, licensor, licensee, macro);
+        return total + suggestedLicensableValue(id, licensor, licensee);
     }, 0);
 }
 
@@ -83,14 +82,12 @@ function getPatentLicenseDecision(
     proposal: Proposal,
     licensee: Company,
     licensor: Company,
-    macro: GameState['macro'],
     threshold: number
 ): AiProposalResponse {
     const suggestedTotal = getPatentLicenseSuggestedTotal(
         proposal.terms.licensesFromInitiator ?? [],
         licensor,
-        licensee,
-        macro
+        licensee
     );
     const fee = proposal.terms.licenseFee ?? 0;
     if (fee <= suggestedTotal * (1 / threshold)) return { response: 'accept' };
@@ -101,20 +98,17 @@ function getCrossLicenseDecision(
     proposal: Proposal,
     aiCompany: Company,
     fromCompany: Company,
-    macro: GameState['macro'],
     threshold: number
 ): AiProposalResponse {
     const valueToAi = getPatentLicenseSuggestedTotal(
         proposal.terms.licensesFromInitiator ?? [],
         fromCompany,
-        aiCompany,
-        macro
+        aiCompany
     );
     const valueFromAi = getPatentLicenseSuggestedTotal(
         proposal.terms.licensesFromRecipient ?? [],
         aiCompany,
-        fromCompany,
-        macro
+        fromCompany
     );
     const totalToAi = valueToAi + getCrossLicenseFeeFromInitiator(proposal.terms);
     const totalFromAi = valueFromAi + getCrossLicenseFeeFromRecipient(proposal.terms);
@@ -170,11 +164,11 @@ export function evaluateProposalForAI(
     }
 
     if (proposal.type === 'patent_license') {
-        return getPatentLicenseDecision(proposal, aiCompany, fromCompany, gameState.macro, threshold);
+        return getPatentLicenseDecision(proposal, aiCompany, fromCompany, threshold);
     }
 
     if (proposal.type === 'cross_license') {
-        return getCrossLicenseDecision(proposal, aiCompany, fromCompany, gameState.macro, threshold);
+        return getCrossLicenseDecision(proposal, aiCompany, fromCompany, threshold);
     }
 
     if (proposal.type === 'business_unit_sale') {

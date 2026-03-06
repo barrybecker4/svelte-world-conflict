@@ -1,55 +1,12 @@
-import { describe, it, expect } from 'vitest';
-import type { MacroState } from '$lib/game/types';
-import type { Company } from '$lib/game/types';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Industry } from '$lib/game/types/core';
 import { CorporateCalculator } from '$lib/game/company/CorporateCalculator';
 import { INDUSTRIES } from '$lib/game/constants';
+import { makeCompany, makeMacro, makeTechState } from '$lib/game/company/testUtils/factories';
 
-function makeMacro(overrides: Partial<MacroState> = {}): MacroState {
-    return {
-        gdpGrowthRate: 0.02,
-        yearsElapsed: 0,
-        industryTAMModifiers: undefined,
-        monetaryStandard: 'fiat',
-        cumulativeInflation: 0,
-        bitcoinAdoption: 0,
-        achievedMilestones: [],
-        ...overrides
-    } as MacroState;
-}
-
-function makeCompanyForHeadcount(overrides: {
-    humanEmployees?: number;
-    aiEmployees?: { assistants: number; workers: number; managers: number; executives: number };
-    techState?: { unlockedMilestones: string[]; unlockedPatents?: string[]; licensedMilestones?: Map<string, string[]> };
-}): Company {
-    const base = {
-        humanEmployees: 0,
-        aiEmployees: { assistants: 0, workers: 0, managers: 0, executives: 0 },
-        industry: 'ai_ml' as Industry,
-        techState: {
-            cumulativeRDSpend: 0,
-            rdEfficiency: 1,
-            milestoneProgress: new Map(),
-            unlockedMilestones: [] as string[],
-            firstMoverBonuses: new Map(),
-            rdFocus: null,
-            unlockedPatents: [] as string[],
-            patentProgress: new Map()
-        }
-    };
-    const t = overrides.techState;
-    return {
-        ...base,
-        ...overrides,
-        techState: {
-            ...base.techState,
-            unlockedMilestones: t?.unlockedMilestones ?? base.techState.unlockedMilestones,
-            unlockedPatents: t?.unlockedPatents ?? base.techState.unlockedPatents,
-            licensedMilestones: t?.licensedMilestones
-        }
-    } as Company;
-}
+afterEach(() => {
+    vi.useRealTimers();
+});
 
 describe('CorporateCalculator.calculateCurrentTAM', () => {
     it('increases TAM with cumulative inflation under fiat', () => {
@@ -114,13 +71,13 @@ describe('CorporateCalculator.calculateCurrentTAM', () => {
 
 describe('CorporateCalculator.calculateEffectiveRevenueHeadcount', () => {
     it('equals human count when no AI', () => {
-        const company = makeCompanyForHeadcount({ humanEmployees: 40 });
+        const company = makeCompany({ humanEmployees: 40 });
         const macro = makeMacro({ yearsElapsed: 0 });
         expect(CorporateCalculator.calculateEffectiveRevenueHeadcount(company, macro)).toBe(40);
     });
 
     it('human + AI equivalent when productivity is 1', () => {
-        const company = makeCompanyForHeadcount({
+        const company = makeCompany({
             humanEmployees: 10,
             aiEmployees: { assistants: 0, workers: 20, managers: 0, executives: 0 }
         });
@@ -133,8 +90,8 @@ describe('CorporateCalculator.calculateEffectiveRevenueHeadcount', () => {
     });
 
     it('effective headcount is higher when AI productivity multiplier > 1 (later years)', () => {
-        const humanOnly = makeCompanyForHeadcount({ humanEmployees: 50 });
-        const aiHeavy = makeCompanyForHeadcount({
+        const humanOnly = makeCompany({ humanEmployees: 50 });
+        const aiHeavy = makeCompany({
             humanEmployees: 10,
             aiEmployees: { assistants: 0, workers: 40, managers: 0, executives: 0 }
         });
@@ -148,5 +105,59 @@ describe('CorporateCalculator.calculateEffectiveRevenueHeadcount', () => {
         expect(humanLate).toBe(50);
         expect(aiLate).toBeGreaterThan(aiEarly);
         expect(aiLate).toBeGreaterThan(50);
+    });
+});
+
+describe('CorporateCalculator AI economics', () => {
+    it('does not depend on wall-clock time for AI costs', () => {
+        const aiEmployees = { assistants: 0, workers: 5, managers: 0, executives: 0 };
+        const macro = makeMacro({ yearsElapsed: 2 });
+
+        vi.useFakeTimers();
+        vi.setSystemTime(new Date('2030-01-01'));
+        const first = CorporateCalculator.calculateAICosts(aiEmployees, macro);
+
+        vi.setSystemTime(new Date('2040-01-01'));
+        const second = CorporateCalculator.calculateAICosts(aiEmployees, macro);
+
+        expect(second).toBe(first);
+    });
+
+    it('increases AI productivity with milestones and later game years', () => {
+        const company = makeCompany({
+            techState: makeTechState({ unlockedMilestones: ['ai_workers_viable', 'agi'] })
+        });
+        const early = CorporateCalculator.calculateAIProductivityMultiplier(
+            company,
+            makeMacro(),
+            2024
+        );
+        const late = CorporateCalculator.calculateAIProductivityMultiplier(
+            company,
+            makeMacro({ achievedMilestones: ['agi'] }),
+            2035
+        );
+
+        expect(late).toBeGreaterThan(early);
+    });
+
+    it('reduces effective AI cost when game year advances', () => {
+        const company = makeCompany({
+            techState: makeTechState({ unlockedMilestones: ['ai_workers_viable'] })
+        });
+        const macro = makeMacro();
+
+        const early = CorporateCalculator.calculateEffectiveAICostPerHumanEquivalent(
+            company,
+            macro,
+            2024
+        );
+        const late = CorporateCalculator.calculateEffectiveAICostPerHumanEquivalent(
+            company,
+            macro,
+            2035
+        );
+
+        expect(late).toBeLessThan(early);
     });
 });

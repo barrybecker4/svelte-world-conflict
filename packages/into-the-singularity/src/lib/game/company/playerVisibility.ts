@@ -4,11 +4,11 @@
 
 import type { Company, PublicCompanyInfo, GameState, Alliance } from '$lib/game/types';
 
-/** Milestone id substrings that count as "major" for public display */
-export const MAJOR_MILESTONE_KEYWORDS = ['AGI', 'ASI', 'singularity', 'fusion', 'quantum'];
+export const MAJOR_MILESTONE_KEYWORDS = ['agi', 'asi', 'singularity', 'fusion', 'quantum'];
 
 function isMajorMilestone(milestoneId: string): boolean {
-    return MAJOR_MILESTONE_KEYWORDS.some(kw => milestoneId.includes(kw));
+    const milestoneTokens = milestoneId.toLowerCase().split(/[^a-z0-9]+/);
+    return MAJOR_MILESTONE_KEYWORDS.some(keyword => milestoneTokens.includes(keyword));
 }
 
 /**

@@ -2,8 +2,8 @@
 
 import type { Company } from '../types';
 import { objectToMap } from './serializationUtils';
-import { getPatentsForIndustry } from '../patents/patents';
 import { INDUSTRIES } from '../constants';
+import { buildInitialTechState } from '../company/companyInit';
 
 function ensureMap<K extends string | number, V>(
     value: Record<string, V> | Map<K, V> | undefined | null,
@@ -24,7 +24,13 @@ export class CompanyDeserializer {
         if (!company.industry || !(company.industry in INDUSTRIES)) {
             throw new Error(`Invalid industry for company ${company.id}: ${company.industry}`);
         }
-        company.techState = company.techState ?? ({} as Company['techState']);
+
+        const defaultTechState = buildInitialTechState(company.industry);
+        company.techState = {
+            ...defaultTechState,
+            ...(company.techState ?? {})
+        };
+
         const ts = company.techState;
         ts.milestoneProgress = ensureMap(ts.milestoneProgress as Record<string, number> | Map<string, number> | undefined, new Map());
         ts.firstMoverBonuses = ensureMap(ts.firstMoverBonuses as Record<string, number> | Map<string, number> | undefined, new Map());
@@ -33,10 +39,27 @@ export class CompanyDeserializer {
             ts.licensedMilestones as Record<string, string[]> | Map<string, string[]> | undefined,
             new Map()
         );
-        if (!Array.isArray(ts.unlockedPatents)) {
-            const first = getPatentsForIndustry(company.industry)[0];
-            ts.unlockedPatents = first ? [first.id] : [];
+
+        if (!Array.isArray(ts.unlockedMilestones)) {
+            ts.unlockedMilestones = [];
         }
+
+        if (!Array.isArray(ts.unlockedPatents)) {
+            ts.unlockedPatents = defaultTechState.unlockedPatents;
+        }
+
+        if (typeof ts.cumulativeRDSpend !== 'number') {
+            ts.cumulativeRDSpend = 0;
+        }
+
+        if (typeof ts.rdEfficiency !== 'number') {
+            ts.rdEfficiency = 1;
+        }
+
+        if (ts.rdFocus != null && typeof ts.rdFocus !== 'string') {
+            ts.rdFocus = null;
+        }
+
         if (company.portfolio?.player_companies != null) {
             company.portfolio.player_companies = ensureMap(
                 company.portfolio.player_companies as Record<string, number> | Map<string, number>,

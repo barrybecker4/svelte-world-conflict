@@ -36,10 +36,10 @@
         licensor: Company | null,
         licensee: Company | null
     ): number {
-        if (!macro || !licensor) return 0;
+        if (!licensor) return 0;
 
         return ids.reduce((sum, id) => {
-            return sum + suggestedLicensableValue(id, licensor, licensee, macro);
+            return sum + suggestedLicensableValue(id, licensor, licensee);
         }, 0);
     }
 
@@ -395,11 +395,11 @@
                     />
                     {#if (terms.licensesFromInitiator?.length ?? 0) > 0 && macro && selectedTargetCompany}
                         <p class="text-xs text-gray-500 mb-2">
-                            Suggested total: {formatCurrency((terms.licensesFromInitiator ?? []).reduce((s, id) => s + suggestedLicensableValue(id, company, selectedTargetCompany, macro), 0))}
+                            Suggested total: {formatCurrency((terms.licensesFromInitiator ?? []).reduce((s, id) => s + suggestedLicensableValue(id, company, selectedTargetCompany), 0))}
                         </p>
                     {:else if (terms.licensesFromInitiator?.length ?? 0) > 0 && macro}
                         <p class="text-xs text-gray-500 mb-2">
-                            Suggested total: {formatCurrency((terms.licensesFromInitiator ?? []).reduce((s, id) => s + suggestedLicensableValue(id, company, null, macro), 0))}
+                            Suggested total: {formatCurrency((terms.licensesFromInitiator ?? []).reduce((s, id) => s + suggestedLicensableValue(id, company, null), 0))}
                         </p>
                     {/if}
                 {/if}

@@ -1,6 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import type { Company, Industry, MacroState } from '$lib/game/types';
-import { createEmptyPortfolio } from '$lib/game/market/investments';
+import type { Industry } from '$lib/game/types';
 import {
     getAnnualRevenue,
     getEffectiveHumanSalary,
@@ -10,160 +9,8 @@ import {
     suggestedLicenseValue,
     suggestedPatentLicenseValue
 } from '$lib/game/company/formulas';
-
-function makeCompany(overrides: Partial<Company> & { industry: Industry }): Company {
-    const dailyCosts = {
-        payroll: 0,
-        aiServices: 0,
-        infrastructure: 0,
-        debtService: 0,
-        rdSpend: 0,
-        marketingSpend: 0,
-        total: 0
-    };
-    const base: Company = {
-        id: 'c1',
-        name: 'Test Co',
-        founderId: 'p1',
-        industry: 'ai_ml',
-        location: 'san_francisco',
-        status: 'active',
-        cash: 1e6,
-        creditLine: 0,
-        creditUsed: 0,
-        totalDebt: 0,
-        dailyRevenue: 0,
-        dailyCosts,
-        weeklyRevenue: 0,
-        trailingAnnualRevenue: 1e6,
-        revenueGrowthRate: 0,
-        valuation: 5e6,
-        valuationAtStartOfYear: 5e6,
-        sharesOutstanding: 1_000_000,
-        sharePrice: 5,
-        profitMargin: 0,
-        netWorth: 6e6,
-        marketShare: 0.01,
-        productQuality: 50,
-        brandStrength: 50,
-        humanEmployees: 10,
-        aiEmployees: { assistants: 0, workers: 0, managers: 0, executives: 0 },
-        humanWorkforce: { count: 10, averageSalary: 100_000 },
-        weeklyBudget: {
-            rdPercent: 20,
-            marketingPercent: 15,
-            engineeringPercent: 0,
-            manufacturingPercent: 0,
-            aiPayrollPercent: 0,
-            hiringPlan: { humans: 0, aiAssistants: 0, aiWorkers: 0, aiManagers: 0, aiExecutives: 0 },
-            investmentOrders: [],
-            loanRequest: 0,
-            loanRepayment: 0
-        },
-        weeklyBudgetRemaining: 100_000,
-        portfolio: createEmptyPortfolio(),
-        techState: {
-            cumulativeRDSpend: 0,
-            rdEfficiency: 1,
-            milestoneProgress: new Map(),
-            unlockedMilestones: [],
-            firstMoverBonuses: new Map(),
-            rdFocus: null,
-            unlockedPatents: [],
-            patentProgress: new Map()
-        },
-        humanityMetrics: {
-            techAcceleration: 0,
-            jobsCreatedNet: 0,
-            ubiContributions: 0,
-            openResearch: 0,
-            crisisMitigation: 0,
-            survivalBonus: 0,
-            massLayoffs: 0,
-            workerExploitation: 0,
-            crisisProfiteering: 0
-        },
-        timeVote: 1
-    };
-    return { ...base, ...overrides };
-}
-
-function makeMacro(overrides: Partial<MacroState> = {}): MacroState {
-    return {
-        gdpGrowthRate: 0.025,
-        globalGdp: 100e12,
-        inflationRate: 0.03,
-        interestRate: 0.05,
-        unemploymentRate: 0.05,
-        debtToGdp: 1,
-        laborForce: 160e6,
-        assetPrices: { stockIndex: 100, bondIndex: 100, gold: 2000, bitcoin: 50000, realEstate: 300000 },
-        marketSentiment: 0.5,
-        fearIndex: 20,
-        monetaryStandard: 'fiat',
-        fiatConfidence: 95,
-        bitcoinAdoption: 1,
-        btcCirculatingSupply: 19.5e6,
-        btcDeflationRate: 0,
-        cumulativeInflation: 0,
-        yearsOnBtcStandard: 0,
-        achievedMilestones: [],
-        globalAIPopulation: { total: 0, byTier: { assistant: 0, worker: 0, manager: 0, executive: 0 } },
-        aiProductivityGain: 0,
-        energyCostMultiplier: 1,
-        techProgressMultiplier: {},
-        globalPopulation: 8e9,
-        populationGrowthRateMultiplier: 1,
-        lifeExpectancy: 75,
-        ubiAmount: 0,
-        politicalStability: 0.8,
-        regulatoryEnvironment: {
-            ai_ml: 0.5,
-            robotics: 0.5,
-            biotech: 0.5,
-            energy: 0.5,
-            finance: 0.5,
-            semiconductors: 0.5,
-            consumer_tech: 0.5,
-            defense: 0.5
-        },
-        activeEvents: [],
-        pendingCascades: [],
-        policyDecisions: new Map(),
-        pendingPolicyQuestions: [],
-        yearsElapsed: 0,
-        singularityReached: false,
-        lastGdpUpdate: new Date(),
-        lastInflationUpdate: new Date(),
-        lastUnemploymentUpdate: new Date(),
-        lastInterestRateUpdate: new Date(),
-        lastBitcoinAdoptionUpdate: new Date(),
-        lastBtcSupplyDecay: new Date(),
-        interestRateHistory: [0.05],
-        effectiveInterestRate: 0.05,
-        marketStress: 0,
-        expectedInflation: 0.03,
-        expectedInterestRate: 0.05,
-        unemploymentHistory: [0.05],
-        previousUnemploymentRate: 0.05,
-        aggregateWealth: 0,
-        previousAggregateWealth: 0,
-        wealthChangeRate: 0,
-        assetCorrelations: {
-            stockBond: 0,
-            stockGold: 0,
-            stockBitcoin: 0,
-            stockRealEstate: 0,
-            bondGold: 0,
-            bondBitcoin: 0,
-            bondRealEstate: 0,
-            goldBitcoin: 0.1,
-            goldRealEstate: 0.1,
-            bitcoinRealEstate: 0.1
-        },
-        ...overrides
-    } as MacroState;
-}
+import { makeCompany, makeMacro } from '$lib/game/company/testUtils/factories';
+import { getPatentsForIndustry } from '$lib/game/patents/patents';
 
 describe('getAnnualRevenue', () => {
     it('returns 0 when trailing and daily revenue are zero', () => {
@@ -446,36 +293,46 @@ describe('suggestedLicenseValue', () => {
     it('returns 0 when milestone is not found', () => {
         const company = makeCompany({ industry: 'ai_ml', valuation: 1e6 });
         company.techState.unlockedMilestones = [];
-        const macro = makeMacro();
-        expect(suggestedLicenseValue('nonexistent_milestone', company, macro)).toBe(0);
+        expect(suggestedLicenseValue('nonexistent_milestone', company)).toBe(0);
     });
 
     it('returns 0 when company has not unlocked the milestone', () => {
         const company = makeCompany({ industry: 'ai_ml', valuation: 1e6 });
         company.techState.unlockedMilestones = [];
-        const macro = makeMacro();
-        expect(suggestedLicenseValue('agi', company, macro)).toBe(0);
+        expect(suggestedLicenseValue('agi', company)).toBe(0);
     });
 
     it('returns 0 when company valuation is 0', () => {
         const company = makeCompany({ industry: 'ai_ml', valuation: 0 });
         company.techState.unlockedMilestones = ['agi'];
-        const macro = makeMacro();
-        expect(suggestedLicenseValue('agi', company, macro)).toBe(0);
+        expect(suggestedLicenseValue('agi', company)).toBe(0);
+    });
+
+    it('returns positive value when milestone is unlocked', () => {
+        const company = makeCompany({ industry: 'ai_ml', valuation: 2e6 });
+        company.techState.unlockedMilestones = ['agi'];
+        expect(suggestedLicenseValue('agi', company)).toBeGreaterThan(0);
     });
 });
 
 describe('suggestedPatentLicenseValue', () => {
     it('returns 0 when patent is not found', () => {
         const company = makeCompany({ industry: 'ai_ml', valuation: 1e6 });
-        const macro = makeMacro();
-        expect(suggestedPatentLicenseValue('nonexistent_patent', company, null, macro)).toBe(0);
+        expect(suggestedPatentLicenseValue('nonexistent_patent', company, null)).toBe(0);
     });
 
     it('returns 0 when licensor has not unlocked the patent', () => {
         const company = makeCompany({ industry: 'ai_ml', valuation: 1e6 });
         company.techState.unlockedPatents = [];
-        const macro = makeMacro();
-        expect(suggestedPatentLicenseValue('some_patent_id', company, null, macro)).toBe(0);
+        expect(suggestedPatentLicenseValue('some_patent_id', company, null)).toBe(0);
+    });
+
+    it('returns positive value for unlocked patent with matching licensee industry', () => {
+        const patentId = getPatentsForIndustry('ai_ml')[0].id;
+        const licensor = makeCompany({ industry: 'ai_ml', valuation: 2e6 });
+        const licensee = makeCompany({ id: 'c2', industry: 'ai_ml' });
+        licensor.techState.unlockedPatents = [patentId];
+
+        expect(suggestedPatentLicenseValue(patentId, licensor, licensee)).toBeGreaterThan(0);
     });
 });
