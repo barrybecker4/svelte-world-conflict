@@ -33,7 +33,7 @@ import {
     EXTERNAL_BTC_HOLDING_FRACTION
 } from '$lib/game/constants/gameConstants';
 import { SHARE_PRICE_WARNING_BASELINE_RATIO } from '$lib/game/constants/bitcoinConstants';
-import { getBaselineSharePriceForWarning } from '$lib/game/company/purchasingPower';
+import { getDeflationAdjustedBaselineSharePriceForWarning } from '$lib/game/company/purchasingPower';
 
 /**
  * Under Bitcoin standard, portfolio.bitcoin was merged into cash at transition.
@@ -89,7 +89,7 @@ function hasUnvotedQuestion(
     return !!unvoted;
 }
 
-const SHARE_PRICE_WARNING_COOLDOWN_MS = 7 * 24 * 60 * 60 * 1000;
+const SHARE_PRICE_WARNING_COOLDOWN_MS = 180 * 24 * 60 * 60 * 1000;
 
 export interface GameLoopBroadcastState {
     lastBroadcastTime: number;
@@ -281,7 +281,7 @@ export class GameLoop {
         const GRACE_PERIOD_DAYS = 7;
         const macro = this.state.macro;
         const isBitcoinStandard = macro.monetaryStandard === 'bitcoin';
-        const baselineSharePrice = getBaselineSharePriceForWarning(
+        const baselineSharePrice = getDeflationAdjustedBaselineSharePriceForWarning(
             company,
             macro,
             this.state.currentDate

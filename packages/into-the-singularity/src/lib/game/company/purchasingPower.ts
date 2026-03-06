@@ -9,6 +9,7 @@ import {
     MIN_SHARE_PRICE_BTC_BANKRUPTCY,
     MIN_SHARE_PRICE_BTC_WARNING
 } from '$lib/game/constants/bitcoinConstants';
+import { getDayOfYear } from '$lib/game/utils/dateUtils';
 
 /**
  * Baseline share price for the low-price warning. Under Bitcoin standard, if the transition
@@ -40,6 +41,25 @@ export function getBaselineSharePriceForWarning(
         }
     }
     return defaultBaseline;
+}
+
+/**
+ * Deflation-adjusted baseline for the low-price warning under Bitcoin standard.
+ * So that unchanged real value (nominal price falling with deflation) does not trigger a warning.
+ * Under fiat/transitional returns the same as getBaselineSharePriceForWarning.
+ */
+export function getDeflationAdjustedBaselineSharePriceForWarning(
+    company: Company,
+    macro: MacroState,
+    currentDate: Date
+): number {
+    const baseline = getBaselineSharePriceForWarning(company, macro, currentDate);
+    if (macro.monetaryStandard !== 'bitcoin' || baseline <= 0) return baseline;
+    const r = macro.btcDeflationRate ?? 0;
+    if (r <= 0) return baseline;
+    const dayOfYear = getDayOfYear(currentDate);
+    const fractionOfYear = (dayOfYear - 1) / 365;
+    return baseline * Math.pow(1 - r, fractionOfYear);
 }
 
 /** Multiplier for base-dollar constants: under inflation, costs rise; under deflation, costs fall. */

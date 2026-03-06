@@ -12,7 +12,11 @@ import {
     EXTERNAL_BTC_HOLDING_FRACTION,
     SHARE_PRICE_WARNING_BASELINE_RATIO
 } from '$lib/game/constants/bitcoinConstants';
-import { getMinSharePriceBtcBankruptcy, getBaselineSharePriceForWarning } from '$lib/game/company/purchasingPower';
+import {
+    getMinSharePriceBtcBankruptcy,
+    getBaselineSharePriceForWarning,
+    getDeflationAdjustedBaselineSharePriceForWarning
+} from '$lib/game/company/purchasingPower';
 import { RandomNumberGenerator } from 'multiplayer-framework/shared';
 import { calculatePortfolioValue } from '$lib/game/market/investments';
 import { CorporateCalculator } from '$lib/game/company/CorporateCalculator';
@@ -113,9 +117,14 @@ export function updateCompany(company: Company, state: GameState, options?: Upda
             }
             if (sharePriceBankrupt) {
                 const previousPrice = options?.previousSharePrice ?? company.sharePrice;
+                const adjustedBaseline = getDeflationAdjustedBaselineSharePriceForWarning(
+                    company,
+                    macro,
+                    state.currentDate
+                );
                 if (
-                    baselineSharePrice > 0 &&
-                    previousPrice >= baselineSharePrice * SHARE_PRICE_WARNING_BASELINE_RATIO
+                    adjustedBaseline > 0 &&
+                    previousPrice >= adjustedBaseline * SHARE_PRICE_WARNING_BASELINE_RATIO
                 ) {
                     const pct = Math.round(SHARE_PRICE_WARNING_BASELINE_RATIO * 100);
                     const warningDesc = `${company.name}'s stock has dropped to ${pct}% or less of its start-of-year level (current: ${company.sharePrice.toFixed(6)} BTC/share). Bankruptcy risk is imminent.`;
