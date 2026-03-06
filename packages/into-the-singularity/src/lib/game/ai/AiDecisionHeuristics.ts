@@ -245,9 +245,43 @@ const MIN_CASH_FOR_BTC_CONVERSION = 1000;
 /** Fraction of cash to convert when bitcoin standard approaching (60-80% range) */
 const BITCOIN_STANDARD_CONVERSION_FRACTION = 0.7;
 
+/** Minimum adoption (0-100) for "all companies get some BTC" nudge when they have 0 */
+const MIN_ADOPTION_FOR_ANY_BTC = 10;
+
+/** Easy AI buys BTC only when adoption exceeds this (0-100) */
+const EASY_BTC_ADOPTION_THRESHOLD = 10;
+
+/** Medium AI buys BTC when adoption exceeds this (0-100) */
+const MEDIUM_BTC_ADOPTION_THRESHOLD = 2;
+
+/** When adoption >= this, use higher invest caps and stronger BTC allocation so AIs accumulate meaningful BTC */
+const HIGH_ADOPTION_THRESHOLD = 30;
+
+/** From this adoption onward, all companies get strong BTC incentive: lower cash gate, reserved BTC budget share */
+const ADOPTION_BTC_PRIORITY = 10;
+
+/** When adoption >= ADOPTION_BTC_PRIORITY, reserve at least this fraction of the weekly invest cap for BTC first */
+const MIN_BTC_SHARE_OF_CAP_WHEN_ADOPTION_ABOVE_10 = 0.4;
+
+/** Hard AI: reserve this fraction of cap for BTC (higher than others so they buy early and often) */
+const HARD_MIN_BTC_SHARE_OF_CAP = 0.5;
+
+/** Minimum cash ratio to allow asset purchases. Hard uses lower gate so they invest (and buy BTC) more often. */
+const MIN_CASH_RATIO_TO_INVEST = 0.15;
+const MIN_CASH_RATIO_TO_INVEST_HARD = 0.08;
+
+/** Sentiment above this: AI considers buying stocks (lower = buy stocks more often) */
+const STOCK_BUY_SENTIMENT_THRESHOLD = 0.25;
+
+/** Cash ratio below this: AI sells assets to raise cash (lower = sell only when more desperate) */
+const CASH_RATIO_SELL_THRESHOLD = 0.05;
+
+/** Fraction of each asset to sell when cash-poor (was 0.5; 0.25 = sell 25% only) */
+const SELL_FRACTION_WHEN_CASH_POOR = 0.25;
+
 /**
  * Decide investment orders. Conservative and difficulty-aware.
- * Sells assets when cash-poor to avoid bankruptcy.
+ * Sells assets when cash-poor to avoid bankruptcy. Sells stocks/gold/bonds first; BTC only as last resort.
  * Once bitcoin_standard_approaching has fired, AI companies convert cash to BTC at a random week during the 6-month window.
  */
 export function decideInvestments(context: AIDecisionContext): WeeklyBudget['investmentOrders'] {
@@ -288,31 +322,65 @@ export function decideInvestments(context: AIDecisionContext): WeeklyBudget['inv
         }
     }
 
-    if (cashRatio < 0.08) {
+    if (cashRatio < CASH_RATIO_SELL_THRESHOLD) {
         const portfolio = company.portfolio;
-        if (portfolio.bitcoin > 0 && macro.assetPrices.bitcoin > 0) {
-            const sellQty = Math.floor(portfolio.bitcoin * 0.5);
-            if (sellQty > 0) {
-                orders.push({ asset: 'bitcoin', type: 'market', side: 'sell', amount: sellQty });
-            }
-        }
-        if (portfolio.stock_index > 0 && macro.assetPrices.stockIndex > 0) {
-            const sellQty = Math.floor(portfolio.stock_index * 0.5);
+        const frac = SELL_FRACTION_WHEN_CASH_POOR;
+        if (portfolio.stock_index > 0 && (macro.assetPrices?.stockIndex ?? 0) > 0) {
+            const sellQty = Math.floor(portfolio.stock_index * frac);
             if (sellQty > 0) {
                 orders.push({ asset: 'stock_index', type: 'market', side: 'sell', amount: sellQty });
             }
         }
+        if (portfolio.gold > 0 && (macro.assetPrices?.gold ?? 0) > 0) {
+            const sellQty = Math.floor(portfolio.gold * frac);
+            if (sellQty > 0) {
+                orders.push({ asset: 'gold', type: 'market', side: 'sell', amount: sellQty });
+            }
+        }
+        if (portfolio.bond_index > 0 && (macro.assetPrices?.bondIndex ?? 0) > 0) {
+            const sellQty = Math.floor(portfolio.bond_index * frac);
+            if (sellQty > 0) {
+                orders.push({ asset: 'bond_index', type: 'market', side: 'sell', amount: sellQty });
+            }
+        }
+        const hasOtherLiquid =
+            portfolio.stock_index > 0 || portfolio.gold > 0 || portfolio.bond_index > 0;
+        if (
+            !hasOtherLiquid &&
+            portfolio.bitcoin > 0 &&
+            (macro.assetPrices?.bitcoin ?? 0) > 0
+        ) {
+            const sellQty = Math.floor(portfolio.bitcoin * frac);
+            if (sellQty > 0) {
+                orders.push({ asset: 'bitcoin', type: 'market', side: 'sell', amount: sellQty });
+            }
+        }
         return orders;
     }
 
-    if (cashRatio < 0.25) {
+    const highAdoption = macro.bitcoinAdoption >= HIGH_ADOPTION_THRESHOLD;
+    const btcPriorityAdoption = macro.bitcoinAdoption >= ADOPTION_BTC_PRIORITY;
+    const hardBtcEarly = difficulty === 'hard';
+    const cashGate = difficulty === 'hard' ? MIN_CASH_RATIO_TO_INVEST_HARD : MIN_CASH_RATIO_TO_INVEST;
+    if (cashRatio < cashGate) {
         return orders;
     }
 
-    const investCapPct = getDifficultyMultiplier(difficulty, { easy: 0.05, medium: 0.12, hard: 0.2 });
+    const investCapPct =
+        highAdoption
+            ? getDifficultyMultiplier(difficulty, { easy: 0.10, medium: 0.20, hard: 0.35 })
+            : btcPriorityAdoption || hardBtcEarly
+              ? getDifficultyMultiplier(difficulty, { easy: 0.08, medium: 0.16, hard: 0.32 })
+              : getDifficultyMultiplier(difficulty, { easy: 0.07, medium: 0.15, hard: 0.28 });
     const maxInvestTotal = company.cash * investCapPct;
     let investedSoFar = 0;
-    const MIN_ORDER = 100;
+    const MIN_ORDER = 50;
+    const portfolio = company.portfolio;
+    const btcPrice = macro.assetPrices?.bitcoin ?? 0;
+    const btcOnlyBand =
+        (highAdoption || btcPriorityAdoption || hardBtcEarly) &&
+        cashRatio >= cashGate &&
+        cashRatio < 0.25;
 
     function addBuy(
         asset: 'bitcoin' | 'stock_index' | 'bond_index' | 'gold',
@@ -329,32 +397,80 @@ export function decideInvestments(context: AIDecisionContext): WeeklyBudget['inv
         investedSoFar += amount;
     }
 
+    const getSomeBtcRuns =
+        portfolio.bitcoin === 0 &&
+        btcPrice > 0 &&
+        investedSoFar < maxInvestTotal &&
+        (macro.bitcoinAdoption >= MIN_ADOPTION_FOR_ANY_BTC || hardBtcEarly);
+    if (getSomeBtcRuns) {
+        const getSomeBtcFraction =
+            highAdoption
+                ? getDifficultyMultiplier(difficulty, { easy: 0.06, medium: 0.10, hard: 0.15 })
+                : btcPriorityAdoption || hardBtcEarly
+                  ? getDifficultyMultiplier(difficulty, { easy: 0.05, medium: 0.08, hard: 0.12 })
+                  : getDifficultyMultiplier(difficulty, { easy: 0.03, medium: 0.05, hard: 0.08 });
+        addBuy('bitcoin', getSomeBtcFraction, 'bitcoin', true);
+    }
+
+    if (
+        (btcPriorityAdoption || hardBtcEarly) &&
+        btcPrice > 0 &&
+        investedSoFar < maxInvestTotal
+    ) {
+        const btcOrderedSoFar = orders
+            .filter((o) => o.asset === 'bitcoin' && o.side === 'buy')
+            .reduce((sum, o) => sum + (o.amount ?? 0), 0);
+        const reservedBtc = maxInvestTotal * MIN_BTC_SHARE_OF_CAP_WHEN_ADOPTION_ABOVE_10;
+        if (btcOrderedSoFar < reservedBtc) {
+            const shortfall = Math.min(
+                reservedBtc - btcOrderedSoFar,
+                maxInvestTotal - investedSoFar,
+                company.cash * 0.5
+            );
+            if (shortfall >= MIN_ORDER) {
+                orders.push({ asset: 'bitcoin', type: 'market', side: 'buy', amount: shortfall });
+                investedSoFar += shortfall;
+            }
+        }
+    }
+
+    const adoptionPct = macro.bitcoinAdoption / 100;
+
+    const useStrongBtcFractions = highAdoption || btcPriorityAdoption || hardBtcEarly;
+
     if (difficulty === 'easy') {
         if (
-            macro.bitcoinAdoption > 40 &&
-            (macro.assetPrices?.bitcoin ?? 0) > 0 &&
+            macro.bitcoinAdoption > EASY_BTC_ADOPTION_THRESHOLD &&
+            btcPrice > 0 &&
             investedSoFar < maxInvestTotal
         ) {
-            addBuy('bitcoin', 0.05, 'bitcoin', true);
+            const easyBtcFraction = useStrongBtcFractions
+                ? 0.08 + 0.08 * adoptionPct
+                : 0.03 + 0.04 * adoptionPct;
+            addBuy('bitcoin', easyBtcFraction, 'bitcoin', true);
         }
-        if (macro.marketSentiment > 0.4 && investedSoFar < maxInvestTotal) {
+        if (!btcOnlyBand && macro.marketSentiment > STOCK_BUY_SENTIMENT_THRESHOLD && investedSoFar < maxInvestTotal) {
             addBuy('stock_index', 0.08, 'stockIndex', (macro.assetPrices?.stockIndex ?? 0) > 0);
         }
     } else if (difficulty === 'medium') {
         if (
-            macro.bitcoinAdoption > 2 &&
-            (macro.assetPrices?.bitcoin ?? 0) > 0 &&
+            macro.bitcoinAdoption > MEDIUM_BTC_ADOPTION_THRESHOLD &&
+            btcPrice > 0 &&
             investedSoFar < maxInvestTotal
         ) {
-            addBuy('bitcoin', 0.08, 'bitcoin', true);
+            const mediumBtcFraction = useStrongBtcFractions
+                ? 0.12 + 0.12 * adoptionPct
+                : 0.06 + 0.06 * adoptionPct;
+            addBuy('bitcoin', mediumBtcFraction, 'bitcoin', true);
         }
-        if (macro.marketSentiment > 0.4 && investedSoFar < maxInvestTotal) {
+        if (!btcOnlyBand && macro.marketSentiment > STOCK_BUY_SENTIMENT_THRESHOLD && investedSoFar < maxInvestTotal) {
             addBuy('stock_index', 0.06, 'stockIndex', (macro.assetPrices?.stockIndex ?? 0) > 0);
         }
-        if (macro.inflationRate > 0.05 && investedSoFar < maxInvestTotal) {
+        if (!btcOnlyBand && macro.inflationRate > 0.05 && investedSoFar < maxInvestTotal) {
             addBuy('gold', 0.03, 'gold', (macro.assetPrices?.gold ?? 0) > 0);
         }
         if (
+            !btcOnlyBand &&
             macro.monetaryStandard !== 'bitcoin' &&
             investedSoFar < maxInvestTotal &&
             (macro.assetPrices?.bondIndex ?? 0) > 0
@@ -362,13 +478,16 @@ export function decideInvestments(context: AIDecisionContext): WeeklyBudget['inv
             addBuy('bond_index', 0.02, 'bondIndex', true);
         }
     } else {
-        if ((macro.assetPrices?.bitcoin ?? 0) > 0 && investedSoFar < maxInvestTotal) {
-            addBuy('bitcoin', 0.20, 'bitcoin', true);
+        if (btcPrice > 0 && investedSoFar < maxInvestTotal) {
+            const hardBtcFraction = useStrongBtcFractions
+                ? 0.35 + 0.25 * adoptionPct * adoptionPct
+                : 0.30 + 0.20 * adoptionPct * adoptionPct;
+            addBuy('bitcoin', hardBtcFraction, 'bitcoin', true);
         }
-        if (macro.marketSentiment > 0.4 && investedSoFar < maxInvestTotal) {
+        if (!btcOnlyBand && macro.marketSentiment > STOCK_BUY_SENTIMENT_THRESHOLD && investedSoFar < maxInvestTotal) {
             addBuy('stock_index', 0.04, 'stockIndex', (macro.assetPrices?.stockIndex ?? 0) > 0);
         }
-        if (macro.inflationRate > 0.05 && investedSoFar < maxInvestTotal) {
+        if (!btcOnlyBand && macro.inflationRate > 0.05 && investedSoFar < maxInvestTotal) {
             addBuy('gold', 0.02, 'gold', (macro.assetPrices?.gold ?? 0) > 0);
         }
     }
