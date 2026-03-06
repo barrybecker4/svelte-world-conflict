@@ -10,6 +10,33 @@ export interface MacroHistoryFetchResult {
     currentDate: Date | string;
 }
 
+export function getChartMacroHistory(
+    fetchedHistory: MacroHistoryFetchResult | null,
+    broadcastHistory: MacroHistoryEntry[]
+): MacroHistoryEntry[] {
+    const apiHistory = fetchedHistory?.macroHistory ?? [];
+    if (apiHistory.length > 0) return apiHistory;
+    return broadcastHistory;
+}
+
+export function getChartCurrentDate(
+    fetchedHistory: MacroHistoryFetchResult | null,
+    broadcastCurrentDate: Date | string | null | undefined
+): Date | string {
+    const apiCurrentDate = fetchedHistory?.currentDate;
+    if (apiCurrentDate != null) return apiCurrentDate;
+    if (broadcastCurrentDate != null) return broadcastCurrentDate;
+    return new Date();
+}
+
+export function shouldStoreFetchedMacroHistory(
+    currentHistory: MacroHistoryFetchResult | null,
+    nextHistory: MacroHistoryFetchResult
+): boolean {
+    const currentCount = currentHistory?.macroHistory.length ?? 0;
+    return nextHistory.macroHistory.length >= currentCount;
+}
+
 function getRefreshIntervalMs(period: TimePeriod): number {
     if (period === '5years') return MACRO_HISTORY_REFRESH_MS_5YEARS;
     return MACRO_HISTORY_REFRESH_MS_WEEK_MONTH_YEAR;

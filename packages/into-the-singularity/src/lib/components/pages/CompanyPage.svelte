@@ -6,13 +6,21 @@
     import { page } from '$app/stores';
     import { loadGameCreator } from '$lib/client/stores/clientStorage';
     import type { Company, GameState, MacroState, PlayerRecord } from '$lib/game/types';
-    import { fetchMacroHistory, getRefreshIntervalMs } from '$lib/composables/useMacroHistory';
+    import {
+        fetchMacroHistory,
+        getChartCurrentDate,
+        getChartMacroHistory,
+        getRefreshIntervalMs,
+        shouldStoreFetchedMacroHistory
+    } from '$lib/composables/useMacroHistory';
     import type { CurrencyMode } from '$lib/game/utils/currencyDisplay';
     import { formatCurrency as formatCurrencyUtil, formatSharePrice as formatSharePriceUtil } from '$lib/utils/currencyFormatting';
-    import type { Dataset } from 'shared-ui';
     import { getHistoryForPeriod, type TimePeriod } from '$lib/game/macro/macroHistory';
     import { deserializeDate } from '$lib/game/utils/serializationUtils';
-    import { buildSharePriceChartData } from '$lib/game/charts/sharePriceChartData';
+    import {
+        buildSharePriceChartData,
+        type SharePriceChartResult
+    } from '$lib/game/charts/sharePriceChartData';
     import { CorporateCalculator } from '$lib/game/company/CorporateCalculator';
     import { logger } from 'multiplayer-framework/shared';
     import CompanySelector from '$lib/components/pages/CompanySelector.svelte';
@@ -163,10 +171,13 @@
     let refreshIntervalId: ReturnType<typeof setInterval> | null = null;
 
     const chartMacroHistory = $derived(
-        (macroHistoryForCharts?.macroHistory ?? (gameStateSnapshot as GameState | null)?.macroHistory ?? []) as import('$lib/game/types').MacroHistoryEntry[]
+        getChartMacroHistory(
+            macroHistoryForCharts,
+            ((gameStateSnapshot as GameState | null)?.macroHistory ?? []) as import('$lib/game/types').MacroHistoryEntry[]
+        )
     );
     const chartCurrentDate = $derived(
-        macroHistoryForCharts?.currentDate ?? (gameStateSnapshot as GameState | null)?.currentDate ?? new Date()
+        getChartCurrentDate(macroHistoryForCharts, (gameStateSnapshot as GameState | null)?.currentDate)
     );
 
     // Values below this are treated as 0 so dust (e.g. floating-point debt) does not dominate the pie when discretionary is 0
@@ -217,7 +228,7 @@
         return getHistoryForPeriod(chartMacroHistory, timePeriod, chartWindowEndDate);
     });
 
-    const sharePriceChartData = $derived.by((): { labels: string[]; datasets: Dataset[] } => {
+    const sharePriceChartData = $derived.by((): SharePriceChartResult => {
         if (!selectedCompany || !macro) {
             return { labels: [], datasets: [] };
         }
@@ -227,15 +238,15 @@
             btcPerDollarAtTransition: macro.monetaryStandard === 'bitcoin' ? macro.btcPerDollarAtTransition : undefined,
             bitcoinStandardTransitionDate:
                 macro.monetaryStandard === 'bitcoin' ? macro.bitcoinStandardTransitionDate : undefined
-        }) as { labels: string[]; datasets: Dataset[] };
         });
+    });
 
     async function refetchMacroHistory() {
         if (!gameId) return;
         const result = await fetchMacroHistory(gameId);
         if (!result) return;
-        const currentCount = macroHistoryForCharts?.macroHistory?.length ?? 0;
-        if (result.macroHistory.length >= currentCount) macroHistoryForCharts = result;
+        if (!shouldStoreFetchedMacroHistory(macroHistoryForCharts, result)) return;
+        macroHistoryForCharts = result;
     }
 
     function setupRefreshInterval() {

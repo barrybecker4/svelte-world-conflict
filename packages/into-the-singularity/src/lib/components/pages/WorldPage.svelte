@@ -15,7 +15,13 @@
     import { getMacroTooltip } from '$lib/game/utils/macroTooltipCopy';
     import { MEDIAN_HOME_USD_PER_REAL_ESTATE_INDEX } from '$lib/game/constants/gameConstants';
     import type { GameStateData, GameState } from '$lib/game/types';
-    import { fetchMacroHistory, getRefreshIntervalMs } from '$lib/composables/useMacroHistory';
+    import {
+        fetchMacroHistory,
+        getChartCurrentDate,
+        getChartMacroHistory,
+        getRefreshIntervalMs,
+        shouldStoreFetchedMacroHistory
+    } from '$lib/composables/useMacroHistory';
 
     let macro = $derived($macroState);
     let gameStateData = $derived($gameState);
@@ -29,13 +35,11 @@
     let refreshIntervalId: ReturnType<typeof setInterval> | null = null;
     let lastBlackSwanCount = $state(-1);
 
-    const chartMacroHistory = $derived.by(() => {
-        const apiHist = macroHistoryForCharts?.macroHistory ?? [];
-        const broadcastHist = gameStateData?.macroHistory ?? [];
-        return apiHist.length > 0 ? apiHist : broadcastHist;
-    });
+    const chartMacroHistory = $derived(
+        getChartMacroHistory(macroHistoryForCharts, gameStateData?.macroHistory ?? [])
+    );
     const chartCurrentDate = $derived(
-        macroHistoryForCharts?.currentDate ?? gameStateData?.currentDate ?? new Date()
+        getChartCurrentDate(macroHistoryForCharts, gameStateData?.currentDate)
     );
 
     // Reactive currency formatter - updates when mode changes
@@ -98,8 +102,8 @@
         if (!gameId) return;
         const result = await fetchMacroHistory(gameId);
         if (!result) return;
-        const currentCount = macroHistoryForCharts?.macroHistory?.length ?? 0;
-        if (result.macroHistory.length >= currentCount) macroHistoryForCharts = result;
+        if (!shouldStoreFetchedMacroHistory(macroHistoryForCharts, result)) return;
+        macroHistoryForCharts = result;
     }
 
     function setupRefreshInterval() {
