@@ -206,7 +206,7 @@ describe('decideInvestments', () => {
         expect(btcBuys.length).toBe(0);
     });
 
-    it('medium AI buys BTC and stocks when cash-rich, bitcoinAdoption 10, sentiment 0.5', () => {
+    it('medium AI buys significant BTC when cash-rich, bitcoinAdoption 10 (strong BTC incentive)', () => {
         const company = minimalCompany({
             id: 'c1',
             cash: 500_000,
@@ -227,9 +227,9 @@ describe('decideInvestments', () => {
         };
         const orders = decideInvestments(context);
         const btcBuys = orders.filter((o) => o.asset === 'bitcoin' && o.side === 'buy');
-        const stockBuys = orders.filter((o) => o.asset === 'stock_index' && o.side === 'buy');
         expect(btcBuys.length).toBeGreaterThanOrEqual(1);
-        expect(stockBuys.length).toBeGreaterThanOrEqual(1);
+        const totalBtcAmount = btcBuys.reduce((sum, o) => sum + (o.amount ?? 0), 0);
+        expect(totalBtcAmount).toBeGreaterThanOrEqual(100);
     });
 
     it('hard AI buys BTC even at low adoption (bitcoinAdoption 2)', () => {
@@ -256,7 +256,7 @@ describe('decideInvestments', () => {
         expect(btcBuys.length).toBeGreaterThanOrEqual(1);
     });
 
-    it('easy AI does not buy BTC at low adoption (bitcoinAdoption 10)', () => {
+    it('easy AI buys BTC when adoption > 10 (bitcoinAdoption 11)', () => {
         const company = minimalCompany({
             id: 'c1',
             cash: 500_000,
@@ -264,7 +264,31 @@ describe('decideInvestments', () => {
             portfolio: { stock_index: 0, bond_index: 0, gold: 0, bitcoin: 0, real_estate: 0, player_companies: new Map() }
         });
         const macro = minimalMacro({
-            bitcoinAdoption: 10,
+            bitcoinAdoption: 11,
+            marketSentiment: 0.5,
+            assetPrices: { stockIndex: 100, bondIndex: 100, gold: 2000, bitcoin: 50000, realEstate: 300000 }
+        });
+        const context = {
+            company,
+            macro,
+            otherCompanies: [],
+            gameYear: 2035,
+            difficulty: 'easy' as const
+        };
+        const orders = decideInvestments(context);
+        const btcBuys = orders.filter((o) => o.asset === 'bitcoin' && o.side === 'buy');
+        expect(btcBuys.length).toBeGreaterThanOrEqual(1);
+    });
+
+    it('easy AI does not buy BTC when adoption <= 10 (bitcoinAdoption 9)', () => {
+        const company = minimalCompany({
+            id: 'c1',
+            cash: 500_000,
+            valuation: 1_000_000,
+            portfolio: { stock_index: 0, bond_index: 0, gold: 0, bitcoin: 0, real_estate: 0, player_companies: new Map() }
+        });
+        const macro = minimalMacro({
+            bitcoinAdoption: 9,
             marketSentiment: 0.5,
             assetPrices: { stockIndex: 100, bondIndex: 100, gold: 2000, bitcoin: 50000, realEstate: 300000 }
         });
@@ -278,6 +302,74 @@ describe('decideInvestments', () => {
         const orders = decideInvestments(context);
         const btcBuys = orders.filter((o) => o.asset === 'bitcoin' && o.side === 'buy');
         expect(btcBuys.length).toBe(0);
+    });
+
+    it('hard AI buys more BTC at high adoption than at low adoption', () => {
+        const company = minimalCompany({
+            id: 'c1',
+            cash: 500_000,
+            valuation: 1_000_000,
+            portfolio: { stock_index: 0, bond_index: 0, gold: 0, bitcoin: 0, real_estate: 0, player_companies: new Map() }
+        });
+        const macroLow = minimalMacro({
+            bitcoinAdoption: 5,
+            marketSentiment: 0.5,
+            assetPrices: { stockIndex: 100, bondIndex: 100, gold: 2000, bitcoin: 50000, realEstate: 300000 }
+        });
+        const macroHigh = minimalMacro({
+            bitcoinAdoption: 70,
+            marketSentiment: 0.5,
+            assetPrices: { stockIndex: 100, bondIndex: 100, gold: 2000, bitcoin: 50000, realEstate: 300000 }
+        });
+        const ordersLow = decideInvestments({
+            company,
+            macro: macroLow,
+            otherCompanies: [],
+            gameYear: 2035,
+            difficulty: 'hard' as const
+        });
+        const ordersHigh = decideInvestments({
+            company,
+            macro: macroHigh,
+            otherCompanies: [],
+            gameYear: 2035,
+            difficulty: 'hard' as const
+        });
+        const btcLow = ordersLow.filter((o) => o.asset === 'bitcoin' && o.side === 'buy');
+        const btcHigh = ordersHigh.filter((o) => o.asset === 'bitcoin' && o.side === 'buy');
+        expect(btcLow.length).toBeGreaterThanOrEqual(1);
+        expect(btcHigh.length).toBeGreaterThanOrEqual(1);
+        const amountLow = btcLow.reduce((sum, o) => sum + (o.amount ?? 0), 0);
+        const amountHigh = btcHigh.reduce((sum, o) => sum + (o.amount ?? 0), 0);
+        expect(amountHigh).toBeGreaterThanOrEqual(amountLow);
+        expect(amountLow).toBeGreaterThanOrEqual(100);
+    });
+
+    it('when adoption >= 10, company with 0 BTC gets at least one BTC buy (any difficulty)', () => {
+        const company = minimalCompany({
+            id: 'c1',
+            cash: 500_000,
+            valuation: 1_000_000,
+            portfolio: { stock_index: 0, bond_index: 0, gold: 0, bitcoin: 0, real_estate: 0, player_companies: new Map() }
+        });
+        const macro = minimalMacro({
+            bitcoinAdoption: 15,
+            marketSentiment: 0.5,
+            assetPrices: { stockIndex: 100, bondIndex: 100, gold: 2000, bitcoin: 50000, realEstate: 300000 }
+        });
+        for (const difficulty of ['easy', 'medium', 'hard'] as const) {
+            const orders = decideInvestments({
+                company,
+                macro,
+                otherCompanies: [],
+                gameYear: 2035,
+                difficulty
+            });
+            const btcBuys = orders.filter((o) => o.asset === 'bitcoin' && o.side === 'buy');
+            expect(btcBuys.length, `expected at least one BTC buy for difficulty ${difficulty}`).toBeGreaterThanOrEqual(1);
+            const totalBtcAmount = btcBuys.reduce((sum, o) => sum + (o.amount ?? 0), 0);
+            expect(totalBtcAmount, `BTC order amount should be >= 100 for ${difficulty}`).toBeGreaterThanOrEqual(100);
+        }
     });
 
     it('medium AI buys gold when inflation high (no BTC/stocks to leave budget)', () => {

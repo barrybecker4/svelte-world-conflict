@@ -181,11 +181,12 @@ import {
 
     // Calculate projected workforce based on AI payroll percentage (human count capped at 1% of population)
     // Use smoothed discretionary so projection does not jump with weekly remaining or daily revenue.
+    // When company/macro are briefly missing (e.g. during store updates), return last valid so numbers don't bounce to 0.
     const ZERO_PROJECTED = { humanCount: 0, cappedHumanCount: 0, aiCount: 0, totalPayroll: 0, humanPayroll: 0, aiPayroll: 0 };
-    let lastValidProjectedWorkforce = $state<typeof ZERO_PROJECTED | null>(null);
-    let rawProjectedWorkforce = $derived.by(() => {
-        if (!company || !macro) return null;
-        const smoothedDiscretionary = CorporateCalculator.calculateSmoothedWeeklyDiscretionary(company);
+    let lastValidProjectedWorkforce = $state<typeof ZERO_PROJECTED>(ZERO_PROJECTED);
+    let projectedWorkforce = $derived.by(() => {
+        if (!company || !macro) return lastValidProjectedWorkforce;
+        const smoothedDiscretionary = CorporateCalculator.calculateSmoothedWeeklyDiscretionary(company, macro);
         const payrollCategories = budget.engineeringPercent + budget.manufacturingPercent;
         const totalPayrollBudget = smoothedDiscretionary * (payrollCategories / 100);
         const humanPayroll = totalPayrollBudget * (1 - budget.aiPayrollPercent / 100);
@@ -198,12 +199,12 @@ import {
         const effectiveAICost = CorporateCalculator.calculateEffectiveAICostPerHumanEquivalent(company, macro);
         const weeklyAICost = effectiveAICost * 12 / 52;
         const aiCount = aiPayroll > 0 ? Math.floor(aiPayroll / weeklyAICost) : 0;
-        return { humanCount, cappedHumanCount, aiCount, totalPayroll: totalPayrollBudget, humanPayroll, aiPayroll };
+        const next = { humanCount, cappedHumanCount, aiCount, totalPayroll: totalPayrollBudget, humanPayroll, aiPayroll };
+        return next;
     });
     $effect(() => {
-        if (rawProjectedWorkforce) lastValidProjectedWorkforce = rawProjectedWorkforce;
+        if (company && macro && projectedWorkforce) lastValidProjectedWorkforce = projectedWorkforce;
     });
-    let projectedWorkforce = $derived(rawProjectedWorkforce ?? lastValidProjectedWorkforce ?? ZERO_PROJECTED);
 
     async function submitBudget() {
         if (!company || !gameId || !playerId) return;

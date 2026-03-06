@@ -175,9 +175,9 @@
     // Single cost breakdown: R&D, Marketing, Engineering, Manufacturing, Debt Service (from company.dailyCosts)
     const costBreakdownPieData = $derived.by(() => {
         if (!selectedCompany) return { labels: [] as string[], data: [] as number[], colors: [] as string[], total: 0 };
-
         const costs = selectedCompany.dailyCosts;
         const wb = selectedCompany.weeklyBudget;
+        if (!costs || !wb) return { labels: [] as string[], data: [] as number[], colors: [] as string[], total: 0 };
         const fixedDaily =
             costs.payroll + costs.aiServices + costs.infrastructure + costs.debtService;
         const discretionaryDaily = costs.total - fixedDaily;
