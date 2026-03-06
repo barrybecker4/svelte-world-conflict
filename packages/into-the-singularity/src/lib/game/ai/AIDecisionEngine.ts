@@ -1,21 +1,17 @@
-// AI Decision Engine - Makes decisions for AI players
-
-import type { GameState, Company, WeeklyBudget } from '../types';
+import type { Company, GameState, WeeklyBudget } from '../types';
+import { createEmptyHiringPlan } from '../types';
+import type { AIDifficulty } from './AiDecisionHeuristics';
+import { buildAIDecisionContext } from './shared/context';
 import {
-    type AIDecisionContext,
-    type AIDifficulty,
-    decideRDPercent,
-    decideMarketingPercent,
+    decideAiPayrollPercent,
     decideEngineeringPercent,
     decideManufacturingPercent,
-    decideAiPayrollPercent,
-    decideHiringPlan,
-    decideInvestments,
-    decideLoanRequest,
-    decideLoanRepayment,
-    decideStockBuyback
-} from './AiDecisionHeuristics';
-import { INDUSTRY_MILESTONE_ORDER } from './aiConstants';
+    decideMarketingPercent,
+    decideRDPercent
+} from './budget/percentages';
+import { decideInvestments } from './budget/investments';
+import { decideLoanRepayment, decideLoanRequest, decideStockBuyback } from './budget/financing';
+import { decideRDFocus } from './research/focus';
 
 export type { AIDifficulty } from './AiDecisionHeuristics';
 
@@ -41,14 +37,7 @@ function scaleBudgetPercentages(budget: WeeklyBudget): void {
  * Generate weekly budget decisions for an AI player
  */
 export function generateAIBudget(company: Company, state: GameState, difficulty: AIDifficulty): WeeklyBudget {
-    const context: AIDecisionContext = {
-        company,
-        macro: state.macro,
-        otherCompanies: Array.from(state.companies.values()).filter(c => c.id !== company.id),
-        gameYear: state.currentDate.getFullYear(),
-        difficulty,
-        currentDate: state.currentDate
-    };
+    const context = buildAIDecisionContext(company, state, difficulty);
 
     const budget: WeeklyBudget = {
         rdPercent: decideRDPercent(context),
@@ -56,7 +45,7 @@ export function generateAIBudget(company: Company, state: GameState, difficulty:
         engineeringPercent: decideEngineeringPercent(context),
         manufacturingPercent: decideManufacturingPercent(context),
         aiPayrollPercent: decideAiPayrollPercent(context),
-        hiringPlan: decideHiringPlan(context),
+        hiringPlan: createEmptyHiringPlan(),
         investmentOrders: decideInvestments(context),
         loanRequest: decideLoanRequest(context),
         loanRepayment: decideLoanRepayment(context),
@@ -67,24 +56,4 @@ export function generateAIBudget(company: Company, state: GameState, difficulty:
     return budget;
 }
 
-/**
- * Next R&D milestone for the company's industry, or 'agi' if industry done, or null if all done.
- */
-export function decideRDFocus(company: Company, macro: GameState['macro']): string | null {
-    const industryTech = INDUSTRY_MILESTONE_ORDER[company.industry] ?? [];
-
-    for (const milestone of industryTech) {
-        if (
-            !company.techState.unlockedMilestones.includes(milestone) &&
-            !macro.achievedMilestones.includes(milestone)
-        ) {
-            return milestone;
-        }
-    }
-
-    if (!macro.achievedMilestones.includes('agi')) {
-        return 'agi';
-    }
-
-    return null;
-}
+export { decideRDFocus } from './research/focus';

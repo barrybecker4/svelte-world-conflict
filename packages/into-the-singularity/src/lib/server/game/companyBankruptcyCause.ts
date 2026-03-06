@@ -99,16 +99,15 @@ function checkOtherPlayerActionCause(company: Company, state: GameState): Bankru
     const recentProposals = proposalValues.filter(
         p =>
             isEventWithinDays(p.createdAt, state.currentDate, 7) &&
-            (p.fromPlayerId === company.founderId || p.toPlayerId === company.founderId)
+            (p.fromCompanyId === company.id || p.toCompanyId === company.id)
     );
     if (recentProposals.length === 0) return null;
 
     const latest = recentProposals[recentProposals.length - 1];
     const otherPlayerId =
-        latest.fromPlayerId === company.founderId ? latest.toPlayerId : latest.fromPlayerId;
+        latest.fromCompanyId === company.id ? latest.toCompanyId : latest.fromCompanyId;
     const companies = state.companies;
-    const companyValues = Array.from(companies.values());
-    const otherCompany = companyValues.find(c => c.founderId === otherPlayerId);
+    const otherCompany = companies.get(otherPlayerId);
     if (!otherCompany) return null;
 
     return {

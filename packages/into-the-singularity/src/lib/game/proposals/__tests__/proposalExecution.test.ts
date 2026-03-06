@@ -9,8 +9,8 @@ describe('executeProposal', () => {
         companies.set(acquirer.id, acquirer);
         const proposal = {
             id: 'p1',
-            fromPlayerId: 'acquirer',
-            toPlayerId: 'missing',
+            fromCompanyId: 'acquirer',
+            toCompanyId: 'missing',
             type: 'acquisition' as const,
             terms: { acquisitionPrice: 500_000, stockVsCash: 0 },
             status: 'accepted' as const,
@@ -73,8 +73,8 @@ describe('executeProposal', () => {
         };
         const proposal = {
             id: 'p1',
-            fromPlayerId: acquirer.id,
-            toPlayerId: target.id,
+            fromCompanyId: acquirer.id,
+            toCompanyId: target.id,
             type: 'acquisition' as const,
             terms: { acquisitionPrice: 400_000, stockVsCash: 0 },
             status: 'accepted' as const,
@@ -108,8 +108,8 @@ describe('executeProposal', () => {
         const state = { companies, currentDate: new Date(), alliances: [] };
         const proposal = {
             id: 'p1',
-            fromPlayerId: buyer.id,
-            toPlayerId: target.id,
+            fromCompanyId: buyer.id,
+            toCompanyId: target.id,
             type: 'stake_purchase' as const,
             terms: { sharesRequested: 200, pricePerShare: 100 },
             status: 'accepted' as const,

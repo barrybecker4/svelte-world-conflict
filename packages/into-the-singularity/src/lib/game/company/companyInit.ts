@@ -11,6 +11,7 @@ import type {
     HumanityMetrics,
     Industry
 } from '$lib/game/types';
+import { createEmptyHiringPlan } from '$lib/game/types';
 import { STARTING_TIERS, LOCATIONS } from '$lib/game/constants';
 import { INDUSTRY_BUDGET_PREFERENCES, getMinAdvisable } from '$lib/game/constants/industryBudgetPreferences';
 import { createEmptyPortfolio } from '$lib/game/market/investments';
@@ -48,13 +49,7 @@ export function buildInitialWeeklyBudget(industry: Industry): WeeklyBudget {
         engineeringPercent,
         manufacturingPercent,
         aiPayrollPercent: 0,
-        hiringPlan: {
-            humans: 0,
-            aiAssistants: 0,
-            aiWorkers: 0,
-            aiManagers: 0,
-            aiExecutives: 0
-        },
+        hiringPlan: createEmptyHiringPlan(),
         investmentOrders: [],
         loanRequest: 0,
         loanRepayment: 0,

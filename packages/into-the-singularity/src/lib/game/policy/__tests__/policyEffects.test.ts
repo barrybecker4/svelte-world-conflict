@@ -21,7 +21,7 @@ function minimalMacro(overrides: Partial<MacroState> = {}): MacroState {
         unemploymentRate: 0.05,
         debtToGdp: 0.5,
         laborForce: 160e6,
-        assetPrices: { stockIndex: 100, bondIndex: 100, gold: 2000, bitcoin: 50000, realEstateIndex: 100 },
+        assetPrices: { stockIndex: 100, bondIndex: 100, gold: 2000, bitcoin: 50000, realEstate: 100 },
         marketSentiment: 0.5,
         fearIndex: 20,
         monetaryStandard: 'fiat',

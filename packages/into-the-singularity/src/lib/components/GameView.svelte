@@ -243,7 +243,7 @@
                 ? state.proposals
                 : new Map(Object.entries((state.proposals ?? {}) as Record<string, Proposal>));
         const pendingToMe = Array.from(proposals.values()).filter(
-            (p) => p.status === 'pending' && p.toPlayerId === comp.id
+            (p) => p.status === 'pending' && p.toCompanyId === comp.id
         );
         const newIds = pendingToMe
             .map((p) => p.id)

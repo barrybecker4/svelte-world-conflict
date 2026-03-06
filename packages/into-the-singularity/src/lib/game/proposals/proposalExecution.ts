@@ -49,15 +49,15 @@ function mergeTechStateInto(acquirer: Company, target: Company): void {
 
 /**
  * Execute an accepted proposal.
- * Note: Proposal.fromPlayerId and toPlayerId store company IDs (not founder/player IDs).
+ * Proposal company IDs refer to companies, not founder/player IDs.
  */
 export function executeProposal(proposal: Proposal, gameState: GameState): void {
-    const fromCompany = gameState.companies.get(proposal.fromPlayerId);
-    const toCompany = gameState.companies.get(proposal.toPlayerId);
+    const fromCompany = gameState.companies.get(proposal.fromCompanyId);
+    const toCompany = gameState.companies.get(proposal.toCompanyId);
 
     if (!fromCompany || !toCompany) {
         throw new Error(
-            `Cannot execute proposal: companies not found for ${proposal.fromPlayerId}, ${proposal.toPlayerId}`
+            `Cannot execute proposal: companies not found for ${proposal.fromCompanyId}, ${proposal.toCompanyId}`
         );
     }
 

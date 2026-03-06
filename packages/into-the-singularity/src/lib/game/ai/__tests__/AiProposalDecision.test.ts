@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { evaluateProposalForAI } from '../AiProposalDecision';
 import { minimalCompany, minimalGameState } from './aiTestHelpers';
+import type { Proposal } from '$lib/game/types';
 
 function gameStateWithCompanies(
     aiCompany: ReturnType<typeof minimalCompany>,
@@ -12,21 +13,31 @@ function gameStateWithCompanies(
     return state;
 }
 
+function proposalFixture(overrides: Partial<Proposal>): Proposal {
+    return {
+        id: 'prop1',
+        fromCompanyId: 'from',
+        toCompanyId: 'ai',
+        type: 'alliance',
+        terms: {},
+        status: 'pending',
+        createdAt: new Date(0),
+        expiresAt: new Date(0),
+        ...overrides
+    };
+}
+
 describe('evaluateProposalForAI', () => {
     it('returns decline when AI company is missing', () => {
         const state = minimalGameState();
         const from = minimalCompany({ id: 'from' });
         state.companies.set(from.id, from);
-        const proposal = {
-            id: 'prop1',
-            type: 'acquisition' as const,
-            fromPlayerId: from.id,
-            toPlayerId: 'missing-ai',
-            terms: { acquisitionPrice: 1_000_000 },
-            status: 'pending' as const,
-            createdAt: new Date(0),
-            expiresAt: new Date(0)
-        };
+        const proposal = proposalFixture({
+            type: 'acquisition',
+            fromCompanyId: from.id,
+            toCompanyId: 'missing-ai',
+            terms: { acquisitionPrice: 1_000_000 }
+        });
         expect(evaluateProposalForAI(proposal, state, 'missing-ai').response).toBe('decline');
     });
 
@@ -34,16 +45,12 @@ describe('evaluateProposalForAI', () => {
         const ai = minimalCompany({ id: 'ai' });
         const state = minimalGameState();
         state.companies.set(ai.id, ai);
-        const proposal = {
-            id: 'prop1',
-            type: 'acquisition' as const,
-            fromPlayerId: 'missing-from',
-            toPlayerId: ai.id,
-            terms: { acquisitionPrice: 1_000_000 },
-            status: 'pending' as const,
-            createdAt: new Date(0),
-            expiresAt: new Date(0)
-        };
+        const proposal = proposalFixture({
+            type: 'acquisition',
+            fromCompanyId: 'missing-from',
+            toCompanyId: ai.id,
+            terms: { acquisitionPrice: 1_000_000 }
+        });
         expect(evaluateProposalForAI(proposal, state, ai.id).response).toBe('decline');
     });
 
@@ -51,16 +58,11 @@ describe('evaluateProposalForAI', () => {
         const ai = minimalCompany({ id: 'ai' });
         const from = minimalCompany({ id: 'from' });
         const state = gameStateWithCompanies(ai, from);
-        const proposal = {
-            id: 'prop1',
-            type: 'alliance' as const,
-            fromPlayerId: from.id,
-            toPlayerId: ai.id,
-            terms: {},
-            status: 'pending' as const,
-            createdAt: new Date(0),
-            expiresAt: new Date(0)
-        };
+        const proposal = proposalFixture({
+            type: 'alliance',
+            fromCompanyId: from.id,
+            toCompanyId: ai.id
+        });
         expect(evaluateProposalForAI(proposal, state, ai.id).response).toBe('accept');
     });
 
@@ -68,16 +70,55 @@ describe('evaluateProposalForAI', () => {
         const ai = minimalCompany({ id: 'ai' });
         const from = minimalCompany({ id: 'from' });
         const state = gameStateWithCompanies(ai, from);
-        const proposal = {
-            id: 'prop1',
-            type: 'trade' as const,
-            fromPlayerId: from.id,
-            toPlayerId: ai.id,
-            terms: {},
-            status: 'pending' as const,
-            createdAt: new Date(0),
-            expiresAt: new Date(0)
-        };
+        const proposal = proposalFixture({
+            type: 'trade',
+            fromCompanyId: from.id,
+            toCompanyId: ai.id,
+            terms: {
+                offering: [{ type: 'cash', amount: 1_000_000 }],
+                requesting: [{ type: 'cash', amount: 1_000_000 }]
+            }
+        });
         expect(evaluateProposalForAI(proposal, state, ai.id).response).toBe('accept');
+    });
+
+    it('returns decline for unfair trade', () => {
+        const ai = minimalCompany({ id: 'ai', cash: 500_000 });
+        const from = minimalCompany({ id: 'from', cash: 500_000 });
+        const state = gameStateWithCompanies(ai, from);
+        const proposal = proposalFixture({
+            type: 'trade',
+            fromCompanyId: from.id,
+            toCompanyId: ai.id,
+            terms: {
+                offering: [{ type: 'cash', amount: 100_000 }],
+                requesting: [{ type: 'cash', amount: 200_000 }]
+            }
+        });
+
+        expect(evaluateProposalForAI(proposal, state, ai.id).response).toBe('decline');
+    });
+
+    it('returns decline for underpriced business unit sale', () => {
+        const ai = minimalCompany({
+            id: 'ai',
+            dailyRevenue: 10_000,
+            trailingAnnualRevenue: 4_000_000,
+            revenueGrowthRate: 0.2
+        });
+        const buyer = minimalCompany({ id: 'from', cash: 10_000_000 });
+        const state = gameStateWithCompanies(ai, buyer);
+        const proposal = proposalFixture({
+            type: 'business_unit_sale',
+            fromCompanyId: buyer.id,
+            toCompanyId: ai.id,
+            terms: {
+                revenueSharePercent: 20,
+                workforceSharePercent: 10,
+                businessUnitPrice: 100_000
+            }
+        });
+
+        expect(evaluateProposalForAI(proposal, state, ai.id).response).toBe('decline');
     });
 });

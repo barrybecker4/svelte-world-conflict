@@ -78,8 +78,8 @@ export class DealValidator {
     static validateProposalForAcceptance(gameState: GameState, proposal: Proposal): string | null {
         return this.validateProposal(
             gameState,
-            proposal.fromPlayerId,
-            proposal.toPlayerId,
+            proposal.fromCompanyId,
+            proposal.toCompanyId,
             proposal.type,
             proposal.terms
         );

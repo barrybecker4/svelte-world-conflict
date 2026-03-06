@@ -13,16 +13,16 @@ import { DealValidator } from './DealValidator';
  * Create a new proposal
  */
 export function createProposal(
-    fromPlayerId: string,
-    toPlayerId: string,
+    fromCompanyId: string,
+    toCompanyId: string,
     type: ProposalType,
     terms: ProposalTerms,
     gameState: GameState
 ): Proposal {
     const proposal: Proposal = {
         id: uuidv4(),
-        fromPlayerId,
-        toPlayerId,
+        fromCompanyId,
+        toCompanyId,
         type,
         terms,
         status: 'pending',
@@ -74,8 +74,8 @@ export function respondToProposal(
     if (response === 'counter' && counterTerms) {
         const validationError = DealValidator.validateProposal(
             gameState,
-            proposal.toPlayerId,
-            proposal.fromPlayerId,
+            proposal.toCompanyId,
+            proposal.fromCompanyId,
             proposal.type,
             counterTerms
         );
@@ -85,8 +85,8 @@ export function respondToProposal(
         proposal.status = 'countered';
         // Create a counter-proposal
         const counterProposal = createProposal(
-            proposal.toPlayerId,
-            proposal.fromPlayerId,
+            proposal.toCompanyId,
+            proposal.fromCompanyId,
             proposal.type,
             counterTerms,
             gameState
@@ -129,7 +129,7 @@ export function hasPendingProposalsInvolvingHumans(
 
     for (const p of proposals.values()) {
         if (p.status !== 'pending') continue;
-        if (humanCompanyIds.has(p.fromPlayerId) || humanCompanyIds.has(p.toPlayerId)) {
+        if (humanCompanyIds.has(p.fromCompanyId) || humanCompanyIds.has(p.toCompanyId)) {
             return true;
         }
     }

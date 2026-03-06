@@ -76,7 +76,7 @@
             ? Array.from(gameState.proposals.values()).filter(
                   (p) =>
                       p.status === 'pending' &&
-                      p.toPlayerId === company.id
+                      p.toCompanyId === company.id
               )
             : []
     );
@@ -85,7 +85,7 @@
             ? Array.from(gameState.proposals.values()).filter(
                   (p) =>
                       p.status === 'pending' &&
-                      p.fromPlayerId === company.id
+                      p.fromCompanyId === company.id
               )
             : []
     );
@@ -151,7 +151,7 @@
         terms = { ...viewProposal.terms };
         selectedType = viewProposal.type;
         const companies = gameState?.companies;
-        const fromCompany = companies ? companies.get(viewProposal.fromPlayerId) : undefined;
+        const fromCompany = companies ? companies.get(viewProposal.fromCompanyId) : undefined;
         if (fromCompany) selectedTargetCompany = fromCompany;
         isCountering = true;
         step = 'terms';
@@ -165,7 +165,7 @@
             if (step !== 'view') handleClose();
             return;
         }
-        const counter = pendingCounterProposal ?? pendingToMe.find((p) => p.fromPlayerId === selectedTargetCompany?.id);
+        const counter = pendingCounterProposal ?? pendingToMe.find((p) => p.fromCompanyId === selectedTargetCompany?.id);
         if (counter) {
             viewProposal = counter;
             step = 'view';
@@ -468,10 +468,10 @@
             </div>
         </div>
     {:else if step === 'view' && viewProposal}
-        {@const fromCompany = gameState?.companies.get(viewProposal.fromPlayerId)}
+        {@const fromCompany = gameState?.companies.get(viewProposal.fromCompanyId)}
         {@const t = viewProposal.terms}
         <div class="deal-step">
-            <p class="text-gray-400 mb-2">{fromCompany?.name ?? viewProposal.fromPlayerId} proposes: {PROPOSAL_TYPE_LABELS[viewProposal.type]}</p>
+            <p class="text-gray-400 mb-2">{fromCompany?.name ?? viewProposal.fromCompanyId} proposes: {PROPOSAL_TYPE_LABELS[viewProposal.type]}</p>
             <div class="terms-display mb-4">
                 {#if viewProposal.type === 'acquisition'}
                     <div class="terms-row"><span class="terms-label">Price</span><span class="terms-value">{formatCurrency(t.acquisitionPrice ?? 0)}</span></div>
