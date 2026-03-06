@@ -51,7 +51,8 @@
     import DeclareBankruptcyConfirmModal from './DeclareBankruptcyConfirmModal.svelte';
     import DealModal from './modals/DealModal.svelte';
     import PolicyQuestionModal from './PolicyQuestionModal.svelte';
-    import { FeedbackDialog, GameInstructionsModal } from 'shared-ui';
+    import { FeedbackDialog, GameInstructionsModal, ToastContainer, toast } from 'shared-ui';
+    import { getEventsToToast, getToastVariantForEventType } from '$lib/client/toastEvents';
     import { TUTORIAL_CARDS } from '$lib/game/constants/tutorialContent';
     import { VERSION } from '$lib/version';
     import GameTopBar from './layout/GameTopBar.svelte';
@@ -104,6 +105,7 @@
     let seenBankruptcyEventIds = $state<Set<string>>(new Set());
     let seenWorldEventDialogIds = $state<Set<string>>(new Set());
     let seenBlackSwanDialogEventIds = $state<Set<string>>(new Set());
+    let seenToastEventIds = $state<Set<string>>(new Set());
     let showPolicyModal = $state(false);
     let showInstructionsModal = $state(false);
     let isSendingBootVote = $state(false);
@@ -457,8 +459,26 @@
                     seenBlackSwanDialogEventIds
                 });
                 applyPeriodicChecksResult(policyRes, periodicChecksSetters);
+                showToastsForNewEvents(newState);
             }
         });
+    }
+
+    function showToastsForNewEvents(state: GameState | null) {
+        if (!state?.eventLog?.length) return;
+        const startDate = state.config?.startDate;
+        const gameStartDate =
+            startDate == null ? null : typeof startDate === 'string' ? new Date(startDate) : startDate;
+        const toShow = getEventsToToast(state.eventLog, gameStartDate, seenToastEventIds);
+        for (const event of toShow) {
+            const type = event.type as 'world_event' | 'tech_unlock' | 'macro_change';
+            toast({
+                title: event.title,
+                message: event.description ?? '',
+                variant: getToastVariantForEventType(type)
+            });
+            seenToastEventIds.add(event.id);
+        }
     }
 
     function clearStaleGameState() {
@@ -468,6 +488,7 @@
         lastEventCount = -1;
         seenWorldEventDialogIds = new Set();
         seenBlackSwanDialogEventIds = new Set();
+        seenToastEventIds = new Set();
         lastAcknowledgedSharePriceWarningYear = null;
         pendingBankruptCompany = null;
         const state = get(gameState);
@@ -507,6 +528,7 @@
                 }
             );
             applyPeriodicChecksResult(res, periodicChecksSetters);
+            showToastsForNewEvents(state);
         }, 500);
     }
 
@@ -891,6 +913,8 @@
             endDate={gameStatus === 'COMPLETED' ? gameStateData?.currentDate : null}
             diagnosticMessage={gameOverWinnerDiagnostic}
         />
+
+        <ToastContainer />
     </div>
 {:else}
     <div class="h-screen flex items-center justify-center bg-gray-900 text-white">
