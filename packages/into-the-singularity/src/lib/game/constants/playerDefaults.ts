@@ -1,5 +1,4 @@
-/** Default display names for AI / open slots when not user-provided */
-export const DEFAULT_PLAYER_NAMES = [
+const DEFAULT_PLAYER_NAMES = [
     'Nova',
     'Nebula',
     'Aurora',

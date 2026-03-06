@@ -1,80 +1,118 @@
-/**
- * Validation helpers for API routes (game config, player setup).
- */
-
 import type { GameConfiguration, PlayerSetup } from '$lib/game/types';
-import { END_YEAR_OPTIONS, INDUSTRY_IDS, LOCATION_IDS } from '$lib/game/constants';
+import {
+    DEFAULT_MIN_PLAYERS,
+    END_YEAR_OPTIONS,
+    INDUSTRY_IDS,
+    isEndYearOption,
+    LOCATION_IDS,
+    MAX_PLAYERS_LIMIT,
+    POLICY_VOTE_TIMEOUT_MS_MAX,
+    POLICY_VOTE_TIMEOUT_MS_MIN,
+    POLICY_VOTE_TIMEOUT_MS_STEP,
+    STARTING_TIER_IDS
+} from '$lib/game/constants';
 
-/**
- * Validate game configuration
- */
+function isFiniteNumber(value: unknown): value is number {
+    return typeof value === 'number' && Number.isFinite(value);
+}
+
+function isValidMaxPlayers(value: unknown): value is number {
+    return isFiniteNumber(value) && value >= DEFAULT_MIN_PLAYERS && value <= MAX_PLAYERS_LIMIT;
+}
+
+function isValidAiPlayerCount(value: unknown, maxPlayers: number): value is number {
+    return isFiniteNumber(value) && value >= 0 && value < maxPlayers;
+}
+
+function isValidBaseTimeRate(value: unknown): value is number {
+    return isFiniteNumber(value) && value >= 0 && value <= 10;
+}
+
+function isValidPolicyVoteTimeout(value: unknown): value is number {
+    if (!isFiniteNumber(value)) {
+        return false;
+    }
+
+    if (value < POLICY_VOTE_TIMEOUT_MS_MIN || value > POLICY_VOTE_TIMEOUT_MS_MAX) {
+        return false;
+    }
+
+    if (value === 0) {
+        return true;
+    }
+
+    return (value - POLICY_VOTE_TIMEOUT_MS_MIN) % POLICY_VOTE_TIMEOUT_MS_STEP === 0;
+}
+
+function getAllowedEndYearError(): string {
+    return `End year must be one of ${END_YEAR_OPTIONS.join(', ')}`;
+}
+
+function validateEndCondition(endCondition: unknown): { valid: boolean; error?: string } {
+    if (!endCondition || typeof endCondition !== 'object') {
+        return { valid: false, error: 'End condition is required' };
+    }
+
+    const { type, year } = endCondition as { type?: unknown; year?: unknown };
+    if (type === 'any') {
+        return { valid: true };
+    }
+
+    if (type !== 'endYear') {
+        return { valid: false, error: 'End condition type must be "any" or "endYear"' };
+    }
+
+    if (!isFiniteNumber(year) || !isEndYearOption(year)) {
+        return { valid: false, error: getAllowedEndYearError() };
+    }
+
+    return { valid: true };
+}
+
 export function validateGameConfig(config: unknown): { valid: boolean; error?: string } {
     if (!config || typeof config !== 'object') {
         return { valid: false, error: 'Game configuration is required' };
     }
 
     const gameConfig = config as Partial<GameConfiguration>;
-
-    if (typeof gameConfig.maxPlayers !== 'number' || gameConfig.maxPlayers < 2 || gameConfig.maxPlayers > 100) {
-        return { valid: false, error: 'Max players must be between 2 and 100' };
+    if (!isValidMaxPlayers(gameConfig.maxPlayers)) {
+        return {
+            valid: false,
+            error: `Max players must be between ${DEFAULT_MIN_PLAYERS} and ${MAX_PLAYERS_LIMIT}`
+        };
     }
 
     const maxPlayers = gameConfig.maxPlayers;
-    if (typeof gameConfig.aiPlayerCount !== 'number' || gameConfig.aiPlayerCount < 0 || gameConfig.aiPlayerCount >= maxPlayers) {
+    if (!isValidAiPlayerCount(gameConfig.aiPlayerCount, maxPlayers)) {
         return { valid: false, error: 'AI player count must be between 0 and (maxPlayers - 1)' };
     }
 
-    if (typeof gameConfig.baseTimeRate !== 'number' || gameConfig.baseTimeRate < 0 || gameConfig.baseTimeRate > 10) {
+    if (!isValidBaseTimeRate(gameConfig.baseTimeRate)) {
         return { valid: false, error: 'Base time rate must be between 0 and 10' };
     }
 
-    const endCondition = gameConfig.endCondition;
-    if (!endCondition || typeof endCondition !== 'object') {
-        return { valid: false, error: 'End condition is required' };
+    const endConditionValidation = validateEndCondition(gameConfig.endCondition);
+    if (!endConditionValidation.valid) {
+        return endConditionValidation;
     }
 
-    const endConditionTyped = endCondition as { type: string; year?: number };
-    if (endConditionTyped.type === 'endYear') {
-        const year = endConditionTyped.year;
-        const endYearOptions = END_YEAR_OPTIONS as readonly number[];
-        const isValidYear = typeof year === 'number' && endYearOptions.indexOf(year) !== -1;
-        if (!isValidYear) {
-            const allowedYears = END_YEAR_OPTIONS.join(', ');
-            return { valid: false, error: `End year must be one of ${allowedYears}` };
-        }
-    }
-
-    const POLICY_VOTE_MS_MIN = 0;
-    const POLICY_VOTE_MS_MAX = 5 * 60 * 1000;
-    const POLICY_VOTE_MS_STEP = 30 * 1000;
     const policyVoteTimeoutMs = gameConfig.policyVoteTimeoutMs;
-    if (policyVoteTimeoutMs !== undefined) {
-        const isValidPolicyTimeout =
-            typeof policyVoteTimeoutMs === 'number' &&
-            policyVoteTimeoutMs >= POLICY_VOTE_MS_MIN &&
-            policyVoteTimeoutMs <= POLICY_VOTE_MS_MAX &&
-            (policyVoteTimeoutMs === 0 || (policyVoteTimeoutMs - POLICY_VOTE_MS_MIN) % POLICY_VOTE_MS_STEP === 0);
-        if (!isValidPolicyTimeout) {
-            return {
-                valid: false,
-                error: 'Policy vote timeout must be 0 (no vote) or between 30s and 5m in 30s steps'
-            };
-        }
+    if (policyVoteTimeoutMs !== undefined && !isValidPolicyVoteTimeout(policyVoteTimeoutMs)) {
+        return {
+            valid: false,
+            error: 'Policy vote timeout must be 0 (no vote) or between 30s and 5m in 30s steps'
+        };
     }
 
     return { valid: true };
 }
 
-/**
- * Validate player setup
- */
 export function validatePlayerSetup(setup: unknown): { valid: boolean; error?: string } {
     if (!setup || typeof setup !== 'object') {
         return { valid: false, error: 'Player setup is required' };
     }
 
     const playerSetup = setup as Partial<PlayerSetup>;
-
     if (!playerSetup.companyName || typeof playerSetup.companyName !== 'string') {
         return { valid: false, error: 'Company name is required' };
     }
@@ -87,8 +125,7 @@ export function validatePlayerSetup(setup: unknown): { valid: boolean; error?: s
         return { valid: false, error: 'Invalid location' };
     }
 
-    const validTiers = ['small', 'medium', 'large'];
-    if (!playerSetup.startingTier || !validTiers.includes(playerSetup.startingTier)) {
+    if (!playerSetup.startingTier || !STARTING_TIER_IDS.includes(playerSetup.startingTier)) {
         return { valid: false, error: 'Invalid starting tier' };
     }
 

@@ -9,9 +9,11 @@
         DEFAULT_BLACK_SWAN_MULTIPLIER,
         DEFAULT_WEALTH_WEIGHT,
         DEFAULT_HUMANITY_WEIGHT,
+        DEFAULT_MIN_PLAYERS,
+        MAX_CONFIGURATION_PLAYER_SLOTS,
+        POLICY_VOTE_TIMEOUT_MS,
         STARTING_TIERS
     } from '$lib/game/constants';
-    import { POLICY_VOTE_TIMEOUT_MS } from '$lib/game/constants/gameConstants';
     import { getDefaultPlayerName } from '$lib/game/constants/playerDefaults';
     import type { Industry, Location, StartingTier } from '$lib/game/types';
     import PlayerSetupForm from './PlayerSetupForm.svelte';
@@ -99,7 +101,7 @@
     }
 
     function addOpenSlot() {
-        if (playerSlots.length >= 20) {
+        if (playerSlots.length >= MAX_CONFIGURATION_PLAYER_SLOTS) {
             return;
         }
         const slotIndex = getNextSlotIndex();
@@ -110,7 +112,7 @@
     }
 
     function addAIPlayer() {
-        if (playerSlots.length >= 20) {
+        if (playerSlots.length >= MAX_CONFIGURATION_PLAYER_SLOTS) {
             return;
         }
         const slotIndex = getNextSlotIndex();
@@ -143,8 +145,8 @@
             return;
         }
 
-        if (playerSlots.length < 2) {
-            alert('At least 2 players are required');
+        if (playerSlots.length < DEFAULT_MIN_PLAYERS) {
+            alert(`At least ${DEFAULT_MIN_PLAYERS} players are required`);
             return;
         }
 
@@ -286,7 +288,7 @@
             <button
                 class="create-btn"
                 onclick={handleCreateGame}
-                disabled={playerSlots.length < 2 || !companyName.trim()}
+                disabled={playerSlots.length < DEFAULT_MIN_PLAYERS || !companyName.trim()}
             >
                 Create Game
             </button>

@@ -5,7 +5,7 @@
 
 import type { GameLoop } from './GameLoop';
 import { getCurrentGameYear } from './gameEndChecks';
-import { END_YEAR_OPTIONS } from '$lib/game/constants';
+import { isEndYearOption } from '$lib/game/constants';
 
 /**
  * Process up to daysToProcess game days, stopping early if end-year condition is reached.
@@ -19,11 +19,10 @@ export function processDaysWithEndYearCheck(
     const state = loop.getState();
     const config = state.config;
     const endCondition = config?.endCondition;
-    const endYearOptions = END_YEAR_OPTIONS as readonly number[];
     const endYear =
         endCondition?.type === 'endYear' &&
         typeof endCondition.year === 'number' &&
-        endYearOptions.includes(endCondition.year)
+        isEndYearOption(endCondition.year)
             ? endCondition.year
             : null;
 

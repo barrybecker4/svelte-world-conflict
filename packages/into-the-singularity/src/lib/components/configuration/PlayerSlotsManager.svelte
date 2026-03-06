@@ -1,7 +1,6 @@
 <script lang="ts">
     import type { PlayerSlot, AiDifficulty } from '$lib/game/types';
-    import { DEFAULT_AI_DIFFICULTY } from '$lib/game/constants';
-    import { getDefaultPlayerName } from '$lib/game/constants/playerDefaults';
+    import { DEFAULT_AI_DIFFICULTY, MAX_CONFIGURATION_PLAYER_SLOTS } from '$lib/game/constants';
     import { MetricTooltip } from 'shared-ui';
 
     interface Props {
@@ -14,7 +13,7 @@
 
     let { playerSlots, onAddOpenSlot, onAddAIPlayer, onUpdateDifficulty, onRemoveSlot }: Props = $props();
 
-    const canAddMorePlayers = $derived(playerSlots.length < 20);
+    const canAddMorePlayers = $derived(playerSlots.length < MAX_CONFIGURATION_PLAYER_SLOTS);
 </script>
 
 <section class="players-section">
@@ -82,7 +81,7 @@
                     {#if slot.type === 'AI'}
                         <select
                             class="difficulty-select"
-                            value={slot.difficulty || 'medium'}
+                            value={slot.difficulty || DEFAULT_AI_DIFFICULTY}
                             onchange={(e) => onUpdateDifficulty(slot.slotIndex, e.currentTarget.value as AiDifficulty)}
                             onclick={(e) => e.stopPropagation()}
                         >
@@ -115,7 +114,7 @@
     </div>
 
     {#if !canAddMorePlayers}
-        <p class="hint">Maximum 20 players reached</p>
+        <p class="hint">Maximum {MAX_CONFIGURATION_PLAYER_SLOTS} players reached</p>
     {/if}
 </section>
 

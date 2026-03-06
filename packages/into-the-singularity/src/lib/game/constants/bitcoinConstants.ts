@@ -1,8 +1,5 @@
 // Bitcoin-related constants (supply, scarcity, trade impact)
 
-/** Theoretical Bitcoin supply cap (21M). Mined gradually; some lost; after ~2028 lost ~= mined. */
-export const BTC_MAX_SUPPLY = 21_000_000;
-
 /** Available supply for game dynamics. Safe approximation: ~18.3M (accounts for unmined + lost). */
 export const BTC_AVAILABLE_SUPPLY = 18_300_000;
 

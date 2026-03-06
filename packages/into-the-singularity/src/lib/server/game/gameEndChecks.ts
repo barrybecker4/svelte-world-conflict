@@ -3,7 +3,7 @@
  */
 
 import type { GameRecord, GameState, Company } from '$lib/game/types';
-import { END_YEAR_OPTIONS } from '$lib/game/constants';
+import { isEndYearOption } from '$lib/game/constants';
 import {
     getCurrentGameYear,
     areAllCompaniesBankrupt,
@@ -100,8 +100,7 @@ export function applyGameEndChecks(gameRecord: GameRecord, currentState: GameSta
         endCondition?.type === 'endYear' && typeof endCondition.year === 'number'
             ? endCondition.year
             : null;
-    const endYearOptions = END_YEAR_OPTIONS as readonly number[];
-    const isAllowedEndYear = endYearConfig !== null && endYearOptions.includes(endYearConfig);
+    const isAllowedEndYear = endYearConfig !== null && isEndYearOption(endYearConfig);
 
     if (isAllowedEndYear) {
         const gameYear = getCurrentGameYear(currentState);
