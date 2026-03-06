@@ -51,6 +51,22 @@ const AI_ML_PATENTS: Patent[] = [
         description: 'Autonomous agent orchestration and tool use',
         strength: 5,
         licenseeIndustries: ['finance', 'consumer_tech', 'defense']
+    },
+    {
+        id: 'ai_ml_foundation_models',
+        name: 'Foundation Model Scaling',
+        industry: 'ai_ml',
+        description: 'Efficient pretraining at scale',
+        strength: 4,
+        licenseeIndustries: ['consumer_tech', 'finance', 'defense']
+    },
+    {
+        id: 'ai_ml_safety_alignment',
+        name: 'Safety and Alignment',
+        industry: 'ai_ml',
+        description: 'Value alignment and robust oversight',
+        strength: 5,
+        licenseeIndustries: ['defense', 'finance', 'biotech']
     }
 ];
 
@@ -94,6 +110,22 @@ const ROBOTICS_PATENTS: Patent[] = [
         description: 'Collision detection and compliant control',
         strength: 3,
         licenseeIndustries: ['ai_ml', 'consumer_tech', 'biotech']
+    },
+    {
+        id: 'robotics_warehouse',
+        name: 'Warehouse Automation',
+        industry: 'robotics',
+        description: 'High-throughput picking and sorting',
+        strength: 3,
+        licenseeIndustries: ['consumer_tech', 'semiconductors', 'ai_ml']
+    },
+    {
+        id: 'robotics_soft',
+        name: 'Soft Robotics',
+        industry: 'robotics',
+        description: 'Compliant and adaptive grasping',
+        strength: 4,
+        licenseeIndustries: ['biotech', 'consumer_tech', 'defense']
     }
 ];
 
@@ -137,6 +169,22 @@ const BIOTECH_PATENTS: Patent[] = [
         description: 'Point-of-care molecular testing',
         strength: 3,
         licenseeIndustries: ['consumer_tech', 'ai_ml']
+    },
+    {
+        id: 'biotech_biomanufacturing',
+        name: 'Biomanufacturing',
+        industry: 'biotech',
+        description: 'Cell-free and fermentation scale-up',
+        strength: 4,
+        licenseeIndustries: ['energy', 'consumer_tech', 'ai_ml']
+    },
+    {
+        id: 'biotech_longevity',
+        name: 'Longevity Biomarkers',
+        industry: 'biotech',
+        description: 'Aging and healthspan metrics',
+        strength: 4,
+        licenseeIndustries: ['ai_ml', 'finance', 'consumer_tech']
     }
 ];
 
@@ -180,6 +228,22 @@ const ENERGY_PATENTS: Patent[] = [
         description: 'Electrolyzer efficiency and scale',
         strength: 3,
         licenseeIndustries: ['biotech', 'defense']
+    },
+    {
+        id: 'energy_carbon_capture',
+        name: 'Carbon Capture',
+        industry: 'energy',
+        description: 'Direct air and point-source capture',
+        strength: 4,
+        licenseeIndustries: ['defense', 'biotech', 'semiconductors']
+    },
+    {
+        id: 'energy_smart_grid',
+        name: 'Smart Grid Communications',
+        industry: 'energy',
+        description: 'Real-time demand response and DER orchestration',
+        strength: 3,
+        licenseeIndustries: ['finance', 'consumer_tech', 'ai_ml']
     }
 ];
 
@@ -223,6 +287,22 @@ const FINANCE_PATENTS: Patent[] = [
         description: 'Algorithmic trading and execution',
         strength: 5,
         licenseeIndustries: ['ai_ml', 'semiconductors']
+    },
+    {
+        id: 'finance_custody',
+        name: 'Digital Asset Custody',
+        industry: 'finance',
+        description: 'Secure multi-party custody and settlement',
+        strength: 4,
+        licenseeIndustries: ['consumer_tech', 'defense', 'ai_ml']
+    },
+    {
+        id: 'finance_regtech',
+        name: 'Regulatory Compliance',
+        industry: 'finance',
+        description: 'Automated reporting and risk controls',
+        strength: 3,
+        licenseeIndustries: ['ai_ml', 'consumer_tech']
     }
 ];
 
@@ -266,6 +346,22 @@ const SEMICONDUCTORS_PATENTS: Patent[] = [
         description: 'Low-power design for edge AI',
         strength: 3,
         licenseeIndustries: ['energy', 'consumer_tech', 'robotics']
+    },
+    {
+        id: 'semiconductors_analog',
+        name: 'Analog-Mixed Signal',
+        industry: 'semiconductors',
+        description: 'High-precision analog and RF',
+        strength: 4,
+        licenseeIndustries: ['defense', 'consumer_tech', 'energy']
+    },
+    {
+        id: 'semiconductors_quantum',
+        name: 'Quantum Computing Hardware',
+        industry: 'semiconductors',
+        description: 'Qubit coherence and error correction',
+        strength: 5,
+        licenseeIndustries: ['ai_ml', 'finance', 'defense']
     }
 ];
 
@@ -307,6 +403,22 @@ const CONSUMER_TECH_PATENTS: Patent[] = [
         name: 'Content Synthesis',
         industry: 'consumer_tech',
         description: 'Multimodal generation pipelines',
+        strength: 4,
+        licenseeIndustries: ['ai_ml', 'finance']
+    },
+    {
+        id: 'consumer_voice',
+        name: 'Voice and Dialogue',
+        industry: 'consumer_tech',
+        description: 'Natural conversation and TTS',
+        strength: 3,
+        licenseeIndustries: ['ai_ml', 'finance', 'defense']
+    },
+    {
+        id: 'consumer_recommendation',
+        name: 'Recommendation Systems',
+        industry: 'consumer_tech',
+        description: 'Personalization and discovery at scale',
         strength: 4,
         licenseeIndustries: ['ai_ml', 'finance']
     }
@@ -352,6 +464,22 @@ const DEFENSE_PATENTS: Patent[] = [
         description: 'Large-scale scenario modeling',
         strength: 5,
         licenseeIndustries: ['ai_ml', 'finance']
+    },
+    {
+        id: 'defense_ew',
+        name: 'Electronic Warfare',
+        industry: 'defense',
+        description: 'Jamming and countermeasures',
+        strength: 4,
+        licenseeIndustries: ['semiconductors', 'ai_ml', 'robotics']
+    },
+    {
+        id: 'defense_resilience',
+        name: 'Supply Chain Resilience',
+        industry: 'defense',
+        description: 'Critical component redundancy and sourcing',
+        strength: 3,
+        licenseeIndustries: ['semiconductors', 'energy', 'consumer_tech']
     }
 ];
 

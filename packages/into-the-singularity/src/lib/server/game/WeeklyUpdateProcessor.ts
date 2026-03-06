@@ -3,10 +3,12 @@
  */
 
 import type { GameState, Company } from '$lib/game/types';
+import { v4 as uuidv4 } from 'uuid';
 import { CorporateCalculator } from '$lib/game/company/CorporateCalculator';
 import { processWorkforceChanges, computeAndSetHumanLaborScarcity } from './WorkforceProcessor';
 import { applyRDInvestment } from '$lib/game/techTree/techTree';
 import { applyRDToPatents } from '$lib/game/patents/patents';
+import { appendEvent } from '$lib/game/utils/eventLogUtils';
 import { processInvestmentOrders, calculatePortfolioValue } from '$lib/game/market/investments';
 import { updateCreditLine } from '$lib/game/market/loans';
 
@@ -74,7 +76,19 @@ export function processWeeklyUpdates(state: GameState): void {
             }
             const costPerPatent =
                 RD_BASE_COST_PER_PATENT * getPurchasingPowerMultiplier(state.macro);
-            applyRDToPatents(company, weeklyRD, costPerPatent);
+            const discoveredPatent = applyRDToPatents(company, weeklyRD, costPerPatent);
+            if (discoveredPatent) {
+                appendEvent(state, {
+                    id: uuidv4(),
+                    type: 'patent_discovered',
+                    timestamp: new Date(state.currentDate),
+                    title: discoveredPatent.name,
+                    description: discoveredPatent.description,
+                    companyId: company.id,
+                    companyName: company.name,
+                    data: { patentId: discoveredPatent.id }
+                });
+            }
         }
 
         // 3. Apply marketing spending

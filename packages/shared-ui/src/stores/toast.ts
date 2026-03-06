@@ -2,6 +2,8 @@ import { writable } from 'svelte/store';
 
 export type ToastVariant = 'info' | 'success' | 'warning' | 'error';
 
+export type ToastType = 'patent' | 'world' | 'tech' | 'macro';
+
 export interface ToastItem {
     id: string;
     title?: string;
@@ -9,6 +11,7 @@ export interface ToastItem {
     variant: ToastVariant;
     duration: number;
     createdAt: number;
+    toastType?: ToastType;
 }
 
 export interface ToastOptions {
@@ -16,6 +19,7 @@ export interface ToastOptions {
     message: string;
     variant?: ToastVariant;
     duration?: number;
+    toastType?: ToastType;
 }
 
 const DEFAULT_DURATION_MS = 10000;
@@ -38,7 +42,8 @@ function createToastStore() {
                 message: options.message,
                 variant: options.variant ?? 'info',
                 duration,
-                createdAt: Date.now()
+                createdAt: Date.now(),
+                toastType: options.toastType
             };
             update((list) => [...list, item]);
             if (duration > 0 && typeof setTimeout !== 'undefined') {

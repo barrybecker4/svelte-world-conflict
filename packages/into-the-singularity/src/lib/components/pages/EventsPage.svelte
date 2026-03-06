@@ -42,6 +42,8 @@
                     return getMilestone(d.milestone)?.name ?? d.milestone;
                 }
                 break;
+            case 'patent_discovered':
+                return event.title;
             case 'policy_resolved':
                 if (d?.questionText && typeof d.questionText === 'string' && d?.outcome) {
                     return `${d.questionText} ${String(d.outcome).toUpperCase()}`;
@@ -65,6 +67,8 @@
                     }
                 }
                 break;
+            case 'patent_discovered':
+                return event.description;
             case 'policy_resolved':
                 if (d?.consequence && typeof d.consequence === 'string') {
                     return d.consequence;
@@ -81,6 +85,8 @@
         switch (event.type) {
             case 'tech_unlock':
                 return 'bg-purple-500';
+            case 'patent_discovered':
+                return 'bg-emerald-500';
             case 'world_event':
                 return 'bg-orange-500';
             case 'policy_resolved':
@@ -107,7 +113,7 @@
         if (!ts) return 'Date unknown';
         const tsDate = ts instanceof Date ? ts : new Date(ts as string);
         if (isNaN(tsDate.getTime())) return 'Date unknown';
-        if (event.type === 'tech_unlock') {
+        if (event.type === 'tech_unlock' || event.type === 'patent_discovered') {
             return tsDate;
         }
         const current = gameStateData?.currentDate;
@@ -145,6 +151,7 @@
                         <option value="">All Types</option>
                         <option value="black_swan">Black Swan</option>
                         <option value="tech_unlock">Tech Unlock</option>
+                        <option value="patent_discovered">Patent Discovered</option>
                         <option value="world_event">World Event</option>
                         <option value="macro_change">Macro Changes</option>
                         <option value="policy_resolved">Policy Decisions</option>
