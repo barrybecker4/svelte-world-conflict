@@ -22,7 +22,7 @@ export { default as FeedbackButton } from './components/ui/FeedbackButton.svelte
 export { default as TurnBanner } from './components/ui/TurnBanner.svelte';
 export { default as ToastContainer } from './components/ui/ToastContainer.svelte';
 export { toast, toastStore } from './stores/toast';
-export type { ToastOptions, ToastVariant, ToastItem } from './stores/toast';
+export type { ToastOptions, ToastVariant, ToastItem, ToastType } from './stores/toast';
 
 // Charts
 export { default as LineChart } from './components/charts/LineChart.svelte';

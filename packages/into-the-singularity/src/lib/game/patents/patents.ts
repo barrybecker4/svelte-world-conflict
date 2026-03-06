@@ -1,6 +1,7 @@
 // Industry patent catalog - predefined patents per industry, unlockable via R&D in sequence
 
 import type { Industry } from '../types';
+import { PATENT_PROGRESS_FACTOR } from '../constants/gameConstants';
 import { PATENTS_BY_INDUSTRY } from './patentsData';
 import type { Patent } from './patentsData';
 
@@ -35,7 +36,7 @@ export function isPatentId(id: string): boolean {
 
 /**
  * Apply R&D spending to patent progress. Progress flows to the next patent in company's industry sequence.
- * Unlocks at 100% progress.
+ * Unlocks at 100% progress. Returns the newly unlocked patent when one is discovered.
  */
 export function applyRDToPatents(
     company: {
@@ -44,11 +45,12 @@ export function applyRDToPatents(
     },
     rdSpend: number,
     costPerPatent: number
-): void {
+): Patent | undefined {
     const next = getNextPatentForCompany(company);
-    if (!next) return;
+    if (!next) return undefined;
 
-    const progressIncrement = (rdSpend / costPerPatent) * company.techState.rdEfficiency * 100;
+    const progressIncrement =
+        (rdSpend / costPerPatent) * company.techState.rdEfficiency * 100 * PATENT_PROGRESS_FACTOR;
     const current = company.techState.patentProgress.get(next.id) ?? 0;
     const newProgress = Math.min(100, current + progressIncrement);
     company.techState.patentProgress.set(next.id, newProgress);
@@ -56,5 +58,7 @@ export function applyRDToPatents(
     if (newProgress >= 100) {
         company.techState.unlockedPatents.push(next.id);
         company.techState.patentProgress.delete(next.id);
+        return next;
     }
+    return undefined;
 }

@@ -78,8 +78,11 @@ export const DAILY_GRANULARITY_UNTIL_ENTRIES = 10; // First 10 entries: daily so
 /** R&D base cost for 1% progress ($10M) */
 export const RD_BASE_COST_PER_PERCENT = 10_000_000;
 
-/** R&D cost to unlock one industry patent ($5M) */
-export const RD_BASE_COST_PER_PATENT = 5_000_000;
+/** R&D cost to unlock one industry patent ($10M) */
+export const RD_BASE_COST_PER_PATENT = 10_000_000;
+
+/** Multiplier for patent progress only (e.g. 0.5 = half speed vs other R&D). */
+export const PATENT_PROGRESS_FACTOR = 0.1;
 
 /** R&D spend (dollars) required per 1 point of product quality improvement (base; diminishing above 75) */
 export const RND_DOLLARS_PER_QUALITY_POINT = 4_000_000;

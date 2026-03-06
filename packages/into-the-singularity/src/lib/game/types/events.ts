@@ -100,6 +100,7 @@ export type GameEventType =
     | 'world_event'
     | 'macro_change'
     | 'tech_unlock'
+    | 'patent_discovered'
     | 'black_swan'
     | 'policy_resolved'
     | 'share_price_warning'

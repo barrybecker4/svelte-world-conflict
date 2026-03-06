@@ -52,7 +52,11 @@
     import DealModal from './modals/DealModal.svelte';
     import PolicyQuestionModal from './PolicyQuestionModal.svelte';
     import { FeedbackDialog, GameInstructionsModal, ToastContainer, toast } from 'shared-ui';
-    import { getEventsToToast, getToastVariantForEventType } from '$lib/client/toastEvents';
+    import {
+    getEventsToToast,
+    getToastVariantForEventType,
+    getToastLabelAndType
+} from '$lib/client/toastEvents';
     import { TUTORIAL_CARDS } from '$lib/game/constants/tutorialContent';
     import { VERSION } from '$lib/version';
     import GameTopBar from './layout/GameTopBar.svelte';
@@ -469,13 +473,28 @@
         const startDate = state.config?.startDate;
         const gameStartDate =
             startDate == null ? null : typeof startDate === 'string' ? new Date(startDate) : startDate;
-        const toShow = getEventsToToast(state.eventLog, gameStartDate, seenToastEventIds);
+        const currentCompanyVal = get(currentCompany);
+        const toShow = getEventsToToast(
+            state.eventLog,
+            gameStartDate,
+            seenToastEventIds,
+            currentCompanyVal?.id ?? null
+        );
         for (const event of toShow) {
-            const type = event.type as 'world_event' | 'tech_unlock' | 'macro_change';
+            const type = event.type as
+                | 'world_event'
+                | 'tech_unlock'
+                | 'macro_change'
+                | 'patent_discovered';
+            const { label, toastType } = getToastLabelAndType(type);
+            if (type === 'patent_discovered') {
+                playSoundSafe(audioSystem, SOUNDS.PATENT_ISSUED);
+            }
             toast({
-                title: event.title,
+                title: `${label}: ${event.title}`,
                 message: event.description ?? '',
-                variant: getToastVariantForEventType(type)
+                variant: getToastVariantForEventType(type),
+                toastType
             });
             seenToastEventIds.add(event.id);
         }
