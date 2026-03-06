@@ -121,4 +121,63 @@ describe('evaluateProposalForAI', () => {
 
         expect(evaluateProposalForAI(proposal, state, ai.id).response).toBe('decline');
     });
+
+    it('returns accept for a balanced cross_license with incoming cash', () => {
+        const ai = minimalCompany({
+            id: 'ai',
+            techState: {
+                ...minimalCompany({ id: 'ai-template' }).techState,
+                unlockedMilestones: ['agi']
+            } as any
+        });
+        const from = minimalCompany({
+            id: 'from',
+            techState: {
+                ...minimalCompany({ id: 'from-template' }).techState,
+                unlockedMilestones: ['agi']
+            } as any
+        });
+        const state = gameStateWithCompanies(ai, from);
+        const proposal = proposalFixture({
+            type: 'cross_license',
+            fromCompanyId: from.id,
+            toCompanyId: ai.id,
+            terms: {
+                licensesFromInitiator: ['agi'],
+                licensesFromRecipient: ['agi'],
+                crossLicenseFeeFromInitiator: 25
+            }
+        });
+
+        expect(evaluateProposalForAI(proposal, state, ai.id).response).toBe('accept');
+    });
+
+    it('returns decline for a cross_license where AI gives more than it gets', () => {
+        const ai = minimalCompany({
+            id: 'ai',
+            techState: {
+                ...minimalCompany({ id: 'ai-template-2' }).techState,
+                unlockedMilestones: ['agi']
+            } as any
+        });
+        const from = minimalCompany({
+            id: 'from',
+            techState: {
+                ...minimalCompany({ id: 'from-template-2' }).techState,
+                unlockedMilestones: ['agi']
+            } as any
+        });
+        const state = gameStateWithCompanies(ai, from);
+        const proposal = proposalFixture({
+            type: 'cross_license',
+            fromCompanyId: from.id,
+            toCompanyId: ai.id,
+            terms: {
+                licensesFromRecipient: ['agi'],
+                crossLicenseFeeFromRecipient: 100
+            }
+        });
+
+        expect(evaluateProposalForAI(proposal, state, ai.id).response).toBe('decline');
+    });
 });

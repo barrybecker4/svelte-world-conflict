@@ -27,11 +27,32 @@ describe('getLicensables', () => {
         const company = { techState: {} } as any;
         expect(getLicensables(company)).toEqual([]);
     });
+
+    it('dedupes and sorts milestones before patents', () => {
+        const company = {
+            techState: {
+                unlockedMilestones: ['agi', 'agi'],
+                unlockedPatents: ['ai_ml_transformer', 'ai_ml_efficient_inference']
+            }
+        } as any;
+
+        expect(getLicensables(company)).toEqual([
+            'agi',
+            'ai_ml_efficient_inference',
+            'ai_ml_transformer'
+        ]);
+    });
 });
 
 describe('toggleLicenseList', () => {
     it('adds id when checked', () => {
         const terms = {};
+        const result = toggleLicenseList(terms, 'licensesFromInitiator', 'id1', true);
+        expect(result.licensesFromInitiator).toEqual(['id1']);
+    });
+
+    it('does not add duplicate ids when checked twice', () => {
+        const terms = { licensesFromInitiator: ['id1'] };
         const result = toggleLicenseList(terms, 'licensesFromInitiator', 'id1', true);
         expect(result.licensesFromInitiator).toEqual(['id1']);
     });

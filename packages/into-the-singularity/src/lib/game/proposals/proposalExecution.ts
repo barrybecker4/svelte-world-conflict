@@ -5,6 +5,14 @@ import type { Proposal, ProposalTerms, Company, GameState, MacroState, TradeItem
 import { addDays } from '../utils/dateUtils';
 import { getMaxHumanEmployeesPerCompany } from '$lib/game/constants/gameConstants';
 
+function getCrossLicenseFeeFromInitiator(terms: ProposalTerms): number {
+    return terms.crossLicenseFeeFromInitiator ?? terms.licenseFee ?? 0;
+}
+
+function getCrossLicenseFeeFromRecipient(terms: ProposalTerms): number {
+    return terms.crossLicenseFeeFromRecipient ?? 0;
+}
+
 function addLicensedMilestones(licensee: Company, licensorId: string, milestoneIds: string[]): void {
     if (milestoneIds.length === 0) return;
     if (!licensee.techState.licensedMilestones) {
@@ -207,7 +215,7 @@ function executePatentLicense(licensor: Company, licensee: Company, terms: Propo
 
 /**
  * Each side grants the other a license to use specified milestones.
- * Optional licenseFee (net from one side to the other) or crossLicense (no fee).
+ * Optional one-time cash contributions can flow in either direction.
  */
 function executeCrossLicense(
     fromCompany: Company,
@@ -218,13 +226,23 @@ function executeCrossLicense(
     addLicensedMilestones(toCompany, fromCompany.id, terms.licensesFromInitiator || []);
     addLicensedMilestones(fromCompany, toCompany.id, terms.licensesFromRecipient || []);
 
-    const fee = terms.licenseFee || 0;
-    if (fee > 0) {
-        if (fromCompany.cash < fee) {
-            throw new Error('Initiator does not have enough cash for cross-license fee');
-        }
-        fromCompany.cash -= fee;
-        toCompany.cash += fee;
+    const initiatorFee = getCrossLicenseFeeFromInitiator(terms);
+    const recipientFee = getCrossLicenseFeeFromRecipient(terms);
+
+    if (initiatorFee > 0 && fromCompany.cash < initiatorFee) {
+        throw new Error('Initiator does not have enough cash for cross-license fee');
+    }
+    if (recipientFee > 0 && toCompany.cash < recipientFee) {
+        throw new Error('Recipient does not have enough cash for cross-license fee');
+    }
+
+    if (initiatorFee > 0) {
+        fromCompany.cash -= initiatorFee;
+        toCompany.cash += initiatorFee;
+    }
+    if (recipientFee > 0) {
+        toCompany.cash -= recipientFee;
+        fromCompany.cash += recipientFee;
     }
 }
 

@@ -10,6 +10,7 @@
     import { sendProposal, respondToProposal } from '$lib/client/dealApi';
     import LicensableCheckboxes from './LicensableCheckboxes.svelte';
     import DealStepAiOutcome from './deal/DealStepAiOutcome.svelte';
+    import CrossLicensePanel from './deal/CrossLicensePanel.svelte';
     import DealStepList from './deal/DealStepList.svelte';
     import DealStepSelect from './deal/DealStepSelect.svelte';
     import DealStepType from './deal/DealStepType.svelte';
@@ -20,6 +21,26 @@
         checked: boolean
     ) {
         terms = toggleLicenseList(terms, key, id, checked);
+    }
+
+    function getCrossLicenseFeeFromInitiator(currentTerms: ProposalTerms): number {
+        return currentTerms.crossLicenseFeeFromInitiator ?? currentTerms.licenseFee ?? 0;
+    }
+
+    function getCrossLicenseFeeFromRecipient(currentTerms: ProposalTerms): number {
+        return currentTerms.crossLicenseFeeFromRecipient ?? 0;
+    }
+
+    function getSuggestedLicensableTotal(
+        ids: string[],
+        licensor: Company | null,
+        licensee: Company | null
+    ): number {
+        if (!macro || !licensor) return 0;
+
+        return ids.reduce((sum, id) => {
+            return sum + suggestedLicensableValue(id, licensor, licensee, macro);
+        }, 0);
     }
 
     interface Props {
@@ -100,6 +121,14 @@
             ? (terms.sharesRequested / (selectedTargetCompany.sharesOutstanding || SHARES_OUTSTANDING)) *
               (selectedTargetCompany.valuation || 0)
             : 0
+    );
+    const modalWidth = $derived(
+        (
+            (step === 'terms' && selectedType === 'cross_license') ||
+            (step === 'view' && viewProposal?.type === 'cross_license')
+        )
+            ? '960px'
+            : '600px'
     );
 
     function reset() {
@@ -257,7 +286,7 @@
 <Modal
     isOpen={isOpen}
     title={step === 'aiOutcome' ? 'Deal response' : step === 'view' ? 'Deal proposal' : 'Deals'}
-    width="600px"
+    width={modalWidth}
     height="85vh"
     onclose={handleClose}
 >
@@ -388,33 +417,35 @@
                 {/if}
             {:else if selectedType === 'cross_license'}
                 <p class="text-gray-400 mb-2">Exchange patent and milestone licenses with {selectedTargetCompany?.name}</p>
-                {#if company}
-                    <p class="text-sm mb-2">Your patents and milestones to license:</p>
-                    <LicensableCheckboxes
-                        ids={getLicensables(company)}
-                        selectedIds={terms.licensesFromInitiator ?? []}
-                        getName={licensableName}
-                        onToggle={(id, checked) => onToggleLicenseList('licensesFromInitiator', id, checked)}
-                    />
-                {/if}
-                {#if selectedTargetCompany}
-                    <p class="text-sm mb-2">Their patents and milestones to license to you:</p>
-                    <LicensableCheckboxes
-                        ids={getLicensables(selectedTargetCompany)}
-                        selectedIds={terms.licensesFromRecipient ?? []}
-                        getName={licensableName}
-                        onToggle={(id, checked) => onToggleLicenseList('licensesFromRecipient', id, checked)}
-                    />
-                {/if}
-                {#if company}
-                    <div class="mb-2">
-                        <CashAmountSlider
-                            id="deal-cross-license-fee"
-                            label="Optional fee (you pay them)"
+                {#if company && selectedTargetCompany}
+                    <div class="cross-license-panels mb-2">
+                        <CrossLicensePanel
+                            companyName={company.name}
+                            directionLabel={`Licenses to ${selectedTargetCompany.name}`}
+                            licensables={getLicensables(company)}
+                            selectedIds={terms.licensesFromInitiator ?? []}
+                            getName={licensableName}
+                            onToggle={(id, checked) => onToggleLicenseList('licensesFromInitiator', id, checked)}
+                            feeLabel={`Optional fee (${company.name} pays ${selectedTargetCompany.name})`}
+                            feeValue={getCrossLicenseFeeFromInitiator(terms)}
                             cashBalance={company.cash}
-                            value={terms.licenseFee ?? 0}
-                            onValueChange={(v) => (terms = { ...terms, licenseFee: v })}
-                            formatCurrency={formatCurrency}
+                            onFeeChange={(value) => (terms = { ...terms, crossLicenseFeeFromInitiator: value })}
+                            {formatCurrency}
+                            suggestedValue={getSuggestedLicensableTotal(terms.licensesFromInitiator ?? [], company, selectedTargetCompany)}
+                        />
+                        <CrossLicensePanel
+                            companyName={selectedTargetCompany.name}
+                            directionLabel={`Licenses to ${company.name}`}
+                            licensables={getLicensables(selectedTargetCompany)}
+                            selectedIds={terms.licensesFromRecipient ?? []}
+                            getName={licensableName}
+                            onToggle={(id, checked) => onToggleLicenseList('licensesFromRecipient', id, checked)}
+                            feeLabel={`Optional fee (${selectedTargetCompany.name} pays ${company.name})`}
+                            feeValue={getCrossLicenseFeeFromRecipient(terms)}
+                            cashBalance={selectedTargetCompany.cash}
+                            onFeeChange={(value) => (terms = { ...terms, crossLicenseFeeFromRecipient: value })}
+                            {formatCurrency}
+                            suggestedValue={getSuggestedLicensableTotal(terms.licensesFromRecipient ?? [], selectedTargetCompany, company)}
                         />
                     </div>
                 {/if}
@@ -469,6 +500,7 @@
         </div>
     {:else if step === 'view' && viewProposal}
         {@const fromCompany = gameState?.companies.get(viewProposal.fromCompanyId)}
+        {@const toCompany = gameState?.companies.get(viewProposal.toCompanyId)}
         {@const t = viewProposal.terms}
         <div class="deal-step">
             <p class="text-gray-400 mb-2">{fromCompany?.name ?? viewProposal.fromCompanyId} proposes: {PROPOSAL_TYPE_LABELS[viewProposal.type]}</p>
@@ -496,7 +528,9 @@
                     <div class="terms-row"><span class="terms-label">License fee</span><span class="terms-value">{formatCurrency(t.licenseFee ?? 0)}</span></div>
                 {:else if viewProposal.type === 'cross_license'}
                     {#if (t.licensesFromInitiator?.length ?? 0) > 0}
-                        <div class="terms-row"><span class="terms-label">Their patents and milestones to you</span></div>
+                        <div class="terms-row">
+                            <span class="terms-label">{fromCompany?.name ?? viewProposal.fromCompanyId} licenses to {toCompany?.name ?? viewProposal.toCompanyId}</span>
+                        </div>
                         <ul class="terms-list mb-2">
                             {#each (t.licensesFromInitiator ?? []) as id}
                                 <li class="terms-list-item">{licensableName(id)}</li>
@@ -504,14 +538,23 @@
                         </ul>
                     {/if}
                     {#if (t.licensesFromRecipient?.length ?? 0) > 0}
-                        <div class="terms-row"><span class="terms-label">Your patents and milestones to them</span></div>
+                        <div class="terms-row">
+                            <span class="terms-label">{toCompany?.name ?? viewProposal.toCompanyId} licenses to {fromCompany?.name ?? viewProposal.fromCompanyId}</span>
+                        </div>
                         <ul class="terms-list mb-2">
                             {#each (t.licensesFromRecipient ?? []) as id}
                                 <li class="terms-list-item">{licensableName(id)}</li>
                             {/each}
                         </ul>
                     {/if}
-                    <div class="terms-row"><span class="terms-label">Fee (you pay them)</span><span class="terms-value">{formatCurrency(t.licenseFee ?? 0)}</span></div>
+                    <div class="terms-row">
+                        <span class="terms-label">{fromCompany?.name ?? viewProposal.fromCompanyId} cash contribution</span>
+                        <span class="terms-value">{formatCurrency(getCrossLicenseFeeFromInitiator(t))}</span>
+                    </div>
+                    <div class="terms-row">
+                        <span class="terms-label">{toCompany?.name ?? viewProposal.toCompanyId} cash contribution</span>
+                        <span class="terms-value">{formatCurrency(getCrossLicenseFeeFromRecipient(t))}</span>
+                    </div>
                 {:else if viewProposal.type === 'business_unit_sale'}
                     <div class="terms-row"><span class="terms-label">Revenue share</span><span class="terms-value">{t.revenueSharePercent ?? 0}%</span></div>
                     <div class="terms-row"><span class="terms-label">Workforce share</span><span class="terms-value">{t.workforceSharePercent ?? 0}%</span></div>
@@ -690,5 +733,16 @@
         padding: 0.25rem 0;
         color: #e2e8f0;
         font-size: 0.875rem;
+    }
+    .cross-license-panels {
+        display: flex;
+        gap: 1rem;
+        align-items: stretch;
+    }
+
+    @media (max-width: 900px) {
+        .cross-license-panels {
+            flex-direction: column;
+        }
     }
 </style>
