@@ -70,55 +70,49 @@ describe('prerequisiteMet', () => {
 
 describe('getAvailableEvents', () => {
     it('excludes civil_unrest when unemployment < 16%', () => {
-        const result = getAvailableEvents(macro({ unemploymentRate: 0.15 }), 2030);
+        const result = getAvailableEvents(macro({ unemploymentRate: 0.15 }));
         const civilUnrest = result.find(e => e.id === 'civil_unrest');
         expect(civilUnrest).toBeUndefined();
     });
 
     it('includes civil_unrest when unemployment >= 16%', () => {
-        const result = getAvailableEvents(macro({ unemploymentRate: 0.16 }), 2030);
+        const result = getAvailableEvents(macro({ unemploymentRate: 0.16 }));
         const civilUnrest = result.find(e => e.id === 'civil_unrest');
         expect(civilUnrest).toBeDefined();
     });
 
     it('excludes agi-gated events when agi not achieved', () => {
-        const result = getAvailableEvents(macro({ achievedMilestones: [] }), 2030);
+        const result = getAvailableEvents(macro({ achievedMilestones: [] }));
         expect(result.find(e => e.id === 'ai_revolt')).toBeUndefined();
         expect(result.find(e => e.id === 'grey_goo')).toBeUndefined();
         expect(result.find(e => e.id === 'ai_takeover')).toBeUndefined();
     });
 
     it('includes agi-gated events when agi achieved', () => {
-        const result = getAvailableEvents(macro({ achievedMilestones: ['agi'] }), 2030);
+        const result = getAvailableEvents(macro({ achievedMilestones: ['agi'] }));
         expect(result.find(e => e.id === 'ai_revolt')).toBeDefined();
     });
 
     it('includes grey_goo and ai_takeover when agi and humanoid_1_per_10 achieved', () => {
-        const result = getAvailableEvents(
-            macro({ achievedMilestones: ['agi', 'humanoid_1_per_10'] }),
-            2030
-        );
+        const result = getAvailableEvents(macro({ achievedMilestones: ['agi', 'humanoid_1_per_10'] }));
         expect(result.find(e => e.id === 'ai_revolt')).toBeDefined();
         expect(result.find(e => e.id === 'grey_goo')).toBeDefined();
         expect(result.find(e => e.id === 'ai_takeover')).toBeDefined();
     });
 
     it('excludes quantum_cryptography_break when quantum_supremacy not achieved', () => {
-        const result = getAvailableEvents(macro({ achievedMilestones: [] }), 2030);
+        const result = getAvailableEvents(macro({ achievedMilestones: [] }));
         expect(result.find(e => e.id === 'quantum_cryptography_break')).toBeUndefined();
     });
 
     it('includes events with no prerequisites regardless of macro', () => {
-        const result = getAvailableEvents(macro(), 2030);
+        const result = getAvailableEvents(macro());
         expect(result.find(e => e.id === 'flash_crash')).toBeDefined();
         expect(result.find(e => e.id === 'major_war')).toBeDefined();
     });
 
     it('excludes events with blockedByEvents when blocker is in occurredEventIds', () => {
-        const result = getAvailableEvents(
-            macro({ occurredEventIds: ['bitcoin_standard'] }),
-            2030
-        );
+        const result = getAvailableEvents(macro({ occurredEventIds: ['bitcoin_standard'] }));
         expect(result.find(e => e.id === 'inflation_spike')).toBeUndefined();
         expect(result.find(e => e.id === 'financial_crisis')).toBeUndefined();
         expect(result.find(e => e.id === 'sovereign_debt_crisis')).toBeUndefined();
@@ -127,7 +121,7 @@ describe('getAvailableEvents', () => {
     });
 
     it('includes events with blockedByEvents when occurredEventIds is empty', () => {
-        const result = getAvailableEvents(macro({ occurredEventIds: [] }), 2030);
+        const result = getAvailableEvents(macro({ occurredEventIds: [] }));
         expect(result.find(e => e.id === 'inflation_spike')).toBeDefined();
         expect(result.find(e => e.id === 'financial_crisis')).toBeDefined();
         expect(result.find(e => e.id === 'sovereign_debt_crisis')).toBeDefined();
@@ -136,7 +130,7 @@ describe('getAvailableEvents', () => {
     });
 
     it('includes events with blockedByEvents when blocker not in occurredEventIds', () => {
-        const result = getAvailableEvents(macro({ occurredEventIds: ['exchange_hack'] }), 2030);
+        const result = getAvailableEvents(macro({ occurredEventIds: ['exchange_hack'] }));
         expect(result.find(e => e.id === 'inflation_spike')).toBeDefined();
         expect(result.find(e => e.id === 'nation_btc_reserve')).toBeDefined();
     });

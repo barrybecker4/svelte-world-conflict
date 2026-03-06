@@ -138,7 +138,13 @@ describe('eventEffectHandlers - structural_regime_shift', () => {
             target: 'x',
             description: ''
         };
-        expect(() => applyStructuralRegimeShift(effect, macro, 'x')).toThrow('structuralRegimeShift payload');
+        expect(() =>
+            applyStructuralRegimeShift(
+                effect as unknown as Parameters<typeof applyStructuralRegimeShift>[0],
+                macro,
+                'x'
+            )
+        ).toThrow('structuralRegimeShift payload');
     });
 });
 
@@ -188,7 +194,10 @@ describe('eventEffectHandlers - fail-fast', () => {
     it('applyAssetPriceChange throws when target missing', () => {
         const macro = minimalMacro();
         expect(() =>
-            applyAssetPriceChange({ type: 'asset_price_change', factor: 1.1, description: '' }, macro)
+            applyAssetPriceChange(
+                { type: 'asset_price_change', factor: 1.1, description: '' } as unknown as Parameters<typeof applyAssetPriceChange>[0],
+                macro
+            )
         ).toThrow('asset_price_change requires a valid target');
     });
 
@@ -196,7 +205,12 @@ describe('eventEffectHandlers - fail-fast', () => {
         const macro = minimalMacro();
         expect(() =>
             applyAssetPriceChange(
-                { type: 'asset_price_change', target: 'invalid_asset', factor: 1.1, description: '' },
+                {
+                    type: 'asset_price_change',
+                    target: 'invalid_asset',
+                    factor: 1.1,
+                    description: ''
+                } as unknown as Parameters<typeof applyAssetPriceChange>[0],
                 macro
             )
         ).toThrow('asset_price_change requires a valid target');
@@ -205,7 +219,15 @@ describe('eventEffectHandlers - fail-fast', () => {
     it('applyEventEffect throws for unknown asset target', () => {
         const macro = minimalMacro();
         expect(() =>
-            applyEventEffect({ type: 'asset_price_change', target: 'bad_target', factor: 1, description: '' }, macro)
+            applyEventEffect(
+                {
+                    type: 'asset_price_change',
+                    target: 'bad_target',
+                    factor: 1,
+                    description: ''
+                } as unknown as Parameters<typeof applyEventEffect>[0],
+                macro
+            )
         ).toThrow('asset_price_change requires a valid target');
     });
 
@@ -214,6 +236,34 @@ describe('eventEffectHandlers - fail-fast', () => {
         expect(() =>
             applyEventEffect({ type: 'tech_milestone_unlock', target: 'not_a_milestone_xyz', description: '' }, macro)
         ).toThrow('unknown milestone id');
+    });
+
+    it('applyEventEffect throws when tech milestone target is missing', () => {
+        const macro = minimalMacro();
+        expect(() =>
+            applyEventEffect(
+                { type: 'tech_milestone_unlock', description: '' } as unknown as Parameters<typeof applyEventEffect>[0],
+                macro
+            )
+        ).toThrow('tech_milestone_unlock requires a target milestone id');
+    });
+
+    it('applyEventEffect throws when structural regime shift target is missing', () => {
+        const macro = minimalMacro();
+        expect(() =>
+            applyEventEffect(
+                {
+                    type: 'structural_regime_shift',
+                    description: '',
+                    structuralRegimeShift: {
+                        durationYears: 3,
+                        decayRate: 0.2,
+                        assetMultipliers: { stock_index: -0.01 }
+                    }
+                } as unknown as Parameters<typeof applyEventEffect>[0],
+                macro
+            )
+        ).toThrow('structural_regime_shift requires a target event id');
     });
 });
 

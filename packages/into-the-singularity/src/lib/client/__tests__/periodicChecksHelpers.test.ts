@@ -35,16 +35,26 @@ describe('computeBlackSwanEvents', () => {
             { id: 'ev1', name: 'E1', description: 'D1', startDate: new Date(), endDate: null, severity: 2, appliedEffects: [], isGood: false },
             { id: 'bitcoin_standard_approaching', name: 'B', description: 'D', startDate: new Date(), endDate: null, severity: 2, appliedEffects: [], isGood: true }
         ];
-        const result = computeBlackSwanEvents(0, 2, activeEvents);
+        const result = computeBlackSwanEvents(0, 2, activeEvents, new Set());
         expect(result.blackSwanEvents).toHaveLength(1);
         expect(result.blackSwanEvents[0].id).toBe('ev1');
         expect(result.lastEventCount).toBe(2);
     });
 
     it('returns empty when currentEventCount <= lastEventCount', () => {
-        const result = computeBlackSwanEvents(2, 2, []);
+        const result = computeBlackSwanEvents(2, 2, [], new Set());
         expect(result.blackSwanEvents).toHaveLength(0);
         expect(result.lastEventCount).toBe(2);
+    });
+
+    it('returns unseen active events even when one expired and one new event keeps the count flat', () => {
+        const activeEvents: ActiveEvent[] = [
+            { id: 'new_event', name: 'New', description: 'D', startDate: new Date(), endDate: null, severity: 3, appliedEffects: [], isGood: false }
+        ];
+        const seenEventIds = new Set<string>(['old_event']);
+        const result = computeBlackSwanEvents(1, 1, activeEvents, seenEventIds);
+        expect(result.blackSwanEvents.map((event) => event.id)).toEqual(['new_event']);
+        expect(result.lastEventCount).toBe(1);
     });
 });
 

@@ -57,15 +57,19 @@ const WORLD_EVENT_DIALOG_IDS_SET = new Set<string>(WORLD_EVENT_DIALOG_IDS);
 export function computeBlackSwanEvents(
     lastEventCount: number,
     currentEventCount: number,
-    activeEvents: ActiveEvent[]
+    activeEvents: ActiveEvent[],
+    seenBlackSwanDialogEventIds: Set<string>
 ): BlackSwanResult {
-    if (lastEventCount < 0 || currentEventCount <= lastEventCount) {
-        return { blackSwanEvents: [], lastEventCount: Math.max(lastEventCount, currentEventCount) };
+    const nextEventCount = Math.max(lastEventCount, currentEventCount);
+    if (lastEventCount < 0) {
+        return { blackSwanEvents: [], lastEventCount: nextEventCount };
     }
-    const slice = activeEvents
-        .slice(lastEventCount)
-        .filter((e) => !WORLD_EVENT_DIALOG_IDS_SET.has(e.id));
-    return { blackSwanEvents: slice, lastEventCount: currentEventCount };
+    const blackSwanEvents = activeEvents.filter(
+        (event) =>
+            !WORLD_EVENT_DIALOG_IDS_SET.has(event.id) &&
+            !seenBlackSwanDialogEventIds.has(event.id)
+    );
+    return { blackSwanEvents, lastEventCount: nextEventCount };
 }
 
 export function computeBankruptCompany(
@@ -195,7 +199,8 @@ export function applyBlackSwanAndBankruptcy(
     const blackSwanResult = computeBlackSwanEvents(
         state.lastEventCount,
         activeEvents.length,
-        activeEvents
+        activeEvents,
+        state.seenBlackSwanDialogEventIds
     );
     result.blackSwanEvents = [...blackSwanResult.blackSwanEvents];
     result.lastEventCount = blackSwanResult.lastEventCount;

@@ -1,7 +1,7 @@
 <script lang="ts">
     import type { ActiveEvent } from '$lib/game/types';
     import { formatGameDate } from '$lib/stores/gameState';
-    import { getBlackSwanEventImagePath } from '$lib/game/events/eventImages';
+    import { getBlackSwanEventImagePath } from '$lib/client/eventImages';
     import { speak, cancel } from 'multiplayer-framework/shared';
     import { audioSystem, getBlackSwanSoundForEvent, playSoundSafe } from '$lib/client/audio';
 
