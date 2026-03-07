@@ -40,4 +40,5 @@ export function executeAcquisition(
     applyAcquisitionPayment(acquirer, target, terms);
     mergeCompaniesInto(acquirer, target, gameState);
     target.status = 'acquired';
+    target.acquiredByCompanyId = acquirer.id;
 }

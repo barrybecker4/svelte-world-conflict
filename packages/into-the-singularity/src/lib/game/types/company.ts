@@ -157,6 +157,8 @@ export interface Company {
     location: Location;
     status: 'active' | 'bankrupt' | 'acquired';
     bankruptcyCause?: BankruptcyCause; // Set when company goes bankrupt
+    /** Set when status is 'acquired'; id of the company that acquired this one */
+    acquiredByCompanyId?: string;
 
     // Financials
     cash: number;

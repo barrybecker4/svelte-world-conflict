@@ -201,6 +201,7 @@ export type GameEventType =
     | 'policy_resolved'
     | 'share_price_warning'
     | 'company_bankrupt'
+    | 'player_deal'
     | 'game_end';
 
 export interface GameEvent {

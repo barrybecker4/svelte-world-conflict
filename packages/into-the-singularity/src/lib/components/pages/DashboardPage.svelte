@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { currentCompany, macroState, formatGameDate } from '$lib/stores/gameState';
+    import { gameState, currentCompany, macroState, formatGameDate } from '$lib/stores/gameState';
     import { currencyMode } from '$lib/stores/currencyDisplay';
     import { INDUSTRIES, LOCATIONS } from '$lib/game/constants';
     import { calculateLoanCost, calculateCreditAvailability } from '$lib/game/market/loans';
@@ -11,8 +11,14 @@
 
     let company = $derived($currentCompany);
     let macro = $derived($macroState);
+    let gameStateData = $derived($gameState);
     let mode = $derived($currencyMode);
     let isBitcoinStandard = $derived(macro?.monetaryStandard === 'bitcoin');
+    let acquirerName = $derived(
+        company?.status === 'acquired' && company?.acquiredByCompanyId && gameStateData
+            ? (gameStateData.companies.get(company.acquiredByCompanyId)?.name ?? null)
+            : null
+    );
 
     // Reactive currency formatter - updates when mode changes
     let formatCurrency = $derived((amount: number | null | undefined) => formatCurrencyUtil(amount, macro, mode));
@@ -23,7 +29,14 @@
     <div class="space-y-4">
         <!-- Company Overview -->
         <div class="game-panel p-4">
-            <h2 class="text-xl font-bold mb-2">Company Overview</h2>
+            <h2 class="text-xl font-bold mb-2">
+                Company Overview
+                {#if company.status === 'bankrupt'}
+                    <span class="text-red-400">(Bankrupt)</span>
+                {:else if company.status === 'acquired' && acquirerName}
+                    <span class="text-amber-400">(acquired by {acquirerName})</span>
+                {/if}
+            </h2>
             <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
                 <div>
                     <div class="text-xs text-gray-400">Company Name</div>

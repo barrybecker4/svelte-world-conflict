@@ -91,6 +91,8 @@
                 return 'bg-orange-500';
             case 'policy_resolved':
                 return 'bg-cyan-500';
+            case 'player_deal':
+                return 'bg-teal-500';
             case 'share_price_warning':
                 return 'bg-amber-500';
             case 'company_bankrupt':
@@ -155,6 +157,7 @@
                         <option value="world_event">World Event</option>
                         <option value="macro_change">Macro Changes</option>
                         <option value="policy_resolved">Policy Decisions</option>
+                        <option value="player_deal">Deals</option>
                         <option value="share_price_warning">Stock Price Warnings</option>
                         <option value="game_end">Game End</option>
                     </select>

@@ -5,6 +5,8 @@ import { executeProposal } from './proposalExecution';
 import { PROPOSAL_EXPIRATION_DAYS, PROPOSAL_PRUNE_DAYS } from '../constants/gameConstants';
 import { DealValidator } from './DealValidator';
 import { findCompanyIdByFounderId } from './proposalUtils';
+import { appendEvent } from '../utils/eventLogUtils';
+import { PROPOSAL_TYPE_LABELS } from '../constants/dealConstants';
 
 export function createProposal(
     fromCompanyId: string,
@@ -49,11 +51,63 @@ function checkProposalPendingAndNotExpired(proposal: Proposal, gameState: GameSt
     return null;
 }
 
+function getDealDescription(
+    type: ProposalType,
+    fromCompanyName: string,
+    toCompanyName: string
+): string {
+    switch (type) {
+        case 'acquisition':
+            return `${fromCompanyName} acquired ${toCompanyName}.`;
+        case 'stake_purchase':
+            return `${fromCompanyName} purchased a stake in ${toCompanyName}.`;
+        case 'alliance':
+            return `${fromCompanyName} and ${toCompanyName} formed an alliance.`;
+        case 'trade':
+            return `${fromCompanyName} and ${toCompanyName} completed a trade.`;
+        case 'patent_license':
+            return `${fromCompanyName} licensed patents to ${toCompanyName}.`;
+        case 'cross_license':
+            return `${fromCompanyName} and ${toCompanyName} agreed to a cross-license.`;
+        case 'business_unit_sale':
+            return `${fromCompanyName} sold a business unit to ${toCompanyName}.`;
+        default:
+            return `${fromCompanyName} and ${toCompanyName} completed a deal.`;
+    }
+}
+
 function handleAccept(proposal: Proposal, gameState: GameState): RespondResult {
     const validationError = DealValidator.validateProposalForAcceptance(gameState, proposal);
     if (validationError) return { success: false, error: validationError };
     proposal.status = 'accepted';
     executeProposal(proposal, gameState);
+    const fromCompany = gameState.companies.get(proposal.fromCompanyId);
+    const toCompany = gameState.companies.get(proposal.toCompanyId);
+    const fromName = fromCompany?.name ?? 'Unknown';
+    const toName = toCompany?.name ?? 'Unknown';
+    const title = PROPOSAL_TYPE_LABELS[proposal.type];
+    const description = getDealDescription(proposal.type, fromName, toName);
+    if (!gameState.eventLog) gameState.eventLog = [];
+    const timestamp =
+        gameState.currentDate instanceof Date
+            ? gameState.currentDate
+            : new Date(gameState.currentDate as string);
+    appendEvent(gameState, {
+        id: uuidv4(),
+        type: 'player_deal',
+        timestamp,
+        title,
+        description,
+        severity: 2,
+        isGood: false,
+        data: {
+            dealType: proposal.type,
+            fromCompanyId: proposal.fromCompanyId,
+            toCompanyId: proposal.toCompanyId,
+            fromCompanyName: fromName,
+            toCompanyName: toName
+        }
+    });
     return { success: true };
 }
 
