@@ -2,6 +2,7 @@
 
 import type { MacroState, GameState } from '$lib/game/types';
 import { BTC_AVAILABLE_SUPPLY, EXTERNAL_BTC_HOLDING_FRACTION } from '$lib/game/constants/gameConstants';
+import { isFiatOrTransitional } from '../monetaryStandard';
 import { getBtcSupplyInfo } from './bitcoinTrading';
 
 /** Annual decay rate for BTC circulating supply (lost keys, etc.) */
@@ -40,8 +41,7 @@ export function updateBitcoinAdoption(macro: MacroState, gameState: GameState): 
         growthMultiplier *= 1.5;
     }
     if (
-        (macro.monetaryStandard === 'fiat' || macro.monetaryStandard === 'transitional') &&
-        macro.inflationRate > 0.2
+        isFiatOrTransitional(macro.monetaryStandard) && macro.inflationRate > 0.2
     ) {
         growthMultiplier *= 3;
     }

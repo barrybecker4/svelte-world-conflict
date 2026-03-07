@@ -5,6 +5,8 @@ import { BLACK_SWAN_EVENTS } from '$lib/game/events/eventCatalog';
 import type { TradableAsset } from '$lib/game/types/events';
 import { calculateAIWorkforcePercentage } from '$lib/game/macro/macroIndicators';
 import { calculateBitcoinReturnAdjustment, getBtcScarcityUtilizationPremium } from './bitcoin';
+import { getInflationAdjustedBaseline } from './baselines';
+import { isFiatOrTransitional } from './monetaryStandard';
 
 export { getBtcScarcityUtilizationPremium };
 
@@ -12,7 +14,6 @@ export interface AssetConfig {
     name: string;
     volatility: number;
     baseReturn: number | ((macro: MacroState) => number);
-    drivers: string[];
 }
 
 /** Stock index below this fraction of inflation-adjusted baseline is "deeply depressed" and gets strong recovery. */
@@ -47,11 +48,7 @@ export function isTotalCollapse(macro: MacroState): boolean {
  * Exported for unit tests and used by MarketUpdater.
  */
 export function getStockBaselineInPriceUnits(macro: MacroState): number {
-    const base = (macro.initialStockIndex ?? 5000) * (1 + macro.cumulativeInflation);
-    if (macro.monetaryStandard === 'bitcoin' && (macro.btcPerDollarAtTransition ?? 0) > 0) {
-        return base * macro.btcPerDollarAtTransition!;
-    }
-    return base;
+    return getInflationAdjustedBaseline(macro, macro.initialStockIndex, 5000);
 }
 
 export function applyDepressedStockNetDailyReturnFloor(
@@ -204,11 +201,7 @@ function calculateBondReturnAdjustment(macro: MacroState): number {
 const GOLD_BELOW_BASELINE_PULL_CAP_ANNUAL = 0.04;
 
 function getGoldBaselineInPriceUnits(macro: MacroState): number {
-    const base = (macro.initialGoldPrice ?? 2800) * (1 + macro.cumulativeInflation);
-    if (macro.monetaryStandard === 'bitcoin' && (macro.btcPerDollarAtTransition ?? 0) > 0) {
-        return base * macro.btcPerDollarAtTransition!;
-    }
-    return base;
+    return getInflationAdjustedBaseline(macro, macro.initialGoldPrice, 2800);
 }
 
 function calculateGoldReturnAdjustment(macro: MacroState, currentPrice: number): number {
@@ -222,9 +215,7 @@ function calculateGoldReturnAdjustment(macro: MacroState, currentPrice: number):
     const inflationAdjusted = getGoldBaselineInPriceUnits(macro);
     const priceRatio = inflationAdjusted > 0 ? currentPrice / inflationAdjusted : 0;
     let meanReversion = priceRatio > 3 ? Math.max(-0.15, -0.05 * (priceRatio - 3)) : 0;
-    const isFiatOrTransitional =
-        macro.monetaryStandard === 'fiat' || macro.monetaryStandard === 'transitional';
-    if (isFiatOrTransitional && priceRatio < 1 && priceRatio > 0) {
+    if (isFiatOrTransitional(macro.monetaryStandard) && priceRatio < 1 && priceRatio > 0) {
         const shortfall = 1 - priceRatio;
         const upwardPull = Math.min(
             GOLD_BELOW_BASELINE_PULL_CAP_ANNUAL,
@@ -241,11 +232,7 @@ const REAL_ESTATE_BELOW_BASELINE_PULL_CAP_ANNUAL = 0.08;
 const REAL_ESTATE_BELOW_BASELINE_SHORTFALL_COEFF = 0.15;
 
 function getRealEstateBaselineInPriceUnits(macro: MacroState): number {
-    const base = (macro.initialRealEstateIndex ?? 400) * (1 + macro.cumulativeInflation);
-    if (macro.monetaryStandard === 'bitcoin' && (macro.btcPerDollarAtTransition ?? 0) > 0) {
-        return base * macro.btcPerDollarAtTransition!;
-    }
-    return base;
+    return getInflationAdjustedBaseline(macro, macro.initialRealEstateIndex, 400);
 }
 
 /** Inflation rate above which we scale down the interest-rate penalty on real estate so it can track inflation. */
@@ -256,7 +243,7 @@ const REAL_ESTATE_HIGH_INFLATION_INTEREST_SCALE = 0.4;
 function calculateRealEstateReturnAdjustment(macro: MacroState, currentPrice: number): number {
     const btcPenalty = macro.monetaryStandard === 'bitcoin' ? -0.05 : 0;
     const highInflation =
-        (macro.monetaryStandard === 'fiat' || macro.monetaryStandard === 'transitional') &&
+        isFiatOrTransitional(macro.monetaryStandard) &&
         (macro.inflationRate ?? 0) >= REAL_ESTATE_HIGH_INFLATION_THRESHOLD;
     const interestScale = highInflation ? REAL_ESTATE_HIGH_INFLATION_INTEREST_SCALE : 1;
     let adjustment =
@@ -265,9 +252,7 @@ function calculateRealEstateReturnAdjustment(macro: MacroState, currentPrice: nu
         (macro.globalPopulation / 8_000_000_000 - 1) * 0.015 +
         macro.gdpGrowthRate * 0.2 +
         btcPenalty;
-    const isFiatOrTransitional =
-        macro.monetaryStandard === 'fiat' || macro.monetaryStandard === 'transitional';
-    if (isFiatOrTransitional) {
+    if (isFiatOrTransitional(macro.monetaryStandard)) {
         const inflationAdjusted = getRealEstateBaselineInPriceUnits(macro);
         const priceRatio = inflationAdjusted > 0 ? currentPrice / inflationAdjusted : 0;
         if (priceRatio < 1 && priceRatio > 0) {
