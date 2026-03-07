@@ -79,4 +79,40 @@ describe('deserializeGameState', () => {
             /total portfolio\.bitcoin.*exceeds allocable supply/
         );
     });
+
+    it('does not throw when under Bitcoin standard and total portfolio.bitcoin equals allocable supply', () => {
+        const supply = BTC_AVAILABLE_SUPPLY;
+        const displaySupply = supply * (1 - EXTERNAL_BTC_HOLDING_FRACTION);
+        const companyState = minimalCompany({ id: 'c1' });
+        companyState.portfolio.bitcoin = displaySupply;
+        const serialized = {
+            companies: { c1: companyState },
+            proposals: {},
+            currentDate: '2035-06-01',
+            timeControl: { baseRate: 1, playerVotes: {} },
+            eventLog: [],
+            macro: {
+                monetaryStandard: 'bitcoin',
+                btcCirculatingSupply: supply,
+                globalGdp: 1e15
+            },
+            macroHistory: []
+        };
+        expect(() => deserializeGameState(serialized as any)).not.toThrow();
+    });
+
+    it('does not throw when not under Bitcoin standard even if portfolio.bitcoin is large', () => {
+        const companyState = minimalCompany({ id: 'c1' });
+        companyState.portfolio.bitcoin = 1e15;
+        const serialized = {
+            companies: { c1: companyState },
+            proposals: {},
+            currentDate: '2035-06-01',
+            timeControl: { baseRate: 1, playerVotes: {} },
+            eventLog: [],
+            macro: { monetaryStandard: 'fiat', globalGdp: 1e15 },
+            macroHistory: []
+        };
+        expect(() => deserializeGameState(serialized as any)).not.toThrow();
+    });
 });

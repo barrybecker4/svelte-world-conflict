@@ -1,11 +1,10 @@
-// Factory for creating initial game state
-
 import type {
     GameState,
     GameConfiguration,
     PlayerSetup,
     PlayerSlot,
-    PlayerRecord
+    PlayerRecord,
+    Company
 } from '$lib/game/types';
 import { TimeControlImpl } from '$lib/game/time/TimeControl';
 import { createCompany } from '$lib/game/company/companyInit';
@@ -13,17 +12,20 @@ import { getRandomAISetup } from '$lib/game/ai/aiSetup';
 import { BLACK_SWAN_EVENTS } from '$lib/game/events/eventCatalog';
 import { createInitialMacroState } from '$lib/game/state/initialMacroState';
 
+function findAISlotForPlayer(player: PlayerRecord, playerSlots: PlayerSlot[]): PlayerSlot | undefined {
+    return playerSlots.find(
+        slot => slot.slotIndex === player.slotIndex && slot.type === 'AI'
+    );
+}
+
 function getOrCreatePlayerSetup(
     player: PlayerRecord,
-    playerSlots: PlayerSlot[],
-    playerSetups: Map<number, PlayerSetup>
+    playerSetups: Map<number, PlayerSetup>,
+    aiSlot: PlayerSlot | undefined
 ): PlayerSetup | undefined {
     const setup = playerSetups.get(player.slotIndex!);
     if (setup) return setup;
     if (!player.isAI) return undefined;
-    const aiSlot = playerSlots.find(
-        slot => slot.slotIndex === player.slotIndex && slot.type === 'AI'
-    );
     const companyName =
         player.name ?? aiSlot?.name ?? `AI Company ${player.slotIndex! + 1}`;
     return getRandomAISetup(companyName);
@@ -33,13 +35,10 @@ function createCompanyForPlayer(
     player: PlayerRecord,
     setup: PlayerSetup,
     config: GameConfiguration,
-    playerSlots: PlayerSlot[]
+    aiSlot: PlayerSlot | undefined
 ) {
     const company = createCompany(setup, config, player.playerId);
     if (player.isAI) {
-        const aiSlot = playerSlots.find(
-            slot => slot.slotIndex === player.slotIndex && slot.type === 'AI'
-        );
         company.isAI = true;
         company.aiDifficulty =
             aiSlot?.difficulty ?? config.aiDifficulty ?? 'medium';
@@ -54,6 +53,24 @@ function applyPlayerVoteIfHuman(
 ): void {
     if (player.isAI) return;
     timeControl.setPlayerVote(player.playerId, baseTimeRate);
+}
+
+function addCompanyForPlayer(
+    player: PlayerRecord,
+    playerSlots: PlayerSlot[],
+    playerSetups: Map<number, PlayerSetup>,
+    config: GameConfiguration,
+    companies: Map<string, Company>,
+    timeControl: TimeControlImpl
+): void {
+    if (player.slotIndex === undefined) return;
+    const aiSlot = findAISlotForPlayer(player, playerSlots);
+    const setup = getOrCreatePlayerSetup(player, playerSetups, aiSlot);
+    if (!setup) return;
+    const company = createCompanyForPlayer(player, setup, config, aiSlot);
+    companies.set(company.id, company);
+    player.companyId = company.id;
+    applyPlayerVoteIfHuman(player, timeControl, config.baseTimeRate);
 }
 
 export function createInitialGameState(
@@ -90,22 +107,17 @@ export function createInitialGameStateFromSlots(
 ): GameState {
     const macro = createInitialMacroState(config);
     const timeControl = new TimeControlImpl(config.baseTimeRate);
-    const companies = new Map();
+    const companies = new Map<string, Company>();
 
     for (const player of players) {
-        if (player.slotIndex === undefined) continue;
-        const setup = getOrCreatePlayerSetup(player, playerSlots, playerSetups);
-        if (!setup) continue;
-
-        const company = createCompanyForPlayer(
+        addCompanyForPlayer(
             player,
-            setup,
+            playerSlots,
+            playerSetups,
             config,
-            playerSlots
+            companies,
+            timeControl
         );
-        companies.set(company.id, company);
-        player.companyId = company.id;
-        applyPlayerVoteIfHuman(player, timeControl, config.baseTimeRate);
     }
 
     return {

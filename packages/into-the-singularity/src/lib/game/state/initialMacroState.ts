@@ -1,8 +1,9 @@
-// Initial macro state for new games
-
 import type { GameConfiguration, MacroState } from '$lib/game/types';
+import type { Industry } from '$lib/game/types';
+import type { GlobalAIPopulation } from '$lib/game/types';
 import { BTC_AVAILABLE_SUPPLY, ENERGY_THROUGHPUT_BASELINE_TW_PER_DAY } from '$lib/game/constants/gameConstants';
 import { TECH_CATEGORIES } from '$lib/game/techTree/techTree';
+import { INDUSTRY_IDS } from '$lib/game/constants';
 
 export function computeInitialWealthBaseline(
     prices: GameConfiguration['initialAssetPrices']
@@ -18,8 +19,56 @@ export function computeInitialWealthBaseline(
     return totalWealth * wealthMultiplier;
 }
 
+function defaultRegulatoryEnvironment(): Record<Industry, number> {
+    const value = 0.5;
+    return Object.fromEntries(INDUSTRY_IDS.map(ind => [ind, value])) as Record<Industry, number>;
+}
+
+function defaultAssetCorrelations(): MacroState['assetCorrelations'] {
+    return {
+        stockBond: -0.3,
+        stockGold: -0.2,
+        stockBitcoin: 0.4,
+        stockRealEstate: 0.6,
+        bondGold: 0.3,
+        bondBitcoin: -0.2,
+        bondRealEstate: -0.4,
+        goldBitcoin: 0.1,
+        goldRealEstate: 0.0,
+        bitcoinRealEstate: 0.1
+    };
+}
+
+function defaultGlobalAIPopulation(): GlobalAIPopulation {
+    return {
+        total: 0,
+        byTier: { assistant: 0, worker: 0, manager: 0, executive: 0 }
+    };
+}
+
+function defaultMacroDates(startDate: Date) {
+    const date = new Date(startDate);
+    return {
+        lastGdpUpdate: date,
+        lastInflationUpdate: date,
+        lastUnemploymentUpdate: date,
+        lastInterestRateUpdate: date,
+        lastBtcSupplyDecay: date,
+        interestRateHistory: [0.05],
+        effectiveInterestRate: 0.05,
+        marketStress: 0.0,
+        expectedInflation: 0.03,
+        expectedInterestRate: 0.05,
+        unemploymentHistory: [0.05],
+        previousUnemploymentRate: 0.05
+    };
+}
+
 export function createInitialMacroState(config: GameConfiguration): MacroState {
     const wealthBaseline = computeInitialWealthBaseline(config.initialAssetPrices);
+    const prices = config.initialAssetPrices;
+    const dates = defaultMacroDates(config.startDate);
+
     return {
         gdpGrowthRate: 0.025,
         globalGdp: 100_000_000_000_000,
@@ -30,16 +79,16 @@ export function createInitialMacroState(config: GameConfiguration): MacroState {
         debtToGdp: 1.0 + Math.random() * 0.2,
         laborForce: 160_000_000,
         assetPrices: {
-            stockIndex: config.initialAssetPrices.stockIndex,
-            bondIndex: config.initialAssetPrices.bondIndex,
-            gold: config.initialAssetPrices.goldPerOz,
-            bitcoin: config.initialAssetPrices.bitcoinPrice,
-            realEstate: config.initialAssetPrices.realEstateIndex
+            stockIndex: prices.stockIndex,
+            bondIndex: prices.bondIndex,
+            gold: prices.goldPerOz,
+            bitcoin: prices.bitcoinPrice,
+            realEstate: prices.realEstateIndex
         },
-        initialStockIndex: config.initialAssetPrices.stockIndex,
-        initialGoldPrice: config.initialAssetPrices.goldPerOz,
-        initialBitcoinPrice: config.initialAssetPrices.bitcoinPrice,
-        initialRealEstateIndex: config.initialAssetPrices.realEstateIndex,
+        initialStockIndex: prices.stockIndex,
+        initialGoldPrice: prices.goldPerOz,
+        initialBitcoinPrice: prices.bitcoinPrice,
+        initialRealEstateIndex: prices.realEstateIndex,
         marketSentiment: 0.5,
         fearIndex: 20,
         monetaryStandard: 'fiat',
@@ -51,10 +100,7 @@ export function createInitialMacroState(config: GameConfiguration): MacroState {
         yearsOnBtcStandard: 0,
         achievedMilestones: [],
         achievedMilestoneDates: {},
-        globalAIPopulation: {
-            total: 0,
-            byTier: { assistant: 0, worker: 0, manager: 0, executive: 0 }
-        },
+        globalAIPopulation: defaultGlobalAIPopulation(),
         aiProductivityGain: 0,
         energyCostMultiplier: 1.0,
         techProgressMultiplier: Object.fromEntries(
@@ -65,16 +111,7 @@ export function createInitialMacroState(config: GameConfiguration): MacroState {
         lifeExpectancy: 75,
         ubiAmount: 0,
         politicalStability: 0.8,
-        regulatoryEnvironment: {
-            ai_ml: 0.5,
-            robotics: 0.5,
-            biotech: 0.5,
-            energy: 0.5,
-            finance: 0.5,
-            semiconductors: 0.5,
-            consumer_tech: 0.5,
-            defense: 0.5
-        },
+        regulatoryEnvironment: defaultRegulatoryEnvironment(),
         activeEvents: [],
         pendingCascades: [],
         occurredEventIds: [],
@@ -82,32 +119,10 @@ export function createInitialMacroState(config: GameConfiguration): MacroState {
         pendingPolicyQuestions: [],
         yearsElapsed: 0,
         singularityReached: false,
-        lastGdpUpdate: new Date(config.startDate),
-        lastInflationUpdate: new Date(config.startDate),
-        lastUnemploymentUpdate: new Date(config.startDate),
-        lastInterestRateUpdate: new Date(config.startDate),
-        lastBtcSupplyDecay: new Date(config.startDate),
-        interestRateHistory: [0.05],
-        effectiveInterestRate: 0.05,
-        marketStress: 0.0,
-        expectedInflation: 0.03,
-        expectedInterestRate: 0.05,
-        unemploymentHistory: [0.05],
-        previousUnemploymentRate: 0.05,
+        ...dates,
         aggregateWealth: wealthBaseline,
         previousAggregateWealth: wealthBaseline,
         wealthChangeRate: 0,
-        assetCorrelations: {
-            stockBond: -0.3,
-            stockGold: -0.2,
-            stockBitcoin: 0.4,
-            stockRealEstate: 0.6,
-            bondGold: 0.3,
-            bondBitcoin: -0.2,
-            bondRealEstate: -0.4,
-            goldBitcoin: 0.1,
-            goldRealEstate: 0.0,
-            bitcoinRealEstate: 0.1
-        }
+        assetCorrelations: defaultAssetCorrelations()
     };
 }

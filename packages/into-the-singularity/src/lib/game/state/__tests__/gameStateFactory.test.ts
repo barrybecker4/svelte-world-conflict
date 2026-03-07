@@ -1,6 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { createInitialGameState } from '../gameStateFactory';
-import type { GameConfiguration, PlayerSetup } from '$lib/game/types';
+import { createInitialGameState, createInitialGameStateFromSlots } from '../gameStateFactory';
+import type {
+    GameConfiguration,
+    PlayerSetup,
+    PlayerSlot,
+    PlayerRecord
+} from '$lib/game/types';
 
 function minimalConfig(overrides: Partial<GameConfiguration> = {}): GameConfiguration {
     return {
@@ -64,5 +69,38 @@ describe('createInitialGameState', () => {
         expect(typeof state.macro.aggregateWealth).toBe('number');
         expect(state.macro.aggregateWealth).toBe(state.macro.previousAggregateWealth);
         expect(state.macro.aggregateWealth).toBeGreaterThan(0);
+    });
+});
+
+describe('createInitialGameStateFromSlots', () => {
+    it('creates one company per player and sets human vote and AI company flags', () => {
+        const config = minimalConfig({ baseTimeRate: 3 });
+        const playerSlots: PlayerSlot[] = [
+            { slotIndex: 0, type: 'Set' },
+            { slotIndex: 1, type: 'AI', name: 'AI Corp', difficulty: 'hard' }
+        ];
+        const players: PlayerRecord[] = [
+            { playerId: 'human-1', name: 'Human', slotIndex: 0, isAI: false, joinedAt: 0 },
+            { playerId: 'ai-1', name: 'AI', slotIndex: 1, isAI: true, joinedAt: 0 }
+        ];
+        const playerSetups = new Map<number, PlayerSetup>([
+            [0, minimalPlayerSetup({ companyName: 'Human Corp' })]
+        ]);
+        const state = createInitialGameStateFromSlots(
+            config,
+            playerSlots,
+            players,
+            playerSetups
+        );
+        expect(state.companies.size).toBe(2);
+        expect(state.timeControl.playerVotes.get('human-1')).toBe(3);
+        const companies = Array.from(state.companies.values());
+        const aiCompany = companies.find(c => c.isAI);
+        const humanCompany = companies.find(c => !c.isAI);
+        expect(aiCompany).toBeDefined();
+        expect(aiCompany!.aiDifficulty).toBe('hard');
+        expect(humanCompany).toBeDefined();
+        expect(players[0].companyId).toBeDefined();
+        expect(players[1].companyId).toBeDefined();
     });
 });
