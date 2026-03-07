@@ -2,7 +2,7 @@
     import { onMount, onDestroy } from 'svelte';
     import { get } from 'svelte/store';
     import { goto } from '$app/navigation';
-    import { gameState, currentCompany, macroState, formatGameDate, updateGameState } from '$lib/stores/gameState';
+    import { gameState, currentCompany, macroState, formatGameDate, updateGameState, clearGameState } from '$lib/stores/gameState';
     import { currencyMode, toggleCurrencyMode } from '$lib/stores/currencyDisplay';
     import { formatCurrency as formatCurrencyUtil, formatSharePrice as formatSharePriceUtil } from '$lib/utils/currencyFormatting';
     import { formatCompactCurrency } from '$lib/utils/compactNumberFormatting';
@@ -501,9 +501,7 @@
     }
 
     function clearStaleGameState() {
-        gameState.set(null);
-        currentCompany.set(null);
-        macroState.set(null);
+        clearGameState();
         lastEventCount = -1;
         seenWorldEventDialogIds = new Set();
         seenBlackSwanDialogEventIds = new Set();

@@ -93,7 +93,7 @@ export const RETURN_BTC_BASELINE_PRICE = 100_000;
 /** Max annual upward pull when BTC is below inflation-adjusted baseline (fiat/transitional). Raised so price tracks inflation better. */
 export const RETURN_BTC_BELOW_BASELINE_PULL_CAP_ANNUAL = 0.16;
 /** Price ratio (current / inflation-adjusted baseline) above which mean reversion applies. */
-export const RETURN_BTC_MEAN_REVERSION_RATIO_THRESHOLD = 7;
+export const RETURN_BTC_MEAN_REVERSION_RATIO_THRESHOLD = 6;
 /** Max annual mean-reversion drag when price is very high. */
 export const RETURN_BTC_MEAN_REVERSION_CAP = -0.1;
 /** Mean reversion slope: for each unit of ratio above threshold, add this to annual return. */
@@ -103,6 +103,8 @@ export const RETURN_BTC_MEAN_REVERSION_SLOPE = -0.03;
 export const RETURN_MEAN_REVERSION_UTILIZATION_THRESHOLD = 0.35;
 /** Blend factor: (util - threshold) * this; full dampening reached at threshold + 1/blend. */
 export const RETURN_MEAN_REVERSION_UTILIZATION_BLEND = 3;
+/** Daily weight for spot utilization in smoothed series; small = slower decay (~0.02 -> ~35 day half-life). */
+export const RETURN_MEAN_REVERSION_UTILIZATION_SMOOTH_ALPHA = 0.01;
 
 /** Default global GDP ($) when macro does not provide it; used for wealth-share target. */
 export const RETURN_DEFAULT_GLOBAL_GDP = 100_000_000_000_000;

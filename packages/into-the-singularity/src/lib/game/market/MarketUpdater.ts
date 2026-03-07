@@ -15,6 +15,8 @@ import { ASSET_CONFIGS } from './config';
 import { normalRandom, updateCorrelationState, getAssetCorrelation, generateCorrelatedShock } from './correlations';
 import { updateStockBubbleState, applyStockBubbleEffects } from './stockBubble';
 import { getBitcoinAnnualVolatility, VOLATILITY_CLUSTER_DAYS as BTC_VOLATILITY_CLUSTER_DAYS } from './bitcoin';
+import { EXTERNAL_BTC_HOLDING_FRACTION, BTC_AVAILABLE_SUPPLY } from '$lib/game/constants/gameConstants';
+import { RETURN_MEAN_REVERSION_UTILIZATION_SMOOTH_ALPHA } from './bitcoin/constants';
 
 export type { TradableAsset };
 export {
@@ -143,6 +145,22 @@ function computeNewPrice(
     return Math.max(0.01, newPrice);
 }
 
+function updateBtcUtilizationSmoothedForMeanReversion(macro: MacroState): void {
+    if (macro.monetaryStandard === 'bitcoin') return;
+    const supply = macro.btcCirculatingSupply ?? BTC_AVAILABLE_SUPPLY;
+    const maxGameHoldings = supply * (1 - EXTERNAL_BTC_HOLDING_FRACTION);
+    const currentUtil =
+        maxGameHoldings > 0 ? (macro.companyBtcHoldings ?? 0) / maxGameHoldings : 0;
+    const prev = macro.btcUtilizationSmoothedForMeanReversion;
+    if (prev == null) {
+        macro.btcUtilizationSmoothedForMeanReversion = currentUtil;
+    } else {
+        macro.btcUtilizationSmoothedForMeanReversion =
+            RETURN_MEAN_REVERSION_UTILIZATION_SMOOTH_ALPHA * currentUtil +
+            (1 - RETURN_MEAN_REVERSION_UTILIZATION_SMOOTH_ALPHA) * prev;
+    }
+}
+
 function updateSingleAssetPrice(asset: TradableAsset, macro: MacroState, now: Date, ctx: SingleAssetContext): void {
     if (asset === 'bitcoin' && macro.monetaryStandard === 'bitcoin') return;
     const config = ASSET_CONFIGS[asset];
@@ -201,6 +219,8 @@ function updateSingleAssetPrice(asset: TradableAsset, macro: MacroState, now: Da
  * Called daily in simulation
  */
 export function updateMarketPrices(macro: MacroState, currentDate: Date): void {
+    updateBtcUtilizationSmoothedForMeanReversion(macro);
+
     const interestRateChange = previousInterestRate !== null ? macro.interestRate - previousInterestRate : 0;
     previousInterestRate = macro.interestRate;
 

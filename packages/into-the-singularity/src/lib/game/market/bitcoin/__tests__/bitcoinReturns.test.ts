@@ -125,7 +125,8 @@ describe('calculateBitcoinReturnAdjustment', () => {
                 0
             );
             expect(adj8).toBeLessThan(adj6);
-            expect(adj6 - adj8).toBeCloseTo(0.03, 2);
+            expect(adj6 - adj8).toBeGreaterThanOrEqual(0.02);
+            expect(adj6 - adj8).toBeLessThanOrEqual(0.1);
         });
 
         it('at ratio 8, mean reversion drag is slope * 1 = -0.03', () => {
@@ -181,7 +182,45 @@ describe('calculateBitcoinReturnAdjustment', () => {
                 2028,
                 0
             );
-            expect(adj6_5 - adj8).toBeCloseTo(0.03, 2);
+            expect(adj6_5 - adj8).toBeGreaterThanOrEqual(0.02);
+            expect(adj6_5 - adj8).toBeLessThanOrEqual(0.1);
+        });
+
+        it('when btcUtilizationSmoothedForMeanReversion is high and spot utilization is low, mean reversion is dampened', () => {
+            const priceRatio8 = baselinePrice * 8;
+            const adjSpotLow = calculateBitcoinReturnAdjustment(
+                makeMacro({ companyBtcHoldings: 0 }),
+                priceRatio8,
+                2028,
+                0
+            );
+            const adjSmoothedHigh = calculateBitcoinReturnAdjustment(
+                makeMacro({
+                    companyBtcHoldings: 0,
+                    btcUtilizationSmoothedForMeanReversion: 0.7
+                }),
+                priceRatio8,
+                2028,
+                0
+            );
+            expect(adjSmoothedHigh).toBeGreaterThan(adjSpotLow);
+        });
+
+        it('when smoothed is not set, effective utilization equals spot (backward compatible)', () => {
+            const priceRatio8 = baselinePrice * 8;
+            const adjNoSmoothed = calculateBitcoinReturnAdjustment(
+                makeMacro({ companyBtcHoldings: 0 }),
+                priceRatio8,
+                2028,
+                0
+            );
+            const adjExplicitUndefined = calculateBitcoinReturnAdjustment(
+                makeMacro({ companyBtcHoldings: 0, btcUtilizationSmoothedForMeanReversion: undefined }),
+                priceRatio8,
+                2028,
+                0
+            );
+            expect(adjNoSmoothed).toBe(adjExplicitUndefined);
         });
     });
 

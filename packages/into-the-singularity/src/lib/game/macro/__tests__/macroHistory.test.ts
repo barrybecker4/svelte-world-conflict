@@ -73,6 +73,19 @@ describe('getHistoryForPeriod', () => {
         expect(labels1).toBe(labels2);
     });
 
+    it('year period uses earliest snapshot in each 4-week bucket (first point reflects game start)', () => {
+        const now = new Date('2026-03-25');
+        const history: MacroHistoryEntry[] = [
+            entry(new Date('2026-03-07'), { assetPrices: { stockIndex: 100, bondIndex: 100, gold: 100, bitcoin: 80_000, realEstate: 100 } }),
+            entry(new Date('2026-03-10'), { assetPrices: { stockIndex: 100, bondIndex: 100, gold: 100, bitcoin: 50_000, realEstate: 100 } }),
+            entry(new Date('2026-03-14'), { assetPrices: { stockIndex: 100, bondIndex: 100, gold: 100, bitcoin: 11_000, realEstate: 100 } })
+        ];
+        const result = getHistoryForPeriod(history, 'year', now);
+        expect(result.length).toBeGreaterThanOrEqual(1);
+        const firstPoint = result[0];
+        expect(firstPoint.indicators.assetPrices?.bitcoin).toBe(80_000);
+    });
+
     it('returns half-yearly aggregated data for 5years period (up to 10 points)', () => {
         const now = new Date('2025-06-15');
         const history: MacroHistoryEntry[] = [];

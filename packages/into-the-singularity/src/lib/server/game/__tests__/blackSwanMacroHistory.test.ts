@@ -41,11 +41,64 @@ function minimalPlayerSetup(overrides: Partial<PlayerSetup> = {}): PlayerSetup {
 }
 
 describe('black swan macro history', () => {
+    it('preserves initial bootstrap entry (single entry) and does not overwrite with post-event snapshot', () => {
+        const state = createInitialGameState(minimalConfig(), minimalPlayerSetup(), 'player-1');
+        state.currentDate = new Date('2030-02-15');
+        state.tickCount = 1;
+        state.macroHistory = [
+            {
+                date: new Date(state.currentDate),
+                indicators: {
+                    gdpGrowthRate: 0,
+                    globalGdp: state.macro.globalGdp ?? 1e14,
+                    inflationRate: 0,
+                    unemploymentRate: 0,
+                    interestRate: 0,
+                    debtToGdp: 1,
+                    marketSentiment: 0.5,
+                    bitcoinAdoption: 0,
+                    fiatConfidence: 50,
+                    btcDeflationRate: 0,
+                    aiWorkforcePercentage: 0,
+                    assetPrices: { stockIndex: 1000, bondIndex: 100, gold: 2000, bitcoin: 80000, realEstate: 100 },
+                    companySharePrices: {}
+                }
+            }
+        ];
+
+        const majorWar = BLACK_SWAN_EVENTS.find(e => e.id === 'major_war');
+        if (!majorWar) throw new Error('major_war event not found');
+        applyPrimaryEffectsForEvent(majorWar, state);
+        updateLastSnapshotAfterEvents(state);
+
+        expect(state.macroHistory.length).toBe(1);
+        expect(state.macroHistory[0].indicators.assetPrices?.bitcoin).toBe(80000);
+    });
+
     it('updateLastSnapshotAfterEvents updates last entry with post-event asset prices', () => {
         const state = createInitialGameState(minimalConfig(), minimalPlayerSetup(), 'player-1');
         state.currentDate = new Date('2030-02-15');
-        // Seed a pre-event entry (as recordSnapshot does in the real game loop before events fire)
+        state.tickCount = 1;
+        // Seed two entries so the last one is updated (single entry on tick 0 is preserved as initial bootstrap)
         state.macroHistory = [
+            {
+                date: new Date(state.currentDate),
+                indicators: {
+                    gdpGrowthRate: 0,
+                    globalGdp: state.macro.globalGdp ?? 1e14,
+                    inflationRate: 0,
+                    unemploymentRate: 0,
+                    interestRate: 0,
+                    debtToGdp: 1,
+                    marketSentiment: 0.5,
+                    bitcoinAdoption: 0,
+                    fiatConfidence: 50,
+                    btcDeflationRate: 0,
+                    aiWorkforcePercentage: 0,
+                    assetPrices: { stockIndex: 1000, bondIndex: 100, gold: 2000, bitcoin: 50000, realEstate: 100 },
+                    companySharePrices: {}
+                }
+            },
             {
                 date: new Date(state.currentDate),
                 indicators: {
@@ -71,8 +124,7 @@ describe('black swan macro history', () => {
         applyPrimaryEffectsForEvent(majorWar, state);
         updateLastSnapshotAfterEvents(state);
 
-        // Entry count stays at 1 (no new entry created — only updated in-place)
-        expect(state.macroHistory.length).toBe(1);
+        expect(state.macroHistory.length).toBe(2);
         const last = state.macroHistory[state.macroHistory.length - 1];
         expect(last.indicators.assetPrices?.stockIndex).toBe(750);
         expect(last.indicators.assetPrices?.gold).toBe(2200);
@@ -81,7 +133,32 @@ describe('black swan macro history', () => {
     it('same-day macro history entry is overwritten with post-event snapshot when it exists', () => {
         const state = createInitialGameState(minimalConfig(), minimalPlayerSetup(), 'player-1');
         state.currentDate = new Date('2030-02-15');
+        state.tickCount = 1;
         state.macroHistory = [
+            {
+                date: new Date(state.currentDate),
+                indicators: {
+                    gdpGrowthRate: 0,
+                    globalGdp: state.macro.globalGdp ?? 1e14,
+                    inflationRate: 0,
+                    unemploymentRate: 0,
+                    interestRate: 0,
+                    debtToGdp: 1,
+                    marketSentiment: 0.5,
+                    bitcoinAdoption: 0,
+                    fiatConfidence: 50,
+                    btcDeflationRate: 0,
+                    aiWorkforcePercentage: 0,
+                    assetPrices: {
+                        stockIndex: 1000,
+                        bondIndex: 100,
+                        gold: 2000,
+                        bitcoin: 50000,
+                        realEstate: 100
+                    },
+                    companySharePrices: {}
+                }
+            },
             {
                 date: new Date(state.currentDate),
                 indicators: {
@@ -113,8 +190,8 @@ describe('black swan macro history', () => {
         applyPrimaryEffectsForEvent(majorWar, state);
         updateLastSnapshotAfterEvents(state);
 
-        expect(state.macroHistory.length).toBe(1);
-        expect(state.macroHistory[0].indicators.assetPrices?.stockIndex).toBe(750);
-        expect(state.macroHistory[0].indicators.assetPrices?.gold).toBe(2200);
+        expect(state.macroHistory.length).toBe(2);
+        expect(state.macroHistory[1].indicators.assetPrices?.stockIndex).toBe(750);
+        expect(state.macroHistory[1].indicators.assetPrices?.gold).toBe(2200);
     });
 });

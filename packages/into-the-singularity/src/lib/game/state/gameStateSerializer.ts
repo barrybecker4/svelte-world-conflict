@@ -97,6 +97,7 @@ function stripServerOnlyMacroFields(macro: GameStateData['macro']): GameStateDat
         postBurstRecoveryDays: _postBurstRecoveryDays,
         // Derived field (recomputed each tick server-side)
         companyBtcHoldings: _companyBtcHoldings,
+        btcUtilizationSmoothedForMeanReversion: _btcUtilizationSmoothedForMeanReversion,
         ...clientMacro
     } = macro;
     return clientMacro as GameStateData['macro'];

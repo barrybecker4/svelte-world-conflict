@@ -171,9 +171,13 @@ export function updateAssetPrices(state: GameState): void {
  * Update the most recent macro history entry's indicators to reflect event-driven price changes
  * (e.g. exchange hack -20% Bitcoin, major war -25% stocks). Called after black swan events.
  * Never creates new entries — recordSnapshot owns the decision of when to record.
+ * When history has exactly one entry, that entry is the initial bootstrap (configured prices,
+ * e.g. BTC 80k); do not overwrite it so the chart starts at the intended initial price.
+ * Once we have 2+ entries, the last is never the bootstrap, so we can safely overwrite.
  */
 export function updateLastSnapshotAfterEvents(state: GameState): void {
     if (state.macroHistory.length === 0) return;
+    if (state.macroHistory.length === 1) return;
     const snapshot = createMacroSnapshotFromGameState(state);
     const last = state.macroHistory[state.macroHistory.length - 1];
     state.macroHistory[state.macroHistory.length - 1] = { ...last, indicators: snapshot };

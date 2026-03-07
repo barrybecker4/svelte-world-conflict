@@ -162,11 +162,12 @@ function computeBtcMeanReversion(
     const supply = macro.btcCirculatingSupply ?? BTC_AVAILABLE_SUPPLY;
     const maxGameHoldings = supply * (1 - EXTERNAL_BTC_HOLDING_FRACTION);
     const utilization = maxGameHoldings > 0 ? (macro.companyBtcHoldings ?? 0) / maxGameHoldings : 0;
+    const effectiveUtilization = macro.btcUtilizationSmoothedForMeanReversion ?? utilization;
     const utilizationBlend = Math.min(
         1,
         Math.max(
             0,
-            (utilization - RETURN_MEAN_REVERSION_UTILIZATION_THRESHOLD) *
+            (effectiveUtilization - RETURN_MEAN_REVERSION_UTILIZATION_THRESHOLD) *
                 RETURN_MEAN_REVERSION_UTILIZATION_BLEND
         )
     );

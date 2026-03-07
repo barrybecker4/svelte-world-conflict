@@ -1,5 +1,4 @@
 import type { MacroHistoryEntry } from '$lib/game/types';
-import { averageIndicatorSnapshots } from './averageSnapshots';
 import { formatDateLabel } from './labels';
 import {
     type AggregatedDataPoint,
@@ -42,14 +41,21 @@ function groupBy4WeekBucket(entries: MacroHistoryEntry[]): Map<number, MacroHist
     return groups;
 }
 
+function getFirstEntryByDate(entries: MacroHistoryEntry[]): MacroHistoryEntry {
+    return [...entries].sort(
+        (a, b) => toEntryDate(a).getTime() - toEntryDate(b).getTime()
+    )[0];
+}
+
 function to4WeekPoint(
     bucketKey: number,
     entries: MacroHistoryEntry[]
 ): AggregatedDataPoint {
     const date = new Date(bucketKey * MS_PER_4_WEEKS);
+    const firstEntry = getFirstEntryByDate(entries);
     return {
         date,
-        indicators: averageIndicatorSnapshots(entries.map(entry => entry.indicators)),
+        indicators: firstEntry.indicators,
         label: formatDateLabel(date, 'month')
     };
 }
