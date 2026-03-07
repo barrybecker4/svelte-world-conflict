@@ -1,0 +1,126 @@
+import { describe, it, expect } from 'vitest';
+import { deserializeMacroState } from '../gameStateDeserializerMacro';
+import { TECH_CATEGORIES } from '../../techTree/techTree';
+
+function minimalMacro(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+    return {
+        initialStockIndex: 5000,
+        globalGdp: 100_000_000_000_000,
+        assetPrices: { bitcoin: 50_000, stockIndex: 5000, gold: 2000, bondIndex: 100, realEstate: 100 },
+        ...overrides
+    };
+}
+
+describe('deserializeMacroState', () => {
+    it('uses defaults for numbers and empty arrays with minimal payload', () => {
+        const raw = minimalMacro();
+        const result = deserializeMacroState(raw as any);
+        expect(result.initialStockIndex).toBe(5000);
+        expect(result.globalGdp).toBe(100_000_000_000_000);
+        expect(result.activeEvents).toEqual([]);
+        expect(result.pendingCascades).toEqual([]);
+        expect(result.occurredEventIds).toEqual([]);
+        expect(result.policyDecisions).toBeInstanceOf(Map);
+        expect(result.pendingPolicyQuestions).toEqual([]);
+        expect(result.bootVotes).toBeInstanceOf(Set);
+    });
+
+    it('preserves achievedMilestoneDates and effectiveUnlockYears when objects', () => {
+        const raw = minimalMacro({
+            achievedMilestoneDates: { m1: '2035-01-01' },
+            effectiveUnlockYears: { ai: 2 }
+        });
+        const result = deserializeMacroState(raw as any);
+        expect(result.achievedMilestoneDates).toEqual({ m1: '2035-01-01' });
+        expect(result.effectiveUnlockYears).toEqual({ ai: 2 });
+    });
+
+    it('defaults achievedMilestoneDates and effectiveUnlockYears when absent or invalid', () => {
+        expect(deserializeMacroState(minimalMacro() as any).achievedMilestoneDates).toEqual({});
+        expect(deserializeMacroState(minimalMacro({ achievedMilestoneDates: [] }) as any).achievedMilestoneDates).toEqual({});
+        expect(deserializeMacroState(minimalMacro() as any).effectiveUnlockYears).toBeUndefined();
+    });
+});
+
+describe('deserializeMacroState techProgressMultiplier', () => {
+    it('uses number as global multiplier for all categories', () => {
+        const raw = minimalMacro({ techProgressMultiplier: 1.5 });
+        const result = deserializeMacroState(raw as any);
+        for (const category of TECH_CATEGORIES) {
+            expect(result.techProgressMultiplier[category]).toBe(1.5);
+        }
+    });
+
+    it('uses object with partial keys and defaults missing to 1.0', () => {
+        const raw = minimalMacro({
+            techProgressMultiplier: { ai: 2.0, robotics: 0.5 }
+        });
+        const result = deserializeMacroState(raw as any);
+        expect(result.techProgressMultiplier.ai).toBe(2.0);
+        expect(result.techProgressMultiplier.robotics).toBe(0.5);
+        for (const category of TECH_CATEGORIES) {
+            if (category !== 'ai' && category !== 'robotics') {
+                expect(result.techProgressMultiplier[category]).toBe(1.0);
+            }
+        }
+    });
+
+    it('defaults to 1.0 for all when invalid or empty', () => {
+        const raw = minimalMacro({ techProgressMultiplier: null });
+        const result = deserializeMacroState(raw as any);
+        for (const category of TECH_CATEGORIES) {
+            expect(result.techProgressMultiplier[category]).toBe(1.0);
+        }
+    });
+});
+
+describe('deserializeMacroState assetPrices.bitcoin', () => {
+    it('throws when assetPrices.bitcoin is missing', () => {
+        const raw = minimalMacro({ assetPrices: { stockIndex: 5000 } });
+        expect(() => deserializeMacroState(raw as any)).toThrow(
+            /assetPrices\.bitcoin must be a positive number/
+        );
+    });
+
+    it('throws when assetPrices.bitcoin is invalid', () => {
+        expect(() => deserializeMacroState(minimalMacro({ assetPrices: { bitcoin: 0 } }) as any)).toThrow(
+            /assetPrices\.bitcoin must be a positive number/
+        );
+        expect(() => deserializeMacroState(minimalMacro({ assetPrices: { bitcoin: -1 } }) as any)).toThrow(
+            /assetPrices\.bitcoin must be a positive number/
+        );
+        expect(() => deserializeMacroState(minimalMacro({ assetPrices: { bitcoin: NaN } }) as any)).toThrow(
+            /assetPrices\.bitcoin must be a positive number/
+        );
+    });
+
+    it('succeeds when assetPrices.bitcoin is a positive finite number', () => {
+        const raw = minimalMacro({ assetPrices: { bitcoin: 50_000 } });
+        const result = deserializeMacroState(raw as any);
+        expect(result.assetPrices.bitcoin).toBe(50_000);
+    });
+});
+
+describe('deserializeMacroState btcPerDollarAtTransition', () => {
+    it('uses explicit btcPerDollarAtTransition when positive', () => {
+        const raw = minimalMacro({ btcPerDollarAtTransition: 0.00002 });
+        const result = deserializeMacroState(raw as any);
+        expect(result.btcPerDollarAtTransition).toBe(0.00002);
+    });
+
+    it('derives from assetPrices.bitcoin when monetaryStandard is bitcoin and no explicit value', () => {
+        const raw = minimalMacro({
+            monetaryStandard: 'bitcoin',
+            assetPrices: { bitcoin: 100_000 }
+            // no btcPerDollarAtTransition
+        });
+        const result = deserializeMacroState(raw as any);
+        expect(result.btcPerDollarAtTransition).toBe(1 / 100_000);
+    });
+
+    it('leaves btcPerDollarAtTransition undefined when not bitcoin standard and no explicit value', () => {
+        const raw = minimalMacro({ monetaryStandard: 'fiat' });
+        const result = deserializeMacroState(raw as any);
+        expect(result.btcPerDollarAtTransition).toBeUndefined();
+    });
+});

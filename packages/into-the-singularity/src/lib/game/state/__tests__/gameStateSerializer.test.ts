@@ -46,4 +46,18 @@ describe('serializeGameStateForBroadcast', () => {
         expect(serialized.eventLog.length).toBeLessThanOrEqual(500);
         expect(serialized.currentDate).toBeDefined();
     });
+
+    it('strips server-only macro fields from broadcast payload', () => {
+        const state = minimalGameState();
+        state.timeControl = new TimeControlImpl(1);
+        const macro = minimalMacro();
+        (macro as any).lastGdpUpdate = new Date();
+        (macro as any).aggregateWealth = 1e15;
+        (macro as any).interestRateHistory = [0.05];
+        state.macro = macro;
+        const serialized = serializeGameStateForBroadcast(state);
+        expect(serialized.macro).not.toHaveProperty('lastGdpUpdate');
+        expect(serialized.macro).not.toHaveProperty('aggregateWealth');
+        expect(serialized.macro).not.toHaveProperty('interestRateHistory');
+    });
 });
