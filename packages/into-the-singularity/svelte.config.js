@@ -6,6 +6,7 @@ const config = {
     preprocess: vitePreprocess(),
     kit: {
         adapter: adapter({
+            fallback: 'spa',
             routes: {
                 include: ['/*'],
                 exclude: ['<all>']
