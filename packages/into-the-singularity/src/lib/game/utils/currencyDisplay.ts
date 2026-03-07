@@ -1,44 +1,36 @@
-// Currency display system - dual currency (fiat/Bitcoin) formatting
-
 import type { MacroState } from '$lib/game/types';
 import {
     BTC_AVAILABLE_SUPPLY,
     EXTERNAL_BTC_HOLDING_FRACTION
 } from '$lib/game/constants/gameConstants';
 
-/** Convert dollar amount to BTC when under Bitcoin standard. Returns amount unchanged when fiat. */
+export function getBtcPerDollarForDisplay(macro: MacroState | null | undefined): number {
+    if (!macro || macro.monetaryStandard !== 'bitcoin') return 1;
+    const atTransition = macro.btcPerDollarAtTransition ?? 0;
+    if (atTransition > 0) return atTransition;
+    const btcPrice = macro.assetPrices?.bitcoin;
+    if (btcPrice != null && btcPrice > 0 && Number.isFinite(btcPrice)) return 1 / btcPrice;
+    // Fallback when Bitcoin standard but no valid price; caller should ensure valid macro upstream.
+    return 1;
+}
+
 export function toNumeraireForDisplay(amountDollars: number, macro: MacroState | null | undefined): number {
     if (!macro || macro.monetaryStandard !== 'bitcoin') return amountDollars;
-    const btcPerDollar =
-        (macro.btcPerDollarAtTransition ?? 0) > 0
-            ? macro.btcPerDollarAtTransition!
-            : macro.assetPrices?.bitcoin && macro.assetPrices.bitcoin > 0
-              ? 1 / macro.assetPrices.bitcoin
-              : 1;
+    const btcPerDollar = getBtcPerDollarForDisplay(macro);
     return amountDollars * btcPerDollar;
 }
 
-/**
- * Convert dollar cost to display numeraire. Under Bitcoin standard applies btcPerDollar and deflation
- * (matches WorkforceProcessor logic). Use for displaying config costs (e.g. getAIAnnualCost).
- */
 export function toNumeraireForDisplayCost(
     amountDollars: number,
     macro: MacroState | null | undefined
 ): number {
     if (!macro || macro.monetaryStandard !== 'bitcoin') return amountDollars;
-    const btcPerDollar =
-        (macro.btcPerDollarAtTransition ?? 0) > 0
-            ? macro.btcPerDollarAtTransition!
-            : macro.assetPrices?.bitcoin && macro.assetPrices.bitcoin > 0
-              ? 1 / macro.assetPrices.bitcoin
-              : 1;
+    const btcPerDollar = getBtcPerDollarForDisplay(macro);
     const deflation =
         Math.pow(1 - (macro.btcDeflationRate ?? 0), macro.yearsOnBtcStandard ?? 0);
     return amountDollars * btcPerDollar * deflation;
 }
 
-/** Max BTC to show when displaying in BTC. Under bitcoin standard uses allocable supply; otherwise circulating. */
 export function getDisplayCapSupply(macro: MacroState | null | undefined): number {
     const supply = macro?.btcCirculatingSupply ?? BTC_AVAILABLE_SUPPLY;
     if (supply == null || supply <= 0) return BTC_AVAILABLE_SUPPLY;
@@ -48,34 +40,20 @@ export function getDisplayCapSupply(macro: MacroState | null | undefined): numbe
     return supply;
 }
 
-/**
- * Format a BTC amount for display. If amount exceeds allocable supply or is invalid (e.g. legacy
- * data in wrong units), returns a short diagnostic so the UI does not crash and the user can see
- * what is wrong; use when displaying company cash, net worth, debt, or credit under Bitcoin standard.
- */
 export function formatBitcoinAmountOrThrow(
     btc: number,
     macro: MacroState | null | undefined,
     label: string
 ): string {
-    if (!Number.isFinite(btc)) {
-        return `${label}: invalid (not a number)`;
-    }
-    if (btc < 0) {
-        return `${label}: invalid (negative)`;
-    }
+    if (!Number.isFinite(btc)) return `${label}: invalid (not a number)`;
+    if (btc < 0) return `${label}: invalid (negative)`;
     const cap = getDisplayCapSupply(macro);
-    if (btc > cap) {
-        const capFormatted = formatBitcoinAmount(cap);
-        return `${label}: exceeds supply (max ${capFormatted})`;
-    }
+    if (btc > cap) return `${label}: exceeds supply (max ${formatBitcoinAmount(cap)})`;
     return formatBitcoinAmount(btc);
 }
 
 export type CurrencyMode = 'fiat' | 'bitcoin';
-
 const MAX_SIGNIFICANT_DIGITS = 5;
-/** Display fallback when macro.assetPrices.bitcoin is missing or zero; masks invalid data. Prefer ensuring valid macro upstream. */
 const FALLBACK_BTC_PRICE = 100_000;
 
 function toMaxSignificantDigits(value: number): number {
@@ -84,29 +62,26 @@ function toMaxSignificantDigits(value: number): number {
     return Math.round(value / magnitude) * magnitude;
 }
 
-/**
- * Format a number for display without ever using exponential notation.
- * Used for Bitcoin amounts (0 to 21M); avoids 1e-5 style output.
- */
+const COMMAS_REGEX = /\B(?=(\d{3})+(?!\d))/g;
+
 function formatNumberWithCommas(value: number): string {
     const str = value.toPrecision(MAX_SIGNIFICANT_DIGITS);
+    let intPart: string;
+    let decPart: string | undefined;
     if (str.includes('e')) {
         const num = parseFloat(str);
         if (Math.abs(num) >= 1e6) {
-            const intStr = Math.round(num).toString();
-            return intStr.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+            return Math.round(num).toString().replace(COMMAS_REGEX, ',');
         }
-        const fixedStr = num.toFixed(12);
-        const fixed = fixedStr.replace(/0+$/, '');
-        const [intPart, decPart] = fixed.split('.');
-        const withCommas = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-        return decPart !== undefined && decPart !== '' ? `${withCommas}.${decPart}` : withCommas;
+        const fixed = num.toFixed(12).replace(/0+$/, '');
+        [intPart, decPart] = fixed.split('.');
+    } else {
+        [intPart, decPart] = str.split('.');
     }
-    const [intPart, decPart] = str.split('.');
-    const withCommas = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    const withCommas = intPart.replace(COMMAS_REGEX, ',');
     if (decPart === undefined) return withCommas;
-    const trimmedDec = decPart.replace(/0+$/, '');
-    return trimmedDec ? `${withCommas}.${trimmedDec}` : withCommas;
+    const trimmed = decPart.replace(/0+$/, '');
+    return trimmed ? `${withCommas}.${trimmed}` : withCommas;
 }
 
 const USD_TIERS: { threshold: number; divisor: number; suffix: string }[] = [
@@ -132,11 +107,9 @@ function formatScaledUSD(rounded: number): string | null {
     return null;
 }
 
-/** Add thousands separators to a number formatted with toFixed(2). */
 function addCommasToFixed(value: number): string {
-    const fixed = value.toFixed(2);
-    const [intPart, decPart] = fixed.split('.');
-    const withCommas = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    const [intPart, decPart] = value.toFixed(2).split('.');
+    const withCommas = intPart.replace(COMMAS_REGEX, ',');
     return decPart !== undefined ? `${withCommas}.${decPart}` : withCommas;
 }
 
@@ -144,33 +117,21 @@ const SATOSHI_PER_BTC = 100_000_000;
 const SATOSHI_THRESHOLD_BTC = 0.001;
 const SATS_SIGNIFICANT_DIGITS_THRESHOLD = 100;
 const SATS_MIN_SIG_DIGITS = 4;
-
-/**
- * Format a raw BTC amount for display: at most 5 significant digits,
- * with thousands/millions comma delimiters when the amount is large.
- * For amounts less than 0.001 BTC, displays in satoshis (e.g. "2.134 sat", "1,234 sat").
- * Values under 100 sats use significant-digit formatting to avoid rounding to "0 sat".
- */
+function formatSats(sats: number): string {
+    if (sats < SATS_SIGNIFICANT_DIGITS_THRESHOLD) {
+        const s = sats.toPrecision(SATS_MIN_SIG_DIGITS).replace(/0+$/, '').replace(/\.$/, '');
+        return `${s} sat`;
+    }
+    const rounded = toMaxSignificantDigits(sats);
+    const formatted = rounded >= 1000
+        ? rounded.toLocaleString('en-US', { maximumFractionDigits: 0 })
+        : String(Math.round(rounded));
+    return `${formatted} sat`;
+}
 export function formatBitcoinAmount(btc: number | null | undefined): string {
     if (btc == null || isNaN(btc)) return '₿0';
-    if (btc < SATOSHI_THRESHOLD_BTC && btc > 0) {
-        const sats = btc * SATOSHI_PER_BTC;
-        let formatted: string;
-        if (sats < SATS_SIGNIFICANT_DIGITS_THRESHOLD) {
-            const precisionStr = sats.toPrecision(SATS_MIN_SIG_DIGITS);
-            const noTrailingZeros = precisionStr.replace(/0+$/, '');
-            formatted = noTrailingZeros.replace(/\.$/, '');
-        } else {
-            const rounded = toMaxSignificantDigits(sats);
-            formatted =
-                rounded >= 1000
-                    ? rounded.toLocaleString('en-US', { maximumFractionDigits: 0 })
-                    : String(Math.round(rounded));
-        }
-        return `${formatted} sat`;
-    }
-    const rounded = toMaxSignificantDigits(btc);
-    return '₿' + formatNumberWithCommas(rounded);
+    if (btc > 0 && btc < SATOSHI_THRESHOLD_BTC) return formatSats(btc * SATOSHI_PER_BTC);
+    return '₿' + formatNumberWithCommas(toMaxSignificantDigits(btc));
 }
 
 export class CurrencyDisplay {
@@ -180,63 +141,37 @@ export class CurrencyDisplay {
         this.mode = mode;
     }
 
-    /**
-     * Format amount in selected currency.
-     * When macro.monetaryStandard === 'bitcoin', amount is already in BTC (no division).
-     * Otherwise amount is in fiat; divide by btcPrice when displaying in bitcoin mode.
-     */
     format(amount: number | null | undefined, btcPrice: number, macro?: MacroState | null): string {
-        if (amount == null || isNaN(amount)) {
-            return macro?.monetaryStandard === 'bitcoin' ? '₿0' : '$0.00';
-        }
+        if (amount == null || isNaN(amount)) return macro?.monetaryStandard === 'bitcoin' ? '₿0' : '$0.00';
         if (macro?.monetaryStandard === 'bitcoin') {
             const cap = getDisplayCapSupply(macro);
-            if (amount > cap) {
-                return `exceeds supply (max ${formatBitcoinAmount(cap)})`;
-            }
+            if (amount > cap) return `exceeds supply (max ${formatBitcoinAmount(cap)})`;
             return this.formatBTC(amount);
         }
         if (this.mode === 'bitcoin') {
             const btcAmount = btcPrice > 0 ? amount / btcPrice : 0;
             const cap = getDisplayCapSupply(macro);
-            if (btcAmount > cap) {
-                return `exceeds supply (max ${formatBitcoinAmount(cap)})`;
-            }
+            if (btcAmount > cap) return `exceeds supply (max ${formatBitcoinAmount(cap)})`;
             return this.formatBTC(btcAmount);
         }
         return this.formatUSD(amount);
     }
 
-    /**
-     * Format with both currencies shown.
-     * When macro.monetaryStandard === 'bitcoin', amount is already BTC; returns BTC-only.
-     */
     formatDual(amount: number | null | undefined, btcPrice: number, macro?: MacroState | null): string {
-        if (macro?.monetaryStandard === 'bitcoin') {
-            return this.format(amount, btcPrice, macro);
-        }
+        if (macro?.monetaryStandard === 'bitcoin') return this.format(amount, btcPrice, macro);
         const usd = this.formatUSD(amount ?? 0);
         const btcAmount = amount != null && !isNaN(amount) ? amount / btcPrice : 0;
-        if (this.mode === 'bitcoin') {
-            const cap = getDisplayCapSupply(macro);
-            if (btcAmount > cap) {
-                return `${this.formatUSD(amount ?? 0)} (exceeds supply, max ${formatBitcoinAmount(cap)})`;
-            }
+        const cap = getDisplayCapSupply(macro);
+        if (this.mode === 'bitcoin' && btcAmount > cap) {
+            return `${usd} (exceeds supply, max ${formatBitcoinAmount(cap)})`;
         }
         const btc = this.formatBTC(btcAmount);
-
         if (this.mode === 'fiat') return `${usd} (${btc})`;
         return `${btc} (${usd})`;
     }
 
-    /**
-     * Format USD amount with appropriate unit (at most 5 significant digits).
-     * Uses K, M, B, T, Q, P suffixes with 2 decimals when scaled value in [1, 1000).
-     */
     formatUSD(amount: number | null | undefined): string {
-        if (amount == null || isNaN(amount)) {
-            return '$0.00';
-        }
+        if (amount == null || isNaN(amount)) return '$0.00';
         const rounded = toMaxSignificantDigits(amount);
         const scaled = formatScaledUSD(rounded);
         if (scaled !== null) return scaled;
@@ -244,38 +179,21 @@ export class CurrencyDisplay {
         return `$${addCommasToFixed(rounded)}`;
     }
 
-    /**
-     * Format BTC amount: at most 5 significant digits, with comma delimiters when large.
-     */
     formatBTC(btcAmount: number): string {
         return formatBitcoinAmount(btcAmount);
     }
 
-    /**
-     * Get supply-consistent BTC price for display (global wealth / supply, floored by market price).
-     * Under bitcoin standard uses allocable supply so displayed amounts stay within game-available BTC.
-     * When globalGdp or btcCirculatingSupply are missing/zero, returns asset price only.
-     */
     getBtcPrice(macro: MacroState): number {
         const assetPrice = macro.assetPrices?.bitcoin ?? FALLBACK_BTC_PRICE;
-        const globalGdp = macro.globalGdp;
         const supply = macro.btcCirculatingSupply;
+        const globalGdp = macro.globalGdp;
         if (supply == null || supply <= 0 || globalGdp == null || globalGdp <= 0) return assetPrice;
-        const globalWealth = globalGdp * 4;
-        const displaySupply =
-            macro.monetaryStandard === 'bitcoin'
-                ? supply * (1 - EXTERNAL_BTC_HOLDING_FRACTION)
-                : supply;
-        const supplyConsistentPrice = globalWealth / displaySupply;
-        return Math.max(assetPrice, supplyConsistentPrice);
+        const displaySupply = macro.monetaryStandard === 'bitcoin'
+            ? supply * (1 - EXTERNAL_BTC_HOLDING_FRACTION) : supply;
+        return Math.max(assetPrice, (globalGdp * 4) / displaySupply);
     }
 }
 
-/**
- * Get the BTC price used for converting numeraire to BTC display.
- * Use this when showing "liquid Bitcoin" under Bitcoin standard so the same conversion
- * as net worth is used (avoids portfolio showing 2M BTC while net worth shows 1k BTC).
- */
 export function getBtcDisplayPrice(macro: MacroState | null | undefined): number {
     if (!macro) return FALLBACK_BTC_PRICE;
     return new CurrencyDisplay('bitcoin').getBtcPrice(macro);

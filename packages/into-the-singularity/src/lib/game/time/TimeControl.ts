@@ -1,6 +1,22 @@
-// Time control system for game speed management
-
 import type { PlayerId, TimeControl } from '$lib/game/types';
+
+function getVotesFromHumanPlayers(
+    playerVotes: Map<PlayerId, number>,
+    humanPlayerIds: Set<PlayerId>
+): number[] {
+    const entries = Array.from(playerVotes.entries());
+    const votes: number[] = [];
+    for (const [playerId, rate] of entries) {
+        if (humanPlayerIds.has(playerId)) votes.push(rate);
+    }
+    return votes;
+}
+
+function averageRate(rates: number[]): number | null {
+    if (rates.length === 0) return null;
+    const sum = rates.reduce((a, b) => a + b, 0);
+    return sum / rates.length;
+}
 
 export class TimeControlImpl implements TimeControl {
     baseRate: number;
@@ -12,20 +28,14 @@ export class TimeControlImpl implements TimeControl {
     }
 
     calculateActualRate(humanPlayerIds?: Set<PlayerId>): number {
-        if (!humanPlayerIds || humanPlayerIds.size === 0) {
-            return this.baseRate;
-        }
-        const allEntries = Array.from(this.playerVotes.entries());
-        const votesToConsider = allEntries
-            .filter(([playerId]) => humanPlayerIds.has(playerId))
-            .map(([, rate]) => rate);
-        if (votesToConsider.length === 0) return this.baseRate;
-        const sum = votesToConsider.reduce((a, b) => a + b, 0);
-        return sum / votesToConsider.length;
+        if (!humanPlayerIds || humanPlayerIds.size === 0) return this.baseRate;
+        const votes = getVotesFromHumanPlayers(this.playerVotes, humanPlayerIds);
+        const rate = averageRate(votes);
+        if (rate === null) return this.baseRate;
+        return rate;
     }
 
     setPlayerVote(playerId: PlayerId, rate: number): void {
-        // Clamp rate to 0-10
         const clampedRate = Math.max(0, Math.min(10, rate));
         this.playerVotes.set(playerId, clampedRate);
     }

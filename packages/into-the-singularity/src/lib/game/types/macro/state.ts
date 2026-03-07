@@ -1,0 +1,161 @@
+import type { Industry, MonetaryStandard } from '../core';
+import type { ActiveEvent, PendingCascade, TradableAsset } from '../events';
+import type { PolicyDecision, PendingPolicyQuestion } from '../policy';
+
+export interface AssetPrices {
+    stockIndex: number;
+    bondIndex: number;
+    gold: number;
+    bitcoin: number;
+    realEstate: number;
+}
+
+export interface MacroHistorySnapshot {
+    gdpGrowthRate: number;
+    globalGdp: number;
+    globalGdpBtc?: number;
+    energyThroughputTwPerDay?: number;
+    medianHomePriceBtc?: number;
+    inflationRate: number;
+    unemploymentRate: number;
+    interestRate: number;
+    debtToGdp: number;
+    marketSentiment: number;
+    bitcoinAdoption: number;
+    fiatConfidence: number;
+    btcDeflationRate: number;
+    aiWorkforcePercentage: number;
+    assetPrices: AssetPrices;
+    companySharePrices: Record<string, number>;
+}
+
+export interface MacroHistoryEntry {
+    date: Date;
+    indicators: MacroHistorySnapshot;
+}
+
+export interface GlobalAIPopulation {
+    total: number;
+    byTier: {
+        assistant: number;
+        worker: number;
+        manager: number;
+        executive: number;
+    };
+}
+
+export interface MacroState {
+    gdpGrowthRate: number;
+    globalGdp: number;
+    globalGdpBtc?: number;
+    velocityOfMoney?: number;
+    energyThroughputTwPerDay?: number;
+    medianHomePriceBtc?: number;
+    inflationRate: number;
+    interestRate: number;
+    unemploymentRate: number;
+    debtToGdp: number;
+    laborForce: number;
+
+    assetPrices: AssetPrices;
+    initialStockIndex?: number;
+    initialGoldPrice?: number;
+    initialBitcoinPrice?: number;
+    initialRealEstateIndex?: number;
+    marketSentiment: number;
+    fearIndex: number;
+
+    monetaryStandard: MonetaryStandard;
+    fiatConfidence: number;
+    bitcoinAdoption: number;
+    btcCirculatingSupply: number;
+    companyBtcHoldings?: number;
+    btcUtilizationSmoothedForMeanReversion?: number;
+    btcDeflationRate: number;
+    cumulativeInflation: number;
+    yearsOnBtcStandard: number;
+    btcPerDollarAtTransition?: number;
+    bitcoinStandardTransitionDate?: Date;
+
+    achievedMilestones: string[];
+    achievedMilestoneDates?: Record<string, string>;
+    effectiveUnlockYears?: Record<string, number>;
+    globalAIPopulation: GlobalAIPopulation;
+    aiProductivityGain: number;
+    energyCostMultiplier: number;
+    techProgressMultiplier: Record<string, number>;
+
+    globalPopulation: number;
+    populationGrowthRateMultiplier?: number;
+    humanLaborScarcityMultiplier?: number;
+    lifeExpectancy: number;
+    ubiAmount: number;
+    politicalStability: number;
+
+    regulatoryEnvironment: Record<Industry, number>;
+    industryTAMModifiers?: Partial<Record<Industry, number>>;
+    stockIndexEventFactors?: Record<string, number>;
+    structuralRegimeShifts?: Record<
+        string,
+        {
+            decayRate: number;
+            remainingYears: number;
+            durationYears: number;
+            assetMultipliers: Partial<Record<TradableAsset, number>>;
+        }
+    >;
+
+    activeEvents: ActiveEvent[];
+    pendingCascades: PendingCascade[];
+    occurredEventIds?: string[];
+
+    policyDecisions: Map<string, PolicyDecision>;
+    pendingPolicyQuestions: PendingPolicyQuestion[];
+
+    yearsElapsed: number;
+    singularityReached: boolean;
+    extinctionReached?: boolean;
+    singularityEventScheduledFor?: Date;
+
+    awayPlayerId?: string | null;
+    awayPlayerName?: string | null;
+    awaySince?: number;
+    bootVotes?: Set<string>;
+
+    lastGdpUpdate?: Date;
+    lastInflationUpdate?: Date;
+    lastUnemploymentUpdate?: Date;
+    lastInterestRateUpdate?: Date;
+    lastBtcSupplyDecay?: Date;
+
+    interestRateHistory: number[];
+    effectiveInterestRate: number;
+    marketStress: number;
+    expectedInflation: number;
+    expectedInterestRate: number;
+    unemploymentHistory: number[];
+    previousUnemploymentRate: number;
+
+    aggregateWealth: number;
+    previousAggregateWealth: number;
+    wealthChangeRate: number;
+
+    goldVolatilityClusterRemaining?: number;
+    bitcoinVolatilityClusterRemaining?: number;
+    stockIndexHistory?: number[];
+    bubbleRiskIndex?: number;
+    postBurstRecoveryDays?: number;
+
+    assetCorrelations: {
+        stockBond: number;
+        stockGold: number;
+        stockBitcoin: number;
+        stockRealEstate: number;
+        bondGold: number;
+        bondBitcoin: number;
+        bondRealEstate: number;
+        goldBitcoin: number;
+        goldRealEstate: number;
+        bitcoinRealEstate: number;
+    };
+}

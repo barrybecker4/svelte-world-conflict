@@ -120,3 +120,31 @@ describe('CompanyDeserializer.deserializeCompanyMaps', () => {
         expect(company.techState!.cumulativeRDSpend).toBe(0);
     });
 });
+
+describe('CompanyDeserializer.deserializeCompanies', () => {
+    it('deserializes Maps for every company in the map', () => {
+        const company1 = minimalCompany({
+            id: 'c1',
+            techState: {
+                ...minimalCompany().techState!,
+                milestoneProgress: { a: 1, b: 2 } as unknown as Map<string, number>
+            }
+        });
+        const company2 = minimalCompany({
+            id: 'c2',
+            techState: {
+                ...minimalCompany().techState!,
+                firstMoverBonuses: { x: 0.5 } as unknown as Map<string, number>
+            }
+        });
+        const companies = new Map<string, Company>([
+            ['c1', company1],
+            ['c2', company2]
+        ]);
+        CompanyDeserializer.deserializeCompanies(companies);
+        expect(company1.techState!.milestoneProgress instanceof Map).toBe(true);
+        expect(company1.techState!.milestoneProgress.get('a')).toBe(1);
+        expect(company2.techState!.firstMoverBonuses instanceof Map).toBe(true);
+        expect(company2.techState!.firstMoverBonuses.get('x')).toBe(0.5);
+    });
+});
