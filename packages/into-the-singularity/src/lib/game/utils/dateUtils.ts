@@ -29,40 +29,30 @@ export function daysBetween(startDate: Date, endDate: Date): number {
     return Math.floor((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24));
 }
 
-/**
- * Check if enough time has passed for quarterly update (3 months = ~91 days)
- */
+function shouldUpdateAfterDays(
+    lastUpdate: Date | string | undefined,
+    currentDate: Date,
+    minDays: number
+): boolean {
+    if (!lastUpdate) return true;
+    const lastUpdateDate = deserializeDate(lastUpdate);
+    return daysBetween(lastUpdateDate, currentDate) >= minDays;
+}
+
 export function shouldUpdateQuarterly(lastUpdate: Date | string | undefined, currentDate: Date): boolean {
-    if (!lastUpdate) return true;
-    const lastUpdateDate = deserializeDate(lastUpdate);
-    return daysBetween(lastUpdateDate, currentDate) >= 91;
+    return shouldUpdateAfterDays(lastUpdate, currentDate, 91);
 }
 
-/**
- * Check if enough time has passed for monthly update (30 days)
- */
 export function shouldUpdateMonthly(lastUpdate: Date | string | undefined, currentDate: Date): boolean {
-    if (!lastUpdate) return true;
-    const lastUpdateDate = deserializeDate(lastUpdate);
-    return daysBetween(lastUpdateDate, currentDate) >= 30;
+    return shouldUpdateAfterDays(lastUpdate, currentDate, 30);
 }
 
-/**
- * Check if enough time has passed for annual update (365 days)
- */
 export function shouldUpdateAnnually(lastUpdate: Date | string | undefined, currentDate: Date): boolean {
-    if (!lastUpdate) return true;
-    const lastUpdateDate = deserializeDate(lastUpdate);
-    return daysBetween(lastUpdateDate, currentDate) >= 365;
+    return shouldUpdateAfterDays(lastUpdate, currentDate, 365);
 }
 
-/**
- * Check if enough time has passed for Fed meeting (6 weeks = 42 days)
- */
 export function shouldUpdateFedMeeting(lastUpdate: Date | string | undefined, currentDate: Date): boolean {
-    if (!lastUpdate) return true;
-    const lastUpdateDate = deserializeDate(lastUpdate);
-    return daysBetween(lastUpdateDate, currentDate) >= 42;
+    return shouldUpdateAfterDays(lastUpdate, currentDate, 42);
 }
 
 /**
@@ -74,7 +64,7 @@ export function calculateEndDate(startDate: Date, duration: EventDuration): Date
     }
 
     const endDate = new Date(startDate);
-
+    // setMonth/setFullYear can shift the day (e.g. Jan 31 + 1 month); standard JS Date behavior.
     switch (duration.type) {
         case 'days':
             endDate.setDate(endDate.getDate() + duration.count);

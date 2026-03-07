@@ -1,5 +1,12 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { CurrencyDisplay, formatBitcoinAmount } from '../currencyDisplay';
+import {
+    CurrencyDisplay,
+    formatBitcoinAmount,
+    formatBitcoinAmountOrThrow,
+    toNumeraireForDisplay,
+    toNumeraireForDisplayCost,
+    getBtcDisplayPrice
+} from '../currencyDisplay';
 import type { MacroState } from '$lib/game/types';
 import {
     BTC_AVAILABLE_SUPPLY,
@@ -296,5 +303,99 @@ describe('CurrencyDisplay', () => {
             display = new CurrencyDisplay('bitcoin');
             expect(display.format(1000, btcPrice)).toBe('₿0.01');
         });
+    });
+});
+
+describe('formatBitcoinAmountOrThrow', () => {
+    it('returns invalid message for non-finite btc', () => {
+        expect(formatBitcoinAmountOrThrow(NaN, null, 'cash')).toContain('invalid');
+        expect(formatBitcoinAmountOrThrow(Infinity, null, 'debt')).toContain('invalid');
+    });
+
+    it('returns invalid message for negative btc', () => {
+        expect(formatBitcoinAmountOrThrow(-1, null, 'netWorth')).toContain('invalid');
+        expect(formatBitcoinAmountOrThrow(-0.01, null, 'x')).toContain('negative');
+    });
+
+    it('returns exceeds supply message when btc over cap', () => {
+        const macro = {
+            monetaryStandard: 'bitcoin' as const,
+            btcCirculatingSupply: BTC_AVAILABLE_SUPPLY,
+            assetPrices: { bitcoin: 100_000 }
+        } as unknown as MacroState;
+        const cap = BTC_AVAILABLE_SUPPLY * (1 - EXTERNAL_BTC_HOLDING_FRACTION);
+        const result = formatBitcoinAmountOrThrow(cap + 1, macro, 'cash');
+        expect(result).toContain('exceeds supply');
+        expect(result).toContain('max');
+    });
+
+    it('returns formatted btc when valid and under cap', () => {
+        expect(formatBitcoinAmountOrThrow(1, null, 'x')).toBe('₿1');
+        expect(formatBitcoinAmountOrThrow(0.5, null, 'x')).toBe('₿0.5');
+    });
+});
+
+describe('toNumeraireForDisplay', () => {
+    it('returns amount unchanged when macro null or fiat', () => {
+        expect(toNumeraireForDisplay(1000, null)).toBe(1000);
+        expect(toNumeraireForDisplay(1000, undefined)).toBe(1000);
+        const fiatMacro = { monetaryStandard: 'fiat' } as unknown as MacroState;
+        expect(toNumeraireForDisplay(1000, fiatMacro)).toBe(1000);
+    });
+
+    it('converts to BTC when bitcoin standard and btcPerDollarAtTransition set', () => {
+        const macro = {
+            monetaryStandard: 'bitcoin' as const,
+            btcPerDollarAtTransition: 0.00001,
+            assetPrices: { bitcoin: 100_000 }
+        } as unknown as MacroState;
+        expect(toNumeraireForDisplay(100_000, macro)).toBe(1);
+    });
+
+    it('uses 1/assetPrices.bitcoin when btcPerDollarAtTransition not set', () => {
+        const macro = {
+            monetaryStandard: 'bitcoin' as const,
+            btcPerDollarAtTransition: 0,
+            assetPrices: { bitcoin: 50_000 }
+        } as unknown as MacroState;
+        expect(toNumeraireForDisplay(50_000, macro)).toBe(1);
+    });
+});
+
+describe('toNumeraireForDisplayCost', () => {
+    it('returns amount unchanged when fiat', () => {
+        const fiatMacro = { monetaryStandard: 'fiat' } as unknown as MacroState;
+        expect(toNumeraireForDisplayCost(1000, fiatMacro)).toBe(1000);
+    });
+
+    it('applies deflation when bitcoin standard', () => {
+        const macro = {
+            monetaryStandard: 'bitcoin' as const,
+            btcPerDollarAtTransition: 0.00001,
+            btcDeflationRate: 0.02,
+            yearsOnBtcStandard: 1,
+            assetPrices: { bitcoin: 100_000 }
+        } as unknown as MacroState;
+        const result = toNumeraireForDisplayCost(100_000, macro);
+        expect(result).toBeLessThan(1);
+        expect(result).toBeGreaterThan(0.9);
+    });
+});
+
+describe('getBtcDisplayPrice', () => {
+    it('returns FALLBACK_BTC_PRICE when macro is null or undefined', () => {
+        expect(getBtcDisplayPrice(null)).toBe(100_000);
+        expect(getBtcDisplayPrice(undefined)).toBe(100_000);
+    });
+
+    it('returns supply-consistent price when macro has globalGdp and supply', () => {
+        const macro = {
+            monetaryStandard: 'bitcoin' as const,
+            globalGdp: 100_000_000_000_000,
+            btcCirculatingSupply: BTC_AVAILABLE_SUPPLY,
+            assetPrices: { bitcoin: 100_000 }
+        } as unknown as MacroState;
+        const price = getBtcDisplayPrice(macro);
+        expect(price).toBeGreaterThanOrEqual(100_000);
     });
 });

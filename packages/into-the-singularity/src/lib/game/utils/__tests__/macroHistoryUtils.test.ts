@@ -2,9 +2,10 @@ import { describe, it, expect } from 'vitest';
 import {
     hasSignificantChanges,
     shouldRecordByGranularity,
-    createMacroSnapshotFromMacro
+    createMacroSnapshotFromMacro,
+    createMacroSnapshotFromGameState
 } from '../macroSnapshotUtils';
-import type { MacroHistoryEntry, MacroHistorySnapshot } from '../../types';
+import type { MacroHistoryEntry, MacroHistorySnapshot, GameState, Company } from '../../types';
 
 function snap(overrides: Partial<MacroHistorySnapshot> = {}): MacroHistorySnapshot {
     return {
@@ -193,5 +194,56 @@ describe('createMacroSnapshotFromMacro', () => {
         const result = createMacroSnapshotFromMacro(macro);
         expect(result.globalGdp).toBe(90e12);
         expect(result.companySharePrices).toEqual({});
+    });
+});
+
+describe('createMacroSnapshotFromGameState', () => {
+    it('populates companySharePrices for active companies with finite sharePrice', () => {
+        const macro = {
+            gdpGrowthRate: 0.02,
+            globalGdp: 90e12,
+            inflationRate: 0.02,
+            unemploymentRate: 0.04,
+            interestRate: 0.04,
+            marketSentiment: 0.6,
+            bitcoinAdoption: 5,
+            fiatConfidence: 75,
+            btcDeflationRate: 0,
+            assetPrices: { stockIndex: 100, bondIndex: 100, gold: 100, bitcoin: 100, realEstate: 100 },
+            globalAIPopulation: { total: 0, byTier: { assistant: 0, worker: 0, manager: 0, executive: 0 } },
+            achievedMilestones: []
+        } as unknown as Parameters<typeof createMacroSnapshotFromMacro>[0];
+        const companies = new Map([
+            ['c1', { id: 'c1', status: 'active', sharePrice: 50 } as unknown as Company],
+            ['c2', { id: 'c2', status: 'active', sharePrice: 100 } as unknown as Company]
+        ]);
+        const state = { macro, companies } as unknown as GameState;
+        const result = createMacroSnapshotFromGameState(state);
+        expect(result.companySharePrices).toEqual({ c1: 50, c2: 100 });
+    });
+
+    it('excludes bankrupt companies and those with non-finite sharePrice', () => {
+        const macro = {
+            gdpGrowthRate: 0.02,
+            globalGdp: 90e12,
+            inflationRate: 0.02,
+            unemploymentRate: 0.04,
+            interestRate: 0.04,
+            marketSentiment: 0.6,
+            bitcoinAdoption: 5,
+            fiatConfidence: 75,
+            btcDeflationRate: 0,
+            assetPrices: { stockIndex: 100, bondIndex: 100, gold: 100, bitcoin: 100, realEstate: 100 },
+            globalAIPopulation: { total: 0, byTier: { assistant: 0, worker: 0, manager: 0, executive: 0 } },
+            achievedMilestones: []
+        } as unknown as Parameters<typeof createMacroSnapshotFromMacro>[0];
+        const companies = new Map([
+            ['active', { id: 'active', status: 'active', sharePrice: 10 } as unknown as Company],
+            ['bankrupt', { id: 'bankrupt', status: 'bankrupt', sharePrice: 0 } as unknown as Company],
+            ['nanPrice', { id: 'nanPrice', status: 'active', sharePrice: NaN } as unknown as Company]
+        ]);
+        const state = { macro, companies } as unknown as GameState;
+        const result = createMacroSnapshotFromGameState(state);
+        expect(result.companySharePrices).toEqual({ active: 10 });
     });
 });
