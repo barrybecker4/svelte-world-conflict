@@ -33,7 +33,7 @@
     }
 
     const waitingRoomGame = $derived(
-        gameData && (gameData.status === 'PENDING' || gameData.status === 'pending')
+        gameData && gameData.status === 'PENDING'
             ? (gameData as {
                 status: string;
                 players: PlayerRecord[];
@@ -43,10 +43,7 @@
     );
     const showGameView = $derived(
         gameData &&
-            (gameData.status === 'ACTIVE' ||
-                gameData.status === 'active' ||
-                gameData.status === 'COMPLETED' ||
-                gameData.status === 'completed')
+            (gameData.status === 'ACTIVE' || gameData.status === 'COMPLETED')
     );
 </script>
 
