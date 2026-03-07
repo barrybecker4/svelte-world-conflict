@@ -1,6 +1,7 @@
 export {
     getStockBaselineInPriceUnits,
     applyDepressedStockNetDailyReturnFloor,
+    applyBitcoinDepressedDailyReturnFloor,
     applyStockExpectedReturnFloor,
     getStockRecoveryDailyReturn,
     getEventReturnModifiers,

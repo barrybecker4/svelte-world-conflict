@@ -7,7 +7,11 @@ import {
     decayStructuralRegimeShifts,
     updateMarketPrices
 } from '../MarketUpdater';
-import { getEventReturnModifiers, STOCK_DEPRESSED_RECOVERY_REAL_FLOOR } from '../assetReturns';
+import {
+    getEventReturnModifiers,
+    STOCK_DEPRESSED_RECOVERY_REAL_FLOOR,
+    applyBitcoinDepressedDailyReturnFloor
+} from '../assetReturns';
 import type { MacroState, ActiveEvent } from '$lib/game/types';
 
 function makeMacro(overrides: Partial<MacroState> = {}): MacroState {
@@ -207,6 +211,62 @@ describe('MarketUpdater - applyDepressedStockNetDailyReturnFloor', () => {
         const minDailyAboveBaseline = (0.06 + 0.005) / 365;
         expect(result).toBeGreaterThanOrEqual(minDailyAboveBaseline);
         expect(result).toBeCloseTo(minDailyAboveBaseline, 10);
+    });
+});
+
+describe('MarketUpdater - applyBitcoinDepressedDailyReturnFloor', () => {
+    it('floors daily return when BTC is below 80% of inflation-adjusted baseline (fiat)', () => {
+        const macro = makeMacro({
+            monetaryStandard: 'fiat',
+            inflationRate: 0.03,
+            initialBitcoinPrice: 80_000,
+            cumulativeInflation: 0
+        }) as MacroState;
+        const currentPrice = 50_000;
+        const negativeDaily = -0.001;
+        const result = applyBitcoinDepressedDailyReturnFloor(negativeDaily, macro, currentPrice);
+        const minDaily = (0.03 + 0.005) / 365;
+        expect(result).toBeGreaterThanOrEqual(minDaily);
+        expect(result).toBeCloseTo(minDaily, 8);
+    });
+
+    it('applies stronger floor when BTC is deeply depressed (below 50% of baseline)', () => {
+        const macro = makeMacro({
+            monetaryStandard: 'fiat',
+            inflationRate: 0.03,
+            initialBitcoinPrice: 80_000,
+            cumulativeInflation: 0
+        }) as MacroState;
+        const currentPrice = 30_000;
+        const negativeDaily = -0.002;
+        const result = applyBitcoinDepressedDailyReturnFloor(negativeDaily, macro, currentPrice);
+        const minDaily = (0.03 + 0.02) / 365;
+        expect(result).toBeGreaterThanOrEqual(minDaily);
+        expect(result).toBeCloseTo(minDaily, 8);
+    });
+
+    it('does not change daily return when BTC is at or above 80% of baseline', () => {
+        const macro = makeMacro({
+            monetaryStandard: 'fiat',
+            initialBitcoinPrice: 80_000,
+            cumulativeInflation: 0
+        }) as MacroState;
+        const currentPrice = 70_000;
+        const dailyReturn = -0.0001;
+        const result = applyBitcoinDepressedDailyReturnFloor(dailyReturn, macro, currentPrice);
+        expect(result).toBe(dailyReturn);
+    });
+
+    it('does not apply floor under Bitcoin standard', () => {
+        const macro = makeMacro({
+            monetaryStandard: 'bitcoin',
+            initialBitcoinPrice: 80_000,
+            cumulativeInflation: 0
+        }) as MacroState;
+        const currentPrice = 20_000;
+        const negativeDaily = -0.001;
+        const result = applyBitcoinDepressedDailyReturnFloor(negativeDaily, macro, currentPrice);
+        expect(result).toBe(negativeDaily);
     });
 });
 

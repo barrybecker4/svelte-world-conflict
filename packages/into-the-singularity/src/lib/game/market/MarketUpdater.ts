@@ -9,7 +9,8 @@ import {
     calculateExpectedReturn,
     getEventReturnModifiers,
     applyStockExpectedReturnFloor,
-    applyDepressedStockNetDailyReturnFloor
+    applyDepressedStockNetDailyReturnFloor,
+    applyBitcoinDepressedDailyReturnFloor
 } from './assetReturns';
 import { ASSET_CONFIGS } from './config';
 import { normalRandom, updateCorrelationState, getAssetCorrelation, generateCorrelatedShock } from './correlations';
@@ -187,6 +188,9 @@ function updateSingleAssetPrice(asset: TradableAsset, macro: MacroState, now: Da
     dailyReturn += getEventReturnModifiers(asset, macro, now);
     if (asset === 'stock_index') {
         dailyReturn = applyDepressedStockNetDailyReturnFloor(dailyReturn, macro, currentPrice);
+    }
+    if (asset === 'bitcoin') {
+        dailyReturn = applyBitcoinDepressedDailyReturnFloor(dailyReturn, macro, currentPrice);
     }
     if (ctx.isCorrelationBreakdown && (asset === 'stock_index' || asset === 'bond_index')) {
         dailyReturn += ctx.correlationShock;
