@@ -31,6 +31,15 @@ export const STOCK_DEPRESSED_RECOVERY_REAL_FLOOR = 0.02;
 /** Price ratio below this (vs inflation-adjusted baseline) triggers stronger net daily return floor. */
 export const STOCK_DEPRESSED_FLOOR_THRESHOLD = 1.0;
 
+/** Bitcoin: price ratio below this (vs inflation-adjusted baseline) gets a recovery daily return floor. */
+const BTC_DEPRESSED_RATIO_THRESHOLD = 0.8;
+/** Bitcoin: ratio below this gets stronger recovery floor (deeply depressed). */
+const BTC_DEEPLY_DEPRESSED_RATIO_THRESHOLD = 0.5;
+/** Bitcoin: minimum real annual return when deeply depressed (so price recovers over time). */
+const BTC_DEPRESSED_RECOVERY_REAL_ANNUAL = 0.02;
+/** Bitcoin: minimum real annual return when moderately below baseline. */
+const BTC_MODERATE_RECOVERY_REAL_ANNUAL = 0.005;
+
 /** Minimum real annual return for stocks in all conditions when not in total collapse (prevents sustained drift down). */
 const STOCK_ALWAYS_MIN_REAL_ANNUAL = 0.005;
 
@@ -64,6 +73,28 @@ export function applyDepressedStockNetDailyReturnFloor(
             ? STOCK_DEPRESSED_RECOVERY_REAL_FLOOR
             : STOCK_ALWAYS_MIN_REAL_ANNUAL;
     const minDaily = (macro.inflationRate + realFloor) / 365;
+    return Math.max(dailyReturn, minDaily);
+}
+
+/**
+ * Floor net daily return for Bitcoin when price is below inflation-adjusted baseline (fiat/transitional only).
+ * Ensures price recovers toward baseline over time instead of staying depressed after volatility shocks.
+ */
+export function applyBitcoinDepressedDailyReturnFloor(
+    dailyReturn: number,
+    macro: MacroState,
+    currentPrice: number
+): number {
+    if (!isFiatOrTransitional(macro.monetaryStandard)) return dailyReturn;
+    const baseline = getInflationAdjustedBaseline(macro, macro.initialBitcoinPrice, 100_000);
+    if (baseline <= 0) return dailyReturn;
+    const priceRatio = currentPrice / baseline;
+    if (priceRatio >= BTC_DEPRESSED_RATIO_THRESHOLD) return dailyReturn;
+    const realAnnual =
+        priceRatio < BTC_DEEPLY_DEPRESSED_RATIO_THRESHOLD
+            ? BTC_DEPRESSED_RECOVERY_REAL_ANNUAL
+            : BTC_MODERATE_RECOVERY_REAL_ANNUAL;
+    const minDaily = (macro.inflationRate + realAnnual) / 365;
     return Math.max(dailyReturn, minDaily);
 }
 
