@@ -154,6 +154,12 @@
 
     const selectedCompany = $derived(allCompanies.find(c => c.id === selectedCompanyId) || currentPlayerCompany);
     const isEditable = $derived(selectedCompany?.founderId === playerId);
+    const companiesMap = $derived((gameStateSnapshot as GameState | null)?.companies);
+    const acquirerName = $derived(
+        selectedCompany?.status === 'acquired' && selectedCompany?.acquiredByCompanyId && companiesMap
+            ? (companiesMap.get(selectedCompany.acquiredByCompanyId)?.name ?? null)
+            : null
+    );
 
     // Currency formatter function - uses reactive values
     const formatCurrency = $derived((amount: number | null | undefined) => formatCurrencyUtil(amount, macro, mode));
@@ -288,7 +294,7 @@
             <div class="text-sm text-amber-400 mb-2">{playerLoadError}</div>
         {/if}
 
-        <CompanyOverview selectedCompany={selectedCompany} isEditable={isEditable} />
+        <CompanyOverview selectedCompany={selectedCompany} isEditable={isEditable} acquirerName={acquirerName} />
         <FinancialMetrics selectedCompany={selectedCompany} macro={macro} formatCurrency={formatCurrency} />
         <StockPriceSection
             selectedCompany={selectedCompany}

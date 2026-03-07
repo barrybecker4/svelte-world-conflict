@@ -2,7 +2,7 @@ import { writable } from 'svelte/store';
 
 export type ToastVariant = 'info' | 'success' | 'warning' | 'error';
 
-export type ToastType = 'patent' | 'world' | 'tech' | 'macro';
+export type ToastType = 'patent' | 'world' | 'tech' | 'macro' | 'deal';
 
 export interface ToastItem {
     id: string;

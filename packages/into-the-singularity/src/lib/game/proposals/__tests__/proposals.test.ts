@@ -79,14 +79,35 @@ describe('respondToProposal', () => {
         const state = gameStateForProposals();
         const fromId = 'company-a';
         const toId = 'company-b';
-        state.companies.set(fromId, minimalCompany({ id: fromId }));
-        state.companies.set(toId, minimalCompany({ id: toId }));
+        state.companies.set(fromId, minimalCompany({ id: fromId, name: 'Company A' }));
+        state.companies.set(toId, minimalCompany({ id: toId, name: 'Company B' }));
         const proposal = createProposal(fromId, toId, 'alliance', {}, state);
 
         const result = respondToProposal(proposal.id, 'accept', state);
         expect(result.success).toBe(true);
         expect(proposal.status).toBe('accepted');
         expect(state.alliances.length).toBe(1);
+    });
+
+    it('appends player_deal event to event log on accept', () => {
+        const state = gameStateForProposals();
+        const fromId = 'company-a';
+        const toId = 'company-b';
+        state.companies.set(fromId, minimalCompany({ id: fromId, name: 'Acquirer Inc' }));
+        state.companies.set(toId, minimalCompany({ id: toId, name: 'Target Ltd' }));
+        const proposal = createProposal(fromId, toId, 'alliance', {}, state);
+        expect(state.eventLog.length).toBe(0);
+
+        const result = respondToProposal(proposal.id, 'accept', state);
+        expect(result.success).toBe(true);
+        expect(state.eventLog.length).toBe(1);
+        const dealEvent = state.eventLog[0];
+        expect(dealEvent.type).toBe('player_deal');
+        expect(dealEvent.title).toBe('Alliance');
+        expect(dealEvent.description).toBe('Acquirer Inc and Target Ltd formed an alliance.');
+        expect(dealEvent.data?.dealType).toBe('alliance');
+        expect(dealEvent.data?.fromCompanyName).toBe('Acquirer Inc');
+        expect(dealEvent.data?.toCompanyName).toBe('Target Ltd');
     });
 
     it('decline updates status', () => {

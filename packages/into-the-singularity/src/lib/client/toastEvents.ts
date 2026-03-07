@@ -6,7 +6,7 @@ const WORLD_EVENT_DIALOG_IDS = ['bitcoin_standard_approaching', 'bitcoin_standar
 const WORLD_EVENT_DIALOG_IDS_SET = new Set<string>(WORLD_EVENT_DIALOG_IDS);
 
 function shouldToastEvent(e: GameEvent, currentCompanyId: string | null): boolean {
-    if (e.type === 'tech_unlock' || e.type === 'macro_change') return true;
+    if (e.type === 'tech_unlock' || e.type === 'macro_change' || e.type === 'player_deal') return true;
     if (e.type === 'patent_discovered') {
         return currentCompanyId != null && e.companyId === currentCompanyId;
     }
@@ -38,36 +38,35 @@ export function getEventsToToast(
 
 export type ToastVariant = 'info' | 'success' | 'warning' | 'error';
 
-const EVENT_TYPE_TO_VARIANT: Record<
-    'world_event' | 'tech_unlock' | 'macro_change' | 'patent_discovered',
-    ToastVariant
-> = {
+export type ToastableEventType =
+    | 'world_event'
+    | 'tech_unlock'
+    | 'macro_change'
+    | 'patent_discovered'
+    | 'player_deal';
+
+const EVENT_TYPE_TO_VARIANT: Record<ToastableEventType, ToastVariant> = {
     tech_unlock: 'success',
     patent_discovered: 'success',
     world_event: 'info',
-    macro_change: 'info'
+    macro_change: 'info',
+    player_deal: 'info'
 };
 
-export function getToastVariantForEventType(
-    type: 'world_event' | 'tech_unlock' | 'macro_change' | 'patent_discovered'
-): ToastVariant {
+export function getToastVariantForEventType(type: ToastableEventType): ToastVariant {
     return EVENT_TYPE_TO_VARIANT[type];
 }
 
-export type ToastType = 'patent' | 'world' | 'tech' | 'macro';
+export type ToastType = 'patent' | 'world' | 'tech' | 'macro' | 'deal';
 
-const EVENT_TYPE_TO_LABEL_AND_TYPE: Record<
-    'world_event' | 'tech_unlock' | 'macro_change' | 'patent_discovered',
-    { label: string; toastType: ToastType }
-> = {
+const EVENT_TYPE_TO_LABEL_AND_TYPE: Record<ToastableEventType, { label: string; toastType: ToastType }> = {
     patent_discovered: { label: 'Patent', toastType: 'patent' },
     world_event: { label: 'World', toastType: 'world' },
     tech_unlock: { label: 'Tech', toastType: 'tech' },
-    macro_change: { label: 'Macro', toastType: 'macro' }
+    macro_change: { label: 'Macro', toastType: 'macro' },
+    player_deal: { label: 'Deal', toastType: 'deal' }
 };
 
-export function getToastLabelAndType(
-    type: 'world_event' | 'tech_unlock' | 'macro_change' | 'patent_discovered'
-): { label: string; toastType: ToastType } {
+export function getToastLabelAndType(type: ToastableEventType): { label: string; toastType: ToastType } {
     return EVENT_TYPE_TO_LABEL_AND_TYPE[type];
 }

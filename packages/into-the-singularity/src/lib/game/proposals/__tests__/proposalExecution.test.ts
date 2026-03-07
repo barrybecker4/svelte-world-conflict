@@ -89,6 +89,7 @@ describe('executeProposal', () => {
         expect(acquirer.techState.milestoneProgress.get('m1')).toBe(0.5);
         expect(acquirer.techState.unlockedMilestones).toContain('m1');
         expect(target.status).toBe('acquired');
+        expect(target.acquiredByCompanyId).toBe(acquirer.id);
     });
 
     it('executeStakePurchase transfers cash and shares', () => {

@@ -485,7 +485,8 @@
                 | 'world_event'
                 | 'tech_unlock'
                 | 'macro_change'
-                | 'patent_discovered';
+                | 'patent_discovered'
+                | 'player_deal';
             const { label, toastType } = getToastLabelAndType(type);
             if (type === 'patent_discovered') {
                 playSoundSafe(audioSystem, SOUNDS.PATENT_ISSUED);

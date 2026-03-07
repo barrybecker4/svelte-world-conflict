@@ -6,9 +6,10 @@
     interface Props {
         selectedCompany: Company;
         isEditable: boolean;
+        acquirerName?: string | null;
     }
 
-    let { selectedCompany, isEditable }: Props = $props();
+    let { selectedCompany, isEditable, acquirerName = null }: Props = $props();
 </script>
 
 <div class="game-panel p-4">
@@ -17,6 +18,8 @@
             Company Overview
             {#if selectedCompany.status === 'bankrupt'}
                 <span class="text-red-400">(Bankrupt)</span>
+            {:else if selectedCompany.status === 'acquired' && acquirerName}
+                <span class="text-amber-400">(acquired by {acquirerName})</span>
             {/if}
         </h2>
         {#if !isEditable}
