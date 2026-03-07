@@ -174,7 +174,6 @@
             cashAmount = 0;
             if (selectedAsset === 'bitcoin' && data.assetTrade?.quantity != null) {
                 receivedQuantity = data.assetTrade.quantity;
-                setTimeout(handleClose, 1800);
             } else {
                 handleClose();
             }
