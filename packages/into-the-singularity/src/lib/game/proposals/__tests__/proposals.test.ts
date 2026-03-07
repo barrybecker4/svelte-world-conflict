@@ -101,6 +101,25 @@ describe('respondToProposal', () => {
         expect(result.success).toBe(true);
         expect(proposal.status).toBe('declined');
     });
+
+    it('counter with valid terms creates new proposal and returns newProposalId', () => {
+        const state = gameStateForProposals();
+        const fromId = 'company-a';
+        const toId = 'company-b';
+        state.companies.set(fromId, minimalCompany({ id: fromId }));
+        state.companies.set(toId, minimalCompany({ id: toId }));
+        const proposal = createProposal(fromId, toId, 'alliance', { allianceDuration: 30 }, state);
+        const counterTerms = { allianceDuration: 60, sharedResearch: true };
+        const result = respondToProposal(proposal.id, 'counter', state, counterTerms);
+        expect(result.success).toBe(true);
+        expect(result.newProposalId).toBeDefined();
+        expect(proposal.status).toBe('countered');
+        const newProposal = result.newProposalId ? state.proposals.get(result.newProposalId) : undefined;
+        expect(newProposal?.fromCompanyId).toBe(toId);
+        expect(newProposal?.toCompanyId).toBe(fromId);
+        expect(newProposal?.terms.allianceDuration).toBe(60);
+        expect(newProposal?.terms.sharedResearch).toBe(true);
+    });
 });
 
 describe('cleanupExpiredProposals', () => {
