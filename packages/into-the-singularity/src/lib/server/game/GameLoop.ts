@@ -233,7 +233,6 @@ export class GameLoop {
             queuePolicyQuestionsForMilestone(
                 macro,
                 milestone,
-                currentDate,
                 Date.now(),
                 config.policyVoteTimeoutMs
             );

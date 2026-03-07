@@ -34,10 +34,32 @@ export function isPatentId(id: string): boolean {
     return getPatent(id) !== undefined;
 }
 
-/**
- * Apply R&D spending to patent progress. Progress flows to the next patent in company's industry sequence.
- * Unlocks at 100% progress. Returns the newly unlocked patent when one is discovered.
- */
+function computePatentProgressIncrement(
+    rdSpend: number,
+    costPerPatent: number,
+    rdEfficiency: number
+): number {
+    return (rdSpend / costPerPatent) * rdEfficiency * 100 * PATENT_PROGRESS_FACTOR;
+}
+
+function applyProgressAndMaybeUnlock(
+    company: {
+        techState: { unlockedPatents: string[]; patentProgress: Map<string, number> };
+    },
+    next: Patent,
+    progressIncrement: number
+): Patent | undefined {
+    const current = company.techState.patentProgress.get(next.id) ?? 0;
+    const newProgress = Math.min(100, current + progressIncrement);
+    company.techState.patentProgress.set(next.id, newProgress);
+
+    if (newProgress < 100) return undefined;
+
+    company.techState.unlockedPatents.push(next.id);
+    company.techState.patentProgress.delete(next.id);
+    return next;
+}
+
 export function applyRDToPatents(
     company: {
         industry: Industry;
@@ -49,16 +71,10 @@ export function applyRDToPatents(
     const next = getNextPatentForCompany(company);
     if (!next) return undefined;
 
-    const progressIncrement =
-        (rdSpend / costPerPatent) * company.techState.rdEfficiency * 100 * PATENT_PROGRESS_FACTOR;
-    const current = company.techState.patentProgress.get(next.id) ?? 0;
-    const newProgress = Math.min(100, current + progressIncrement);
-    company.techState.patentProgress.set(next.id, newProgress);
-
-    if (newProgress >= 100) {
-        company.techState.unlockedPatents.push(next.id);
-        company.techState.patentProgress.delete(next.id);
-        return next;
-    }
-    return undefined;
+    const progressIncrement = computePatentProgressIncrement(
+        rdSpend,
+        costPerPatent,
+        company.techState.rdEfficiency
+    );
+    return applyProgressAndMaybeUnlock(company, next, progressIncrement);
 }
