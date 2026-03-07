@@ -4,6 +4,7 @@ import { advanceGlobalTech, getMilestone, TECH_MILESTONES } from '$lib/game/tech
 import { createInitialGameState } from '$lib/game/state/gameStateFactory';
 import { processBlackSwanEvents } from '$lib/game/events/EventProcessor';
 import { BLACK_SWAN_EVENTS } from '$lib/game/events/eventCatalog';
+import { createMacroSnapshotFromMacro } from '$lib/game/utils/macroSnapshotUtils';
 import { GameLoop } from '../GameLoop';
 import type { GameConfiguration, PlayerSetup } from '$lib/game/types';
 
@@ -122,6 +123,9 @@ describe('singularity deferred event', () => {
             state.macro.singularityEventScheduledFor = new Date(state.currentDate.getTime());
             state.macro.singularityReached = false;
             state.macro.pendingCascades = [];
+            state.macroHistory = [
+                { date: new Date(state.currentDate), indicators: createMacroSnapshotFromMacro(state.macro) }
+            ];
 
             const loop = new GameLoop(state);
             loop.processDayTick();
@@ -176,31 +180,30 @@ describe('singularity deferred event', () => {
             state.macro.pendingCascades = [
                 { eventId: 'bitcoin_quantum_crack', triggerDate: new Date('2030-02-14') }
             ];
+            const snapshotIndicators = {
+                gdpGrowthRate: 0,
+                globalGdp: 1e14,
+                inflationRate: 0,
+                unemploymentRate: 0,
+                interestRate: 0,
+                debtToGdp: 1,
+                marketSentiment: 0.5,
+                bitcoinAdoption: 20,
+                fiatConfidence: 50,
+                btcDeflationRate: 0,
+                aiWorkforcePercentage: 0,
+                assetPrices: {
+                    stockIndex: 100,
+                    bondIndex: 100,
+                    gold: 2000,
+                    bitcoin: btcBefore,
+                    realEstate: 300_000
+                },
+                companySharePrices: {} as Record<string, number>
+            };
             state.macroHistory = [
-                {
-                    date: new Date('2030-02-14'),
-                    indicators: {
-                        gdpGrowthRate: 0,
-                        globalGdp: 1e14,
-                        inflationRate: 0,
-                        unemploymentRate: 0,
-                        interestRate: 0,
-                        debtToGdp: 1,
-                        marketSentiment: 0.5,
-                        bitcoinAdoption: 20,
-                        fiatConfidence: 50,
-                        btcDeflationRate: 0,
-                        aiWorkforcePercentage: 0,
-                        assetPrices: {
-                            stockIndex: 100,
-                            bondIndex: 100,
-                            gold: 2000,
-                            bitcoin: btcBefore,
-                            realEstate: 300_000
-                        },
-                        companySharePrices: {}
-                    }
-                }
+                { date: new Date('2030-02-14'), indicators: snapshotIndicators },
+                { date: new Date('2030-02-15'), indicators: snapshotIndicators }
             ];
 
             const loop = new GameLoop(state);

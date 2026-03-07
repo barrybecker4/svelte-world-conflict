@@ -166,13 +166,12 @@ export class GameLoop {
     private advanceMacroAndRecordSnapshot(): void {
         const macro = this.state.macro;
         const currentDate = this.state.currentDate;
-        // Record initial snapshot (configured prices, e.g. BTC 80k) before first market update
-        // so the chart starts at the intended starting price instead of day-1 post-update value.
+
         if (this.state.macroHistory.length === 0) {
             updateAssetPrices(this.state);
+            return;
         }
-        // Update asset prices before monetary transition so triggerBitcoinStandardEvent
-        // always has a valid macro.assetPrices.bitcoin (MarketUpdater floors at 0.01).
+
         updateMarketPrices(macro, currentDate);
         const oldStandard = macro.monetaryStandard;
         updateMacroEconomy(macro, this.state);
