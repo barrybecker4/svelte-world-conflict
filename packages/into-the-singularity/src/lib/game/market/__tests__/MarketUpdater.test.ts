@@ -245,13 +245,13 @@ describe('MarketUpdater - applyBitcoinDepressedDailyReturnFloor', () => {
         expect(result).toBeCloseTo(minDaily, 8);
     });
 
-    it('does not change daily return when BTC is at or above 80% of baseline', () => {
+    it('does not change daily return when BTC is at or above baseline', () => {
         const macro = makeMacro({
             monetaryStandard: 'fiat',
             initialBitcoinPrice: 80_000,
             cumulativeInflation: 0
         }) as MacroState;
-        const currentPrice = 70_000;
+        const currentPrice = 80_000;
         const dailyReturn = -0.0001;
         const result = applyBitcoinDepressedDailyReturnFloor(dailyReturn, macro, currentPrice);
         expect(result).toBe(dailyReturn);

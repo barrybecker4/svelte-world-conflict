@@ -31,8 +31,8 @@ export const STOCK_DEPRESSED_RECOVERY_REAL_FLOOR = 0.02;
 /** Price ratio below this (vs inflation-adjusted baseline) triggers stronger net daily return floor. */
 export const STOCK_DEPRESSED_FLOOR_THRESHOLD = 1.0;
 
-/** Bitcoin: price ratio below this (vs inflation-adjusted baseline) gets a recovery daily return floor. */
-const BTC_DEPRESSED_RATIO_THRESHOLD = 0.8;
+/** Bitcoin: price ratio below this (vs inflation-adjusted baseline) gets a recovery daily return floor. 1.0 = any drop from starting price gets floor. */
+const BTC_DEPRESSED_RATIO_THRESHOLD = 0.95;
 /** Bitcoin: ratio below this gets stronger recovery floor (deeply depressed). */
 const BTC_DEEPLY_DEPRESSED_RATIO_THRESHOLD = 0.5;
 /** Bitcoin: minimum real annual return when deeply depressed (so price recovers over time). */
