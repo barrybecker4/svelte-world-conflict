@@ -87,6 +87,8 @@ export interface MacroState {
     btcCirculatingSupply: number;
     /** Total BTC held by all game companies. Derived each tick, used for supply cap and squeeze logic. */
     companyBtcHoldings?: number;
+    /** Smoothed utilization for mean-reversion dampening; only relaxes after sustained selling. Updated daily in MarketUpdater. */
+    btcUtilizationSmoothedForMeanReversion?: number;
     btcDeflationRate: number;
     cumulativeInflation: number;
     yearsOnBtcStandard: number;

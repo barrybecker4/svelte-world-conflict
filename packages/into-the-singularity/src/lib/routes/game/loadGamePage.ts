@@ -3,7 +3,7 @@
  */
 
 import { get } from 'svelte/store';
-import { gameState, initializeGameState } from '$lib/stores/gameState';
+import { gameState, getCurrentGameId, initializeGameState } from '$lib/stores/gameState';
 import { loadGameCreator } from '$lib/client/stores/clientStorage';
 import type { GameStateData, PendingGameConfiguration, PlayerRecord } from '$lib/game/types';
 import { logger } from 'multiplayer-framework/shared';
@@ -92,8 +92,7 @@ function normalizeStatus(status: string): string {
 }
 
 async function loadGameStateIfNeeded(gameId: string): Promise<void> {
-    const current = get(gameState);
-    if (current) {
+    if (getCurrentGameId() === gameId && get(gameState)) {
         return;
     }
 
@@ -111,5 +110,5 @@ async function loadGameStateIfNeeded(gameId: string): Promise<void> {
 
     const creator = loadGameCreator(gameId);
     const playerId = creator?.playerId ?? null;
-    initializeGameState(stateData.gameState as GameStateData, playerId);
+    initializeGameState(stateData.gameState as GameStateData, playerId, gameId);
 }

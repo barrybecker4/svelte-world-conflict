@@ -15,6 +15,25 @@ export const macroState: Writable<MacroState | null> = writable(null);
 // Store for playerId to determine which company to show
 let currentPlayerId: string | null = null;
 
+// Track which game the store holds so we don't merge state from a different game
+let currentGameId: string | null = null;
+
+export function getCurrentGameId(): string | null {
+    return currentGameId;
+}
+
+/**
+ * Clear game state (e.g. when leaving a game). Resets currentGameId so the next
+ * load is not treated as the same game.
+ */
+export function clearGameState(): void {
+    currentGameId = null;
+    currentPlayerId = null;
+    gameState.set(null);
+    currentCompany.set(null);
+    macroState.set(null);
+}
+
 /**
  * Set the current player ID (used to determine which company to show)
  */
@@ -28,11 +47,19 @@ export function setCurrentPlayerId(playerId: string | null): void {
 }
 
 /**
- * Initialize game state store
+ * Initialize game state store (full replace). Use when loading a game page or when
+ * switching to a different game so history/log are not merged from the previous game.
  */
-export function initializeGameState(state: GameStateData | GameState, playerId?: string | null): void {
+export function initializeGameState(
+    state: GameStateData | GameState,
+    playerId?: string | null,
+    gameId?: string | null
+): void {
     if (playerId !== undefined) {
         currentPlayerId = playerId;
+    }
+    if (gameId !== undefined) {
+        currentGameId = gameId;
     }
     const deserialized = deserializeGameState(state);
     gameState.set(deserialized);
@@ -47,14 +74,24 @@ export function initializeGameState(state: GameStateData | GameState, playerId?:
  * stale API-fetched data.
  * Similarly preserves the fuller event log when incoming has fewer (WebSocket broadcasts
  * only last 30 entries). Prevents Events page from flipping between long and short lists.
+ * When gameId is provided and differs from the store's current game, we do a full replace
+ * (no merge) so the previous game's history does not appear on the new game's charts.
  */
-export function updateGameState(state: GameState | GameStateData, playerId?: string | null): void {
+export function updateGameState(
+    state: GameState | GameStateData,
+    playerId?: string | null,
+    gameId?: string | null
+): void {
     if (playerId !== undefined) {
         currentPlayerId = playerId;
     }
     const deserialized = deserializeGameState(state);
     const current = get(gameState);
-    if (current?.macroHistory && deserialized.macroHistory) {
+    const isDifferentGame = gameId != null && gameId !== currentGameId;
+    if (isDifferentGame) {
+        currentGameId = gameId;
+    }
+    if (!isDifferentGame && current?.macroHistory && deserialized.macroHistory) {
         const incoming = deserialized.macroHistory;
         const curr = current.macroHistory;
         if (curr.length > incoming.length && incoming.length > 0) {
@@ -67,7 +104,7 @@ export function updateGameState(state: GameState | GameStateData, playerId?: str
             }
         }
     }
-    if (current?.eventLog && deserialized.eventLog) {
+    if (!isDifferentGame && current?.eventLog && deserialized.eventLog) {
         const curr = current.eventLog;
         const incoming = deserialized.eventLog;
         if (curr.length > incoming.length && incoming.length > 0) {
@@ -81,6 +118,7 @@ export function updateGameState(state: GameState | GameStateData, playerId?: str
         }
     }
     if (
+        !isDifferentGame &&
         current?.macro?.monetaryStandard === 'bitcoin' &&
         deserialized.macro?.monetaryStandard !== 'bitcoin'
     ) {

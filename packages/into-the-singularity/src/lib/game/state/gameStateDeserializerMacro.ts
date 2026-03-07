@@ -153,6 +153,11 @@ export function deserializeMacroState(macro: SerializedMacro | null | undefined)
         typeof raw.btcCirculatingSupply === 'number'
             ? raw.btcCirculatingSupply
             : BTC_AVAILABLE_SUPPLY;
+    const btcUtilizationSmoothedForMeanReversion =
+        typeof raw.btcUtilizationSmoothedForMeanReversion === 'number' &&
+        Number.isFinite(raw.btcUtilizationSmoothedForMeanReversion)
+            ? raw.btcUtilizationSmoothedForMeanReversion
+            : undefined;
 
     const assetPrices = raw.assetPrices && typeof raw.assetPrices === 'object' ? raw.assetPrices as Record<string, unknown> : null;
     if (assetPrices != null) {
@@ -201,6 +206,7 @@ export function deserializeMacroState(macro: SerializedMacro | null | undefined)
         ),
         globalGdp,
         btcCirculatingSupply,
+        btcUtilizationSmoothedForMeanReversion,
         policyDecisions,
         pendingPolicyQuestions,
         techProgressMultiplier: normalizeTechProgressMultiplier(

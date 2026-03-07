@@ -156,13 +156,21 @@ import { INDUSTRIES } from '$lib/game/constants';
         fetch(`/api/game/${gameId}/state`, { cache: 'no-store' })
             .then((r) => (r.ok ? r.json() : null))
             .then((data: unknown) => {
-                const d = data as { gameState?: GameStateData | GameState } | null;
-                if (d?.gameState) updateGameState(d.gameState);
+                const d = data as { gameState?: GameStateData | GameState; gameId?: string } | null;
+                if (d?.gameState) updateGameState(d.gameState, undefined, d.gameId ?? gameId ?? undefined);
             })
             .catch(() => {});
         refetchMacroHistory();
         setupRefreshInterval();
         document.addEventListener('visibilitychange', onVisibilityChange);
+    });
+
+    let prevChartGameId: string | null = null;
+    $effect(() => {
+        if (gameId !== prevChartGameId) {
+            prevChartGameId = gameId ?? null;
+            macroHistoryForCharts = null;
+        }
     });
 
     $effect(() => {

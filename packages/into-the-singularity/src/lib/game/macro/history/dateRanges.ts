@@ -32,14 +32,22 @@ function getFiveYearsStartDate(
     return earliestEntryDate;
 }
 
+function clampToEarliestEntry(
+    startDate: Date,
+    history: MacroHistoryEntry[]
+): Date {
+    const earliest = getEarliestEntryDate(history);
+    return startDate > earliest ? startDate : earliest;
+}
+
 export function getStartDateForPeriod(
     period: TimePeriod,
     endDate: Date,
     history: MacroHistoryEntry[]
 ): Date {
-    if (period === 'week') return subtractDays(endDate, 7);
-    if (period === 'month') return subtractDays(endDate, 30);
-    if (period === 'year') return subtractYears(endDate, 1);
+    if (period === 'week') return clampToEarliestEntry(subtractDays(endDate, 7), history);
+    if (period === 'month') return clampToEarliestEntry(subtractDays(endDate, 30), history);
+    if (period === 'year') return clampToEarliestEntry(subtractYears(endDate, 1), history);
     if (period === '5years') return getFiveYearsStartDate(endDate, history);
 
     const exhaustive: never = period;
