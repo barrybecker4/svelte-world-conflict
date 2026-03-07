@@ -27,10 +27,8 @@ const PROGRESS_RANDOM_ADJUSTMENT_RANGE = 0.5;
 /** Multiplier on milestone.variance for effective unlock year std dev. 0.5 => ~95% of unlocks in baseUnlockYear ± 2*variance. */
 const UNLOCK_YEAR_STD_DEV_MULTIPLIER = 0.5;
 
-/**
- * Get or sample effective unlock year for a milestone (normal distribution around baseUnlockYear).
- * Stored in macro.effectiveUnlockYears so the same game gets the same year every time.
- */
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
+
 function getOrSampleEffectiveUnlockYear(macro: MacroState, milestone: TechMilestone): number {
     if (!macro.effectiveUnlockYears) macro.effectiveUnlockYears = {};
     let effective = macro.effectiveUnlockYears[milestone.id];
@@ -41,6 +39,81 @@ function getOrSampleEffectiveUnlockYear(macro: MacroState, milestone: TechMilest
         macro.effectiveUnlockYears[milestone.id] = effective;
     }
     return effective;
+}
+
+function computeTargetProgress(gameYear: number, effectiveUnlockYear: number): number {
+    const yearsUntilExpected = effectiveUnlockYear - gameYear;
+    return Math.max(0, Math.min(100, 100 - yearsUntilExpected * PROGRESS_RAMP_POINTS_PER_YEAR));
+}
+
+function getLatestPrereqTimeMs(
+    milestone: TechMilestone,
+    achievedMilestoneDates: Record<string, string> | undefined
+): number {
+    const dates = achievedMilestoneDates ?? {};
+    let latest = 0;
+    for (const prereqId of milestone.prerequisites) {
+        const t = dates[prereqId] ? new Date(dates[prereqId]).getTime() : 0;
+        if (t > latest) latest = t;
+    }
+    return latest;
+}
+
+function daysSinceLatestPrereq(
+    milestone: TechMilestone,
+    macro: MacroState,
+    gameDate: Date
+): number {
+    const latestMs = getLatestPrereqTimeMs(milestone, macro.achievedMilestoneDates);
+    return (gameDate.getTime() - latestMs) / MS_PER_DAY;
+}
+
+function computeProgressDelta(
+    milestone: TechMilestone,
+    macro: MacroState,
+    targetProgress: number,
+    gameDate: Date
+): number {
+    const randomAdjustment = (Math.random() - 0.5) * 2 * PROGRESS_RANDOM_ADJUSTMENT_RANGE;
+    const baseDelta = (targetProgress - milestone.globalProgress) * 0.01 + randomAdjustment;
+    const categoryMultiplier = macro.techProgressMultiplier?.[milestone.category] ?? 1.0;
+    let progressDelta = baseDelta * categoryMultiplier;
+
+    if (
+        milestone.globalProgress >= 100 &&
+        targetProgress >= 100 &&
+        progressDelta < 0
+    ) {
+        progressDelta = 0;
+    }
+
+    const hasMinDays = milestone.minDaysAfterPrereq != null && milestone.prerequisites.length > 0;
+    if (milestone.globalProgress >= 100 && hasMinDays && progressDelta < 0) {
+        const daysSince = daysSinceLatestPrereq(milestone, macro, gameDate);
+        if (daysSince < milestone.minDaysAfterPrereq!) {
+            progressDelta = 0;
+        }
+    }
+
+    return progressDelta;
+}
+
+function canAchieveMilestoneNow(milestone: TechMilestone, macro: MacroState, gameDate: Date): boolean {
+    if (milestone.globalProgress < 100) return false;
+    if (milestone.minDaysAfterPrereq == null || milestone.prerequisites.length === 0) {
+        return true;
+    }
+    const daysSince = daysSinceLatestPrereq(milestone, macro, gameDate);
+    return daysSince >= milestone.minDaysAfterPrereq;
+}
+
+function tryAchieveMilestone(macro: MacroState, milestone: TechMilestone, gameDate: Date): void {
+    if (!canAchieveMilestoneNow(milestone, macro, gameDate)) return;
+
+    macro.achievedMilestones.push(milestone.id);
+    if (!macro.achievedMilestoneDates) macro.achievedMilestoneDates = {};
+    macro.achievedMilestoneDates[milestone.id] = gameDate.toISOString();
+    applyTechMilestoneEffects(macro, milestone, gameDate);
 }
 
 /**
@@ -91,111 +164,75 @@ export function advanceGlobalTech(macro: MacroState, gameDate: Date): void {
         if (!prereqsMet) continue;
 
         const effectiveUnlockYear = getOrSampleEffectiveUnlockYear(macro, milestone);
-        const yearsUntilExpected = effectiveUnlockYear - gameYear;
-        const targetProgress = Math.max(
+        const targetProgress = computeTargetProgress(gameYear, effectiveUnlockYear);
+        const progressDelta = computeProgressDelta(milestone, macro, targetProgress, gameDate);
+
+        milestone.globalProgress = Math.max(
             0,
-            Math.min(100, 100 - yearsUntilExpected * PROGRESS_RAMP_POINTS_PER_YEAR)
+            Math.min(100, milestone.globalProgress + progressDelta)
         );
 
-        const randomAdjustment = (Math.random() - 0.5) * 2 * PROGRESS_RANDOM_ADJUSTMENT_RANGE;
-        const baseDelta = (targetProgress - milestone.globalProgress) * 0.01 + randomAdjustment;
-        const categoryMultiplier = macro.techProgressMultiplier?.[milestone.category] ?? 1.0;
-        let progressDelta = baseDelta * categoryMultiplier;
-
-        if (
-            milestone.globalProgress >= 100 &&
-            targetProgress >= 100 &&
-            progressDelta < 0
-        ) {
-            progressDelta = 0;
-        }
-
-        if (
-            milestone.globalProgress >= 100 &&
-            milestone.minDaysAfterPrereq != null &&
-            milestone.prerequisites.length > 0
-        ) {
-            const dates = macro.achievedMilestoneDates ?? {};
-            let latestPrereqTime = 0;
-            for (const p of milestone.prerequisites) {
-                const t = dates[p] ? new Date(dates[p]).getTime() : 0;
-                if (t > latestPrereqTime) latestPrereqTime = t;
-            }
-            const daysSince =
-                (gameDate.getTime() - latestPrereqTime) / (24 * 60 * 60 * 1000);
-            if (daysSince < milestone.minDaysAfterPrereq && progressDelta < 0) {
-                progressDelta = 0;
-            }
-        }
-
-        milestone.globalProgress = Math.max(0, Math.min(100, milestone.globalProgress + progressDelta));
-
         if (milestone.globalProgress >= 100) {
-            if (milestone.minDaysAfterPrereq != null && milestone.prerequisites.length > 0) {
-                const dates = macro.achievedMilestoneDates ?? {};
-                let latestPrereqTime = 0;
-                for (const p of milestone.prerequisites) {
-                    const t = dates[p] ? new Date(dates[p]).getTime() : 0;
-                    if (t > latestPrereqTime) latestPrereqTime = t;
-                }
-                const daysSince =
-                    (gameDate.getTime() - latestPrereqTime) / (24 * 60 * 60 * 1000);
-                if (daysSince < milestone.minDaysAfterPrereq) {
-                    milestone.globalProgress = 100;
-                    continue;
-                }
+            if (!canAchieveMilestoneNow(milestone, macro, gameDate)) {
+                milestone.globalProgress = 100;
+                continue;
             }
-            macro.achievedMilestones.push(milestone.id);
-            if (!macro.achievedMilestoneDates) macro.achievedMilestoneDates = {};
-            macro.achievedMilestoneDates[milestone.id] = gameDate.toISOString();
-            applyTechMilestoneEffects(macro, milestone, gameDate);
+            tryAchieveMilestone(macro, milestone, gameDate);
         }
     }
 }
 
-/**
- * Apply tech milestone effects to macro state when a milestone unlocks
- */
+function clampMacroField(macro: MacroState, field: string, value: number): number {
+    if (field === 'marketSentiment') return Math.max(0, Math.min(1, value));
+    if (field === 'bitcoinAdoption') return Math.max(0, Math.min(100, value));
+    if (field === 'unemploymentRate') return Math.max(0, Math.min(1, value));
+    return value;
+}
+
+function applyTamMultiply(macro: MacroState, effect: { target?: string; factor?: number }): void {
+    if (!effect.target || !(effect.target in INDUSTRIES)) return;
+    const mods = macro.industryTAMModifiers ?? (macro.industryTAMModifiers = {});
+    const current = mods[effect.target as Industry] ?? 1.0;
+    mods[effect.target as Industry] = current * (effect.factor ?? 1.0);
+}
+
+function applyTamCollapse(macro: MacroState, effect: { target?: string }): void {
+    if (!effect.target || !(effect.target in INDUSTRIES)) return;
+    const mods = macro.industryTAMModifiers ?? (macro.industryTAMModifiers = {});
+    mods[effect.target as Industry] = 0.01;
+}
+
+function applyMacroChange(
+    macro: MacroState,
+    effect: { macroField?: string; macroValue?: number },
+    gameDate: Date
+): void {
+    if (!effect.macroField || effect.macroValue === undefined) return;
+
+    if (effect.macroField === 'singularityReached') {
+        macro.singularityEventScheduledFor = addDays(gameDate, 7);
+        return;
+    }
+
+    const record = macro as unknown as Record<string, number>;
+    const current = record[effect.macroField] ?? 0;
+    const raw = current + effect.macroValue;
+    record[effect.macroField] = clampMacroField(macro, effect.macroField, raw);
+}
+
 function applyTechMilestoneEffects(macro: MacroState, milestone: TechMilestone, gameDate: Date): void {
     for (const effect of milestone.effects) {
-        switch (effect.type) {
-            case 'tam_multiply':
-                if (effect.target && effect.target in INDUSTRIES) {
-                    const mods = macro.industryTAMModifiers ?? {};
-                    macro.industryTAMModifiers = mods;
-                    mods[effect.target as Industry] = (mods[effect.target as Industry] ?? 1.0) * (effect.factor ?? 1.0);
-                }
-                break;
-            case 'tam_collapse':
-                if (effect.target && effect.target in INDUSTRIES) {
-                    const mods = macro.industryTAMModifiers ?? {};
-                    macro.industryTAMModifiers = mods;
-                    mods[effect.target as Industry] = 0.01;
-                }
-                break;
-            case 'macro_change':
-                if (effect.macroField && effect.macroValue !== undefined) {
-                    if (effect.macroField === 'singularityReached') {
-                        macro.singularityEventScheduledFor = addDays(gameDate, 7);
-                        break;
-                    }
-                    const m = macro as unknown as Record<string, number>;
-                    const current = m[effect.macroField] ?? 0;
-                    let newVal = current + effect.macroValue;
-                    if (effect.macroField === 'marketSentiment') {
-                        newVal = Math.max(0, Math.min(1, newVal));
-                    }
-                    if (effect.macroField === 'bitcoinAdoption') {
-                        newVal = Math.max(0, Math.min(100, newVal));
-                    }
-                    if (effect.macroField === 'unemploymentRate') {
-                        newVal = Math.max(0, Math.min(1, newVal));
-                    }
-                    m[effect.macroField] = newVal;
-                }
-                break;
-            case 'unlock_capability':
-                break;
+        if (effect.type === 'tam_multiply') {
+            applyTamMultiply(macro, effect);
+            continue;
+        }
+        if (effect.type === 'tam_collapse') {
+            applyTamCollapse(macro, effect);
+            continue;
+        }
+        if (effect.type === 'macro_change') {
+            applyMacroChange(macro, effect, gameDate);
+            continue;
         }
     }
 }

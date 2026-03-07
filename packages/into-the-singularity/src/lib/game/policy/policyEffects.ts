@@ -72,38 +72,52 @@ export function applyPolicyDecisionEffects(macro: MacroState, question: PolicyQu
     }
 }
 
-function applyEffect(macro: MacroState, effect: PolicyEffectDescriptor): void {
+function applyRegulatoryEffect(macro: MacroState, effect: PolicyEffectDescriptor): void {
+    const { type, value } = effect;
+    for (const industry of INDUSTRY_KEYS) {
+        const current = macro.regulatoryEnvironment[industry] ?? 0.5;
+        const raw = type === 'macro_absolute' ? value : current + value;
+        macro.regulatoryEnvironment[industry] = clamp(raw, 0, 1);
+    }
+}
+
+function applyTechProgressEffect(macro: MacroState, effect: PolicyEffectDescriptor): void {
     const { macroField, type, value } = effect;
+    const category = macroField.slice(TECH_PROGRESS_PREFIX.length);
+    const existing = macro.techProgressMultiplier ?? {};
+    const current = existing[category] ?? 1.0;
+    const newValue = type === 'macro_absolute' ? value : current + value;
+    const clamped = Math.max(0.5, Math.min(1.5, newValue));
+    const mods = macro.techProgressMultiplier ?? (macro.techProgressMultiplier = {});
+    mods[category] = clamped;
+}
+
+function applyNumericMacroEffect(macro: MacroState, effect: PolicyEffectDescriptor): void {
+    const { macroField, type, value } = effect;
+    const macroRecord = macro as unknown as Record<string, number>;
+    const defaultForField = macroField === 'populationGrowthRateMultiplier' ? 1.0 : 0;
+    const current = macroRecord[macroField] ?? defaultForField;
+    const effectiveValue =
+        macroField === 'fearIndex' && type !== 'macro_absolute' ? value * 100 : value;
+    const newValue = type === 'macro_absolute' ? effectiveValue : current + effectiveValue;
+    macroRecord[macroField] = clampField(macro, macroField, newValue);
+}
+
+function applyEffect(macro: MacroState, effect: PolicyEffectDescriptor): void {
+    const { macroField } = effect;
 
     if (macroField === 'regulatoryEnvironment') {
-        // Apply to all industries
-        for (const industry of INDUSTRY_KEYS) {
-            const current = macro.regulatoryEnvironment[industry] ?? 0.5;
-            macro.regulatoryEnvironment[industry] = clamp(type === 'macro_absolute' ? value : current + value, 0, 1);
-        }
+        applyRegulatoryEffect(macro, effect);
         return;
     }
 
     if (macroField.startsWith(TECH_PROGRESS_PREFIX)) {
-        const category = macroField.slice(TECH_PROGRESS_PREFIX.length);
-        const multipliers = macro.techProgressMultiplier ?? {};
-        const current = multipliers[category] ?? 1.0;
-        const newValue = type === 'macro_absolute' ? value : current + value;
-        if (!macro.techProgressMultiplier) {
-            macro.techProgressMultiplier = {};
-        }
-        macro.techProgressMultiplier[category] = Math.max(0.5, Math.min(1.5, newValue));
+        applyTechProgressEffect(macro, effect);
         return;
     }
 
     if (NUMERIC_MACRO_FIELDS.has(macroField)) {
-        const macroRecord = macro as unknown as Record<string, number>;
-        const defaultForField = macroField === 'populationGrowthRateMultiplier' ? 1.0 : 0;
-        const current = macroRecord[macroField] ?? defaultForField;
-        const effectiveValue =
-            macroField === 'fearIndex' && type !== 'macro_absolute' ? value * 100 : value;
-        const newValue = type === 'macro_absolute' ? effectiveValue : current + effectiveValue;
-        macroRecord[macroField] = clampField(macro, macroField, newValue);
+        applyNumericMacroEffect(macro, effect);
         return;
     }
 

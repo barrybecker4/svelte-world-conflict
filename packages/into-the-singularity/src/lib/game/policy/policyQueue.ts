@@ -1,7 +1,7 @@
 // Policy question queue and resolution logic
 
 import { v4 as uuidv4 } from 'uuid';
-import type { GameState } from '../types';
+import type { GameState, MacroState } from '../types';
 import type { PendingPolicyQuestion, PolicyDecision } from '../types/policy';
 import { getPolicyQuestionsForMilestone } from './policyQuestions';
 import { calculateEffectiveProbability } from './lobbyProbability';
@@ -21,33 +21,54 @@ function allHumansVoted(pq: PendingPolicyQuestion, humanPlayerIds: Set<string>):
     return Array.from(humanPlayerIds).every(id => hasVote(pq, id));
 }
 
-function recordDecisionAndAppendEvent(
+function collectQuestionsToResolve(
+    pendingPolicyQuestions: PendingPolicyQuestion[],
+    humanPlayerIds: Set<string>,
+    nowMs: number
+): PendingPolicyQuestion[] {
+    const toResolve: PendingPolicyQuestion[] = [];
+    for (const pq of pendingPolicyQuestions) {
+        if (pq.resolved) continue;
+        const expired = pq.voteDeadlineAt != null && nowMs >= pq.voteDeadlineAt;
+        if (expired || allHumansVoted(pq, humanPlayerIds)) {
+            toResolve.push(pq);
+        }
+    }
+    return toResolve;
+}
+
+function buildPolicyDecision(
+    pq: PendingPolicyQuestion,
+    outcome: 'yes' | 'no',
+    effectiveProbability: number,
+    resolvedAt: Date
+): PolicyDecision {
+    if (!(pq.votes instanceof Map)) {
+        throw new Error('PendingPolicyQuestion.votes must be a Map; state may not be deserialized');
+    }
+    return {
+        questionId: pq.question.id,
+        outcome,
+        effectiveProbability,
+        resolvedAt,
+        votes: Object.fromEntries(pq.votes)
+    };
+}
+
+function appendPolicyResolvedEvent(
     state: GameState,
-    macro: { policyDecisions: Map<string, PolicyDecision> },
     pq: PendingPolicyQuestion,
     outcome: 'yes' | 'no',
     effectiveProbability: number
 ): void {
-    if (!(pq.votes instanceof Map)) {
-        throw new Error('PendingPolicyQuestion.votes must be a Map; state may not be deserialized');
-    }
-    const decision: PolicyDecision = {
-        questionId: pq.question.id,
-        outcome,
-        effectiveProbability,
-        resolvedAt: new Date(state.currentDate),
-        votes: Object.fromEntries(pq.votes)
-    };
-    macro.policyDecisions.set(pq.question.id, decision);
-    pq.resolved = true;
-
     const consequence = outcome === 'yes' ? pq.question.consequenceYes : pq.question.consequenceNo;
     const resultLabel = outcome.toUpperCase();
-    appendEvent(state, {
+    const title = `${pq.question.questionText} ${resultLabel}`;
+    const event = {
         id: uuidv4(),
-        type: 'policy_resolved',
+        type: 'policy_resolved' as const,
         timestamp: new Date(state.currentDate),
-        title: `${pq.question.questionText} ${resultLabel}`,
+        title,
         description: consequence ?? '',
         data: {
             questionId: pq.question.id,
@@ -56,7 +77,32 @@ function recordDecisionAndAppendEvent(
             effectiveProbability,
             consequence
         }
-    });
+    };
+    appendEvent(state, event);
+}
+
+function resolveOneQuestion(
+    state: GameState,
+    macro: MacroState,
+    pq: PendingPolicyQuestion,
+    humanPlayerIds: Set<string>
+): void {
+    const numPlayers = Math.max(1, humanPlayerIds.size);
+    const effectiveProbability = calculateEffectiveProbability(
+        pq.question.baseProbability,
+        pq.votes,
+        numPlayers
+    );
+    const roll = Math.random();
+    const outcome: 'yes' | 'no' = roll < effectiveProbability ? 'yes' : 'no';
+
+    applyPolicyDecisionEffects(macro, pq.question, outcome);
+
+    const decision = buildPolicyDecision(pq, outcome, effectiveProbability, new Date(state.currentDate));
+    macro.policyDecisions.set(pq.question.id, decision);
+    pq.resolved = true;
+
+    appendPolicyResolvedEvent(state, pq, outcome, effectiveProbability);
 }
 
 /**
@@ -86,7 +132,6 @@ export function getActiveHumanPlayerIds(state: GameState, humanPlayerIds: Set<st
 export function queuePolicyQuestionsForMilestone(
     macro: { policyDecisions: Map<string, PolicyDecision>; pendingPolicyQuestions: PendingPolicyQuestion[] },
     milestoneId: string,
-    currentDate: Date,
     nowMs: number = Date.now(),
     policyVoteTimeoutMs?: number
 ): void {
@@ -95,10 +140,10 @@ export function queuePolicyQuestionsForMilestone(
     const voteDeadlineAt = nowMs + timeoutMs;
     const deadline = new Date(voteDeadlineAt);
 
-    const added: string[] = [];
     for (const question of questions) {
-        // Avoid duplicates - check if already pending
-        const alreadyPending = macro.pendingPolicyQuestions.some(pq => pq.question.id === question.id && !pq.resolved);
+        const alreadyPending = macro.pendingPolicyQuestions.some(
+            pq => pq.question.id === question.id && !pq.resolved
+        );
         if (alreadyPending) continue;
 
         macro.pendingPolicyQuestions.push({
@@ -108,7 +153,6 @@ export function queuePolicyQuestionsForMilestone(
             voteDeadlineAt,
             resolved: false
         });
-        added.push(question.id);
     }
 }
 
@@ -150,23 +194,14 @@ export function resolvePendingPolicyQuestionsByRealtimeDeadline(
     nowMs: number
 ): boolean {
     const macro = state.macro;
-    const toResolve: PendingPolicyQuestion[] = [];
-    for (const pq of macro.pendingPolicyQuestions) {
-        if (pq.resolved) continue;
-        const expired = pq.voteDeadlineAt != null && nowMs >= pq.voteDeadlineAt;
-        if (expired || allHumansVoted(pq, humanPlayerIds)) {
-            toResolve.push(pq);
-        }
-    }
+    const toResolve = collectQuestionsToResolve(
+        macro.pendingPolicyQuestions,
+        humanPlayerIds,
+        nowMs
+    );
 
     for (const pq of toResolve) {
-        const numPlayers = Math.max(1, humanPlayerIds.size);
-        const effectiveProbability = calculateEffectiveProbability(pq.question.baseProbability, pq.votes, numPlayers);
-        const roll = Math.random();
-        const outcome: 'yes' | 'no' = roll < effectiveProbability ? 'yes' : 'no';
-
-        applyPolicyDecisionEffects(macro, pq.question, outcome);
-        recordDecisionAndAppendEvent(state, macro, pq, outcome, effectiveProbability);
+        resolveOneQuestion(state, macro, pq, humanPlayerIds);
     }
 
     macro.pendingPolicyQuestions = macro.pendingPolicyQuestions.filter(pq => !pq.resolved);
