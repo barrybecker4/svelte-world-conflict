@@ -115,12 +115,14 @@
         if (playerSlots.length >= MAX_CONFIGURATION_PLAYER_SLOTS) {
             return;
         }
+        const aiSlots = playerSlots.filter((s): s is PlayerSlot & { type: 'AI' } => s.type === 'AI');
+        const lastAiDifficulty = aiSlots.length > 0 ? aiSlots[aiSlots.length - 1].difficulty : DEFAULT_AI_DIFFICULTY;
         const slotIndex = getNextSlotIndex();
         playerSlots = [...playerSlots, {
             slotIndex,
             type: 'AI',
             name: getDefaultPlayerName(slotIndex),
-            difficulty: DEFAULT_AI_DIFFICULTY,
+            difficulty: lastAiDifficulty,
         }];
     }
 
