@@ -176,4 +176,172 @@ describe('executeProposal', () => {
         expect(toCompany.techState.licensedMilestones?.get(fromCompany.id)).toEqual(['agi']);
         expect(fromCompany.techState.licensedMilestones?.get(toCompany.id)).toEqual(['agi']);
     });
+
+    it('executeTrade transfers cash between companies', () => {
+        const companies = new Map();
+        const fromCompany = minimalCompany({ id: 'from', cash: 10_000 });
+        const toCompany = minimalCompany({ id: 'to', cash: 0 });
+        companies.set(fromCompany.id, fromCompany);
+        companies.set(toCompany.id, toCompany);
+        const state = {
+            companies,
+            currentDate: new Date(),
+            alliances: [],
+            macro: { globalPopulation: 8e9 }
+        };
+        const proposal = {
+            id: 'p-trade',
+            fromCompanyId: fromCompany.id,
+            toCompanyId: toCompany.id,
+            type: 'trade' as const,
+            terms: {
+                offering: [{ type: 'cash' as const, amount: 3_000 }],
+                requesting: [{ type: 'cash' as const, amount: 1_000 }]
+            },
+            status: 'accepted' as const,
+            createdAt: new Date(),
+            expiresAt: new Date()
+        };
+        executeProposal(proposal, state as any);
+        expect(fromCompany.cash).toBe(10_000 - 3_000 + 1_000);
+        expect(toCompany.cash).toBe(0 + 3_000 - 1_000);
+    });
+
+    it('executeTrade throws when insufficient cash for transfer', () => {
+        const companies = new Map();
+        const fromCompany = minimalCompany({ id: 'from', cash: 100 });
+        const toCompany = minimalCompany({ id: 'to', cash: 0 });
+        companies.set(fromCompany.id, fromCompany);
+        companies.set(toCompany.id, toCompany);
+        const state = { companies, currentDate: new Date(), alliances: [], macro: { globalPopulation: 8e9 } };
+        const proposal = {
+            id: 'p-trade',
+            fromCompanyId: fromCompany.id,
+            toCompanyId: toCompany.id,
+            type: 'trade' as const,
+            terms: { offering: [{ type: 'cash' as const, amount: 500 }], requesting: [] },
+            status: 'accepted' as const,
+            createdAt: new Date(),
+            expiresAt: new Date()
+        };
+        expect(() => executeProposal(proposal, state as any)).toThrow(/Insufficient cash/);
+    });
+
+    it('executeTrade transfers bitcoin from portfolio when not monetary standard', () => {
+        const companies = new Map();
+        const fromCompany = minimalCompany({
+            id: 'from',
+            cash: 0,
+            portfolio: { stock_index: 0, bond_index: 0, gold: 0, bitcoin: 100, real_estate: 0, player_companies: new Map() }
+        });
+        const toCompany = minimalCompany({
+            id: 'to',
+            portfolio: { stock_index: 0, bond_index: 0, gold: 0, bitcoin: 0, real_estate: 0, player_companies: new Map() }
+        });
+        companies.set(fromCompany.id, fromCompany);
+        companies.set(toCompany.id, toCompany);
+        const state = {
+            companies,
+            currentDate: new Date(),
+            alliances: [],
+            macro: { globalPopulation: 8e9, monetaryStandard: 'fiat' }
+        };
+        const proposal = {
+            id: 'p-trade',
+            fromCompanyId: fromCompany.id,
+            toCompanyId: toCompany.id,
+            type: 'trade' as const,
+            terms: { offering: [{ type: 'bitcoin' as const, amount: 40 }], requesting: [] },
+            status: 'accepted' as const,
+            createdAt: new Date(),
+            expiresAt: new Date()
+        };
+        executeProposal(proposal, state as any);
+        expect(fromCompany.portfolio.bitcoin).toBe(60);
+        expect(toCompany.portfolio.bitcoin).toBe(40);
+    });
+
+    it('executePatentLicense grants milestones and transfers license fee', () => {
+        const companies = new Map();
+        const licensor = minimalCompany({
+            id: 'licensor',
+            cash: 0,
+            techState: {
+                ...minimalCompany({ id: 't' }).techState,
+                unlockedMilestones: ['agi'],
+                licensedMilestones: new Map()
+            } as any
+        });
+        const licensee = minimalCompany({
+            id: 'licensee',
+            cash: 1_000,
+            techState: {
+                ...minimalCompany({ id: 't2' }).techState,
+                unlockedMilestones: [],
+                licensedMilestones: new Map()
+            } as any
+        });
+        companies.set(licensor.id, licensor);
+        companies.set(licensee.id, licensee);
+        const state = { companies, currentDate: new Date(), alliances: [], macro: { globalPopulation: 8e9 } };
+        const proposal = {
+            id: 'p-lic',
+            fromCompanyId: licensor.id,
+            toCompanyId: licensee.id,
+            type: 'patent_license' as const,
+            terms: { licensesFromInitiator: ['agi'], licenseFee: 200 },
+            status: 'accepted' as const,
+            createdAt: new Date(),
+            expiresAt: new Date()
+        };
+        executeProposal(proposal, state as any);
+        expect(licensee.techState.licensedMilestones?.get(licensor.id)).toEqual(['agi']);
+        expect(licensee.cash).toBe(800);
+        expect(licensor.cash).toBe(200);
+    });
+
+    it('executeBusinessUnitSale reduces seller revenue and workforce and caps human count', () => {
+        const companies = new Map();
+        const buyer = minimalCompany({ id: 'buyer', cash: 1_000_000 });
+        const seller = minimalCompany({
+            id: 'seller',
+            cash: 0,
+            status: 'active',
+            trailingAnnualRevenue: 1_000_000,
+            dailyRevenue: 1000,
+            weeklyRevenue: 7000,
+            humanEmployees: 100,
+            aiEmployees: { assistants: 10, workers: 20, managers: 2, executives: 0 },
+            humanWorkforce: { count: 100, averageSalary: 50_000 }
+        });
+        companies.set(buyer.id, buyer);
+        companies.set(seller.id, seller);
+        const state = {
+            companies,
+            currentDate: new Date(),
+            alliances: [],
+            macro: { globalPopulation: 8e9 }
+        };
+        const proposal = {
+            id: 'p-bu',
+            fromCompanyId: buyer.id,
+            toCompanyId: seller.id,
+            type: 'business_unit_sale' as const,
+            terms: {
+                businessUnitPrice: 50_000,
+                revenueSharePercent: 50,
+                workforceSharePercent: 50
+            },
+            status: 'accepted' as const,
+            createdAt: new Date(),
+            expiresAt: new Date()
+        };
+        executeProposal(proposal, state as any);
+        expect(buyer.cash).toBe(1_000_000 - 50_000);
+        expect(seller.cash).toBe(50_000);
+        expect(seller.trailingAnnualRevenue).toBe(500_000);
+        expect(seller.humanEmployees).toBe(50);
+        expect(seller.aiEmployees.assistants).toBe(5);
+        expect(seller.humanWorkforce.count).toBe(50);
+    });
 });

@@ -1,12 +1,13 @@
-/**
- * Shared utilities for proposal route (player/company resolution, Map normalization)
- */
+import type { Company, GameRecord, GameState, PlayerRecord, ProposalTerms } from '$lib/game/types';
 
-import type { Company, GameRecord, GameState, PlayerRecord } from '$lib/game/types';
+export function getCrossLicenseFeeFromInitiator(terms: ProposalTerms): number {
+    return terms.crossLicenseFeeFromInitiator ?? terms.licenseFee ?? 0;
+}
 
-/**
- * Find company ID for a player by founderId
- */
+export function getCrossLicenseFeeFromRecipient(terms: ProposalTerms): number {
+    return terms.crossLicenseFeeFromRecipient ?? 0;
+}
+
 export function findCompanyIdByFounderId(
     companies: Map<string, Company>,
     founderId: string
@@ -15,9 +16,6 @@ export function findCompanyIdByFounderId(
     return c?.id;
 }
 
-/**
- * Ensure gameState.companies is a Map (handles deserialization from KV)
- */
 export function resolveCompaniesMap(gameState: GameState): Map<string, Company> {
     if (gameState.companies instanceof Map) {
         return gameState.companies;
@@ -28,9 +26,6 @@ export function resolveCompaniesMap(gameState: GameState): Map<string, Company> 
     return gameState.companies;
 }
 
-/**
- * Get players list: use game.players when present, else derive from companies
- */
 export function resolvePlayersList(game: GameRecord, companies: Map<string, Company>): PlayerRecord[] {
     if (Array.isArray(game.players) && game.players.length > 0) {
         return game.players;

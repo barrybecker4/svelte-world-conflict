@@ -1,17 +1,11 @@
-/**
- * Proposal and negotiation system
- */
-
 import { v4 as uuidv4 } from 'uuid';
 import type { Proposal, ProposalType, ProposalTerms, GameState } from '../types';
 import { addDays } from '../utils/dateUtils';
 import { executeProposal } from './proposalExecution';
 import { PROPOSAL_EXPIRATION_DAYS, PROPOSAL_PRUNE_DAYS } from '../constants/gameConstants';
 import { DealValidator } from './DealValidator';
+import { findCompanyIdByFounderId } from './proposalUtils';
 
-/**
- * Create a new proposal
- */
 export function createProposal(
     fromCompanyId: string,
     toCompanyId: string,
@@ -34,83 +28,77 @@ export function createProposal(
     return proposal;
 }
 
-/**
- * Respond to a proposal
- */
+type RespondResult = { success: boolean; error?: string; newProposalId?: string };
+
+function getProposalOrFail(
+    proposalId: string,
+    gameState: GameState
+): { proposal: Proposal } | { error: string } {
+    const proposal = gameState.proposals.get(proposalId);
+    if (!proposal) return { error: 'Proposal not found' };
+    return { proposal };
+}
+
+function checkProposalPendingAndNotExpired(proposal: Proposal, gameState: GameState): string | null {
+    if (proposal.status !== 'pending') return 'Proposal is no longer pending';
+    const now = new Date(gameState.currentDate);
+    if (now > proposal.expiresAt) {
+        proposal.status = 'expired';
+        return 'Proposal has expired';
+    }
+    return null;
+}
+
+function handleAccept(proposal: Proposal, gameState: GameState): RespondResult {
+    const validationError = DealValidator.validateProposalForAcceptance(gameState, proposal);
+    if (validationError) return { success: false, error: validationError };
+    proposal.status = 'accepted';
+    executeProposal(proposal, gameState);
+    return { success: true };
+}
+
+function handleDecline(proposal: Proposal): RespondResult {
+    proposal.status = 'declined';
+    return { success: true };
+}
+
+function handleCounter(proposal: Proposal, counterTerms: ProposalTerms, gameState: GameState): RespondResult {
+    const validationError = DealValidator.validateProposal(
+        gameState,
+        proposal.toCompanyId,
+        proposal.fromCompanyId,
+        proposal.type,
+        counterTerms
+    );
+    if (validationError) return { success: false, error: validationError };
+    proposal.status = 'countered';
+    const counterProposal = createProposal(
+        proposal.toCompanyId,
+        proposal.fromCompanyId,
+        proposal.type,
+        counterTerms,
+        gameState
+    );
+    return { success: true, newProposalId: counterProposal.id };
+}
+
 export function respondToProposal(
     proposalId: string,
     response: 'accept' | 'decline' | 'counter',
     gameState: GameState,
     counterTerms?: ProposalTerms
-): { success: boolean; error?: string; newProposalId?: string } {
-    const proposal = gameState.proposals.get(proposalId);
-    if (!proposal) {
-        return { success: false, error: 'Proposal not found' };
-    }
-
-    if (proposal.status !== 'pending') {
-        return { success: false, error: 'Proposal is no longer pending' };
-    }
-
-    const now = new Date(gameState.currentDate);
-    if (now > proposal.expiresAt) {
-        proposal.status = 'expired';
-        return { success: false, error: 'Proposal has expired' };
-    }
-
-    if (response === 'accept') {
-        const validationError = DealValidator.validateProposalForAcceptance(gameState, proposal);
-        if (validationError) {
-            return { success: false, error: validationError };
-        }
-        proposal.status = 'accepted';
-        executeProposal(proposal, gameState);
-        return { success: true };
-    }
-    if (response === 'decline') {
-        proposal.status = 'declined';
-        return { success: true };
-    }
-    if (response === 'counter' && counterTerms) {
-        const validationError = DealValidator.validateProposal(
-            gameState,
-            proposal.toCompanyId,
-            proposal.fromCompanyId,
-            proposal.type,
-            counterTerms
-        );
-        if (validationError) {
-            return { success: false, error: validationError };
-        }
-        proposal.status = 'countered';
-        // Create a counter-proposal
-        const counterProposal = createProposal(
-            proposal.toCompanyId,
-            proposal.fromCompanyId,
-            proposal.type,
-            counterTerms,
-            gameState
-        );
-        return { success: true, newProposalId: counterProposal.id };
-    }
-
+): RespondResult {
+    const lookup = getProposalOrFail(proposalId, gameState);
+    if ('error' in lookup) return { success: false, error: lookup.error };
+    const proposal = lookup.proposal;
+    const expiredError = checkProposalPendingAndNotExpired(proposal, gameState);
+    if (expiredError) return { success: false, error: expiredError };
+    if (response === 'accept') return handleAccept(proposal, gameState);
+    if (response === 'decline') return handleDecline(proposal);
+    if (response === 'counter' && counterTerms) return handleCounter(proposal, counterTerms, gameState);
     return { success: false, error: 'Invalid response' };
 }
 
-function findCompanyIdByFounderId(
-    companies: Map<string, { founderId?: string }>,
-    founderId: string
-): string | undefined {
-    for (const [id, c] of companies) {
-        if (c.founderId === founderId) return id;
-    }
-    return undefined;
-}
-
-/**
- * True if there are pending proposals involving human players (from or to).
- * When true, game time should be paused so players have time to negotiate.
- */
 export function hasPendingProposalsInvolvingHumans(
     gameState: GameState,
     players: { playerId: string; companyId?: string; isAI: boolean }[]
@@ -138,9 +126,6 @@ export function hasPendingProposalsInvolvingHumans(
 
 const RESOLVED_STATUSES = new Set(['accepted', 'declined', 'expired', 'countered']);
 
-/**
- * Mark pending proposals that have passed their expiry as expired.
- */
 export function cleanupExpiredProposals(gameState: GameState): void {
     const now = new Date(gameState.currentDate);
     for (const [, proposal] of gameState.proposals) {
@@ -150,10 +135,6 @@ export function cleanupExpiredProposals(gameState: GameState): void {
     }
 }
 
-/**
- * Remove old resolved/expired proposals from the Map to prevent unbounded memory growth.
- * Keeps pending proposals and recently resolved ones. Called from game loop weekly.
- */
 export function pruneOldProposals(gameState: GameState): void {
     const now = new Date(gameState.currentDate);
     const cutoff = addDays(now, -PROPOSAL_PRUNE_DAYS);
