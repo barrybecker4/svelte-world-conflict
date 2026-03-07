@@ -429,4 +429,32 @@ describe('investments - processInvestmentOrders', () => {
         expect(company.weeklyBudget.investmentOrders.length).toBe(0);
         expect(company.portfolio.bitcoin).toBeGreaterThan(0);
     });
+
+    it('executes limit sell when currentPrice >= limitPrice', () => {
+        const btcPrice = 50_000;
+        const company = makeCompany({
+            cash: 0,
+            portfolio: { ...createEmptyPortfolio(), bitcoin: 10 },
+            weeklyBudget: {
+                rdPercent: 0,
+                marketingPercent: 0,
+                engineeringPercent: 0,
+                manufacturingPercent: 0,
+                aiPayrollPercent: 0,
+                hiringPlan: { humans: 0, aiAssistants: 0, aiWorkers: 0, aiManagers: 0, aiExecutives: 0 },
+                investmentOrders: [
+                    { asset: 'bitcoin', type: 'limit', side: 'sell', amount: 5, limitPrice: 40_000 }
+                ],
+                loanRequest: 0,
+                loanRepayment: 0
+            }
+        });
+        const companies = new Map<string, Company>([[company.id, company]]);
+        const macro = makeMacro({
+            assetPrices: { stockIndex: 100, bondIndex: 100, gold: 2000, bitcoin: btcPrice, realEstate: 300_000 }
+        });
+        processInvestmentOrders(company, macro, companies);
+        expect(company.weeklyBudget.investmentOrders.length).toBe(0);
+        expect(company.portfolio.bitcoin).toBe(5);
+    });
 });

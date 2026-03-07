@@ -2,6 +2,7 @@
 
 import type { MacroState } from '$lib/game/types';
 import { EXTERNAL_BTC_HOLDING_FRACTION, BTC_AVAILABLE_SUPPLY } from '$lib/game/constants/gameConstants';
+import { isFiatOrTransitional } from '../monetaryStandard';
 import {
     HALVING_YEARS,
     BASE_HALVING_BOOST,
@@ -90,6 +91,111 @@ export function getHalvingCycleBoost(gameYear: number): number {
     return BASE_HALVING_BOOST * Math.max(0, cyclePhase) * diminishingFactor;
 }
 
+function computeGoldLikeComponent(macro: MacroState): number {
+    const btcRealRate = macro.interestRate - macro.inflationRate;
+    const normalizedFear = macro.fearIndex / 100;
+    return (
+        normalizedFear * RETURN_FEAR_WEIGHT +
+        (1 - macro.fiatConfidence / 100) * RETURN_FIAT_CONFIDENCE_WEIGHT +
+        -btcRealRate * RETURN_REAL_RATE_WEIGHT
+    );
+}
+
+function computeTechLikeComponent(macro: MacroState): number {
+    return (
+        macro.gdpGrowthRate * RETURN_GDP_WEIGHT +
+        (macro.marketSentiment - RETURN_SENTIMENT_NEUTRAL) * RETURN_SENTIMENT_WEIGHT +
+        macro.aiProductivityGain * RETURN_AI_PRODUCTIVITY_WEIGHT
+    );
+}
+
+function getGoldWeight(macro: MacroState): number {
+    if (
+        macro.fearIndex > RETURN_FEAR_RISK_OFF_THRESHOLD ||
+        macro.marketSentiment < RETURN_SENTIMENT_RISK_OFF_THRESHOLD
+    ) {
+        return RETURN_GOLD_WEIGHT_RISK_OFF;
+    }
+    if (
+        macro.fearIndex < RETURN_FEAR_RISK_ON_THRESHOLD &&
+        macro.marketSentiment > RETURN_SENTIMENT_RISK_ON_THRESHOLD
+    ) {
+        return RETURN_GOLD_WEIGHT_RISK_ON;
+    }
+    return RETURN_GOLD_WEIGHT_NEUTRAL;
+}
+
+function computeHybridReturn(goldLike: number, techLike: number, goldWeight: number): number {
+    return goldLike * goldWeight + techLike * (1 - goldWeight);
+}
+
+function computeScarcityPremium(macro: MacroState, adoptionFactor: number): number {
+    const yearsForScarcity = macro.yearsElapsed + macro.yearsOnBtcStandard;
+    const sqrtPart = Math.min(
+        SCARCITY_PREMIUM_CAP,
+        RETURN_SCARCITY_SQRT_COEFF * Math.sqrt(yearsForScarcity)
+    );
+    const blend = RETURN_SCARCITY_ADOPTION_BLEND_BASE + adoptionFactor * RETURN_SCARCITY_ADOPTION_BLEND_BASE;
+    return sqrtPart * blend;
+}
+
+function computeBtcMeanReversion(
+    macro: MacroState,
+    currentPrice: number,
+    btcPriceRatio: number
+): number {
+    let meanReversion =
+        btcPriceRatio > RETURN_BTC_MEAN_REVERSION_RATIO_THRESHOLD
+            ? Math.max(
+                  RETURN_BTC_MEAN_REVERSION_CAP,
+                  RETURN_BTC_MEAN_REVERSION_SLOPE *
+                      (btcPriceRatio - RETURN_BTC_MEAN_REVERSION_RATIO_THRESHOLD)
+              )
+            : 0;
+    if (isFiatOrTransitional(macro.monetaryStandard) && btcPriceRatio < 1 && btcPriceRatio > 0) {
+        const shortfall = 1 - btcPriceRatio;
+        meanReversion += Math.min(
+            RETURN_BTC_BELOW_BASELINE_PULL_CAP_ANNUAL,
+            shortfall * 0.25
+        );
+    }
+    const supply = macro.btcCirculatingSupply ?? BTC_AVAILABLE_SUPPLY;
+    const maxGameHoldings = supply * (1 - EXTERNAL_BTC_HOLDING_FRACTION);
+    const utilization = maxGameHoldings > 0 ? (macro.companyBtcHoldings ?? 0) / maxGameHoldings : 0;
+    const utilizationBlend = Math.min(
+        1,
+        Math.max(
+            0,
+            (utilization - RETURN_MEAN_REVERSION_UTILIZATION_THRESHOLD) *
+                RETURN_MEAN_REVERSION_UTILIZATION_BLEND
+        )
+    );
+    return meanReversion * (1 - utilizationBlend);
+}
+
+function computeWealthShareAnchor(
+    macro: MacroState,
+    currentPrice: number,
+    adoptionFactor: number
+): number {
+    if (adoptionFactor <= RETURN_WEALTH_ANCHOR_MIN_ADOPTION) return 0;
+    const supply = macro.btcCirculatingSupply ?? BTC_AVAILABLE_SUPPLY;
+    if (supply <= 0) return 0;
+    const btcPrice = macro.assetPrices?.bitcoin ?? 1;
+    const globalWealth =
+        macro.monetaryStandard === 'bitcoin' && macro.globalGdpBtc != null && btcPrice > 0
+            ? macro.globalGdpBtc * btcPrice * RETURN_WEALTH_TO_GDP_MULTIPLIER
+            : (macro.globalGdp ?? RETURN_DEFAULT_GLOBAL_GDP) * RETURN_WEALTH_TO_GDP_MULTIPLIER;
+    const targetMarketCap = globalWealth * adoptionFactor;
+    const targetPrice = targetMarketCap / supply;
+    if (targetPrice <= 0) return 0;
+    const deviation = (targetPrice - currentPrice) / targetPrice;
+    return Math.max(
+        RETURN_WEALTH_ANCHOR_CLAMP_NEG,
+        Math.min(RETURN_WEALTH_ANCHOR_CLAMP_POS, WEALTH_SHARE_ANCHOR_STRENGTH * deviation)
+    );
+}
+
 /**
  * Bitcoin expected return adjustment (annual). Caller must pass aiWorkforcePct to avoid importing macro.
  */
@@ -100,95 +206,34 @@ export function calculateBitcoinReturnAdjustment(
     aiWorkforcePct: number
 ): number {
     const adoptionFactor = macro.bitcoinAdoption / 100;
-    const btcRealRate = macro.interestRate - macro.inflationRate;
-    const normalizedFear = macro.fearIndex / 100;
-    const goldLike =
-        normalizedFear * RETURN_FEAR_WEIGHT +
-        (1 - macro.fiatConfidence / 100) * RETURN_FIAT_CONFIDENCE_WEIGHT +
-        -btcRealRate * RETURN_REAL_RATE_WEIGHT;
-    const techLike =
-        macro.gdpGrowthRate * RETURN_GDP_WEIGHT +
-        (macro.marketSentiment - RETURN_SENTIMENT_NEUTRAL) * RETURN_SENTIMENT_WEIGHT +
-        macro.aiProductivityGain * RETURN_AI_PRODUCTIVITY_WEIGHT;
-    const goldWeight =
-        macro.fearIndex > RETURN_FEAR_RISK_OFF_THRESHOLD || macro.marketSentiment < RETURN_SENTIMENT_RISK_OFF_THRESHOLD
-            ? RETURN_GOLD_WEIGHT_RISK_OFF
-            : macro.fearIndex < RETURN_FEAR_RISK_ON_THRESHOLD && macro.marketSentiment > RETURN_SENTIMENT_RISK_ON_THRESHOLD
-              ? RETURN_GOLD_WEIGHT_RISK_ON
-              : RETURN_GOLD_WEIGHT_NEUTRAL;
-    const hybrid = goldLike * goldWeight + techLike * (1 - goldWeight);
+    const goldLike = computeGoldLikeComponent(macro);
+    const techLike = computeTechLikeComponent(macro);
+    const goldWeight = getGoldWeight(macro);
+    const hybrid = computeHybridReturn(goldLike, techLike, goldWeight);
     const adoptionComponent = adoptionFactor * RETURN_ADOPTION_COMPONENT_COEFF;
     const halvingBoost = getHalvingCycleBoost(gameYear);
-    const yearsForScarcity = macro.yearsElapsed + macro.yearsOnBtcStandard;
-    const scarcityPremium =
-        Math.min(
-            SCARCITY_PREMIUM_CAP,
-            RETURN_SCARCITY_SQRT_COEFF * Math.sqrt(yearsForScarcity)
-        ) * (RETURN_SCARCITY_ADOPTION_BLEND_BASE + adoptionFactor * RETURN_SCARCITY_ADOPTION_BLEND_BASE);
+    const scarcityPremium = computeScarcityPremium(macro, adoptionFactor);
     const adoptionScarcityPremium = adoptionFactor * adoptionFactor * RETURN_ADOPTION_SCARCITY_QUADRATIC;
     const aiDemandPremium = Math.pow(aiWorkforcePct, RETURN_AI_DEMAND_EXPONENT) * AI_DEMAND_PREMIUM_CAP;
     const btcBaseline = macro.initialBitcoinPrice ?? RETURN_BTC_BASELINE_PRICE;
     const btcInflationAdjusted = btcBaseline * (1 + macro.cumulativeInflation);
     const btcPriceRatio = btcInflationAdjusted > 0 ? currentPrice / btcInflationAdjusted : 0;
-    let btcMeanReversion =
-        btcPriceRatio > RETURN_BTC_MEAN_REVERSION_RATIO_THRESHOLD
-            ? Math.max(
-                  RETURN_BTC_MEAN_REVERSION_CAP,
-                  RETURN_BTC_MEAN_REVERSION_SLOPE * (btcPriceRatio - RETURN_BTC_MEAN_REVERSION_RATIO_THRESHOLD)
-              )
-            : 0;
-    const isFiatOrTransitional =
-        macro.monetaryStandard === 'fiat' || macro.monetaryStandard === 'transitional';
-    if (isFiatOrTransitional && btcPriceRatio < 1 && btcPriceRatio > 0) {
-        const shortfall = 1 - btcPriceRatio;
-        btcMeanReversion += Math.min(
-            RETURN_BTC_BELOW_BASELINE_PULL_CAP_ANNUAL,
-            shortfall * 0.25
-        );
-    }
-
-    let wealthShareAnchor = 0;
-    const btcPrice = macro.assetPrices?.bitcoin ?? 1;
-    const globalWealth =
-        macro.monetaryStandard === 'bitcoin' && macro.globalGdpBtc != null && btcPrice > 0
-            ? macro.globalGdpBtc * btcPrice * RETURN_WEALTH_TO_GDP_MULTIPLIER
-            : (macro.globalGdp ?? RETURN_DEFAULT_GLOBAL_GDP) * RETURN_WEALTH_TO_GDP_MULTIPLIER;
+    const btcMeanReversion = computeBtcMeanReversion(macro, currentPrice, btcPriceRatio);
+    const wealthShareAnchor = computeWealthShareAnchor(macro, currentPrice, adoptionFactor);
     const supply = macro.btcCirculatingSupply ?? BTC_AVAILABLE_SUPPLY;
-    if (adoptionFactor > RETURN_WEALTH_ANCHOR_MIN_ADOPTION && supply > 0) {
-        const targetMarketCap = globalWealth * adoptionFactor;
-        const targetPrice = targetMarketCap / supply;
-        if (targetPrice > 0) {
-            const deviation = (targetPrice - currentPrice) / targetPrice;
-            wealthShareAnchor = Math.max(
-                RETURN_WEALTH_ANCHOR_CLAMP_NEG,
-                Math.min(RETURN_WEALTH_ANCHOR_CLAMP_POS, WEALTH_SHARE_ANCHOR_STRENGTH * deviation)
-            );
-        }
-    }
-
     const maxGameHoldings = supply * (1 - EXTERNAL_BTC_HOLDING_FRACTION);
     const utilization = maxGameHoldings > 0 ? (macro.companyBtcHoldings ?? 0) / maxGameHoldings : 0;
     const scarcityUtilizationPremium = getBtcScarcityUtilizationPremium(utilization);
 
-    const utilizationBlend = Math.min(
-        1,
-        Math.max(0, (utilization - RETURN_MEAN_REVERSION_UTILIZATION_THRESHOLD) * RETURN_MEAN_REVERSION_UTILIZATION_BLEND)
-    );
-    btcMeanReversion *= 1 - utilizationBlend;
-
-    return Math.max(
-        RETURN_ADJUSTMENT_FLOOR,
-        Math.min(
-            RETURN_ADJUSTMENT_CAP,
-            hybrid +
-                adoptionComponent +
-                halvingBoost +
-                scarcityPremium +
-                adoptionScarcityPremium +
-                aiDemandPremium +
-                btcMeanReversion +
-                wealthShareAnchor +
-                scarcityUtilizationPremium
-        )
-    );
+    const raw =
+        hybrid +
+        adoptionComponent +
+        halvingBoost +
+        scarcityPremium +
+        adoptionScarcityPremium +
+        aiDemandPremium +
+        btcMeanReversion +
+        wealthShareAnchor +
+        scarcityUtilizationPremium;
+    return Math.max(RETURN_ADJUSTMENT_FLOOR, Math.min(RETURN_ADJUSTMENT_CAP, raw));
 }

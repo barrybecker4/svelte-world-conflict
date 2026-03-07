@@ -21,11 +21,11 @@ function makeMacro(overrides: Partial<MacroState> = {}): MacroState {
 }
 
 const MINIMAL_ASSET_CONFIGS: Record<TradableAsset, AssetConfig> = {
-    stock_index: { name: 'Stock', volatility: 0.15, baseReturn: m => m.inflationRate + 0.06, drivers: [] },
-    bond_index: { name: 'Bond', volatility: 0.05, baseReturn: m => m.interestRate, drivers: [] },
-    gold: { name: 'Gold', volatility: 0.12, baseReturn: m => m.inflationRate + 0.01, drivers: [] },
-    bitcoin: { name: 'Bitcoin', volatility: 0.6, baseReturn: m => m.inflationRate + 0.01, drivers: [] },
-    real_estate: { name: 'Real Estate', volatility: 0.08, baseReturn: m => m.inflationRate + 0.02, drivers: [] }
+    stock_index: { name: 'Stock', volatility: 0.15, baseReturn: m => m.inflationRate + 0.06 },
+    bond_index: { name: 'Bond', volatility: 0.05, baseReturn: m => m.interestRate },
+    gold: { name: 'Gold', volatility: 0.12, baseReturn: m => m.inflationRate + 0.01 },
+    bitcoin: { name: 'Bitcoin', volatility: 0.6, baseReturn: m => m.inflationRate + 0.01 },
+    real_estate: { name: 'Real Estate', volatility: 0.08, baseReturn: m => m.inflationRate + 0.02 }
 };
 
 const gameDate = new Date('2028-06-01');
