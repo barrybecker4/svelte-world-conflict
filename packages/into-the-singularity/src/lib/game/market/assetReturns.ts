@@ -215,7 +215,13 @@ function calculateGoldReturnAdjustment(macro: MacroState, currentPrice: number):
     const inflationAdjusted = getGoldBaselineInPriceUnits(macro);
     const priceRatio = inflationAdjusted > 0 ? currentPrice / inflationAdjusted : 0;
     let meanReversion = priceRatio > 3 ? Math.max(-0.15, -0.05 * (priceRatio - 3)) : 0;
-    if (isFiatOrTransitional(macro.monetaryStandard) && priceRatio < 1 && priceRatio > 0) {
+    const goldTransmuted = (macro.occurredEventIds ?? []).includes('gold_transmutation');
+    if (
+        !goldTransmuted &&
+        isFiatOrTransitional(macro.monetaryStandard) &&
+        priceRatio < 1 &&
+        priceRatio > 0
+    ) {
         const shortfall = 1 - priceRatio;
         const upwardPull = Math.min(
             GOLD_BELOW_BASELINE_PULL_CAP_ANNUAL,
