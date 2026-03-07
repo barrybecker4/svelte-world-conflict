@@ -27,13 +27,16 @@ function countSingularityMilestones(macro: MacroState): number {
     return SINGULARITY_GROWTH_MILESTONES.filter(id => achieved.includes(id)).length;
 }
 
+/** Max quarterly real output growth (decimal). 3.0 = 300%, allowing post-singularity explosive growth. */
+const MAX_QUARTERLY_GROWTH_CAP = 3.0;
+
 export function getMaxGdpGrowthCap(macro: MacroState): number {
     const baseCap = 0.1;
     const aiWorkforcePercentage = calculateAIWorkforcePercentage(macro);
     const capFromAI = aiWorkforcePercentage * 0.4;
     const singularityCount = countSingularityMilestones(macro);
-    const capFromMilestones = singularityCount * 0.12;
-    return Math.min(1.0, baseCap + capFromAI + capFromMilestones);
+    const capFromMilestones = singularityCount * 0.4;
+    return Math.min(MAX_QUARTERLY_GROWTH_CAP, baseCap + capFromAI + capFromMilestones);
 }
 
 export function getMaxUnemploymentCap(macro: MacroState): number {
