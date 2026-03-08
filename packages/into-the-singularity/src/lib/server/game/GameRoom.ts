@@ -90,9 +90,6 @@ export class GameRoom {
         }
     }
 
-    /**
-     * Start the game loop
-     */
     private async handleStart(): Promise<Response> {
         if (this.loop.isRunning) {
             const message = JSON.stringify({ message: 'Game loop already running' });
@@ -111,15 +108,12 @@ export class GameRoom {
         this.loop.lastTickTime = Date.now();
         this.startTickLoop();
 
-        logger.info(`[GameRoom] Started game loop for game ${this.dependencies.gameId}`);
+        logger.debug(`[GameRoom] Started game loop for game ${this.dependencies.gameId}`);
         return new Response(JSON.stringify({ message: 'Game loop started' }), {
             headers: { 'Content-Type': 'application/json' }
         });
     }
 
-    /**
-     * Stop the game loop
-     */
     private handleStop(): Response {
         if (!this.loop.isRunning) {
             return new Response(JSON.stringify({ message: 'Game loop not running' }), {
@@ -133,15 +127,12 @@ export class GameRoom {
             this.loop.tickInterval = null;
         }
 
-        logger.info(`[GameRoom] Stopped game loop for game ${this.dependencies.gameId}`);
+        logger.debug(`[GameRoom] Stopped game loop for game ${this.dependencies.gameId}`);
         return new Response(JSON.stringify({ message: 'Game loop stopped' }), {
             headers: { 'Content-Type': 'application/json' }
         });
     }
 
-    /**
-     * Manual tick (for testing)
-     */
     private async handleTick(): Promise<Response> {
         await this.loadGameState();
         if (!this.loop.gameLoop || !this.loop.gameRecord) {
@@ -187,9 +178,6 @@ export class GameRoom {
         return true;
     }
 
-    /**
-     * Get current game state
-     */
     private async handleGetState(): Promise<Response> {
         await this.loadGameState();
         if (!this.loop.gameLoop) {
@@ -210,9 +198,6 @@ export class GameRoom {
     /** Durable Object alarm hook; unused (no scheduled tasks). */
     async alarm(): Promise<void> {}
 
-    /**
-     * Start the tick loop
-     */
     private startTickLoop(): void {
         if (this.loop.tickInterval) {
             clearInterval(this.loop.tickInterval);
@@ -232,9 +217,6 @@ export class GameRoom {
         }
     }
 
-    /**
-     * Run one tick iteration: advance time, process days, check completion, save/broadcast
-     */
     private async runTickIteration(): Promise<void> {
         const now = Date.now();
         const elapsedSeconds = (now - this.loop.lastTickTime) / 1000;
@@ -305,9 +287,6 @@ export class GameRoom {
         }
     }
 
-    /**
-     * Load game state from storage
-     */
     private async loadGameState(): Promise<void> {
         if (this.loop.gameLoop && this.loop.gameRecord) return;
 
@@ -321,9 +300,6 @@ export class GameRoom {
         this.loop.gameLoop = new GameLoop(gameState);
     }
 
-    /**
-     * Save game state to storage with optimistic locking (single retry on version conflict).
-     */
     private async saveGameState(): Promise<void> {
         if (!this.loop.gameLoop || !this.loop.gameRecord) return;
 
@@ -341,9 +317,6 @@ export class GameRoom {
         );
     }
 
-    /**
-     * Broadcast game state update to all connected clients
-     */
     private async broadcastUpdate(): Promise<void> {
         if (!this.loop.gameRecord || !this.loop.gameLoop) return;
 

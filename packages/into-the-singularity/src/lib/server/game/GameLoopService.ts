@@ -16,19 +16,13 @@ import { applyGameEndChecks } from './gameEndChecks';
 import { appendGameEndEvent } from './appendGameEndEvent';
 import { processDaysWithEndYearCheck } from './timeControlUtils';
 import { logIfMemoryPressure } from './memoryPressureLogger';
+import {
+    reloadAndMergeGameStateAfterConflict,
+    mergeMacroHistoryIfLonger,
+    type ActiveLoopEntry
+} from './gameLoopMerge';
 
-// In-memory cache of running game loops
-const activeLoops = new Map<
-    string,
-    {
-        loop: GameLoop;
-        game: GameRecord;
-        lastTick: number;
-        lastBroadcast: number;
-        lastSaveAt: number;
-        accumulatedDays: number; // Track fractional days across ticks
-    }
->();
+const activeLoops = new Map<string, ActiveLoopEntry>();
 
 const TICK_INTERVAL_MS = 1000; // Process ticks every 1 second (client requests at this interval)
 const BROADCAST_INTERVAL_MS = 5000; // Larger interval reduces worker heap pressure (OOM mitigation)
@@ -70,7 +64,7 @@ export async function startGameLoop(gameId: string, storage: GameStorage): Promi
         accumulatedDays: 0
     });
 
-    logger.info(`[GameLoopService] Started game loop for ${gameId}`);
+    logger.debug(`[GameLoopService] Started game loop for ${gameId}`);
 }
 
 /**
@@ -78,7 +72,7 @@ export async function startGameLoop(gameId: string, storage: GameStorage): Promi
  */
 export function stopGameLoop(gameId: string): void {
     if (activeLoops.delete(gameId)) {
-        logger.info(`[GameLoopService] Stopped game loop for ${gameId}`);
+        logger.debug(`[GameLoopService] Stopped game loop for ${gameId}`);
     }
 }
 
@@ -158,24 +152,9 @@ export async function processGameTick(gameId: string, storage: GameStorage): Pro
 
     const saveSucceeded = await persistTickState(gameId, game, storage, active, now, stateChanged);
     if (!saveSucceeded) {
-        // Version conflict: our state is stale (e.g. player bought bitcoin via API). Reload fresh
-        // state so we return correct data; we already avoided broadcasting our stale state.
-        const fresh = await storage.getGame(gameId);
+        const fresh = await reloadAndMergeGameStateAfterConflict(gameId, storage, active);
         if (fresh) {
-            if (fresh.status === 'COMPLETED') {
-                activeLoops.delete(gameId);
-            } else if (active && fresh.gameState) {
-                const prevState = active.loop.getState();
-                const freshDeserialized = deserializeGameState(fresh.gameState);
-                const prevCount = (prevState.macroHistory ?? []).length;
-                const freshCount = (freshDeserialized.macroHistory ?? []).length;
-                let mergedState = freshDeserialized;
-                if (prevCount > freshCount && prevState.macroHistory && prevState.macroHistory.length > 0) {
-                    mergedState = { ...freshDeserialized, macroHistory: prevState.macroHistory };
-                }
-                active.game = fresh;
-                active.loop = new GameLoop(mergedState);
-            }
+            if (fresh.status === 'COMPLETED') activeLoops.delete(gameId);
             return fresh;
         }
     }
@@ -290,18 +269,13 @@ export function isGameLoopRunning(gameId: string): boolean {
 export function refreshGameLoopCacheAfterExternalSave(
     gameId: string,
     savedGame: GameRecord,
-    storage: GameStorage
+    _storage: GameStorage
 ): void {
     const active = activeLoops.get(gameId);
     if (!active || !savedGame.gameState) return;
     const freshDeserialized = deserializeGameState(savedGame.gameState);
     const prevState = active.loop.getState();
-    const prevCount = (prevState.macroHistory ?? []).length;
-    const freshCount = (freshDeserialized.macroHistory ?? []).length;
-    let mergedState = freshDeserialized;
-    if (prevCount > freshCount && prevState.macroHistory && prevState.macroHistory.length > 0) {
-        mergedState = { ...freshDeserialized, macroHistory: prevState.macroHistory };
-    }
+    const mergedState = mergeMacroHistoryIfLonger(freshDeserialized, prevState);
     active.game = savedGame;
     active.loop = new GameLoop(mergedState);
 }

@@ -26,71 +26,12 @@ import { generatePeriodicEvents } from './EventGenerator';
 import {
     queuePolicyQuestionsForMilestone,
     resolvePendingPolicyQuestionsByRealtimeDeadline,
-    prunePolicyDecisions
+    prunePolicyDecisions,
+    hasUnvotedPendingPolicy
 } from '$lib/game/policy/policyQueue';
-import {
-    BTC_AVAILABLE_SUPPLY,
-    EXTERNAL_BTC_HOLDING_FRACTION,
-    STOCK_PRICE_WARNING_GRACE_PERIOD_DAYS
-} from '$lib/game/constants/gameConstants';
-import { SHARE_PRICE_WARNING_BASELINE_RATIO } from '$lib/game/constants/bitcoinConstants';
+import { ensureBitcoinStandardPortfolioSanity, ensureBitcoinStandardFinancialSanity } from './bitcoinStandardSanity';
 import { getDeflationAdjustedBaselineSharePriceForWarning } from '$lib/game/company/purchasingPower';
-
-/**
- * Under Bitcoin standard, portfolio.bitcoin was merged into cash at transition.
- * Zero it for all companies so display and calculations never double-count or show inflated BTC.
- * Fixes old saves and any stray state.
- */
-function ensureBitcoinStandardPortfolioSanity(state: GameState): void {
-    if (state.macro.monetaryStandard !== 'bitcoin') return;
-    for (const company of state.companies.values()) {
-        if (company.status !== 'active') continue;
-        if (company.portfolio && typeof company.portfolio === 'object' && (company.portfolio.bitcoin ?? 0) !== 0) {
-            company.portfolio.bitcoin = 0;
-        }
-    }
-}
-
-/** Allocable BTC supply; no single company can hold/owe more than this under Bitcoin standard. */
-function getAllocableSupply(state: GameState): number {
-    const supply = state.macro.btcCirculatingSupply ?? BTC_AVAILABLE_SUPPLY;
-    return supply * (1 - EXTERNAL_BTC_HOLDING_FRACTION);
-}
-
-/**
- * Under Bitcoin standard, clamp company cash, credit and debt to allocable supply.
- * Fixes old saves where conversion did not run or data was left in fiat scale.
- * Valuation and net worth are not clamped; they are derived from the supply-anchored formula.
- */
-function ensureBitcoinStandardFinancialSanity(state: GameState): void {
-    if (state.macro.monetaryStandard !== 'bitcoin') return;
-    const cap = getAllocableSupply(state);
-    for (const company of state.companies.values()) {
-        if (company.status !== 'active') continue;
-        if (company.cash > cap) company.cash = cap;
-        if ((company.creditLine ?? 0) > cap) company.creditLine = cap;
-        if ((company.creditUsed ?? 0) > cap) company.creditUsed = cap;
-        if ((company.totalDebt ?? 0) > cap) company.totalDebt = cap;
-    }
-}
-
-function hasUnvotedQuestion(
-    pendingPolicyQuestions: Array<{ resolved?: boolean; votes?: Map<string, unknown> | Record<string, unknown> }>,
-    humanPlayerIds: Set<string>
-): boolean {
-    const unvoted = pendingPolicyQuestions.find(policyQuestion => {
-        if (policyQuestion.resolved) return false;
-        const votes = policyQuestion.votes;
-        for (const playerId of humanPlayerIds) {
-            const voted = votes instanceof Map ? votes.has(playerId) : votes != null && playerId in votes;
-            if (!voted) return true;
-        }
-        return false;
-    });
-    return !!unvoted;
-}
-
-const SHARE_PRICE_WARNING_COOLDOWN_MS = 180 * 24 * 60 * 60 * 1000;
+import { tryEmitStartOfDayWarning, tryEmitCrossingWarning } from './sharePriceWarnings';
 
 export interface GameLoopBroadcastState {
     lastBroadcastTime: number;
@@ -158,9 +99,7 @@ export class GameLoop {
     /** Returns true if time should be paused (pending policy votes). */
     private maybePauseForPendingPolicy(humanPlayerIds?: Set<string>): boolean {
         if (!humanPlayerIds || humanPlayerIds.size === 0) return false;
-        const macro = this.state.macro;
-        const pendingPolicyQuestions = macro.pendingPolicyQuestions;
-        return hasUnvotedQuestion(pendingPolicyQuestions, humanPlayerIds);
+        return hasUnvotedPendingPolicy(this.state.macro, humanPlayerIds);
     }
 
     private advanceMacroAndRecordSnapshot(): void {
@@ -289,75 +228,37 @@ export class GameLoop {
             macro,
             this.state.currentDate
         );
-
         const tickCount = this.state.tickCount;
         const sharePriceStartOfDay = company.sharePrice;
         const nowMs = this.state.currentDate.getTime();
-        const lastWarnedMs = this.broadcastState.lastSharePriceWarningDayByCompany.get(company.id);
-        const cooldownExpired = lastWarnedMs == null || nowMs - lastWarnedMs >= SHARE_PRICE_WARNING_COOLDOWN_MS;
+        const lastWarnedByCompany = this.broadcastState.lastSharePriceWarningDayByCompany;
 
-        if (
-            tickCount >= STOCK_PRICE_WARNING_GRACE_PERIOD_DAYS &&
-            company.status === 'active' &&
-            cooldownExpired
-        ) {
-            let inDangerZone = false;
-            let warningDesc = '';
-            if (isBitcoinStandard) {
-                inDangerZone =
-                    baselineSharePrice > 0 &&
-                    sharePriceStartOfDay < baselineSharePrice * SHARE_PRICE_WARNING_BASELINE_RATIO;
-                warningDesc = `${company.name}'s stock has dropped to ${Math.round(SHARE_PRICE_WARNING_BASELINE_RATIO * 100)}% or less of its start-of-year level (current: ${sharePriceStartOfDay.toFixed(6)} BTC/share). Bankruptcy risk is imminent.`;
-            } else {
-                inDangerZone = sharePriceStartOfDay < 1;
-                warningDesc = `${company.name}'s stock has dropped below $1 (current: $${sharePriceStartOfDay.toFixed(4)}). Bankruptcy risk is imminent.`;
-            }
-            if (inDangerZone) {
-                appendEvent(this.state, {
-                    id: uuidv4(),
-                    type: 'share_price_warning',
-                    timestamp: new Date(this.state.currentDate),
-                    title: 'Stock Price Warning',
-                    description: `${warningDesc} Consider stock buybacks, selling parts of the company, or reviewing expense allocations.`,
-                    companyId: company.id,
-                    companyName: company.name,
-                    data: { sharePrice: sharePriceStartOfDay }
-                });
-                this.broadcastState.lastSharePriceWarningDayByCompany.set(company.id, nowMs);
-            }
-        }
+        tryEmitStartOfDayWarning(
+            this.state,
+            company,
+            tickCount,
+            sharePriceStartOfDay,
+            baselineSharePrice,
+            isBitcoinStandard,
+            nowMs,
+            lastWarnedByCompany
+        );
 
         const previousPrice = this.broadcastState.previousSharePriceByCompany.get(company.id) ?? company.sharePrice;
         updateCompany(company, this.state, { previousSharePrice: previousPrice });
         const sharePrice = company.sharePrice;
 
-        let shouldWarn = false;
-        let warningDesc = '';
-        if (tickCount >= STOCK_PRICE_WARNING_GRACE_PERIOD_DAYS && company.status !== 'bankrupt') {
-            if (isBitcoinStandard) {
-                shouldWarn =
-                    baselineSharePrice > 0 &&
-                    sharePrice < baselineSharePrice * SHARE_PRICE_WARNING_BASELINE_RATIO &&
-                    previousPrice >= baselineSharePrice * SHARE_PRICE_WARNING_BASELINE_RATIO;
-                warningDesc = `${company.name}'s stock has dropped to ${Math.round(SHARE_PRICE_WARNING_BASELINE_RATIO * 100)}% or less of its start-of-year level (current: ${sharePrice.toFixed(6)} BTC/share). Bankruptcy risk is imminent.`;
-            } else {
-                shouldWarn = previousPrice >= 1 && sharePrice < 0.99;
-                warningDesc = `${company.name}'s stock has dropped below $1 (current: $${sharePrice.toFixed(4)}). Bankruptcy risk is imminent.`;
-            }
-            if (shouldWarn) {
-                appendEvent(this.state, {
-                    id: uuidv4(),
-                    type: 'share_price_warning',
-                    timestamp: new Date(this.state.currentDate),
-                    title: 'Stock Price Warning',
-                    description: `${warningDesc} Consider stock buybacks, selling parts of the company, or reviewing expense allocations.`,
-                    companyId: company.id,
-                    companyName: company.name,
-                    data: { sharePrice }
-                });
-                this.broadcastState.lastSharePriceWarningDayByCompany.set(company.id, nowMs);
-            }
-        }
+        tryEmitCrossingWarning(
+            this.state,
+            company,
+            tickCount,
+            previousPrice,
+            sharePrice,
+            baselineSharePrice,
+            isBitcoinStandard,
+            nowMs,
+            lastWarnedByCompany
+        );
         this.broadcastState.previousSharePriceByCompany.set(company.id, company.sharePrice);
     }
 

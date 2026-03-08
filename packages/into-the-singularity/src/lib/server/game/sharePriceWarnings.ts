@@ -1,0 +1,106 @@
+import type { GameState } from '$lib/game/types';
+import type { Company } from '$lib/game/types';
+import { appendEvent } from '$lib/game/utils/eventLogUtils';
+import { v4 as uuidv4 } from 'uuid';
+import { STOCK_PRICE_WARNING_GRACE_PERIOD_DAYS } from '$lib/game/constants/gameConstants';
+import { SHARE_PRICE_WARNING_BASELINE_RATIO } from '$lib/game/constants/bitcoinConstants';
+
+export const SHARE_PRICE_WARNING_COOLDOWN_MS = 180 * 24 * 60 * 60 * 1000;
+
+const WARNING_SUFFIX =
+    ' Consider stock buybacks, selling parts of the company, or reviewing expense allocations.';
+
+export function isSharePriceInDangerZone(
+    sharePrice: number,
+    baselineSharePrice: number,
+    isBitcoinStandard: boolean
+): boolean {
+    if (isBitcoinStandard) {
+        return baselineSharePrice > 0 && sharePrice < baselineSharePrice * SHARE_PRICE_WARNING_BASELINE_RATIO;
+    }
+    return sharePrice < 1;
+}
+
+export function shouldEmitSharePriceWarningCrossing(
+    previousPrice: number,
+    sharePrice: number,
+    baselineSharePrice: number,
+    isBitcoinStandard: boolean
+): boolean {
+    if (isBitcoinStandard) {
+        return (
+            baselineSharePrice > 0 &&
+            sharePrice < baselineSharePrice * SHARE_PRICE_WARNING_BASELINE_RATIO &&
+            previousPrice >= baselineSharePrice * SHARE_PRICE_WARNING_BASELINE_RATIO
+        );
+    }
+    return previousPrice >= 1 && sharePrice < 0.99;
+}
+
+export function getSharePriceWarningDescription(
+    companyName: string,
+    sharePrice: number,
+    isBitcoinStandard: boolean
+): string {
+    const ratioPercent = Math.round(SHARE_PRICE_WARNING_BASELINE_RATIO * 100);
+    if (isBitcoinStandard) {
+        return `${companyName}'s stock has dropped to ${ratioPercent}% or less of its start-of-year level (current: ${sharePrice.toFixed(6)} BTC/share). Bankruptcy risk is imminent.`;
+    }
+    return `${companyName}'s stock has dropped below $1 (current: $${sharePrice.toFixed(4)}). Bankruptcy risk is imminent.`;
+}
+
+function appendSharePriceWarningEvent(
+    state: GameState,
+    company: Company,
+    sharePrice: number,
+    description: string
+): void {
+    appendEvent(state, {
+        id: uuidv4(),
+        type: 'share_price_warning',
+        timestamp: new Date(state.currentDate),
+        title: 'Stock Price Warning',
+        description: description + WARNING_SUFFIX,
+        companyId: company.id,
+        companyName: company.name,
+        data: { sharePrice }
+    });
+}
+
+export function tryEmitStartOfDayWarning(
+    state: GameState,
+    company: Company,
+    tickCount: number,
+    sharePriceStartOfDay: number,
+    baselineSharePrice: number,
+    isBitcoinStandard: boolean,
+    nowMs: number,
+    lastWarnedByCompany: Map<string, number>
+): void {
+    if (tickCount < STOCK_PRICE_WARNING_GRACE_PERIOD_DAYS || company.status !== 'active') return;
+    const lastWarnedMs = lastWarnedByCompany.get(company.id);
+    const cooldownExpired = lastWarnedMs == null || nowMs - lastWarnedMs >= SHARE_PRICE_WARNING_COOLDOWN_MS;
+    if (!cooldownExpired) return;
+    if (!isSharePriceInDangerZone(sharePriceStartOfDay, baselineSharePrice, isBitcoinStandard)) return;
+    const description = getSharePriceWarningDescription(company.name, sharePriceStartOfDay, isBitcoinStandard);
+    appendSharePriceWarningEvent(state, company, sharePriceStartOfDay, description);
+    lastWarnedByCompany.set(company.id, nowMs);
+}
+
+export function tryEmitCrossingWarning(
+    state: GameState,
+    company: Company,
+    tickCount: number,
+    previousPrice: number,
+    sharePrice: number,
+    baselineSharePrice: number,
+    isBitcoinStandard: boolean,
+    nowMs: number,
+    lastWarnedByCompany: Map<string, number>
+): void {
+    if (tickCount < STOCK_PRICE_WARNING_GRACE_PERIOD_DAYS || company.status === 'bankrupt') return;
+    if (!shouldEmitSharePriceWarningCrossing(previousPrice, sharePrice, baselineSharePrice, isBitcoinStandard)) return;
+    const description = getSharePriceWarningDescription(company.name, sharePrice, isBitcoinStandard);
+    appendSharePriceWarningEvent(state, company, sharePrice, description);
+    lastWarnedByCompany.set(company.id, nowMs);
+}
