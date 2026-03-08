@@ -20,9 +20,8 @@ import {
 import { RandomNumberGenerator } from 'multiplayer-framework/shared';
 import { calculatePortfolioValue } from '$lib/game/market/investments';
 import { CorporateCalculator } from '$lib/game/company/CorporateCalculator';
-import { clearCompanyEmployees } from '$lib/game/company/clearCompanyEmployees';
 import { appendEvent } from '$lib/game/utils/eventLogUtils';
-import { determineBankruptcyCause } from './companyBankruptcyCause';
+import { declareValuationBankruptcy, declareSharePriceBankruptcy } from './companyBankruptcy';
 
 export interface UpdateCompanyOptions {
     /** Previous tick share price; when provided and we declare share-price bankruptcy, we may append a share_price_warning first if we crossed the 20% threshold. */
@@ -186,68 +185,6 @@ function applyDailyBudgetConsumption(company: Company, macro: GameState['macro']
     if (remaining !== undefined) {
         company.weeklyBudgetRemaining = Math.max(0, remaining - consumption);
     }
-}
-
-function declareValuationBankruptcy(
-    company: Company,
-    state: GameState,
-    previousValuation: number,
-    rawValuation: number,
-    dailyRevenue: number,
-    dailyCosts: DailyCosts
-): void {
-    company.status = 'bankrupt';
-    company.valuation = 0;
-    company.sharePrice = 0;
-    const portfolioValue = calculatePortfolioValue(company.portfolio, state.macro, state.companies);
-    company.netWorth =
-        company.cash + 0 + portfolioValue - (company.totalDebt ?? 0);
-    company.bankruptcyCause = determineBankruptcyCause(
-        company,
-        state,
-        previousValuation,
-        rawValuation,
-        dailyRevenue,
-        dailyCosts
-    );
-    clearCompanyEmployees(company);
-    appendBankruptEvent(state, company);
-}
-
-function declareSharePriceBankruptcy(company: Company, state: GameState, isBitcoinStandard: boolean): void {
-    company.status = 'bankrupt';
-    company.valuation = 0;
-    company.sharePrice = 0;
-    const portfolioValue = calculatePortfolioValue(company.portfolio, state.macro, state.companies);
-    company.netWorth =
-        company.cash + 0 + portfolioValue - (company.totalDebt ?? 0);
-    const desc = isBitcoinStandard
-        ? "Your company's stock price fell below 1% of its start-of-year level, triggering automatic delisting and bankruptcy."
-        : "Your company's stock price fell below $0.001, triggering automatic delisting and bankruptcy.";
-    company.bankruptcyCause = {
-        type: 'market_forces',
-        description: desc,
-        details: {}
-    };
-    clearCompanyEmployees(company);
-    appendBankruptEvent(state, company);
-    const timeControl = state.timeControl;
-    if (timeControl?.removePlayerVote) {
-        timeControl.removePlayerVote(company.founderId);
-    }
-    company.timeVote = 0;
-}
-
-function appendBankruptEvent(state: GameState, company: Company): void {
-    appendEvent(state, {
-        id: uuidv4(),
-        type: 'company_bankrupt',
-        timestamp: new Date(state.currentDate),
-        title: 'Company Bankrupt',
-        description: `${company.name} has gone bankrupt.`,
-        companyId: company.id,
-        companyName: company.name
-    });
 }
 
 /**

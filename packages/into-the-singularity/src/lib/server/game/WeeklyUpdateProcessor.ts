@@ -58,139 +58,123 @@ export function processWeeklyUpdates(state: GameState): void {
 
     for (const company of state.companies.values()) {
         if (company.status !== 'active') continue;
-
-        // 1. Process hiring/firing
-        processWorkforceChanges(company, state);
-
-        // 2. Apply R&D spending
-        const weeklyRD = calculateWeeklySpending(company, 'rd', state.macro);
-        if (weeklyRD > 0) {
-            const prefs = INDUSTRY_BUDGET_PREFERENCES[company.industry];
-            const rdMin = getMinAdvisable(prefs.rdGuidance, prefs.rdMin ?? 10);
-            const rdEffectiveness = getSpendingEffectivenessMultiplier(
-                company.weeklyBudget.rdPercent,
-                rdMin
-            );
-            CorporateCalculator.updateProductQuality(company, weeklyRD * rdEffectiveness, state.macro);
-            if (company.techState.rdFocus) {
-                applyRDInvestment(company, weeklyRD, company.techState.rdFocus, state.macro);
-            }
-            const costPerPatent =
-                RD_BASE_COST_PER_PATENT * getPurchasingPowerMultiplier(state.macro);
-            const discoveredPatent = applyRDToPatents(company, weeklyRD, costPerPatent);
-            if (discoveredPatent) {
-                appendEvent(state, {
-                    id: uuidv4(),
-                    type: 'patent_discovered',
-                    timestamp: new Date(state.currentDate),
-                    title: discoveredPatent.name,
-                    description: discoveredPatent.description,
-                    companyId: company.id,
-                    companyName: company.name,
-                    data: { patentId: discoveredPatent.id }
-                });
-            }
-        }
-
-        // 3. Apply marketing spending
-        const weeklyMarketing = calculateWeeklySpending(company, 'marketing', state.macro);
-        if (weeklyMarketing > 0) {
-            const prefs = INDUSTRY_BUDGET_PREFERENCES[company.industry];
-            const mktMin = getMinAdvisable(prefs.marketingGuidance, 5);
-            const mktEffectiveness = getSpendingEffectivenessMultiplier(
-                company.weeklyBudget.marketingPercent,
-                mktMin
-            );
-            CorporateCalculator.updateBrandStrength(
-                company,
-                weeklyMarketing * mktEffectiveness,
-                state.macro
-            );
-        }
-        const brandDecay = getWeeklyBrandDecay(company);
-        if (brandDecay > 0) {
-            company.brandStrength = Math.max(0, company.brandStrength - brandDecay);
-        }
-        const brandCap = getMaxAchievableBrand(company.weeklyBudget, company.industry);
-        if (company.brandStrength < BRAND_RECOVERY_THRESHOLD && brandDecay === 0) {
-            company.brandStrength = Math.min(
-                brandCap,
-                company.brandStrength + BRAND_RECOVERY_BONUS_PER_WEEK
-            );
-        }
-
-        // 4. Apply engineering spending
-        const weeklyEngineering = calculateWeeklySpending(company, 'engineering', state.macro);
-        if (weeklyEngineering > 0) {
-            applyEngineeringEffects(company, weeklyEngineering);
-        }
-
-        // 5. Apply manufacturing spending
-        const weeklyManufacturing = calculateWeeklySpending(company, 'manufacturing', state.macro);
-        if (weeklyManufacturing > 0) {
-            applyManufacturingEffects(company, weeklyManufacturing);
-        }
-        const qualityDecay = getWeeklyQualityDecay(company);
-        if (qualityDecay > 0) {
-            company.productQuality = Math.max(0, company.productQuality - qualityDecay);
-        }
-        const qualityCap = getMaxAchievableQuality(company.weeklyBudget, company.industry);
-        if (company.productQuality < QUALITY_RECOVERY_THRESHOLD && qualityDecay === 0) {
-            company.productQuality = Math.min(
-                qualityCap,
-                company.productQuality + QUALITY_RECOVERY_BONUS_PER_WEEK
-            );
-        }
-        company.productQuality = Math.min(company.productQuality, qualityCap);
-        company.brandStrength = Math.min(company.brandStrength, brandCap);
-
-        // 6. Process investment orders
-        if (company.weeklyBudget.investmentOrders.length > 0) {
-            processInvestmentOrders(company, state.macro, state.companies);
-            company.weeklyBudget.investmentOrders = []; // Clear processed orders
-        }
-
-        // 7. Process loans
-        processLoans(company);
-
-        // 8. Process AI stock buyback (under Bitcoin standard)
-        const buybackAmount = company.weeklyBudget.stockBuybackAmount ?? 0;
-        if (company.isAI && buybackAmount > 0 && company.sharePrice > 0 && company.cash >= buybackAmount) {
-            const sharesToRetire = Math.floor(buybackAmount / company.sharePrice);
-            const newSharesOutstanding = company.sharesOutstanding - sharesToRetire;
-            if (sharesToRetire > 0 && newSharesOutstanding >= MIN_SHARES_OUTSTANDING) {
-                company.cash -= buybackAmount;
-                company.sharesOutstanding = newSharesOutstanding;
-                company.sharePrice = company.valuation / company.sharesOutstanding;
-                const portfolioValue = calculatePortfolioValue(
-                    company.portfolio,
-                    state.macro,
-                    state.companies
-                );
-                company.netWorth =
-                    company.cash +
-                    company.valuation +
-                    portfolioValue -
-                    (company.totalDebt ?? 0);
-            }
-        }
-        if (company.weeklyBudget.stockBuybackAmount != null) {
-            company.weeklyBudget.stockBuybackAmount = 0;
-        }
-
-        // 9. Update credit line
-        updateCreditLine(company, state.macro);
-
-        // 10. Reset weekly revenue counter
-        company.weeklyRevenue = 0;
+        processOneCompanyWeekly(company, state);
     }
 
-    // 11. Redistribute market share by industry (quality, brand, growth, floor 0.01%, cap)
+    // Redistribute market share by industry (quality, brand, growth, floor 0.01%, cap)
     CorporateCalculator.redistributeMarketShareByIndustry(state.companies, state.macro);
 
-    // 12. Prune proposals to prevent unbounded memory growth in long games
     cleanupExpiredProposals(state);
     pruneOldProposals(state);
+}
+
+export function processOneCompanyWeekly(company: Company, state: GameState): void {
+    processWorkforceChanges(company, state);
+
+    const weeklyRD = calculateWeeklySpending(company, 'rd', state.macro);
+    if (weeklyRD > 0) {
+        const prefs = INDUSTRY_BUDGET_PREFERENCES[company.industry];
+        const rdMin = getMinAdvisable(prefs.rdGuidance, prefs.rdMin ?? 10);
+        const rdEffectiveness = getSpendingEffectivenessMultiplier(
+            company.weeklyBudget.rdPercent,
+            rdMin
+        );
+        CorporateCalculator.updateProductQuality(company, weeklyRD * rdEffectiveness, state.macro);
+        if (company.techState.rdFocus) {
+            applyRDInvestment(company, weeklyRD, company.techState.rdFocus, state.macro);
+        }
+        const costPerPatent =
+            RD_BASE_COST_PER_PATENT * getPurchasingPowerMultiplier(state.macro);
+        const discoveredPatent = applyRDToPatents(company, weeklyRD, costPerPatent);
+        if (discoveredPatent) {
+            appendEvent(state, {
+                id: uuidv4(),
+                type: 'patent_discovered',
+                timestamp: new Date(state.currentDate),
+                title: discoveredPatent.name,
+                description: discoveredPatent.description,
+                companyId: company.id,
+                companyName: company.name,
+                data: { patentId: discoveredPatent.id }
+            });
+        }
+    }
+
+    const weeklyMarketing = calculateWeeklySpending(company, 'marketing', state.macro);
+    if (weeklyMarketing > 0) {
+        const prefs = INDUSTRY_BUDGET_PREFERENCES[company.industry];
+        const mktMin = getMinAdvisable(prefs.marketingGuidance, 5);
+        const mktEffectiveness = getSpendingEffectivenessMultiplier(
+            company.weeklyBudget.marketingPercent,
+            mktMin
+        );
+        CorporateCalculator.updateBrandStrength(
+            company,
+            weeklyMarketing * mktEffectiveness,
+            state.macro
+        );
+    }
+    const brandDecay = getWeeklyBrandDecay(company);
+    if (brandDecay > 0) {
+        company.brandStrength = Math.max(0, company.brandStrength - brandDecay);
+    }
+    const brandCap = getMaxAchievableBrand(company.weeklyBudget, company.industry);
+    if (company.brandStrength < BRAND_RECOVERY_THRESHOLD && brandDecay === 0) {
+        company.brandStrength = Math.min(
+            brandCap,
+            company.brandStrength + BRAND_RECOVERY_BONUS_PER_WEEK
+        );
+    }
+
+    const weeklyEngineering = calculateWeeklySpending(company, 'engineering', state.macro);
+    if (weeklyEngineering > 0) applyEngineeringEffects(company, weeklyEngineering);
+
+    const weeklyManufacturing = calculateWeeklySpending(company, 'manufacturing', state.macro);
+    if (weeklyManufacturing > 0) applyManufacturingEffects(company, weeklyManufacturing);
+    const qualityDecay = getWeeklyQualityDecay(company);
+    if (qualityDecay > 0) {
+        company.productQuality = Math.max(0, company.productQuality - qualityDecay);
+    }
+    const qualityCap = getMaxAchievableQuality(company.weeklyBudget, company.industry);
+    if (company.productQuality < QUALITY_RECOVERY_THRESHOLD && qualityDecay === 0) {
+        company.productQuality = Math.min(
+            qualityCap,
+            company.productQuality + QUALITY_RECOVERY_BONUS_PER_WEEK
+        );
+    }
+    company.productQuality = Math.min(company.productQuality, qualityCap);
+    company.brandStrength = Math.min(company.brandStrength, brandCap);
+
+    if (company.weeklyBudget.investmentOrders.length > 0) {
+        processInvestmentOrders(company, state.macro, state.companies);
+        company.weeklyBudget.investmentOrders = [];
+    }
+
+    processLoans(company);
+
+    const buybackAmount = company.weeklyBudget.stockBuybackAmount ?? 0;
+    if (company.isAI && buybackAmount > 0 && company.sharePrice > 0 && company.cash >= buybackAmount) {
+        const sharesToRetire = Math.floor(buybackAmount / company.sharePrice);
+        const newSharesOutstanding = company.sharesOutstanding - sharesToRetire;
+        if (sharesToRetire > 0 && newSharesOutstanding >= MIN_SHARES_OUTSTANDING) {
+            company.cash -= buybackAmount;
+            company.sharesOutstanding = newSharesOutstanding;
+            company.sharePrice = company.valuation / company.sharesOutstanding;
+            const portfolioValue = calculatePortfolioValue(
+                company.portfolio,
+                state.macro,
+                state.companies
+            );
+            company.netWorth =
+                company.cash + company.valuation + portfolioValue - (company.totalDebt ?? 0);
+        }
+    }
+    if (company.weeklyBudget.stockBuybackAmount != null) {
+        company.weeklyBudget.stockBuybackAmount = 0;
+    }
+
+    updateCreditLine(company, state.macro);
+    company.weeklyRevenue = 0;
 }
 
 export function getWeeklyBrandDecay(company: Company): number {

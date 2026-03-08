@@ -17,7 +17,7 @@ export function getCurrentGameYear(state: { currentDate: Date | string }): numbe
     return parsed.getFullYear();
 }
 
-function toCompanyList(companies: Map<string, Company> | Record<string, Company>): Company[] {
+export function toCompanyList(companies: Map<string, Company> | Record<string, Company>): Company[] {
     if (companies instanceof Map) {
         return Array.from(companies.values());
     }
