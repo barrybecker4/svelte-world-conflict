@@ -173,7 +173,7 @@
         gameTitle="World Conflict™"
         {userName}
         version={VERSION}
-        creditsLink="https://github.com/barrybecker4/svelte-world-conflict/wiki/World-Conflict-History-and-Credits"
+        creditsLink="https://github.com/barrybecker4/world-conflict/wiki/World-Conflict"
         oncomplete={handleInstructionsComplete}
     />
 {/if}
