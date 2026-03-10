@@ -22,6 +22,14 @@ const LOAD_TIMEOUT_MS = 5000;
 const SAVE_TIMEOUT_MS = 6000;
 const SAVE_MAX_RETRIES = 2;
 
+/** Special gameId for lobby registry - DO-backed list of PENDING game IDs (avoids KV/context split). */
+const LOBBY_REGISTRY_ID = '__lobby__';
+
+export interface LobbyRegistry {
+    gameIds: string[];
+    lastUpdated: number;
+}
+
 export class WebSocketWorkerGameRecordStore {
     private getWorkerBaseUrl(): string {
         return getWorkerHttpUrl(WEBSOCKET_CONFIG, isLocalNodeDev());
@@ -157,6 +165,74 @@ export class WebSocketWorkerGameRecordStore {
             throw new Error(baseDetail + hint);
         }
         throw lastError;
+    }
+
+    async loadLobbyRegistry(): Promise<LobbyRegistry | null> {
+        const baseUrl = this.getWorkerBaseUrl();
+        const url = `${baseUrl}/state?gameId=${encodeURIComponent(LOBBY_REGISTRY_ID)}`;
+        try {
+            const res = await fetch(url, {
+                method: 'GET',
+                headers: { 'Content-Type': 'application/json' },
+                signal: AbortSignal.timeout(LOAD_TIMEOUT_MS)
+            });
+            if (res.status === 404) return null;
+            if (!res.ok) return null;
+            const data = (await res.json()) as { gameRecord?: LobbyRegistry };
+            const reg = data.gameRecord;
+            if (!reg || !Array.isArray(reg.gameIds)) return null;
+            return reg;
+        } catch {
+            return null;
+        }
+    }
+
+    async addToLobbyRegistry(gameId: string): Promise<void> {
+        const baseUrl = this.getWorkerBaseUrl();
+        const url = `${baseUrl}/state?gameId=${encodeURIComponent(LOBBY_REGISTRY_ID)}`;
+        const existing = await this.loadLobbyRegistry();
+        const gameIds = existing?.gameIds ?? [];
+        if (gameIds.includes(gameId)) return;
+        gameIds.push(gameId);
+        const body = JSON.stringify({
+            gameRecord: { gameIds, lastUpdated: Date.now() }
+        });
+        try {
+            const res = await fetch(url, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body,
+                signal: AbortSignal.timeout(SAVE_TIMEOUT_MS)
+            });
+            if (!res.ok) {
+                logger.warn(`[WebSocketWorkerGameRecordStore] addToLobbyRegistry failed (${res.status})`);
+            }
+        } catch (error) {
+            if (!isConnectionError(error)) {
+                logger.warn('[WebSocketWorkerGameRecordStore] addToLobbyRegistry error:', error);
+            }
+        }
+    }
+
+    async removeFromLobbyRegistry(gameId: string): Promise<void> {
+        const existing = await this.loadLobbyRegistry();
+        if (!existing?.gameIds?.length) return;
+        const gameIds = existing.gameIds.filter(id => id !== gameId);
+        if (gameIds.length === existing.gameIds.length) return;
+        const baseUrl = this.getWorkerBaseUrl();
+        const url = `${baseUrl}/state?gameId=${encodeURIComponent(LOBBY_REGISTRY_ID)}`;
+        try {
+            await fetch(url, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    gameRecord: { gameIds, lastUpdated: Date.now() }
+                }),
+                signal: AbortSignal.timeout(SAVE_TIMEOUT_MS)
+            });
+        } catch {
+            // Best-effort
+        }
     }
 
     async deleteGame(gameId: string): Promise<void> {

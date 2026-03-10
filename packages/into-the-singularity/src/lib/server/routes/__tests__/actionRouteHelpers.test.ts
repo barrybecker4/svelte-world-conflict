@@ -1,0 +1,54 @@
+import { describe, it, expect } from 'vitest';
+import {
+    actionErrorToStatus,
+    buildActionPayload,
+    parseActionType
+} from '../actionRouteHelpers';
+
+describe('actionErrorToStatus', () => {
+    it('returns 404 for "not found" messages', () => {
+        expect(actionErrorToStatus('Player not found')).toBe(404);
+        expect(actionErrorToStatus('Game not found')).toBe(404);
+    });
+
+    it('returns 400 for "Invalid" messages', () => {
+        expect(actionErrorToStatus('Invalid budget')).toBe(400);
+        expect(actionErrorToStatus('Invalid action')).toBe(400);
+    });
+
+    it('returns 403 for other messages', () => {
+        expect(actionErrorToStatus('Not your turn')).toBe(403);
+        expect(actionErrorToStatus('Forbidden')).toBe(403);
+    });
+});
+
+describe('parseActionType', () => {
+    it('returns action type for valid actions', () => {
+        expect(parseActionType('policy_vote')).toBe('policy_vote');
+        expect(parseActionType('budget_update')).toBe('budget_update');
+    });
+
+    it('returns null for invalid action', () => {
+        expect(parseActionType('invalid_action')).toBeNull();
+        expect(parseActionType('')).toBeNull();
+    });
+});
+
+describe('buildActionPayload', () => {
+    it('returns success only when no result and no gameState', () => {
+        const payload = buildActionPayload(null);
+        expect(payload).toEqual({ success: true });
+    });
+
+    it('includes assetTrade when result has assetTrade', () => {
+        const result = { assetTrade: { quantity: 10, executedPrice: 100 } };
+        const payload = buildActionPayload(result);
+        expect(payload).toEqual({ success: true, assetTrade: result.assetTrade });
+    });
+
+    it('includes gameState when provided', () => {
+        const gameState = { config: {}, eventLog: [] } as never;
+        const payload = buildActionPayload(null, gameState);
+        expect(payload).toEqual({ success: true, gameState });
+    });
+});

@@ -1,5 +1,4 @@
 <script lang="ts">
-    import { browser } from '$app/environment';
     import { onMount } from 'svelte';
     import { GameInstructionsModal, Lobby, useLobbyWebSocket } from 'shared-ui';
     import Home from '$lib/components/home/Home.svelte';
@@ -7,20 +6,14 @@
     import JoinGameDialog from '$lib/components/lobby/JoinGameDialog.svelte';
     import NameInputDialog from '$lib/components/lobby/NameInputDialog.svelte';
     import GameCard from '$lib/components/lobby/GameCard.svelte';
-    import {
-        fetchGamesForLobby,
-        getOptimisticGameFromMessage,
-        mergeOptimisticIntoGames,
-        submitJoinGame,
-        submitCreateGame,
-        type GameCreatedPayload,
-        type LobbyGame
-    } from '$lib/routes/home/lobbyState';
+    import { fetchGamesForLobby, submitJoinGame, submitCreateGame } from '$lib/routes/home/lobbyState';
+    import type { LobbyGame, GameCreatedPayload } from '$lib/routes/home/lobbyState';
     import { loadPlayerName, savePlayerName } from '$lib/client/stores/clientStorage';
     import { TUTORIAL_CARDS } from '$lib/game/constants/tutorialContent';
     import { VERSION } from '$lib/version';
-    import type { PlayerSetup } from '$lib/game/types';
     import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
+    import type { PlayerSetup } from '$lib/game/types';
+    import { logger } from 'multiplayer-framework/shared';
 
     type View = 'home' | 'lobby' | 'configure';
 
@@ -38,51 +31,74 @@
     let pendingJoinSlotIndex = $state<number | null>(null);
     let isInitialLoad = $state(true);
 
-    onMount(() => {
-        const storedName = loadPlayerName();
-        userName = storedName ?? '';
-        if (storedName) {
-            playerName = storedName;
-            showNameInput = false;
-            loadGames();
-        }
-    });
-
-    $effect(() => {
-        if (!browser || currentView !== 'lobby' || showNameInput) return;
-        loadGames();
-    });
-
-    const LOBBY_POLL_MS = 2000;
-    $effect(() => {
-        if (!browser || currentView !== 'lobby' || showNameInput) return;
-        const intervalId = setInterval(() => loadGames(), LOBBY_POLL_MS);
-        return () => clearInterval(intervalId);
-    });
-
     useLobbyWebSocket({
         config: WEBSOCKET_CONFIG,
         gameIdentifier: 'into-the-singularity',
-        onUpdate: handleLobbyUpdate,
-        enabled: () => currentView === 'lobby' && !showNameInput
+        onUpdate: (msg) => {
+            if (msg?.event === 'gameCreated' && msg?.game) {
+                const g = msg.game as LobbyGame;
+                if (!games.some(x => x.gameId === g.gameId)) {
+                    games = [g, ...games].sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0));
+                }
+            } else {
+                loadGamesWithRetry();
+            }
+        },
+        enabled: () => currentView === 'lobby' && !showNameInput,
+        onError: (err) => {
+            error = `WebSocket connection failed: ${err.message}. Please refresh the page.`;
+            logger.error('[Lobby] WebSocket connection failed:', err);
+        }
     });
 
-    function handleLobbyUpdate(message?: import('multiplayer-framework/shared').LobbyUpdateMessage) {
-        const optimisticGame = getOptimisticGameFromMessage(message);
-        if (optimisticGame) {
-            games = mergeOptimisticIntoGames(games, optimisticGame);
+    onMount(() => {
+        const stored = loadPlayerName();
+        if (stored) {
+            playerName = stored;
+            userName = stored;
+            showNameInput = false;
+            loadGamesWithRetry();
         }
-        loadGames(optimisticGame);
-    }
+    });
 
-    async function loadGames(optimisticGame?: LobbyGame) {
+    async function loadGames() {
         if (isInitialLoad) loading = true;
         error = null;
-        const result = await fetchGamesForLobby(optimisticGame);
-        games = result.games;
-        error = result.error;
-        loading = false;
-        isInitialLoad = false;
+        try {
+            const result = await fetchGamesForLobby();
+            games = result.games;
+            if (result.error) error = result.error;
+        } catch (err) {
+            error = err instanceof Error ? err.message : 'Failed to load games';
+            logger.error('Failed to load games:', err);
+        } finally {
+            loading = false;
+            isInitialLoad = false;
+        }
+    }
+
+    async function loadGamesWithRetry() {
+        await loadGames();
+        if (games.length === 0) {
+            setTimeout(() => loadGames(), 1000);
+        }
+    }
+
+    function setView(next: View) {
+        previousView = currentView;
+        currentView = next;
+    }
+
+    function handleNameSubmit(name: string) {
+        playerName = name;
+        savePlayerName(name);
+        showNameInput = false;
+        loadGames();
+    }
+
+    function handleNameChange(name: string) {
+        playerName = name;
+        savePlayerName(name);
     }
 
     function handleJoinGame(gameId: string, slotIndex: number) {
@@ -110,34 +126,12 @@
         pendingJoinSlotIndex = null;
     }
 
-    function handleNameSubmit(name: string) {
-        playerName = name;
-        savePlayerName(name);
-        showNameInput = false;
-        loadGames();
-    }
-
-    function handleNameChange(name: string) {
-        playerName = name;
-        savePlayerName(name);
-    }
-
-    function handleGameJoin(
-        event: { gameId: string; slotIndex: number } | CustomEvent<{ gameId: string; slotIndex: number }>
-    ) {
-        const gameId = 'detail' in event ? event.detail.gameId : event.gameId;
-        const slotIndex = 'detail' in event ? event.detail.slotIndex : event.slotIndex;
-        handleJoinGame(gameId, slotIndex);
-    }
-
-    function setView(next: View) {
-        previousView = currentView;
-        currentView = next;
+    function handleGameJoin(event: { gameId: string; slotIndex: number }) {
+        handleJoinGame(event.gameId, event.slotIndex);
     }
 
     function openHowToPlay() {
-        const name = loadPlayerName();
-        userName = name || '';
+        userName = loadPlayerName() || '';
         showInstructionsModal = true;
     }
 
@@ -146,14 +140,11 @@
     }
 
     function handleConfigurationClose() {
-        currentView = previousView === 'configure' ? 'home' : previousView;
+        setView(previousView === 'configure' ? 'home' : previousView);
     }
 
     async function handleGameCreated(payload: GameCreatedPayload) {
-        const fallback = () => {
-            currentView = previousView === 'configure' ? 'home' : previousView;
-        };
-        const result = await submitCreateGame(payload, fallback);
+        const result = await submitCreateGame(payload, () => setView(previousView === 'configure' ? 'home' : previousView));
         if (result.error) {
             alert(`Failed to create game: ${result.error}`);
         }
@@ -172,12 +163,19 @@
 {/if}
 
 {#if currentView === 'home'}
-    <Home onPlayLobby={() => setView('lobby')} onConfigureNewGame={() => setView('configure')} onHowToPlay={openHowToPlay} />
+    <Home
+        onPlayLobby={() => setView('lobby')}
+        onConfigureNewGame={() => setView('configure')}
+        onHowToPlay={openHowToPlay}
+    />
 {/if}
 
 {#if currentView === 'lobby'}
     {#if showNameInput}
-        <NameInputDialog {playerName} onSubmit={handleNameSubmit} />
+        <NameInputDialog
+            bind:playerName
+            onSubmit={handleNameSubmit}
+        />
     {:else}
         <JoinGameDialog
             isOpen={showJoinDialog}
@@ -208,5 +206,8 @@
 {/if}
 
 {#if currentView === 'configure'}
-    <GameConfiguration onclose={handleConfigurationClose} ongameCreated={handleGameCreated} />
+    <GameConfiguration
+        onclose={handleConfigurationClose}
+        ongameCreated={handleGameCreated}
+    />
 {/if}

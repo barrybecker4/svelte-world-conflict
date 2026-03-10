@@ -1,7 +1,3 @@
-/**
- * API endpoint for leaving a game (from waiting room)
- */
-
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { GameStorage } from '$lib/server/storage/GameStorage';
@@ -41,13 +37,13 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             return json({ error: 'Can only leave pending games' }, { status: 400 });
         }
 
-        const player = game.players.find((p: PlayerRecord) => p.playerId === playerId);
+        const player = game.players.find(p => p.playerId === playerId);
 
         if (!player) {
             return json({ error: 'Player not found in this game' }, { status: 404 });
         }
 
-        const remainingHumans = game.players.filter((p: PlayerRecord) => !p.isAI && p.playerId !== playerId).length;
+        const remainingHumans = game.players.filter(p => !p.isAI && p.playerId !== playerId).length;
         if (remainingHumans === 0) {
             return await deleteGameWhenAllLeft(storage, validGameId);
         }
@@ -78,7 +74,7 @@ async function removePlayerAndNotify(
     playerId: string,
     player: PlayerRecord
 ): Promise<Response> {
-    const updatedPlayers = game.players.filter((p: PlayerRecord) => p.playerId !== playerId);
+    const updatedPlayers = game.players.filter(p => p.playerId !== playerId);
     const updatedGame = {
         ...game,
         players: updatedPlayers,

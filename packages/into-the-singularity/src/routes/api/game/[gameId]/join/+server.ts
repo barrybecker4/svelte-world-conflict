@@ -1,7 +1,3 @@
-/**
- * API route for joining an existing game
- */
-
 import type { RequestHandler } from './$types';
 import { handleApiError, requirePlatform } from '$lib/server/api-utils';
 import { handleJoinGame } from '$lib/server/routes/joinHandler';

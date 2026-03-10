@@ -1,7 +1,3 @@
-/**
- * API route for getting game state
- */
-
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { GameStorage } from '$lib/server/storage/GameStorage';
