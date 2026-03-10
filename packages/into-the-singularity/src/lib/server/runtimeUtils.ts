@@ -14,3 +14,13 @@ export function isLocalNodeDev(): boolean {
     const isNode = !!maybeProcess?.versions?.node;
     return isNode && (import.meta.env?.DEV ?? false);
 }
+
+/**
+ * True only in local Node dev when ALLOW_KV_FALLBACK is set; otherwise false (fail fast).
+ */
+export function isKvFallbackAllowed(): boolean {
+    if (!isLocalNodeDev()) return false;
+    const maybeProcess = typeof globalThis !== 'undefined' ? (globalThis as unknown as { process?: { env?: Record<string, string> } }).process : undefined;
+    const env = maybeProcess?.env;
+    return env?.ALLOW_KV_FALLBACK === 'true';
+}
