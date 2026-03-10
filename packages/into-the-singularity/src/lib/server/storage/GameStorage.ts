@@ -20,6 +20,7 @@ import {
     removeFromOpenGamesCache,
     getOpenGamesCache
 } from './OpenGamesCache';
+import { STALE_ACTIVE_GAME_TIMEOUT_MS } from '$lib/game/constants';
 
 export interface StoredGameRecord extends Omit<GameRecord, 'gameState' | 'playerSetups'> {
     gameState?: GameState | GameStateData | null;
@@ -81,6 +82,12 @@ export interface GameStorageRemoteContext {
     remoteStore: WebSocketWorkerGameRecordStore;
 }
 
+const ACTIVE_GAMES_REGISTRY_KEY = 'its_active_games';
+
+interface ActiveGamesRegistry {
+    gameIds: string[];
+}
+
 export class GameStorage {
     private readonly storage: KVStorageAdapter;
     private readonly remoteContext: GameStorageRemoteContext;
@@ -109,6 +116,47 @@ export class GameStorage {
         const platform = this.remoteContext.platform;
         if (!platform) return null;
         return GameStatsService.create(platform);
+    }
+
+    async getActiveGameIds(): Promise<string[]> {
+        const reg = await this.storage.get<ActiveGamesRegistry>(ACTIVE_GAMES_REGISTRY_KEY);
+        return Array.isArray(reg?.gameIds) ? reg.gameIds : [];
+    }
+
+    async addToActiveRegistry(gameId: string): Promise<void> {
+        const reg = await this.storage.get<ActiveGamesRegistry>(ACTIVE_GAMES_REGISTRY_KEY);
+        const gameIds = Array.isArray(reg?.gameIds) ? reg.gameIds : [];
+        if (gameIds.includes(gameId)) return;
+        gameIds.push(gameId);
+        await this.storage.put(ACTIVE_GAMES_REGISTRY_KEY, { gameIds });
+    }
+
+    async removeFromActiveRegistry(gameId: string): Promise<void> {
+        const reg = await this.storage.get<ActiveGamesRegistry>(ACTIVE_GAMES_REGISTRY_KEY);
+        if (!reg?.gameIds?.length) return;
+        const gameIds = reg.gameIds.filter(id => id !== gameId);
+        if (gameIds.length === reg.gameIds.length) return;
+        await this.storage.put(ACTIVE_GAMES_REGISTRY_KEY, { gameIds });
+    }
+
+    /**
+     * Delete ACTIVE games that have had no activity for STALE_ACTIVE_GAME_TIMEOUT_MS.
+     * Call when loading historical stats so abandoned games are recorded and players appear in "Who Played".
+     */
+    async cleanupStaleActiveGames(): Promise<void> {
+        const gameIds = await this.getActiveGameIds();
+        if (!gameIds.length) return;
+        const now = Date.now();
+        for (const gameId of gameIds) {
+            try {
+                const meta = await this.getGameMeta(gameId);
+                if (!meta || now - meta.lastUpdateAt < STALE_ACTIVE_GAME_TIMEOUT_MS) continue;
+                await this.deleteGame(gameId);
+                logger.debug(`[GameStorage] Cleaned up stale ACTIVE game ${gameId}`);
+            } catch (error) {
+                logger.warn(`[GameStorage] Error cleaning stale game ${gameId}:`, error);
+            }
+        }
     }
 
     /**
@@ -214,6 +262,7 @@ export class GameStorage {
         }
 
         if (game.status === 'COMPLETED') {
+            await this.removeFromActiveRegistry(game.gameId);
             // Persist to KV so getGame() finds it after we clear DO; then clear DO to free storage and reduce requests.
             await this.storage.put<StoredGameRecord>(`its_game:${game.gameId}`, toStoredGameRecord(game));
             await this.remoteContext.remoteStore.removeFromLobbyRegistry(game.gameId);
@@ -244,6 +293,7 @@ export class GameStorage {
 
             await removeFromOpenGamesCache(game.gameId, this.storage);
             await this.remoteContext.remoteStore.removeFromLobbyRegistry(game.gameId);
+            await this.addToActiveRegistry(game.gameId);
             try {
                 await this.storage.delete(`its_game:${game.gameId}`);
             } catch (error) {
@@ -282,7 +332,7 @@ export class GameStorage {
             const game = await this.getGame(gameId);
             if (game && game.status !== 'COMPLETED') {
                 const statsService = this.getStatsService();
-                await statsService?.recordGameAbandoned(gameId);
+                await statsService?.recordGameAbandoned(game);
             }
         } catch (error) {
             logger.warn(`[GameStorage] Failed to record abandoned stats for ${gameId}:`, error);
@@ -297,6 +347,7 @@ export class GameStorage {
 
         await removeFromOpenGamesCache(gameId, this.storage);
         await this.remoteContext.remoteStore.removeFromLobbyRegistry(gameId);
+        await this.removeFromActiveRegistry(gameId);
         await this.storage.delete(`its_game:${gameId}`);
     }
 

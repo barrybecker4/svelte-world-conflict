@@ -51,6 +51,13 @@ export function computeShowLeaveActions(
     return gameEnded;
 }
 
+export function computeShowBankruptcyButton(
+    companyStatus: string | undefined,
+    hasQuitGame: boolean
+): boolean {
+    return companyStatus === 'active' && !hasQuitGame;
+}
+
 export function updateGameEndFromRecord(
     setters: GameEndStateSetters,
     record: {
