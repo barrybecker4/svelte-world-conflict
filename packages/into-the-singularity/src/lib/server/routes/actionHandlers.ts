@@ -7,6 +7,7 @@ import { v4 as uuidv4 } from 'uuid';
 import { deserializeGameState } from '$lib/game/state/gameStateDeserializer';
 import { calculatePortfolioValue, executeImmediateAssetTrade } from '$lib/game/market/investments';
 import { recordPolicyVote } from '$lib/game/policy/policyQueue';
+import { getMaxLobbyDollars } from '$lib/game/policy/maxLobby';
 import { appendEvent } from '$lib/game/utils/eventLogUtils';
 import { clearCompanyEmployees } from '$lib/game/company/clearCompanyEmployees';
 import { applyGameEndChecks } from '$lib/server/game/gameEndChecks';
@@ -198,11 +199,8 @@ function handlePolicyVote(game: GameRecord, company: Company, playerId: string, 
     if (!questionId || !vote || typeof lobbyDollars !== 'number') return 'Invalid policy vote data';
     if (vote !== 'yes' && vote !== 'no') return 'Vote must be yes or no';
     let gameState = game.gameState!;
-    const maxLobby =
-        gameState.macro.monetaryStandard === 'bitcoin'
-            ? Math.min(company.cash * 0.5, 10_000_000)
-            : Math.min(Math.floor(company.cash * 0.5), 10_000_000);
-    if (lobbyDollars > maxLobby) return 'Lobby amount cannot exceed 50% of available funds';
+    const maxLobby = getMaxLobbyDollars(company.cash);
+    if (lobbyDollars > maxLobby) return 'Lobby amount cannot exceed 10% of available funds (rounded to 1 significant digit)';
     const macroState = gameState.macro;
     if (!(macroState.policyDecisions instanceof Map)) {
         gameState = deserializeGameState(gameState);

@@ -3,6 +3,7 @@
     import { formatGameDate } from '$lib/stores/gameState';
     import { formatCompactCurrency } from '$lib/utils/compactNumberFormatting';
     import { getPolicyImagePath } from '$lib/game/policy/policyImages';
+    import { getMaxLobbyDollars } from '$lib/game/policy/maxLobby';
     import { speak, cancel } from 'multiplayer-framework/shared';
     import { audioSystem } from '$lib/client/audio';
 
@@ -83,10 +84,10 @@
             : playerId in (pendingQuestion.votes || {}))
     );
 
-    const maxLobby = $derived(Math.min(Math.floor(companyCash * 0.5), 10_000_000));
+    const maxLobby = $derived(getMaxLobbyDollars(companyCash));
     const lobbyStep = $derived(maxLobby > 0 ? Math.max(1, Math.min(maxLobby, Math.max(1_000, Math.floor(maxLobby / 100)))) : 1);
     const lobbyError = $derived(
-        lobbyDollars > maxLobby ? 'Cannot exceed 50% of available funds' :
+        lobbyDollars > maxLobby ? 'Cannot exceed 10% of available funds (rounded to 1 significant digit)' :
         lobbyDollars < 0 ? 'Must be non-negative' : null
     );
 
