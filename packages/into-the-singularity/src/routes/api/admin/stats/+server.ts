@@ -1,6 +1,7 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { handleApiError, requirePlatform } from '$lib/server/api-utils';
+import { GameStorage } from '$lib/server/storage/GameStorage';
 import { GameStatsService } from '$lib/server/storage/GameStatsService';
 import { VERSION } from '$lib/version';
 
@@ -11,10 +12,17 @@ const STATS_FIX_VERSION = '2026-01-21-v1';
  * Query params:
  * - date: YYYY-MM-DD format (default: today)
  * - days: Get stats for last N days (default: 1)
+ *
+ * Opening this endpoint (e.g. when loading the historical stats page) triggers cleanup of
+ * abandoned ACTIVE games (no activity for 2h). Those games are recorded as incomplete and
+ * their players appear in "Who Played".
  */
 export const GET: RequestHandler = async ({ url, platform }) => {
     try {
         const validPlatform = requirePlatform(platform);
+        const storage = GameStorage.create(validPlatform);
+        await storage.cleanupStaleActiveGames();
+
         const statsService = GameStatsService.create(validPlatform);
 
         const daysParam = url.searchParams.get('days');

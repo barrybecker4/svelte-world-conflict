@@ -10,6 +10,7 @@
         onPageChange: (page: PageId) => void;
         onOpenDeals: () => void;
         showLeaveActions: boolean;
+        showBankruptcyButton: boolean;
         onLeave: () => void;
         onDeclareBankruptcy: () => void;
         isDeclaringBankruptcy: boolean;
@@ -24,6 +25,7 @@
         onPageChange,
         onOpenDeals,
         showLeaveActions,
+        showBankruptcyButton,
         onLeave,
         onDeclareBankruptcy,
         isDeclaringBankruptcy,
@@ -81,7 +83,7 @@
                     Leave
                 </button>
             {/if}
-            {#if !showLeaveActions}
+            {#if showBankruptcyButton}
                 <button
                     class="bankrupt-button"
                     title="Declare bankruptcy (quit playing)"

@@ -31,6 +31,7 @@
         computeWeWonLastStanding,
         computeWeWon,
         computeShowLeaveActions,
+        computeShowBankruptcyButton,
         updateGameEndFromRecord,
         startGameEndPoll
     } from '$lib/composables/useGameEndState';
@@ -173,6 +174,7 @@
             (macro?.extinctionReached === true)
     );
     let showLeaveActions = $derived(computeShowLeaveActions(hasQuitGame, company?.status, weWon, gameEnded));
+    let showBankruptcyButton = $derived(computeShowBankruptcyButton(company?.status, hasQuitGame));
 
     let gameOverWinnerName = $derived.by(() =>
         getGameOverWinnerName(
@@ -640,7 +642,18 @@
         }
     }
 
-    function handleLeaveToHome() {
+    async function handleLeaveToHome() {
+        if (gameId && playerId) {
+            try {
+                await fetch(`/api/game/${gameId}/leave`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ playerId })
+                });
+            } catch (e) {
+                logger.warn('[GameView] Leave API failed (navigating anyway):', e);
+            }
+        }
         goto('/');
     }
 
@@ -790,6 +803,7 @@
                 onPageChange={(p) => (currentPage = p)}
                 onOpenDeals={() => (showDealModal = true)}
                 showLeaveActions={showLeaveActions}
+                showBankruptcyButton={showBankruptcyButton}
                 onLeave={handleLeaveToHome}
                 onDeclareBankruptcy={() => (showDeclareBankruptcyModal = true)}
                 isDeclaringBankruptcy={isDeclaringBankruptcy}

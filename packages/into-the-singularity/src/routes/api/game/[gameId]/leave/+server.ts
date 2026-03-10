@@ -33,8 +33,18 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             return json({ error: 'Game not found' }, { status: 404 });
         }
 
+        if (game.status === 'ACTIVE') {
+            await storage.deleteGame(validGameId);
+            logger.info(`Player left active game ${validGameId} (recorded as abandoned)`);
+            return json({
+                success: true,
+                message: 'Left game',
+                gameDeleted: true
+            });
+        }
+
         if (game.status !== 'PENDING') {
-            return json({ error: 'Can only leave pending games' }, { status: 400 });
+            return json({ error: 'Can only leave pending or active games' }, { status: 400 });
         }
 
         const player = game.players.find(p => p.playerId === playerId);

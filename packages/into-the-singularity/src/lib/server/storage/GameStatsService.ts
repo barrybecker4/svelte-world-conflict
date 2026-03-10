@@ -35,11 +35,13 @@ function getDateKeyNDaysAgo(daysAgo: number): string {
 function displayNameForPlayer(game: GameRecord, player: GameRecord['players'][0]): string {
     const name = (player.name || '').trim();
     if (name) return name;
-    if (player.companyId && game.gameState?.companies) {
-        const company = game.gameState.companies.get(player.companyId);
-        if (company?.name) return company.name.trim();
-    }
-    return '';
+    const companies = game.gameState?.companies;
+    if (!player.companyId || !companies) return '';
+    const company =
+        companies instanceof Map
+            ? companies.get(player.companyId)
+            : (companies as Record<string, { name?: string }>)[player.companyId];
+    return company?.name?.trim() ?? '';
 }
 
 function updatePlayerCounts(stats: DailyGameStats, game: GameRecord): void {
@@ -110,13 +112,14 @@ export class GameStatsService {
         }
     }
 
-    async recordGameAbandoned(gameId: string): Promise<void> {
+    async recordGameAbandoned(game: GameRecord): Promise<void> {
         try {
             const date = getTodayDateKey();
             const stats = await this.getOrCreateStats(date);
             stats.incompleteGames++;
+            updatePlayerCounts(stats, game);
             await this.saveStats(stats);
-            logger.debug(`Recorded game abandoned for ${date}: ${gameId}`);
+            logger.debug(`Recorded game abandoned for ${date}: ${game.gameId}`);
         } catch (error) {
             logger.error('Error recording game abandoned stats:', error);
         }

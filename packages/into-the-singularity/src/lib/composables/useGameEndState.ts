@@ -10,5 +10,6 @@ export {
     computeWeWonLastStanding,
     computeWeWon,
     computeShowLeaveActions,
+    computeShowBankruptcyButton,
     updateGameEndFromRecord
 } from '$lib/composables/game-end/gameEndSelectors';
