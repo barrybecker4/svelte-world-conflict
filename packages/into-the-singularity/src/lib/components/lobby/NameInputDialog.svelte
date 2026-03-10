@@ -6,7 +6,7 @@
         onSubmit: (name: string) => void;
     }
 
-    let { playerName, onSubmit }: Props = $props();
+    let { playerName = $bindable(), onSubmit }: Props = $props();
     
     let nameInput: HTMLInputElement;
     

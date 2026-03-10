@@ -1,7 +1,3 @@
-/**
- * Handle player events (disconnects, reconnects) from WebSocket worker or client
- */
-
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { logger } from 'multiplayer-framework/shared';

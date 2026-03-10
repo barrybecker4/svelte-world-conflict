@@ -15,6 +15,11 @@ import { serializeGameState } from '$lib/game/state/gameStateSerializer';
 import { WebSocketWorkerGameRecordStore } from './WebSocketWorkerGameRecordStore';
 import { GameStatsService } from './GameStatsService';
 import { isRemoteVersionConflictError } from './versionConflict';
+import {
+    updateOpenGamesCache,
+    removeFromOpenGamesCache,
+    getOpenGamesCache
+} from './OpenGamesCache';
 
 export interface StoredGameRecord extends Omit<GameRecord, 'gameState' | 'playerSetups'> {
     gameState?: GameState | GameStateData | null;
@@ -119,50 +124,50 @@ export class GameStorage {
     }
 
     /**
-     * Get a game by ID
-     *
-     * Storage strategy:
-     * - Try DO first (for ACTIVE/COMPLETED games)
-     * - If DO returns null, try KV (for PENDING games)
+     * Get a game by ID. DO first (ACTIVE), then KV (PENDING). Same pattern as galactic-conflict.
      */
     async getGame(gameId: string): Promise<GameRecord | null> {
-        // Try DO first (for ACTIVE/COMPLETED games)
         try {
             const remote = await this.remoteContext.remoteStore.loadGame(gameId);
             if (remote) {
-                // Always deserialize game state (safe to call on already-deserialized data)
-                // deserializeGameState checks if it's already deserialized and returns early
                 if (remote.gameState) {
                     remote.gameState = deserializeGameState(remote.gameState as GameStateData | GameState);
                 }
-                return remote;
+                if (
+                    remote.playerSetups &&
+                    typeof remote.playerSetups === 'object' &&
+                    !(remote.playerSetups instanceof Map)
+                ) {
+                    remote.playerSetups = new Map(
+                        Object.entries(remote.playerSetups).map(([k, v]) => [Number(k), v])
+                    ) as GameRecord['playerSetups'];
+                }
+                return remote as GameRecord;
             }
         } catch (error) {
-            // WebSocketWorkerGameRecordStore now handles fetch errors internally,
-            // but catch any unexpected errors here
             if (!isConnectionError(error)) {
-                logger.warn(`[GameStorage] Unexpected error loading from DO for ${gameId}, falling back to KV:`, error);
+                logger.warn(`[GameStorage] Error loading from DO for ${gameId}:`, error);
             }
-            // Fall through to KV fallback
         }
 
-        // DO returned null - try KV (for PENDING games)
-        const game = await this.storage.get<StoredGameRecord>(`its_game:${gameId}`);
-        if (!game) {
-            return null;
+        const fromKv = await this.storage.get<StoredGameRecord>(`its_game:${gameId}`);
+        if (fromKv) {
+            if (fromKv.gameState) {
+                fromKv.gameState = deserializeGameState(fromKv.gameState);
+            }
+            if (
+                fromKv.playerSetups &&
+                typeof fromKv.playerSetups === 'object' &&
+                !(fromKv.playerSetups instanceof Map)
+            ) {
+                fromKv.playerSetups = new Map(
+                    Object.entries(fromKv.playerSetups).map(([k, v]) => [Number(k), v])
+                ) as GameRecord['playerSetups'];
+            }
+            return fromKv as GameRecord;
         }
 
-        // Deserialize game state if it exists
-        if (game.gameState) {
-            game.gameState = deserializeGameState(game.gameState);
-        }
-
-        // Deserialize playerSetups object back to Map
-        if (game.playerSetups && typeof game.playerSetups === 'object' && !(game.playerSetups instanceof Map)) {
-            game.playerSetups = new Map(Object.entries(game.playerSetups).map(([k, v]) => [Number(k), v]));
-        }
-
-        return game as GameRecord;
+        return null;
     }
 
     /**
@@ -185,13 +190,33 @@ export class GameStorage {
         }
 
         if (game.status === 'PENDING') {
-            await this.storage.put<StoredGameRecord>(`its_game:${game.gameId}`, toStoredGameRecord(game));
+            const stored = toStoredGameRecord(game);
+            const kvKey = `its_game:${game.gameId}`;
+            await this.storage.put<StoredGameRecord>(kvKey, stored);
+            const verifyRead = await this.storage.get<StoredGameRecord>(kvKey);
+            const kvVerified = !!verifyRead && !!verifyRead.gameId;
+            await updateOpenGamesCache(game, this.storage);
+            let doSuccess = false;
+            try {
+                await this.remoteContext.remoteStore.saveGame(
+                    game.gameId,
+                    stored as unknown as GameRecord,
+                    undefined
+                );
+                doSuccess = true;
+                await this.remoteContext.remoteStore.addToLobbyRegistry(game.gameId);
+            } catch (error) {
+                if (!isConnectionError(error)) {
+                    logger.warn('[GameStorage] Failed to persist PENDING to DO:', error);
+                }
+            }
             return;
         }
 
         if (game.status === 'COMPLETED') {
             // Persist to KV so getGame() finds it after we clear DO; then clear DO to free storage and reduce requests.
             await this.storage.put<StoredGameRecord>(`its_game:${game.gameId}`, toStoredGameRecord(game));
+            await this.remoteContext.remoteStore.removeFromLobbyRegistry(game.gameId);
             try {
                 await this.remoteContext.remoteStore.deleteGame(game.gameId);
             } catch (error) {
@@ -217,8 +242,8 @@ export class GameStorage {
             const saved = await this.remoteContext.remoteStore.saveGame(game.gameId, gameToSave as GameRecord, expectedLastUpdateAt);
             game.lastUpdateAt = saved.lastUpdateAt;
 
-            // Best-effort cleanup: remove any stale PENDING KV record so started games
-            // don't keep showing up in the lobby list (which reads KV).
+            await removeFromOpenGamesCache(game.gameId, this.storage);
+            await this.remoteContext.remoteStore.removeFromLobbyRegistry(game.gameId);
             try {
                 await this.storage.delete(`its_game:${game.gameId}`);
             } catch (error) {
@@ -270,30 +295,78 @@ export class GameStorage {
             logger.warn(`[GameStorage] Error deleting from DO for ${gameId}:`, error);
         }
 
-        // Delete from KV (for PENDING games)
+        await removeFromOpenGamesCache(gameId, this.storage);
+        await this.remoteContext.remoteStore.removeFromLobbyRegistry(gameId);
         await this.storage.delete(`its_game:${gameId}`);
     }
 
     /**
-     * List all open games (PENDING status)
+     * List all open games (PENDING status). Merges cache with storage.list to handle KV eventual
+     * consistency (cache may be stale when another client created a game).
      */
     async listOpenGames(): Promise<GameRecord[]> {
-        const result = await this.storage.list('its_game:');
-        const games: GameRecord[] = [];
-
-        for (const key of result.keys) {
-            const keyName = key.name;
-            const game = await this.storage.get<GameRecord>(keyName);
+        const byGameId = new Map<string, GameRecord>();
+        const doRegistry = await this.remoteContext.remoteStore.loadLobbyRegistry();
+        if (doRegistry?.gameIds?.length) {
+            for (const gid of doRegistry.gameIds) {
+                if (byGameId.has(gid)) continue;
+                const game = await this.remoteContext.remoteStore.loadGame(gid);
+                if (game && game.status === 'PENDING') {
+                    if (game.gameState) {
+                        game.gameState = deserializeGameState(game.gameState as GameStateData | GameState);
+                    }
+                    if (
+                        game.playerSetups &&
+                        typeof game.playerSetups === 'object' &&
+                        !(game.playerSetups instanceof Map)
+                    ) {
+                        game.playerSetups = new Map(
+                            Object.entries(game.playerSetups).map(([k, v]) => [Number(k), v])
+                        ) as GameRecord['playerSetups'];
+                    }
+                    byGameId.set(game.gameId, game);
+                }
+            }
+        }
+        const [cached, listResult] = await Promise.all([
+            getOpenGamesCache(this.storage),
+            this.storage.list('its_game:')
+        ]);
+        if (cached?.games?.length) {
+            for (const g of cached.games) {
+                byGameId.set(g.gameId, {
+                    gameId: g.gameId,
+                    status: 'PENDING',
+                    players: g.players ?? [],
+                    createdAt: g.createdAt,
+                    lastUpdateAt: cached.lastUpdated,
+                    pendingConfiguration: g.pendingConfiguration
+                } as GameRecord);
+            }
+        }
+        const prefix = 'its_game:';
+        for (const key of listResult.keys) {
+            const gameId = key.name.startsWith(prefix) ? key.name.slice(prefix.length) : key.name;
+            if (byGameId.has(gameId)) continue;
+            const game = await this.storage.get<StoredGameRecord>(key.name);
             if (game && game.status === 'PENDING') {
-                // Deserialize game state if it exists
                 if (game.gameState) {
                     game.gameState = deserializeGameState(game.gameState);
                 }
-                games.push(game);
+                if (
+                    game.playerSetups &&
+                    typeof game.playerSetups === 'object' &&
+                    !(game.playerSetups instanceof Map)
+                ) {
+                    game.playerSetups = new Map(
+                        Object.entries(game.playerSetups).map(([k, v]) => [Number(k), v])
+                    );
+                }
+                byGameId.set(game.gameId, game as GameRecord);
             }
         }
-
-        return games.sort((a, b) => b.createdAt - a.createdAt);
+        const final = Array.from(byGameId.values()).sort((a, b) => b.createdAt - a.createdAt);
+        return final;
     }
 
     /**

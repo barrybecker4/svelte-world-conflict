@@ -1,7 +1,3 @@
-/**
- * API route for creating a new game
- */
-
 import type { RequestHandler } from './$types';
 import { handleApiError, requirePlatform } from '$lib/server/api-utils';
 import { handleCreateNewGame } from '$lib/server/routes/newGameRouteHandler';

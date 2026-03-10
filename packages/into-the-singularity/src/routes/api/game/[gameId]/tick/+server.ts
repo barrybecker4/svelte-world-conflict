@@ -1,7 +1,3 @@
-/**
- * Process a game tick (for testing or manual triggering)
- */
-
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import {
@@ -13,7 +9,7 @@ import {
 import { GameStorage } from '$lib/server/storage/GameStorage';
 import { processGameTick } from '$lib/server/game/GameLoopService';
 import { getWinnerCompanyName } from '$lib/server/game/getWinnerCompanyName';
-import type { GameRecord, GameStateData } from '$lib/game/types';
+import type { GameRecord, GameState, GameStateData } from '$lib/game/types';
 import { deserializeGameState } from '$lib/game/state/gameStateDeserializer';
 
 export const POST: RequestHandler = async ({ params, platform }) => {
@@ -62,8 +58,8 @@ function getSerializedStateForResponse(
     if (!updatedGame?.gameState) {
         return undefined;
     }
-    const rawState = updatedGame.gameState;
-    const deserialized = deserializeGameState(rawState as any);
+    const rawState = updatedGame.gameState as GameState | import('$lib/game/types').GameStateData;
+    const deserialized = deserializeGameState(rawState);
     const humanPlayerIds = getHumanPlayerIds(updatedGame);
     const humanIds = humanPlayerIds.size > 0 ? humanPlayerIds : undefined;
     return serializeGameStateForResponse(deserialized, humanIds);
@@ -74,6 +70,12 @@ function getWinnerNameOrNull(updatedGame: GameRecord | null): string | null {
     return getWinnerCompanyName(updatedGame);
 }
 
+function formatCurrentDateForResponse(updatedState: GameState | null | undefined): string | undefined {
+    if (!updatedState?.currentDate) return undefined;
+    const currentDateRaw = updatedState.currentDate;
+    return currentDateRaw instanceof Date ? currentDateRaw.toISOString() : String(currentDateRaw);
+}
+
 function buildTickResponsePayload(
     stateChanged: boolean,
     updatedGame: GameRecord | null,
@@ -81,9 +83,7 @@ function buildTickResponsePayload(
     winnerCompanyName: string | null
 ): Record<string, unknown> {
     const updatedState = updatedGame?.gameState;
-    const currentDateRaw = updatedState?.currentDate;
-    const currentDate =
-        currentDateRaw instanceof Date ? currentDateRaw.toISOString() : currentDateRaw;
+    const currentDate = formatCurrentDateForResponse(updatedState);
     const message = stateChanged ? 'Tick processed, state updated' : 'Tick processed, no changes';
     return {
         success: true,

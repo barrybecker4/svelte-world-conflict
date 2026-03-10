@@ -1,8 +1,3 @@
-/**
- * Process ticks for all active games
- * This endpoint should be called periodically (e.g., via cron or scheduled events)
- */
-
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { handleApiError, requirePlatform } from '$lib/server/api-utils';

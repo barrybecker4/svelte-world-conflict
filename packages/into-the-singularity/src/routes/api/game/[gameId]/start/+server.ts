@@ -1,7 +1,3 @@
-/**
- * API endpoint to start a pending game
- */
-
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { GameStorage } from '$lib/server/storage/GameStorage';

@@ -75,28 +75,16 @@ export async function handleDisconnect(
 }
 
 async function handlePendingDisconnect(
-    storage: GameStorage,
-    game: GameRecord,
-    gameId: string,
-    playerId: string
+    _storage: GameStorage,
+    _game: GameRecord,
+    _gameId: string,
+    _playerId: string
 ): Promise<Response> {
-    game.players = game.players.filter(p => p.playerId !== playerId);
-    const remainingHumans = game.players.filter(p => !p.isAI).length;
-
-    if (remainingHumans === 0) {
-        await storage.deleteGame(gameId);
-        return json({ success: true, removed: true, message: 'All humans left pending game; game deleted' });
-    }
-
-    const expectedLastUpdateAt = game.lastUpdateAt || 0;
-    const conflictResponse = await saveGameWithConflictHandling(storage, game, expectedLastUpdateAt);
-    if (conflictResponse) {
-        return conflictResponse;
-    }
-
-    const notifyPromise = WebSocketNotifications.gameUpdate(game);
-    notifyPromise.catch(() => {});
-    return json({ success: true, removed: true, message: 'Player removed from pending game' });
+    // Do NOT remove players or delete on WebSocket disconnect for PENDING games.
+    // Disconnect is often transient (tab hidden, network blip). Creator switching tabs
+    // to open a joiner would trigger disconnect and incorrectly delete the game.
+    // Only explicit Leave (POST /leave) should remove players or delete.
+    return json({ success: true, message: 'Disconnect acknowledged (pending game unchanged)' });
 }
 
 async function markActivePlayerAway(

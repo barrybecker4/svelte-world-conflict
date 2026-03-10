@@ -1,7 +1,3 @@
-/**
- * API route for getting a game by ID
- */
-
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { GameStorage } from '$lib/server/storage/GameStorage';

@@ -1,51 +1,29 @@
-/**
- * API route for fetching macro history for charts.
- * Returns full macro history; charts filter by period client-side.
- * Prefers in-memory game state when available (avoids stale data from save throttling).
- */
-
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { GameStorage } from '$lib/server/storage/GameStorage';
 import { getGameState } from '$lib/server/game/GameLoopService';
 import { getHumanPlayerIds, handleApiError, requirePlatform } from '$lib/server/api-utils';
 import { serializeGameState } from '$lib/game/state/gameStateSerializer';
+import { formatMacroHistoryResponse } from '$lib/server/routes/macroHistoryHelpers';
 
 export const GET: RequestHandler = async ({ params, platform }) => {
     try {
         const validPlatform = requirePlatform(platform);
-
         const { gameId } = params;
-        const inMemoryState = getGameState(gameId);
-        if (inMemoryState?.macroHistory) {
-            const macroHistory = inMemoryState.macroHistory.map((e) => ({
-                date: e.date instanceof Date ? e.date.toISOString() : e.date,
-                indicators: e.indicators
-            }));
-            const currentDate =
-                inMemoryState.currentDate instanceof Date
-                    ? inMemoryState.currentDate.toISOString()
-                    : String(inMemoryState.currentDate);
-            return json({ macroHistory, currentDate });
+
+        const fromMemory = getMacroDataFromMemory(gameId);
+        if (fromMemory) {
+            return json(formatMacroHistoryResponse(fromMemory.macroHistory, fromMemory.currentDate));
         }
 
-        const storage = GameStorage.create(validPlatform);
-        const game = await storage.getGame(gameId);
-
-        if (!game) {
+        const fromStorage = await getMacroDataFromStorage(gameId, validPlatform);
+        if (fromStorage === null) {
             return json({ error: 'Game not found' }, { status: 404 });
         }
-
-        if (!game.gameState) {
+        if (fromStorage === false) {
             return json({ error: 'Game state not initialized' }, { status: 500 });
         }
-
-        const humanPlayerIds = getHumanPlayerIds(game);
-        const humanIdsOptional = humanPlayerIds.size > 0 ? humanPlayerIds : undefined;
-        const serialized = serializeGameState(game.gameState, humanIdsOptional);
-        const macroHistory = serialized.macroHistory || [];
-        const currentDate = serialized.currentDate;
-        return json({ macroHistory, currentDate });
+        return json(formatMacroHistoryResponse(fromStorage.macroHistory, fromStorage.currentDate));
     } catch (error) {
         return handleApiError(error, 'getting macro history', {
             gameId: params.gameId,
@@ -53,3 +31,29 @@ export const GET: RequestHandler = async ({ params, platform }) => {
         });
     }
 };
+
+function getMacroDataFromMemory(gameId: string): { macroHistory: { date: Date | string; indicators: unknown }[]; currentDate: Date | string } | null {
+    const inMemoryState = getGameState(gameId);
+    if (!inMemoryState?.macroHistory) return null;
+    return {
+        macroHistory: inMemoryState.macroHistory,
+        currentDate: inMemoryState.currentDate
+    };
+}
+
+async function getMacroDataFromStorage(
+    gameId: string,
+    platform: App.Platform
+): Promise<{ macroHistory: { date: string; indicators: unknown }[]; currentDate: string } | null | false> {
+    const storage = GameStorage.create(platform);
+    const game = await storage.getGame(gameId);
+    if (!game) return null;
+    if (!game.gameState) return false;
+    const humanPlayerIds = getHumanPlayerIds(game);
+    const humanIdsOptional = humanPlayerIds.size > 0 ? humanPlayerIds : undefined;
+    const serialized = serializeGameState(game.gameState, humanIdsOptional);
+    return {
+        macroHistory: serialized.macroHistory || [],
+        currentDate: serialized.currentDate
+    };
+}
