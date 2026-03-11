@@ -36,6 +36,10 @@ export const EXTRAORDINARY_EVENTS: BlackSwanEvent[] = [
         severity: 5,
         duration: { type: 'years', count: 5 },
         assetsAffected: ['stock_index'],
+        probabilityModifiersFromPolicy: [
+            { decisionId: 'broadcast_presence', outcome: 'no', multiplier: 0.25 },
+            { decisionId: 'broadcast_presence', outcome: 'yes', multiplier: 2 }
+        ],
         primaryEffects: [
             { type: 'stock_change', factor: 0.8, description: 'Stock markets drop 20%' },
             { type: 'fear_index_change', absolute: 90, description: 'Fear index increases 90 points' },

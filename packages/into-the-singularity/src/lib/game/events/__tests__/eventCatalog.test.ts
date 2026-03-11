@@ -1,5 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { getAvailableEvents, prerequisiteMet } from '$lib/game/events/eventCatalog';
+import {
+    getAvailableEvents,
+    getPolicyProbabilityMultiplier,
+    prerequisiteMet
+} from '$lib/game/events/eventCatalog';
+import type { BlackSwanEvent } from '$lib/game/types';
 
 const macro = (
     overrides: {
@@ -8,6 +13,7 @@ const macro = (
         inflationRate?: number;
         debtToGdp?: number;
         occurredEventIds?: string[];
+        policyDecisions?: Map<string, { outcome: 'yes' | 'no' }>;
     } = {}
 ) => ({
     achievedMilestones: [] as string[],
@@ -133,5 +139,111 @@ describe('getAvailableEvents', () => {
         const result = getAvailableEvents(macro({ occurredEventIds: ['exchange_hack'] }));
         expect(result.find(e => e.id === 'inflation_spike')).toBeDefined();
         expect(result.find(e => e.id === 'nation_btc_reserve')).toBeDefined();
+    });
+
+    it('excludes ai_safety_treaty when ai_global_limits policy decision was NO', () => {
+        const policyDecisions = new Map<string, { outcome: 'yes' | 'no' }>([
+            ['ai_global_limits', { outcome: 'no' }]
+        ]);
+        const result = getAvailableEvents(
+            macro({ achievedMilestones: ['agi'], policyDecisions })
+        );
+        expect(result.find(e => e.id === 'ai_safety_treaty')).toBeUndefined();
+    });
+
+    it('includes ai_safety_treaty when ai_global_limits policy decision was YES or not yet resolved', () => {
+        const withYes = new Map<string, { outcome: 'yes' | 'no' }>([
+            ['ai_global_limits', { outcome: 'yes' }]
+        ]);
+        expect(
+            getAvailableEvents(macro({ achievedMilestones: ['agi'], policyDecisions: withYes }))
+                .find(e => e.id === 'ai_safety_treaty')
+        ).toBeDefined();
+        expect(
+            getAvailableEvents(macro({ achievedMilestones: ['agi'] }))
+                .find(e => e.id === 'ai_safety_treaty')
+        ).toBeDefined();
+    });
+});
+
+describe('getPolicyProbabilityMultiplier', () => {
+    it('returns 1 when event has no probabilityModifiersFromPolicy', () => {
+        const event: BlackSwanEvent = {
+            id: 'test',
+            name: 'Test',
+            description: '',
+            baseProbability: 0.01,
+            severity: 3,
+            duration: { type: 'instant' },
+            primaryEffects: [],
+            secondaryEffects: [],
+            cascadeTriggers: []
+        };
+        const decisions = new Map([['ai_global_limits', { outcome: 'yes' as const }]]);
+        expect(getPolicyProbabilityMultiplier(event, decisions)).toBe(1);
+    });
+
+    it('returns 1 when policyDecisions is empty or undefined', () => {
+        const event: BlackSwanEvent = {
+            id: 'test',
+            name: 'Test',
+            description: '',
+            baseProbability: 0.01,
+            severity: 3,
+            duration: { type: 'instant' },
+            primaryEffects: [],
+            secondaryEffects: [],
+            cascadeTriggers: [],
+            probabilityModifiersFromPolicy: [
+                { decisionId: 'broadcast_presence', outcome: 'no', multiplier: 0.25 }
+            ]
+        };
+        expect(getPolicyProbabilityMultiplier(event, undefined)).toBe(1);
+        expect(getPolicyProbabilityMultiplier(event, new Map())).toBe(1);
+    });
+
+    it('returns matching multiplier when one policy matches', () => {
+        const event: BlackSwanEvent = {
+            id: 'test',
+            name: 'Test',
+            description: '',
+            baseProbability: 0.01,
+            severity: 3,
+            duration: { type: 'instant' },
+            primaryEffects: [],
+            secondaryEffects: [],
+            cascadeTriggers: [],
+            probabilityModifiersFromPolicy: [
+                { decisionId: 'broadcast_presence', outcome: 'no', multiplier: 0.25 },
+                { decisionId: 'broadcast_presence', outcome: 'yes', multiplier: 2 }
+            ]
+        };
+        const decisionsNo = new Map([['broadcast_presence', { outcome: 'no' as const }]]);
+        const decisionsYes = new Map([['broadcast_presence', { outcome: 'yes' as const }]]);
+        expect(getPolicyProbabilityMultiplier(event, decisionsNo)).toBe(0.25);
+        expect(getPolicyProbabilityMultiplier(event, decisionsYes)).toBe(2);
+    });
+
+    it('returns product when multiple modifiers match different policies', () => {
+        const event: BlackSwanEvent = {
+            id: 'test',
+            name: 'Test',
+            description: '',
+            baseProbability: 0.01,
+            severity: 3,
+            duration: { type: 'instant' },
+            primaryEffects: [],
+            secondaryEffects: [],
+            cascadeTriggers: [],
+            probabilityModifiersFromPolicy: [
+                { decisionId: 'broadcast_presence', outcome: 'yes', multiplier: 2 },
+                { decisionId: 'ai_global_limits', outcome: 'yes', multiplier: 0.5 }
+            ]
+        };
+        const decisions = new Map([
+            ['broadcast_presence', { outcome: 'yes' as const }],
+            ['ai_global_limits', { outcome: 'yes' as const }]
+        ]);
+        expect(getPolicyProbabilityMultiplier(event, decisions)).toBe(1);
     });
 });

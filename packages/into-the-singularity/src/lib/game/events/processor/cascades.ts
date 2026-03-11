@@ -55,6 +55,14 @@ function eventCanTriggerFromCascade(state: GameState, eventId: string): boolean 
         event.blockedByEvents.some((blockedEventId) => occurredEventIds.includes(blockedEventId));
     if (isBlocked) return false;
 
+    const policyDecisions = state.macro.policyDecisions;
+    if (event.blockedByPolicy != null && policyDecisions?.size) {
+        const blockedByPolicy = event.blockedByPolicy.some(
+            (b) => policyDecisions.get(b.decisionId)?.outcome === b.outcome
+        );
+        if (blockedByPolicy) return false;
+    }
+
     return true;
 }
 
