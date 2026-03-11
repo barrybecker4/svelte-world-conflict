@@ -59,8 +59,37 @@ export const TECHNOLOGY_DISASTER_EVENTS: BlackSwanEvent[] = [
         ],
         secondaryEffects: [],
         cascadeTriggers: [
+            { targetEvent: 'energy_blackout', probability: 0.25, delay: { type: 'months', count: 6 } },
             { targetEvent: 'ai_revolt', probability: 0.2, delay: { type: 'months', count: 12 } },
             { targetEvent: 'civil_unrest', probability: 0.35, delay: { type: 'months', count: 6 } }
+        ]
+    },
+    {
+        id: 'bioweapon_accident',
+        name: 'Bioweapon Accident',
+        description:
+            'An accidental release of an engineered pathogen from a lab causes casualties and global alarm.',
+        baseProbability: 0.008,
+        severity: 4,
+        duration: { type: 'years', count: 1 },
+        assetsAffected: ['stock_index'],
+        primaryEffects: [
+            {
+                type: 'industry_tam_multiply',
+                target: 'biotech',
+                factor: 0.75,
+                description: 'Biotech industry TAM decreases 25% (trust collapse)'
+            },
+            { type: 'population_change', absolute: -0.02, description: '2% of humanity lost to outbreak' },
+            { type: 'fear_index_change', absolute: 55, description: 'Fear index increases 55 points' },
+            { type: 'stock_change', factor: 0.88, description: 'Stock markets drop 12%' },
+            { type: 'market_sentiment_change', absolute: -25, description: 'Market sentiment drops 25 points' }
+        ],
+        secondaryEffects: [],
+        cascadeTriggers: [
+            { targetEvent: 'pandemic', probability: 0.25, delay: { type: 'months', count: 6 } },
+            { targetEvent: 'civil_unrest', probability: 0.2, delay: { type: 'months', count: 9 } },
+            { targetEvent: 'major_war', probability: 0.18, delay: { type: 'months', count: 12 } }
         ]
     },
     {
@@ -70,6 +99,7 @@ export const TECHNOLOGY_DISASTER_EVENTS: BlackSwanEvent[] = [
         baseProbability: 0.015,
         prerequisites: ['agi', 'humanoid_1_per_10'],
         severity: 5,
+        blockedByEvents: ['ai_safety_treaty'],
         duration: { type: 'years', count: 3 },
         assetsAffected: ['stock_index'],
         primaryEffects: [
