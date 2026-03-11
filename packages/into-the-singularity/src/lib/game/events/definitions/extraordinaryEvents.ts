@@ -50,10 +50,63 @@ export const EXTRAORDINARY_EVENTS: BlackSwanEvent[] = [
         cascadeMode: 'exclusive',
         cascadeTriggers: [
             { targetEvent: 'alien_collaboration', probability: 0.4, delay: { type: 'months', count: 3 } },
-            { targetEvent: 'major_war', probability: 0.3, delay: { type: 'months', count: 6 } },
             { targetEvent: 'pandemic', probability: 0.2, delay: { type: 'months', count: 9 } },
-            { targetEvent: 'humanity_wipeout', probability: 0.1, delay: { type: 'months', count: 12 } }
+            { targetEvent: 'alien_war', probability: 0.4, delay: { type: 'months', count: 6 } }
         ]
+    },
+    {
+        id: 'alien_war',
+        name: 'Alien War',
+        description:
+            'Full-scale conflict with the alien visitors. Humanity fights for survival against overwhelming technology.',
+        baseProbability: 0,
+        severity: 5,
+        duration: { type: 'instant' },
+        assetsAffected: ['stock_index'],
+        primaryEffects: [
+            { type: 'stock_change', factor: 0.6, description: 'Stock markets drop 40%' },
+            { type: 'fear_index_change', absolute: 80, description: 'Fear index increases 80 points' },
+            {
+                type: 'industry_tam_multiply',
+                target: 'defense',
+                factor: 2.0,
+                description: 'Defense industry TAM doubles during wartime mobilization'
+            }
+        ],
+        secondaryEffects: [],
+        cascadeMode: 'exclusive',
+        cascadeTriggers: [
+            { targetEvent: 'humanity_wipeout', probability: 0.8, delay: { type: 'months', count: 12 } },
+            { targetEvent: 'defeat_aliens', probability: 0.2, delay: { type: 'months', count: 18 } }
+        ]
+    },
+    {
+        id: 'defeat_aliens',
+        name: 'Defeat the Aliens',
+        description:
+            'Against the odds, humanity prevails. Captured alien technology accelerates our advancement by decades.',
+        baseProbability: 0,
+        severity: 2,
+        duration: { type: 'instant' },
+        primaryEffects: [
+            {
+                type: 'tech_milestone_unlock',
+                target: 'warp_speed',
+                description: 'Unlock warp speed technology (or energy_free if already unlocked)'
+            },
+            { type: 'gdp_change', absolute: 0.05, description: 'GDP growth increases 5%' },
+            { type: 'market_sentiment_change', absolute: 40, description: 'Market sentiment increases 40 points' },
+            { type: 'fear_index_change', absolute: -30, description: 'Fear index decreases 30 points' },
+            {
+                type: 'industry_tam_multiply',
+                target: 'defense',
+                factor: 1.5,
+                description: 'Defense industry TAM increases 50% (reverse-engineered alien tech)'
+            }
+        ],
+        secondaryEffects: [],
+        cascadeTriggers: [],
+        isGood: true
     },
     {
         id: 'humanity_wipeout',
