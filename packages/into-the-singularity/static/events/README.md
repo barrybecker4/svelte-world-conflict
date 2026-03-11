@@ -9,5 +9,7 @@ Required for singularity flow:
 Other events:
 - `bitcoin_standard.jpg` – "Bitcoin Standard" monetary transition (hard money, global standard)
 - `hyperinflation.jpg`, `austerity.jpg`, `societal_collapse.jpg` – financial/catastrophic events
+- `alien_war.jpg` – "Alien War" (full-scale conflict with aliens; space battle / invasion theme)
+- `defeat_aliens.jpg` – "Defeat the Aliens" (humanity wins, gains alien technology; victory / hopeful sci-fi theme)
 
 Use images without text overlays; the dialog already shows title and description.

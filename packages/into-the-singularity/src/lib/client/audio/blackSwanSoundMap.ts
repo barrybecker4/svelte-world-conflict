@@ -5,6 +5,7 @@
 import { SOUNDS, type SoundType } from './sounds';
 
 const EXPLOSION_EVENT_IDS = new Set([
+    'alien_war',
     'major_war',
     'nuclear_war_limited',
     'nuclear_war_collapse',
