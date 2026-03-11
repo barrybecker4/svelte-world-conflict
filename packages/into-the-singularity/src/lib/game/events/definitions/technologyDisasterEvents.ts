@@ -100,6 +100,9 @@ export const TECHNOLOGY_DISASTER_EVENTS: BlackSwanEvent[] = [
         prerequisites: ['agi', 'humanoid_1_per_10'],
         severity: 5,
         blockedByEvents: ['ai_safety_treaty'],
+        probabilityModifiersFromPolicy: [
+            { decisionId: 'ai_global_limits', outcome: 'yes', multiplier: 0.5 }
+        ],
         duration: { type: 'years', count: 3 },
         assetsAffected: ['stock_index'],
         primaryEffects: [

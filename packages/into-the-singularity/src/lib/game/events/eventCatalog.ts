@@ -13,6 +13,8 @@ export interface PrerequisiteMacro {
     unemploymentRate: number;
     inflationRate?: number;
     debtToGdp?: number;
+    /** Policy decisions by question id; used to block events when blockedByPolicy matches. */
+    policyDecisions?: Map<string, { outcome: 'yes' | 'no' }>;
 }
 
 /**
@@ -52,10 +54,39 @@ export function getBlockerEventIds(): Set<string> {
     return BLOCKER_EVENT_IDS;
 }
 
+function isBlockedByPolicy(
+    event: BlackSwanEvent,
+    policyDecisions: Map<string, { outcome: 'yes' | 'no' }> | undefined
+): boolean {
+    if (!event.blockedByPolicy || !policyDecisions?.size) return false;
+    return event.blockedByPolicy.some(
+        (b) => policyDecisions.get(b.decisionId)?.outcome === b.outcome
+    );
+}
+
+/**
+ * Product of all policy modifiers that match current decisions. Used to scale roll probability.
+ * Returns 1.0 if no modifiers or no policy decisions.
+ */
+export function getPolicyProbabilityMultiplier(
+    event: BlackSwanEvent,
+    policyDecisions: Map<string, { outcome: 'yes' | 'no' }> | undefined
+): number {
+    if (!event.probabilityModifiersFromPolicy?.length || !policyDecisions?.size) return 1;
+    let product = 1;
+    for (const mod of event.probabilityModifiersFromPolicy) {
+        if (policyDecisions.get(mod.decisionId)?.outcome === mod.outcome) {
+            product *= mod.multiplier;
+        }
+    }
+    return product;
+}
+
 export function getAvailableEvents(
     macro: PrerequisiteMacro & { occurredEventIds?: string[] }
 ): BlackSwanEvent[] {
     const occurredEventIds = macro.occurredEventIds ?? [];
+    const policyDecisions = macro.policyDecisions;
     return BLACK_SWAN_EVENTS.filter(event => {
         if (
             event.blockedByEvents &&
@@ -63,6 +94,7 @@ export function getAvailableEvents(
         ) {
             return false;
         }
+        if (isBlockedByPolicy(event, policyDecisions)) return false;
         if (!event.prerequisites) return true;
         return event.prerequisites.every(prereq => prerequisiteMet(prereq, macro));
     });

@@ -1,6 +1,6 @@
 import type { ActiveEvent, BlackSwanEvent, GameState } from '../types';
 import { DAYS_PER_YEAR } from '../constants/gameConstants';
-import { getAvailableEvents } from './eventCatalog';
+import { getAvailableEvents, getPolicyProbabilityMultiplier } from './eventCatalog';
 import { applyPrimaryEffectsForEvent, applySecondaryEffectsForEvent } from './eventEffects';
 import { queueCascadeTriggers } from './eventCascades';
 import { triggerBitcoinStandardApproachingEvent, triggerBitcoinStandardEvent } from './processor/bitcoinStandard';
@@ -15,7 +15,8 @@ function getAvailableEventsForCurrentState(state: GameState): BlackSwanEvent[] {
         unemploymentRate: state.macro.unemploymentRate,
         inflationRate: state.macro.inflationRate,
         debtToGdp: state.macro.debtToGdp,
-        occurredEventIds: state.macro.occurredEventIds ?? []
+        occurredEventIds: state.macro.occurredEventIds ?? [],
+        policyDecisions: state.macro.policyDecisions
     };
     return getAvailableEvents(context);
 }
@@ -27,7 +28,9 @@ function rollAndTriggerEvents(
 ): void {
     for (const event of availableEvents) {
         if (isEventActive(state, event.id)) continue;
-        const adjustedProbability = event.baseProbability * state.config.blackSwanMultiplier;
+        const policyMultiplier = getPolicyProbabilityMultiplier(event, state.macro.policyDecisions);
+        const adjustedProbability =
+            event.baseProbability * state.config.blackSwanMultiplier * policyMultiplier;
         const dailyProbability = adjustedProbability / DAYS_PER_YEAR;
         if (Math.random() >= dailyProbability) continue;
 
