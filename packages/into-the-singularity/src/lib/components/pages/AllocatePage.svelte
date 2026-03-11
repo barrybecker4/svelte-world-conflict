@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { currentCompany, macroState } from '$lib/stores/gameState';
+    import { companyAndMacro } from '$lib/stores/gameState';
     import { currencyMode } from '$lib/stores/currencyDisplay';
 import { CorporateCalculator } from '$lib/game/company/CorporateCalculator';
 import { calculateLoanCost } from '$lib/game/market/loans';
@@ -22,8 +22,8 @@ import {
     MIN_SHARES_OUTSTANDING
 } from '$lib/client/allocateHelpers';
 
-    let company = $derived($currentCompany);
-    let macro = $derived($macroState);
+    let company = $derived($companyAndMacro.company);
+    let macro = $derived($companyAndMacro.macro);
     let mode = $derived($currencyMode);
     let gameId = $derived($page.params.gameId);
     let playerId = $derived(typeof window !== 'undefined' && gameId

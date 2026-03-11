@@ -1,6 +1,6 @@
 // Reactive game state store
 
-import { writable, get, type Writable } from 'svelte/store';
+import { writable, derived, get, type Writable } from 'svelte/store';
 import type { GameState, Company, MacroState, GameStateData } from '$lib/game/types';
 import { deserializeGameState } from '$lib/game/state/gameStateDeserializer';
 import { deserializeDate } from '$lib/game/utils/serializationUtils';
@@ -8,12 +8,28 @@ import { deserializeDate } from '$lib/game/utils/serializationUtils';
 // Main game state store
 export const gameState: Writable<GameState | null> = writable(null);
 
-// Helper stores for easy access to nested state
+// Store for playerId to determine which company to show (must be store so companyAndMacro can depend on it)
+const currentPlayerIdStore: Writable<string | null> = writable(null);
+
+/**
+ * Company and macro from the same game state snapshot. Use this when both are needed
+ * so they never flip (e.g. allocation page projected workforce under bitcoin standard).
+ */
+export const companyAndMacro = derived(
+    [gameState, currentPlayerIdStore],
+    ([state, playerId]) => {
+        if (!state) return { company: null as Company | null, macro: null as MacroState | null };
+        const company = playerId
+            ? Array.from(state.companies.values()).find((c) => c.founderId === playerId) ?? null
+            : null;
+        const resolved = company ?? Array.from(state.companies.values())[0] ?? null;
+        return { company: resolved, macro: state.macro };
+    }
+);
+
+// Helper stores for easy access to nested state (updated in sync for other consumers)
 export const currentCompany: Writable<Company | null> = writable(null);
 export const macroState: Writable<MacroState | null> = writable(null);
-
-// Store for playerId to determine which company to show
-let currentPlayerId: string | null = null;
 
 // Track which game the store holds so we don't merge state from a different game
 let currentGameId: string | null = null;
@@ -28,7 +44,7 @@ export function getCurrentGameId(): string | null {
  */
 export function clearGameState(): void {
     currentGameId = null;
-    currentPlayerId = null;
+    currentPlayerIdStore.set(null);
     gameState.set(null);
     currentCompany.set(null);
     macroState.set(null);
@@ -38,7 +54,7 @@ export function clearGameState(): void {
  * Set the current player ID (used to determine which company to show)
  */
 export function setCurrentPlayerId(playerId: string | null): void {
-    currentPlayerId = playerId;
+    currentPlayerIdStore.set(playerId);
     // Update currentCompany if gameState is already loaded
     const state = get(gameState);
     if (state) {
@@ -56,7 +72,7 @@ export function initializeGameState(
     gameId?: string | null
 ): void {
     if (playerId !== undefined) {
-        currentPlayerId = playerId;
+        currentPlayerIdStore.set(playerId);
     }
     if (gameId !== undefined) {
         currentGameId = gameId;
@@ -83,7 +99,7 @@ export function updateGameState(
     gameId?: string | null
 ): void {
     if (playerId !== undefined) {
-        currentPlayerId = playerId;
+        currentPlayerIdStore.set(playerId);
     }
     const deserialized = deserializeGameState(state);
     const current = get(gameState);
@@ -132,16 +148,17 @@ export function updateGameState(
  * Update current company based on playerId
  */
 function updateCurrentCompany(state: GameState): void {
-    if (currentPlayerId) {
+    const playerId = get(currentPlayerIdStore);
+    if (playerId) {
         // Find player's company by founderId
-        const playerCompany = Array.from(state.companies.values()).find(c => c.founderId === currentPlayerId);
+        const playerCompany = Array.from(state.companies.values()).find((c) => c.founderId === playerId);
         if (playerCompany) {
             currentCompany.set(playerCompany);
             return;
         }
     }
     // Fallback to first company if no playerId or player's company not found
-    const firstCompany = Array.from(state.companies.values())[0] || null;
+    const firstCompany = Array.from(state.companies.values())[0] ?? null;
     currentCompany.set(firstCompany);
 }
 
