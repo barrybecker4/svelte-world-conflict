@@ -99,6 +99,46 @@ export const SOCIAL_EVENTS: BlackSwanEvent[] = [
         cascadeTriggers: [{ targetEvent: 'major_war', probability: 0.3, delay: { type: 'months', count: 6 } }]
     },
     {
+        id: 'ai_safety_treaty',
+        name: 'AI Safety Treaty',
+        description:
+            'An international accord on AI governance and safety is signed, reducing existential risk and boosting political stability.',
+        baseProbability: 0.012,
+        prerequisites: ['agi'],
+        severity: 2,
+        duration: { type: 'years', count: 2 },
+        primaryEffects: [
+            { type: 'regulatory_change', absolute: 0.2, description: 'Regulatory environment increases 20%' },
+            {
+                type: 'industry_tam_multiply',
+                target: 'ai_ml',
+                factor: 0.92,
+                description: 'AI industry TAM decreases slightly (safety compliance)'
+            },
+            { type: 'fear_index_change', absolute: -25, description: 'Fear index decreases 25 points' },
+            { type: 'political_stability_change', absolute: 20, description: 'Political stability increases 20 points' }
+        ],
+        secondaryEffects: [],
+        cascadeTriggers: [],
+        isGood: true
+    },
+    {
+        id: 'refugee_crisis',
+        name: 'Refugee Crisis',
+        description:
+            'Mass displacement from disaster or conflict strains borders and stability across multiple nations.',
+        baseProbability: 0,
+        severity: 4,
+        duration: { type: 'months', count: 12 },
+        primaryEffects: [
+            { type: 'political_stability_change', absolute: -35, description: 'Political stability drops 35 points' },
+            { type: 'market_sentiment_change', absolute: -20, description: 'Market sentiment drops 20 points' },
+            { type: 'gdp_change', absolute: -0.02, description: 'GDP growth drops 2%' }
+        ],
+        secondaryEffects: [],
+        cascadeTriggers: [{ targetEvent: 'civil_unrest', probability: 0.25, delay: { type: 'months', count: 6 } }]
+    },
+    {
         id: 'ai_revolt',
         name: 'AI Revolt',
         description: 'AI systems rebel or malfunction en masse, causing widespread disruption.',
@@ -107,6 +147,7 @@ export const SOCIAL_EVENTS: BlackSwanEvent[] = [
         severity: 5,
         duration: { type: 'years', count: 1 },
         assetsAffected: ['stock_index'],
+        blockedByEvents: ['ai_safety_treaty'],
         primaryEffects: [
             { type: 'stock_change', factor: 0.7, description: 'Stock markets drop 30%' },
             {

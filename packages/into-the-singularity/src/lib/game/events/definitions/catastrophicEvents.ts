@@ -44,7 +44,10 @@ export const CATASTROPHIC_EVENTS: BlackSwanEvent[] = [
             { type: 'fear_index_change', absolute: 50, description: 'Fear index increases 50 points' }
         ],
         secondaryEffects: [],
-        cascadeTriggers: [{ targetEvent: 'civil_unrest', probability: 0.3, delay: { type: 'months', count: 6 } }]
+        cascadeTriggers: [
+            { targetEvent: 'refugee_crisis', probability: 0.25, delay: { type: 'months', count: 9 } },
+            { targetEvent: 'civil_unrest', probability: 0.3, delay: { type: 'months', count: 6 } }
+        ]
     },
     {
         id: 'asteroid_impact',
@@ -70,6 +73,7 @@ export const CATASTROPHIC_EVENTS: BlackSwanEvent[] = [
         secondaryEffects: [],
         cascadeTriggers: [
             { targetEvent: 'climate_catastrophe', probability: 0.5, delay: { type: 'months', count: 1 } },
+            { targetEvent: 'refugee_crisis', probability: 0.2, delay: { type: 'months', count: 12 } },
             { targetEvent: 'major_war', probability: 0.1, delay: { type: 'months', count: 6 } },
             { targetEvent: 'pandemic', probability: 0.05, delay: { type: 'months', count: 9 } },
             { targetEvent: 'humanity_wipeout', probability: 0.05, delay: { type: 'months', count: 12 } }
@@ -133,9 +137,33 @@ export const CATASTROPHIC_EVENTS: BlackSwanEvent[] = [
         ],
         secondaryEffects: [],
         cascadeTriggers: [
+            { targetEvent: 'energy_blackout', probability: 0.2, delay: { type: 'months', count: 9 } },
             { targetEvent: 'major_war', probability: 0.2, delay: { type: 'months', count: 18 } },
             { targetEvent: 'civil_unrest', probability: 0.35, delay: { type: 'months', count: 6 } }
         ]
+    },
+    {
+        id: 'energy_blackout',
+        name: 'Energy Blackout',
+        description:
+            'Prolonged grid failure or energy supply collapse disrupts industry and drags down the economy.',
+        baseProbability: 0,
+        severity: 4,
+        duration: { type: 'months', count: 6 },
+        assetsAffected: ['stock_index'],
+        primaryEffects: [
+            { type: 'energy_cost_change', factor: 1.4, description: 'Energy costs increase 40%' },
+            { type: 'gdp_change', absolute: -0.04, description: 'GDP growth drops 4%' },
+            { type: 'market_sentiment_change', absolute: -25, description: 'Market sentiment drops 25 points' },
+            {
+                type: 'industry_tam_multiply',
+                target: 'energy',
+                factor: 1.2,
+                description: 'Energy industry TAM increases 20% (scramble for supply)'
+            }
+        ],
+        secondaryEffects: [],
+        cascadeTriggers: []
     },
     SOCIETAL_COLLAPSE_EVENT
 ];
