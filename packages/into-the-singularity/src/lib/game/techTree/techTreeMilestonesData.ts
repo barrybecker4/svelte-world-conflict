@@ -247,6 +247,18 @@ export const TECH_MILESTONES: TechMilestone[] = [
         effects: [{ type: 'macro_change', macroField: 'energyCostMultiplier', macroValue: 0.5 }]
     },
     {
+        id: 'solar_orbital_power',
+        name: 'Solar Orbital Power',
+        category: 'energy',
+        description: 'Solar farms in space beam energy to earth and data centers',
+        prerequisites: ['fusion_10_percent'],
+        minDaysAfterPrereq: 180,
+        baseUnlockYear: 2036,
+        variance: 4,
+        globalProgress: 0,
+        effects: [{ type: 'macro_change', macroField: 'energyCostMultiplier', macroValue: 0.7 }]
+    },
+    {
         id: 'energy_free',
         name: 'Free Energy',
         category: 'energy',
