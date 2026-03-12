@@ -85,6 +85,9 @@ function applyCascadeEvent(state: GameState, eventId: string): void {
     if (event.id === 'singularity') {
         state.macro.singularityReached = true;
     }
+    if (event.id === 'humanity_wipeout' || event.id === 'nuclear_war_extinction') {
+        state.macro.extinctionReached = true;
+    }
 }
 
 export function checkPendingCascades(state: GameState): void {

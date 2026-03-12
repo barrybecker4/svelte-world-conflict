@@ -167,18 +167,31 @@ export function updateAssetPrices(state: GameState): void {
     }
 }
 
+function isSameCalendarDay(a: Date, b: Date | string): boolean {
+    const d = deserializeDate(b);
+    return (
+        a.getFullYear() === d.getFullYear() &&
+        a.getMonth() === d.getMonth() &&
+        a.getDate() === d.getDate()
+    );
+}
+
 /**
  * Update the most recent macro history entry's indicators to reflect event-driven price changes
  * (e.g. exchange hack -20% Bitcoin, major war -25% stocks). Called after black swan events.
- * Never creates new entries — recordSnapshot owns the decision of when to record.
- * When history has exactly one entry, that entry is the initial bootstrap (configured prices,
- * e.g. BTC 80k); do not overwrite it so the chart starts at the intended initial price.
- * Once we have 2+ entries, the last is never the bootstrap, so we can safely overwrite.
+ * When history has exactly one entry, that entry is the initial bootstrap; do not overwrite.
+ * When the last entry is not the same calendar day as state.currentDate, push a new entry for
+ * today so the event is visible at the correct date on charts; otherwise overwrite the last entry.
  */
 export function updateLastSnapshotAfterEvents(state: GameState): void {
     if (state.macroHistory.length === 0) return;
     if (state.macroHistory.length === 1) return;
     const snapshot = createMacroSnapshotFromGameState(state);
     const last = state.macroHistory[state.macroHistory.length - 1];
+    const currentDate = new Date(state.currentDate);
+    if (!isSameCalendarDay(currentDate, last.date)) {
+        state.macroHistory.push({ date: currentDate, indicators: snapshot });
+        return;
+    }
     state.macroHistory[state.macroHistory.length - 1] = { ...last, indicators: snapshot };
 }

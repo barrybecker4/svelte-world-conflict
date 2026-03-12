@@ -356,6 +356,25 @@ describe('applyGameEndChecks', () => {
         expect(record.winnerCompanyId).toBeUndefined();
     });
 
+    it('completes game with humanity_wipeout when occurredEventIds contains extinction event (defensive)', () => {
+        const record = gameRecord();
+        const state = gameState({
+            macro: {
+                extinctionReached: false,
+                occurredEventIds: ['nuclear_war_collapse', 'nuclear_war_extinction']
+            } as GameState['macro'],
+            companies: new Map([
+                ['a', company({ id: 'a', status: 'active', netWorth: 100 })],
+                ['b', company({ id: 'b', status: 'active', netWorth: 500 })]
+            ])
+        });
+        const changed = applyGameEndChecks(record, state);
+        expect(changed).toBe(true);
+        expect(record.status).toBe('COMPLETED');
+        expect(record.endReason).toBe('humanity_wipeout');
+        expect(record.winnerCompanyId).toBeUndefined();
+    });
+
     it('completes game with endReason tie when all companies are bankrupt', () => {
         const record = gameRecord();
         const state = gameState({

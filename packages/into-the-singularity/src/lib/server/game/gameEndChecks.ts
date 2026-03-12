@@ -64,10 +64,17 @@ function isAllHumansOut(gameRecord: GameRecord, currentState: GameState): boolea
  * Mutates gameRecord when a completion condition is met.
  * Returns true if status changed to COMPLETED.
  */
+const EXTINCTION_EVENT_IDS = ['nuclear_war_extinction', 'humanity_wipeout'];
+
 export function applyGameEndChecks(gameRecord: GameRecord, currentState: GameState): boolean {
     if (gameRecord.status !== 'ACTIVE') return false;
 
     if (currentState.macro?.extinctionReached) {
+        markCompletedNoWinner(gameRecord, 'humanity_wipeout');
+        return true;
+    }
+    const occurred = currentState.macro?.occurredEventIds ?? [];
+    if (EXTINCTION_EVENT_IDS.some((id) => occurred.includes(id))) {
         markCompletedNoWinner(gameRecord, 'humanity_wipeout');
         return true;
     }

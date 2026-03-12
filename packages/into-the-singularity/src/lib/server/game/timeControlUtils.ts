@@ -28,6 +28,7 @@ export function processDaysWithEndYearCheck(
 
     for (let i = 0; i < daysToProcess; i++) {
         loop.processDayTick(humanPlayerIds);
+        if (loop.getState().macro?.extinctionReached) break;
         if (endYear != null && getCurrentGameYear(loop.getState()) >= endYear) break;
     }
 }
