@@ -26,6 +26,72 @@ export function aggregateDailyData(
     return filterHistoryByDateRange(history, startDate, endDate).map(toDailyPoint);
 }
 
+const LAST_MONTH_BUCKETS = 10;
+
+export function aggregateLastMonthInto10Buckets(
+    history: MacroHistoryEntry[],
+    startDate: Date,
+    endDate: Date
+): AggregatedDataPoint[] {
+    const filtered = filterHistoryByDateRange(history, startDate, endDate);
+    if (filtered.length === 0) return [];
+
+    const startTime = startDate.getTime();
+    const endTime = endDate.getTime();
+    const span = endTime - startTime;
+
+    const bucketLatest: (MacroHistoryEntry | null)[] = Array(LAST_MONTH_BUCKETS).fill(null);
+    for (const entry of filtered) {
+        const t = toEntryDate(entry).getTime();
+        if (t < startTime || t > endTime) continue;
+        const idx = Math.min(
+            LAST_MONTH_BUCKETS - 1,
+            Math.floor((t - startTime) / (span / LAST_MONTH_BUCKETS))
+        );
+        const existing = bucketLatest[idx];
+        if (!existing || toEntryDate(entry).getTime() > toEntryDate(existing).getTime()) {
+            bucketLatest[idx] = entry;
+        }
+    }
+
+    const points: AggregatedDataPoint[] = [];
+    let lastPoint: AggregatedDataPoint | null = null;
+    const sortedByDate = [...filtered].sort(
+        (a, b) => toEntryDate(a).getTime() - toEntryDate(b).getTime()
+    );
+    const earliestEntry = sortedByDate[0];
+
+    for (let i = 0; i < LAST_MONTH_BUCKETS; i++) {
+        const entry = bucketLatest[i];
+        if (entry) {
+            const date = toEntryDate(entry);
+            lastPoint = {
+                date,
+                indicators: entry.indicators,
+                label: formatDateLabel(date, 'day')
+            };
+            points.push(lastPoint);
+        } else if (lastPoint) {
+            const bucketMid = new Date(startTime + (i + 0.5) * (span / LAST_MONTH_BUCKETS));
+            lastPoint = {
+                date: bucketMid,
+                indicators: lastPoint.indicators,
+                label: formatDateLabel(bucketMid, 'day')
+            };
+            points.push(lastPoint);
+        } else {
+            const bucketMid = new Date(startTime + (i + 0.5) * (span / LAST_MONTH_BUCKETS));
+            lastPoint = {
+                date: bucketMid,
+                indicators: earliestEntry.indicators,
+                label: formatDateLabel(bucketMid, 'day')
+            };
+            points.push(lastPoint);
+        }
+    }
+    return points;
+}
+
 function get4WeekBucketKey(date: Date): number {
     return Math.floor(date.getTime() / MS_PER_4_WEEKS);
 }
