@@ -41,6 +41,18 @@ describe('getHistoryForPeriod', () => {
         expect(result.every(r => r.indicators && r.date && r.label)).toBe(true);
     });
 
+    it('returns exactly 10 points for month period when history has entries in range', () => {
+        const now = new Date('2025-06-15');
+        const history: MacroHistoryEntry[] = [
+            entry(new Date('2025-05-20')),
+            entry(new Date('2025-06-01')),
+            entry(new Date('2025-06-10'))
+        ];
+        const result = getHistoryForPeriod(history, 'month', now);
+        expect(result.length).toBe(10);
+        expect(result.every(r => r.indicators && r.date && r.label)).toBe(true);
+    });
+
     it('returns 4-week bucket aggregated data for year period (at most 14 points)', () => {
         const now = new Date('2025-06-15');
         const history: MacroHistoryEntry[] = [];

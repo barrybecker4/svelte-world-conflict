@@ -1,5 +1,10 @@
 import type { MacroHistoryEntry } from '../types';
-import { aggregateBy4WeekBuckets, aggregateDailyData, aggregateHalfYearlyData } from './history/buckets';
+import {
+    aggregateBy4WeekBuckets,
+    aggregateDailyData,
+    aggregateHalfYearlyData,
+    aggregateLastMonthInto10Buckets
+} from './history/buckets';
 import { getStartDateForPeriod } from './history/dateRanges';
 import { averageIndicatorSnapshots } from './history/averageSnapshots';
 import type { AggregatedDataPoint, TimePeriod } from './history/shared';
@@ -12,7 +17,8 @@ type Aggregator = (
 ) => AggregatedDataPoint[];
 
 function getAggregator(period: TimePeriod): Aggregator {
-    if (period === 'week' || period === 'month') return aggregateDailyData;
+    if (period === 'week') return aggregateDailyData;
+    if (period === 'month') return aggregateLastMonthInto10Buckets;
     if (period === 'year') return aggregateBy4WeekBuckets;
     if (period === '5years') return aggregateHalfYearlyData;
 
