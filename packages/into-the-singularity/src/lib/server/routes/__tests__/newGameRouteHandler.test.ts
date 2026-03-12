@@ -1,0 +1,125 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import type { GameConfiguration, PlayerSetup, PlayerSlot } from '$lib/game/types';
+import { handleCreateNewGame } from '../newGameRouteHandler';
+
+const fetchBtcAndGoldForDateMock = vi.fn();
+
+vi.mock('$lib/server/market/fetchInitialAssetPrices', () => ({
+    fetchBtcAndGoldForDate: (date: Date) => fetchBtcAndGoldForDateMock(date)
+}));
+
+const saveGameMock = vi.fn().mockResolvedValue(undefined);
+vi.mock('$lib/server/storage/GameStorage', () => ({
+    GameStorage: {
+        create: () => ({ saveGame: saveGameMock })
+    }
+}));
+vi.mock('$lib/server/game/GameLoopService', () => ({
+    startGameLoop: vi.fn().mockResolvedValue(undefined)
+}));
+vi.mock('$lib/server/websocket/WebSocketNotifications', () => ({
+    WebSocketNotifications: { lobbyGameCreated: vi.fn().mockResolvedValue(undefined) }
+}));
+vi.mock('$lib/server/storage/GameStatsService', () => ({
+    GameStatsService: { create: () => ({ recordGameStarted: vi.fn().mockResolvedValue(undefined) }) }
+}));
+vi.mock('multiplayer-framework/shared', () => ({
+    logger: { info: vi.fn(), warn: vi.fn() },
+    findDuplicatePlayerName: () => null
+}));
+
+function minimalBody(): {
+    playerName: string;
+    playerSetup: PlayerSetup;
+    config: GameConfiguration;
+    playerSlots: PlayerSlot[];
+} {
+    const startDate = new Date('2030-01-15');
+    return {
+        playerName: 'Creator',
+        playerSetup: {
+            companyName: 'Test Co',
+            industry: 'ai_ml',
+            location: 'san_francisco',
+            startingTier: 'small'
+        },
+        config: {
+            maxPlayers: 2,
+            aiPlayerCount: 0,
+            aiDifficulty: 'medium',
+            startDate,
+            endCondition: { type: 'endYear', year: 2035 },
+            baseTimeRate: 1,
+            startingTier: 'small',
+            startingCapitalRange: [0, 0],
+            startingEmployeeRange: [0, 0],
+            initialAssetPrices: {
+                stockIndex: 5000,
+                bondIndex: 100,
+                goldPerOz: 2000,
+                bitcoinPrice: 50000,
+                realEstateIndex: 400
+            },
+            blackSwanMultiplier: 1,
+            wealthWeight: 0.7,
+            humanityWeight: 0.3
+        } as GameConfiguration,
+        playerSlots: [
+            { slotIndex: 0, type: 'Set', name: 'Creator' },
+            { slotIndex: 1, type: 'Set', name: 'Other' }
+        ]
+    };
+}
+
+function minimalPlatform(env?: Record<string, string>): App.Platform {
+    return {
+        env: env ?? {},
+        context: { waitUntil: vi.fn() },
+        caches: {} as App.Platform['caches']
+    };
+}
+
+describe('handleCreateNewGame - initial asset prices from API', () => {
+    beforeEach(() => {
+        fetchBtcAndGoldForDateMock.mockReset();
+        saveGameMock.mockClear();
+    });
+
+    it('overwrites initialAssetPrices.bitcoinPrice and goldPerOz when fetcher returns data', async () => {
+        fetchBtcAndGoldForDateMock.mockResolvedValue({
+            bitcoinPrice: 95000,
+            goldPerOz: 2650
+        });
+        const body = minimalBody();
+        const platform = minimalPlatform();
+
+        await handleCreateNewGame(body, platform);
+
+        expect(body.config.initialAssetPrices.bitcoinPrice).toBe(95000);
+        expect(body.config.initialAssetPrices.goldPerOz).toBe(2650);
+        expect(body.config.initialAssetPrices.stockIndex).toBe(5000);
+    });
+
+    it('leaves initialAssetPrices unchanged when fetcher returns null', async () => {
+        fetchBtcAndGoldForDateMock.mockResolvedValue(null);
+        const body = minimalBody();
+        const platform = minimalPlatform();
+
+        await handleCreateNewGame(body, platform);
+
+        expect(body.config.initialAssetPrices.bitcoinPrice).toBe(50000);
+        expect(body.config.initialAssetPrices.goldPerOz).toBe(2000);
+    });
+
+    it('does not call fetcher when FETCH_INITIAL_ASSET_PRICES is false', async () => {
+        fetchBtcAndGoldForDateMock.mockResolvedValue({ bitcoinPrice: 1, goldPerOz: 1 });
+        const body = minimalBody();
+        const platform = minimalPlatform({ FETCH_INITIAL_ASSET_PRICES: 'false' });
+
+        await handleCreateNewGame(body, platform);
+
+        expect(fetchBtcAndGoldForDateMock).not.toHaveBeenCalled();
+        expect(body.config.initialAssetPrices.bitcoinPrice).toBe(50000);
+        expect(body.config.initialAssetPrices.goldPerOz).toBe(2000);
+    });
+});
