@@ -116,7 +116,9 @@
                 {#if event.appliedEffects && event.appliedEffects.length > 0}
                     <div>
                         <h4 class="text-sm font-semibold text-gray-400 mb-2">Effects:</h4>
-                        <ul class="list-disc list-inside space-y-1 text-sm text-gray-300">
+                        <ul
+                            class="list-disc list-inside space-y-1 text-sm text-gray-300 max-h-[7.5rem] overflow-y-auto pr-2"
+                        >
                             {#each event.appliedEffects as effect}
                                 <li>{effect.description}</li>
                             {/each}
