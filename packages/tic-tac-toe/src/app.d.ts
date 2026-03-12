@@ -1,0 +1,28 @@
+declare global {
+    namespace App {
+        interface Error {}
+        interface Locals {}
+        interface PageData {}
+        interface PageState {}
+        interface Platform {
+            env: {
+                TIC_TAC_TOE_KV: {
+                    get(key: string): Promise<string | null>;
+                    put(key: string, value: string): Promise<void>;
+                    delete(key: string): Promise<void>;
+                    list(options?: { prefix?: string }): Promise<{ keys: Array<{ name: string }> }>;
+                };
+                WEBSOCKET_HIBERNATION_SERVER?: {
+                    idFromName(name: string): unknown;
+                    get(id: unknown): unknown;
+                };
+            };
+            context: {
+                waitUntil(promise: Promise<unknown>): void;
+            };
+            caches: CacheStorage & { default: Cache };
+        }
+    }
+}
+
+export {};
