@@ -156,7 +156,7 @@ function computeBtcMeanReversion(
         const shortfall = 1 - btcPriceRatio;
         meanReversion += Math.min(
             RETURN_BTC_BELOW_BASELINE_PULL_CAP_ANNUAL,
-            shortfall * 0.25
+            shortfall * 0.3
         );
     }
     const supply = macro.btcCirculatingSupply ?? BTC_AVAILABLE_SUPPLY;

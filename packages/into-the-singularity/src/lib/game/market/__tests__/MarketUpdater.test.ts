@@ -240,7 +240,7 @@ describe('MarketUpdater - applyBitcoinDepressedDailyReturnFloor', () => {
         const currentPrice = 30_000;
         const negativeDaily = -0.002;
         const result = applyBitcoinDepressedDailyReturnFloor(negativeDaily, macro, currentPrice);
-        const minDaily = (0.03 + 0.02) / 365;
+        const minDaily = (0.03 + 0.06) / 365;
         expect(result).toBeGreaterThanOrEqual(minDaily);
         expect(result).toBeCloseTo(minDaily, 8);
     });
