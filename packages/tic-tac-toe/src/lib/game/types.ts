@@ -1,0 +1,41 @@
+export type CellMark = 'X' | 'O' | '';
+
+export interface TTTState {
+    gameId: string;
+    board: CellMark[];
+    currentPlayer: 0 | 1;
+    winner: null | 0 | 1 | 'draw';
+}
+
+export interface Player {
+    slotIndex: number;
+    name: string;
+    color: string;
+    isAI: boolean;
+}
+
+export type GameStatus = 'PENDING' | 'ACTIVE' | 'COMPLETED';
+
+export interface GameRecord {
+    gameId: string;
+    status: GameStatus;
+    players: Player[];
+    tttState: TTTState;
+    createdAt: number;
+    lastMoveAt: number;
+    currentPlayerSlot: number;
+}
+
+export interface OpenGameInfo {
+    gameId: string;
+    status: string;
+    createdAt: number;
+    playerCount: number;
+    maxPlayers: number;
+    players?: Player[];
+}
+
+export interface OpenGamesList {
+    games: OpenGameInfo[];
+    lastUpdated: number;
+}
