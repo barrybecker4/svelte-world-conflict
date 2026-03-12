@@ -194,4 +194,61 @@ describe('black swan macro history', () => {
         expect(state.macroHistory[1].indicators.assetPrices?.stockIndex).toBe(750);
         expect(state.macroHistory[1].indicators.assetPrices?.gold).toBe(2200);
     });
+
+    it('adds new entry for today when last entry date is not same day (event at correct date on charts)', () => {
+        const state = createInitialGameState(minimalConfig(), minimalPlayerSetup(), 'player-1');
+        state.currentDate = new Date('2030-02-15');
+        state.tickCount = 1;
+        const lastEntryDate = new Date('2030-02-01');
+        state.macroHistory = [
+            {
+                date: new Date('2030-01-15'),
+                indicators: {
+                    gdpGrowthRate: 0,
+                    globalGdp: state.macro.globalGdp ?? 1e14,
+                    inflationRate: 0,
+                    unemploymentRate: 0,
+                    interestRate: 0,
+                    debtToGdp: 1,
+                    marketSentiment: 0.5,
+                    bitcoinAdoption: 0,
+                    fiatConfidence: 50,
+                    btcDeflationRate: 0,
+                    aiWorkforcePercentage: 0,
+                    assetPrices: { stockIndex: 1000, bondIndex: 100, gold: 2000, bitcoin: 50000, realEstate: 100 },
+                    companySharePrices: {}
+                }
+            },
+            {
+                date: lastEntryDate,
+                indicators: {
+                    gdpGrowthRate: 0,
+                    globalGdp: state.macro.globalGdp ?? 1e14,
+                    inflationRate: 0,
+                    unemploymentRate: 0,
+                    interestRate: 0,
+                    debtToGdp: 1,
+                    marketSentiment: 0.5,
+                    bitcoinAdoption: 0,
+                    fiatConfidence: 50,
+                    btcDeflationRate: 0,
+                    aiWorkforcePercentage: 0,
+                    assetPrices: { stockIndex: 1000, bondIndex: 100, gold: 2000, bitcoin: 50000, realEstate: 100 },
+                    companySharePrices: {}
+                }
+            }
+        ];
+
+        const majorWar = BLACK_SWAN_EVENTS.find(e => e.id === 'major_war');
+        if (!majorWar) throw new Error('major_war event not found');
+        applyPrimaryEffectsForEvent(majorWar, state);
+        updateLastSnapshotAfterEvents(state);
+
+        expect(state.macroHistory.length).toBe(3);
+        const newLast = state.macroHistory[2];
+        expect(new Date(newLast.date).getTime()).toBe(state.currentDate.getTime());
+        expect(newLast.indicators.assetPrices?.stockIndex).toBe(750);
+        expect(newLast.indicators.assetPrices?.gold).toBe(2200);
+        expect(state.macroHistory[1].indicators.assetPrices?.stockIndex).toBe(1000);
+    });
 });

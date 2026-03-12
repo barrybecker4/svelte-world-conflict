@@ -5,6 +5,7 @@ import {
     triggerBitcoinStandardEvent,
     triggerBitcoinStandardApproachingEvent
 } from '$lib/game/events/EventProcessor';
+import { checkPendingCascades } from '$lib/game/events/processor/cascades';
 import type { GameState, ActiveEvent, MacroState } from '$lib/game/types';
 import { minimalCompany } from '../../ai/__tests__/aiTestHelpers';
 import { createEmptyPortfolio } from '../../market/investments';
@@ -465,5 +466,36 @@ describe('processBlackSwanEvents', () => {
             const expectedBaseline = expectedValuation / (c.sharesOutstanding ?? 1);
             expect(c.sharePriceAtBtcTransition).toBeCloseTo(expectedBaseline, 10);
         }
+    });
+
+    it('when nuclear_war_extinction fires via cascade, sets extinctionReached', () => {
+        const currentDate = new Date('2030-08-01');
+        const state = minimalGameState({
+            config: { blackSwanMultiplier: 1, startDate: new Date('2030-01-01') } as GameState['config'],
+            currentDate,
+            tickCount: 400,
+            macro: {
+                ...minimalGameState().macro,
+                occurredEventIds: [],
+                pendingCascades: [{ eventId: 'nuclear_war_extinction', triggerDate: currentDate }],
+                globalPopulation: 8_000_000_000,
+                laborForce: 4_000_000_000,
+                debtToGdp: 1,
+                inflationRate: 0.02,
+                assetPrices: {
+                    stockIndex: 100,
+                    bondIndex: 100,
+                    gold: 2000,
+                    bitcoin: 50000,
+                    realEstate: 100
+                }
+            } as unknown as MacroState
+        });
+
+        checkPendingCascades(state);
+
+        expect(state.macro.extinctionReached).toBe(true);
+        expect(state.macro.occurredEventIds).toContain('nuclear_war_extinction');
+        expect(state.macro.globalPopulation).toBe(0);
     });
 });
