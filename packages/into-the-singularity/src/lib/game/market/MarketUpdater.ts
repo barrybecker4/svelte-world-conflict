@@ -15,9 +15,14 @@ import {
 import { ASSET_CONFIGS } from './config';
 import { normalRandom, updateCorrelationState, getAssetCorrelation, generateCorrelatedShock } from './correlations';
 import { updateStockBubbleState, applyStockBubbleEffects } from './stockBubble';
+import { getInflationAdjustedBaseline } from './baselines';
 import { getBitcoinAnnualVolatility, VOLATILITY_CLUSTER_DAYS as BTC_VOLATILITY_CLUSTER_DAYS } from './bitcoin';
 import { EXTERNAL_BTC_HOLDING_FRACTION, BTC_AVAILABLE_SUPPLY } from '$lib/game/constants/gameConstants';
 import { RETURN_MEAN_REVERSION_UTILIZATION_SMOOTH_ALPHA } from './bitcoin/constants';
+
+const BTC_BELOW_BASELINE_VOL_MULTIPLIER = 0.6;
+const BTC_BELOW_BASELINE_VOL_RATIO_THRESHOLD = 0.8;
+const BTC_BELOW_BASELINE_MAX_NEGATIVE_DAILY_SHOCK = -0.02;
 
 export type { TradableAsset };
 export {
@@ -74,7 +79,8 @@ function computeRandomShockForAsset(
     asset: TradableAsset,
     macro: MacroState,
     dailyVolatility: number,
-    ctx: SingleAssetContext
+    ctx: SingleAssetContext,
+    currentBitcoinPrice?: number
 ): number {
     if (asset === 'stock_index') {
         return ctx.stockReferenceShock * dailyVolatility;
@@ -89,6 +95,12 @@ function computeRandomShockForAsset(
     );
     if (asset === 'gold' || asset === 'bitcoin') {
         baseShock = applyTailEvent(baseShock, macro, dailyVolatility);
+        if (asset === 'bitcoin' && currentBitcoinPrice != null && isFiatOrTransitional(macro.monetaryStandard)) {
+            const baseline = getInflationAdjustedBaseline(macro, macro.initialBitcoinPrice, 100_000);
+            if (baseline > 0 && currentBitcoinPrice < baseline && baseShock < BTC_BELOW_BASELINE_MAX_NEGATIVE_DAILY_SHOCK) {
+                baseShock = BTC_BELOW_BASELINE_MAX_NEGATIVE_DAILY_SHOCK;
+            }
+        }
         if (Math.abs(baseShock) > LARGE_MOVE_VOL_MULTIPLIER * dailyVolatility) {
             triggerVolatilityCluster(macro, asset);
         }
@@ -112,11 +124,18 @@ function applyBitcoinExpectedReturnFloor(expectedReturn: number, macro: MacroSta
 function getEffectiveDailyVolatility(
     asset: TradableAsset,
     config: AssetConfig,
-    macro: MacroState
+    macro: MacroState,
+    currentPrice?: number
 ): number {
     let annualVolatility = config.volatility;
     if (asset === 'bitcoin') {
         annualVolatility = getBitcoinAnnualVolatility(macro, config.volatility);
+        if (currentPrice != null && isFiatOrTransitional(macro.monetaryStandard)) {
+            const baseline = getInflationAdjustedBaseline(macro, macro.initialBitcoinPrice, 100_000);
+            if (baseline > 0 && currentPrice / baseline < BTC_BELOW_BASELINE_VOL_RATIO_THRESHOLD) {
+                annualVolatility *= BTC_BELOW_BASELINE_VOL_MULTIPLIER;
+            }
+        }
     }
     let dailyVolatility = annualVolatility / Math.sqrt(365);
     if (asset === 'gold' && (macro.goldVolatilityClusterRemaining ?? 0) > 0) {
@@ -200,8 +219,19 @@ function updateSingleAssetPrice(asset: TradableAsset, macro: MacroState, now: Da
         asset === 'bond_index' && ctx.interestRateChange !== 0
             ? 1 - ctx.interestRateChange * BOND_DURATION
             : 1.0;
-    const dailyVolatility = getEffectiveDailyVolatility(asset, config, macro);
-    const randomShock = computeRandomShockForAsset(asset, macro, dailyVolatility, ctx);
+    const dailyVolatility = getEffectiveDailyVolatility(
+        asset,
+        config,
+        macro,
+        asset === 'bitcoin' ? currentPrice : undefined
+    );
+    const randomShock = computeRandomShockForAsset(
+        asset,
+        macro,
+        dailyVolatility,
+        ctx,
+        asset === 'bitcoin' ? currentPrice : undefined
+    );
     const newPrice = computeNewPrice(
         currentPrice,
         dailyReturn,
