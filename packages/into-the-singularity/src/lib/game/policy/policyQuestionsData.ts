@@ -48,7 +48,9 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
         ],
         consequenceYes: 'Faster, more volatile economic activity ramps up',
         consequenceNo: 'Slower, more cautious growth of AI',
-        industryBenefitYes: ['ai_ml']
+        industryBenefitYes: ['ai_ml'],
+        helpText:
+            'AI systems are now capable enough to hold and manage assets. Societies must decide whether to treat them as economic actors with property rights, or restrict ownership to humans only.\n\nDownstream: This unlocks or blocks later questions (e.g. AI legal personhood).'
     },
 
     // proto_agi (requires ai_own_property:yes)
@@ -90,7 +92,9 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
         ],
         consequenceYes: 'More social unrest, but also higher economic activity and consumption',
         consequenceNo: 'Risk of AI discontent. Slower growth in the economy',
-        industryBenefitYes: ['ai_ml']
+        industryBenefitYes: ['ai_ml'],
+        helpText:
+            'With AI able to own property, the next step is rights and responsibilities before the law. Granting legal personhood shapes how AI integrates into contracts, liability, and society.\n\nDownstream: Required "yes" for AI political office and other personhood-dependent questions.'
     },
 
     // agi
@@ -137,7 +141,9 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
         ],
         consequenceYes: 'Perhaps better governance, but also risk of AI being controlled or going rogue',
         consequenceNo: 'Slower, but more cautious advancement of regulation and economy',
-        industryBenefitYes: ['ai_ml']
+        industryBenefitYes: ['ai_ml'],
+        helpText:
+            'Legal personhood for AI raises political representation: participation in governance could change policy-making; excluding AI may fuel claims of taxation or obligation without representation.\n\nDownstream: Only appears if AI legal personhood was approved.'
     },
     {
         id: 'kill_sentient_ai',
@@ -176,7 +182,9 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
         ],
         consequenceYes: 'Higher risk of AI turning against humans, but also more likely we can stop them if they do',
         consequenceNo: 'AIs are faster to integrate into society with other humans',
-        industryBenefitNo: ['ai_ml']
+        industryBenefitNo: ['ai_ml'],
+        helpText:
+            'Granting personhood to AI raises the stakes for shutting down harmful or rogue systems. The answer affects both our ability to stop them and the moral status we assign to sentient AI.\n\nDownstream: Only asked if legal personhood was approved.'
     },
     {
         id: 'ai_ethical_lethal_decisions',
@@ -229,7 +237,9 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
             'Healthcare, military, and legal professions become more efficient; less human employment there',
         consequenceNo: 'Healthcare, military, and law do not change as fast; less risk of AI mistakes on a large scale',
         industryBenefitYes: ['ai_ml'],
-        industryTamEffectsYes: [{ target: 'ai_ml', factor: 1.05 }]
+        industryTamEffectsYes: [{ target: 'ai_ml', factor: 1.05 }],
+        helpText:
+            'Where human-in-the-loop is not required, AI can make life-and-death or high-stakes ethical decisions in healthcare, military, and legal systems. The tradeoff is speed and scale versus human oversight and accountability.\n\nDownstream: Only if legal personhood was rejected. Unlocks police-armed-robots question.'
     },
     {
         id: 'ai_global_limits',
@@ -270,7 +280,9 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
         consequenceYes: 'Slower, safer AI development, but also slower economic and technological growth',
         consequenceNo: 'Faster AI development and economic growth, but also greater risk of rogue AI causing harm',
         industryBenefitNo: ['ai_ml'],
-        industryTamEffectsYes: [{ target: 'ai_ml', factor: 0.95 }]
+        industryTamEffectsYes: [{ target: 'ai_ml', factor: 0.95 }],
+        helpText:
+            'Nations can race ahead on AI capability or agree to treaties that cap what any country may build. The choice balances competitiveness and safety and whether alignment with human values is a precondition for development.\n\nDownstream: Yes unlocks the alignment-pause question; affects AI/ML industry TAM.'
     },
     {
         id: 'ai_alignment',
@@ -310,7 +322,9 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
         ],
         consequenceYes: 'AI development slows, but more guardrails are put in place',
         consequenceNo: 'AI development is faster, but greater risks of AI killing or enslaving humanity',
-        industryBenefitNo: ['ai_ml']
+        industryBenefitNo: ['ai_ml'],
+        helpText:
+            'Under global limits, the next step is precaution: pause development until alignment with human values is guaranteed. This pits safety against the risk of falling behind or leaving alignment unsolved.\n\nDownstream: Only asked if global AI limits were approved. Affects pace toward singularity.'
     },
 
     // humanoid_1_per_1000
@@ -363,7 +377,9 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
         consequenceYes: 'Disadvantage to countries that follow that law. Slower military development of AI',
         consequenceNo: 'Wars increasingly waged by robots. Slightly higher risk of robots exterminating humans',
         industryBenefitNo: ['robotics', 'defense'],
-        industryTamEffectsYes: [{ target: 'robotics', factor: 0.95 }, { target: 'defense', factor: 0.95 }]
+        industryTamEffectsYes: [{ target: 'robotics', factor: 0.95 }, { target: 'defense', factor: 0.95 }],
+        helpText:
+            'Lethal systems that can act without a human in the loop are already feasible. Banning them under international law could slow an arms race but disadvantage compliant nations; allowing them accelerates military robotics and risk.\n\nDownstream: Affects robotics and defense industry TAM and event probabilities.'
     },
     {
         id: 'robot_emotional_bonds',
@@ -414,7 +430,9 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
         consequenceYes: 'More robot adoption in homes. More robots replace healthcare',
         consequenceNo: 'Slows integration of robots into society. More distrust of robots',
         industryBenefitYes: ['robotics'],
-        industryTamEffectsYes: [{ target: 'robotics', factor: 1.08 }]
+        industryTamEffectsYes: [{ target: 'robotics', factor: 1.08 }],
+        helpText:
+            'Companion and care robots that elicit attachment could improve adoption and wellbeing—but also raise questions about dependency and what we owe to entities that seem to care.\n\nDownstream: Yes unlocks the robot-sex question; affects robotics TAM.'
     },
     {
         id: 'robot_value_distribution',
@@ -432,7 +450,9 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
             { macroField: 'gdpGrowthRate', type: 'macro_delta', value: 0.015, description: 'Wealth increases faster' }
         ],
         consequenceYes: 'Less inequality. People have money to spend on products produced by robots',
-        consequenceNo: 'More inequality. Company shareholders get massive wealth. Wealth increases faster'
+        consequenceNo: 'More inequality. Company shareholders get massive wealth. Wealth increases faster',
+        helpText:
+            'As robots and AI generate most economic value, who should benefit? The question of universal distribution versus ownership by capital and firms will define inequality and demand in the economy.\n\nDownstream: Yes unlocks the socialism-vs-UBI distribution method question.'
     },
     {
         id: 'robot_value_distribution_method',
@@ -450,7 +470,9 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
             { macroField: 'gdpGrowthRate', type: 'macro_delta', value: 0.005, description: 'Higher corporate tax' }
         ],
         consequenceYes: 'All companies nationalized and profits evenly distributed to all people',
-        consequenceNo: 'Corporate tax rates increased; money distributed via Universal Basic Income'
+        consequenceNo: 'Corporate tax rates increased; money distributed via Universal Basic Income',
+        helpText:
+            'Once the decision is to share value from robots, the mechanism matters: collective ownership and redistribution (socialism) versus taxation and UBI within a market economy. The choice shapes incentives and long-run growth.\n\nDownstream: Only asked if value-distribution was approved. Shapes long-run political economy.'
     },
     {
         id: 'robot_police',
@@ -470,7 +492,9 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
         effectsNo: [{ macroField: 'politicalStability', type: 'macro_delta', value: 0, description: 'Status quo' }],
         consequenceYes: 'Crime goes down dramatically. Some potential for misuse',
         consequenceNo: 'Status quo',
-        industryTamEffectsYes: [{ target: 'ai_ml', factor: 0.96 }]
+        industryTamEffectsYes: [{ target: 'ai_ml', factor: 0.96 }],
+        helpText:
+            'Armed robots could dramatically cut crime but also enable state or corporate misuse. The decision arises once AI is permitted to make lethal decisions without human approval.\n\nDownstream: Only if AI lethal decisions were approved. Slightly reduces AI/ML TAM.'
     },
     {
         id: 'robot_sex',
@@ -489,7 +513,9 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
         consequenceNo: 'Slows integration of robots into society',
         industryBenefitYes: ['robotics'],
         industryBenefitNo: ['ai_ml'],
-        industryTamEffectsYes: [{ target: 'robotics', factor: 1.05 }, { target: 'ai_ml', factor: 0.97 }]
+        industryTamEffectsYes: [{ target: 'robotics', factor: 1.05 }, { target: 'ai_ml', factor: 0.97 }],
+        helpText:
+            'Companion robots can be extended to romantic or sexual purposes. Allowing that market affects human relationships and labor; prohibiting it slows integration in other domains.\n\nDownstream: Only if emotional-bonds robots were approved. Affects robotics and AI/ML TAM.'
     },
     {
         id: 'robot_contracts',
@@ -523,7 +549,9 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
         ],
         consequenceYes: 'Faster integration of robots into society. Potential for human dissatisfaction',
         consequenceNo: 'Potential for robot dissatisfaction and protest',
-        industryBenefitYes: ['robotics', 'ai_ml']
+        industryBenefitYes: ['robotics', 'ai_ml'],
+        helpText:
+            'Legal personhood for AI leads to the economy: participation as independent actors (contracts, property in their own name) or only through human owners. The choice shapes how robotics and AI/ML integrate into markets.\n\nDownstream: Only if AI legal personhood was approved. Affects robotics and AI/ML industries.'
     },
     {
         id: 'robot_responsibility',
@@ -546,7 +574,9 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
         ],
         consequenceYes: 'Faster robot integration into society',
         consequenceNo: 'Slower development of robots, more robot safety guardrails',
-        industryBenefitYes: ['robotics']
+        industryBenefitYes: ['robotics'],
+        helpText:
+            'Assigning liability for harm caused by robots shapes both innovation and accountability. Holding the robot itself liable could accelerate integration; holding creators or owners liable may improve safety and clarity.\n\nDownstream: Only if legal personhood was approved. Affects robotics industry.'
     },
 
     // fusion_5_percent
@@ -586,7 +616,9 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
         ],
         consequenceYes: 'Helps reach climate change goals at expense of large cost to developed nations',
         consequenceNo: 'More inequality between nations. Slower to solve climate change',
-        industryBenefitYes: ['energy']
+        industryBenefitYes: ['energy'],
+        helpText:
+            'Fusion and clean energy are capital-intensive; developing nations may not afford the transition alone. Who pays—and whether funding is mandatory—balances climate goals against cost and sovereignty.\n\nDownstream: Yes unlocks the fusion-commons question; benefits energy industry.'
     },
     {
         id: 'fusion_commons',
@@ -625,7 +657,9 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
         ],
         consequenceYes: 'Helps reach climate goals. Some nations may use technology for nefarious purposes',
         consequenceNo: 'Developing nations catch up faster. Greater global economic activity',
-        industryBenefitYes: ['energy']
+        industryBenefitYes: ['energy'],
+        helpText:
+            'Widespread fusion creates a fork: treat it as a global commons (no nation owns it) or allow national property. Commons could speed climate progress but reduce incentives; ownership could fuel development and inequality.\n\nDownstream: Only if energy-developing-transition was approved. Affects energy industry.'
     },
 
     // fusion_10_percent
@@ -662,7 +696,9 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
         ],
         consequenceYes: 'Slower, more efficient, more cautious economic and technological expansion',
         consequenceNo: 'Slightly higher energy costs',
-        industryBenefitNo: ['energy']
+        industryBenefitNo: ['energy'],
+        helpText:
+            'Abundant fusion could enable unlimited consumption or be capped to curb waste and environmental impact. Limits would slow expansion but encourage efficiency; no limits would maximize growth at the cost of sustainability.\n\nDownstream: Affects energy industry TAM and tech progress.'
     },
 
     // gene_editing_diseases
@@ -708,7 +744,9 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
         ],
         consequenceYes: 'Faster progress toward disease eradication. Mistakes result in babies with deformities',
         consequenceNo: 'Humans stay as they are. Somewhat slower technological advancement',
-        industryBenefitYes: ['biotech']
+        industryBenefitYes: ['biotech'],
+        helpText:
+            'Gene editing can eliminate disease or enhance embryos. Allowing enhancement at all balances medical benefit against the risk of mistakes and a shift in what it means to be human.\n\nDownstream: Yes unlocks genetic-capabilities and related questions; benefits biotech.'
     },
     {
         id: 'genetic_capabilities',
@@ -729,7 +767,9 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
             { macroField: 'lifeExpectancy', type: 'macro_delta', value: 0.5, description: 'Humans evolve slower' }
         ],
         consequenceYes: 'Humans start to evolve faster. Direction controlled by AI and humans rather than nature',
-        consequenceNo: 'Humans evolve slower'
+        consequenceNo: 'Humans evolve slower',
+        helpText:
+            'Once enhancement for disease is allowed, the frontier shifts to pushing past the current human range. The stakes rise: are we only healing, or deliberately redesigning the species?\n\nDownstream: Only if genetic enhancement was approved. Unlocks parent choice and chimeras questions.'
     },
     {
         id: 'should_eliminate_all_disease',
@@ -764,7 +804,9 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
         consequenceYes:
             'Faster progress toward curing all disease. Possible unintended consequences. More elderly people',
         consequenceNo: 'Slower, more cautious progress',
-        industryBenefitYes: ['biotech']
+        industryBenefitYes: ['biotech'],
+        helpText:
+            'Heritable genetic diseases may soon be editable out of the gene pool. The stakes include eradication of suffering, unintended consequences, equity of access, and lasting demographic change.\n\nDownstream: Affects biotech industry and demographic trends.'
     },
 
     // gene_editing_many_diseases
@@ -788,7 +830,9 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
         ],
         consequenceYes: 'Humans evolve faster. Parents might choose strange things. Child has no say',
         consequenceNo: 'Humans evolve slower',
-        industryBenefitYes: ['biotech']
+        industryBenefitYes: ['biotech'],
+        helpText:
+            'Once enhancement beyond the natural range is possible, parental choice over children\'s traits pits autonomy and potential benefit against the child\'s inability to consent and the risk of harmful or frivolous choices.\n\nDownstream: Only if genetic capabilities was approved. Unlocks enhancement-for-all question.'
     },
     {
         id: 'genetic_enhancement_for_all',
@@ -821,7 +865,9 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
             { macroField: 'gdpGrowthRate', type: 'macro_delta', value: 0.005, description: 'Less costly to implement' }
         ],
         consequenceYes: 'Highly diverse outcomes. Choices based on fad or fashion possible',
-        consequenceNo: 'Humans evolve slower'
+        consequenceNo: 'Humans evolve slower',
+        helpText:
+            'Where parental enhancement is allowed, access becomes the next divide. Universal access could reduce inequality but increase cost; restricted access could create an enhancement elite and fuel unrest.\n\nDownstream: Only if parent choice was approved.'
     },
     {
         id: 'pursue_life_extension',
@@ -861,7 +907,9 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
         consequenceYes: 'Path toward longevity escape velocity. Social and economic consequences for more elderly',
         consequenceNo: 'Rate at which life expectancy increases slows',
         industryBenefitYes: ['biotech'],
-        industryTamEffectsYes: [{ target: 'biotech', factor: 1.1 }]
+        industryTamEffectsYes: [{ target: 'biotech', factor: 1.1 }],
+        helpText:
+            'Living 200+ years may soon be within reach. Pursuing it could transform society, work, and demographics; forgoing it preserves the status quo but leaves a possible escape from aging on the table.\n\nDownstream: Yes unlocks life-extension-for-all; boosts biotech TAM.'
     },
     {
         id: 'life_extension_available_for_all',
@@ -897,7 +945,9 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
         consequenceYes:
             'More extreme social and economic consequences. Possible overpopulation if birth rates do not drop',
         consequenceNo: 'Inequality as those with access accumulate even more wealth',
-        industryBenefitYes: ['biotech']
+        industryBenefitYes: ['biotech'],
+        helpText:
+            'Once life extension exists, access divides society. Universal access could cause overpopulation and fiscal strain; restricted access could create a long-lived elite and deepen inequality.\n\nDownstream: Only if pursue-life-extension was approved. Affects biotech.'
     },
     {
         id: 'chimeras',
@@ -925,7 +975,9 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
         ],
         consequenceYes: 'Humans with attributes of animals. Faster evolution. Mistakes may cause freaks',
         consequenceNo: 'Slower, safer human evolution',
-        industryBenefitYes: ['biotech']
+        industryBenefitYes: ['biotech'],
+        helpText:
+            'Mixing human and animal cells in embryos could advance research and eventually produce novel beings. The line between human and animal becomes blurry; mistakes could cause serious harm.\n\nDownstream: Only if genetic capabilities was approved. Benefits biotech.'
     },
 
     // consumer_bci
@@ -961,7 +1013,9 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
         ],
         consequenceYes: 'Faster progress. Many interesting applications. Major privacy concerns',
         consequenceNo: 'Status quo, slower BCI progress',
-        industryBenefitYes: ['consumer_tech']
+        industryBenefitYes: ['consumer_tech'],
+        helpText:
+            'Technology that can decode or influence mental states is advancing. The benefits for communication, medicine, and control are large, but so are the risks to privacy and autonomy.\n\nDownstream: Affects neurotech progress and consumer tech industry.'
     },
     {
         id: 'cognitive_enhancement',
@@ -995,7 +1049,9 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
         ],
         consequenceYes: 'Faster human evolution, faster tech progress, more inequality',
         consequenceNo: 'Slower, more cautious progress',
-        industryBenefitYes: ['consumer_tech', 'semiconductors']
+        industryBenefitYes: ['consumer_tech', 'semiconductors'],
+        helpText:
+            'Neural implants could enhance cognition, blurring the line between human and augmented. The decision affects equality, employability, and how we define human capability and rights.\n\nDownstream: Yes unlocks enhanced-individuals responsibilities and mind-upload questions.'
     },
 
     // cognitive_enhancement (neurotech)
@@ -1021,7 +1077,9 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
         ],
         effectsNo: [{ macroField: 'politicalStability', type: 'macro_delta', value: 0.01, description: 'Status quo' }],
         consequenceYes: 'Certain jobs may only be open to those with enhancements (astronaut, researcher, soldier)',
-        consequenceNo: 'Status quo'
+        consequenceNo: 'Status quo',
+        helpText:
+            'Cognitively enhanced individuals may outperform others in key roles. Society must decide whether to treat them the same before the law or assign different rights or responsibilities (e.g. job requirements, legal duties).\n\nDownstream: Only if cognitive enhancement was approved.'
     },
     {
         id: 'mind_upload_continuation',
@@ -1059,7 +1117,9 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
             }
         ],
         consequenceYes: 'Faster progress and adoption of such technology',
-        consequenceNo: 'The uploaded entity is distinct and may not have the same rights'
+        consequenceNo: 'The uploaded entity is distinct and may not have the same rights',
+        helpText:
+            'Mind-upload technology forces a choice about identity: same person or copy? The answer drives law, inheritance, rights, and how we treat digital beings—and how quickly the technology is adopted.\n\nDownstream: Affects neurotech progress and future identity law.'
     },
 
     // quantum_10_qubits
@@ -1095,7 +1155,9 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
             }
         ],
         consequenceYes: 'Their use may be made illegal. Slows proliferation',
-        consequenceNo: 'Strong incentives to accelerate quantum resistance in all systems'
+        consequenceNo: 'Strong incentives to accelerate quantum resistance in all systems',
+        helpText:
+            'Quantum computers may break current encryption. Treating such capability as a weapon would slow proliferation and restrict use but also slow beneficial development; not doing so accelerates both quantum and quantum-resistant security.\n\nDownstream: Affects quantum tech progress and security landscape.'
     },
     {
         id: 'quantum_treaties',
@@ -1139,7 +1201,9 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
             }
         ],
         consequenceYes: 'Slower, safer, more egalitarian development',
-        consequenceNo: 'First nation to break encryption or reach quantum supremacy has distinct advantage'
+        consequenceNo: 'First nation to break encryption or reach quantum supremacy has distinct advantage',
+        helpText:
+            'International treaties could govern who develops quantum computing and how. Coordination could make development slower and more equitable; a go-it-alone approach could create a first-mover advantage and an arms race.\n\nDownstream: Affects quantum tech progress and geopolitical balance.'
     },
 
     // mars_landing
@@ -1168,7 +1232,9 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
             { macroField: 'fearIndex', type: 'macro_delta', value: 0.02, description: 'Human extinction risk' }
         ],
         consequenceYes: 'Important for humans to diversify away from Earth',
-        consequenceNo: 'Higher risk of human extinction in the future'
+        consequenceNo: 'Higher risk of human extinction in the future',
+        helpText:
+            'Making Mars or other bodies habitable might destroy native life (e.g. microbes). The choice weighs human diversification and survival against the moral status of potential extraterrestrial life.\n\nDownstream: Affects population growth and space colonization narrative.'
     },
     {
         id: 'human_sanctity',
@@ -1196,7 +1262,9 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
             { macroField: 'fearIndex', type: 'macro_delta', value: 0.02, description: 'Humanity at risk' }
         ],
         consequenceYes: 'If all humanity at risk, make large sacrifices to preserve our species',
-        consequenceNo: 'Every effort to collaborate and harmonize with other life, even if it puts humanity at risk'
+        consequenceNo: 'Every effort to collaborate and harmonize with other life, even if it puts humanity at risk',
+        helpText:
+            'How much weight to give human survival relative to other values? Prioritizing it justifies extreme measures to prevent extinction; deprioritizing it opens the door to sacrificing human interests for other life or principles.\n\nDownstream: Shapes how extinction and alien-contact events are framed.'
     },
     {
         id: 'celestial_ownership',
@@ -1228,7 +1296,9 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
             }
         ],
         consequenceYes: 'Accelerates space exploration. May lead to conflict and wars',
-        consequenceNo: 'Slows exploration. Still likely leads to conflict inevitably'
+        consequenceNo: 'Slows exploration. Still likely leads to conflict inevitably',
+        helpText:
+            'Mining and settlement create pressure to assign ownership of moons, asteroids, and planets. Allowing it could accelerate exploration and investment but spark conflict; common heritage could slow development but reduce territorial disputes.\n\nDownstream: Affects space economy and colonization incentives.'
     },
     {
         id: 'broadcast_presence',
@@ -1254,7 +1324,9 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
             }
         ],
         consequenceYes: 'Increased likelihood of alien contact. Good if friendly, very bad if not',
-        consequenceNo: 'Reduced likelihood of alien contact'
+        consequenceNo: 'Reduced likelihood of alien contact',
+        helpText:
+            'Deliberately broadcasting our presence could attract friendly civilizations or hostile ones. The "great filter" and Fermi paradox make the outcome uncertain; the decision is whether to take the risk of contact.\n\nDownstream: Can affect event probabilities and fear-driven outcomes.'
     },
     {
         id: 'planetary_governance',
@@ -1285,7 +1357,9 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
             }
         ],
         consequenceYes: 'May work initially, but high probability of revolution (like American revolution)',
-        consequenceNo: 'Worlds so far away that maintaining governance is very hard. They should have their own'
+        consequenceNo: 'Worlds so far away that maintaining governance is very hard. They should have their own',
+        helpText:
+            'Colonies far from Earth will strain any single legal framework. Extending Earth law could preserve order initially but may fuel revolution (as with colonies historically); local governance could be more practical but harder to control.\n\nDownstream: Affects stability and space-colony narrative.'
     },
     {
         id: 'protect_microbial_life',
@@ -1317,7 +1391,9 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
             }
         ],
         consequenceYes: 'If benign, learn and research advances. If malignant, possible catastrophic result',
-        consequenceNo: 'Space exploration slower and more cautious'
+        consequenceNo: 'Space exploration slower and more cautious',
+        helpText:
+            'Discovery of microbial life elsewhere forces a stance on its moral status and our obligations. Benign life could advance research; malignant or invasive life could pose existential risk. The answer shapes how we explore and exploit space.\n\nDownstream: Affects space exploration pace and risk events.'
     },
     {
         id: 'alien_unified_response',
@@ -1342,7 +1418,9 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
             }
         ],
         consequenceYes: 'We can try. Outcome depends on goals and ability of the alien',
-        consequenceNo: 'Aliens may side with one nation over another based on interaction'
+        consequenceNo: 'Aliens may side with one nation over another based on interaction',
+        helpText:
+            'First contact would test human coordination. A single voice could reduce the chance of aliens playing nations off each other; multiple voices might allow flexibility and competition for alliance.\n\nDownstream: Shapes first-contact and geopolitical event outcomes.'
     },
     {
         id: 'genetic_planet_survival',
@@ -1363,7 +1441,9 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
             { macroField: 'gdpGrowthRate', type: 'macro_delta', value: -0.005, description: 'Slower colonization' }
         ],
         consequenceYes: 'Faster settlement of other worlds',
-        consequenceNo: 'Slower colonization'
+        consequenceNo: 'Slower colonization',
+        helpText:
+            'Surviving long-term in space or on other planets may require genetic modification. Modifying humans for off-Earth environments could accelerate colonization but raises ethical questions about altering the human form for a new niche.\n\nDownstream: Only if genetic capabilities was approved. Affects space settlement pace.'
     },
     {
         id: 'off_earth_humans',
@@ -1389,6 +1469,8 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
             }
         ],
         consequenceYes: 'Leads to inequality, social unrest, primacy of Earth',
-        consequenceNo: 'Stronger incentive for colonization'
+        consequenceNo: 'Stronger incentive for colonization',
+        helpText:
+            'Humans born off-Earth may differ in physiology, culture, and interests. Treating them as a distinct legal category could acknowledge that difference but also create inequality and unrest; treating them the same could strengthen colonization incentives.\n\nDownstream: Affects space colonization incentives and stability.'
     }
 ];

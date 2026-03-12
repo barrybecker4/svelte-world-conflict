@@ -40,6 +40,8 @@ export interface PolicyQuestion {
     industryBenefitNo?: Industry[];
     consequenceYes?: string;
     consequenceNo?: string;
+    /** Tooltip for help icon: context (why the decision is needed) and Downstream consequences. Use \n\n for paragraph breaks. Yes/No outcomes are shown in the dialog body. */
+    helpText?: string;
 }
 
 export interface PolicyVote {
