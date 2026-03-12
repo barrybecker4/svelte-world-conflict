@@ -24,6 +24,7 @@ import type { GameConfiguration, PlayerSetup, PlayerSlot, PlayerRecord, GameStat
 import type { PlayerLike } from 'multiplayer-framework/shared';
 import { logger, findDuplicatePlayerName } from 'multiplayer-framework/shared';
 import { DEFAULT_MIN_PLAYERS } from '$lib/game/constants';
+import { fetchBtcAndGoldForDate } from '$lib/server/market/fetchInitialAssetPrices';
 
 export type NewGameBody = {
     playerName: string;
@@ -46,6 +47,19 @@ export async function handleCreateNewGame(body: NewGameBody, platform: App.Platf
     const duplicateError = validateNoDuplicatePlayerNames(players);
     if (duplicateError) {
         return duplicateError;
+    }
+
+    const fetchEnabled = (platform?.env as Record<string, string> | undefined)?.['FETCH_INITIAL_ASSET_PRICES'] !== 'false';
+    if (fetchEnabled) {
+        const startDate =
+            body.config.startDate instanceof Date
+                ? body.config.startDate
+                : new Date(body.config.startDate as string);
+        const prices = await fetchBtcAndGoldForDate(startDate);
+        if (prices) {
+            body.config.initialAssetPrices.bitcoinPrice = prices.bitcoinPrice;
+            body.config.initialAssetPrices.goldPerOz = prices.goldPerOz;
+        }
     }
 
     const playerSetups = buildPlayerSetups(body.playerSlots, body.playerSetup, players);
