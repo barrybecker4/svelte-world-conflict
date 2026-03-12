@@ -4,10 +4,12 @@
 
     interface Props {
         text: string;
+        /** 'top' (default) or 'bottom'. Use 'bottom' when trigger is near the top of the viewport (e.g. in a dialog). */
+        placement?: 'top' | 'bottom';
         children?: Snippet;
     }
 
-    let { text, children }: Props = $props();
+    let { text, placement = 'top', children }: Props = $props();
     let showTooltip = $state(false);
     let tooltipElement: HTMLDivElement | null = $state(null);
     let triggerElement: HTMLButtonElement | HTMLSpanElement | null = $state(null);
@@ -15,8 +17,13 @@
     function updateTooltipPosition() {
         if (tooltipElement && triggerElement) {
             const rect = triggerElement.getBoundingClientRect();
-            tooltipElement.style.top = `${rect.top}px`;
-            tooltipElement.style.left = `${rect.left + rect.width / 2}px`;
+            const centerX = rect.left + rect.width / 2;
+            tooltipElement.style.left = `${centerX}px`;
+            if (placement === 'bottom') {
+                tooltipElement.style.top = `${rect.bottom + 8}px`;
+            } else {
+                tooltipElement.style.top = `${rect.top}px`;
+            }
         }
     }
 
@@ -24,7 +31,7 @@
         if (showTooltip && triggerElement) {
             if (typeof document !== 'undefined' && !tooltipElement) {
                 tooltipElement = document.createElement('div');
-                tooltipElement.className = 'metric-tooltip-portal';
+                tooltipElement.className = placement === 'bottom' ? 'metric-tooltip-portal metric-tooltip-portal-bottom' : 'metric-tooltip-portal';
                 tooltipElement.setAttribute('role', 'tooltip');
                 tooltipElement.textContent = text;
                 document.body.appendChild(tooltipElement);
@@ -147,6 +154,11 @@
         animation: tooltipFadeIn 0.2s ease-out forwards;
     }
 
+    :global(.metric-tooltip-portal-bottom) {
+        transform: translate(-50%, 0);
+        animation: tooltipFadeInBottom 0.2s ease-out forwards;
+    }
+
     :global(.metric-tooltip-portal::after) {
         content: '';
         position: absolute;
@@ -160,6 +172,13 @@
         border-top: 6px solid rgba(17, 24, 39, 0.95);
     }
 
+    :global(.metric-tooltip-portal-bottom::after) {
+        top: auto;
+        bottom: 100%;
+        border-top: none;
+        border-bottom: 6px solid rgba(17, 24, 39, 0.95);
+    }
+
     @keyframes tooltipFadeIn {
         from {
             opacity: 0;
@@ -168,6 +187,17 @@
         to {
             opacity: 1;
             transform: translate(-50%, calc(-100% - 8px));
+        }
+    }
+
+    @keyframes tooltipFadeInBottom {
+        from {
+            opacity: 0;
+            transform: translate(-50%, -4px);
+        }
+        to {
+            opacity: 1;
+            transform: translate(-50%, 0);
         }
     }
 </style>

@@ -6,6 +6,7 @@
     import { getMaxLobbyDollars } from '$lib/game/policy/maxLobby';
     import { speak, cancel } from 'multiplayer-framework/shared';
     import { audioSystem } from '$lib/client/audio';
+    import { MetricTooltip } from 'shared-ui';
 
     let {
         pendingQuestion = null,
@@ -91,6 +92,12 @@
         lobbyDollars < 0 ? 'Must be non-negative' : null
     );
 
+    const policyHelpTooltipText = $derived.by(() => {
+        const q = pendingQuestion?.question;
+        if (!q) return '';
+        if (q.helpText) return q.helpText;
+        return 'This decision affects the economy and may unlock or block future policy questions and events.';
+    });
 
     function handleSubmit() {
         if (!pendingQuestion || !selectedVote) return;
@@ -127,12 +134,15 @@
             tabindex="0"
         >
             <div class="flex items-center justify-between mb-4">
-                <h2 id="policy-question-title" class="text-xl font-bold text-cyan-400">
-                    {pendingQuestion.question.questionText}
-                </h2>
+                <div class="flex items-center gap-2 min-w-0">
+                    <h2 id="policy-question-title" class="text-xl font-bold text-cyan-400">
+                        {pendingQuestion.question.questionText}
+                    </h2>
+                    <MetricTooltip text={policyHelpTooltipText} placement="bottom" />
+                </div>
                 <button
                     onclick={handleClose}
-                    class="text-gray-400 hover:text-white text-2xl"
+                    class="text-gray-400 hover:text-white text-2xl shrink-0"
                 >
                     x
                 </button>
