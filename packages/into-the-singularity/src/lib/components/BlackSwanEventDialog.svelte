@@ -100,36 +100,32 @@
                     {/each}
                 </div>
 
-                <div class="flex items-center gap-4">
-                    <div>
-                        <span class="text-sm text-gray-400">Severity: </span>
-                        <span class="text-lg font-semibold {getSeverityColor(event.severity)}">
-                            {getSeverityStars(event.severity)}
-                        </span>
-                    </div>
-                    <div>
-                        <span class="text-sm text-gray-400">Date: </span>
-                        <span class="text-gray-300">{formatGameDate(event.startDate)}</span>
-                    </div>
-                </div>
-
                 {#if event.appliedEffects && event.appliedEffects.length > 0}
-                    <div>
-                        <h4 class="text-sm font-semibold text-gray-400 mb-2">Effects:</h4>
-                        <ul
-                            class="list-disc list-inside space-y-1 text-sm text-gray-300 max-h-[7.5rem] overflow-y-auto pr-2"
-                        >
-                            {#each event.appliedEffects as effect}
-                                <li>{effect.description}</li>
-                            {/each}
-                        </ul>
-                    </div>
+                    <ul
+                        class="list-disc list-inside space-y-1 text-sm text-gray-300 max-h-[7.5rem] overflow-y-auto pr-2"
+                    >
+                        {#each event.appliedEffects as effect}
+                            <li>{effect.description}</li>
+                        {/each}
+                    </ul>
                 {/if}
 
-                <div class="flex justify-end pt-4">
+                <div class="flex items-center justify-between pt-4 gap-4">
+                    <div class="flex items-center gap-4 text-sm">
+                        <div>
+                            <span class="text-gray-400">Severity: </span>
+                            <span class="font-semibold {getSeverityColor(event.severity)}">
+                                {getSeverityStars(event.severity)}
+                            </span>
+                        </div>
+                        <div>
+                            <span class="text-gray-400">Date: </span>
+                            <span class="text-gray-300">{formatGameDate(event.startDate)}</span>
+                        </div>
+                    </div>
                     <button
                         onclick={handleClose}
-                        class="px-6 py-2 {themeButton} rounded font-medium"
+                        class="px-6 py-2 {themeButton} rounded font-medium shrink-0"
                     >
                         Acknowledge
                     </button>
