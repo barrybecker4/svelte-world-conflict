@@ -35,6 +35,19 @@ export function getWinner(board: TTTState['board']): null | 0 | 1 | 'draw' {
     return null;
 }
 
+export function getWinningLine(board: TTTState['board']): [number, number, number] | null {
+    for (const line of LINES) {
+        const [a, b, c] = line;
+        const va = board[a];
+        const vb = board[b];
+        const vc = board[c];
+        if (va && va === vb && va === vc) {
+            return line;
+        }
+    }
+    return null;
+}
+
 export function applyMove(state: TTTState, cellIndex: number): TTTState {
     if (cellIndex < 0 || cellIndex > 8 || state.board[cellIndex] !== '') {
         throw new Error('Invalid move');
