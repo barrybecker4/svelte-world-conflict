@@ -15,5 +15,5 @@ kv_namespaces = [
 
 [env.production]
 kv_namespaces = [
-    { binding = "TIC_TAC_TOE_KV", id = "local-dev-storage" }
+    { binding = "TIC_TAC_TOE_KV", id = "a79b25fa5fa5459d8fe183657508c185" }
 ]
