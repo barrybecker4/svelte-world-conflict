@@ -22,3 +22,7 @@ new_sqlite_classes = ["WebSocketServer"]
 tag = "v2"
 new_sqlite_classes = ["SharedGameStateDO"]
 
+[observability]
+[observability.logs]
+enabled = false
+invocation_logs = true
