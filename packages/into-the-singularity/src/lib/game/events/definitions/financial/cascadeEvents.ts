@@ -25,7 +25,7 @@ const HYPERINFLATION_EVENT: BlackSwanEvent = {
     id: 'hyperinflation',
     name: 'Hyperinflation',
     description: 'Sustained high inflation spirals out of control. Currency loses value rapidly.',
-    baseProbability: 0,
+    baseProbability: 0.002,
     severity: 5,
     duration: { type: 'months', count: 12 },
     prerequisites: ['inflation_20', 'debt_to_gdp_1'],

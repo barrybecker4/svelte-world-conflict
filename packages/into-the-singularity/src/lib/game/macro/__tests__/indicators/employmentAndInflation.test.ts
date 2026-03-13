@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
     calculateAIWorkforcePercentage,
     getMaxUnemploymentCap,
@@ -133,5 +133,56 @@ describe('updateInflation', () => {
 
         expect(macro.btcDeflationRate).toBe(0);
         expect(macro.inflationRate).toBeGreaterThan(0.08);
+    });
+
+    it('pulls inflation down with stronger mean reversion when no high-inflation event is active', () => {
+        const macro = createMacroState({
+            monetaryStandard: 'transitional',
+            inflationRate: 0.4,
+            fiatConfidence: 50,
+            gdpGrowthRate: 0.02,
+            unemploymentRate: 0.05,
+            activeEvents: []
+        });
+        vi.spyOn(Math, 'random').mockReturnValue(0.5);
+
+        updateInflation(macro);
+
+        expect(macro.inflationRate).toBeLessThan(0.4);
+        expect(macro.inflationRate).toBeGreaterThanOrEqual(0.02);
+
+        vi.restoreAllMocks();
+    });
+
+    it('skips mean reversion when inflation_spike is active so inflation stays higher than without event', () => {
+        vi.spyOn(Math, 'random').mockReturnValue(0.5);
+        const base = {
+            monetaryStandard: 'transitional' as const,
+            inflationRate: 0.4,
+            fiatConfidence: 50,
+            gdpGrowthRate: 0.02,
+            unemploymentRate: 0.05
+        };
+        const macroNoEvent = createMacroState({ ...base, activeEvents: [] });
+        const macroWithEvent = createMacroState({
+            ...base,
+            activeEvents: [
+                {
+                    id: 'inflation_spike',
+                    name: '',
+                    description: '',
+                    startDate: new Date(),
+                    endDate: new Date('2031-01-01'),
+                    severity: 3,
+                    appliedEffects: []
+                }
+            ]
+        });
+
+        updateInflation(macroNoEvent);
+        updateInflation(macroWithEvent);
+
+        vi.restoreAllMocks();
+        expect(macroWithEvent.inflationRate).toBeGreaterThan(macroNoEvent.inflationRate);
     });
 });
