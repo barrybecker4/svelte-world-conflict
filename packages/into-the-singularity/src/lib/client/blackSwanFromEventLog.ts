@@ -1,5 +1,6 @@
 import type { ActiveEvent, GameEvent } from '$lib/game/types';
 import { BITCOIN_EVENTS } from '$lib/game/events/definitions/bitcoinEvents';
+import { BLACK_SWAN_EVENTS } from '$lib/game/events/eventCatalog';
 import { getEventTimestamp, sortEventLogByTime } from './eventLogTime';
 
 export interface BlackSwanStateRef {
@@ -35,6 +36,7 @@ export function activeEventFromLogEntry(
     const description = typeof logEntry.description === 'string' ? logEntry.description : '';
     const severity = typeof logEntry.severity === 'number' ? logEntry.severity : 2;
     const isGood = logEntry.isGood === true;
+    const catalogEvent = BLACK_SWAN_EVENTS.find((e) => e.id === eventId);
     return {
         id: eventId,
         name,
@@ -42,7 +44,7 @@ export function activeEventFromLogEntry(
         startDate,
         endDate: null,
         severity,
-        appliedEffects: [],
+        appliedEffects: catalogEvent?.primaryEffects ?? [],
         isGood
     };
 }
@@ -139,7 +141,7 @@ export function appendWorldEventDialogsFromLog(
             startDate: timestamp,
             endDate: null,
             severity: catalogEvent.severity,
-            appliedEffects: [],
+            appliedEffects: catalogEvent.primaryEffects ?? [],
             isGood: catalogEvent.isGood ?? false
         });
         state.seenWorldEventDialogIds.add(logEntry.id);
