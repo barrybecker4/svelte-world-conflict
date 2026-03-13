@@ -8,6 +8,7 @@
     import { GameApiClient } from '$lib/GameApiClient';
     import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
     import TTTBoard from '$lib/components/TTTBoard.svelte';
+    import { audioSystem, SOUNDS } from '$lib/client/audio';
     import type { GameRecord, TTTState } from '$lib/game/types';
 
     const storage = createClientStorage({ prefix: 'ttt_' });
@@ -106,7 +107,22 @@
         wsClient.onConnectionChange((connected) => (wsConnected = connected));
         wsClient.onGameUpdate((state) => {
             if (state && typeof state === 'object' && 'board' in state) {
-                tttState = state as TTTState;
+                const newState = state as TTTState;
+                tttState = newState;
+                if (
+                    phase === 'playing' &&
+                    newState.winner !== null &&
+                    newState.winner !== 'draw' &&
+                    mySlotIndex !== null &&
+                    typeof window !== 'undefined'
+                ) {
+                    phase = 'completed';
+                    if (game) game = { ...game, status: 'COMPLETED', tttState: newState };
+                    stopPlayingPoll();
+                    const sound =
+                        mySlotIndex === newState.winner ? SOUNDS.GAME_WON : SOUNDS.GAME_LOST;
+                    audioSystem.playSound(sound).catch(() => {});
+                }
             }
         });
         wsClient.onGameStarted(() => {
@@ -150,6 +166,16 @@
             if (res.status === 'COMPLETED') {
                 game = { ...game, status: 'COMPLETED', tttState: res.gameState };
                 phase = 'completed';
+                if (
+                    res.gameState.winner !== null &&
+                    res.gameState.winner !== 'draw' &&
+                    mySlotIndex !== null &&
+                    typeof window !== 'undefined'
+                ) {
+                    const sound =
+                        mySlotIndex === res.gameState.winner ? SOUNDS.GAME_WON : SOUNDS.GAME_LOST;
+                    audioSystem.playSound(sound).catch(() => {});
+                }
             }
         } catch (e) {
             error = e instanceof Error ? e.message : 'Invalid move';
@@ -188,26 +214,21 @@
         <WaitingRoomStatusMessage
             openSlotsCount={2 - game.players.filter((p) => p.name).length}
             gameId={gameId}
+            waitingText="Waiting for the other player to join..."
         />
         <div class="slots">
             {#each [0, 1] as slotIndex}
                 <PlayerSlotCard slotIndex={slotIndex} slotInfo={getSlotInfo(slotIndex)} />
             {/each}
         </div>
-        <p class="waiting-msg">Waiting for another player to join...</p>
         <Button variant="secondary" onclick={() => goto('/')}>Leave</Button>
     </div>
 {:else if (phase === 'playing' || phase === 'completed') && game && tttState}
     <div class="game-page">
-        <GameInfoHeader
-            gameId={gameId}
-            playerCount={2}
-            maxPlayers={2}
-            isConnected={wsConnected}
-        />
         <TTTBoard
             state={tttState}
             mySlotIndex={mySlotIndex ?? -1}
+            players={game.players}
             disabled={phase === 'completed'}
             onPlace={handlePlace}
         />
@@ -237,9 +258,5 @@
         gap: 1rem;
         flex-wrap: wrap;
         justify-content: center;
-    }
-    .waiting-msg {
-        margin: 0;
-        color: #94a3b8;
     }
 </style>

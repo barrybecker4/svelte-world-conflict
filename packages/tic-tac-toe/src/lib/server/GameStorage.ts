@@ -2,6 +2,7 @@ import { KVStorage } from './KVStorage';
 import type { GameRecord, OpenGameInfo, OpenGamesList } from '$lib/game/types';
 
 const OPEN_GAMES_KEY = 'ttt_open_games';
+const OPEN_GAME_MAX_AGE_MS = 20 * 60 * 1000; // 20 minutes
 
 export class GameStorage {
     private kv: KVStorage;
@@ -36,7 +37,25 @@ export class GameStorage {
     async getOpenGames(): Promise<OpenGameInfo[]> {
         const list = await this.kv.get<OpenGamesList>(OPEN_GAMES_KEY);
         if (!list) return [];
-        return list.games;
+        const now = Date.now();
+        const recent: OpenGameInfo[] = [];
+        const toPrune: string[] = [];
+        for (const g of list.games) {
+            if (now - g.createdAt <= OPEN_GAME_MAX_AGE_MS) {
+                recent.push(g);
+            } else {
+                toPrune.push(g.gameId);
+            }
+        }
+        for (const gameId of toPrune) {
+            await this.pruneStaleGame(gameId);
+        }
+        return recent;
+    }
+
+    private async pruneStaleGame(gameId: string): Promise<void> {
+        await this.removeFromOpenGamesList(gameId);
+        await this.kv.delete(`ttt_game:${gameId}`);
     }
 
     private async addToOpenGamesList(game: GameRecord): Promise<void> {

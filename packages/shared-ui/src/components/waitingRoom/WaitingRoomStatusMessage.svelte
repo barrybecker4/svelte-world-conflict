@@ -2,15 +2,17 @@
     interface Props {
         openSlotsCount: number;
         gameId: string;
+        /** When set, used instead of the default "Waiting for N player(s) to join..." (e.g. "Waiting for the other player to join..." for 2-player games) */
+        waitingText?: string;
     }
 
-    let { openSlotsCount, gameId }: Props = $props();
+    let { openSlotsCount, gameId, waitingText }: Props = $props();
 </script>
 
 <div class="status-section">
     {#if openSlotsCount > 0}
         <p class="waiting-text">
-            ⏳ Waiting for {openSlotsCount} player{openSlotsCount !== 1 ? 's' : ''} to join...
+            ⏳ {waitingText ?? `Waiting for ${openSlotsCount} player${openSlotsCount !== 1 ? 's' : ''} to join...`}
         </p>
         <p class="help-text">
             Share this game ID with friends: <strong>{gameId}</strong>
