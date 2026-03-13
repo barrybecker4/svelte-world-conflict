@@ -6,8 +6,7 @@ import { validatePlayerNameNotDuplicate } from 'multiplayer-framework/shared';
 import type { PlayerLike } from 'multiplayer-framework/shared';
 import { handleApiError } from '$lib/server/api-utils';
 import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
-
-const PLAYER_COLORS = ['#dc2626', '#2563eb'];
+import { PLAYER_COLORS } from '$lib/game/constants';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {
