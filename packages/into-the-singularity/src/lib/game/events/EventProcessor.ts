@@ -1,6 +1,7 @@
 import type { ActiveEvent, BlackSwanEvent, GameState } from '../types';
 import { DAYS_PER_YEAR } from '../constants/gameConstants';
 import { getAvailableEvents, getPolicyProbabilityMultiplier } from './eventCatalog';
+import { getInflationBasedProbabilityMultiplier } from './inflationProbabilityModifiers';
 import { applyPrimaryEffectsForEvent, applySecondaryEffectsForEvent } from './eventEffects';
 import { queueCascadeTriggers } from './eventCascades';
 import { triggerBitcoinStandardApproachingEvent, triggerBitcoinStandardEvent } from './processor/bitcoinStandard';
@@ -29,8 +30,12 @@ function rollAndTriggerEvents(
     for (const event of availableEvents) {
         if (isEventActive(state, event.id)) continue;
         const policyMultiplier = getPolicyProbabilityMultiplier(event, state.macro.policyDecisions);
+        const inflationMultiplier = getInflationBasedProbabilityMultiplier(event, state);
         const adjustedProbability =
-            event.baseProbability * state.config.blackSwanMultiplier * policyMultiplier;
+            event.baseProbability *
+            state.config.blackSwanMultiplier *
+            policyMultiplier *
+            inflationMultiplier;
         const dailyProbability = adjustedProbability / DAYS_PER_YEAR;
         if (Math.random() >= dailyProbability) continue;
 

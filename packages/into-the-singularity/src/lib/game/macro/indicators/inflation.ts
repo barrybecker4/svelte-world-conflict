@@ -31,10 +31,12 @@ function hasHighInflationEventActive(macro: MacroState): boolean {
     return ids.has('inflation_spike') || ids.has('hyperinflation');
 }
 
+const MEAN_REVERSION_COEFFICIENT = -0.06;
+
 function applyMeanReversion(macro: MacroState, raw: number): number {
     const current = macro.inflationRate ?? 0;
     if (current <= 0.1 || hasHighInflationEventActive(macro)) return raw;
-    const meanReversion = (current - 0.05) * -0.02;
+    const meanReversion = (current - 0.05) * MEAN_REVERSION_COEFFICIENT;
     return raw + meanReversion;
 }
 
