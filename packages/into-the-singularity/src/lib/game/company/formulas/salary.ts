@@ -15,7 +15,7 @@ export function getEffectiveHumanSalary(company: Company, macro: MacroState): nu
     let salary = BASE_ANNUAL_SALARY * location.costMultiplier;
     salary = applyMonetaryStandardToSalary(salary, macro);
 
-    const highInflation = (macro.inflationRate ?? 0) > 0.1;
+    const highInflation = (macro.inflationRate ?? 0) > 0.08;
     const unemploymentCoefficient = highInflation ? 0.15 : 0.3;
     const unemploymentFloor = highInflation ? 0.85 : 0.7;
     const baseMultiplier = 1 - macro.unemploymentRate * unemploymentCoefficient;

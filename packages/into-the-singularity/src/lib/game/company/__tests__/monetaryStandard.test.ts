@@ -8,8 +8,8 @@ import { makeMacro } from '$lib/game/company/testUtils/factories';
 
 describe('monetaryStandard helpers', () => {
     it('derives simulated game year from yearsElapsed', () => {
-        expect(getSimulatedGameYear(makeMacro({ yearsElapsed: 0 }))).toBe(2024);
-        expect(getSimulatedGameYear(makeMacro({ yearsElapsed: 11 }))).toBe(2035);
+        expect(getSimulatedGameYear(makeMacro({ yearsElapsed: 0 }))).toBe(2025);
+        expect(getSimulatedGameYear(makeMacro({ yearsElapsed: 11 }))).toBe(2036);
     });
 
     it('prefers transition BTC conversion rate when available', () => {
