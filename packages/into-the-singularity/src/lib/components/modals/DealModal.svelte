@@ -619,18 +619,26 @@
         display: flex;
         flex-direction: column;
     }
+    :global(.company-list-scroll) {
+        display: grid;
+        gap: 0.375rem;
+        max-height: min(50vh, 320px);
+        overflow-y: auto;
+        overflow-x: hidden;
+    }
     :global(.company-select-btn) {
         display: flex;
         justify-content: space-between;
         align-items: center;
-        gap: 1rem;
-        padding: 0.75rem 1rem;
+        gap: 0.75rem;
+        padding: 0.5rem 0.75rem;
         background: rgba(55, 65, 81, 0.5);
         border: 1px solid rgba(148, 163, 184, 0.2);
-        border-radius: 0.5rem;
+        border-radius: 0.375rem;
         color: #e2e8f0;
         cursor: pointer;
         text-align: left;
+        font-size: 0.875rem;
     }
     :global(.company-select-btn:hover) {
         background: rgba(55, 65, 81, 0.7);
