@@ -16,7 +16,7 @@
 
 <div class="deal-step">
     <p class="text-gray-400 mb-3">Select a company to deal with</p>
-    <div class="grid gap-2">
+    <div class="company-list-scroll">
         {#each otherCompanies as company}
             <button
                 type="button"
