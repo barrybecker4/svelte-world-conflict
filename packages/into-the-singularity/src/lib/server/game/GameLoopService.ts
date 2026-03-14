@@ -126,8 +126,13 @@ export async function processGameTick(gameId: string, storage: GameStorage): Pro
     const shouldPauseTime =
         hasUnvotedPendingPolicy(stateAfter.macro, activeHumanIds) ||
         hasPendingProposalsInvolvingHumans(stateAfter, game.players);
-    const daysToProcess = shouldPauseTime ? 0 : Math.floor(active.accumulatedDays);
-    active.accumulatedDays -= daysToProcess;
+    let daysToProcess = shouldPauseTime ? 0 : Math.floor(active.accumulatedDays);
+    // When we just resolved policy (time was paused), advance at least 1 day so the client
+    // receives an updated currentDate and the date display does not stay stuck while the tick sound plays.
+    if (stateChanged && daysToProcess === 0 && !shouldPauseTime) {
+        daysToProcess = 1;
+    }
+    active.accumulatedDays = Math.max(0, active.accumulatedDays - daysToProcess);
 
     // Throttled and no days to process - skip save unless we resolved policy (must persist so time can resume)
     if (effectiveElapsedMs === 0 && daysToProcess === 0 && !stateChanged) {
