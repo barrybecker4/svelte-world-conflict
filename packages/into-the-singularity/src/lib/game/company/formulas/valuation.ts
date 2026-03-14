@@ -12,11 +12,11 @@ import { getAnnualRevenue } from '$lib/game/company/formulas/revenue';
 
 function getMonetaryStandardAdjustment(macro: MacroState): number {
     if (macro.monetaryStandard === 'bitcoin') {
-        return 0.25;
+        return 0.2;
     }
 
     if (macro.monetaryStandard === 'transitional') {
-        return 0.6;
+        return 0.5;
     }
 
     return 1;
