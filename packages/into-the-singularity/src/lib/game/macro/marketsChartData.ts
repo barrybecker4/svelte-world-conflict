@@ -88,27 +88,99 @@ export interface ChartDataWithLabels {
     datasets: Dataset[];
 }
 
+function getTransitionDate(macro: MacroState | null | undefined): Date | null {
+    if (!macro?.bitcoinStandardTransitionDate) return null;
+    const d = macro.bitcoinStandardTransitionDate;
+    return d instanceof Date ? d : new Date(d as unknown as string);
+}
+
+/** When under Bitcoin standard with transition date, build USD (left) and BTC (right) series with a break at transition. */
+function buildDualAxisAssetDatasets(
+    assetKey: AssetPriceKey,
+    chartHistoryData: AggregatedDataPoint[],
+    transitionDate: Date,
+    currentPrice: number,
+    hasMacro: boolean,
+    color: string,
+    assetLabel: string
+): Dataset[] {
+    const usdData: (number | null)[] = [];
+    const btcData: (number | null)[] = [];
+    for (let i = 0; i < chartHistoryData.length; i++) {
+        const point = chartHistoryData[i];
+        const price = point.indicators.assetPrices?.[assetKey];
+        const hasPrice = price != null && price > 0;
+        if (point.date < transitionDate) {
+            usdData.push(hasPrice ? price : null);
+            btcData.push(null);
+        } else {
+            usdData.push(null);
+            btcData.push(hasPrice ? price : null);
+        }
+    }
+    if (hasMacro) {
+        usdData.push(null);
+        btcData.push(currentPrice);
+    }
+    return [
+        {
+            label: `${assetLabel} ($)`,
+            data: usdData,
+            color,
+            yAxisID: 'y'
+        },
+        {
+            label: `${assetLabel} (₿)`,
+            data: btcData,
+            color,
+            yAxisID: 'y1'
+        }
+    ];
+}
+
 export function buildAllMarketChartDatas(
     chartHistoryData: AggregatedDataPoint[],
     macro: MacroState | null | undefined,
     chartLabelsWithNow: string[]
 ): Record<AssetPriceKey, ChartDataWithLabels> {
     const hasMacro = !!macro;
+    const transitionDate = getTransitionDate(macro);
+    const useDualAxis =
+        hasMacro &&
+        macro?.monetaryStandard === 'bitcoin' &&
+        transitionDate != null &&
+        (macro?.btcPerDollarAtTransition ?? 0) > 0;
+
     const result = {} as Record<AssetPriceKey, ChartDataWithLabels>;
     for (const key of ASSET_KEYS) {
         const currentPrice = getCurrentPriceForAsset(macro, key);
-        const dataset = buildAssetChartDataset(
-            key,
-            chartHistoryData,
-            currentPrice,
-            hasMacro,
-            CHART_COLORS[key],
-            ASSET_LABELS[key]
-        );
-        result[key] = {
-            labels: chartLabelsWithNow,
-            datasets: [dataset]
-        };
+        if (useDualAxis) {
+            result[key] = {
+                labels: chartLabelsWithNow,
+                datasets: buildDualAxisAssetDatasets(
+                    key,
+                    chartHistoryData,
+                    transitionDate,
+                    currentPrice,
+                    hasMacro,
+                    CHART_COLORS[key],
+                    ASSET_LABELS[key]
+                )
+            };
+        } else {
+            const dataset = buildAssetChartDataset(
+                key,
+                chartHistoryData,
+                currentPrice,
+                hasMacro,
+                CHART_COLORS[key],
+                ASSET_LABELS[key]
+            );
+            result[key] = {
+                labels: chartLabelsWithNow,
+                datasets: [dataset]
+            };
+        }
     }
     return result;
 }

@@ -11,9 +11,14 @@ import {
 } from '../marketsChartData';
 import type { AggregatedDataPoint } from '../macroHistory';
 
-function makeDataPoint(label: string, stockIndex: number, bondIndex: number): AggregatedDataPoint {
+function makeDataPoint(
+    label: string,
+    stockIndex: number,
+    bondIndex: number,
+    date?: Date
+): AggregatedDataPoint {
     return {
-        date: new Date(),
+        date: date ?? new Date(),
         label,
         indicators: {
             assetPrices: { stockIndex, bondIndex, gold: 0, bitcoin: 0, realEstate: 0 },
@@ -119,5 +124,38 @@ describe('buildAllMarketChartDatas', () => {
         const macro = { assetPrices: { stockIndex: 105, bondIndex: 55 } } as any;
         const result = buildAllMarketChartDatas(history, macro, ['Jan', 'Now']);
         expect(result.stockIndex.datasets[0].data).toEqual([100, 105]);
+    });
+
+    it('returns two datasets per asset (USD and BTC) under Bitcoin standard with transition date', () => {
+        const transitionDate = new Date('2035-06-01');
+        const history = [
+            makeDataPoint('Pre', 5000, 110, new Date('2035-01-01')),
+            makeDataPoint('Post', 0.04, 0.002, new Date('2035-07-01'))
+        ];
+        const macro = {
+            monetaryStandard: 'bitcoin',
+            bitcoinStandardTransitionDate: transitionDate,
+            btcPerDollarAtTransition: 0.00002,
+            assetPrices: {
+                stockIndex: 0.05,
+                bondIndex: 0.002,
+                gold: 0.001,
+                bitcoin: 1,
+                realEstate: 0.02
+            }
+        } as any;
+        const labels = ['Pre', 'Post', 'Now'];
+        const result = buildAllMarketChartDatas(history, macro, labels);
+
+        expect(result.stockIndex.datasets).toHaveLength(2);
+        expect(result.stockIndex.datasets[0].label).toBe('Stock Index ($)');
+        expect(result.stockIndex.datasets[0].yAxisID).toBe('y');
+        expect(result.stockIndex.datasets[0].data).toEqual([5000, null, null]);
+        expect(result.stockIndex.datasets[1].label).toBe('Stock Index (₿)');
+        expect(result.stockIndex.datasets[1].yAxisID).toBe('y1');
+        expect(result.stockIndex.datasets[1].data).toEqual([null, 0.04, 0.05]);
+
+        expect(result.gold.datasets[0].data).toEqual([null, null, null]);
+        expect(result.gold.datasets[1].data).toEqual([null, null, 0.001]);
     });
 });

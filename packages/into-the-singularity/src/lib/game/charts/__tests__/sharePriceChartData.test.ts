@@ -103,7 +103,7 @@ describe('buildSharePriceChartData', () => {
         expect(result.datasets[0]?.data).toEqual([9, 11]);
     });
 
-    it('converts only pre-transition historical prices to bitcoin units', () => {
+    it('returns two datasets (USD and BTC) with break at transition when transition params present', () => {
         const historyData = [
             makeDataPoint('Jan', '2030-01-01', { 'company-a': 100 }),
             makeDataPoint('Mar', '2030-03-01', { 'company-a': 200 })
@@ -117,10 +117,16 @@ describe('buildSharePriceChartData', () => {
         });
 
         expect(result.labels).toEqual(['Jan', 'Mar', 'Current']);
-        expect(result.datasets[0]?.data).toEqual([0.002, 200, 250]);
+        expect(result.datasets).toHaveLength(2);
+        expect(result.datasets[0].label).toBe('Share Price ($)');
+        expect(result.datasets[0].yAxisID).toBe('y');
+        expect(result.datasets[0].data).toEqual([100, null, null]);
+        expect(result.datasets[1].label).toBe('Share Price (₿)');
+        expect(result.datasets[1].yAxisID).toBe('y1');
+        expect(result.datasets[1].data).toEqual([null, 200, 250]);
     });
 
-    it('ignores incomplete bitcoin transition metadata', () => {
+    it('ignores incomplete bitcoin transition metadata and returns single normalized series', () => {
         const historyData = [makeDataPoint('Jan', '2030-01-01', { 'company-a': 100 })];
 
         const result = buildSharePriceChartData({
@@ -130,6 +136,7 @@ describe('buildSharePriceChartData', () => {
         });
 
         expect(result.labels).toEqual(['Jan', 'Current']);
+        expect(result.datasets).toHaveLength(1);
         expect(result.datasets[0]?.data).toEqual([100, 120]);
     });
 });

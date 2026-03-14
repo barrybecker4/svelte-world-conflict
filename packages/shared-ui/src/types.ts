@@ -27,11 +27,13 @@ export interface SoundItem {
     icon: string;
 }
 
-// Chart types
+// Chart types (LineChart: null in data = gap; yAxisID for dual axis)
 export interface Dataset {
     label: string;
-    data: number[];
+    data: (number | null)[];
     color: string;
+    /** When LineChart has rightAxisFormat, use 'y1' for right axis. Default 'y'. */
+    yAxisID?: 'y' | 'y1';
 }
 
 // Tutorial types

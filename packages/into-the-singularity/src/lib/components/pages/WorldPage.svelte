@@ -378,15 +378,22 @@
                     <!-- Global GDP -->
                     <div class="flex flex-col">
                         <LineChart
-                            title={macro.monetaryStandard === 'bitcoin' ? 'Global GDP (₿)' : 'Global GDP ($T)'}
+                            title={worldCharts.globalGdpChartData.datasets.length === 2
+                                ? 'Global GDP'
+                                : (macro.monetaryStandard === 'bitcoin' ? 'Global GDP (₿)' : 'Global GDP ($T)')}
                             labels={worldCharts.globalGdpChartData.labels}
                             datasets={worldCharts.globalGdpChartData.datasets}
                             height={ECONOMIC_INDICATOR_CHART_HEIGHT}
                             animate={false}
-                            showLegend={false}
-                            yAxisFormat={macro.monetaryStandard === 'bitcoin'
+                            showLegend={worldCharts.globalGdpChartData.datasets.length === 2}
+                            yAxisFormat={worldCharts.globalGdpChartData.datasets.length === 2
+                                ? (v) => formatCompactCurrency(v * 1e12)
+                                : (macro.monetaryStandard === 'bitcoin'
+                                    ? (v) => '₿' + formatCompactNumber(v)
+                                    : (v) => formatCompactCurrency(v * 1e12))}
+                            rightAxisFormat={worldCharts.globalGdpChartData.datasets.length === 2
                                 ? (v) => '₿' + formatCompactNumber(v)
-                                : (v) => formatCompactCurrency(v * 1e12)}
+                                : undefined}
                         />
                     </div>
 

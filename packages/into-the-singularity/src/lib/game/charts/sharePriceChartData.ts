@@ -6,7 +6,8 @@ import {
 } from './sharePriceChartNormalization';
 import {
     buildFallbackSharePricePoints,
-    buildHistoricalSharePricePoints
+    buildHistoricalSharePricePoints,
+    buildHistoricalSharePricePointsDual
 } from './sharePriceChartSeries';
 
 export interface SharePriceChartParams {
@@ -57,6 +58,40 @@ export function buildSharePriceChartData(params: SharePriceChartParams): SharePr
         selectedCompany.valuationAtStartOfYear,
         selectedCompany.sharesOutstanding
     );
+
+    const useDualAxis =
+        btcPerDollarAtTransition != null &&
+        (btcPerDollarAtTransition ?? 0) > 0 &&
+        bitcoinStandardTransitionDate != null &&
+        historyData.length > 0;
+
+    if (useDualAxis) {
+        const dual = buildHistoricalSharePricePointsDual({
+            companyId: selectedCompany.id,
+            historyData,
+            bitcoinStandardTransitionDate,
+            currentPriceBtc: currentPrice
+        });
+        if (dual.labels.length > 0) {
+            return {
+                labels: dual.labels,
+                datasets: [
+                    {
+                        label: 'Share Price ($)',
+                        data: dual.usdData,
+                        color: SHARE_PRICE_CHART_COLOR,
+                        yAxisID: 'y'
+                    },
+                    {
+                        label: 'Share Price (₿)',
+                        data: dual.btcData,
+                        color: SHARE_PRICE_CHART_COLOR,
+                        yAxisID: 'y1'
+                    }
+                ]
+            };
+        }
+    }
 
     if (historyData.length === 0) {
         const fallbackPoints = buildFallbackSharePricePoints(currentPrice, startOfYearPrice);
