@@ -12,6 +12,7 @@
     Legend,
     Filler
   } from 'chart.js';
+  import type { Dataset } from '../../types';
 
   // Register Chart.js components
   Chart.register(
@@ -26,11 +27,7 @@
     Filler
   );
 
-  export interface Dataset {
-    label: string;
-    data: number[];
-    color: string;
-  }
+  export type { Dataset };
 
   interface Props {
     title: string;
@@ -41,13 +38,15 @@
     animate?: boolean;
     /** Format function for y-axis labels (e.g., (v) => `${v}%` for percentages) */
     yAxisFormat?: (value: number) => string;
+    /** Format for right y-axis when using dual axis (e.g. BTC). Requires datasets with yAxisID: 'y1'. */
+    rightAxisFormat?: (value: number) => string;
     /** Line tension (0 = straight lines between points, 0.3 = default bezier curves) */
     tension?: number;
     /** Show legend (default true). Set false when title duplicates the single series label. */
     showLegend?: boolean;
   }
 
-  let { title, labels, datasets, height = '250px', animate = true, yAxisFormat, tension = 0.3, showLegend = true }: Props = $props();
+  let { title, labels, datasets, height = '250px', animate = true, yAxisFormat, rightAxisFormat, tension = 0.3, showLegend = true }: Props = $props();
 
   let canvas: HTMLCanvasElement;
   let chart: Chart | null = null;
@@ -67,15 +66,16 @@
     // Convert labels to plain strings
     const plainLabels = labels.map(l => String(l));
 
-    // Convert datasets to completely plain objects with plain arrays
+    // Convert datasets to completely plain objects with plain arrays (preserve null for gaps)
     const plainDatasets = datasets.map((ds) => ({
       label: String(ds.label),
-      data: ds.data.map(n => {
+      data: ds.data.map((n) => {
+        if (n === null || n === undefined) return null;
         const num = Number(n);
-        // Ensure we have a valid number, not NaN or Infinity
         return Number.isFinite(num) ? num : 0;
       }),
-      color: String(ds.color)
+      color: String(ds.color),
+      yAxisID: ds.yAxisID ?? 'y'
     }));
 
     return {
@@ -98,15 +98,17 @@
     const plainTitle = plain.title;
     const plainLabels = plain.labels;
 
-    // Store format function in a variable to break any reactive chain (used by both y-axis and tooltip)
+    // Store format functions in variables to break any reactive chain (used by y-axis and tooltip)
     const formatFn = yAxisFormat;
+    const rightFormatFn = rightAxisFormat;
+    const useDualAxis = Boolean(rightFormatFn && plain.datasets.some((d) => d.yAxisID === 'y1'));
 
-    // Create Chart.js dataset format from plain values
-    const plainDatasets = plain.datasets.map((ds, index) => {
+    // Create Chart.js dataset format from plain values (null in data = gap; spanGaps: false by default)
+    const chartJsDatasets = plain.datasets.map((ds, index) => {
       const isHighlighted = plain.hoveredIndex === null || plain.hoveredIndex === index;
       return {
         label: ds.label,
-        data: ds.data, // Already plain array from toPlainValues()
+        data: ds.data,
         borderColor: ds.color,
         backgroundColor: ds.color + '20',
         borderWidth: isHighlighted ? 3 : 2,
@@ -114,6 +116,7 @@
         pointHoverRadius: 5,
         tension: plain.tension,
         fill: false,
+        yAxisID: ds.yAxisID ?? 'y'
       };
     });
 
@@ -144,22 +147,28 @@
           borderWidth: 1,
           padding: 10,
           cornerRadius: 6,
-          callbacks: formatFn
-            ? {
-                label: (context: { dataset: { label: string }; parsed: { y: number } }) => {
-                  const label = context.dataset?.label || '';
-                  const value = context.parsed?.y;
-                  if (value != null && label) {
-                    try {
-                      return `${label}: ${formatFn(value)}`;
-                    } catch {
-                      return `${label}: ${value}`;
+          callbacks:
+            formatFn || rightFormatFn
+              ? {
+                  label: (context: {
+                    dataset: { label: string; yAxisID?: string };
+                    parsed: { y: number };
+                  }) => {
+                    const label = context.dataset?.label || '';
+                    const value = context.parsed?.y;
+                    if (value == null || !label) return '';
+                    const fn = context.dataset?.yAxisID === 'y1' ? rightFormatFn : formatFn;
+                    if (fn) {
+                      try {
+                        return `${label}: ${fn(value)}`;
+                      } catch {
+                        return `${label}: ${value}`;
+                      }
                     }
+                    return `${label}: ${value}`;
                   }
-                  return '';
                 }
-              }
-            : undefined
+              : undefined
         }
       },
       scales: {
@@ -194,7 +203,7 @@
       }
     };
 
-    // Only add callback if provided, and ensure it's completely isolated
+    // Left y-axis callback
     if (formatFn) {
       plainOptions.scales.y.ticks.callback = function(value: string | number): string | number {
         if (typeof value === 'number') {
@@ -208,11 +217,36 @@
       };
     }
 
+    // Right y-axis when dual axis (e.g. $ left, BTC right)
+    if (useDualAxis && rightFormatFn) {
+      plainOptions.scales.y1 = {
+        position: 'right',
+        beginAtZero: true,
+        grid: {
+          display: false
+        },
+        ticks: {
+          color: '#94a3b8',
+          font: { size: 9 },
+          callback: function (value: string | number): string | number {
+            if (typeof value === 'number') {
+              try {
+                return rightFormatFn(value);
+              } catch {
+                return value;
+              }
+            }
+            return value;
+          }
+        }
+      };
+    }
+
     chart = new Chart(ctx, {
       type: 'line',
       data: {
         labels: plainLabels,
-        datasets: plainDatasets
+        datasets: chartJsDatasets
       },
       options: plainOptions
     });

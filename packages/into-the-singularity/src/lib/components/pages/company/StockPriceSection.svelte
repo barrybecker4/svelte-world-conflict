@@ -6,6 +6,7 @@
     import { MetricTooltip, CurrencyAmount, CashAmountSlider } from 'shared-ui';
 
     import { MIN_SHARES_OUTSTANDING } from '$lib/game/constants/gameConstants';
+    import { formatCompactCurrency } from '$lib/utils/compactNumberFormatting';
 
     interface Props {
         selectedCompany: Company;
@@ -81,7 +82,13 @@
             datasets={sharePriceChartData.datasets}
             height="300px"
             animate={false}
-            yAxisFormat={(v) => formatSharePrice(v)}
+            yAxisFormat={sharePriceChartData.datasets.length === 2
+                ? (v) => formatCompactCurrency(v)
+                : (v) => formatSharePrice(v)}
+            rightAxisFormat={sharePriceChartData.datasets.length === 2
+                ? (v) => formatSharePrice(v)
+                : undefined}
+            showLegend={sharePriceChartData.datasets.length === 2}
             tension={0}
         />
     {/if}
