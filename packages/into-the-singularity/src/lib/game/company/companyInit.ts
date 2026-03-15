@@ -19,8 +19,8 @@ import {
     BASE_ANNUAL_SALARY,
     HUMAN_INFRASTRUCTURE_PERCENT,
     DAYS_PER_YEAR,
-    INITIAL_PRODUCT_QUALITY,
-    INITIAL_BRAND_STRENGTH,
+    INITIAL_PRODUCT_QUALITY_BY_TIER,
+    INITIAL_BRAND_STRENGTH_BY_TIER,
     SHARES_OUTSTANDING
 } from '$lib/game/constants/gameConstants';
 import { getPatentsForIndustry } from '$lib/game/patents/patents';
@@ -126,8 +126,8 @@ export function createCompany(setup: PlayerSetup, config: GameConfiguration, fou
         profitMargin: 0,
         netWorth: startingCapital + valuation,
         marketShare: 0.003,
-        productQuality: INITIAL_PRODUCT_QUALITY,
-        brandStrength: INITIAL_BRAND_STRENGTH,
+        productQuality: INITIAL_PRODUCT_QUALITY_BY_TIER[setup.startingTier],
+        brandStrength: INITIAL_BRAND_STRENGTH_BY_TIER[setup.startingTier],
         humanEmployees: startingEmployees,
         aiEmployees: {
             assistants: 0,

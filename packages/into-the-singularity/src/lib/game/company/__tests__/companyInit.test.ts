@@ -1,6 +1,10 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import type { GameConfiguration, PlayerSetup } from '$lib/game/types';
-import { SHARES_OUTSTANDING } from '$lib/game/constants/gameConstants';
+import {
+    SHARES_OUTSTANDING,
+    INITIAL_PRODUCT_QUALITY_BY_TIER,
+    INITIAL_BRAND_STRENGTH_BY_TIER
+} from '$lib/game/constants/gameConstants';
 import {
     createCompany,
     buildInitialDailyCosts,
@@ -106,5 +110,17 @@ describe('createCompany', () => {
     it('sets netWorth to cash + valuation (no spurious offset)', () => {
         const company = createCompany(makeSetup(), makeConfig(), 'f1');
         expect(company.netWorth).toBe(company.cash + company.valuation);
+    });
+
+    it('gives each tier its initial product quality and brand strength', () => {
+        const small = createCompany(makeSetup({ startingTier: 'small' }), makeConfig(), 'f1');
+        const medium = createCompany(makeSetup({ startingTier: 'medium' }), makeConfig(), 'f1');
+        const large = createCompany(makeSetup({ startingTier: 'large' }), makeConfig(), 'f1');
+        expect(small.productQuality).toBe(INITIAL_PRODUCT_QUALITY_BY_TIER.small);
+        expect(small.brandStrength).toBe(INITIAL_BRAND_STRENGTH_BY_TIER.small);
+        expect(medium.productQuality).toBe(INITIAL_PRODUCT_QUALITY_BY_TIER.medium);
+        expect(medium.brandStrength).toBe(INITIAL_BRAND_STRENGTH_BY_TIER.medium);
+        expect(large.productQuality).toBe(INITIAL_PRODUCT_QUALITY_BY_TIER.large);
+        expect(large.brandStrength).toBe(INITIAL_BRAND_STRENGTH_BY_TIER.large);
     });
 });
