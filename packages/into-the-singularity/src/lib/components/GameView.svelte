@@ -508,6 +508,9 @@
             currentCompanyVal?.id ?? null
         );
         for (const event of toShow) {
+            seenToastEventIds.add(event.id);
+        }
+        for (const event of toShow) {
             const type = event.type as
                 | 'world_event'
                 | 'tech_unlock'
@@ -540,7 +543,6 @@
                 variant: getToastVariantForEventType(type),
                 toastType
             });
-            seenToastEventIds.add(event.id);
         }
     }
 
