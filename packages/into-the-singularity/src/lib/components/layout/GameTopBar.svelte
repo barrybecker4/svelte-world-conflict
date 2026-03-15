@@ -38,6 +38,22 @@
         onOpenPolicyModal,
         playClick
     }: Props = $props();
+
+    const rankLabel = $derived.by(() => {
+        if (!company || company.status === 'bankrupt') return null;
+        const companies = gameStateData.companies;
+        const list =
+            companies instanceof Map
+                ? Array.from(companies.values())
+                : Object.values(companies as Record<string, Company>);
+        const byNetWorth = list
+            .filter((c): c is Company => c != null && c.status !== 'bankrupt')
+            .sort((a, b) => (b.netWorth ?? 0) - (a.netWorth ?? 0));
+        const rank = byNetWorth.findIndex((c) => c.id === company.id) + 1;
+        if (rank <= 0) return null;
+        if (rank === 1) return 'Leading';
+        return `#${rank} by net worth`;
+    });
 </script>
 
 <div class="bg-gray-800 border-b border-gray-700 p-3">
@@ -77,6 +93,12 @@
                 <div class="text-sm text-gray-400">Net Worth</div>
                 <div class="text-lg font-semibold"><CurrencyAmount value={macro?.monetaryStandard === 'bitcoin' ? formatBitcoinAmountOrThrow(company?.netWorth ?? 0, macro, 'Net worth') : formatCurrency(company?.netWorth || 0)} /></div>
             </div>
+            {#if rankLabel}
+                <div>
+                    <div class="text-sm text-gray-400">Standing</div>
+                    <div class="text-base font-medium {rankLabel === 'Leading' ? 'text-emerald-400' : 'text-gray-300'}">{rankLabel}</div>
+                </div>
+            {/if}
             {#if macro?.monetaryStandard !== 'bitcoin'}
                 <div>
                     <button

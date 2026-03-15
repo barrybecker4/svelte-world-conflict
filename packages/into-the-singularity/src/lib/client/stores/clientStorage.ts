@@ -86,3 +86,11 @@ export function removeGameCreator(_gameId?: string): void {
         throw error;
     }
 }
+
+export function hasInstructionBeenShown(instructionKey: string): boolean {
+    return storage.hasInstructionBeenShown(instructionKey);
+}
+
+export function markInstructionAsShown(instructionKey: string): void {
+    storage.markInstructionAsShown(instructionKey);
+}

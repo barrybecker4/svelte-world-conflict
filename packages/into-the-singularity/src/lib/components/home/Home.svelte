@@ -195,7 +195,7 @@
 
 <Home
     gameTitle="Into the Singularity™"
-    tagline="Build an AI-era company. Allocate resources. Navigate markets and black swans. Shape the future."
+    tagline="Navigate your company through AI, black swans, and the race to the Singularity."
     titleGradient={['#a78bfa', '#60a5fa', '#22c55e', '#f59e0b']}
     backgroundGradient="linear-gradient(135deg, rgba(6, 3, 20, 0.82), rgba(15, 23, 42, 0.55))"
     {onPlayLobby}

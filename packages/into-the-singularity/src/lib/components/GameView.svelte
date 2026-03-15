@@ -35,6 +35,7 @@
         updateGameEndFromRecord,
         startGameEndPoll
     } from '$lib/composables/useGameEndState';
+    import { getEndGameStandings, getMyEndStats } from '$lib/composables/game-end/endGameSummary';
     import { setupPolicyCountdownTick } from '$lib/composables/usePolicyCountdown';
     import { fetchWithConflictRetry } from '$lib/utils/fetchWithConflictRetry';
     import DashboardPage from './pages/DashboardPage.svelte';
@@ -66,6 +67,10 @@
     import GameSidebar from './layout/GameSidebar.svelte';
     import VictoryDialog from './VictoryDialog.svelte';
     import GameOverDialog from './GameOverDialog.svelte';
+    import MilestoneHeadlineBanner from './MilestoneHeadlineBanner.svelte';
+    import HeadlineFloatingText from './HeadlineFloatingText.svelte';
+    import TutorialTipBanner from './TutorialTipBanner.svelte';
+    import { TutorialCoordinator } from '$lib/client/feedback/TutorialCoordinator';
     import { audioSystem, SOUNDS, playSoundSafe } from '$lib/client/audio';
 
     type PageId = 'dashboard' | 'company' | 'allocate' | 'workforce' | 'research' | 'markets' | 'world' | 'events';
@@ -118,6 +123,9 @@
     let updateInterval: ReturnType<typeof setInterval> | null = null;
     let tickIntervalId: ReturnType<typeof setInterval> | null = null;
     let lastAchievedMilestones: string[] = [];
+    const tutorialCoordinator = new TutorialCoordinator();
+    let tutorialTips = $state<{ id: string; text: string }[]>([]);
+    let tutorialTipsUnsub: (() => void) | null = null;
     let lastUnlockedMilestones: string[] = [];
     let lastUnlockedPatents: string[] = [];
 
@@ -128,6 +136,10 @@
     let myPlayerName = $derived(playerName);
     let victoryDialogDismissed = $state(false);
     let gameOverDismissed = $state(false);
+    /** Major tech milestone headline (AGI / Singularity) shown briefly over the game. */
+    let milestoneHeadline = $state<{ headline: string; subline?: string } | null>(null);
+    /** Short floating headline (e.g. "Patent acquired!") at center screen. */
+    let floatingHeadline = $state<{ text: string; color?: string } | null>(null);
 
     /** From GET /api/game / WebSocket: completion state for victory/game-over UI */
     let gameStatus = $state<string | null>(null);
@@ -270,6 +282,13 @@
 
     let players = $state<PlayerRecord[]>([]);
 
+    let endGameStandings = $derived(
+        gameStatus === 'COMPLETED'
+            ? getEndGameStandings(gameStateData, players, company?.id ?? null)
+            : []
+    );
+    let endGameMyStats = $derived(getMyEndStats(company));
+
     const gameConnection = useGameConnection();
     const timeRateContext = {
         getGameId: () => gameId,
@@ -353,6 +372,12 @@
                   ? SOUNDS.GAME_WON
                   : SOUNDS.GAME_LOST;
         playSoundSafe(audioSystem, sound);
+    });
+
+    $effect(() => {
+        if (gameStateData && company?.status === 'active') {
+            tutorialCoordinator.updateTooltips(currentPage, hasPolicyVotePending, hasDealPending);
+        }
     });
 
     $effect(() => {
@@ -488,10 +513,26 @@
                 | 'tech_unlock'
                 | 'macro_change'
                 | 'patent_discovered'
-                | 'player_deal';
+                | 'player_deal'
+                | 'policy_resolved';
             const { label, toastType } = getToastLabelAndType(type);
             if (type === 'patent_discovered') {
                 playSoundSafe(audioSystem, SOUNDS.PATENT_ISSUED);
+                floatingHeadline = { text: 'Patent acquired!', color: '#22c55e' };
+            }
+            if (type === 'tech_unlock') {
+                const milestone = (event.data as { milestone?: string } | undefined)?.milestone;
+                if (milestone === 'agi') {
+                    milestoneHeadline = {
+                        headline: 'AGI achieved',
+                        subline: 'Artificial General Intelligence has been reached.'
+                    };
+                } else if (milestone === 'singularity') {
+                    milestoneHeadline = {
+                        headline: 'The Singularity has been reached',
+                        subline: 'The technological singularity has arrived.'
+                    };
+                }
             }
             toast({
                 title: `${label}: ${event.title}`,
@@ -553,6 +594,9 @@
     }
 
     onMount(async () => {
+        tutorialTipsUnsub = tutorialCoordinator.getTipsStore().subscribe((v) => {
+            tutorialTips = v;
+        });
         const resolved = resolveGameAndPlayerId();
         gameId = resolved.gameId;
         playerId = resolved.playerId;
@@ -568,6 +612,10 @@
     });
 
     onDestroy(() => {
+        if (tutorialTipsUnsub) {
+            tutorialTipsUnsub();
+            tutorialTipsUnsub = null;
+        }
         if (typeof document !== 'undefined') {
             document.removeEventListener('visibilitychange', onVisibilityChange);
         }
@@ -814,6 +862,12 @@
             />
 
             <div class="flex-1 overflow-y-auto p-4 {currentPage === 'allocate' ? 'pb-0' : ''}">
+                {#if tutorialTips.length > 0}
+                    <TutorialTipBanner
+                        tips={tutorialTips}
+                        onDismiss={(id) => tutorialCoordinator.dismissTooltip(id)}
+                    />
+                {/if}
                 <div class="{currentPage === 'research' ? 'w-full h-full' : currentPage === 'world' ? 'w-full' : 'max-w-4xl'}">
                     {#each PAGE_CONFIG as pageConfig (pageConfig.id)}
                         {#if currentPage === pageConfig.id}
@@ -934,6 +988,11 @@
             onClose={() => { playClick(); victoryDialogDismissed = true; }}
             reason={gameEndReason}
             endDate={gameStatus === 'COMPLETED' ? gameStateData?.currentDate : null}
+            standings={endGameStandings}
+            myStats={endGameMyStats}
+            formatCurrency={(amount) => (macro ? formatCurrencyUtil(amount ?? 0, macro, mode) : String(amount ?? 0))}
+            onBackToLobby={() => { playClick(); victoryDialogDismissed = true; goto('/'); }}
+            onTryAnotherScenario={() => { playClick(); victoryDialogDismissed = true; goto('/'); }}
         />
 
         <GameOverDialog
@@ -944,7 +1003,28 @@
             endReason={gameEndReason}
             endDate={gameStatus === 'COMPLETED' ? gameStateData?.currentDate : null}
             diagnosticMessage={gameOverWinnerDiagnostic}
+            standings={endGameStandings}
+            myStats={endGameMyStats}
+            formatCurrency={(amount) => (macro ? formatCurrencyUtil(amount ?? 0, macro, mode) : String(amount ?? 0))}
+            onBackToLobby={() => { playClick(); gameOverDismissed = true; goto('/'); }}
+            onTryAnotherScenario={() => { playClick(); gameOverDismissed = true; goto('/'); }}
         />
+
+        {#if milestoneHeadline}
+            <MilestoneHeadlineBanner
+                headline={milestoneHeadline.headline}
+                subline={milestoneHeadline.subline}
+                onDismiss={() => (milestoneHeadline = null)}
+            />
+        {/if}
+
+        {#if floatingHeadline}
+            <HeadlineFloatingText
+                text={floatingHeadline.text}
+                color={floatingHeadline.color}
+                onDone={() => (floatingHeadline = null)}
+            />
+        {/if}
 
         <ToastContainer />
     </div>
