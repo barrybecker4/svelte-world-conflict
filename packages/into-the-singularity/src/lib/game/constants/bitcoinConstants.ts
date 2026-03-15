@@ -9,7 +9,7 @@ export const BTC_AVAILABLE_SUPPLY = 18_300_000;
 export const EXTERNAL_BTC_HOLDING_FRACTION = 0.9;
 
 /** At Bitcoin standard transition: fraction of allocable supply (maxGameHoldings) treated as government reserve for one-time debt paydown. */
-export const GOVERNMENT_BTC_RESERVE_FRACTION = 0.10;
+export const GOVERNMENT_BTC_RESERVE_FRACTION = 0.18;
 
 /** At Bitcoin standard transition: max velocity (GDP/supply) for globalGdpBtc. Caps nominal GDP to allocableSupply * this so revenue stays within supply constraints. Typical velocity 10-30. */
 export const GDP_VELOCITY_AT_BTC_TRANSITION = 20;

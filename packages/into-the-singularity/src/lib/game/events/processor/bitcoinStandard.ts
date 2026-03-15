@@ -236,7 +236,7 @@ function appendDebtPaydownLog(
     );
 }
 
-function applyDebtPaydownAtBitcoinStandard(
+export function applyDebtPaydownAtBitcoinStandard(
     state: GameState,
     effectiveBitcoinPrice: number
 ): void {
@@ -347,7 +347,7 @@ export function triggerBitcoinStandardEvent(
 
     convertCashToBitcoinForAllCompanies(state, priceForRemainingFiat);
     mergePortfolioBitcoinIntoCashForAllCompanies(state);
-    applyDebtPaydownAtBitcoinStandard(state, priceForRemainingFiat);
+    applyDebtPaydownAtBitcoinStandard(state, effectiveBitcoinPrice);
     setBitcoinStandardGdpValues(macro, priceForRemainingFiat);
 
     macro.btcPerDollarAtTransition = priceForRemainingFiat > 0 ? 1 / priceForRemainingFiat : undefined;
