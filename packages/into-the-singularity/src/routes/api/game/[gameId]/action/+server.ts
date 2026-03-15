@@ -54,7 +54,38 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             return json({ error: result }, { status });
         }
 
-        const conflictResponse = await saveGameWithConflictHandling(storage, game, expectedLastUpdateAt);
+        let conflictResponse = await saveGameWithConflictHandling(storage, game, expectedLastUpdateAt);
+        if (conflictResponse?.status === 409) {
+            const freshGame = await storage.getGame(gameId);
+            if (freshGame?.gameState) {
+                const retryResult = executeAction({
+                    game: freshGame,
+                    playerId,
+                    action: actionType,
+                    data
+                });
+                if (typeof retryResult !== 'string') {
+                    conflictResponse = await saveGameWithConflictHandling(
+                        storage,
+                        freshGame,
+                        freshGame.lastUpdateAt || 0
+                    );
+                    if (!conflictResponse) {
+                        refreshGameLoopCacheAfterExternalSave(gameId, freshGame, storage);
+                        const gameStatePayload = await getGameStatePayloadForPolicyVote(
+                            actionType,
+                            gameId,
+                            freshGame,
+                            storage
+                        );
+                        fireGameUpdateNotification(freshGame, gameId);
+                        const payload = buildActionPayload(retryResult, gameStatePayload);
+                        return json(payload);
+                    }
+                }
+            }
+            return conflictResponse;
+        }
         if (conflictResponse) return conflictResponse;
 
         refreshGameLoopCacheAfterExternalSave(gameId, game, storage);
