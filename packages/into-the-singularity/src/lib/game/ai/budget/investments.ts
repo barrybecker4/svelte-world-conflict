@@ -19,7 +19,7 @@ const SELL_FRACTION_WHEN_CASH_POOR = 0.25;
 const MIN_ORDER_AMOUNT = 50;
 const BITCOIN_STANDARD_CONVERSION_TAG = 'ai_bitcoin_standard_conversion';
 
-type SupportedAsset = 'bitcoin' | 'stock_index' | 'bond_index' | 'gold';
+type SupportedAsset = 'bitcoin' | 'stock_index' | 'bond_index' | 'gold' | 'real_estate';
 
 interface InvestmentState {
     orders: WeeklyBudget['investmentOrders'];
@@ -124,9 +124,13 @@ function buildEmergencyLiquidationOrders(context: AIDecisionContext): WeeklyBudg
     pushSellOrder(orders, portfolio.stock_index, macro.assetPrices.stockIndex, 'stock_index');
     pushSellOrder(orders, portfolio.gold, macro.assetPrices.gold, 'gold');
     pushSellOrder(orders, portfolio.bond_index, macro.assetPrices.bondIndex, 'bond_index');
+    pushSellOrder(orders, portfolio.real_estate, macro.assetPrices.realEstate, 'real_estate');
 
     const hasLiquidNonBitcoinAssets =
-        portfolio.stock_index > 0 || portfolio.gold > 0 || portfolio.bond_index > 0;
+        portfolio.stock_index > 0 ||
+        portfolio.gold > 0 ||
+        portfolio.bond_index > 0 ||
+        portfolio.real_estate > 0;
     if (hasLiquidNonBitcoinAssets) return orders;
 
     pushSellOrder(orders, portfolio.bitcoin, macro.assetPrices.bitcoin, 'bitcoin');
@@ -282,6 +286,14 @@ function appendMediumInvestmentOrders(
             macro.assetPrices.bondIndex,
             macro.monetaryStandard !== 'bitcoin'
         );
+        addBuyOrder(
+            context,
+            state,
+            'real_estate',
+            0.03,
+            macro.assetPrices.realEstate,
+            macro.inflationRate > 0.04
+        );
     }
 }
 
@@ -309,6 +321,14 @@ function appendHardInvestmentOrders(
         macro.marketSentiment > STOCK_BUY_SENTIMENT_THRESHOLD
     );
     addBuyOrder(context, state, 'gold', 0.02, macro.assetPrices.gold, macro.inflationRate > 0.05);
+    addBuyOrder(
+        context,
+        state,
+        'real_estate',
+        0.02,
+        macro.assetPrices.realEstate,
+        macro.inflationRate > 0.04
+    );
 }
 
 function appendDifficultyInvestmentOrders(
