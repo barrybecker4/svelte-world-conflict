@@ -53,6 +53,7 @@ const CURRENCY_RESET_BITCOIN_EVENT: BlackSwanEvent = {
     severity: 4,
     duration: { type: 'instant' },
     blockedByEvents: ['bitcoin_standard'],
+    requiredOccurredEvents: ['btc_quantum_proof'],
     primaryEffects: [
         { type: 'bitcoin_adoption_change', absolute: 98, description: 'Bitcoin adoption surges to 99%' },
         { type: 'fiat_confidence_change', absolute: -100, description: 'Fiat confidence destroyed' }

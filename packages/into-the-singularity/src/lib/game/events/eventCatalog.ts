@@ -94,6 +94,12 @@ export function getAvailableEvents(
         ) {
             return false;
         }
+        if (
+            event.requiredOccurredEvents?.length &&
+            !event.requiredOccurredEvents.every(id => occurredEventIds.includes(id))
+        ) {
+            return false;
+        }
         if (isBlockedByPolicy(event, policyDecisions)) return false;
         if (!event.prerequisites) return true;
         return event.prerequisites.every(prereq => prerequisiteMet(prereq, macro));

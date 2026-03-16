@@ -57,7 +57,8 @@ export const GEOPOLITICAL_EVENTS: BlackSwanEvent[] = [
         cascadeTriggers: [
             { targetEvent: 'refugee_crisis', probability: 0.2, delay: { type: 'months', count: 12 } },
             { targetEvent: 'nuclear_war_limited', probability: 0.12, delay: { type: 'months', count: 4 } }
-        ]
+        ],
+        repeatable: true
     },
     {
         id: 'terrorist_attack',
@@ -88,7 +89,8 @@ export const GEOPOLITICAL_EVENTS: BlackSwanEvent[] = [
                 description: 'Flight to alternative stores of value'
             }
         ],
-        cascadeTriggers: []
+        cascadeTriggers: [],
+        repeatable: true
     },
     {
         id: 'cyberattack',
@@ -121,7 +123,8 @@ export const GEOPOLITICAL_EVENTS: BlackSwanEvent[] = [
         ],
         cascadeTriggers: [
             { targetEvent: 'energy_blackout', probability: 0.2, delay: { type: 'months', count: 3 } }
-        ]
+        ],
+        repeatable: true
     },
     {
         id: 'presidential_assassination',

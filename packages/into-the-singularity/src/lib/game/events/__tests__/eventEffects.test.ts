@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { applyPrimaryEffectsForEvent, applySecondaryEffectsForEvent } from '$lib/game/events/eventEffects';
+import { findBlackSwanEvent } from '$lib/game/events/processor/core';
 import type { ActiveEvent, BlackSwanEvent, GameState, MacroState } from '$lib/game/types';
 
 function minimalState(): GameState {
@@ -106,5 +107,25 @@ describe('eventEffects', () => {
         expect(state.macro.inflationRate).toBeCloseTo(0.02);
         expect(state.macro.stockIndexEventFactors).toEqual({});
         expect(activeEvent.appliedEffects).toEqual([]);
+    });
+
+    it('quantum_cryptography_break applies +15 bitcoin adoption when btc_quantum_proof occurred, -15 otherwise', () => {
+        const event = findBlackSwanEvent('quantum_cryptography_break');
+        expect(event).toBeDefined();
+        if (!event) return;
+
+        const stateWithProof = minimalState();
+        stateWithProof.macro.occurredEventIds = ['btc_quantum_proof'];
+        stateWithProof.macro.bitcoinAdoption = 20;
+
+        const stateWithoutProof = minimalState();
+        stateWithoutProof.macro.occurredEventIds = [];
+        stateWithoutProof.macro.bitcoinAdoption = 20;
+
+        applyPrimaryEffectsForEvent(event, stateWithProof);
+        applyPrimaryEffectsForEvent(event, stateWithoutProof);
+
+        expect(stateWithProof.macro.bitcoinAdoption).toBe(35);
+        expect(stateWithoutProof.macro.bitcoinAdoption).toBe(5);
     });
 });

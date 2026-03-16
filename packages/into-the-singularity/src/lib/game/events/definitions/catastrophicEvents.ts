@@ -101,7 +101,8 @@ export const CATASTROPHIC_EVENTS: BlackSwanEvent[] = [
             {
                 type: 'bitcoin_adoption_change',
                 absolute: 15,
-                description: 'Bitcoin adoption increases 15% (quantum-resistant)'
+                description:
+                    'Bitcoin adoption +15% if already quantum-proof (safe haven), -15% otherwise (loss of trust until proofed)'
             },
             { type: 'market_sentiment_change', absolute: -50, description: 'Market sentiment drops 50 points' },
             { type: 'fear_index_change', absolute: 65, description: 'Fear index increases 65 points' }
