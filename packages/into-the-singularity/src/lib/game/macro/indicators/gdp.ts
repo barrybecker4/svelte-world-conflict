@@ -17,10 +17,13 @@ import {
 const QUARTERLY_FACTOR = 0.25;
 const VELOCITY_GROWTH_PER_QUARTER = 0.005;
 const VELOCITY_CEILING = 1.5;
+/** Under Bitcoin standard, nominal GDP in BTC is capped at allocable supply (velocity ≤ 1) so valuations never exceed the 21M supply limit. */
+const BTC_VELOCITY_CAP = 1;
 function computeEffectiveVelocityForGdpCap(macro: MacroState): number {
     const aiShare = calculateAIWorkforcePercentage(macro);
     const extraFromAi = GDP_VELOCITY_MAX_EXTRA_FROM_AI * Math.sqrt(aiShare);
-    return GDP_VELOCITY_AT_BTC_TRANSITION + extraFromAi;
+    const raw = GDP_VELOCITY_AT_BTC_TRANSITION + extraFromAi;
+    return Math.min(raw, BTC_VELOCITY_CAP);
 }
 
 function applyNominalGdpGrowth(
