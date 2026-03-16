@@ -22,7 +22,8 @@ export const SOCIAL_EVENTS: BlackSwanEvent[] = [
             { type: 'fear_index_change', absolute: 40, description: 'Fear index increases 40 points' }
         ],
         secondaryEffects: [],
-        cascadeTriggers: []
+        cascadeTriggers: [],
+        repeatable: true
     },
     {
         id: 'civil_unrest',
@@ -53,7 +54,8 @@ export const SOCIAL_EVENTS: BlackSwanEvent[] = [
                 description: 'Flight to censorship-resistant money'
             }
         ],
-        cascadeTriggers: []
+        cascadeTriggers: [],
+        repeatable: true
     },
     {
         id: 'political_instability',
@@ -82,7 +84,8 @@ export const SOCIAL_EVENTS: BlackSwanEvent[] = [
                 description: 'Flight to neutral store of value'
             }
         ],
-        cascadeTriggers: []
+        cascadeTriggers: [],
+        repeatable: true
     },
     {
         id: 'authoritarian_rise',
@@ -137,7 +140,8 @@ export const SOCIAL_EVENTS: BlackSwanEvent[] = [
             { type: 'gdp_change', absolute: -0.02, description: 'GDP growth drops 2%' }
         ],
         secondaryEffects: [],
-        cascadeTriggers: [{ targetEvent: 'civil_unrest', probability: 0.25, delay: { type: 'months', count: 6 } }]
+        cascadeTriggers: [{ targetEvent: 'civil_unrest', probability: 0.25, delay: { type: 'months', count: 6 } }],
+        repeatable: true
     },
     {
         id: 'ai_revolt',

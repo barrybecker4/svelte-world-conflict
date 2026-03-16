@@ -44,6 +44,16 @@ function eventCanTriggerFromCascade(state: GameState, eventId: string): boolean 
     if (isEventActive(state, event.id)) return false;
 
     const occurredEventIds = state.macro.occurredEventIds ?? [];
+    if (!event.repeatable && occurredEventIds.includes(eventId)) return false;
+
+    const requiredOccurred = event.requiredOccurredEvents;
+    if (
+        requiredOccurred?.length &&
+        !requiredOccurred.every((id) => occurredEventIds.includes(id))
+    ) {
+        return false;
+    }
+
     const prerequisiteContext = getPrerequisiteContext(state);
     const prerequisitesMet =
         event.prerequisites == null ||

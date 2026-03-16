@@ -355,12 +355,13 @@ describe('processBlackSwanEvents', () => {
 
         expect(state.macro.occurredEventIds).toContain('bitcoin_standard_approaching');
         expect(state.macro.activeEvents.some(e => e.id === 'bitcoin_standard_approaching')).toBe(true);
-        expect(state.macro.pendingCascades).toHaveLength(1);
-        expect(state.macro.pendingCascades[0].eventId).toBe('bitcoin_standard');
+        expect(state.macro.pendingCascades.length).toBeGreaterThanOrEqual(1);
+        const bitcoinStandardCascade = state.macro.pendingCascades.find(c => c.eventId === 'bitcoin_standard');
+        expect(bitcoinStandardCascade).toBeDefined();
         const sixMonthsLater = new Date(currentDate);
         sixMonthsLater.setMonth(sixMonthsLater.getMonth() + 6);
-        expect(state.macro.pendingCascades[0].triggerDate.getFullYear()).toBe(sixMonthsLater.getFullYear());
-        expect(state.macro.pendingCascades[0].triggerDate.getMonth()).toBe(sixMonthsLater.getMonth());
+        expect(bitcoinStandardCascade!.triggerDate.getFullYear()).toBe(sixMonthsLater.getFullYear());
+        expect(bitcoinStandardCascade!.triggerDate.getMonth()).toBe(sixMonthsLater.getMonth());
         const logEntry = state.eventLog.find(
             (e) => e.type === 'world_event' && (e.data as { eventId?: string })?.eventId === 'bitcoin_standard_approaching'
         );
@@ -380,7 +381,7 @@ describe('processBlackSwanEvents', () => {
             macro: {
                 ...minimalGameState().macro,
                 monetaryStandard: 'transitional',
-                occurredEventIds: [],
+                occurredEventIds: ['btc_quantum_proof'],
                 pendingCascades: [{ eventId: 'bitcoin_standard', triggerDate: currentDate }],
                 assetPrices: { stockIndex: 100, bondIndex: 100, gold: 2000, bitcoin: btcPrice, realEstate: 300_000 }
             } as unknown as MacroState,
@@ -466,6 +467,51 @@ describe('processBlackSwanEvents', () => {
             const expectedBaseline = expectedValuation / (c.sharesOutstanding ?? 1);
             expect(c.sharePriceAtBtcTransition).toBeCloseTo(expectedBaseline, 10);
         }
+    });
+
+    it('does not fire bitcoin_standard cascade when btc_quantum_proof has not occurred', () => {
+        const currentDate = new Date('2030-02-15');
+        const state = minimalGameState({
+            config: { blackSwanMultiplier: 1, startDate: new Date('2030-01-01') } as GameState['config'],
+            currentDate,
+            macro: {
+                ...minimalGameState().macro,
+                monetaryStandard: 'transitional',
+                occurredEventIds: [],
+                pendingCascades: [{ eventId: 'bitcoin_standard', triggerDate: currentDate }],
+                assetPrices: {
+                    stockIndex: 100,
+                    bondIndex: 100,
+                    gold: 2000,
+                    bitcoin: 50_000,
+                    realEstate: 300_000
+                }
+            } as unknown as MacroState
+        });
+
+        processBlackSwanEvents(state);
+
+        expect(state.macro.monetaryStandard).toBe('transitional');
+        expect(state.macro.occurredEventIds).not.toContain('bitcoin_standard');
+    });
+
+    it('does not fire non-repeatable event from cascade when already in occurredEventIds', () => {
+        const currentDate = new Date('2030-02-15');
+        const state = minimalGameState({
+            config: { blackSwanMultiplier: 1, startDate: new Date('2030-01-01') } as GameState['config'],
+            currentDate,
+            macro: {
+                ...minimalGameState().macro,
+                occurredEventIds: ['btc_quantum_proof'],
+                bitcoinAdoption: 25,
+                pendingCascades: [{ eventId: 'btc_quantum_proof', triggerDate: currentDate }]
+            } as unknown as MacroState
+        });
+
+        checkPendingCascades(state);
+
+        expect(state.macro.occurredEventIds.filter(id => id === 'btc_quantum_proof').length).toBe(1);
+        expect(state.macro.bitcoinAdoption).toBe(25);
     });
 
     it('when nuclear_war_extinction fires via cascade, sets extinctionReached', () => {

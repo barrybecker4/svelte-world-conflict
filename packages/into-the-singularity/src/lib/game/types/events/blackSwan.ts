@@ -24,6 +24,10 @@ export interface BlackSwanEvent {
     cascadeTriggers: CascadeTrigger[];
     cascadeMode?: 'independent' | 'exclusive';
     assetsAffected?: TradableAsset[];
+    /** If true, this event can trigger again after it has already occurred (e.g. exchange_hack, pandemic). Default false = fire at most once. */
+    repeatable?: boolean;
+    /** Event ids that must appear in occurredEventIds before this event can trigger (e.g. btc_quantum_proof for bitcoin_standard). */
+    requiredOccurredEvents?: string[];
 }
 
 export interface ActiveEvent {

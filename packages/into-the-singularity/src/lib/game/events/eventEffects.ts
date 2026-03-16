@@ -45,8 +45,19 @@ function applyOnePrimaryEffect(
         applyStockFactorForEffect(effect, event.id, macro);
         return;
     }
-    applyEventEffect(effect, macro);
-    applyStockFactorForEffect(effect, event.id, macro);
+    let effectToApply = effect;
+    if (
+        event.id === 'quantum_cryptography_break' &&
+        effect.type === 'bitcoin_adoption_change'
+    ) {
+        const hasBtcQuantumProof = (state.macro.occurredEventIds ?? []).includes('btc_quantum_proof');
+        effectToApply = {
+            ...effect,
+            absolute: hasBtcQuantumProof ? 15 : -15
+        };
+    }
+    applyEventEffect(effectToApply, macro);
+    applyStockFactorForEffect(effectToApply, event.id, macro);
 }
 
 export function applyPrimaryEffectsForEvent(

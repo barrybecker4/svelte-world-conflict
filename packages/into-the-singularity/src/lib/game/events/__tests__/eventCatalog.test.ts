@@ -141,6 +141,18 @@ describe('getAvailableEvents', () => {
         expect(result.find(e => e.id === 'nation_btc_reserve')).toBeDefined();
     });
 
+    it('excludes events with requiredOccurredEvents when required event not in occurredEventIds', () => {
+        const result = getAvailableEvents(macro({ occurredEventIds: [] }));
+        expect(result.find(e => e.id === 'bitcoin_standard')).toBeUndefined();
+        expect(result.find(e => e.id === 'currency_reset_bitcoin')).toBeUndefined();
+    });
+
+    it('includes events with requiredOccurredEvents when required event is in occurredEventIds', () => {
+        const result = getAvailableEvents(macro({ occurredEventIds: ['btc_quantum_proof'] }));
+        expect(result.find(e => e.id === 'bitcoin_standard')).toBeDefined();
+        expect(result.find(e => e.id === 'currency_reset_bitcoin')).toBeDefined();
+    });
+
     it('excludes ai_safety_treaty when ai_global_limits policy decision was NO', () => {
         const policyDecisions = new Map<string, { outcome: 'yes' | 'no' }>([
             ['ai_global_limits', { outcome: 'no' }]

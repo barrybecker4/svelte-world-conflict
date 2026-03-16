@@ -12,13 +12,17 @@ export const BITCOIN_EVENTS: BlackSwanEvent[] = [
         duration: { type: 'instant' },
         primaryEffects: [],
         secondaryEffects: [],
-        cascadeTriggers: [{ targetEvent: 'bitcoin_standard', probability: 1, delay: { type: 'months', count: 6 } }],
+        cascadeTriggers: [
+            { targetEvent: 'bitcoin_standard', probability: 1, delay: { type: 'months', count: 6 } },
+            { targetEvent: 'btc_quantum_proof', probability: 0.9, delay: { type: 'months', count: 2 } }
+        ],
         blockedByEvents: ['bitcoin_standard'],
         isGood: true
     },
     {
         id: 'bitcoin_standard',
         name: 'Bitcoin Standard Achieved',
+        requiredOccurredEvents: ['btc_quantum_proof'],
         description:
             'The world has transitioned to Bitcoin as the monetary standard. Adoption and loss of fiat confidence crossed the threshold. The unit of account is now BTC.\n\n' +
             'Governments collectively use their Bitcoin reserves to perform a one-time partial paydown of sovereign debt. The extent of the reduction depends on how much BTC was held in reserve versus the size of debt at transition. Any remaining debt will be phased out over future years via primary surpluses (taxation in excess of spending). No new sovereign debt is issued under a hard money standard.\n\n' +
@@ -39,6 +43,7 @@ export const BITCOIN_EVENTS: BlackSwanEvent[] = [
         severity: 2,
         duration: { type: 'instant' },
         blockedByEvents: ['bitcoin_standard'],
+        repeatable: true,
         primaryEffects: [
             { type: 'bitcoin_price_change', factor: 1.3, description: 'Bitcoin price increases 30%' },
             { type: 'bitcoin_adoption_change', absolute: 12, description: 'Bitcoin adoption increases 12%' },
@@ -94,8 +99,9 @@ export const BITCOIN_EVENTS: BlackSwanEvent[] = [
         secondaryEffects: [],
         cascadeTriggers: [
             { targetEvent: 'bitcoin_quantum_crack', probability: 0.1, delay: { type: 'months', count: 1 } },
-            { targetEvent: 'bitcoin_quantum_proof', probability: 0.1, delay: { type: 'months', count: 2 } },
-        ]
+            { targetEvent: 'btc_quantum_proof', probability: 0.1, delay: { type: 'months', count: 2 } }
+        ],
+        repeatable: true
     },
     {
         id: 'bitcoin_quantum_crack',
