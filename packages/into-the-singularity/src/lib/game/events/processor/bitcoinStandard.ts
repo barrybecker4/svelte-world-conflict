@@ -310,6 +310,32 @@ function convertAssetPricesToBitcoinAtTransition(
         marketBitcoinPrice > 0 ? medianHomeUsd / marketBitcoinPrice : MEDIAN_HOME_BTC_INITIAL;
 }
 
+function setInitialAssetPricesFromBtcTransition(macro: MacroState): void {
+    const btcPerDollar = macro.btcPerDollarAtTransition ?? 0;
+    if (btcPerDollar <= 0) return;
+    const p = macro.assetPrices;
+    if (typeof p?.stockIndex === 'number' && p.stockIndex > 0) {
+        macro.initialStockIndex = p.stockIndex / btcPerDollar;
+    }
+    if (typeof p?.gold === 'number' && p.gold > 0) {
+        macro.initialGoldPrice = p.gold / btcPerDollar;
+    }
+    if (typeof p?.realEstate === 'number' && p.realEstate > 0) {
+        macro.initialRealEstateIndex = p.realEstate / btcPerDollar;
+    }
+}
+
+function setAssetPricesAtBtcTransition(macro: MacroState): void {
+    const p = macro.assetPrices;
+    if (!p) return;
+    macro.assetPricesAtBtcTransition = {
+        stockIndex: p.stockIndex ?? 0,
+        bondIndex: p.bondIndex ?? 0,
+        gold: p.gold ?? 0,
+        realEstate: p.realEstate ?? 0
+    };
+}
+
 function setBitcoinStandardGdpValues(macro: MacroState, effectiveBitcoinPrice: number): void {
     const globalGdp = macro.globalGdp ?? 100_000_000_000_000;
     if (effectiveBitcoinPrice <= 0) return;
@@ -354,6 +380,8 @@ export function triggerBitcoinStandardEvent(
     macro.bitcoinStandardTransitionDate = new Date(state.currentDate);
 
     convertAssetPricesToBitcoinAtTransition(macro, priceForRemainingFiat, marketBitcoinPrice);
+    setInitialAssetPricesFromBtcTransition(macro);
+    setAssetPricesAtBtcTransition(macro);
     setSharePriceAtBitcoinTransitionForAllCompanies(state);
 
     const event = findBlackSwanEvent('bitcoin_standard');
