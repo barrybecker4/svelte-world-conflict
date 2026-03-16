@@ -93,7 +93,8 @@ export const BITCOIN_EVENTS: BlackSwanEvent[] = [
         ],
         secondaryEffects: [],
         cascadeTriggers: [
-            { targetEvent: 'bitcoin_quantum_crack', probability: 0.1, delay: { type: 'months', count: 1 } }
+            { targetEvent: 'bitcoin_quantum_crack', probability: 0.1, delay: { type: 'months', count: 1 } },
+            { targetEvent: 'bitcoin_quantum_proof', probability: 0.1, delay: { type: 'months', count: 2 } },
         ]
     },
     {
