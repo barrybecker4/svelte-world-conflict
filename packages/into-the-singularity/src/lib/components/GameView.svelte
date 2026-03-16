@@ -993,8 +993,7 @@
             standings={endGameStandings}
             myStats={endGameMyStats}
             formatCurrency={(amount) => (macro ? formatCurrencyUtil(amount ?? 0, macro, mode) : String(amount ?? 0))}
-            onBackToLobby={() => { playClick(); victoryDialogDismissed = true; goto('/'); }}
-            onTryAnotherScenario={() => { playClick(); victoryDialogDismissed = true; goto('/'); }}
+            onPlayAgain={() => { playClick(); victoryDialogDismissed = true; goto('/'); }}
         />
 
         <GameOverDialog
@@ -1008,8 +1007,7 @@
             standings={endGameStandings}
             myStats={endGameMyStats}
             formatCurrency={(amount) => (macro ? formatCurrencyUtil(amount ?? 0, macro, mode) : String(amount ?? 0))}
-            onBackToLobby={() => { playClick(); gameOverDismissed = true; goto('/'); }}
-            onTryAnotherScenario={() => { playClick(); gameOverDismissed = true; goto('/'); }}
+            onPlayAgain={() => { playClick(); gameOverDismissed = true; goto('/'); }}
         />
 
         {#if milestoneHeadline}
