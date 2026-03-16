@@ -14,6 +14,7 @@ import { updateCreditLine } from '$lib/game/market/loans';
 import {
     MIN_SHARES_OUTSTANDING,
     RD_BASE_COST_PER_PATENT,
+    PATENT_COST_GROWTH_PER_UNLOCK,
     BRAND_DECAY_PER_MONTH,
     BRAND_DECAY_EXTRA_WHEN_ZERO_PER_MONTH,
     QUALITY_DECAY_PER_MONTH,
@@ -83,8 +84,11 @@ export function processOneCompanyWeekly(company: Company, state: GameState): voi
         if (company.techState.rdFocus) {
             applyRDInvestment(company, weeklyRD, company.techState.rdFocus, state.macro);
         }
+        const unlockedCount = company.techState.unlockedPatents?.length ?? 0;
         const costPerPatent =
-            RD_BASE_COST_PER_PATENT * getPurchasingPowerMultiplier(state.macro);
+            RD_BASE_COST_PER_PATENT *
+            getPurchasingPowerMultiplier(state.macro) *
+            (1 + PATENT_COST_GROWTH_PER_UNLOCK * unlockedCount);
         const discoveredPatent = applyRDToPatents(company, weeklyRD, costPerPatent);
         if (discoveredPatent) {
             appendEvent(state, {

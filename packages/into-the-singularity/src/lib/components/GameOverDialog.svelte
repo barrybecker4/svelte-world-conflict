@@ -20,10 +20,8 @@
         myStats?: MyEndStats | null;
         /** Format net worth for display. */
         formatCurrency?: (amount: number) => string;
-        /** Called when user clicks "Back to lobby". */
-        onBackToLobby?: () => void;
-        /** Called when user clicks "Try another scenario". */
-        onTryAnotherScenario?: () => void;
+        /** Called when user clicks "Play again". */
+        onPlayAgain?: () => void;
     }
 
     let {
@@ -37,8 +35,7 @@
         standings = [],
         myStats = null,
         formatCurrency = (n: number) => String(n),
-        onBackToLobby,
-        onTryAnotherScenario
+        onPlayAgain
     }: Props = $props();
 
     const reasonText = $derived(getGameEndReasonText(endReason));
@@ -113,11 +110,8 @@
         {/if}
 
         <div class="cta-row">
-            {#if onBackToLobby}
-                <button type="button" class="cta-btn primary" onclick={onBackToLobby}>Back to lobby</button>
-            {/if}
-            {#if onTryAnotherScenario}
-                <button type="button" class="cta-btn secondary" onclick={onTryAnotherScenario}>Try another scenario</button>
+            {#if onPlayAgain}
+                <button type="button" class="cta-btn primary" onclick={onPlayAgain}>Play again</button>
             {/if}
         </div>
     </div>
@@ -245,15 +239,5 @@
 
     .cta-btn.primary:hover {
         background: rgba(148, 163, 184, 0.3);
-    }
-
-    .cta-btn.secondary {
-        background: rgba(167, 139, 250, 0.2);
-        color: #c4b5fd;
-        border: 1px solid rgba(167, 139, 250, 0.4);
-    }
-
-    .cta-btn.secondary:hover {
-        background: rgba(167, 139, 250, 0.3);
     }
 </style>
