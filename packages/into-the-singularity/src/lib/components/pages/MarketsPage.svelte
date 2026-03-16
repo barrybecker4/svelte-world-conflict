@@ -14,7 +14,7 @@
     import { deserializeDate } from '$lib/game/utils/serializationUtils';
     import { formatCurrency as formatCurrencyUtil, formatLargeCurrency } from '$lib/utils/currencyFormatting';
     import { formatBitcoinAmount } from '$lib/game/utils/currencyDisplay';
-    import { formatCompactCurrency, formatCompactNumber } from '$lib/utils/compactNumberFormatting';
+    import { formatCompactNumber } from '$lib/utils/compactNumberFormatting';
     import { MetricTooltip, CurrencyAmount } from 'shared-ui';
     import PortfolioPanel from '$lib/components/PortfolioPanel.svelte';
     import BuyAssetModal from '$lib/components/modals/BuyAssetModal.svelte';
@@ -320,7 +320,7 @@ import { INDUSTRIES } from '$lib/game/constants';
                             height={MARKET_TIME_SERIES_CHART_HEIGHT_PX + 'px'}
                             animate={false}
                             showLegend={chartDatas.stockIndex.datasets.length === 2}
-                            yAxisFormat={chartDatas.stockIndex.datasets.length === 2 ? (v) => formatCompactCurrency(v) : (v) => formatCurrency(v)}
+                            yAxisFormat={(v) => formatCurrency(v)}
                             rightAxisFormat={chartDatas.stockIndex.datasets.length === 2 ? (v) => formatBitcoinAmount(v) : undefined}
                         />
                     </div>
@@ -335,7 +335,7 @@ import { INDUSTRIES } from '$lib/game/constants';
                             height={MARKET_TIME_SERIES_CHART_HEIGHT_PX + 'px'}
                             animate={false}
                             showLegend={chartDatas.bondIndex.datasets.length === 2}
-                            yAxisFormat={chartDatas.bondIndex.datasets.length === 2 ? (v) => formatCompactCurrency(v) : (v) => formatCurrency(v)}
+                            yAxisFormat={(v) => formatCurrency(v)}
                             rightAxisFormat={chartDatas.bondIndex.datasets.length === 2 ? (v) => formatBitcoinAmount(v) : undefined}
                         />
                     </div>
@@ -350,7 +350,7 @@ import { INDUSTRIES } from '$lib/game/constants';
                             height={MARKET_TIME_SERIES_CHART_HEIGHT_PX + 'px'}
                             animate={false}
                             showLegend={chartDatas.gold.datasets.length === 2}
-                            yAxisFormat={chartDatas.gold.datasets.length === 2 ? (v) => formatCompactCurrency(v) : (v) => formatCurrency(v)}
+                            yAxisFormat={(v) => formatCurrency(v)}
                             rightAxisFormat={chartDatas.gold.datasets.length === 2 ? (v) => formatBitcoinAmount(v) : undefined}
                         />
                     </div>
@@ -365,8 +365,8 @@ import { INDUSTRIES } from '$lib/game/constants';
                                 height={MARKET_TIME_SERIES_CHART_HEIGHT_PX + 'px'}
                                 animate={false}
                                 showLegend={chartDatas.bitcoin.datasets.length === 2}
-                                yAxisFormat={chartDatas.bitcoin.datasets.length === 2 ? (v) => formatCompactCurrency(v) : (v) => formatCurrency(v)}
-                                rightAxisFormat={chartDatas.bitcoin.datasets.length === 2 ? (v) => formatBitcoinAmount(v) : undefined}
+yAxisFormat={(v) => formatCurrency(v)}
+                            rightAxisFormat={chartDatas.bitcoin.datasets.length === 2 ? (v) => formatBitcoinAmount(v) : undefined}
                             />
                         </div>
                     {/if}
@@ -380,7 +380,7 @@ import { INDUSTRIES } from '$lib/game/constants';
                             height={MARKET_TIME_SERIES_CHART_HEIGHT_PX + 'px'}
                             animate={false}
                             showLegend={chartDatas.realEstate.datasets.length === 2}
-                            yAxisFormat={chartDatas.realEstate.datasets.length === 2 ? (v) => formatCompactCurrency(v) : (v) => formatCurrency(v)}
+                            yAxisFormat={(v) => formatCurrency(v)}
                             rightAxisFormat={chartDatas.realEstate.datasets.length === 2 ? (v) => formatBitcoinAmount(v) : undefined}
                         />
                     </div>

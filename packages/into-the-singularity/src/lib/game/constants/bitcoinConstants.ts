@@ -11,11 +11,11 @@ export const EXTERNAL_BTC_HOLDING_FRACTION = 0.9;
 /** At Bitcoin standard transition: fraction of allocable supply (maxGameHoldings) treated as government reserve for one-time debt paydown. */
 export const GOVERNMENT_BTC_RESERVE_FRACTION = 0.18;
 
-/** At Bitcoin standard transition: max velocity (GDP/supply) for globalGdpBtc. Caps nominal GDP to allocableSupply * this so revenue stays within supply constraints. Typical velocity 10-30. */
-export const GDP_VELOCITY_AT_BTC_TRANSITION = 20;
+/** At Bitcoin standard transition: max velocity (GDP/supply) for globalGdpBtc. Capped at 1 so all valuations are in actual BTC and never exceed the 21M supply limit. */
+export const GDP_VELOCITY_AT_BTC_TRANSITION = 1;
 
-/** Max additional money velocity from AI workforce (sqrt of AI share). At 100% AI: base + 30 = 50. Non-linear so velocity stays bounded as AI workforce grows. */
-export const GDP_VELOCITY_MAX_EXTRA_FROM_AI = 30;
+/** Max additional money velocity from AI workforce (sqrt of AI share). Set to 0 so nominal GDP in BTC never exceeds allocable supply (no BTC-equivalent flows above supply). */
+export const GDP_VELOCITY_MAX_EXTRA_FROM_AI = 0;
 
 /** When allocable supply gets scarce, price escalates. Base multiplier at utilization=1. */
 export const BTC_SCARCITY_BASE_MULTIPLIER = 75;

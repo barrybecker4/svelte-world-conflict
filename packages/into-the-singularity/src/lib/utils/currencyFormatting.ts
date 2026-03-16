@@ -1,6 +1,7 @@
 import { CurrencyDisplay } from '$lib/game/utils/currencyDisplay';
 import type { MacroState } from '$lib/game/types';
 import type { CurrencyMode } from '$lib/game/utils/currencyDisplay';
+import { BTC_AVAILABLE_SUPPLY } from '$lib/game/constants/gameConstants';
 import { formatBitcoinAmount } from '$lib/game/utils/currencyDisplay';
 import { formatCompactCurrency, formatCompactNumber } from '$lib/utils/compactNumberFormatting';
 
@@ -31,7 +32,8 @@ export function formatSharePrice(
 
 /**
  * Format very large amounts (e.g. global GDP) in compact form: $4.88B, $100.50T, $1.25Q.
- * When macro.monetaryStandard === 'bitcoin' or mode is 'bitcoin', displays in BTC (e.g. ₿1.25B).
+ * When macro.monetaryStandard === 'bitcoin' or mode is 'bitcoin', displays in BTC only.
+ * "Exceeds supply" warning uses global circulating supply (not player-allocable slice) so TAM and other flows can exceed allocable supply without triggering the message.
  */
 export function formatLargeCurrency(
     amount: number | null | undefined,
@@ -42,6 +44,8 @@ export function formatLargeCurrency(
         return macro?.monetaryStandard === 'bitcoin' || mode === 'bitcoin' ? '₿0' : '$0';
     }
     if (macro?.monetaryStandard === 'bitcoin') {
+        const globalSupply = macro.btcCirculatingSupply ?? BTC_AVAILABLE_SUPPLY;
+        if (amount > globalSupply) return `exceeds supply (max ${formatBitcoinAmount(globalSupply)})`;
         return `₿${formatCompactNumber(amount)}`;
     }
     if (macro != null && mode === 'bitcoin') {
