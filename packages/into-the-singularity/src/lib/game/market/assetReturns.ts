@@ -36,9 +36,9 @@ const BTC_DEPRESSED_RATIO_THRESHOLD = 0.98;
 /** Bitcoin: ratio below this gets stronger recovery floor (deeply depressed). */
 const BTC_DEEPLY_DEPRESSED_RATIO_THRESHOLD = 0.5;
 /** Bitcoin: minimum real annual return when deeply depressed (so price recovers over time). */
-const BTC_DEPRESSED_RECOVERY_REAL_ANNUAL = 0.05;
+const BTC_DEPRESSED_RECOVERY_REAL_ANNUAL = 0.07;
 /** Bitcoin: minimum real annual return when moderately below baseline. */
-const BTC_MODERATE_RECOVERY_REAL_ANNUAL = 0.005;
+const BTC_MODERATE_RECOVERY_REAL_ANNUAL = 0.007;
 
 /** Minimum real annual return for stocks in all conditions when not in total collapse (prevents sustained drift down). */
 const STOCK_ALWAYS_MIN_REAL_ANNUAL = 0.005;

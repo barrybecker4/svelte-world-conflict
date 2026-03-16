@@ -91,7 +91,7 @@ export const RETURN_AI_DEMAND_EXPONENT = 0.7;
 /** Baseline BTC price ($) for inflation-adjusted mean reversion. */
 export const RETURN_BTC_BASELINE_PRICE = 100_000;
 /** Max annual upward pull when BTC is below inflation-adjusted baseline (fiat/transitional). Raised so price tracks inflation better. */
-export const RETURN_BTC_BELOW_BASELINE_PULL_CAP_ANNUAL = 0.22;
+export const RETURN_BTC_BELOW_BASELINE_PULL_CAP_ANNUAL = 0.27;
 /** Price ratio (current / inflation-adjusted baseline) above which mean reversion applies. */
 export const RETURN_BTC_MEAN_REVERSION_RATIO_THRESHOLD = 6;
 /** Max annual mean-reversion drag when price is very high. */
