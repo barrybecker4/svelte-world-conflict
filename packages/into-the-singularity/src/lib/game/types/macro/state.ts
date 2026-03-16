@@ -76,6 +76,7 @@ export interface MacroState {
     yearsOnBtcStandard: number;
     btcPerDollarAtTransition?: number;
     bitcoinStandardTransitionDate?: Date;
+    assetPricesAtBtcTransition?: Pick<AssetPrices, 'stockIndex' | 'bondIndex' | 'gold' | 'realEstate'>;
 
     achievedMilestones: string[];
     achievedMilestoneDates?: Record<string, string>;

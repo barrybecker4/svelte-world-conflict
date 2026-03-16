@@ -245,7 +245,13 @@ function updateSingleAssetPrice(asset: TradableAsset, macro: MacroState, now: Da
         macro.assetPrices[priceKey] = Math.max(0.01, currentPrice * 0.2 + newPrice * 0.8);
         return;
     }
-    macro.assetPrices[priceKey] = newPrice;
+    if (macro.monetaryStandard === 'bitcoin' && macro.assetPricesAtBtcTransition) {
+        const transitionPrice = macro.assetPricesAtBtcTransition[priceKey] ?? 0.01;
+        const floor = Math.max(0.01, transitionPrice * 0.01);
+        macro.assetPrices[priceKey] = Math.max(floor, newPrice);
+    } else {
+        macro.assetPrices[priceKey] = newPrice;
+    }
 }
 
 /**
