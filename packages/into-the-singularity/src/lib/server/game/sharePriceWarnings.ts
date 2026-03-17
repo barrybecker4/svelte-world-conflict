@@ -1,11 +1,31 @@
 import type { GameState } from '$lib/game/types';
-import type { Company } from '$lib/game/types';
+import type { Company, GameEvent } from '$lib/game/types';
 import { appendEvent } from '$lib/game/utils/eventLogUtils';
 import { v4 as uuidv4 } from 'uuid';
 import { STOCK_PRICE_WARNING_GRACE_PERIOD_DAYS } from '$lib/game/constants/gameConstants';
 import { SHARE_PRICE_WARNING_BASELINE_RATIO } from '$lib/game/constants/bitcoinConstants';
 
+/** Cooldown: at most one share price warning (any company) every 6 months. Persisted via event log. */
 export const SHARE_PRICE_WARNING_COOLDOWN_MS = 180 * 24 * 60 * 60 * 1000;
+
+/** Returns timestamp (ms) of most recent share_price_warning in event log, or null if none. */
+export function getLastSharePriceWarningTimestampMs(eventLog: GameEvent[]): number | null {
+    const warnings = eventLog.filter(e => e.type === 'share_price_warning');
+    if (warnings.length === 0) return null;
+    let latestMs = 0;
+    for (const w of warnings) {
+        const ts = w.timestamp instanceof Date ? w.timestamp.getTime() : new Date(w.timestamp as string).getTime();
+        if (ts > latestMs) latestMs = ts;
+    }
+    return latestMs;
+}
+
+/** True if we should not emit a share price warning (last one was within cooldown). Uses event log so it persists across restarts. */
+export function isSharePriceWarningOnCooldown(eventLog: GameEvent[], nowMs: number): boolean {
+    const lastMs = getLastSharePriceWarningTimestampMs(eventLog);
+    if (lastMs == null) return false;
+    return nowMs - lastMs < SHARE_PRICE_WARNING_COOLDOWN_MS;
+}
 
 const WARNING_SUFFIX =
     ' Consider stock buybacks, selling parts of the company, or reviewing expense allocations.';

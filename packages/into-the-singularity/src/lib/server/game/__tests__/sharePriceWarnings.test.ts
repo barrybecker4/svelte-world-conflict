@@ -7,6 +7,8 @@ import {
     tryEmitCrossingWarning,
     wouldCompanyEmitSharePriceWarning,
     appendSummarySharePriceWarning,
+    getLastSharePriceWarningTimestampMs,
+    isSharePriceWarningOnCooldown,
     SHARE_PRICE_WARNING_COOLDOWN_MS
 } from '../sharePriceWarnings';
 
@@ -55,6 +57,44 @@ describe('sharePriceWarnings', () => {
     it('SHARE_PRICE_WARNING_COOLDOWN_MS is 180 days in ms', () => {
         const oneEightyDaysMs = 180 * 24 * 60 * 60 * 1000;
         expect(SHARE_PRICE_WARNING_COOLDOWN_MS).toBe(oneEightyDaysMs);
+    });
+
+    describe('getLastSharePriceWarningTimestampMs', () => {
+        it('returns null when no share_price_warning events', () => {
+            expect(getLastSharePriceWarningTimestampMs([])).toBe(null);
+            expect(
+                getLastSharePriceWarningTimestampMs([
+                    { type: 'company_bankrupt', timestamp: new Date() } as never
+                ])
+            ).toBe(null);
+        });
+        it('returns timestamp of most recent share_price_warning', () => {
+            const old = new Date('2030-01-01');
+            const recent = new Date('2030-06-01');
+            const log = [
+                { type: 'share_price_warning', timestamp: old } as never,
+                { type: 'share_price_warning', timestamp: recent } as never
+            ];
+            expect(getLastSharePriceWarningTimestampMs(log)).toBe(recent.getTime());
+        });
+    });
+
+    describe('isSharePriceWarningOnCooldown', () => {
+        it('returns false when no previous warning', () => {
+            expect(isSharePriceWarningOnCooldown([], Date.now())).toBe(false);
+        });
+        it('returns true when last warning within 6 months', () => {
+            const now = new Date('2030-12-01');
+            const twoMonthsAgo = new Date('2030-10-01');
+            const log = [{ type: 'share_price_warning', timestamp: twoMonthsAgo } as never];
+            expect(isSharePriceWarningOnCooldown(log, now.getTime())).toBe(true);
+        });
+        it('returns false when last warning more than 6 months ago', () => {
+            const now = new Date('2030-12-01');
+            const sevenMonthsAgo = new Date('2030-05-01');
+            const log = [{ type: 'share_price_warning', timestamp: sevenMonthsAgo } as never];
+            expect(isSharePriceWarningOnCooldown(log, now.getTime())).toBe(false);
+        });
     });
 
     describe('tryEmitCrossingWarning cooldown', () => {

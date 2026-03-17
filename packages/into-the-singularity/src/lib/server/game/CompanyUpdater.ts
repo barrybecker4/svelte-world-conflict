@@ -22,6 +22,7 @@ import { calculatePortfolioValue } from '$lib/game/market/investments';
 import { CorporateCalculator } from '$lib/game/company/CorporateCalculator';
 import { appendEvent } from '$lib/game/utils/eventLogUtils';
 import { declareValuationBankruptcy, declareSharePriceBankruptcy } from './companyBankruptcy';
+import { isSharePriceWarningOnCooldown } from './sharePriceWarnings';
 
 export interface UpdateCompanyOptions {
     /** Previous tick share price; when provided and we declare share-price bankruptcy, we may append a share_price_warning first if we crossed the 20% threshold. */
@@ -121,7 +122,13 @@ export function updateCompany(company: Company, state: GameState, options?: Upda
                     macro,
                     state.currentDate
                 );
+                const nowMs = state.currentDate.getTime();
+                const onCooldown = isSharePriceWarningOnCooldown(
+                    state.eventLog ?? [],
+                    nowMs
+                );
                 if (
+                    !onCooldown &&
                     adjustedBaseline > 0 &&
                     previousPrice >= adjustedBaseline * SHARE_PRICE_WARNING_BASELINE_RATIO
                 ) {

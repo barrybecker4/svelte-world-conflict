@@ -46,7 +46,7 @@ export const BITCOIN_EVENTS: BlackSwanEvent[] = [
         repeatable: true,
         primaryEffects: [
             { type: 'bitcoin_price_change', factor: 1.3, description: 'Bitcoin price increases 30%' },
-            { type: 'bitcoin_adoption_change', absolute: 12, description: 'Bitcoin adoption increases 12%' },
+            { type: 'bitcoin_adoption_change', absolute: 9, description: 'Bitcoin adoption increases 9%' },
             { type: 'fiat_confidence_change', absolute: -8, description: 'Fiat confidence drops 8 points' }
         ],
         secondaryEffects: [],
@@ -62,8 +62,8 @@ export const BITCOIN_EVENTS: BlackSwanEvent[] = [
         blockedByEvents: ['bitcoin_standard'],
         primaryEffects: [
             { type: 'bitcoin_price_change', factor: 1.5, description: 'Bitcoin price increases 50%' },
-            { type: 'bitcoin_adoption_change', absolute: 16, description: 'Bitcoin adoption increases 16%' },
-            { type: 'fiat_confidence_change', absolute: -12, description: 'Fiat confidence drops 12 points' }
+            { type: 'bitcoin_adoption_change', absolute: 12, description: 'Bitcoin adoption increases 12%' },
+            { type: 'fiat_confidence_change', absolute: -11, description: 'Fiat confidence drops 11 points' }
         ],
         secondaryEffects: [],
         cascadeTriggers: []
