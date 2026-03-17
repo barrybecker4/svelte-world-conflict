@@ -2,14 +2,19 @@
 
 import type { MacroState, GameState } from '$lib/game/types';
 import { BTC_AVAILABLE_SUPPLY, EXTERNAL_BTC_HOLDING_FRACTION } from '$lib/game/constants/gameConstants';
+import { logisticStep } from '$lib/game/macro/dynamics/odeHelpers';
 import { isFiatOrTransitional } from '../monetaryStandard';
 import { getBtcSupplyInfo } from './bitcoinTrading';
 
 /** Annual decay rate for BTC circulating supply (lost keys, etc.) */
 const BTC_SUPPLY_DECAY_RATE = 0.005; // 0.5% per year
 
-/** use 0.1 or higher during testing, but probably 0.001 is more realistic */
-const MONTHLY_BASE_ADOPTION_RATE = 0.03
+/** Base monthly adoption rate; converted to daily k for logistic S-curve */
+const MONTHLY_BASE_ADOPTION_RATE = 0.03;
+
+/** Daily growth rate for logistic dA/dt = k*A*(1-A/100); tuned so low-A growth matches prior linear step */
+const LOGISTIC_BASE_DAILY_K = 0.0012;
+const BTC_ADOPTION_CAP = 100;
 
 /**
  * Decay circulating BTC supply to model lost coins.
@@ -21,18 +26,23 @@ export function decayBtcCirculatingSupply(macro: MacroState): void {
 }
 
 const BTC_ADOPTION_UTILIZATION_THRESHOLD = 0.25;
-const BTC_ADOPTION_UTILIZATION_DAILY_K = 0.02;
+const BTC_ADOPTION_UTILIZATION_K_BONUS = 0.0008;
+const BTC_ADOPTION_NOISE_SCALE = 0.008;
 
 /**
- * Update Bitcoin adoption.
- * Slowly increases with a slight upward bias; minor random daily variation.
- * Tied to game actions: corporate BTC holdings (utilization) boost adoption.
+ * Update Bitcoin adoption via logistic S-curve: dA/dt = k*A*(1-A/100).
+ * k is driven by fiat confidence, events, inflation, and corporate utilization.
+ * Under Bitcoin standard adoption is 100 and not updated.
  */
 export function updateBitcoinAdoption(macro: MacroState, gameState: GameState): void {
+    if (macro.monetaryStandard === 'bitcoin') {
+        macro.bitcoinAdoption = BTC_ADOPTION_CAP;
+        return;
+    }
+
     const { maxGameHoldings, totalHeld } = getBtcSupplyInfo(macro, gameState.companies);
     const utilization = maxGameHoldings > 0 ? Math.min(1, totalHeld / maxGameHoldings) : 0;
 
-    const baseMonthlyGrowth = MONTHLY_BASE_ADOPTION_RATE / 30;
     let growthMultiplier = 1.0;
     if (macro.fiatConfidence < 50) {
         growthMultiplier *= 2;
@@ -46,11 +56,13 @@ export function updateBitcoinAdoption(macro: MacroState, gameState: GameState): 
         growthMultiplier *= 3;
     }
 
-    let dailyGrowth = baseMonthlyGrowth * growthMultiplier;
+    let k = LOGISTIC_BASE_DAILY_K * growthMultiplier;
     if (utilization > BTC_ADOPTION_UTILIZATION_THRESHOLD) {
-        dailyGrowth += BTC_ADOPTION_UTILIZATION_DAILY_K * (utilization - BTC_ADOPTION_UTILIZATION_THRESHOLD);
+        k += BTC_ADOPTION_UTILIZATION_K_BONUS * (utilization - BTC_ADOPTION_UTILIZATION_THRESHOLD);
     }
+    const boundedNoise = (Math.random() - 0.5) * 2 * BTC_ADOPTION_NOISE_SCALE;
+    k = Math.max(0, k + boundedNoise);
 
-    const randomDelta = (Math.random() - 0.4) * 0.015;
-    macro.bitcoinAdoption = Math.max(0, Math.min(100, macro.bitcoinAdoption + dailyGrowth + randomDelta));
+    const A = macro.bitcoinAdoption;
+    macro.bitcoinAdoption = logisticStep(A, k, BTC_ADOPTION_CAP, 1);
 }

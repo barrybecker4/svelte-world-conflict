@@ -1,5 +1,9 @@
 import type { MacroState } from '../../types';
+import { adjustmentStep } from '../dynamics/odeHelpers';
 import { calculateAIWorkforcePercentage } from './caps';
+
+/** Speed of adjustment toward target inflation per month (d pi/dt = lambda * (pi* - pi)) */
+const INFLATION_ADJUSTMENT_LAMBDA = 0.15;
 
 function applyBitcoinDeflation(macro: MacroState): void {
     const g = Math.max(-0.999, macro.gdpGrowthRate);
@@ -14,16 +18,29 @@ function computeWagePressureComponent(macro: MacroState): number {
     return wagePressure * 0.3;
 }
 
-function applyFiatInflation(macro: MacroState): void {
+function computeFiatPiTarget(macro: MacroState): number {
     const baseInflation = 0.03;
     const growthAdjustment = macro.gdpGrowthRate * 0.2;
     const wagePressureComponent = computeWagePressureComponent(macro);
     const randomChange = (Math.random() - 0.5) * 0.01;
     const confidence = macro.fiatConfidence;
     const fiatConfidenceImpact = confidence < 50 ? (50 - Math.max(0, confidence)) * 0.001 : 0;
-    let raw = baseInflation + growthAdjustment + wagePressureComponent + fiatConfidenceImpact + randomChange;
-    raw = applyMeanReversion(macro, raw);
-    macro.inflationRate = Math.max(0.02, Math.min(0.08, raw));
+    return baseInflation + growthAdjustment + wagePressureComponent + fiatConfidenceImpact + randomChange;
+}
+
+function applyFiatInflation(macro: MacroState): void {
+    const piTarget = computeFiatPiTarget(macro);
+    const current = macro.inflationRate ?? 0.03;
+    if (hasHighInflationEventActive(macro)) {
+        macro.inflationRate = Math.max(0.02, Math.min(0.08, current));
+        return;
+    }
+    if (current > 0.1) {
+        macro.inflationRate = Math.max(0.02, Math.min(0.08, piTarget));
+        return;
+    }
+    const next = adjustmentStep(current, piTarget, INFLATION_ADJUSTMENT_LAMBDA, 1);
+    macro.inflationRate = Math.max(0.02, Math.min(0.08, next));
 }
 
 function hasHighInflationEventActive(macro: MacroState): boolean {
@@ -31,25 +48,31 @@ function hasHighInflationEventActive(macro: MacroState): boolean {
     return ids.has('inflation_spike') || ids.has('hyperinflation');
 }
 
-const MEAN_REVERSION_COEFFICIENT = -0.06;
-
-function applyMeanReversion(macro: MacroState, raw: number): number {
-    const current = macro.inflationRate ?? 0;
-    if (current <= 0.1 || hasHighInflationEventActive(macro)) return raw;
-    const meanReversion = (current - 0.05) * MEAN_REVERSION_COEFFICIENT;
-    return raw + meanReversion;
-}
-
-function applyTransitionalInflation(macro: MacroState): void {
+function computeTransitionalPiTarget(macro: MacroState): number {
     const baseInflation = 0.03;
     const growthAdjustment = macro.gdpGrowthRate * 0.2;
     const wagePressureComponent = computeWagePressureComponent(macro);
     const randomChange = (Math.random() - 0.5) * 0.01;
     const confidence = Math.max(0, macro.fiatConfidence);
     const runawayImpact = (100 - confidence) * 0.004;
-    let raw = baseInflation + growthAdjustment + wagePressureComponent + runawayImpact + randomChange;
-    raw = applyMeanReversion(macro, raw);
-    macro.inflationRate = Math.max(0.02, Math.min(1.5, raw));
+    return baseInflation + growthAdjustment + wagePressureComponent + runawayImpact + randomChange;
+}
+
+function applyTransitionalInflation(macro: MacroState): void {
+    const piTarget = computeTransitionalPiTarget(macro);
+    const current = macro.inflationRate ?? 0.03;
+    if (hasHighInflationEventActive(macro)) {
+        macro.inflationRate = Math.max(0.02, Math.min(1.5, current));
+        macro.btcDeflationRate = 0;
+        return;
+    }
+    if (current > 0.1) {
+        macro.inflationRate = Math.max(0.02, Math.min(1.5, piTarget));
+        macro.btcDeflationRate = 0;
+        return;
+    }
+    const next = adjustmentStep(current, piTarget, INFLATION_ADJUSTMENT_LAMBDA, 1);
+    macro.inflationRate = Math.max(0.02, Math.min(1.5, next));
     macro.btcDeflationRate = 0;
 }
 

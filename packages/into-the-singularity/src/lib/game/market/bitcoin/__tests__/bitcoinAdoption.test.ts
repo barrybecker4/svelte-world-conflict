@@ -74,7 +74,7 @@ describe('updateBitcoinAdoption', () => {
         expect(macroLow.bitcoinAdoption).toBeGreaterThanOrEqual(0);
     });
 
-    it('increases adoption over many steps when utilization is high', () => {
+    it('increases adoption over many steps when utilization is high (S-curve)', () => {
         const supply = BTC_AVAILABLE_SUPPLY;
         const maxGameHoldings = supply * (1 - EXTERNAL_BTC_HOLDING_FRACTION);
         const company = makeCompany({
@@ -94,6 +94,43 @@ describe('updateBitcoinAdoption', () => {
             updateBitcoinAdoption(macro, gameState);
         }
         expect(macro.bitcoinAdoption).toBeGreaterThan(initial);
+        expect(macro.bitcoinAdoption).toBeLessThanOrEqual(100);
+    });
+
+    it('adoption stays in [0, 100] and approaches 100 over many days when k > 0', () => {
+        const random = Math.random;
+        Math.random = () => 0.5;
+        try {
+            const companies = new Map<string, Company>();
+            const macro = makeMacro({
+                bitcoinAdoption: 30,
+                fiatConfidence: 40,
+                inflationRate: 0.25,
+                monetaryStandard: 'fiat'
+            });
+            const gameState = makeGameState(macro, companies);
+            for (let i = 0; i < 400; i++) {
+                updateBitcoinAdoption(macro, gameState);
+            }
+            expect(macro.bitcoinAdoption).toBeGreaterThanOrEqual(0);
+            expect(macro.bitcoinAdoption).toBeLessThanOrEqual(100);
+            expect(macro.bitcoinAdoption).toBeGreaterThan(85);
+        } finally {
+            Math.random = random;
+        }
+    });
+
+    it('under Bitcoin standard sets adoption to 100 and does not change it', () => {
+        const companies = new Map<string, Company>();
+        const macro = makeMacro({
+            bitcoinAdoption: 50,
+            monetaryStandard: 'bitcoin'
+        });
+        const gameState = makeGameState(macro, companies);
+        updateBitcoinAdoption(macro, gameState);
+        expect(macro.bitcoinAdoption).toBe(100);
+        updateBitcoinAdoption(macro, gameState);
+        expect(macro.bitcoinAdoption).toBe(100);
     });
 
     it('increases adoption more when inflation > 20%', () => {
