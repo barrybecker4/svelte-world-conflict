@@ -523,6 +523,12 @@
                 playSoundSafe(audioSystem, SOUNDS.PATENT_ISSUED);
                 floatingHeadline = { text: 'Patent acquired!', color: '#22c55e' };
             }
+            if (type === 'policy_resolved') {
+                playSoundSafe(audioSystem, SOUNDS.POLICY_RESULT);
+            }
+            if (type === 'macro_change') {
+                playSoundSafe(audioSystem, SOUNDS.MARKET_SPIKE);
+            }
             if (type === 'tech_unlock') {
                 const milestone = (event.data as { milestone?: string } | undefined)?.milestone;
                 if (milestone === 'agi') {

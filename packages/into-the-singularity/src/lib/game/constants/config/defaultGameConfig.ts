@@ -2,7 +2,7 @@ import type { AiDifficulty } from '$lib/game/types';
 import { DEFAULT_BITCOIN_PRICE } from '../bitcoinConstants';
 
 export const DEFAULT_MIN_PLAYERS = 2;
-export const MAX_PLAYERS_LIMIT = 100;
+export const MAX_PLAYERS_LIMIT = 20;
 export const MAX_CONFIGURATION_PLAYER_SLOTS = 20;
 export const DEFAULT_AI_DIFFICULTY: AiDifficulty = 'medium';
 export const DEFAULT_BASE_TIME_RATE = 1;

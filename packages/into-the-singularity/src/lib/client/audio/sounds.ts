@@ -10,9 +10,11 @@ export const SOUNDS = {
     BLACK_SWAN_ALARM_BELL: 'black-swan-alarm-bell',
     DEAL_POPUP: 'deal-popup',
     POLICY_VOTE: 'policy-vote',
+    POLICY_RESULT: 'policy-result',
     TIME_TICK: 'time-tick',
     MILESTONE_UNLOCKED: 'milestone-unlocked',
     PATENT_ISSUED: 'patent-issued',
+    MARKET_SPIKE: 'market-spike',
 
     // Optional game lifecycle (can wire later)
     GAME_CREATED: 'created',
@@ -33,9 +35,11 @@ export const SOUND_ICONS: Record<string, string> = {
     BLACK_SWAN_ALARM_BELL: 'alarm-bell',
     DEAL_POPUP: 'deal',
     POLICY_VOTE: 'policy',
+    POLICY_RESULT: 'policy-result',
     TIME_TICK: 'tick',
     MILESTONE_UNLOCKED: 'milestone',
     PATENT_ISSUED: 'patent',
+    MARKET_SPIKE: 'market-spike',
     GAME_CREATED: 'created',
     GAME_STARTED: 'start',
     GAME_WON: 'victory',

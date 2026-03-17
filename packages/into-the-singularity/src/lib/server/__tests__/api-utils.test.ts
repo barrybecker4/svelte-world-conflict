@@ -32,18 +32,18 @@ describe('validateGameConfig', () => {
     it('rejects invalid maxPlayers', () => {
         expect(validateGameConfig({ ...validConfig, maxPlayers: 1 })).toEqual({
             valid: false,
-            error: 'Max players must be between 2 and 100'
+            error: 'Max players must be between 2 and 20'
         });
-        expect(validateGameConfig({ ...validConfig, maxPlayers: 101 })).toEqual({
+        expect(validateGameConfig({ ...validConfig, maxPlayers: 21 })).toEqual({
             valid: false,
-            error: 'Max players must be between 2 and 100'
+            error: 'Max players must be between 2 and 20'
         });
     });
 
     it('rejects non-finite numeric values', () => {
         expect(validateGameConfig({ ...validConfig, maxPlayers: Number.NaN })).toEqual({
             valid: false,
-            error: 'Max players must be between 2 and 100'
+            error: 'Max players must be between 2 and 20'
         });
         expect(validateGameConfig({ ...validConfig, aiPlayerCount: Number.NaN })).toEqual({
             valid: false,
