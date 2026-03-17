@@ -1,7 +1,26 @@
 // Tech tree milestone definitions
 
 import type { Company, MacroState } from '../types';
+import type { Industry } from '../types/core';
+import { INDUSTRIES } from '../constants';
 import { TECH_MILESTONES } from './techTreeMilestonesData';
+
+const CAPABILITY_LABELS: Record<string, string> = {
+    ai_assistants: 'AI assistants',
+    ai_workers: 'AI workers',
+    ai_managers: 'AI managers',
+    ai_executives: 'AI executives'
+};
+
+const MACRO_FIELD_LABELS: Record<string, string> = {
+    aiProductivityGain: 'AI productivity gains',
+    marketSentiment: 'market sentiment',
+    bitcoinAdoption: 'Bitcoin adoption',
+    singularityReached: 'singularity timeline',
+    unemploymentRate: 'unemployment rate',
+    energyCostMultiplier: 'energy costs',
+    lifeExpectancy: 'life expectancy'
+};
 
 export type TechCategory = 'ai' | 'robotics' | 'energy' | 'biotech' | 'neurotech' | 'quantum' | 'space' | 'economic';
 
@@ -45,6 +64,31 @@ export { TECH_MILESTONES };
  */
 export function getMilestone(id: string): TechMilestone | undefined {
     return TECH_MILESTONES.find(m => m.id === id);
+}
+
+/**
+ * Build ramifications text from milestone effects (capabilities, markets, macro).
+ * Returns empty string if no effects; otherwise " Ramifications: ..." for appending to description.
+ */
+export function getMilestoneRamifications(milestone: TechMilestone): string {
+    const effects = milestone.effects;
+    if (!effects?.length) return '';
+    const parts: string[] = [];
+    for (const e of effects) {
+        if (e.type === 'unlock_capability' && e.capability) {
+            parts.push(`Unlocks: ${CAPABILITY_LABELS[e.capability] ?? e.capability}`);
+        } else if (e.type === 'tam_multiply' && e.target) {
+            const name = INDUSTRIES[e.target as Industry]?.name ?? e.target;
+            parts.push(`Expands addressable market: ${name}`);
+        } else if (e.type === 'tam_collapse' && e.target) {
+            const name = INDUSTRIES[e.target as Industry]?.name ?? e.target;
+            parts.push(`Transforms market: ${name}`);
+        } else if (e.type === 'macro_change' && e.macroField) {
+            parts.push(`Shifts macro: ${MACRO_FIELD_LABELS[e.macroField] ?? e.macroField}`);
+        }
+    }
+    if (parts.length === 0) return '';
+    return ' Ramifications: ' + parts.join('; ') + '.';
 }
 
 /**

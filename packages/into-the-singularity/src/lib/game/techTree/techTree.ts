@@ -12,6 +12,7 @@ export {
     TECH_MILESTONES,
     TECH_CATEGORIES,
     getMilestone,
+    getMilestoneRamifications,
     getMilestoneUnlockStatus,
     getMilestoneProgress,
     getMilestonesByCategory
