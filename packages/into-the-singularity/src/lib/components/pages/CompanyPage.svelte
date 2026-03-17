@@ -315,6 +315,7 @@
                 formatCurrency={formatCurrency}
                 showCashOrLiquidBitcoin={true}
                 isOwnCompany={isEditable}
+                companies={gameStateSnapshot?.companies}
             />
         </div>
     </div>

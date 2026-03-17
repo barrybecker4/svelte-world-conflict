@@ -121,7 +121,7 @@ describe('executeProposal', () => {
         executeProposal(proposal, state as any);
 
         expect(buyer.cash).toBe(50_000 - 20_000);
-        expect(buyer.portfolio.player_companies.get(target.id)).toBe(200);
+        expect(buyer.portfolio.player_companies.get(target.founderId)).toBe(200);
     });
 
     it('executeCrossLicense licenses milestones both ways and transfers both fee contributions', () => {

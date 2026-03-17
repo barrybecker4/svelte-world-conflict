@@ -223,6 +223,7 @@ import { INDUSTRIES } from '$lib/game/constants';
                 macro={macro}
                 formatCurrency={formatCurrency}
                 showCashOrLiquidBitcoin={true}
+                companies={gameStateData?.companies}
             />
         </div>
 
@@ -423,6 +424,7 @@ yAxisFormat={(v) => formatCurrency(v)}
             {playerId}
             {company}
             {macro}
+            companies={gameStateData?.companies}
             {formatCurrency}
             onclose={() => (showSellModal = false)}
         />

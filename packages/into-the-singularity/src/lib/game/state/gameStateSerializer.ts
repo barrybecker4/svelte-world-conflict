@@ -40,6 +40,24 @@ function serializeMacroHistory(macroHistory: GameState['macroHistory']) {
     }));
 }
 
+function serializeCompanies(companies: GameState['companies']): Record<string, unknown> {
+    const result: Record<string, unknown> = {};
+    for (const [id, company] of companies) {
+        result[id] = {
+            ...company,
+            portfolio: company.portfolio
+                ? {
+                      ...company.portfolio,
+                      player_companies: company.portfolio.player_companies instanceof Map
+                          ? mapToObject(company.portfolio.player_companies)
+                          : (company.portfolio.player_companies ?? {})
+                  }
+                : company.portfolio
+        };
+    }
+    return result;
+}
+
 function serializeTimeControl(
     timeControl: GameState['timeControl'],
     humanPlayerIds?: Set<PlayerId>
@@ -69,7 +87,7 @@ export function serializeGameState(
     return {
         ...stateWithoutEvents,
         macro,
-        companies: mapToObject(gameState.companies),
+        companies: serializeCompanies(gameState.companies),
         publicCompanies: mapToObject(getPublicCompaniesInfo(gameState.companies)),
         proposals: mapToObject(gameState.proposals || new Map()),
         currentDate,

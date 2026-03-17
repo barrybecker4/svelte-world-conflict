@@ -1,5 +1,6 @@
 <script lang="ts">
     import type { Company, MacroState } from '$lib/game/types';
+    import { getCompanyByFounderId } from '$lib/game/utils/companyUtils';
     import { formatCompactNumber } from '$lib/utils/compactNumberFormatting';
     import { formatBitcoinAmount, formatBitcoinAmountOrThrow, toNumeraireForDisplay } from '$lib/game/utils/currencyDisplay';
     import { MetricTooltip, CurrencyAmount } from 'shared-ui';
@@ -12,9 +13,11 @@
         showCashOrLiquidBitcoin?: boolean;
         /** When false, tooltips use "this company" instead of "your company". Use when viewing another player's company. */
         isOwnCompany?: boolean;
+        /** All companies in the game (keyed by company id). Required to show the "Stakes in other companies" section. */
+        companies?: Map<string, Company>;
     }
 
-    let { company, macro, formatCurrency, showCashOrLiquidBitcoin = false, isOwnCompany = true }: Props = $props();
+    let { company, macro, formatCurrency, showCashOrLiquidBitcoin = false, isOwnCompany = true, companies }: Props = $props();
 
     const isBitcoinStandard = $derived(macro?.monetaryStandard === 'bitcoin');
     const companyLabel = $derived(isOwnCompany ? 'your company' : 'this company');
@@ -96,3 +99,28 @@
         <div class="text-xs text-gray-500"><CurrencyAmount value={formatCurrency(isBitcoinStandard ? company.portfolio.real_estate * macro.assetPrices.realEstate : toNumeraireForDisplay(company.portfolio.real_estate * macro.assetPrices.realEstate, macro))} /></div>
     </div>
 </div>
+
+{#if companies && company.portfolio?.player_companies && company.portfolio.player_companies.size > 0}
+    <div class="mt-4 pt-4 border-t border-gray-700">
+        <div class="text-xs text-gray-400 flex items-center mb-2">
+            Stakes in other companies
+            <MetricTooltip text={`Shares in other player companies owned by ${companyLabel}. Percentage is of that company's total shares. Value is based on each company's current share price and is included in net worth. This is separate from an acquisition, which merges the other company into yours.`} />
+        </div>
+        <div class="space-y-2">
+            {#each Array.from(company.portfolio.player_companies.entries()) as [founderId, shares]}
+                {@const targetCompany = getCompanyByFounderId(companies, founderId) ?? companies.get(founderId)}
+                {@const outstanding = targetCompany?.sharesOutstanding ?? 0}
+                {@const pct = outstanding > 0 ? (100 * shares) / outstanding : 0}
+                {#if targetCompany && shares > 0}
+                    <div class="flex justify-between items-baseline text-sm">
+                        <span class="font-medium">{targetCompany.name}</span>
+                        <span class="text-gray-400">{formatCompactNumber(shares)} shares {outstanding > 0 ? `(${pct.toFixed(1)}%)` : ''}</span>
+                    </div>
+                    <div class="text-xs text-gray-500 -mt-1">
+                        <CurrencyAmount value={formatCurrency(isBitcoinStandard ? shares * targetCompany.sharePrice : toNumeraireForDisplay(shares * targetCompany.sharePrice, macro))} />
+                    </div>
+                {/if}
+            {/each}
+        </div>
+    </div>
+{/if}

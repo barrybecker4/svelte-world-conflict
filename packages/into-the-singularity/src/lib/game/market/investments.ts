@@ -64,6 +64,41 @@ export function calculatePortfolioValue(
 }
 
 /**
+ * Execute an immediate sell of a stake in another company (player_company).
+ * Used by the Markets page Sell UI. Quantity is in shares.
+ */
+export function executeImmediateStakeSell(
+    company: Company,
+    founderId: string,
+    quantity: number,
+    macro: MacroState,
+    companies: Map<string, Company>
+): { success: boolean; error?: string; quantity?: number; executedPrice?: number } {
+    if (typeof quantity !== 'number' || quantity <= 0) return { success: false, error: 'Invalid quantity' };
+    const targetCompany = getCompanyByFounderId(companies, founderId);
+    if (!targetCompany) return { success: false, error: 'Company not found' };
+    if (targetCompany.status !== 'active') return { success: false, error: 'Cannot sell stake in an acquired or bankrupt company' };
+    if (!company.portfolio || typeof company.portfolio !== 'object') {
+        company.portfolio = createEmptyPortfolio();
+    }
+    const current = company.portfolio.player_companies.get(founderId) || 0;
+    if (quantity > current) return { success: false, error: 'Insufficient shares' };
+    const order: InvestmentOrder = {
+        asset: { type: 'player_company', playerId: founderId },
+        type: 'market',
+        side: 'sell',
+        amount: quantity
+    };
+    const result = executeMarketOrder(company, order, macro, companies);
+    if (!result.success) return { success: false, error: result.error };
+    return {
+        success: true,
+        quantity: result.quantity,
+        executedPrice: result.executedPrice
+    };
+}
+
+/**
  * Execute a single immediate market order for a tradable asset (no player_company).
  * Used by the Markets page Buy/Sell UI.
  * On success, returns quantity and executedPrice so the client can show actual fill.
