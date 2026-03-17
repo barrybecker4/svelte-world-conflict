@@ -55,10 +55,11 @@
     import PolicyQuestionModal from './PolicyQuestionModal.svelte';
     import { FeedbackDialog, GameInstructionsModal, ToastContainer, toast } from 'shared-ui';
     import {
-    getEventsToToast,
-    getToastVariantForEventType,
-    getToastLabelAndType
-} from '$lib/client/toastEvents';
+        getEventsToToast,
+        getToastVariantForEventType,
+        getToastLabelAndType
+    } from '$lib/client/toastEvents';
+    import { getToastIconPath } from '$lib/client/eventIconPaths';
     import { TUTORIAL_CARDS } from '$lib/game/constants/tutorialContent';
     import { VERSION } from '$lib/version';
     import GameTopBar from './layout/GameTopBar.svelte';
@@ -547,7 +548,8 @@
                 title: `${label}: ${event.title}`,
                 message: event.description ?? '',
                 variant: getToastVariantForEventType(type),
-                toastType
+                toastType,
+                imageUrl: getToastIconPath(toastType)
             });
         }
     }

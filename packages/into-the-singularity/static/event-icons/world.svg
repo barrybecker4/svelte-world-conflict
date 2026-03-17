@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
+  <defs>
+    <linearGradient id="worldOcean" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#0ea5e9"/>
+      <stop offset="100%" style="stop-color:#0284c7"/>
+    </linearGradient>
+  </defs>
+  <!-- Globe base -->
+  <circle cx="24" cy="24" r="18" fill="url(#worldOcean)" stroke="#0369a1"/>
+  <!-- Latitude lines -->
+  <ellipse cx="24" cy="24" rx="18" ry="6" fill="none" stroke="#38bdf8" stroke-width="0.8" opacity="0.7"/>
+  <ellipse cx="24" cy="24" rx="18" ry="12" fill="none" stroke="#38bdf8" stroke-width="0.8" opacity="0.5"/>
+  <!-- Meridians -->
+  <path d="M24 6 A18 18 0 0 1 24 42" fill="none" stroke="#38bdf8" stroke-width="0.8" opacity="0.6"/>
+  <path d="M24 6 A18 18 0 0 0 24 42" fill="none" stroke="#38bdf8" stroke-width="0.8" opacity="0.6"/>
+  <!-- Land masses (simplified continents) -->
+  <path d="M14 18 Q18 14 24 16 Q30 18 32 14 Q34 20 30 24 Q26 22 20 24 Q16 22 14 18z" fill="#22c55e"/>
+  <path d="M16 30 Q20 26 26 28 Q32 30 34 34 Q30 38 24 36 Q18 34 16 30z" fill="#16a34a"/>
+</svg>

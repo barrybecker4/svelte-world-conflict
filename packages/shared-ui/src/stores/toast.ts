@@ -12,6 +12,7 @@ export interface ToastItem {
     duration: number;
     createdAt: number;
     toastType?: ToastType;
+    imageUrl?: string;
 }
 
 export interface ToastOptions {
@@ -20,6 +21,7 @@ export interface ToastOptions {
     variant?: ToastVariant;
     duration?: number;
     toastType?: ToastType;
+    imageUrl?: string;
 }
 
 const DEFAULT_DURATION_MS = 10000;
@@ -43,7 +45,8 @@ function createToastStore() {
                 variant: options.variant ?? 'info',
                 duration,
                 createdAt: Date.now(),
-                toastType: options.toastType
+                toastType: options.toastType,
+                imageUrl: options.imageUrl
             };
             update((list) => [...list, item]);
             if (duration > 0 && typeof setTimeout !== 'undefined') {

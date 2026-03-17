@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
+  <defs>
+    <linearGradient id="macroGrad" x1="0%" y1="100%" x2="0%" y2="0%">
+      <stop offset="0%" style="stop-color:#15803d"/>
+      <stop offset="100%" style="stop-color:#22c55e"/>
+    </linearGradient>
+  </defs>
+  <!-- Chart background -->
+  <rect x="8" y="8" width="32" height="32" rx="2" fill="#f0fdf4" stroke="#86efac"/>
+  <!-- Bar 1 -->
+  <rect x="12" y="24" width="6" height="14" rx="1" fill="url(#macroGrad)"/>
+  <!-- Bar 2 (taller) -->
+  <rect x="21" y="16" width="6" height="22" rx="1" fill="url(#macroGrad)"/>
+  <!-- Bar 3 (tallest) -->
+  <rect x="30" y="10" width="6" height="28" rx="1" fill="url(#macroGrad)"/>
+  <!-- Upward trend line overlay -->
+  <path d="M15 34 L21 26 L27 20 L33 14" stroke="#16a34a" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+  <circle cx="33" cy="14" r="2" fill="#22c55e"/>
+</svg>
