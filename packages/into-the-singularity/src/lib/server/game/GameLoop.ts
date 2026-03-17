@@ -31,7 +31,7 @@ import {
 } from '$lib/game/policy/policyQueue';
 import { ensureBitcoinStandardPortfolioSanity, ensureBitcoinStandardFinancialSanity } from './bitcoinStandardSanity';
 import { getDeflationAdjustedBaselineSharePriceForWarning } from '$lib/game/company/purchasingPower';
-import { tryEmitStartOfDayWarning, tryEmitCrossingWarning } from './sharePriceWarnings';
+import { wouldCompanyEmitSharePriceWarning, appendSummarySharePriceWarning } from './sharePriceWarnings';
 
 export interface GameLoopBroadcastState {
     lastBroadcastTime: number;
@@ -217,54 +217,66 @@ export class GameLoop {
         updateGlobalAIPopulation(macro, gameYear);
     }
 
-    private updateOneCompanyDaily(company: Company): void {
+    private updateCompaniesDaily(): void {
         const macro = this.state.macro;
         const isBitcoinStandard = macro.monetaryStandard === 'bitcoin';
-        const baselineSharePrice = getDeflationAdjustedBaselineSharePriceForWarning(
-            company,
-            macro,
-            this.state.currentDate
-        );
         const tickCount = this.state.tickCount;
-        const sharePriceStartOfDay = company.sharePrice;
         const nowMs = this.state.currentDate.getTime();
         const lastWarnedByCompany = this.broadcastState.lastSharePriceWarningDayByCompany;
+        const pendingWarnings: Array<{
+            company: Company;
+            sharePriceStartOfDay: number;
+            previousPrice: number;
+            sharePrice: number;
+            baselineSharePrice: number;
+        }> = [];
 
-        tryEmitStartOfDayWarning(
-            this.state,
-            company,
-            tickCount,
-            sharePriceStartOfDay,
-            baselineSharePrice,
-            isBitcoinStandard,
-            nowMs,
-            lastWarnedByCompany
-        );
-
-        const previousPrice = this.broadcastState.previousSharePriceByCompany.get(company.id) ?? company.sharePrice;
-        updateCompany(company, this.state, { previousSharePrice: previousPrice });
-        const sharePrice = company.sharePrice;
-
-        tryEmitCrossingWarning(
-            this.state,
-            company,
-            tickCount,
-            previousPrice,
-            sharePrice,
-            baselineSharePrice,
-            isBitcoinStandard,
-            nowMs,
-            lastWarnedByCompany
-        );
-        this.broadcastState.previousSharePriceByCompany.set(company.id, company.sharePrice);
-    }
-
-    private updateCompaniesDaily(): void {
         const companies = this.state.companies;
         const companyValues = companies.values();
         for (const company of companyValues) {
-            if (company.status === 'active') {
-                this.updateOneCompanyDaily(company);
+            if (company.status !== 'active') continue;
+            const baselineSharePrice = getDeflationAdjustedBaselineSharePriceForWarning(
+                company,
+                macro,
+                this.state.currentDate
+            );
+            const sharePriceStartOfDay = company.sharePrice;
+            const previousPrice =
+                this.broadcastState.previousSharePriceByCompany.get(company.id) ?? company.sharePrice;
+            updateCompany(company, this.state, { previousSharePrice: previousPrice });
+            const sharePrice = company.sharePrice;
+            this.broadcastState.previousSharePriceByCompany.set(company.id, company.sharePrice);
+
+            if (
+                wouldCompanyEmitSharePriceWarning(
+                    company,
+                    tickCount,
+                    sharePriceStartOfDay,
+                    previousPrice,
+                    sharePrice,
+                    baselineSharePrice,
+                    isBitcoinStandard,
+                    nowMs,
+                    lastWarnedByCompany
+                )
+            ) {
+                pendingWarnings.push({
+                    company,
+                    sharePriceStartOfDay,
+                    previousPrice,
+                    sharePrice,
+                    baselineSharePrice
+                });
+            }
+        }
+
+        if (pendingWarnings.length >= 1) {
+            appendSummarySharePriceWarning(
+                this.state,
+                pendingWarnings.map(p => p.company)
+            );
+            for (const p of pendingWarnings) {
+                lastWarnedByCompany.set(p.company.id, nowMs);
             }
         }
     }

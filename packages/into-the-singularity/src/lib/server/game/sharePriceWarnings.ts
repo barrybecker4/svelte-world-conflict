@@ -67,6 +67,52 @@ function appendSharePriceWarningEvent(
     });
 }
 
+export function wouldCompanyEmitSharePriceWarning(
+    company: Company,
+    tickCount: number,
+    sharePriceStartOfDay: number,
+    previousPrice: number,
+    sharePriceAfterUpdate: number,
+    baselineSharePrice: number,
+    isBitcoinStandard: boolean,
+    nowMs: number,
+    lastWarnedByCompany: Map<string, number>
+): boolean {
+    if (tickCount < STOCK_PRICE_WARNING_GRACE_PERIOD_DAYS || company.status !== 'active') return false;
+    const lastWarnedMs = lastWarnedByCompany.get(company.id);
+    const cooldownExpired = lastWarnedMs == null || nowMs - lastWarnedMs >= SHARE_PRICE_WARNING_COOLDOWN_MS;
+    if (!cooldownExpired) return false;
+    const startOfDayWouldEmit = isSharePriceInDangerZone(
+        sharePriceStartOfDay,
+        baselineSharePrice,
+        isBitcoinStandard
+    );
+    const crossingWouldEmit = shouldEmitSharePriceWarningCrossing(
+        previousPrice,
+        sharePriceAfterUpdate,
+        baselineSharePrice,
+        isBitcoinStandard
+    );
+    return startOfDayWouldEmit || crossingWouldEmit;
+}
+
+export function appendSummarySharePriceWarning(state: GameState, companies: Company[]): void {
+    if (companies.length === 0) return;
+    const ratioPercent = Math.round(SHARE_PRICE_WARNING_BASELINE_RATIO * 100);
+    const names = companies.map(c => c.name).join(', ');
+    const description =
+        `The following companies' stocks have dropped to ${ratioPercent}% or less of their start-of-year level: ${names}. Bankruptcy risk is imminent.` +
+        WARNING_SUFFIX;
+    appendEvent(state, {
+        id: uuidv4(),
+        type: 'share_price_warning',
+        timestamp: new Date(state.currentDate),
+        title: 'Stock Price Warning',
+        description,
+        data: { companyCount: companies.length }
+    });
+}
+
 export function tryEmitStartOfDayWarning(
     state: GameState,
     company: Company,
@@ -100,6 +146,9 @@ export function tryEmitCrossingWarning(
 ): void {
     if (tickCount < STOCK_PRICE_WARNING_GRACE_PERIOD_DAYS || company.status === 'bankrupt') return;
     if (!shouldEmitSharePriceWarningCrossing(previousPrice, sharePrice, baselineSharePrice, isBitcoinStandard)) return;
+    const lastWarnedMs = lastWarnedByCompany.get(company.id);
+    const cooldownExpired = lastWarnedMs == null || nowMs - lastWarnedMs >= SHARE_PRICE_WARNING_COOLDOWN_MS;
+    if (!cooldownExpired) return;
     const description = getSharePriceWarningDescription(company.name, sharePrice, isBitcoinStandard);
     appendSharePriceWarningEvent(state, company, sharePrice, description);
     lastWarnedByCompany.set(company.id, nowMs);
