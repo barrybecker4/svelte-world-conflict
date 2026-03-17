@@ -42,8 +42,7 @@
         { id: 'workforce', label: 'Workforce' },
         { id: 'research', label: 'Research' },
         { id: 'markets', label: 'Markets' },
-        { id: 'world', label: 'World' },
-        { id: 'events', label: 'Events' }
+        { id: 'world', label: 'World' }
     ];
 </script>
 
@@ -69,6 +68,15 @@
             class="w-full text-left block px-2 py-1.5 rounded hover:bg-gray-700"
         >
             Deals
+        </button>
+        <button
+            onclick={() => {
+                playClick?.();
+                onPageChange('events');
+            }}
+            class="w-full text-left block px-2 py-1.5 rounded {currentPage === 'events' ? 'bg-gray-700 text-blue-400' : 'hover:bg-gray-700'}"
+        >
+            Events
         </button>
 
         <div class="mt-3 pt-3 border-t border-gray-700 nav-actions-row">
