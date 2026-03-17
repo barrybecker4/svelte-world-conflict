@@ -1,9 +1,14 @@
 import { writable, get } from 'svelte/store';
-import { getTutorialTips, markTooltipAsShown, type TutorialTipData } from './TutorialTips';
+import {
+    getTutorialTips,
+    markTooltipAsShown,
+    type TutorialTipData,
+    type TutorialTipsContext
+} from './TutorialTips';
 
 /**
  * Coordinates contextual tutorial tooltip display.
- * Updates tooltips when game context (page, policy vote, deal) changes.
+ * Updates tooltips when game context (page, policy vote, deal, onboarding) changes.
  */
 export class TutorialCoordinator {
     private tipsStore = writable<TutorialTipData[]>([]);
@@ -15,9 +20,10 @@ export class TutorialCoordinator {
     updateTooltips(
         currentPage: string,
         hasPolicyVotePending: boolean,
-        hasDealPending: boolean
+        hasDealPending: boolean,
+        context?: TutorialTipsContext
     ): void {
-        const tips = getTutorialTips(currentPage, hasPolicyVotePending, hasDealPending);
+        const tips = getTutorialTips(currentPage, hasPolicyVotePending, hasDealPending, context);
         this.tipsStore.set(tips);
     }
 

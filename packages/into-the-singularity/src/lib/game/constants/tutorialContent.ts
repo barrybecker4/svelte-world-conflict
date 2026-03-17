@@ -12,6 +12,23 @@ export const TUTORIAL_CARDS: TutorialCard[] = [
         ]
     },
     {
+        title: 'Quick start (first 5 minutes)',
+        icon: '⏱️',
+        content: [
+            'Your company is ready. Go to <b>Allocate</b> and set your first weekly budget (R&D, workforce, operations).',
+            'Submit your budget, then let time run. Watch the date advance to see your first tick and how the simulation runs.',
+            'Set budget and see time advance to get to the fun fast.'
+        ]
+    },
+    {
+        title: 'First crisis',
+        icon: '⚠️',
+        content: [
+            'When the first <b>policy question</b> appears, vote (and optionally spend lobbying) – your choice affects regulations and the economy.',
+            'When the first <b>black swan</b> event appears, read it and adapt: check the <b>Events</b> page, adjust allocations and markets.'
+        ]
+    },
+    {
         title: 'Core loop',
         icon: '🧠',
         content: [
