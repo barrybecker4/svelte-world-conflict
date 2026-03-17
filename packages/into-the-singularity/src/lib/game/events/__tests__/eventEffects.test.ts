@@ -128,4 +128,19 @@ describe('eventEffects', () => {
         expect(stateWithProof.macro.bitcoinAdoption).toBe(35);
         expect(stateWithoutProof.macro.bitcoinAdoption).toBe(5);
     });
+
+    it('hyperinflation raises gold and bitcoin prices dramatically (1.8x)', () => {
+        const event = findBlackSwanEvent('hyperinflation');
+        expect(event).toBeDefined();
+        if (!event) return;
+
+        const state = minimalState();
+        state.macro.assetPrices.gold = 2000;
+        state.macro.assetPrices.bitcoin = 50_000;
+
+        applyPrimaryEffectsForEvent(event, state);
+
+        expect(state.macro.assetPrices.gold).toBeCloseTo(2000 * 1.8);
+        expect(state.macro.assetPrices.bitcoin).toBeCloseTo(50_000 * 1.8);
+    });
 });
