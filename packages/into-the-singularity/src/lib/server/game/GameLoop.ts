@@ -31,7 +31,11 @@ import {
 } from '$lib/game/policy/policyQueue';
 import { ensureBitcoinStandardPortfolioSanity, ensureBitcoinStandardFinancialSanity } from './bitcoinStandardSanity';
 import { getDeflationAdjustedBaselineSharePriceForWarning } from '$lib/game/company/purchasingPower';
-import { wouldCompanyEmitSharePriceWarning, appendSummarySharePriceWarning } from './sharePriceWarnings';
+import {
+    wouldCompanyEmitSharePriceWarning,
+    appendSummarySharePriceWarning,
+    isSharePriceWarningOnCooldown
+} from './sharePriceWarnings';
 
 export interface GameLoopBroadcastState {
     lastBroadcastTime: number;
@@ -270,7 +274,10 @@ export class GameLoop {
             }
         }
 
-        if (pendingWarnings.length >= 1) {
+        if (
+            pendingWarnings.length >= 1 &&
+            !isSharePriceWarningOnCooldown(this.state.eventLog ?? [], nowMs)
+        ) {
             appendSummarySharePriceWarning(
                 this.state,
                 pendingWarnings.map(p => p.company)

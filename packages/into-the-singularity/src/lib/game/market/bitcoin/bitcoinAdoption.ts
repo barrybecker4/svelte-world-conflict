@@ -13,7 +13,7 @@ const BTC_SUPPLY_DECAY_RATE = 0.005; // 0.5% per year
 const MONTHLY_BASE_ADOPTION_RATE = 0.012;
 
 /** Daily growth rate for logistic dA/dt = k*A*(1-A/100); tuned so low-A growth matches prior linear step */
-const LOGISTIC_BASE_DAILY_K = 0.00071;
+const LOGISTIC_BASE_DAILY_K = 0.00041;
 const BTC_ADOPTION_CAP = 100;
 
 /**
