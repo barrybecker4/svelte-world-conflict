@@ -67,7 +67,7 @@ describe('mapGameToListEntry', () => {
         expect(entry.gameId).toBe('its-1');
         expect(entry.status).toBe('PENDING');
         expect(entry.playerCount).toBe(1);
-        expect(entry.maxPlayers).toBe(100);
+        expect(entry.maxPlayers).toBe(20);
         expect(entry.createdAt).toBe(0);
         expect(entry.pendingConfiguration).toBeUndefined();
         expect(entry.players).toHaveLength(1);

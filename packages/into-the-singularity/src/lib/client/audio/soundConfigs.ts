@@ -29,19 +29,20 @@ function buildRiseFallFrequencies(
 }
 
 function buildBlackSwanAlarmConfig(): SoundConfig {
-    const step = 0.06;
-    const duration = 2.5;
-    const rise = [380, 414, 448, 482, 516, 550, 584, 618, 652, 686, 720];
-    const fall = [720, 686, 652, 618, 584, 550, 516, 482, 448, 414, 380];
+    const step = 0.05;
+    const duration = 2.2;
+    const rise = [320, 360, 400, 450, 500, 560, 620, 700, 780, 880, 980];
+    const fall = [980, 880, 780, 700, 620, 560, 500, 450, 400, 360, 320];
     const firstCycle = buildRiseFallFrequencies(rise, fall, step, duration);
     const secondCycle = buildRiseFallFrequencies(rise, fall, step, duration);
-    const frequencies = firstCycle.concat(secondCycle);
+    const thirdCycle = buildRiseFallFrequencies(rise, fall, step, duration);
+    const frequencies = firstCycle.concat(secondCycle).concat(thirdCycle);
     const lastNote = frequencies[frequencies.length - 1];
-    const length = lastNote.t + 0.15;
+    const length = lastNote.t + 0.2;
     return {
         type: 'note',
         frequencies,
-        volume: ALARM_VOLUME * 1.4,
+        volume: ALARM_VOLUME * 1.6,
         length
     };
 }
@@ -91,6 +92,31 @@ export const SOUND_CONFIGS: Partial<Record<SoundType, SoundConfig>> = {
         volume: EFFECT_VOLUME,
         length: 0.3
     },
+    [SOUNDS.POLICY_RESULT]: {
+        type: 'note',
+        frequencies: [
+            { t: 0, p: 262, d: 2 },
+            { t: 0, p: 330, d: 2 },
+            { t: 0.12, p: 392, d: 2 },
+            { t: 0.24, p: 494, d: 2.2 },
+            { t: 0.36, p: 587, d: 2.5 }
+        ],
+        volume: EFFECT_VOLUME * 1.2,
+        length: 0.65
+    },
+    [SOUNDS.MARKET_SPIKE]: {
+        type: 'note',
+        frequencies: [
+            { t: 0, p: 440, d: 1 },
+            { t: 0.06, p: 554, d: 1.2 },
+            { t: 0.12, p: 698, d: 1.5 },
+            { t: 0.2, p: 880, d: 2 },
+            { t: 0.32, p: 698, d: 1.5 },
+            { t: 0.42, p: 554, d: 1.2 }
+        ],
+        volume: EFFECT_VOLUME * 1.1,
+        length: 0.55
+    },
     [SOUNDS.TIME_TICK]: {
         type: 'note',
         frequencies: [{ t: 0, p: 400, d: 0.4 }],
@@ -100,13 +126,15 @@ export const SOUND_CONFIGS: Partial<Record<SoundType, SoundConfig>> = {
     [SOUNDS.MILESTONE_UNLOCKED]: {
         type: 'note',
         frequencies: [
-            { t: 0, p: 523, d: 1.2 },
-            { t: 0.1, p: 659, d: 1.5 },
-            { t: 0.2, p: 784, d: 2 },
-            { t: 0.3, p: 1047, d: 2 }
+            { t: 0, p: 523, d: 2 },
+            { t: 0, p: 659, d: 2 },
+            { t: 0.08, p: 784, d: 2.2 },
+            { t: 0.16, p: 1047, d: 2.5 },
+            { t: 0.28, p: 1319, d: 2.5 },
+            { t: 0.4, p: 1047, d: 2 }
         ],
-        volume: EFFECT_VOLUME * 1.1,
-        length: 0.5
+        volume: EFFECT_VOLUME * 1.25,
+        length: 0.7
     },
     [SOUNDS.PATENT_ISSUED]: {
         type: 'note',

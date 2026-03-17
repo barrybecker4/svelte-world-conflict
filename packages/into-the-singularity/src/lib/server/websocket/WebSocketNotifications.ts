@@ -17,6 +17,7 @@ import { isLocalNodeDev } from '../runtimeUtils';
 import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
 import { serializeGameState, serializeGameStateForBroadcast } from '$lib/game/state/gameStateSerializer';
 import { getWinnerCompanyName } from '$lib/server/game/getWinnerCompanyName';
+import { MAX_PLAYERS_LIMIT } from '$lib/game/constants';
 
 function shouldUseLocalWorker(): boolean {
     const browserLocal = isLocalDevelopment();
@@ -206,7 +207,7 @@ async function lobbyGameCreated(gameRecord: GameRecord): Promise<void> {
             gameId: gameRecord.gameId,
             status: gameRecord.status,
             playerCount: gameRecord.players.length,
-            maxPlayers: gameRecord.pendingConfiguration?.playerSlots?.length ?? 100,
+            maxPlayers: gameRecord.pendingConfiguration?.playerSlots?.length ?? MAX_PLAYERS_LIMIT,
             createdAt: gameRecord.createdAt,
             players: gameRecord.players,
             pendingConfiguration: gameRecord.pendingConfiguration

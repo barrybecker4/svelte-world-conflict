@@ -1,7 +1,7 @@
 import type { GameRecord } from '$lib/game/types';
 import { GameStorage } from '$lib/server/storage/GameStorage';
 import { logger } from 'multiplayer-framework/shared';
-import { STALE_GAME_TIMEOUT_MS } from '$lib/game/constants';
+import { MAX_PLAYERS_LIMIT, STALE_GAME_TIMEOUT_MS } from '$lib/game/constants';
 
 export function filterGamesByStaleness(
     games: GameRecord[],
@@ -16,7 +16,7 @@ export function filterGamesByStaleness(
 
 export function mapGameToListEntry(game: GameRecord): Record<string, unknown> {
     const config = game.gameState?.config;
-    const maxPlayersFromConfig = config?.maxPlayers ?? 100;
+    const maxPlayersFromConfig = config?.maxPlayers ?? MAX_PLAYERS_LIMIT;
     const slots = game.pendingConfiguration?.playerSlots;
     const maxPlayers = slots?.length ?? maxPlayersFromConfig;
     return {
