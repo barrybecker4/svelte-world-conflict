@@ -2,6 +2,7 @@
     import { gameState, macroState, formatGameDate } from '$lib/stores/gameState';
     import type { GameEvent } from '$lib/game/types';
     import { getMilestone } from '$lib/game/techTree/techTree';
+    import { getEventLogIconPath } from '$lib/client/eventIconPaths';
 
     let gameStateData = $derived($gameState);
     let macro = $derived($macroState);
@@ -170,8 +171,14 @@
             {#if filteredEvents.length > 0}
                 {#each filteredEvents as event (event.id)}
                     <div class="game-panel p-3 hover:bg-gray-800 transition-colors">
-                        <div class="flex items-start gap-2">
-                            <div class="w-1.5 h-1.5 rounded-full {getEventTypeColor(event)} mt-1.5 flex-shrink-0"></div>
+                        <div class="flex items-start gap-3">
+                            <img
+                                src={getEventLogIconPath(event)}
+                                alt=""
+                                class="w-12 h-12 object-contain flex-shrink-0"
+                                width="48"
+                                height="48"
+                            />
                             <div class="flex-1 min-w-0">
                                 <div class="flex items-center gap-2 mb-0.5">
                                     <h3 class="font-semibold text-base">{getDisplayTitle(event)}</h3>

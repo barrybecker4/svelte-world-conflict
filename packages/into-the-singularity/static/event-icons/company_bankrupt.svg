@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
+  <!-- Building/skyscraper -->
+  <rect x="14" y="12" width="20" height="28" rx="2" fill="#fecaca" stroke="#dc2626"/>
+  <!-- Windows (grid) -->
+  <rect x="18" y="16" width="4" height="4" fill="#fca5a5"/>
+  <rect x="26" y="16" width="4" height="4" fill="#fca5a5"/>
+  <rect x="18" y="24" width="4" height="4" fill="#fca5a5"/>
+  <rect x="26" y="24" width="4" height="4" fill="#fca5a5"/>
+  <!-- X overlay -->
+  <path d="M12 10 L36 34 M36 10 L12 34" stroke="#dc2626" stroke-width="3" stroke-linecap="round"/>
+</svg>
