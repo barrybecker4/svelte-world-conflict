@@ -7,7 +7,7 @@ import type { GameState } from '$lib/game/types';
 import type { Company } from '$lib/game/types';
 import { updateMarketPrices, decayStructuralRegimeShifts } from '$lib/game/market/MarketUpdater';
 import { updateMacroEconomy, updateGlobalAIPopulation } from '$lib/game/macro/macroEconomy';
-import { advanceGlobalTech, getMilestone } from '$lib/game/techTree/techTree';
+import { advanceGlobalTech, getMilestone, getMilestoneRamifications } from '$lib/game/techTree/techTree';
 import {
     processBlackSwanEvents,
     triggerBitcoinStandardApproachingEvent,
@@ -153,10 +153,7 @@ export class GameLoop {
             const milestoneInfo = getMilestone(milestone);
             const title = milestoneInfo?.name ?? milestone;
             const baseDesc = milestoneInfo?.description ?? `Global tech milestone "${title}" has been achieved.`;
-            const hasEffects = milestoneInfo?.effects?.length;
-            const ramifications = hasEffects
-                ? ' Ramifications: may unlock new capabilities, expand addressable markets, or shift macro conditions.'
-                : '';
+            const ramifications = milestoneInfo ? getMilestoneRamifications(milestoneInfo) : '';
             if (!isFirstTick) {
                 appendEvent(this.state, {
                     id: uuidv4(),

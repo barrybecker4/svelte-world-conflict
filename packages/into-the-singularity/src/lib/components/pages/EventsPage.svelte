@@ -1,7 +1,7 @@
 <script lang="ts">
     import { gameState, macroState, formatGameDate } from '$lib/stores/gameState';
     import type { GameEvent } from '$lib/game/types';
-    import { getMilestone } from '$lib/game/techTree/techTree';
+    import { getMilestone, getMilestoneRamifications } from '$lib/game/techTree/techTree';
     import { getEventLogIconPath } from '$lib/client/eventIconPaths';
 
     let gameStateData = $derived($gameState);
@@ -60,12 +60,7 @@
             case 'tech_unlock':
                 if (d?.milestone && typeof d.milestone === 'string') {
                     const m = getMilestone(d.milestone);
-                    if (m) {
-                        const ramifications = m.effects?.length
-                            ? ' Ramifications: may unlock new capabilities, expand addressable markets, or shift macro conditions.'
-                            : '';
-                        return m.description + ramifications;
-                    }
+                    if (m) return m.description + getMilestoneRamifications(m);
                 }
                 break;
             case 'patent_discovered':
