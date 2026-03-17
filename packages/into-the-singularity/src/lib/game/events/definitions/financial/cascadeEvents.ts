@@ -34,7 +34,9 @@ const HYPERINFLATION_EVENT: BlackSwanEvent = {
         { type: 'inflation_change', absolute: 0.3, description: 'Inflation spikes 30%' },
         { type: 'fiat_confidence_change', absolute: -50, description: 'Fiat confidence collapses' },
         { type: 'market_sentiment_change', absolute: -80, description: 'Market sentiment collapses' },
-        { type: 'debt_to_gdp_change', absolute: 0.2, description: 'Debt-to-GDP surges 20%' }
+        { type: 'debt_to_gdp_change', absolute: 0.2, description: 'Debt-to-GDP surges 20%' },
+        { type: 'asset_price_change', target: 'gold', factor: 1.8, description: 'Gold surges as store of value' },
+        { type: 'bitcoin_price_change', factor: 2.1, description: 'Bitcoin surges as flight from fiat' }
     ],
     secondaryEffects: [],
     cascadeTriggers: [
