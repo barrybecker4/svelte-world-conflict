@@ -100,7 +100,30 @@ function applyCascadeEvent(state: GameState, eventId: string): void {
     }
 }
 
+/**
+ * If bitcoin_standard_approaching occurred but bitcoin_standard did not (e.g. because the
+ * 6-month cascade was skipped when btc_quantum_proof had not yet occurred), and btc_quantum_proof
+ * has now occurred (from a later random roll or other cascade), queue bitcoin_standard so it
+ * can fire. The original cascade is consumed once skipped and never retried.
+ */
+function queueRecoveryBitcoinStandardCascade(state: GameState): void {
+    const occurred = state.macro.occurredEventIds ?? [];
+    if (!occurred.includes('bitcoin_standard_approaching')) return;
+    if (occurred.includes('bitcoin_standard')) return;
+    if (!occurred.includes('btc_quantum_proof')) return;
+
+    const hasPending = (state.macro.pendingCascades ?? []).some((c) => c.eventId === 'bitcoin_standard');
+    if (hasPending) return;
+
+    state.macro.pendingCascades = state.macro.pendingCascades ?? [];
+    state.macro.pendingCascades.push({
+        eventId: 'bitcoin_standard',
+        triggerDate: new Date(state.currentDate)
+    });
+}
+
 export function checkPendingCascades(state: GameState): void {
+    queueRecoveryBitcoinStandardCascade(state);
     const dueCascades = takeDueCascades(state);
     for (const cascade of dueCascades) {
         if (!eventCanTriggerFromCascade(state, cascade.eventId)) continue;

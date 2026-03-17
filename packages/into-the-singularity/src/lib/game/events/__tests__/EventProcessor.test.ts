@@ -495,6 +495,32 @@ describe('processBlackSwanEvents', () => {
         expect(state.macro.occurredEventIds).not.toContain('bitcoin_standard');
     });
 
+    it('fires bitcoin_standard via recovery when btc_quantum_proof occurred after original cascade was skipped', () => {
+        const currentDate = new Date('2030-12-01');
+        const state = minimalGameState({
+            config: { blackSwanMultiplier: 1, startDate: new Date('2030-01-01') } as GameState['config'],
+            currentDate,
+            macro: {
+                ...minimalGameState().macro,
+                monetaryStandard: 'transitional',
+                occurredEventIds: ['bitcoin_standard_approaching', 'btc_quantum_proof'],
+                pendingCascades: [],
+                assetPrices: {
+                    stockIndex: 100,
+                    bondIndex: 100,
+                    gold: 2000,
+                    bitcoin: 50_000,
+                    realEstate: 300_000
+                }
+            } as unknown as MacroState
+        });
+
+        processBlackSwanEvents(state);
+
+        expect(state.macro.monetaryStandard).toBe('bitcoin');
+        expect(state.macro.occurredEventIds).toContain('bitcoin_standard');
+    });
+
     it('does not fire non-repeatable event from cascade when already in occurredEventIds', () => {
         const currentDate = new Date('2030-02-15');
         const state = minimalGameState({
