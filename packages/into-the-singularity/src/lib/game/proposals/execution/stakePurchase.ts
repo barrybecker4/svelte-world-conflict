@@ -12,6 +12,6 @@ export function executeStakePurchase(
     if (buyer.cash < totalCost) throw new Error('Buyer does not have enough cash');
     buyer.cash -= totalCost;
     target.cash += totalCost;
-    const currentShares = buyer.portfolio.player_companies.get(target.id) || 0;
-    buyer.portfolio.player_companies.set(target.id, currentShares + sharesRequested);
+    const currentShares = buyer.portfolio.player_companies.get(target.founderId) || 0;
+    buyer.portfolio.player_companies.set(target.founderId, currentShares + sharesRequested);
 }

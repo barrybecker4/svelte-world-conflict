@@ -12,8 +12,8 @@ function applyAcquisitionPayment(acquirer: Company, target: Company, terms: Prop
     }
     if (stockPortion > 0) {
         const newShares = stockPortion / acquirer.sharePrice;
-        const currentShares = acquirer.portfolio.player_companies.get(target.id) || 0;
-        acquirer.portfolio.player_companies.set(target.id, currentShares + newShares);
+        const currentShares = acquirer.portfolio.player_companies.get(target.founderId) || 0;
+        acquirer.portfolio.player_companies.set(target.founderId, currentShares + newShares);
     }
 }
 

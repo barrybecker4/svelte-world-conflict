@@ -3,9 +3,10 @@
     import { CurrencyAmount } from 'shared-ui';
     import type { Company, MacroState } from '$lib/game/types';
     import type { TradableAsset } from '$lib/game/types/events';
-import { getAssetName } from '$lib/game/market/MarketUpdater';
-import { BTC_TRADE_FEE_RATE } from '$lib/game/constants/gameConstants';
-import { formatBitcoinAmount } from '$lib/game/utils/currencyDisplay';
+    import { getAssetName } from '$lib/game/market/MarketUpdater';
+    import { getCompanyByFounderId } from '$lib/game/utils/companyUtils';
+    import { BTC_TRADE_FEE_RATE } from '$lib/game/constants/gameConstants';
+    import { formatBitcoinAmount } from '$lib/game/utils/currencyDisplay';
     import { formatCompactNumber } from '$lib/utils/compactNumberFormatting';
     import { logger } from 'multiplayer-framework/shared';
 
@@ -33,12 +34,19 @@ import { formatBitcoinAmount } from '$lib/game/utils/currencyDisplay';
         return company.portfolio[asset] ?? 0;
     }
 
+    interface StakeOption {
+        founderId: string;
+        companyName: string;
+        shares: number;
+    }
+
     interface Props {
         isOpen: boolean;
         gameId: string | null;
         playerId: string | null;
         company: Company | null;
         macro: MacroState | null;
+        companies?: Map<string, Company>;
         formatCurrency: (amount: number | null | undefined) => string;
         onclose: () => void;
     }
@@ -49,11 +57,13 @@ import { formatBitcoinAmount } from '$lib/game/utils/currencyDisplay';
         playerId,
         company,
         macro,
+        companies,
         formatCurrency,
         onclose,
     }: Props = $props();
 
     let selectedAsset = $state<TradableAsset | null>(null);
+    let selectedStake = $state<StakeOption | null>(null);
     let quantityToSell = $state<number>(0);
     let error = $state<string | null>(null);
     let isSubmitting = $state(false);
@@ -67,12 +77,31 @@ import { formatBitcoinAmount } from '$lib/game/utils/currencyDisplay';
             : [],
     );
 
+    const stakesWithHoldings = $derived.by((): StakeOption[] => {
+        if (!company?.portfolio?.player_companies || !companies) return [];
+        const list: StakeOption[] = [];
+        for (const [founderId, shares] of company.portfolio.player_companies) {
+            if (shares <= 0) continue;
+            const target = getCompanyByFounderId(companies, founderId) ?? companies.get(founderId);
+            if (target) list.push({ founderId, companyName: target.name, shares });
+        }
+        return list;
+    });
+
     const holdings = $derived(
-        selectedAsset && company ? getHoldings(company, selectedAsset) : 0,
+        selectedStake
+            ? selectedStake.shares
+            : selectedAsset && company
+              ? getHoldings(company, selectedAsset)
+              : 0,
     );
 
     const price = $derived(
-        selectedAsset && macro ? getPrice(selectedAsset, macro) : 0,
+        selectedStake && companies
+            ? (getCompanyByFounderId(companies, selectedStake.founderId) ?? companies.get(selectedStake.founderId))?.sharePrice ?? 0
+            : selectedAsset && macro
+              ? getPrice(selectedAsset, macro)
+              : 0,
     );
     const btcPrice = $derived(macro?.assetPrices?.bitcoin ?? 1);
     const isBitcoinStandard = $derived(macro?.monetaryStandard === 'bitcoin');
@@ -85,18 +114,21 @@ import { formatBitcoinAmount } from '$lib/game/utils/currencyDisplay';
     const cashPreview = $derived.by(() => {
         if (quantityToSell <= 0 || price <= 0) return 0;
         const gross = quantityToSell * price;
+        if (selectedStake) return gross;
         if (selectedAsset === 'bitcoin') {
             return gross * (1 - BTC_TRADE_FEE_RATE);
         }
         return gross;
     });
 
+    const hasAnyHoldings = $derived(assetsWithHoldings.length > 0 || stakesWithHoldings.length > 0);
+
     const canSubmit = $derived(
         company &&
         macro &&
         gameId &&
         playerId &&
-        selectedAsset &&
+        (selectedAsset || selectedStake) &&
         quantityToSell > 0 &&
         quantityToSell <= holdings &&
         price > 0 &&
@@ -107,38 +139,45 @@ import { formatBitcoinAmount } from '$lib/game/utils/currencyDisplay';
         if (!isSubmitting) {
             error = null;
             selectedAsset = assetsWithHoldings[0] ?? null;
+            selectedStake = null;
             quantityToSell = 0;
             onclose();
         }
     }
 
     $effect(() => {
-        if (isOpen && company && assetsWithHoldings.length > 0) {
-            if (!selectedAsset || getHoldings(company, selectedAsset) === 0) {
+        if (isOpen && company && !selectedAsset && !selectedStake) {
+            if (stakesWithHoldings.length > 0) {
+                selectedStake = stakesWithHoldings[0];
+            } else if (assetsWithHoldings.length > 0) {
                 selectedAsset = assetsWithHoldings[0];
             }
         }
         if (macro?.monetaryStandard === 'bitcoin' && selectedAsset === 'bitcoin') {
             selectedAsset = assetsWithHoldings[0] ?? null;
+            if (!selectedAsset && stakesWithHoldings.length > 0) selectedStake = stakesWithHoldings[0];
         }
-        if (isOpen && selectedAsset && company) {
-            const h = getHoldings(company, selectedAsset);
+        if (isOpen && (selectedAsset || selectedStake)) {
+            const h = selectedStake ? selectedStake.shares : (selectedAsset && company ? getHoldings(company, selectedAsset) : 0);
             if (quantityToSell > h) quantityToSell = h;
         }
     });
 
     async function submit() {
-        if (!canSubmit || !company || !macro || !gameId || !playerId || !selectedAsset) return;
+        if (!canSubmit || !company || !macro || !gameId || !playerId) return;
         error = null;
         isSubmitting = true;
         try {
+            const payload = selectedStake
+                ? { side: 'sell' as const, asset: { type: 'player_company' as const, playerId: selectedStake.founderId }, amount: quantityToSell }
+                : { side: 'sell' as const, asset: selectedAsset!, amount: quantityToSell };
             const response = await fetch(`/api/game/${gameId}/action`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     action: 'asset_trade',
                     playerId,
-                    data: { side: 'sell', asset: selectedAsset, amount: quantityToSell },
+                    data: payload,
                 }),
             });
             const jsonPromise = response.json();
@@ -149,8 +188,8 @@ import { formatBitcoinAmount } from '$lib/game/utils/currencyDisplay';
             }
             quantityToSell = 0;
             handleClose();
-        } catch (error) {
-            logger.error('Sell asset error:', error);
+        } catch (err) {
+            logger.error('Sell asset error:', err);
             error = 'Request failed';
         } finally {
             isSubmitting = false;
@@ -177,46 +216,75 @@ import { formatBitcoinAmount } from '$lib/game/utils/currencyDisplay';
 >
     {#if company && macro}
         <div class="space-y-4">
-            {#if assetsWithHoldings.length > 0}
+            {#if hasAnyHoldings}
                 <div>
                     <p class="text-sm text-gray-400 block mb-2">Asset to sell</p>
-                    <div class="flex flex-wrap gap-2">
-                        {#each assetsWithHoldings as asset}
-                            {@const h = getHoldings(company, asset)}
-                            <button
-                                type="button"
-                                class="px-3 py-2 rounded text-sm transition-colors {selectedAsset === asset
-                                    ? 'bg-blue-600 text-white'
-                                    : 'bg-gray-700 text-gray-300 hover:bg-gray-600'}"
-                                onclick={() => {
-                                    selectedAsset = asset;
-                                    quantityToSell = Math.min(quantityToSell, h);
-                                    error = null;
-                                }}
-                            >
-                                {getAssetName(asset)} (<CurrencyAmount value={formatQuantity(asset, h)} />)
-                            </button>
-                        {/each}
-                    </div>
-                    {#if selectedAsset}
+                    {#if assetsWithHoldings.length > 0}
+                        <div class="flex flex-wrap gap-2 mb-2">
+                            {#each assetsWithHoldings as asset}
+                                {@const h = getHoldings(company, asset)}
+                                <button
+                                    type="button"
+                                    class="px-3 py-2 rounded text-sm transition-colors {selectedAsset === asset && !selectedStake
+                                        ? 'bg-blue-600 text-white'
+                                        : 'bg-gray-700 text-gray-300 hover:bg-gray-600'}"
+                                    onclick={() => {
+                                        selectedAsset = asset;
+                                        selectedStake = null;
+                                        quantityToSell = Math.min(quantityToSell, h);
+                                        error = null;
+                                    }}
+                                >
+                                    {getAssetName(asset)} (<CurrencyAmount value={formatQuantity(asset, h)} />)
+                                </button>
+                            {/each}
+                        </div>
+                    {/if}
+                    {#if stakesWithHoldings.length > 0}
+                        <div class="flex flex-wrap gap-2">
+                            {#each stakesWithHoldings as stake}
+                                <button
+                                    type="button"
+                                    class="px-3 py-2 rounded text-sm transition-colors {selectedStake?.founderId === stake.founderId
+                                        ? 'bg-blue-600 text-white'
+                                        : 'bg-gray-700 text-gray-300 hover:bg-gray-600'}"
+                                    onclick={() => {
+                                        selectedStake = stake;
+                                        selectedAsset = null;
+                                        quantityToSell = Math.min(quantityToSell, stake.shares);
+                                        error = null;
+                                    }}
+                                >
+                                    {stake.companyName} ({formatCompactNumber(stake.shares)} shares)
+                                </button>
+                            {/each}
+                        </div>
+                    {/if}
+                    {#if (selectedAsset || selectedStake) && price > 0}
                         <p class="text-xs text-gray-500 mt-1">
                             Price: <CurrencyAmount value={formatCurrency(priceInSpendCurrency)} />
                         </p>
                     {/if}
                 </div>
 
-                {#if selectedAsset && holdings > 0}
+                {#if (selectedAsset || selectedStake) && holdings > 0}
                     <div>
                         <label for="sell-quantity" class="text-sm text-gray-400 flex justify-between mb-2">
                             <span>Quantity to sell</span>
-                            <span class="text-white"><CurrencyAmount value={formatQuantity(selectedAsset, quantityToSell)} /></span>
+                            <span class="text-white">
+                                {#if selectedStake}
+                                    {formatCompactNumber(quantityToSell)} shares
+                                {:else if selectedAsset}
+                                    <CurrencyAmount value={formatQuantity(selectedAsset, quantityToSell)} />
+                                {/if}
+                            </span>
                         </label>
                         <input
                             id="sell-quantity"
                             type="range"
                             min="0"
                             max={holdings}
-                            step={step}
+                            step={selectedStake ? 1 : step}
                             value={quantityToSell}
                             oninput={(e) => {
                                 const v = parseFloat((e.currentTarget as HTMLInputElement).value);
@@ -227,7 +295,7 @@ import { formatBitcoinAmount } from '$lib/game/utils/currencyDisplay';
                         />
                         <div class="flex justify-between text-xs text-gray-500 mt-1">
                             <span>0</span>
-                            <span>Max: <CurrencyAmount value={formatQuantity(selectedAsset, holdings)} /></span>
+                            <span>Max: {#if selectedStake}{formatCompactNumber(holdings)} shares{:else if selectedAsset}<CurrencyAmount value={formatQuantity(selectedAsset, holdings)} />{/if}</span>
                         </div>
                     </div>
 
@@ -245,8 +313,8 @@ import { formatBitcoinAmount } from '$lib/game/utils/currencyDisplay';
                     <p class="text-amber-400 text-sm">{error}</p>
                 {/if}
             {/if}
-            {#if assetsWithHoldings.length === 0}
-                <p class="text-gray-400">You have no asset holdings to sell.</p>
+            {#if !hasAnyHoldings}
+                <p class="text-gray-400">You have no asset holdings or stakes to sell.</p>
             {/if}
         </div>
     {/if}
@@ -256,7 +324,7 @@ import { formatBitcoinAmount } from '$lib/game/utils/currencyDisplay';
 
     {#snippet footer()}
         <Button variant="secondary" onclick={handleClose} disabled={isSubmitting}>Cancel</Button>
-        {#if assetsWithHoldings.length > 0}
+        {#if hasAnyHoldings}
             <Button variant="primary" onclick={submit} disabled={!canSubmit}>
                 {isSubmitting ? 'Executing...' : 'Sell'}
             </Button>

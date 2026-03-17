@@ -5,7 +5,11 @@
 
 import { v4 as uuidv4 } from 'uuid';
 import { deserializeGameState } from '$lib/game/state/gameStateDeserializer';
-import { calculatePortfolioValue, executeImmediateAssetTrade } from '$lib/game/market/investments';
+import {
+    calculatePortfolioValue,
+    executeImmediateAssetTrade,
+    executeImmediateStakeSell
+} from '$lib/game/market/investments';
 import { recordPolicyVote } from '$lib/game/policy/policyQueue';
 import { getMaxLobbyDollars } from '$lib/game/policy/maxLobby';
 import { appendEvent } from '$lib/game/utils/eventLogUtils';
@@ -151,15 +155,51 @@ function handleAssetTrade(
     data: unknown
 ): string | null | { assetTrade: { quantity?: number; executedPrice?: number } } {
     if (company.status !== 'active') return 'Company is not active';
-    const payload = data as { side?: string; asset?: string; amount?: number };
+    const payload = data as {
+        side?: string;
+        asset?: string | { type: string; playerId?: string };
+        amount?: number;
+    };
     const side = payload?.side;
     const asset = payload?.asset;
     const amount = payload?.amount;
     if (side !== 'buy' && side !== 'sell') return 'Invalid trade side';
+    if (typeof amount !== 'number' || amount <= 0) return 'Invalid amount';
+
+    const gameState = game.gameState!;
+    const stateMacro = gameState.macro;
+    const stateCompanies = gameState.companies;
+
+    const isStakeSell =
+        side === 'sell' &&
+        typeof asset === 'object' &&
+        asset !== null &&
+        asset.type === 'player_company' &&
+        typeof asset.playerId === 'string';
+
+    if (isStakeSell) {
+        const result = executeImmediateStakeSell(
+            company,
+            asset.playerId,
+            amount,
+            stateMacro,
+            stateCompanies
+        );
+        if (!result.success) return result.error ?? 'Trade failed';
+        const portfolioValue = calculatePortfolioValue(company.portfolio, stateMacro, stateCompanies);
+        company.netWorth =
+            company.cash + company.valuation + portfolioValue - (company.totalDebt ?? 0);
+        return {
+            assetTrade: {
+                quantity: result.quantity,
+                executedPrice: result.executedPrice
+            }
+        };
+    }
+
     const validAssets = ['stock_index', 'bond_index', 'gold', 'bitcoin', 'real_estate'];
     if (typeof asset !== 'string' || !validAssets.includes(asset)) return 'Invalid asset';
-    const gameState = game.gameState!;
-    const monetaryStandard = gameState.macro.monetaryStandard;
+    const monetaryStandard = stateMacro.monetaryStandard;
     if (side === 'buy' && asset === 'bitcoin' && monetaryStandard === 'bitcoin') {
         return 'Cannot buy bitcoin under bitcoin standard';
     }
@@ -169,10 +209,7 @@ function handleAssetTrade(
     if (asset === 'bond_index' && monetaryStandard === 'bitcoin') {
         return 'Bonds are not tradable under Bitcoin standard';
     }
-    if (typeof amount !== 'number' || amount <= 0) return 'Invalid amount';
 
-    const stateMacro = gameState.macro;
-    const stateCompanies = gameState.companies;
     const result = executeImmediateAssetTrade(company, side, asset, amount, stateMacro, stateCompanies);
     if (!result.success) return result.error ?? 'Trade failed';
 
