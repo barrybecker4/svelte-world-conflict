@@ -71,7 +71,13 @@
     import MilestoneHeadlineBanner from './MilestoneHeadlineBanner.svelte';
     import HeadlineFloatingText from './HeadlineFloatingText.svelte';
     import TutorialTipBanner from './TutorialTipBanner.svelte';
+    import SuggestedActions from './SuggestedActions.svelte';
     import { TutorialCoordinator } from '$lib/client/feedback/TutorialCoordinator';
+    import {
+        getOnboardingProgress,
+        setOnboardingProgress,
+        onboardingProgressVersion as onboardingProgressVersionStore
+    } from '$lib/client/feedback/onboardingProgress';
     import { audioSystem, SOUNDS, playSoundSafe } from '$lib/client/audio';
 
     type PageId = 'dashboard' | 'company' | 'allocate' | 'workforce' | 'research' | 'markets' | 'world' | 'events';
@@ -129,6 +135,8 @@
     let tutorialTipsUnsub: (() => void) | null = null;
     let lastUnlockedMilestones: string[] = [];
     let lastUnlockedPatents: string[] = [];
+    /** Tracks onboarding progress store so derived re-runs when progress is updated from AllocatePage or here */
+    let onboardingProgressVersion = $state(0);
 
     let gameStateData = $derived($gameState);
     let company = $derived($currentCompany);
@@ -244,6 +252,19 @@
     });
     let hasPolicyVotePending = $derived(getHasPolicyVotePending(macro));
     let hasDealPending = $derived(getHasDealPending(gameStateData));
+
+    $effect(() => {
+        const unsub = onboardingProgressVersionStore.subscribe((v) => {
+            onboardingProgressVersion = v;
+        });
+        return unsub;
+    });
+
+    let onboardingProgress = $derived.by(() => {
+        onboardingProgressVersion;
+        return getOnboardingProgress(gameId);
+    });
+    let tickCount = $derived(gameStateData?.tickCount ?? 0);
     let earliestPolicyDeadlineAt = $derived(getEarliestPolicyDeadlineAt(macro));
     let policyCountdownNow = $state(0);
     $effect(() => setupPolicyCountdownTick(earliestPolicyDeadlineAt, (n) => (policyCountdownNow = n)));
@@ -376,8 +397,23 @@
     });
 
     $effect(() => {
+        if (gameId && tickCount > 0 && !onboardingProgress.hasSeenFirstTick) {
+            setOnboardingProgress(gameId, { hasSeenFirstTick: true });
+        }
+    });
+
+    $effect(() => {
         if (gameStateData && company?.status === 'active') {
-            tutorialCoordinator.updateTooltips(currentPage, hasPolicyVotePending, hasDealPending);
+            const isFirstPolicyVote =
+                hasPolicyVotePending && policyQuestionsWeVotedOn.size === 0;
+            const hasBlackSwanPending = blackSwanPending.length > 0;
+            const isFirstBlackSwan =
+                hasBlackSwanPending && !onboardingProgress.hasSeenFirstBlackSwan;
+            tutorialCoordinator.updateTooltips(currentPage, hasPolicyVotePending, hasDealPending, {
+                isFirstPolicyVote,
+                hasBlackSwanPending,
+                isFirstBlackSwan
+            });
         }
     });
 
@@ -784,6 +820,7 @@
             if (parsed.kind === 'already_voted' || parsed.kind === 'not_found_resolved') {
                 showPolicyModal = false;
                 policyQuestionsWeVotedOn.add(questionId);
+                if (gameId) setOnboardingProgress(gameId, { hasCompletedFirstPolicyVote: true });
                 if (parsed.kind === 'already_voted') {
                     applyOptimisticPolicyVote(questionId, playerId, vote, lobbyDollars);
                 } else {
@@ -799,6 +836,7 @@
             }
             showPolicyModal = false;
             policyQuestionsWeVotedOn.add(questionId);
+            if (gameId) setOnboardingProgress(gameId, { hasCompletedFirstPolicyVote: true });
             applyOptimisticPolicyVote(questionId, playerId, vote, lobbyDollars);
             if (parsed.gameState) {
                 handleGameUpdate(parsed.gameState);
@@ -878,6 +916,16 @@
                         onDismiss={(id) => tutorialCoordinator.dismissTooltip(id)}
                     />
                 {/if}
+                {#if company?.status === 'active'}
+                    <SuggestedActions
+                        progress={onboardingProgress}
+                        hasPolicyVotePending={hasPolicyVotePending}
+                        hasBlackSwanPending={blackSwanPending.length > 0}
+                        currentPage={currentPage}
+                        tickCount={tickCount}
+                        onNavigate={(p) => (currentPage = p)}
+                    />
+                {/if}
                 <div class="{currentPage === 'research' ? 'w-full h-full' : currentPage === 'world' ? 'w-full' : 'max-w-4xl'}">
                     {#each PAGE_CONFIG as pageConfig (pageConfig.id)}
                         {#if currentPage === pageConfig.id}
@@ -893,6 +941,7 @@
             event={blackSwanPending[0] ?? null}
             onClose={() => {
                 playClick();
+                if (gameId) setOnboardingProgress(gameId, { hasSeenFirstBlackSwan: true });
                 blackSwanPending = blackSwanPending.slice(1);
             }}
         />

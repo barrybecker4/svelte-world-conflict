@@ -21,6 +21,7 @@ import {
     normalizeBudgetPercentages,
     MIN_SHARES_OUTSTANDING
 } from '$lib/client/allocateHelpers';
+import { setOnboardingProgress } from '$lib/client/feedback/onboardingProgress';
 
     let company = $derived($companyAndMacro.company);
     let macro = $derived($companyAndMacro.macro);
@@ -227,6 +228,8 @@ import {
                 const message = body?.error ?? `Request failed (${response.status})`;
                 throw new Error(message);
             }
+
+            if (gameId) setOnboardingProgress(gameId, { hasSetFirstBudget: true });
 
             // Keep showing our submitted values until server pushes update (avoids slider flicker)
             justSubmitted = true;
