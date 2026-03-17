@@ -1,9 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
     updateBitcoinAdoption,
     updateFearIndexMeanReversion,
     updateFiatConfidence,
     updateInterestRates,
+    updateMarketSentiment,
     updatePoliticalStabilityMeanReversion
 } from '../../macroIndicators';
 import type { Company } from '../../../types';
@@ -94,6 +95,7 @@ function createBitcoinHolder(bitcoin: number): Company {
 
 describe('updateBitcoinAdoption', () => {
     it('increases adoption more when companies hold more BTC', () => {
+        vi.spyOn(Math, 'random').mockReturnValue(0.5);
         const supply = BTC_AVAILABLE_SUPPLY;
         const maxGameHoldings = supply * 0.25;
         const steps = 200;
@@ -125,6 +127,7 @@ describe('updateBitcoinAdoption', () => {
             updateBitcoinAdoption(macroWithHoldings, gameStateWithHoldings);
         }
 
+        vi.restoreAllMocks();
         expect(macroWithHoldings.bitcoinAdoption).toBeGreaterThan(
             macroWithoutHoldings.bitcoinAdoption
         );
@@ -211,6 +214,27 @@ describe('updateInterestRates', () => {
         updateInterestRates(macro);
 
         expect(macro.interestRate).toBe(0);
+    });
+});
+
+describe('updateMarketSentiment', () => {
+    it('converges toward fundamental sentiment over many daily steps when noise is zero', () => {
+        vi.spyOn(Math, 'random').mockReturnValue(0.5);
+        const macro = createMacroState({
+            marketSentiment: 0.2,
+            gdpGrowthRate: 0,
+            fearIndex: 0,
+            unemploymentRate: 0.05,
+            interestRate: 0.04,
+            expectedInterestRate: 0.04
+        });
+        for (let i = 0; i < 50; i++) {
+            updateMarketSentiment(macro);
+        }
+        vi.restoreAllMocks();
+        expect(macro.marketSentiment).toBeGreaterThanOrEqual(0);
+        expect(macro.marketSentiment).toBeLessThanOrEqual(1);
+        expect(Math.abs(macro.marketSentiment - 0.5)).toBeLessThan(0.1);
     });
 });
 

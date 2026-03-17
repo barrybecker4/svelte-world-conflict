@@ -185,4 +185,23 @@ describe('updateInflation', () => {
         vi.restoreAllMocks();
         expect(macroWithEvent.inflationRate).toBeGreaterThan(macroNoEvent.inflationRate);
     });
+
+    it('inflation converges toward fixed target over several months when no high-inflation event', () => {
+        vi.spyOn(Math, 'random').mockReturnValue(0.5);
+        const macro = createMacroState({
+            monetaryStandard: 'fiat',
+            inflationRate: 0.08,
+            fiatConfidence: 50,
+            gdpGrowthRate: 0.02,
+            unemploymentRate: 0.05,
+            activeEvents: []
+        });
+        for (let i = 0; i < 24; i++) {
+            updateInflation(macro);
+        }
+        vi.restoreAllMocks();
+        expect(macro.inflationRate).toBeGreaterThanOrEqual(0.02);
+        expect(macro.inflationRate).toBeLessThanOrEqual(0.08);
+        expect(Math.abs(macro.inflationRate - 0.034)).toBeLessThan(0.02);
+    });
 });
