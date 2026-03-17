@@ -35,10 +35,14 @@ export const STOCK_DEPRESSED_FLOOR_THRESHOLD = 1.0;
 const BTC_DEPRESSED_RATIO_THRESHOLD = 0.98;
 /** Bitcoin: ratio below this gets stronger recovery floor (deeply depressed). */
 const BTC_DEEPLY_DEPRESSED_RATIO_THRESHOLD = 0.5;
+/** Bitcoin: ratio below this gets strongest recovery (crash-level). */
+const BTC_CRASH_RATIO_THRESHOLD = 0.2;
 /** Bitcoin: minimum real annual return when deeply depressed (so price recovers over time). */
-const BTC_DEPRESSED_RECOVERY_REAL_ANNUAL = 0.07;
+const BTC_DEPRESSED_RECOVERY_REAL_ANNUAL = 0.22;
+/** Bitcoin: minimum real annual return when crash-level (< 20% of baseline). */
+const BTC_CRASH_RECOVERY_REAL_ANNUAL = 0.35;
 /** Bitcoin: minimum real annual return when moderately below baseline. */
-const BTC_MODERATE_RECOVERY_REAL_ANNUAL = 0.007;
+const BTC_MODERATE_RECOVERY_REAL_ANNUAL = 0.02;
 
 /** Minimum real annual return for stocks in all conditions when not in total collapse (prevents sustained drift down). */
 const STOCK_ALWAYS_MIN_REAL_ANNUAL = 0.005;
@@ -91,9 +95,11 @@ export function applyBitcoinDepressedDailyReturnFloor(
     const priceRatio = currentPrice / baseline;
     if (priceRatio >= BTC_DEPRESSED_RATIO_THRESHOLD) return dailyReturn;
     const realAnnual =
-        priceRatio < BTC_DEEPLY_DEPRESSED_RATIO_THRESHOLD
-            ? BTC_DEPRESSED_RECOVERY_REAL_ANNUAL
-            : BTC_MODERATE_RECOVERY_REAL_ANNUAL;
+        priceRatio < BTC_CRASH_RATIO_THRESHOLD
+            ? BTC_CRASH_RECOVERY_REAL_ANNUAL
+            : priceRatio < BTC_DEEPLY_DEPRESSED_RATIO_THRESHOLD
+              ? BTC_DEPRESSED_RECOVERY_REAL_ANNUAL
+              : BTC_MODERATE_RECOVERY_REAL_ANNUAL;
     const minDaily = (macro.inflationRate + realAnnual) / 365;
     return Math.max(dailyReturn, minDaily);
 }

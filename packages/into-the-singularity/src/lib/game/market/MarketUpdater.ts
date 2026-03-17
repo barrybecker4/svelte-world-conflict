@@ -23,6 +23,10 @@ import { RETURN_MEAN_REVERSION_UTILIZATION_SMOOTH_ALPHA } from './bitcoin/consta
 const BTC_BELOW_BASELINE_VOL_MULTIPLIER = 0.6;
 const BTC_BELOW_BASELINE_VOL_RATIO_THRESHOLD = 0.8;
 const BTC_BELOW_BASELINE_MAX_NEGATIVE_DAILY_SHOCK = -0.02;
+/** When deeply depressed (< 50% baseline), cap negative shock so recovery can overcome it. */
+const BTC_DEEPLY_DEPRESSED_MAX_NEGATIVE_SHOCK = -0.01;
+/** When crash-level (< 20% baseline), tighter cap to allow bounce-back. */
+const BTC_CRASH_MAX_NEGATIVE_SHOCK = -0.005;
 
 export type { TradableAsset };
 export {
@@ -97,8 +101,15 @@ function computeRandomShockForAsset(
         baseShock = applyTailEvent(baseShock, macro, dailyVolatility);
         if (asset === 'bitcoin' && currentBitcoinPrice != null && isFiatOrTransitional(macro.monetaryStandard)) {
             const baseline = getInflationAdjustedBaseline(macro, macro.initialBitcoinPrice, 100_000);
-            if (baseline > 0 && currentBitcoinPrice < baseline && baseShock < BTC_BELOW_BASELINE_MAX_NEGATIVE_DAILY_SHOCK) {
-                baseShock = BTC_BELOW_BASELINE_MAX_NEGATIVE_DAILY_SHOCK;
+            if (baseline > 0 && currentBitcoinPrice < baseline && baseShock < 0) {
+                const ratio = currentBitcoinPrice / baseline;
+                const cap =
+                    ratio < 0.2
+                        ? BTC_CRASH_MAX_NEGATIVE_SHOCK
+                        : ratio < 0.5
+                          ? BTC_DEEPLY_DEPRESSED_MAX_NEGATIVE_SHOCK
+                          : BTC_BELOW_BASELINE_MAX_NEGATIVE_DAILY_SHOCK;
+                baseShock = Math.max(baseShock, cap);
             }
         }
         if (Math.abs(baseShock) > LARGE_MOVE_VOL_MULTIPLIER * dailyVolatility) {
@@ -242,7 +253,15 @@ function updateSingleAssetPrice(asset: TradableAsset, macro: MacroState, now: Da
     );
 
     if (asset === 'bitcoin') {
-        macro.assetPrices[priceKey] = Math.max(0.01, currentPrice * 0.2 + newPrice * 0.8);
+        let blendOld = 0.2;
+        if (isFiatOrTransitional(macro.monetaryStandard)) {
+            const baseline = getInflationAdjustedBaseline(macro, macro.initialBitcoinPrice, 100_000);
+            if (baseline > 0) {
+                const ratio = currentPrice / baseline;
+                if (ratio < 0.5) blendOld = 0.1;
+            }
+        }
+        macro.assetPrices[priceKey] = Math.max(0.01, currentPrice * blendOld + newPrice * (1 - blendOld));
         return;
     }
     if (macro.monetaryStandard === 'bitcoin' && macro.assetPricesAtBtcTransition) {

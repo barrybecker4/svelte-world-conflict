@@ -215,7 +215,7 @@ describe('MarketUpdater - applyDepressedStockNetDailyReturnFloor', () => {
 });
 
 describe('MarketUpdater - applyBitcoinDepressedDailyReturnFloor', () => {
-    it('floors daily return when BTC is below 80% of inflation-adjusted baseline (fiat)', () => {
+    it('floors daily return when BTC is below 98% of inflation-adjusted baseline (fiat)', () => {
         const macro = makeMacro({
             monetaryStandard: 'fiat',
             inflationRate: 0.03,
@@ -225,7 +225,7 @@ describe('MarketUpdater - applyBitcoinDepressedDailyReturnFloor', () => {
         const currentPrice = 50_000;
         const negativeDaily = -0.001;
         const result = applyBitcoinDepressedDailyReturnFloor(negativeDaily, macro, currentPrice);
-        const minDaily = (0.03 + 0.007) / 365;
+        const minDaily = (0.03 + 0.02) / 365;
         expect(result).toBeGreaterThanOrEqual(minDaily);
         expect(result).toBeCloseTo(minDaily, 8);
     });
@@ -240,7 +240,22 @@ describe('MarketUpdater - applyBitcoinDepressedDailyReturnFloor', () => {
         const currentPrice = 30_000;
         const negativeDaily = -0.002;
         const result = applyBitcoinDepressedDailyReturnFloor(negativeDaily, macro, currentPrice);
-        const minDaily = (0.03 + 0.07) / 365;
+        const minDaily = (0.03 + 0.22) / 365;
+        expect(result).toBeGreaterThanOrEqual(minDaily);
+        expect(result).toBeCloseTo(minDaily, 8);
+    });
+
+    it('applies strongest floor when BTC is crash-level (below 20% of baseline)', () => {
+        const macro = makeMacro({
+            monetaryStandard: 'fiat',
+            inflationRate: 0.03,
+            initialBitcoinPrice: 80_000,
+            cumulativeInflation: 0
+        }) as MacroState;
+        const currentPrice = 10_000;
+        const negativeDaily = -0.003;
+        const result = applyBitcoinDepressedDailyReturnFloor(negativeDaily, macro, currentPrice);
+        const minDaily = (0.03 + 0.35) / 365;
         expect(result).toBeGreaterThanOrEqual(minDaily);
         expect(result).toBeCloseTo(minDaily, 8);
     });
