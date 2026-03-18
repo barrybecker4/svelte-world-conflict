@@ -53,6 +53,22 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
             'AI systems are now capable enough to hold and manage assets. Societies must decide whether to treat them as economic actors with property rights, or restrict ownership to humans only.\n\nDownstream: This unlocks or blocks later questions (e.g. AI legal personhood).'
     },
 
+    {
+        id: 'corporate_highly_progressive_tax',
+        milestoneId: 'ai_workers_viable',
+        questionText: 'Should we adopt a highly progressive corporate tax system for large, profitable companies?',
+        baseProbability: 0.5,
+        requirements: [],
+        effectsYes: [],
+        effectsNo: [],
+        consequenceYes:
+            'Corporate income tax becomes highly progressive, with much higher effective tax rates on the largest and most profitable firms.',
+        consequenceNo:
+            'Corporate tax remains a relatively flat system, keeping effective tax rates similar across firms regardless of size.',
+        helpText:
+            'As AI and automation drive corporate profits, societies may choose between a relatively flat corporate tax regime or a highly progressive one that places a larger burden on the biggest, most profitable companies.\n\nDownstream: This decision will determine if there is a switch from a flat corporate tax to a highly progressive bracketed system.'
+    },
+
     // proto_agi (requires ai_own_property:yes)
     {
         id: 'ai_legal_personhood',

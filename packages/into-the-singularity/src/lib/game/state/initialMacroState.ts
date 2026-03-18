@@ -1,7 +1,12 @@
 import type { GameConfiguration, MacroState } from '$lib/game/types';
 import type { Industry } from '$lib/game/types';
 import type { GlobalAIPopulation } from '$lib/game/types';
-import { BTC_AVAILABLE_SUPPLY, ENERGY_THROUGHPUT_BASELINE_TW_PER_DAY } from '$lib/game/constants/gameConstants';
+import {
+    BTC_AVAILABLE_SUPPLY,
+    CORPORATE_ANNUAL_BASE_FEE,
+    CORPORATE_TAX_FLAT_RATE,
+    ENERGY_THROUGHPUT_BASELINE_TW_PER_DAY
+} from '$lib/game/constants/gameConstants';
 import { TECH_CATEGORIES } from '$lib/game/techTree/techTree';
 import { INDUSTRY_IDS } from '$lib/game/constants';
 
@@ -123,6 +128,9 @@ export function createInitialMacroState(config: GameConfiguration): MacroState {
         aggregateWealth: wealthBaseline,
         previousAggregateWealth: wealthBaseline,
         wealthChangeRate: 0,
-        assetCorrelations: defaultAssetCorrelations()
+        assetCorrelations: defaultAssetCorrelations(),
+        corporateTaxPolicy: 'flat',
+        corporateTaxRateFlat: CORPORATE_TAX_FLAT_RATE,
+        corporateAnnualBaseFee: CORPORATE_ANNUAL_BASE_FEE
     };
 }

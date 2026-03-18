@@ -8,3 +8,7 @@ export {
     suggestedLicensableValue,
     suggestedBusinessUnitValue
 } from '$lib/game/company/formulas/licensing';
+export {
+    calculateCorporateTaxes,
+    type CorporateTaxBreakdown
+} from '$lib/game/company/formulas/tax';

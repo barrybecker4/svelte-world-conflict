@@ -83,6 +83,7 @@ export interface DailyCosts {
     debtService: number;
     rdSpend: number;
     marketingSpend: number;
+    taxes?: number;
     total: number;
 }
 
@@ -152,6 +153,11 @@ export interface Company {
     sharePrice: number;
     profitMargin: number;
     netWorth: number;
+
+    taxesPaidDaily?: number;
+    effectiveCorporateTaxRate?: number;
+    /** When progressive: statutory bracket rate (0.1, 0.25, 0.4) for stable display. */
+    statutoryCorporateTaxRate?: number;
 
     marketShare: number;
     productQuality: number;
