@@ -102,10 +102,32 @@ function buildDualAxisAssetDatasets(
     currentPrice: number,
     hasMacro: boolean,
     color: string,
-    assetLabel: string
+    assetLabel: string,
+    btcPerDollarAtTransition: number
 ): Dataset[] {
+    let lastUsdValue: number | null = null;
+    let firstPostTransitionIndex: number | null = null;
+
+    for (let i = 0; i < chartHistoryData.length; i++) {
+        const point = chartHistoryData[i];
+        const price = point.indicators.assetPrices?.[assetKey];
+        if (point.date < transitionDate) {
+            if (price != null && price > 0) lastUsdValue = price;
+        } else if (firstPostTransitionIndex === null) {
+            firstPostTransitionIndex = i;
+            break;
+        }
+    }
+
     const usdData: (number | null)[] = [];
     const btcData: (number | null)[] = [];
+    const convertedBtcValue =
+        firstPostTransitionIndex !== null &&
+        lastUsdValue !== null &&
+        btcPerDollarAtTransition > 0
+            ? lastUsdValue * btcPerDollarAtTransition
+            : null;
+
     for (let i = 0; i < chartHistoryData.length; i++) {
         const point = chartHistoryData[i];
         const price = point.indicators.assetPrices?.[assetKey];
@@ -115,7 +137,15 @@ function buildDualAxisAssetDatasets(
             btcData.push(null);
         } else {
             usdData.push(null);
-            btcData.push(hasPrice ? price : null);
+            const btcValue =
+                i === firstPostTransitionIndex &&
+                convertedBtcValue !== null &&
+                assetKey !== 'bitcoin'
+                    ? convertedBtcValue
+                    : hasPrice
+                      ? price
+                      : null;
+            btcData.push(btcValue);
         }
     }
     if (hasMacro) {
@@ -155,6 +185,7 @@ export function buildAllMarketChartDatas(
     for (const key of ASSET_KEYS) {
         const currentPrice = getCurrentPriceForAsset(macro, key);
         if (useDualAxis) {
+            const btcPerDollar = macro?.btcPerDollarAtTransition ?? 0;
             result[key] = {
                 labels: chartLabelsWithNow,
                 datasets: buildDualAxisAssetDatasets(
@@ -164,7 +195,8 @@ export function buildAllMarketChartDatas(
                     currentPrice,
                     hasMacro,
                     CHART_COLORS[key],
-                    ASSET_LABELS[key]
+                    ASSET_LABELS[key],
+                    btcPerDollar
                 )
             };
         } else {
