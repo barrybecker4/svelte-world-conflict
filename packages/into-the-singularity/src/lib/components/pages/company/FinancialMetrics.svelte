@@ -3,6 +3,8 @@
     import { MetricTooltip, CurrencyAmount } from 'shared-ui';
     import { formatEmployeeCount } from '$lib/game/utils/companyUtils';
     import { formatBitcoinAmountOrThrow } from '$lib/game/utils/currencyDisplay';
+    import { getStatutoryBracketRate } from '$lib/game/company/formulas';
+    import { DAYS_PER_YEAR } from '$lib/game/constants/gameConstants';
 
     interface Props {
         selectedCompany: Company;
@@ -42,9 +44,23 @@
     );
     const corporateTaxRateDisplay = $derived.by(() => {
         if (macro?.corporateTaxPolicy === 'progressive') {
-            const statutory = selectedCompany.statutoryCorporateTaxRate;
+            let statutory = selectedCompany.statutoryCorporateTaxRate;
+            if (statutory == null || statutory < 0 || statutory > 1) {
+                const annualRevenueEst =
+                    (selectedCompany.trailingAnnualRevenue ?? 0) > 0
+                        ? selectedCompany.trailingAnnualRevenue!
+                        : selectedCompany.dailyRevenue * DAYS_PER_YEAR;
+                const preTaxDailyCosts =
+                    selectedCompany.dailyCosts.total - (selectedCompany.taxesPaidDaily ?? 0);
+                const annualProfitEst = annualRevenueEst - preTaxDailyCosts * DAYS_PER_YEAR;
+                statutory = getStatutoryBracketRate(annualProfitEst, macro) ?? undefined;
+            }
             if (statutory != null && statutory >= 0 && statutory <= 1) {
                 return `${(statutory * 100).toFixed(0)}%`;
+            }
+            const effective = selectedCompany.effectiveCorporateTaxRate;
+            if (effective != null && effective >= 0 && effective <= 1) {
+                return `${(effective * 100).toFixed(1)}%`;
             }
             return 'Progressive (10–40%)';
         }

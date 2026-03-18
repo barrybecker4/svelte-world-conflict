@@ -46,3 +46,41 @@ export function formatCompactCurrency(amount: number | null | undefined): string
     if (amount === 0) return '$0';
     return `$${formatCompactNumber(amount)}`;
 }
+
+/**
+ * Format currency for chart y-axis and tooltips: commas for values >= 1000, M/B/T/Q for very large.
+ * Use for LineChart yAxisFormat/rightAxisFormat so labels and tooltips are readable.
+ */
+export function formatChartCurrency(value: number | null | undefined): string {
+    if (value == null || isNaN(value)) return '$0.00';
+    const v = value;
+    if (v >= 1e18) {
+        const p = v / 1e18;
+        const s = p >= 1000 ? p.toLocaleString(undefined, { maximumFractionDigits: 0 }) : p.toFixed(2);
+        return `$${s}P`;
+    }
+    if (v >= 1e15) {
+        const q = v / 1e15;
+        const s = q >= 1000 ? q.toLocaleString(undefined, { maximumFractionDigits: 0 }) : q.toFixed(2);
+        return `$${s}Q`;
+    }
+    if (v >= 1e12) {
+        const t = v / 1e12;
+        const s = t >= 1000 ? t.toLocaleString(undefined, { maximumFractionDigits: 0 }) : t.toFixed(2);
+        return `$${s}T`;
+    }
+    if (v >= 1e9) {
+        const b = v / 1e9;
+        const s = b >= 1000 ? b.toLocaleString(undefined, { maximumFractionDigits: 0 }) : b.toFixed(2);
+        return `$${s}B`;
+    }
+    if (v >= 1e6) {
+        const m = v / 1e6;
+        const s = m >= 1000 ? m.toLocaleString(undefined, { maximumFractionDigits: 0 }) : m.toFixed(2);
+        return `$${s}M`;
+    }
+    if (v >= 1000) {
+        return `$${v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    }
+    return `$${v.toFixed(2)}`;
+}

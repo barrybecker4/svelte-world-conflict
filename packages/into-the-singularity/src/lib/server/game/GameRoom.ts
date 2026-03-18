@@ -231,17 +231,22 @@ export class GameRoom {
 
         const humanPlayerIds = timeControlResult.humanPlayerIds ?? new Set<string>();
         const activeHumanIds = getActiveHumanPlayerIds(gameState, humanPlayerIds);
-        gameLoop.resolvePolicyVoteTimeouts(now, activeHumanIds);
+        const policyResolved = gameLoop.resolvePolicyVoteTimeouts(now, activeHumanIds);
 
         const stateAfterPolicy = gameLoop.getState();
         const macro = stateAfterPolicy.macro;
         const hasUnvoted = hasUnvotedPendingPolicy(macro, activeHumanIds);
         const hasPendingProposals = hasPendingProposalsInvolvingHumans(stateAfterPolicy, players);
         const shouldPauseTime = hasUnvoted || hasPendingProposals;
-        const daysToProcess = shouldPauseTime ? 0 : Math.floor(this.loop.accumulatedDays);
-        this.loop.accumulatedDays -= daysToProcess;
+        let daysToProcess = shouldPauseTime ? 0 : Math.floor(this.loop.accumulatedDays);
+        // When we just resolved policy (time was paused), advance at least 1 day so the client
+        // receives an updated currentDate and the date display does not stay stuck.
+        if (policyResolved && daysToProcess === 0 && !shouldPauseTime) {
+            daysToProcess = 1;
+        }
+        this.loop.accumulatedDays = Math.max(0, this.loop.accumulatedDays - daysToProcess);
 
-        let stateChanged = false;
+        let stateChanged = policyResolved;
         if (daysToProcess > 0) {
             processDaysWithEndYearCheck(gameLoop, daysToProcess, activeHumanIds);
             stateChanged = true;
