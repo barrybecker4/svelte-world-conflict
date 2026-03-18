@@ -189,14 +189,15 @@
     // Values below this are treated as 0 so dust (e.g. floating-point debt) does not dominate the pie when discretionary is 0
     const COST_BREAKDOWN_DUST = 1e-12;
 
-    // Single cost breakdown: R&D, Marketing, Engineering, Manufacturing, Debt Service (from company.dailyCosts)
+    // Single cost breakdown: R&D, Marketing, Engineering, Manufacturing, Debt Service, Taxes (from company.dailyCosts)
     const costBreakdownPieData = $derived.by(() => {
         if (!selectedCompany) return { labels: [] as string[], data: [] as number[], colors: [] as string[], total: 0 };
         const costs = selectedCompany.dailyCosts;
         const wb = selectedCompany.weeklyBudget;
         if (!costs || !wb) return { labels: [] as string[], data: [] as number[], colors: [] as string[], total: 0 };
+        const taxes = costs.taxes ?? 0;
         const fixedDaily =
-            costs.payroll + costs.aiServices + costs.infrastructure + costs.debtService;
+            costs.payroll + costs.aiServices + costs.infrastructure + costs.debtService + taxes;
         const discretionaryDaily = costs.total - fixedDaily;
         const rawItems = [
             { label: 'R&D', value: costs.rdSpend, color: '#8b5cf6' },
@@ -211,7 +212,8 @@
                 value: discretionaryDaily * (wb.manufacturingPercent / 100),
                 color: '#eab308'
             },
-            { label: 'Debt Service', value: costs.debtService, color: '#ef4444' }
+            { label: 'Debt Service', value: costs.debtService, color: '#ef4444' },
+            { label: 'Taxes', value: taxes, color: '#22c55e' }
         ];
         const items = rawItems.map((i) => ({ ...i, value: Math.abs(i.value) < COST_BREAKDOWN_DUST ? 0 : i.value }));
         const total = items.reduce((sum, i) => sum + i.value, 0);

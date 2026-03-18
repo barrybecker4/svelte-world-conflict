@@ -240,7 +240,17 @@ import { setOnboardingProgress } from '$lib/client/feedback/onboardingProgress';
         return next;
     });
     $effect(() => {
-        if (company && macro && projectedWorkforce) lastValidProjectedWorkforce = projectedWorkforce;
+        if (!company || !macro || !projectedWorkforce) return;
+        const next = projectedWorkforce;
+        const prev = lastValidProjectedWorkforce;
+        if (
+            next.totalPayroll !== prev.totalPayroll ||
+            next.humanCount !== prev.humanCount ||
+            next.cappedHumanCount !== prev.cappedHumanCount ||
+            next.aiCount !== prev.aiCount
+        ) {
+            lastValidProjectedWorkforce = next;
+        }
     });
 
     async function submitBudget() {

@@ -121,7 +121,9 @@ export function findUnseenOtherBankruptcyEvent(
 function hasPlayerVoted(pendingQuestion: PendingPolicyQuestion, playerId: string | null): boolean {
     if (!playerId || pendingQuestion.resolved) return true;
     const votes = pendingQuestion.votes;
-    return votes.has(playerId);
+    if (votes instanceof Map) return votes.has(playerId);
+    const votesRecord = votes ?? {};
+    return playerId in votesRecord;
 }
 
 export function getFirstUnvotedPendingQuestion(

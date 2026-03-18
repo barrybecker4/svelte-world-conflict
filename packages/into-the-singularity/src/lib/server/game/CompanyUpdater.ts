@@ -5,7 +5,12 @@
 import { v4 as uuidv4 } from 'uuid';
 import type { GameState, Company, DailyCosts } from '$lib/game/types';
 import { getReservePercent } from '$lib/game/types';
-import { calculateDailyRevenue, calculateDailyCosts, calculateValuation } from '$lib/game/company/formulas';
+import {
+    calculateDailyRevenue,
+    calculateDailyCosts,
+    calculateValuation,
+    calculateCorporateTaxes
+} from '$lib/game/company/formulas';
 import { IDIOSYNCRATIC_DAILY_VARIANCE, VALUATION_SMOOTHING_ALPHA } from '$lib/game/constants/gameConstants';
 import {
     BTC_AVAILABLE_SUPPLY,
@@ -34,10 +39,19 @@ export interface UpdateCompanyOptions {
  */
 export function updateCompany(company: Company, state: GameState, options?: UpdateCompanyOptions): void {
     const dailyRevenue = calculateDailyRevenue(company, state.macro);
-    const dailyCosts = calculateDailyCosts(company, state.macro);
+    const preTaxDailyCosts = calculateDailyCosts(company, state.macro);
+    const taxBreakdown = calculateCorporateTaxes(company, state.macro, dailyRevenue, preTaxDailyCosts.total);
+    const dailyCosts: DailyCosts = {
+        ...preTaxDailyCosts,
+        taxes: taxBreakdown.totalDailyTax,
+        total: preTaxDailyCosts.total + taxBreakdown.totalDailyTax
+    };
 
     company.dailyRevenue = dailyRevenue;
     company.dailyCosts = dailyCosts;
+    company.taxesPaidDaily = taxBreakdown.totalDailyTax;
+    company.effectiveCorporateTaxRate = taxBreakdown.effectiveRate;
+    company.statutoryCorporateTaxRate = taxBreakdown.statutoryBracketRate;
     const netDaily = dailyRevenue - dailyCosts.total;
     company.cash += netDaily;
 

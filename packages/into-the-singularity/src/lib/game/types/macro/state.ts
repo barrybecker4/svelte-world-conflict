@@ -1,6 +1,7 @@
 import type { Industry, MonetaryStandard } from '../core';
 import type { ActiveEvent, PendingCascade, TradableAsset } from '../events';
 import type { PolicyDecision, PendingPolicyQuestion } from '../policy';
+import type { CorporateTaxPolicy } from '../../constants/game/corporateTax';
 
 export interface AssetPrices {
     stockIndex: number;
@@ -159,4 +160,8 @@ export interface MacroState {
         goldRealEstate: number;
         bitcoinRealEstate: number;
     };
+
+    corporateTaxPolicy?: CorporateTaxPolicy;
+    corporateTaxRateFlat?: number;
+    corporateAnnualBaseFee?: number;
 }

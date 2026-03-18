@@ -56,6 +56,10 @@ const NUMERIC_FIELD_BOUNDS: Record<string, FieldBounds> = {
  * Apply policy decision effects to macro state
  */
 export function applyPolicyDecisionEffects(macro: MacroState, question: PolicyQuestion, outcome: 'yes' | 'no'): void {
+    if (question.id === 'corporate_highly_progressive_tax') {
+        macro.corporateTaxPolicy = outcome === 'yes' ? 'progressive' : 'flat';
+    }
+
     const effects = outcome === 'yes' ? question.effectsYes : question.effectsNo;
 
     for (const effect of effects) {

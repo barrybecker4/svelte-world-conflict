@@ -40,6 +40,17 @@
             ? formatBitcoinAmountOrThrow((selectedCompany.creditLine ?? 0) - (selectedCompany.creditUsed ?? 0), macro, 'Credit available')
             : formatCurrency((selectedCompany.creditLine ?? 0) - (selectedCompany.creditUsed ?? 0))
     );
+    const corporateTaxRateDisplay = $derived.by(() => {
+        if (macro?.corporateTaxPolicy === 'progressive') {
+            const statutory = selectedCompany.statutoryCorporateTaxRate;
+            if (statutory != null && statutory >= 0 && statutory <= 1) {
+                return `${(statutory * 100).toFixed(0)}%`;
+            }
+            return 'Progressive (10–40%)';
+        }
+        const baseRate = macro?.corporateTaxRateFlat ?? 0.15;
+        return `${(baseRate * 100).toFixed(1)}%`;
+    });
 </script>
 
 <div class="game-panel p-4">
@@ -117,6 +128,13 @@
                 <MetricTooltip text="The percentage of revenue that remains as profit after all costs. Calculated as (Revenue - Costs) / Revenue. Higher margins indicate more efficient operations." />
             </div>
             <div class="text-base font-semibold">{(selectedCompany.profitMargin * 100).toFixed(1)}%</div>
+        </div>
+        <div>
+            <div class="text-xs text-gray-400 flex items-center">
+                Corporate Tax Rate
+                <MetricTooltip text="Effective corporate tax rate on positive profit, including income tax and the annual base fee, expressed as a percentage of pre-tax profit." />
+            </div>
+            <div class="text-base font-semibold">{corporateTaxRateDisplay}</div>
         </div>
         <div>
             <div class="text-xs text-gray-400 flex items-center">
