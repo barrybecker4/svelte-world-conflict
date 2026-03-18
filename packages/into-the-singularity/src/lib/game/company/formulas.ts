@@ -10,5 +10,6 @@ export {
 } from '$lib/game/company/formulas/licensing';
 export {
     calculateCorporateTaxes,
+    getStatutoryBracketRate,
     type CorporateTaxBreakdown
 } from '$lib/game/company/formulas/tax';

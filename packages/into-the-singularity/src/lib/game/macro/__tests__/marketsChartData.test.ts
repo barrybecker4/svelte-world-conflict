@@ -158,4 +158,77 @@ describe('buildAllMarketChartDatas', () => {
         expect(result.gold.datasets[0].data).toEqual([null, null, null]);
         expect(result.gold.datasets[1].data).toEqual([null, null, 0.001]);
     });
+
+    it('uses macro initial USD for first post-transition point when all history points are post-transition', () => {
+        const transitionDate = new Date('2035-06-01');
+        const history: AggregatedDataPoint[] = [
+            {
+                date: new Date('2035-07-01'),
+                label: 'Post1',
+                indicators: {
+                    assetPrices: { stockIndex: 0, bondIndex: 0, gold: 0, bitcoin: 1, realEstate: 0 },
+                    gdpGrowthRate: 0,
+                    globalGdp: 0,
+                    inflationRate: 0,
+                    unemploymentRate: 0,
+                    interestRate: 0,
+                    debtToGdp: 1,
+                    marketSentiment: 0,
+                    bitcoinAdoption: 0,
+                    fiatConfidence: 0,
+                    btcDeflationRate: 0,
+                    aiWorkforcePercentage: 0,
+                    companySharePrices: {}
+                }
+            } as AggregatedDataPoint,
+            {
+                date: new Date('2035-08-01'),
+                label: 'Post2',
+                indicators: {
+                    assetPrices: { stockIndex: 0.03, bondIndex: 0, gold: 0.15, bitcoin: 1, realEstate: 0.01 },
+                    gdpGrowthRate: 0,
+                    globalGdp: 0,
+                    inflationRate: 0,
+                    unemploymentRate: 0,
+                    interestRate: 0,
+                    debtToGdp: 1,
+                    marketSentiment: 0,
+                    bitcoinAdoption: 0,
+                    fiatConfidence: 0,
+                    btcDeflationRate: 0,
+                    aiWorkforcePercentage: 0,
+                    companySharePrices: {}
+                }
+            } as AggregatedDataPoint
+        ];
+        const btcPerDollar = 0.00002;
+        const macro = {
+            monetaryStandard: 'bitcoin',
+            bitcoinStandardTransitionDate: transitionDate,
+            btcPerDollarAtTransition: btcPerDollar,
+            initialStockIndex: 5000,
+            initialGoldPrice: 20000,
+            initialRealEstateIndex: 400,
+            assetPricesAtBtcTransition: { stockIndex: 0.1, bondIndex: 0.002, gold: 0.4, realEstate: 0.008 },
+            assetPrices: {
+                stockIndex: 0.05,
+                bondIndex: 0.002,
+                gold: 0.2,
+                bitcoin: 1,
+                realEstate: 0.01
+            }
+        } as any;
+        const labels = ['Post1', 'Post2', 'Now'];
+        const result = buildAllMarketChartDatas(history, macro, labels);
+
+        expect(result.stockIndex.datasets).toHaveLength(2);
+        expect(result.stockIndex.datasets[1].data[0]).toBe(5000 * btcPerDollar);
+        expect(result.stockIndex.datasets[1].data).toEqual([0.1, 0.03, 0.05]);
+
+        expect(result.gold.datasets[1].data[0]).toBe(20000 * btcPerDollar);
+        expect(result.gold.datasets[1].data).toEqual([0.4, 0.15, 0.2]);
+
+        expect(result.realEstate.datasets[1].data[0]).toBe(400 * btcPerDollar);
+        expect(result.realEstate.datasets[1].data).toEqual([0.008, 0.01, 0.01]);
+    });
 });

@@ -94,6 +94,30 @@ function getTransitionDate(macro: MacroState | null | undefined): Date | null {
     return d instanceof Date ? d : new Date(d as unknown as string);
 }
 
+/** Pre-transition USD value for an asset from macro (used when chart has no pre-transition history). */
+function getFallbackLastUsdFromMacro(
+    macro: MacroState | null | undefined,
+    assetKey: AssetPriceKey,
+    btcPerDollarAtTransition: number
+): number | null {
+    if (!macro || btcPerDollarAtTransition <= 0) return null;
+    switch (assetKey) {
+        case 'stockIndex':
+            return macro.initialStockIndex ?? null;
+        case 'gold':
+            return macro.initialGoldPrice ?? null;
+        case 'realEstate':
+            return macro.initialRealEstateIndex ?? null;
+        case 'bondIndex': {
+            const btc = macro.assetPricesAtBtcTransition?.bondIndex;
+            if (btc != null && btc > 0) return btc / btcPerDollarAtTransition;
+            return null;
+        }
+        case 'bitcoin':
+            return null;
+    }
+}
+
 /** When under Bitcoin standard with transition date, build USD (left) and BTC (right) series with a break at transition. */
 function buildDualAxisAssetDatasets(
     assetKey: AssetPriceKey,
@@ -103,7 +127,8 @@ function buildDualAxisAssetDatasets(
     hasMacro: boolean,
     color: string,
     assetLabel: string,
-    btcPerDollarAtTransition: number
+    btcPerDollarAtTransition: number,
+    macro: MacroState | null | undefined
 ): Dataset[] {
     let lastUsdValue: number | null = null;
     let firstPostTransitionIndex: number | null = null;
@@ -117,6 +142,10 @@ function buildDualAxisAssetDatasets(
             firstPostTransitionIndex = i;
             break;
         }
+    }
+
+    if (lastUsdValue === null && btcPerDollarAtTransition > 0) {
+        lastUsdValue = getFallbackLastUsdFromMacro(macro, assetKey, btcPerDollarAtTransition);
     }
 
     const usdData: (number | null)[] = [];
@@ -196,7 +225,8 @@ export function buildAllMarketChartDatas(
                     hasMacro,
                     CHART_COLORS[key],
                     ASSET_LABELS[key],
-                    btcPerDollar
+                    btcPerDollar,
+                    macro
                 )
             };
         } else {

@@ -33,6 +33,20 @@ function calculateProgressiveAnnualTax(annualProfit: number, macro: MacroState):
     return tax;
 }
 
+/** Return the statutory bracket rate for a given annual profit (for UI display). */
+export function getStatutoryBracketRate(
+    annualProfitEst: number,
+    macro: MacroState
+): number | undefined {
+    if (macro.corporateTaxPolicy !== 'progressive' || annualProfitEst <= 0) return undefined;
+    for (let i = 0; i < CORPORATE_TAX_PROGRESSIVE_BRACKETS.length; i++) {
+        const { thresholdReal, rate } = CORPORATE_TAX_PROGRESSIVE_BRACKETS[i];
+        const thresholdNom = getInflationAdjustedBracketThreshold(macro, thresholdReal);
+        if (annualProfitEst <= thresholdNom) return rate;
+    }
+    return undefined;
+}
+
 export function calculateCorporateTaxes(
     company: Company,
     macro: MacroState,
@@ -69,14 +83,7 @@ export function calculateCorporateTaxes(
     if (macro.corporateTaxPolicy === 'progressive' && annualProfitEst > 0) {
         const annualTax = calculateProgressiveAnnualTax(annualProfitEst, macro);
         dailyIncomeTax = annualTax / DAYS_PER_YEAR;
-        for (let i = 0; i < CORPORATE_TAX_PROGRESSIVE_BRACKETS.length; i++) {
-            const { thresholdReal, rate } = CORPORATE_TAX_PROGRESSIVE_BRACKETS[i];
-            const thresholdNom = getInflationAdjustedBracketThreshold(macro, thresholdReal);
-            if (annualProfitEst <= thresholdNom) {
-                statutoryBracketRate = rate;
-                break;
-            }
-        }
+        statutoryBracketRate = getStatutoryBracketRate(annualProfitEst, macro);
     } else {
         const flatRate = macro.corporateTaxRateFlat ?? CORPORATE_TAX_FLAT_RATE;
         dailyIncomeTax = profitBeforeTax * flatRate;
