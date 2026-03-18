@@ -183,24 +183,60 @@ import { setOnboardingProgress } from '$lib/client/feedback/onboardingProgress';
     // Calculate projected workforce based on AI payroll percentage (human count capped at 1% of population)
     // Use smoothed discretionary so projection does not jump with weekly remaining or daily revenue.
     // When company/macro are briefly missing (e.g. during store updates), return last valid so numbers don't bounce to 0.
-    const ZERO_PROJECTED = { humanCount: 0, cappedHumanCount: 0, aiCount: 0, totalPayroll: 0, humanPayroll: 0, aiPayroll: 0 };
+    const ZERO_PROJECTED = {
+        humanCount: 0,
+        cappedHumanCount: 0,
+        aiCount: 0,
+        totalPayroll: 0,
+        humanPayroll: 0,
+        aiPayroll: 0
+    };
     let lastValidProjectedWorkforce = $state<typeof ZERO_PROJECTED>(ZERO_PROJECTED);
     let projectedWorkforce = $derived.by(() => {
         if (!company || !macro) return lastValidProjectedWorkforce;
+
         const smoothedDiscretionary = CorporateCalculator.calculateSmoothedWeeklyDiscretionary(company, macro);
         const payrollCategories = budget.engineeringPercent + budget.manufacturingPercent;
         const totalPayrollBudget = smoothedDiscretionary * (payrollCategories / 100);
+
+        // If we briefly see zero discretionary while the company is healthy, keep the last projection
+        // so the UI does not flicker between 0 and realistic numbers (commonly after BTC standard).
+        if (
+            payrollCategories > 0 &&
+            totalPayrollBudget <= 0 &&
+            lastValidProjectedWorkforce.totalPayroll > 0 &&
+            company.status === 'active' &&
+            (company.trailingAnnualRevenue ?? 0) > 0
+        ) {
+            return lastValidProjectedWorkforce;
+        }
+
         const humanPayroll = totalPayrollBudget * (1 - budget.aiPayrollPercent / 100);
         const aiPayroll = totalPayrollBudget * (budget.aiPayrollPercent / 100);
+
         const effectiveAnnualSalary = getEffectiveHumanSalary(company, macro);
-        const weeklySalary = effectiveAnnualSalary / WEEKS_PER_YEAR;
-        const humanCount = humanPayroll > 0 ? Math.floor(humanPayroll / weeklySalary) : 0;
+        const weeklySalary = effectiveAnnualSalary > 0 ? effectiveAnnualSalary / WEEKS_PER_YEAR : 0;
+        const humanCount =
+            humanPayroll > 0 && weeklySalary > 0 ? Math.floor(humanPayroll / weeklySalary) : 0;
+
         const maxHumanForCompany = getMaxHumanEmployeesPerCompany(macro.globalPopulation);
         const cappedHumanCount = Math.min(humanCount, maxHumanForCompany);
-        const effectiveAICost = CorporateCalculator.calculateEffectiveAICostPerHumanEquivalent(company, macro);
-        const weeklyAICost = effectiveAICost * 12 / 52;
-        const aiCount = aiPayroll > 0 ? Math.floor(aiPayroll / weeklyAICost) : 0;
-        const next = { humanCount, cappedHumanCount, aiCount, totalPayroll: totalPayrollBudget, humanPayroll, aiPayroll };
+
+        const effectiveAICost = CorporateCalculator.calculateEffectiveAICostPerHumanEquivalent(
+            company,
+            macro
+        );
+        const weeklyAICost = effectiveAICost > 0 ? (effectiveAICost * 12) / 52 : 0;
+        const aiCount = aiPayroll > 0 && weeklyAICost > 0 ? Math.floor(aiPayroll / weeklyAICost) : 0;
+
+        const next = {
+            humanCount,
+            cappedHumanCount,
+            aiCount,
+            totalPayroll: totalPayrollBudget,
+            humanPayroll,
+            aiPayroll
+        };
         return next;
     });
     $effect(() => {
