@@ -86,12 +86,15 @@ export function findUnseenSharePriceWarning(
     companyId: string,
     seenIds: Set<string>
 ): GameEvent | null {
-    const unseen = eventLog.find(
-        (event: GameEvent) =>
-            event.type === 'share_price_warning' &&
-            event.companyId === companyId &&
-            !seenIds.has(event.id)
-    );
+    const unseen = eventLog.find((event: GameEvent) => {
+        if (event.type !== 'share_price_warning' || seenIds.has(event.id)) return false;
+        if (event.companyId === companyId) return true;
+        const data = event.data as { companyIds?: string[] } | undefined;
+        if (Array.isArray(data?.companyIds)) {
+            return data.companyIds.includes(companyId);
+        }
+        return false;
+    });
     return unseen ?? null;
 }
 
@@ -253,6 +256,19 @@ export function applyEventLogChecks(
             : company.sharePrice < SHARE_PRICE_WARNING_THRESHOLD;
         if (stillInDanger) {
             for (const ev of eventLog) {
+                if (
+                    ev.type === 'share_price_warning' &&
+                    !state.seenSharePriceWarningIds.has(ev.id)
+                ) {
+                    if (ev.companyId === company.id) {
+                        state.seenSharePriceWarningIds.add(ev.id);
+                        continue;
+                    }
+                    const data = ev.data as { companyIds?: string[] } | undefined;
+                    if (Array.isArray(data?.companyIds) && data.companyIds.includes(company.id)) {
+                        state.seenSharePriceWarningIds.add(ev.id);
+                    }
+                }
                 if (ev.type === 'share_price_warning' && ev.companyId === company.id) {
                     state.seenSharePriceWarningIds.add(ev.id);
                 }
