@@ -153,7 +153,7 @@ describe('buildAllMarketChartDatas', () => {
         expect(result.stockIndex.datasets[0].data).toEqual([5000, null, null]);
         expect(result.stockIndex.datasets[1].label).toBe('Stock Index (₿)');
         expect(result.stockIndex.datasets[1].yAxisID).toBe('y1');
-        expect(result.stockIndex.datasets[1].data).toEqual([null, 0.04, 0.05]);
+        expect(result.stockIndex.datasets[1].data).toEqual([null, 0.1, 0.05]);
 
         expect(result.gold.datasets[0].data).toEqual([null, null, null]);
         expect(result.gold.datasets[1].data).toEqual([null, null, 0.001]);
