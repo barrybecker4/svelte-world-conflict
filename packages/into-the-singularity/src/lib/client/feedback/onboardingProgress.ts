@@ -16,6 +16,7 @@ export interface OnboardingProgress {
     hasSeenFirstTick: boolean;
     hasCompletedFirstPolicyVote: boolean;
     hasSeenFirstBlackSwan: boolean;
+    hasCompletedOnboarding: boolean;
 }
 
 function defaultProgress(gameId: string): OnboardingProgress {
@@ -24,7 +25,8 @@ function defaultProgress(gameId: string): OnboardingProgress {
         hasSetFirstBudget: false,
         hasSeenFirstTick: false,
         hasCompletedFirstPolicyVote: false,
-        hasSeenFirstBlackSwan: false
+        hasSeenFirstBlackSwan: false,
+        hasCompletedOnboarding: false
     };
 }
 
@@ -39,7 +41,8 @@ function loadRaw(): OnboardingProgress | null {
             hasSetFirstBudget: Boolean(parsed.hasSetFirstBudget),
             hasSeenFirstTick: Boolean(parsed.hasSeenFirstTick),
             hasCompletedFirstPolicyVote: Boolean(parsed.hasCompletedFirstPolicyVote),
-            hasSeenFirstBlackSwan: Boolean(parsed.hasSeenFirstBlackSwan)
+            hasSeenFirstBlackSwan: Boolean(parsed.hasSeenFirstBlackSwan),
+            hasCompletedOnboarding: Boolean(parsed.hasCompletedOnboarding)
         };
     } catch {
         return null;

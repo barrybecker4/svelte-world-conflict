@@ -264,6 +264,9 @@
         onboardingProgressVersion;
         return getOnboardingProgress(gameId);
     });
+    let showSuggestedActions = $derived(
+        company?.status === 'active' && !onboardingProgress.hasCompletedOnboarding
+    );
     let tickCount = $derived(gameStateData?.tickCount ?? 0);
     let earliestPolicyDeadlineAt = $derived(getEarliestPolicyDeadlineAt(macro));
     let policyCountdownNow = $state(0);
@@ -399,6 +402,18 @@
     $effect(() => {
         if (gameId && tickCount > 0 && !onboardingProgress.hasSeenFirstTick) {
             setOnboardingProgress(gameId, { hasSeenFirstTick: true });
+        }
+    });
+
+    $effect(() => {
+        if (!gameId) return;
+        const progress = onboardingProgress;
+        if (
+            !progress.hasCompletedOnboarding &&
+            progress.hasSetFirstBudget &&
+            progress.hasSeenFirstTick
+        ) {
+            setOnboardingProgress(gameId, { hasCompletedOnboarding: true });
         }
     });
 
@@ -916,7 +931,7 @@
                         onDismiss={(id) => tutorialCoordinator.dismissTooltip(id)}
                     />
                 {/if}
-                {#if company?.status === 'active'}
+                {#if showSuggestedActions}
                     <SuggestedActions
                         progress={onboardingProgress}
                         hasPolicyVotePending={hasPolicyVotePending}
