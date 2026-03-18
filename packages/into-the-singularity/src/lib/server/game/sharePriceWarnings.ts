@@ -120,6 +120,7 @@ export function appendSummarySharePriceWarning(state: GameState, companies: Comp
     if (companies.length === 0) return;
     const ratioPercent = Math.round(SHARE_PRICE_WARNING_BASELINE_RATIO * 100);
     const names = companies.map(c => c.name).join(', ');
+    const companyIds = companies.map(c => c.id);
     const description =
         `The following companies' stocks have dropped to ${ratioPercent}% or less of their start-of-year level: ${names}. Bankruptcy risk is imminent.` +
         WARNING_SUFFIX;
@@ -129,7 +130,7 @@ export function appendSummarySharePriceWarning(state: GameState, companies: Comp
         timestamp: new Date(state.currentDate),
         title: 'Stock Price Warning',
         description,
-        data: { companyCount: companies.length }
+        data: { companyCount: companies.length, companyIds }
     });
 }
 
