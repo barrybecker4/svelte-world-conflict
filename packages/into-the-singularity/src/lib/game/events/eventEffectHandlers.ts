@@ -80,7 +80,13 @@ export function applyAssetPriceChange(effect: AssetPriceChangeEffect, macro: Mac
 }
 
 export function applyGoldBaselineToCurrent(_effect: EventEffect, macro: MacroState): void {
-    macro.initialGoldPrice = Math.max(0, getSafeAssetPrice(macro.assetPrices.gold));
+    const currentGoldPrice = Math.max(0, getSafeAssetPrice(macro.assetPrices.gold));
+    macro.initialGoldPrice = currentGoldPrice;
+    if (macro.monetaryStandard !== 'bitcoin') return;
+    const transitionGoldPrice = macro.assetPricesAtBtcTransition?.gold;
+    if (transitionGoldPrice == null || transitionGoldPrice <= 0) return;
+    // Keep post-transition floor compatible with transmutation shocks.
+    macro.assetPricesAtBtcTransition!.gold = Math.min(transitionGoldPrice, currentGoldPrice);
 }
 
 export function applyGDPChange(effect: EventEffect, macro: MacroState): void {

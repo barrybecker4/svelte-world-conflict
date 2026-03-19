@@ -12,14 +12,45 @@ import {
     STOCK_DEPRESSED_RECOVERY_REAL_FLOOR,
     applyBitcoinDepressedDailyReturnFloor
 } from '../assetReturns';
+import { applyEventEffect } from '$lib/game/events/eventEffectHandlers';
 import type { MacroState, ActiveEvent } from '$lib/game/types';
 
 function makeMacro(overrides: Partial<MacroState> = {}): MacroState {
     return {
         activeEvents: [],
+        gdpGrowthRate: 0.025,
+        globalGdp: 100_000_000_000_000,
+        inflationRate: 0.03,
+        interestRate: 0.05,
+        unemploymentRate: 0.05,
+        debtToGdp: 1.0,
+        marketSentiment: 0.5,
+        fearIndex: 20,
+        monetaryStandard: 'fiat',
+        fiatConfidence: 95,
+        bitcoinAdoption: 1,
+        yearsElapsed: 0,
+        laborForce: 160_000_000,
+        globalPopulation: 8_000_000_000,
+        politicalStability: 0.8,
         assetPrices: { stockIndex: 5000, bondIndex: 100, gold: 2800, bitcoin: 90000, realEstate: 400 },
+        initialBitcoinPrice: 90000,
+        initialGoldPrice: 2800,
+        initialRealEstateIndex: 400,
         initialStockIndex: 5000,
         cumulativeInflation: 0,
+        assetCorrelations: {
+            stockBond: -0.3,
+            stockGold: -0.2,
+            stockBitcoin: 0.4,
+            stockRealEstate: 0.6,
+            bondGold: 0.3,
+            bondBitcoin: -0.2,
+            bondRealEstate: -0.4,
+            goldBitcoin: 0.1,
+            goldRealEstate: 0,
+            bitcoinRealEstate: 0.1
+        },
         ...overrides
     } as MacroState;
 }
@@ -333,5 +364,105 @@ describe('MarketUpdater - Bitcoin standard', () => {
         }) as MacroState;
         updateMarketPrices(macro, new Date());
         expect(macro.assetPrices.bitcoin).toBe(btcPrice);
+    });
+
+    it('does not pin gold/real-estate to 0.01 BTC after transition', () => {
+        const macro = makeMacro({
+            monetaryStandard: 'bitcoin',
+            fearIndex: 20,
+            gdpGrowthRate: 0.02,
+            unemploymentRate: 0.05,
+            inflationRate: 0.02,
+            debtToGdp: 1,
+            fiatConfidence: 50,
+            marketSentiment: 0.5,
+            politicalStability: 50,
+            bitcoinAdoption: 40,
+            cumulativeInflation: 0,
+            yearsElapsed: 0,
+            assetPrices: {
+                stockIndex: 0.001,
+                bondIndex: 100,
+                gold: 0.001,
+                bitcoin: 95_000,
+                realEstate: 0.001
+            },
+            assetPricesAtBtcTransition: {
+                stockIndex: 0.001,
+                bondIndex: 100,
+                gold: 0.001,
+                realEstate: 0.001
+            },
+            assetCorrelations: {
+                stockBond: -0.3,
+                stockGold: -0.2,
+                stockBitcoin: 0.4,
+                stockRealEstate: 0.6,
+                bondGold: 0.3,
+                bondBitcoin: -0.2,
+                bondRealEstate: -0.4,
+                goldBitcoin: 0.1,
+                goldRealEstate: 0,
+                bitcoinRealEstate: 0.1
+            }
+        }) as MacroState;
+        updateMarketPrices(macro, new Date());
+        expect(macro.assetPrices.gold).toBeGreaterThan(0);
+        expect(macro.assetPrices.gold).toBeLessThan(0.01);
+        expect(macro.assetPrices.realEstate).toBeGreaterThan(0);
+        expect(macro.assetPrices.realEstate).toBeLessThan(0.01);
+    });
+
+    it('keeps gold transmutation drop below 0.01 BTC after market updates', () => {
+        const macro = makeMacro({
+            monetaryStandard: 'bitcoin',
+            fearIndex: 20,
+            gdpGrowthRate: 0.02,
+            unemploymentRate: 0.05,
+            inflationRate: 0.02,
+            debtToGdp: 1,
+            fiatConfidence: 50,
+            marketSentiment: 0.5,
+            politicalStability: 50,
+            bitcoinAdoption: 40,
+            cumulativeInflation: 0,
+            yearsElapsed: 0,
+            assetPrices: {
+                stockIndex: 0.05,
+                bondIndex: 100,
+                gold: 0.01,
+                bitcoin: 95_000,
+                realEstate: 0.05
+            },
+            assetPricesAtBtcTransition: {
+                stockIndex: 0.05,
+                bondIndex: 100,
+                gold: 0.01,
+                realEstate: 0.05
+            },
+            assetCorrelations: {
+                stockBond: -0.3,
+                stockGold: -0.2,
+                stockBitcoin: 0.4,
+                stockRealEstate: 0.6,
+                bondGold: 0.3,
+                bondBitcoin: -0.2,
+                bondRealEstate: -0.4,
+                goldBitcoin: 0.1,
+                goldRealEstate: 0,
+                bitcoinRealEstate: 0.1
+            }
+        }) as MacroState;
+        applyEventEffect(
+            { type: 'asset_price_change', target: 'gold', factor: 0.1, description: 'Gold price drops 90%' },
+            macro
+        );
+        applyEventEffect(
+            { type: 'gold_baseline_to_current', description: 'Gold baseline set to new price so it does not recover' },
+            macro
+        );
+        updateMarketPrices(macro, new Date());
+        expect(macro.assetPrices.gold).toBeGreaterThan(0);
+        expect(macro.assetPrices.gold).toBeLessThan(0.01);
     });
 });

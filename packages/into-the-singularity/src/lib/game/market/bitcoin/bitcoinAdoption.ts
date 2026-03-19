@@ -15,7 +15,7 @@ import { getBtcSupplyInfo } from './bitcoinTrading';
 const BTC_SUPPLY_DECAY_RATE = 0.005; // 0.5% per year
 
 /** Daily growth rate for logistic dA/dt = k*A*(1-A/100). Kept low so passive adoption is slow when no one is buying. */
-const LOGISTIC_BASE_DAILY_K = 0.00027;
+const LOGISTIC_BASE_DAILY_K = 0.00047;
 const BTC_ADOPTION_CAP = 100;
 
 /** Price must be at least this ratio above inflation-adjusted baseline to allow accelerated adoption. */
@@ -64,15 +64,15 @@ export function updateBitcoinAdoption(macro: MacroState, gameState: GameState): 
     let growthMultiplier = 1.0;
     if (meaningfulBuying) {
         if (macro.fiatConfidence < 50) {
-            growthMultiplier *= 1.7;
+            growthMultiplier *= 1.8;
         }
         if (macro.activeEvents && macro.activeEvents.length > 0) {
-            growthMultiplier *= 1.4;
+            growthMultiplier *= 1.5;
         }
         if (
             isFiatOrTransitional(macro.monetaryStandard) && macro.inflationRate > 0.2
         ) {
-            growthMultiplier *= 2.6;
+            growthMultiplier *= 2.8;
         }
     }
 

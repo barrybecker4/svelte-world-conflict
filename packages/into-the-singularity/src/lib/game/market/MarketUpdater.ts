@@ -47,6 +47,8 @@ const GOLD_VOLATILITY_CLUSTER_DAYS = 7;
 const CLUSTER_VOL_MULTIPLIER = 1.5;
 const BOND_DURATION = 7;
 const MIN_BOND_PRICE = 10;
+const MIN_ASSET_PRICE_FIAT = 0.01;
+const MIN_ASSET_PRICE_BTC = 1e-8;
 
 const HIGH_INFLATION_THRESHOLD = 0.08;
 const HIGH_INFLATION_BTC_FLOOR_MULTIPLIER = 1.2;
@@ -166,14 +168,15 @@ function computeNewPrice(
     randomShock: number,
     burstMultiplier: number,
     bondPriceMultiplier: number,
-    asset: TradableAsset
+    asset: TradableAsset,
+    minAssetPrice: number
 ): number {
     let newPrice = currentPrice * (1 + dailyReturn) * (1 + randomShock) * burstMultiplier;
     if (asset === 'bond_index') {
         newPrice *= bondPriceMultiplier;
         newPrice = Math.max(MIN_BOND_PRICE, newPrice);
     }
-    return Math.max(0.01, newPrice);
+    return Math.max(minAssetPrice, newPrice);
 }
 
 function updateBtcUtilizationSmoothedForMeanReversion(macro: MacroState): void {
@@ -249,7 +252,10 @@ function updateSingleAssetPrice(asset: TradableAsset, macro: MacroState, now: Da
         randomShock,
         burstMultiplier,
         bondPriceMultiplier,
-        asset
+        asset,
+        macro.monetaryStandard === 'bitcoin' && asset !== 'bitcoin'
+            ? MIN_ASSET_PRICE_BTC
+            : MIN_ASSET_PRICE_FIAT
     );
 
     if (asset === 'bitcoin') {
@@ -261,13 +267,14 @@ function updateSingleAssetPrice(asset: TradableAsset, macro: MacroState, now: Da
                 if (ratio < 0.5) blendOld = 0.1;
             }
         }
-        macro.assetPrices[priceKey] = Math.max(0.01, currentPrice * blendOld + newPrice * (1 - blendOld));
+        macro.assetPrices[priceKey] = Math.max(
+            MIN_ASSET_PRICE_FIAT,
+            currentPrice * blendOld + newPrice * (1 - blendOld)
+        );
         return;
     }
     if (macro.monetaryStandard === 'bitcoin' && macro.assetPricesAtBtcTransition) {
-        const transitionPrice = macro.assetPricesAtBtcTransition[priceKey] ?? 0.01;
-        const floor = Math.max(0.01, transitionPrice * 0.01);
-        macro.assetPrices[priceKey] = Math.max(floor, newPrice);
+        macro.assetPrices[priceKey] = Math.max(MIN_ASSET_PRICE_BTC, newPrice);
     } else {
         macro.assetPrices[priceKey] = newPrice;
     }
