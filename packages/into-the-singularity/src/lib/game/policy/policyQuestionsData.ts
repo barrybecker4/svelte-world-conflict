@@ -8,7 +8,7 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
         id: 'ai_own_property',
         milestoneId: 'ai_workers_viable',
         questionText: 'Should AI agents be able to own property?',
-        baseProbability: 0.5,
+        baseProbability: 0.45,
         requirements: [],
         effectsYes: [
             {
@@ -32,7 +32,7 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
             {
                 macroField: 'bitcoinAdoption',
                 type: 'macro_delta',
-                value: 10,
+                value: 5,
                 description: 'AI can self-custody bitcoin more easily'
             }
         ],

@@ -94,17 +94,21 @@ function createBitcoinHolder(bitcoin: number): Company {
 }
 
 describe('updateBitcoinAdoption', () => {
-    it('increases adoption more when companies hold more BTC', () => {
+    it('increases adoption more when companies hold more BTC and price is above baseline', () => {
         vi.spyOn(Math, 'random').mockReturnValue(0.5);
         const supply = BTC_AVAILABLE_SUPPLY;
         const maxGameHoldings = supply * 0.25;
+        const baseline = 100_000;
         const steps = 200;
 
         const macroWithoutHoldings = createMacroState({
             bitcoinAdoption: 20,
             btcCirculatingSupply: supply,
             fiatConfidence: 60,
-            activeEvents: []
+            activeEvents: [],
+            cumulativeInflation: 0,
+            initialBitcoinPrice: baseline,
+            assetPrices: { stockIndex: 100, bondIndex: 100, gold: 100, bitcoin: baseline, realEstate: 100 }
         });
         const gameStateWithoutHoldings = createGameState(macroWithoutHoldings);
         for (let step = 0; step < steps; step += 1) {
@@ -115,7 +119,10 @@ describe('updateBitcoinAdoption', () => {
             bitcoinAdoption: 20,
             btcCirculatingSupply: supply,
             fiatConfidence: 60,
-            activeEvents: []
+            activeEvents: [],
+            cumulativeInflation: 0,
+            initialBitcoinPrice: baseline,
+            assetPrices: { stockIndex: 100, bondIndex: 100, gold: 100, bitcoin: baseline * 1.1, realEstate: 100 }
         });
         const gameStateWithHoldings = createGameState(macroWithHoldings);
         gameStateWithHoldings.companies.set(
