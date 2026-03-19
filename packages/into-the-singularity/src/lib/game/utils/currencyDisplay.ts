@@ -167,7 +167,10 @@ export function formatChartBitcoin(btc: number | null | undefined): string {
     if (v >= 1000) {
         return `₿${v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
     }
-    return `₿${v.toFixed(2)}`;
+    if (v > 0 && v < 1) {
+        return `₿${v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 6 })}`;
+    }
+    return `₿${v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
 export class CurrencyDisplay {

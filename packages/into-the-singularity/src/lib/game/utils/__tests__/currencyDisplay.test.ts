@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import {
     CurrencyDisplay,
     formatBitcoinAmount,
+    formatChartBitcoin,
     formatBitcoinAmountOrThrow,
     toNumeraireForDisplay,
     toNumeraireForDisplayCost,
@@ -397,5 +398,16 @@ describe('getBtcDisplayPrice', () => {
         } as unknown as MacroState;
         const price = getBtcDisplayPrice(macro);
         expect(price).toBeGreaterThanOrEqual(100_000);
+    });
+});
+
+describe('formatChartBitcoin', () => {
+    it('shows higher precision for sub-1 BTC values', () => {
+        expect(formatChartBitcoin(0.009876)).toBe('₿0.009876');
+        expect(formatChartBitcoin(0.01)).toBe('₿0.01');
+    });
+
+    it('formats tiny values in sats', () => {
+        expect(formatChartBitcoin(0.0005)).toBe('50,000 sat');
     });
 });
