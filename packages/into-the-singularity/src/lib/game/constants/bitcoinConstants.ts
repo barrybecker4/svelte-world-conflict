@@ -59,6 +59,9 @@ export const BTC_UTILIZATION_IMPACT_BOOST_THRESHOLD = 0.3;
 /** When utilization > threshold, impact multiplied by 1 + (utilization - threshold) * this. */
 export const BTC_UTILIZATION_IMPACT_BOOST_STRENGTH = 2;
 
+/** Minimum Bitcoin adoption (%). Prevents death spiral: logistic dA/dt = k*A*(1-A/L) is zero at A=0. */
+export const BITCOIN_ADOPTION_FLOOR = 0.4;
+
 /** Default initial Bitcoin price ($) for new games. */
 export const DEFAULT_BITCOIN_PRICE = 80_000;
 

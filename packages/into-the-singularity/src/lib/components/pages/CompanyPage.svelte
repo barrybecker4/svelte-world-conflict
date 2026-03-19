@@ -186,43 +186,70 @@
         getChartCurrentDate(macroHistoryForCharts, (gameStateSnapshot as GameState | null)?.currentDate)
     );
 
-    // Values below this are treated as 0 so dust (e.g. floating-point debt) does not dominate the pie when discretionary is 0
+    // Values below this are treated as 0 so dust does not dominate the pie
     const COST_BREAKDOWN_DUST = 1e-12;
+    const COST_PIE_SMOOTH_ALPHA = 0.25;
 
-    // Single cost breakdown: R&D, Marketing, Engineering, Manufacturing, Debt Service, Taxes (from company.dailyCosts)
-    const costBreakdownPieData = $derived.by(() => {
-        if (!selectedCompany) return { labels: [] as string[], data: [] as number[], colors: [] as string[], total: 0 };
+    const COST_PIE_LABELS = [
+        'R&D',
+        'Marketing',
+        'Engineering',
+        'Manufacturing',
+        'Debt Service',
+        'Taxes'
+    ];
+    const COST_PIE_COLORS = [
+        '#8b5cf6',
+        '#ec4899',
+        '#84cc16',
+        '#eab308',
+        '#ef4444',
+        '#22c55e'
+    ];
+
+    let smoothedCostData = $state<number[]>([]);
+    let smoothedCostTotal = $state(0);
+    const prevBlendedRef = { data: [] as number[], total: 0, companyId: null as string | null };
+
+    const rawCostBreakdown = $derived.by(() => {
+        if (!selectedCompany || !macro) return null;
         const costs = selectedCompany.dailyCosts;
         const wb = selectedCompany.weeklyBudget;
-        if (!costs || !wb) return { labels: [] as string[], data: [] as number[], colors: [] as string[], total: 0 };
+        if (!costs || !wb) return null;
+        const preTaxFixed = costs.payroll + costs.aiServices + costs.infrastructure + costs.debtService;
         const taxes = costs.taxes ?? 0;
-        const fixedDaily =
-            costs.payroll + costs.aiServices + costs.infrastructure + costs.debtService + taxes;
-        const discretionaryDaily = costs.total - fixedDaily;
-        const rawItems = [
-            { label: 'R&D', value: costs.rdSpend, color: '#8b5cf6' },
-            { label: 'Marketing', value: costs.marketingSpend, color: '#ec4899' },
-            {
-                label: 'Engineering',
-                value: discretionaryDaily * (wb.engineeringPercent / 100),
-                color: '#84cc16'
-            },
-            {
-                label: 'Manufacturing',
-                value: discretionaryDaily * (wb.manufacturingPercent / 100),
-                color: '#eab308'
-            },
-            { label: 'Debt Service', value: costs.debtService, color: '#ef4444' },
-            { label: 'Taxes', value: taxes, color: '#22c55e' }
-        ];
-        const items = rawItems.map((i) => ({ ...i, value: Math.abs(i.value) < COST_BREAKDOWN_DUST ? 0 : i.value }));
-        const total = items.reduce((sum, i) => sum + i.value, 0);
-        return {
-            labels: items.map((i) => i.label),
-            data: items.map((i) => i.value),
-            colors: items.map((i) => i.color),
-            total
-        };
+        const discretionaryDaily = costs.total - preTaxFixed - taxes;
+        const rawData = [
+            costs.rdSpend,
+            costs.marketingSpend,
+            discretionaryDaily * (wb.engineeringPercent / 100),
+            discretionaryDaily * (wb.manufacturingPercent / 100),
+            costs.debtService,
+            taxes
+        ].map((v) => (Math.abs(v) < COST_BREAKDOWN_DUST ? 0 : v));
+        return { data: rawData, total: rawData.reduce((s, v) => s + v, 0), companyId: selectedCompany.id };
+    });
+
+    $effect(() => {
+        const raw = rawCostBreakdown;
+        if (!raw) return;
+        const companyChanged = prevBlendedRef.companyId !== raw.companyId;
+        prevBlendedRef.companyId = raw.companyId;
+        const alpha =
+            companyChanged || prevBlendedRef.data.length !== raw.data.length ? 1 : COST_PIE_SMOOTH_ALPHA;
+        const blendedData = raw.data.map((v, i) => alpha * v + (1 - alpha) * (prevBlendedRef.data[i] ?? v));
+        const blendedTotal = alpha * raw.total + (1 - alpha) * prevBlendedRef.total;
+        prevBlendedRef.data = blendedData;
+        prevBlendedRef.total = blendedTotal;
+        smoothedCostData = blendedData;
+        smoothedCostTotal = blendedTotal;
+    });
+
+    const costBreakdownPieData = $derived({
+        labels: COST_PIE_LABELS,
+        data: smoothedCostData,
+        colors: COST_PIE_COLORS,
+        total: smoothedCostTotal
     });
 
     // Window end = live game date so chart slides as time advances (not stale API currentDate)
