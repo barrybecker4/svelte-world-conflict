@@ -10,6 +10,7 @@ import type {
     TradableAsset
 } from '../types';
 import type { GlobalAIPopulation } from '../types/macro';
+import { BITCOIN_ADOPTION_FLOOR } from '../constants/gameConstants';
 import { TECH_MILESTONES } from '../techTree/techTreeMilestones';
 
 type EffectHandler = (effect: EventEffect, macro: MacroState) => void;
@@ -122,7 +123,7 @@ export function applyBitcoinPriceChange(effect: EventEffect, macro: MacroState):
 
 export function applyBitcoinAdoptionChange(effect: EventEffect, macro: MacroState): void {
     if (effect.type !== 'bitcoin_adoption_change') return;
-    macro.bitcoinAdoption = clamp(macro.bitcoinAdoption + effect.absolute, 0, 100);
+    macro.bitcoinAdoption = clamp(macro.bitcoinAdoption + effect.absolute, BITCOIN_ADOPTION_FLOOR, 100);
 }
 
 export function applyMarketSentimentChange(effect: EventEffect, macro: MacroState): void {

@@ -98,13 +98,13 @@ describe('eventEffectHandlers - clamping', () => {
         expect(m2.politicalStability).toBe(0);
     });
 
-    it('bitcoin_adoption_change clamps to [0, 100]', () => {
+    it('bitcoin_adoption_change clamps to [floor, 100]', () => {
         const macro = minimalMacro({ bitcoinAdoption: 90 });
         applyBitcoinAdoptionChange({ type: 'bitcoin_adoption_change', absolute: 20, description: '' }, macro);
         expect(macro.bitcoinAdoption).toBe(100);
         const m2 = minimalMacro({ bitcoinAdoption: 10 });
         applyBitcoinAdoptionChange({ type: 'bitcoin_adoption_change', absolute: -20, description: '' }, m2);
-        expect(m2.bitcoinAdoption).toBe(0);
+        expect(m2.bitcoinAdoption).toBe(0.5);
     });
 });
 

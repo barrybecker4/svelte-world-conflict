@@ -1,7 +1,11 @@
 // Bitcoin adoption and circulating supply decay
 
 import type { MacroState, GameState } from '$lib/game/types';
-import { BTC_AVAILABLE_SUPPLY, EXTERNAL_BTC_HOLDING_FRACTION } from '$lib/game/constants/gameConstants';
+import {
+    BTC_AVAILABLE_SUPPLY,
+    BITCOIN_ADOPTION_FLOOR,
+    EXTERNAL_BTC_HOLDING_FRACTION
+} from '$lib/game/constants/gameConstants';
 import { logisticStep } from '$lib/game/macro/dynamics/odeHelpers';
 import { getInflationAdjustedBaseline } from '$lib/game/market/baselines';
 import { isFiatOrTransitional } from '../monetaryStandard';
@@ -11,7 +15,7 @@ import { getBtcSupplyInfo } from './bitcoinTrading';
 const BTC_SUPPLY_DECAY_RATE = 0.005; // 0.5% per year
 
 /** Daily growth rate for logistic dA/dt = k*A*(1-A/100). Kept low so passive adoption is slow when no one is buying. */
-const LOGISTIC_BASE_DAILY_K = 0.00023;
+const LOGISTIC_BASE_DAILY_K = 0.00027;
 const BTC_ADOPTION_CAP = 100;
 
 /** Price must be at least this ratio above inflation-adjusted baseline to allow accelerated adoption. */
@@ -30,7 +34,7 @@ const BTC_ADOPTION_UTILIZATION_THRESHOLD = 0.23;
 const BTC_ADOPTION_UTILIZATION_K_BONUS = 0.0007;
 /** Noise applied to k only when meaningfulBuying; when passive, k stays at base rate to avoid exponential-looking growth. */
 const BTC_ADOPTION_NOISE_SCALE = 0.008;
-const BTC_ADOPTION_PASSIVE_NOISE_SCALE = 0.0007;
+const BTC_ADOPTION_PASSIVE_NOISE_SCALE = 0.0009;
 
 /**
  * Update Bitcoin adoption via logistic S-curve: dA/dt = k*A*(1-A/100).
@@ -80,6 +84,6 @@ export function updateBitcoinAdoption(macro: MacroState, gameState: GameState): 
     const boundedNoise = (Math.random() - 0.5) * 2 * noiseScale;
     k = Math.max(0, k + boundedNoise);
 
-    const A = macro.bitcoinAdoption;
+    const A = Math.max(BITCOIN_ADOPTION_FLOOR, macro.bitcoinAdoption);
     macro.bitcoinAdoption = logisticStep(A, k, BTC_ADOPTION_CAP, 1);
 }
