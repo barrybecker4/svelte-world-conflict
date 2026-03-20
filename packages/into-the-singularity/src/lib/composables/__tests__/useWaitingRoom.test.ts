@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { installCustomEventStub, resetWaitingRoomMocks } from './support/waitingRoomTestSupport';
 
 const mocks = vi.hoisted(() => {
     const socketInstances: Array<{
@@ -89,25 +90,8 @@ import { useWaitingRoom } from '../useWaitingRoom';
 
 describe('useWaitingRoom', () => {
     beforeEach(() => {
-        mocks.fetchWaitingRoomGame.mockReset();
-        mocks.startWaitingRoomGame.mockReset();
-        mocks.leaveWaitingRoomGame.mockReset();
-        mocks.loadWaitingRoomCreator.mockReset();
-        mocks.clearWaitingRoomCreator.mockReset();
-        mocks.logger.warn.mockReset();
-        mocks.logger.error.mockReset();
-        mocks.socketInstances.length = 0;
-
-        vi.stubGlobal(
-            'CustomEvent',
-            class CustomEvent<T> {
-                detail: T;
-
-                constructor(_name: string, init: { detail: T }) {
-                    this.detail = init.detail;
-                }
-            }
-        );
+        resetWaitingRoomMocks(mocks);
+        installCustomEventStub();
     });
 
     function createComposable() {

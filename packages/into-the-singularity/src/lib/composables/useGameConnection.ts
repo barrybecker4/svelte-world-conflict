@@ -4,8 +4,7 @@ import {
     TICK_POLL_MS,
     IDLE_SLOW_POLL_MS,
     IDLE_DELAY_MS,
-    fetchTickPayload,
-    extractRecordFromTickResult,
+    runTickPoll,
     getTickIntervalFromFocus,
     isDocumentVisible
 } from '$lib/composables/gameConnectionTickPolling';
@@ -33,14 +32,10 @@ export function useGameConnection() {
     function createTickPoller() {
         return createGameConnectionPoller(async () => {
             if (connectedGameId == null || connectedOnGameUpdate == null) return;
-
-            const result = await fetchTickPayload(connectedGameId);
-            if (!result) return;
-            if (result.status === 'COMPLETED') stopTickPolling();
-            if (!result.gameState) return;
-
-            const record = extractRecordFromTickResult(result);
-            connectedOnGameUpdate(result.gameState, record);
+            await runTickPoll(connectedGameId, {
+                onGameUpdate: connectedOnGameUpdate,
+                stopPolling: stopTickPolling
+            });
         });
     }
 

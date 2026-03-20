@@ -1,4 +1,5 @@
 import type { GameStateData, Company, GameState, PlayerRecord } from '$lib/game/types';
+import { getGameEndCompanies } from './gameEndCompanies';
 
 export interface StandingRow {
     rank: number;
@@ -14,19 +15,12 @@ export interface MyEndStats {
     milestonesReached: string[];
 }
 
-function companiesArray(state: GameStateData | GameState | null): Company[] {
-    if (!state?.companies) return [];
-    const c = state.companies;
-    if (c instanceof Map) return Array.from(c.values());
-    return Object.values(c as Record<string, Company>);
-}
-
 export function getEndGameStandings(
     gameStateData: GameStateData | GameState | null,
     players: PlayerRecord[],
     myCompanyId: string | null
 ): StandingRow[] {
-    const companies = companiesArray(gameStateData);
+    const companies = getGameEndCompanies(gameStateData);
     const byNetWorth = [...companies]
         .filter((c): c is Company => c != null && c.name != null)
         .sort((a, b) => (b.netWorth ?? 0) - (a.netWorth ?? 0));

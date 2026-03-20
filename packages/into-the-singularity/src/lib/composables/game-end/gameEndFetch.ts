@@ -41,22 +41,38 @@ export function startGameEndPoll(
         }, GAME_END_POLL_MILLISECONDS);
     }
 
+    function shouldContinuePolling(data: GameFetchData | null): boolean {
+        if (shouldStop()) return false;
+        if (data == null) return true;
+        if (data.status === 'COMPLETED') return false;
+        return true;
+    }
+
+    function handlePollData(data: GameFetchData): void {
+        onData(data);
+    }
+
+    function scheduleIfNeeded(data: GameFetchData | null, runPoll: () => Promise<void>): void {
+        if (!shouldContinuePolling(data)) return;
+        scheduleNextPoll(runPoll);
+    }
+
+    function shouldIgnoreFetchError(controller: AbortController): boolean {
+        if (controller.signal.aborted) return true;
+        return shouldStop();
+    }
+
     async function runPoll(): Promise<void> {
         if (shouldStop()) return;
 
-        currentController = new AbortController();
+        const controller = new AbortController();
+        currentController = controller;
         try {
-            const data = await fetchGameEndData(resolvedGameId, currentController.signal);
-            if (shouldStop() || data == null) {
-                if (!shouldStop()) scheduleNextPoll(runPoll);
-                return;
-            }
-
-            onData(data);
-            if (data.status === 'COMPLETED') return;
-            scheduleNextPoll(runPoll);
+            const data = await fetchGameEndData(resolvedGameId, controller.signal);
+            if (data != null) handlePollData(data);
+            scheduleIfNeeded(data, runPoll);
         } catch (error) {
-            if (currentController.signal.aborted || shouldStop()) return;
+            if (shouldIgnoreFetchError(controller)) return;
             logger.warn('Failed to fetch game-end state:', error);
             scheduleNextPoll(runPoll);
         } finally {

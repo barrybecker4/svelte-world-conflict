@@ -1,4 +1,5 @@
 import type { GameStateData } from '$lib/game/types';
+import { logger } from 'multiplayer-framework/shared';
 
 export const TICK_POLL_MS = 1000;
 export const IDLE_SLOW_POLL_MS = 10_000;
@@ -19,17 +20,23 @@ export interface GameEndRecord {
     endReason?: string;
 }
 
+interface TickProcessingCallbacks {
+    onGameUpdate: GameUpdateCallback;
+    stopPolling: () => void;
+}
+
 export async function fetchTickPayload(gameId: string): Promise<TickResult | null> {
     try {
         const response = await fetch(`/api/game/${gameId}/tick`, { method: 'POST' });
         if (!response.ok) return null;
         return (await response.json()) as TickResult;
-    } catch {
+    } catch (error) {
+        logger.warn('Failed to fetch tick payload:', error);
         return null;
     }
 }
 
-function hasAnyGameEndField(result: TickResult): boolean {
+function hasAnyGameEndField(result: GameEndRecord): boolean {
     return (
         result.status != null ||
         result.winnerCompanyId != null ||
@@ -39,25 +46,14 @@ function hasAnyGameEndField(result: TickResult): boolean {
 }
 
 export function extractRecordFromTickResult(result: TickResult): GameEndRecord | undefined {
-    if (!hasAnyGameEndField(result)) return undefined;
-    return {
-        status: result.status,
-        winnerCompanyId: result.winnerCompanyId,
-        winnerCompanyName: result.winnerCompanyName,
-        endReason: result.endReason
-    };
+    return extractRecordFromMessage(result);
 }
 
 export function extractRecordFromMessage(
     message: GameEndRecord | null | undefined
 ): GameEndRecord | undefined {
     if (!message) return undefined;
-    const hasAny =
-        message.status != null ||
-        message.winnerCompanyId != null ||
-        message.winnerCompanyName != null ||
-        message.endReason != null;
-    if (!hasAny) return undefined;
+    if (!hasAnyGameEndField(message)) return undefined;
     return {
         status: message.status,
         winnerCompanyId: message.winnerCompanyId,
@@ -90,6 +86,25 @@ export type GameUpdateCallback = (
     gameRecord?: GameEndRecord
 ) => void;
 
+export function processTickResult(
+    result: TickResult,
+    callbacks: TickProcessingCallbacks
+): void {
+    if (result.status === 'COMPLETED') callbacks.stopPolling();
+    if (!result.gameState) return;
+    const record = extractRecordFromTickResult(result);
+    callbacks.onGameUpdate(result.gameState, record);
+}
+
+export async function runTickPoll(
+    gameId: string,
+    callbacks: TickProcessingCallbacks
+): Promise<void> {
+    const result = await fetchTickPayload(gameId);
+    if (!result) return;
+    processTickResult(result, callbacks);
+}
+
 export function buildTickCallback(
     gameId: string,
     onGameUpdate: GameUpdateCallback,
@@ -97,11 +112,6 @@ export function buildTickCallback(
 ): () => Promise<void> {
     return async () => {
         if (!isDocumentVisible()) return;
-        const result = await fetchTickPayload(gameId);
-        if (!result) return;
-        if (result.status === 'COMPLETED') stopPolling();
-        if (!result.gameState) return;
-        const record = extractRecordFromTickResult(result);
-        onGameUpdate(result.gameState, record);
+        await runTickPoll(gameId, { onGameUpdate, stopPolling });
     };
 }

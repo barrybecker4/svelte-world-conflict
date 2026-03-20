@@ -2,6 +2,7 @@ import { get } from 'svelte/store';
 import { gameState } from '$lib/stores/gameState';
 import { updateGameState } from '$lib/stores/gameState';
 import type { GameState, PlayerRecord } from '$lib/game/types';
+import { logger } from 'multiplayer-framework/shared';
 
 export const MIN_TIME_RATE = 0;
 export const MAX_TIME_RATE = 10;
@@ -58,7 +59,7 @@ export async function syncLocalVoteBeforeRetry(
         const clampedRate = clampTimeRate(rate);
         state.timeControl.playerVotes.set(playerId, clampedRate);
         context.incrementVoteUpdateCounter();
-    } catch {
-        // ignore
+    } catch (error) {
+        logger.warn('Failed to sync local vote before retry:', error);
     }
 }
