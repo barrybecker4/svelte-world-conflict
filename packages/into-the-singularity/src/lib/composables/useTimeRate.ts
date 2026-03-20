@@ -47,41 +47,67 @@ export function useTimeRate(context: UseTimeRateContext) {
         pendingTimeRateRequest = null;
     }
 
+    function buildTimeRateVoteRequest(
+        requestContext: { gameId: string; playerId: string },
+        rate: number,
+        signal: AbortSignal
+    ): [string, RequestInit, { maxRetries: number; onBeforeRetry: () => Promise<void> }] {
+        const url = `/api/game/${requestContext.gameId}/action`;
+        const requestOptions: RequestInit = {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: buildTimeRateVoteRequestBody(requestContext.playerId, rate),
+            signal
+        };
+        const retryOptions = {
+            maxRetries: 3,
+            onBeforeRetry: () => syncLocalVoteBeforeRetry(requestContext.gameId, context, rate)
+        };
+        return [url, requestOptions, retryOptions];
+    }
+
+    async function performTimeRateVoteRequest(
+        requestContext: { gameId: string; playerId: string },
+        rate: number,
+        controller: AbortController
+    ): Promise<Response> {
+        const [url, requestOptions, retryOptions] = buildTimeRateVoteRequest(
+            requestContext,
+            rate,
+            controller.signal
+        );
+        return fetchWithConflictRetry(url, requestOptions, retryOptions);
+    }
+
+    async function handleTimeRateVoteFailure(response: Response): Promise<void> {
+        if (response.ok) return;
+        const errorText = await response.text();
+        logger.error(`Failed to send time vote: ${errorText}`);
+    }
+
+    function handleTimeRateVoteError(error: unknown): void {
+        if (error instanceof Error && error.name === 'AbortError') return;
+        logger.error('Error sending time vote:', error);
+    }
+
+    function clearPendingController(controller: AbortController): void {
+        if (pendingTimeRateRequest !== controller) return;
+        pendingTimeRateRequest = null;
+    }
+
     async function sendTimeRateVote(rate: number): Promise<void> {
         const requestContext = getVoteRequestContext();
         if (!requestContext) return;
-
         abortPendingVote();
-
         const controller = new AbortController();
         pendingTimeRateRequest = controller;
-
         try {
-            const response = await fetchWithConflictRetry(
-                `/api/game/${requestContext.gameId}/action`,
-                {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: buildTimeRateVoteRequestBody(requestContext.playerId, rate),
-                    signal: controller.signal
-                },
-                {
-                    maxRetries: 3,
-                    onBeforeRetry: () =>
-                        syncLocalVoteBeforeRetry(requestContext.gameId, context, rate)
-                }
-            );
-
-            if (response.ok) return;
-
-            const errorText = await response.text();
-            logger.error(`Failed to send time vote: ${errorText}`);
+            const response = await performTimeRateVoteRequest(requestContext, rate, controller);
+            await handleTimeRateVoteFailure(response);
         } catch (error) {
-            if (error instanceof Error && error.name === 'AbortError') return;
-            logger.error('Error sending time vote:', error);
+            handleTimeRateVoteError(error);
         } finally {
-            if (pendingTimeRateRequest !== controller) return;
-            pendingTimeRateRequest = null;
+            clearPendingController(controller);
         }
     }
 

@@ -1,4 +1,5 @@
 import type { GameStateData, GameState } from '$lib/game/types';
+import { getGameEndCompanies } from './gameEndCompanies';
 
 export interface GameEndStateSetters {
     setGameStatus: (value: string | null) => void;
@@ -7,21 +8,13 @@ export interface GameEndStateSetters {
     setGameEndReason: (value: string | undefined) => void;
 }
 
-function companiesToArray(
-    gameStateData: GameStateData | GameState
-): Array<{ status?: string; founderId?: string }> {
-    const companies = gameStateData.companies;
-    if (companies instanceof Map) return Array.from(companies.values());
-    return Object.values(companies as Record<string, { status?: string; founderId?: string }>);
-}
-
 export function computeWeWonLastStanding(
     gameStateData: GameStateData | GameState | null,
     playerId: string | null
 ): boolean {
     if (!gameStateData?.companies || !playerId) return false;
 
-    const companies = companiesToArray(gameStateData);
+    const companies = getGameEndCompanies(gameStateData);
     const nonBankrupt = companies.filter((company) => company?.status !== 'bankrupt');
     if (nonBankrupt.length !== 1) return false;
     return nonBankrupt[0]?.founderId === playerId;

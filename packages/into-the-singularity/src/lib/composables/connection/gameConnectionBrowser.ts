@@ -42,21 +42,30 @@ export function registerGameConnectionFocusHandler(
         blurTimeoutId = null;
     }
 
+    function handleFocusedWindow(): void {
+        clearBlurTimeout();
+        callbacks.onFocused();
+    }
+
+    function runIdleBlurCallbackWhenStillBlurred(): void {
+        blurTimeoutId = null;
+        if (document.hidden) return;
+        if (document.hasFocus()) return;
+        callbacks.onIdleBlur();
+    }
+
+    function scheduleIdleBlurCallback(): void {
+        clearBlurTimeout();
+        blurTimeoutId = setTimeout(runIdleBlurCallbackWhenStillBlurred, callbacks.idleDelayMilliseconds);
+    }
+
     const handleFocusChange = (): void => {
         if (document.hidden) return;
         if (document.hasFocus()) {
-            clearBlurTimeout();
-            callbacks.onFocused();
+            handleFocusedWindow();
             return;
         }
-
-        clearBlurTimeout();
-        blurTimeoutId = setTimeout(() => {
-            blurTimeoutId = null;
-            if (document.hidden) return;
-            if (document.hasFocus()) return;
-            callbacks.onIdleBlur();
-        }, callbacks.idleDelayMilliseconds);
+        scheduleIdleBlurCallback();
     };
 
     window.addEventListener('focus', handleFocusChange);
