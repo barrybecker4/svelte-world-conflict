@@ -1,7 +1,7 @@
 import type { GameRecord } from '$lib/game/types';
 import type { GameStorage } from '../storage/GameStorage';
 import { VersionConflictError } from '../storage/GameStorage';
-import { WebSocketNotifications } from '../websocket/WebSocketNotifications';
+import { notifyGameUpdateSafe } from '../websocket/notifyGameUpdateSafe';
 import type { GameLoop } from './GameLoop';
 
 const BROADCAST_INTERVAL_MS = 5000;
@@ -28,6 +28,6 @@ export async function persistTickState(
     if (!shouldBroadcast) return true;
     active.lastBroadcast = now;
     game.gameState = active.loop.getState();
-    WebSocketNotifications.gameUpdate(game).catch(() => {});
+    notifyGameUpdateSafe(game, game.gameId);
     return true;
 }

@@ -6,6 +6,11 @@
     import JoinGameDialog from '$lib/components/lobby/JoinGameDialog.svelte';
     import NameInputDialog from '$lib/components/lobby/NameInputDialog.svelte';
     import GameCard from '$lib/components/lobby/GameCard.svelte';
+    import {
+        asLobbyGamesForSharedUi,
+        isGameCreatedMessage,
+        reduceLobbyGamesAfterWebSocketMessage
+    } from '$lib/routes/home/homeLobbyWebSocket';
     import { fetchGamesForLobby, submitJoinGame, submitCreateGame } from '$lib/routes/home/lobbyState';
     import type { LobbyGame, GameCreatedPayload } from '$lib/routes/home/lobbyState';
     import { loadPlayerName, savePlayerName } from '$lib/client/stores/clientStorage';
@@ -30,19 +35,17 @@
     let pendingJoinGameId = $state<string | null>(null);
     let pendingJoinSlotIndex = $state<number | null>(null);
     let isInitialLoad = $state(true);
+    const lobbyGames = $derived(asLobbyGamesForSharedUi(games));
 
     useLobbyWebSocket({
         config: WEBSOCKET_CONFIG,
         gameIdentifier: 'into-the-singularity',
         onUpdate: (msg) => {
-            if (msg?.event === 'gameCreated' && msg?.game) {
-                const g = msg.game as LobbyGame;
-                if (!games.some(x => x.gameId === g.gameId)) {
-                    games = [g, ...games].sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0));
-                }
-            } else {
-                loadGamesWithRetry();
+            if (isGameCreatedMessage(msg)) {
+                games = reduceLobbyGamesAfterWebSocketMessage(games, msg);
+                return;
             }
+            loadGames();
         },
         enabled: () => currentView === 'lobby' && !showNameInput,
         onError: (err) => {
@@ -57,7 +60,7 @@
             playerName = stored;
             userName = stored;
             showNameInput = false;
-            loadGamesWithRetry();
+            loadGames();
         }
     });
 
@@ -74,13 +77,6 @@
         } finally {
             loading = false;
             isInitialLoad = false;
-        }
-    }
-
-    async function loadGamesWithRetry() {
-        await loadGames();
-        if (games.length === 0) {
-            setTimeout(() => loadGames(), 1000);
         }
     }
 
@@ -187,7 +183,7 @@
             gameTitle="Into the Singularity™"
             {playerName}
             showNameInput={false}
-            games={games as { gameId: string; status: string; playerCount: number; maxPlayers: number; createdAt: number; players?: { slotIndex: number; name: string }[] }[]}
+            games={lobbyGames}
             {loading}
             {error}
             useGameCard={true}

@@ -1,0 +1,85 @@
+import { json } from '@sveltejs/kit';
+import { GameStorage } from '$lib/server/storage/GameStorage';
+import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifications';
+import { logger } from 'multiplayer-framework/shared';
+import type { GameRecord, PlayerRecord } from '$lib/game/types';
+
+export type LeaveGameBody = {
+    playerId: string;
+};
+
+export async function handleLeaveGame(
+    body: LeaveGameBody,
+    gameId: string,
+    platform: App.Platform
+): Promise<Response> {
+    const playerId = body.playerId;
+    if (!playerId) {
+        return json({ error: 'Player ID is required' }, { status: 400 });
+    }
+
+    const storage = GameStorage.create(platform);
+    const game = await storage.getGame(gameId);
+    if (!game) {
+        return json({ error: 'Game not found' }, { status: 404 });
+    }
+
+    const player = game.players.find(candidate => candidate.playerId === playerId);
+    if (!player) {
+        return json({ error: 'Player not found in this game' }, { status: 404 });
+    }
+
+    if (game.status === 'ACTIVE') {
+        await storage.deleteGame(gameId);
+        logger.info(`Player ${player.name} left active game ${gameId} (recorded as abandoned)`);
+        return json({
+            success: true,
+            message: 'Left game',
+            gameDeleted: true
+        });
+    }
+
+    if (game.status !== 'PENDING') {
+        return json({ error: 'Can only leave pending or active games' }, { status: 400 });
+    }
+
+    const remainingHumans = game.players.filter(candidate => !candidate.isAI && candidate.playerId !== playerId);
+    if (remainingHumans.length === 0) {
+        return deleteGameWhenAllLeft(storage, gameId);
+    }
+
+    return removePlayerAndNotify(storage, game, gameId, playerId, player);
+}
+
+async function deleteGameWhenAllLeft(storage: GameStorage, gameId: string): Promise<Response> {
+    await storage.deleteGame(gameId);
+    logger.info(`Deleted pending game ${gameId} - all humans left`);
+    return json({
+        success: true,
+        message: 'Game deleted - all players left',
+        gameDeleted: true
+    });
+}
+
+async function removePlayerAndNotify(
+    storage: GameStorage,
+    game: GameRecord,
+    gameId: string,
+    playerId: string,
+    player: PlayerRecord
+): Promise<Response> {
+    const updatedPlayers = game.players.filter(candidate => candidate.playerId !== playerId);
+    const updatedGame = {
+        ...game,
+        players: updatedPlayers,
+        lastUpdateAt: Date.now()
+    };
+    await storage.saveGame(updatedGame);
+    logger.info(`Player ${player.name} left pending game ${gameId}`);
+    await WebSocketNotifications.playerLeft(gameId, playerId, updatedGame);
+    return json({
+        success: true,
+        message: `${player.name} left the game`,
+        game: updatedGame
+    });
+}

@@ -1,16 +1,11 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import {
-    getHumanPlayerIds,
-    handleApiError,
-    requirePlatform,
-    serializeGameStateForResponse
-} from '$lib/server/api-utils';
+import { handleApiError, requirePlatform } from '$lib/server/api-utils';
 import { GameStorage } from '$lib/server/storage/GameStorage';
 import { processGameTick } from '$lib/server/game/GameLoopService';
 import { getWinnerCompanyName } from '$lib/server/game/getWinnerCompanyName';
-import type { GameRecord, GameState, GameStateData } from '$lib/game/types';
-import { deserializeGameState } from '$lib/game/state/gameStateDeserializer';
+import type { GameRecord } from '$lib/game/types';
+import { buildTickResponsePayload, getSerializedStateForResponse } from '$lib/server/routes/tickResponse';
 
 export const POST: RequestHandler = async ({ params, platform }) => {
     try {
@@ -52,48 +47,7 @@ async function getUpdatedGameAfterTick(
     return null;
 }
 
-function getSerializedStateForResponse(
-    updatedGame: GameRecord | null
-): GameStateData | undefined {
-    if (!updatedGame?.gameState) {
-        return undefined;
-    }
-    const rawState = updatedGame.gameState as GameState | import('$lib/game/types').GameStateData;
-    const deserialized = deserializeGameState(rawState);
-    const humanPlayerIds = getHumanPlayerIds(updatedGame);
-    const humanIds = humanPlayerIds.size > 0 ? humanPlayerIds : undefined;
-    return serializeGameStateForResponse(deserialized, humanIds);
-}
-
 function getWinnerNameOrNull(updatedGame: GameRecord | null): string | null {
     if (!updatedGame) return null;
     return getWinnerCompanyName(updatedGame);
-}
-
-function formatCurrentDateForResponse(updatedState: GameState | null | undefined): string | undefined {
-    if (!updatedState?.currentDate) return undefined;
-    const currentDateRaw = updatedState.currentDate;
-    return currentDateRaw instanceof Date ? currentDateRaw.toISOString() : String(currentDateRaw);
-}
-
-function buildTickResponsePayload(
-    stateChanged: boolean,
-    updatedGame: GameRecord | null,
-    serializedState: GameStateData | undefined,
-    winnerCompanyName: string | null
-): Record<string, unknown> {
-    const updatedState = updatedGame?.gameState;
-    const currentDate = formatCurrentDateForResponse(updatedState);
-    const message = stateChanged ? 'Tick processed, state updated' : 'Tick processed, no changes';
-    return {
-        success: true,
-        stateChanged,
-        currentDate,
-        gameState: serializedState,
-        status: updatedGame?.status,
-        winnerCompanyId: updatedGame?.winnerCompanyId,
-        winnerCompanyName: winnerCompanyName ?? undefined,
-        endReason: updatedGame?.endReason,
-        message
-    };
 }
