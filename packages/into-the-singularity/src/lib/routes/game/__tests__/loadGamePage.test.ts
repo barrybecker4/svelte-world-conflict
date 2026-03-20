@@ -46,12 +46,10 @@ describe('normalizeStatus', () => {
 });
 
 describe('parseGameResponse', () => {
-    it('returns minimal shape for empty raw', () => {
+    it('returns null for empty raw', () => {
         const raw = {};
         const result = parseGameResponse(raw);
-        expect(result.status).toBe('');
-        expect(result.players).toEqual([]);
-        expect(result.pendingConfiguration).toBeUndefined();
+        expect(result).toBeNull();
     });
 
     it('parses full shape', () => {
@@ -62,17 +60,18 @@ describe('parseGameResponse', () => {
             pendingConfiguration: { maxPlayers: 4 }
         };
         const result = parseGameResponse(raw as Record<string, unknown>);
-        expect(result.status).toBe('PENDING');
-        expect(result.gameId).toBe('its-1');
-        expect(result.players).toHaveLength(1);
-        expect(result.players[0]).toEqual({ playerId: 'p1', name: 'Alice' });
-        expect(result.pendingConfiguration).toEqual({ maxPlayers: 4 });
+        expect(result).not.toBeNull();
+        expect(result?.status).toBe('PENDING');
+        expect(result?.gameId).toBe('its-1');
+        expect(result?.players).toHaveLength(1);
+        expect(result?.players[0]).toEqual({ playerId: 'p1', name: 'Alice' });
+        expect(result?.pendingConfiguration).toEqual({ maxPlayers: 4 });
     });
 
     it('uses empty array when players is not array', () => {
         const raw = { status: 'PENDING', players: null };
         const result = parseGameResponse(raw as Record<string, unknown>);
-        expect(result.players).toEqual([]);
+        expect(result?.players).toEqual([]);
     });
 });
 

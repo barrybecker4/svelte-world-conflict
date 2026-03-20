@@ -1,0 +1,147 @@
+import { json } from '@sveltejs/kit';
+import { executeAction } from '$lib/server/routes/actionHandlers';
+import { actionErrorToStatus, buildActionPayload, parseActionType } from '$lib/server/routes/actionRouteHelpers';
+import { GameStorage } from '$lib/server/storage/GameStorage';
+import { getHumanPlayerIds, saveGameWithConflictHandling, serializeGameStateForResponse } from '$lib/server/api-utils';
+import { getGameState, processGameTick, refreshGameLoopCacheAfterExternalSave } from '$lib/server/game/GameLoopService';
+import { notifyGameUpdateSafe } from '$lib/server/websocket/notifyGameUpdateSafe';
+import type { GameRecord, GameStateData } from '$lib/game/types';
+import { logger } from 'multiplayer-framework/shared';
+import type { ActionType } from './actionHandlers';
+
+type ActionRequestBody = {
+    action: string;
+    playerId: string;
+    data: unknown;
+};
+
+type ActionExecutionContext = {
+    gameId: string;
+    storage: GameStorage;
+    game: GameRecord;
+    actionType: ActionType;
+    playerId: string;
+    data: unknown;
+};
+
+export async function handleActionPost(params: {
+    gameId: string;
+    body: ActionRequestBody;
+    platform: App.Platform;
+}): Promise<Response> {
+    const actionType = parseActionType(params.body.action);
+    if (!actionType) {
+        return json({ error: `Invalid action: ${params.body.action}` }, { status: 400 });
+    }
+
+    const storage = GameStorage.create(params.platform);
+    const game = await storage.getGame(params.gameId);
+    if (!game || !game.gameState) {
+        logger.warn(`[action] Game not found: gameId=${params.gameId}`);
+        return json({ error: 'Game not found' }, { status: 404 });
+    }
+
+    return executeAndSaveAction({
+        gameId: params.gameId,
+        storage,
+        game,
+        actionType,
+        playerId: params.body.playerId,
+        data: params.body.data
+    });
+}
+
+async function executeAndSaveAction(context: ActionExecutionContext): Promise<Response> {
+    const result = executeAction({
+        game: context.game,
+        playerId: context.playerId,
+        action: context.actionType,
+        data: context.data
+    });
+    if (typeof result === 'string') {
+        const status = actionErrorToStatus(result);
+        if (status === 404) {
+            logger.warn(
+                `[action] ${context.actionType} rejected: ${result} gameId=${context.gameId} playerId=${context.playerId}`
+            );
+        }
+        return json({ error: result }, { status });
+    }
+
+    const conflictResponse = await saveGameWithConflictHandling(context.storage, context.game, context.game.lastUpdateAt || 0);
+    if (conflictResponse?.status === 409) {
+        return retryActionAfterConflict(context);
+    }
+    if (conflictResponse) {
+        return conflictResponse;
+    }
+
+    return buildSuccessResponse(
+        context.gameId,
+        context.storage,
+        context.game,
+        context.actionType,
+        result
+    );
+}
+
+async function retryActionAfterConflict(context: ActionExecutionContext): Promise<Response> {
+    const freshGame = await context.storage.getGame(context.gameId);
+    if (!freshGame?.gameState) {
+        return json({ error: 'Failed to save game due to conflict' }, { status: 409 });
+    }
+
+    const retryResult = executeAction({
+        game: freshGame,
+        playerId: context.playerId,
+        action: context.actionType,
+        data: context.data
+    });
+    if (typeof retryResult === 'string') {
+        const status = actionErrorToStatus(retryResult);
+        return json({ error: retryResult }, { status });
+    }
+
+    const retryConflictResponse = await saveGameWithConflictHandling(
+        context.storage,
+        freshGame,
+        freshGame.lastUpdateAt || 0
+    );
+    if (retryConflictResponse) {
+        return retryConflictResponse;
+    }
+
+    return buildSuccessResponse(context.gameId, context.storage, freshGame, context.actionType, retryResult);
+}
+
+async function buildSuccessResponse(
+    gameId: string,
+    storage: GameStorage,
+    game: GameRecord,
+    actionType: ActionType,
+    result: Exclude<ReturnType<typeof executeAction>, string>
+): Promise<Response> {
+    refreshGameLoopCacheAfterExternalSave(gameId, game, storage);
+    const gameStatePayload = await getGameStatePayloadForPolicyVote(actionType, gameId, game, storage);
+    notifyGameUpdateSafe(game, gameId);
+    const payload = buildActionPayload(result, gameStatePayload);
+    return json(payload);
+}
+
+async function getGameStatePayloadForPolicyVote(
+    actionType: ActionType,
+    gameId: string,
+    game: GameRecord,
+    storage: GameStorage
+): Promise<GameStateData | undefined> {
+    if (actionType !== 'policy_vote') {
+        return undefined;
+    }
+    await processGameTick(gameId, storage);
+    const stateForResponse = getGameState(gameId);
+    if (!stateForResponse) {
+        return undefined;
+    }
+    const humanIds = getHumanPlayerIds(game);
+    return serializeGameStateForResponse(stateForResponse, humanIds);
+}

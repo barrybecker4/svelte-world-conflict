@@ -5,9 +5,9 @@
 import { json } from '@sveltejs/kit';
 import { GameStorage } from '$lib/server/storage/GameStorage';
 import { saveGameWithConflictHandling } from '$lib/server/api-utils';
-import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifications';
 import { deserializeGameState } from '$lib/game/state/gameStateDeserializer';
 import type { GameRecord } from '$lib/game/types';
+import { notifyGameUpdateSafe } from '$lib/server/websocket/notifyGameUpdateSafe';
 
 export async function handleReconnect(
     platform: App.Platform,
@@ -35,8 +35,7 @@ export async function handleReconnect(
         return conflictResponse;
     }
 
-    const notifyPromise = WebSocketNotifications.gameUpdate(game);
-    notifyPromise.catch(() => {});
+    notifyGameUpdateSafe(game, gameId);
     return json({ success: true, message: 'Reconnect processed; away state cleared' });
 }
 
@@ -112,8 +111,7 @@ async function markActivePlayerAway(
         return conflictResponse;
     }
 
-    const notifyPromise = WebSocketNotifications.gameUpdate(game);
-    notifyPromise.catch(() => {});
+    notifyGameUpdateSafe(game, game.gameId);
 
     return json({
         success: true,

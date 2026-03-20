@@ -5,7 +5,7 @@
     import GameView from '$lib/components/GameView.svelte';
     import WaitingRoom from '$lib/components/waitingRoom/WaitingRoom.svelte';
     import { loadGamePage } from '$lib/routes/game/loadGamePage';
-    import type { PendingGameConfiguration, PlayerRecord } from '$lib/game/types';
+    import type { GamePageData, PendingGamePageData } from '$lib/routes/game/loadGamePage';
 
     let loading = $state(true);
     let error = $state<string | null>(null);
@@ -14,16 +14,17 @@
     const gameId = $derived($page.params.gameId);
 
     onMount(async () => {
-        const id = gameId ?? '';
-        const result = await loadGamePage(id);
-        loading = false;
-        error = result.error;
-        gameData = result.gameData;
+        await reloadGamePage();
     });
 
     async function handleGameStarted() {
+        await reloadGamePage();
+    }
+
+    async function reloadGamePage() {
         const id = gameId ?? '';
         const result = await loadGamePage(id);
+        loading = false;
         error = result.error;
         gameData = result.gameData;
     }
@@ -32,14 +33,12 @@
         goto('/');
     }
 
+    function isPendingGameData(data: GamePageData | null): data is PendingGamePageData {
+        return data?.status === 'PENDING';
+    }
+
     const waitingRoomGame = $derived(
-        gameData && gameData.status === 'PENDING'
-            ? (gameData as {
-                status: string;
-                players: PlayerRecord[];
-                pendingConfiguration?: PendingGameConfiguration;
-            })
-            : null
+        isPendingGameData(gameData) ? gameData : null
     );
     const showGameView = $derived(
         gameData &&

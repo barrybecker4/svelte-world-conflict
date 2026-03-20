@@ -9,13 +9,23 @@ import type { GameStateData, PendingGameConfiguration, PlayerRecord } from '$lib
 import { logger } from 'multiplayer-framework/shared';
 import { validateGameId } from '$lib/utils/gameId';
 
-export type GamePageData = {
-    status: string;
+type BaseGamePageData = {
     gameId?: string;
     players: PlayerRecord[];
-    pendingConfiguration?: PendingGameConfiguration;
     [key: string]: unknown;
 };
+
+export type PendingGamePageData = BaseGamePageData & {
+    status: 'PENDING';
+    pendingConfiguration?: PendingGameConfiguration;
+};
+
+export type ActiveOrCompletedGamePageData = BaseGamePageData & {
+    status: 'ACTIVE' | 'COMPLETED';
+    pendingConfiguration?: PendingGameConfiguration;
+};
+
+export type GamePageData = PendingGamePageData | ActiveOrCompletedGamePageData;
 
 export type LoadGameResult = {
     error: string | null;
@@ -27,8 +37,11 @@ function getFetchErrorFromResponse(response: Response, body: unknown): string {
     return parsed?.error ?? 'Failed to load game';
 }
 
-export function parseGameResponse(raw: Record<string, unknown>): GamePageData {
-    const status = String(raw?.status ?? '');
+export function parseGameResponse(raw: Record<string, unknown>): GamePageData | null {
+    const status = normalizeStatus(String(raw?.status ?? ''));
+    if (status !== 'PENDING' && status !== 'ACTIVE' && status !== 'COMPLETED') {
+        return null;
+    }
     const players = Array.isArray(raw?.players) ? (raw.players as PlayerRecord[]) : [];
     const pendingConfiguration = raw.pendingConfiguration as PendingGameConfiguration | undefined;
     return {
@@ -76,10 +89,7 @@ async function loadGameStateIfNeeded(gameId: string): Promise<boolean> {
     return true;
 }
 
-async function handleLoadResult(
-    data: GamePageData,
-    gameId: string
-): Promise<LoadGameResult> {
+async function handleLoadResult(data: GamePageData, gameId: string): Promise<LoadGameResult> {
     const status = data.status;
     if (status === 'PENDING') {
         return { error: null, gameData: data };
@@ -98,9 +108,7 @@ async function handleLoadResult(
     };
 }
 
-async function fetchGameAndParse(
-    gameId: string
-): Promise<{ error: string | null; gameData: GamePageData | null }> {
+async function fetchGameAndParse(gameId: string): Promise<{ error: string | null; gameData: GamePageData | null }> {
     const url = `/api/game/${gameId}`;
     const response = await fetch(url);
     if (!response.ok) {
@@ -110,6 +118,14 @@ async function fetchGameAndParse(
     }
     const raw = (await response.json()) as Record<string, unknown>;
     const gameData = parseGameResponse(raw);
+    if (!gameData) {
+        const status = String(raw?.status ?? '');
+        logger.warn(`Unknown game status: ${status}`);
+        return {
+            error: `Unknown game status: ${status}. Expected PENDING, ACTIVE, or COMPLETED.`,
+            gameData: null
+        };
+    }
     return { error: null, gameData };
 }
 
@@ -126,9 +142,7 @@ export async function loadGamePage(gameId: string): Promise<LoadGameResult> {
         if (result.error) {
             return { error: result.error, gameData: null };
         }
-        const data = result.gameData!;
-        data.status = normalizeStatus(data.status);
-        return handleLoadResult(data, gameId);
+        return handleLoadResult(result.gameData!, gameId);
     } catch (error) {
         const message = error instanceof Error ? error.message : 'Failed to load game';
         return { error: message, gameData: null };
