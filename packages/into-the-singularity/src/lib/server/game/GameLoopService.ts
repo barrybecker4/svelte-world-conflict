@@ -21,13 +21,18 @@ import {
     mergeMacroHistoryIfLonger,
     type ActiveLoopEntry
 } from './gameLoopMerge';
-
-const activeLoops = new Map<string, ActiveLoopEntry>();
+import {
+    deleteActiveLoop,
+    getActiveGameState,
+    getActiveLoop,
+    getActiveLoopIds,
+    getOrCreateActiveLoop,
+    hasActiveLoop,
+    setActiveLoop
+} from './activeGameLoopRegistry';
+import { persistTickState } from './persistTickState';
 
 const TICK_INTERVAL_MS = 1000; // Process ticks every 1 second (client requests at this interval)
-const BROADCAST_INTERVAL_MS = 5000; // Larger interval reduces worker heap pressure (OOM mitigation)
-/** At most one PUT /state per game per this interval (reduces DO compute and heap churn). */
-const SAVE_THROTTLE_MS = 4000;
 
 /**
  * Minimum real-time interval between game ticks.
@@ -41,7 +46,7 @@ const MIN_TICK_INTERVAL_MS = 800;
  * Start the game loop for a game
  */
 export async function startGameLoop(gameId: string, storage: GameStorage): Promise<void> {
-    if (activeLoops.has(gameId)) {
+    if (hasActiveLoop(gameId)) {
         logger.warn(`[GameLoopService] Game loop already running for ${gameId}`);
         return;
     }
@@ -55,7 +60,7 @@ export async function startGameLoop(gameId: string, storage: GameStorage): Promi
     // Deserialize game state to ensure proper Map structures
     const gameState = deserializeGameState(game.gameState);
     const gameLoop = new GameLoop(gameState);
-    activeLoops.set(gameId, {
+    setActiveLoop(gameId, {
         loop: gameLoop,
         game,
         lastTick: Date.now(),
@@ -71,7 +76,7 @@ export async function startGameLoop(gameId: string, storage: GameStorage): Promi
  * Stop the game loop for a game
  */
 export function stopGameLoop(gameId: string): void {
-    if (activeLoops.delete(gameId)) {
+    if (deleteActiveLoop(gameId)) {
         logger.debug(`[GameLoopService] Stopped game loop for ${gameId}`);
     }
 }
@@ -85,7 +90,7 @@ export function stopGameLoop(gameId: string): void {
  * and OOM risk for long-idle games). Only loads from storage when starting a new loop or on save conflict.
  */
 export async function processGameTick(gameId: string, storage: GameStorage): Promise<GameRecord | null> {
-    const existing = activeLoops.get(gameId);
+    const existing = getActiveLoop(gameId);
     let game: GameRecord | null;
 
     if (existing) {
@@ -155,90 +160,28 @@ export async function processGameTick(gameId: string, storage: GameStorage): Pro
     game.lastTickAt = now;
     if (stateChanged) game.gameState = currentState;
 
-    const saveSucceeded = await persistTickState(gameId, game, storage, active, now, stateChanged);
+    const saveSucceeded = await persistTickState(game, storage, active, now, stateChanged);
     if (!saveSucceeded) {
         const fresh = await reloadAndMergeGameStateAfterConflict(gameId, storage, active);
         if (fresh) {
-            if (fresh.status === 'COMPLETED') activeLoops.delete(gameId);
+            if (fresh.status === 'COMPLETED') deleteActiveLoop(gameId);
             return fresh;
         }
     }
 
     if (gameCompleted) {
         WebSocketNotifications.gameEnded(game.gameId, game).catch(() => {});
-        activeLoops.delete(gameId);
+        deleteActiveLoop(gameId);
     }
 
     return game;
-}
-
-function getOrCreateActiveLoop(
-    gameId: string,
-    gameState: GameState,
-    game: GameRecord
-): { loop: GameLoop; game: GameRecord; lastTick: number; lastBroadcast: number; lastSaveAt: number; accumulatedDays: number } {
-    const now = Date.now();
-    const existing = activeLoops.get(gameId);
-    if (existing) {
-        existing.loop = new GameLoop(existing.loop.getState());
-        existing.game = game;
-        existing.lastTick = now;
-        return existing;
-    }
-    const active = {
-        loop: new GameLoop(gameState),
-        game,
-        lastTick: now,
-        lastBroadcast: now,
-        lastSaveAt: 0,
-        accumulatedDays: 0
-    };
-    activeLoops.set(gameId, active);
-    return active;
-}
-
-/**
- * Persist tick state and broadcast. Returns false if save failed due to version conflict
- * (our state is stale - another request e.g. asset_trade saved first). Caller should reload
- * and return fresh state so clients don't receive stale data that would overwrite correct state.
- * Skips PUT /state when last save was within SAVE_THROTTLE_MS to reduce DO compute requests.
- */
-async function persistTickState(
-    gameId: string,
-    game: GameRecord,
-    storage: GameStorage,
-    active: { loop: GameLoop; lastBroadcast: number; lastSaveAt: number },
-    now: number,
-    stateChanged: boolean
-): Promise<boolean> {
-    const saveThrottled = now - active.lastSaveAt < SAVE_THROTTLE_MS;
-    if (!saveThrottled) {
-        try {
-            await storage.saveGame(game, game.lastUpdateAt || 0);
-            // lastUpdateAt is already set by saveGame from the DO PUT response; avoid extra GET /state
-            active.lastSaveAt = now;
-        } catch (error) {
-            if (error instanceof Error && error.name === 'VersionConflictError') {
-                return false;
-            }
-            throw error;
-        }
-    }
-
-    const shouldBroadcast = stateChanged || now - active.lastBroadcast >= BROADCAST_INTERVAL_MS;
-    if (shouldBroadcast) {
-        active.lastBroadcast = now;
-        game.gameState = active.loop.getState();
-        WebSocketNotifications.gameUpdate(game).catch(() => {});
-    }
-    return true;
 }
 
 /**
  * Process ticks for all active games
  */
 export async function processAllTicks(storage: GameStorage): Promise<void> {
-    const gameIds = Array.from(activeLoops.keys());
+    const gameIds = getActiveLoopIds();
 
     for (const gameId of gameIds) {
         try {
@@ -246,7 +189,7 @@ export async function processAllTicks(storage: GameStorage): Promise<void> {
         } catch (error) {
             logger.error(`[GameLoopService] Error processing tick for ${gameId}:`, error);
             // Remove from active loops on error
-            activeLoops.delete(gameId);
+            deleteActiveLoop(gameId);
         }
     }
 }
@@ -255,15 +198,14 @@ export async function processAllTicks(storage: GameStorage): Promise<void> {
  * Get game state for a game
  */
 export function getGameState(gameId: string): GameState | null {
-    const active = activeLoops.get(gameId);
-    return active ? active.loop.getState() : null;
+    return getActiveGameState(gameId);
 }
 
 /**
  * Check if a game loop is running
  */
 export function isGameLoopRunning(gameId: string): boolean {
-    return activeLoops.has(gameId);
+    return hasActiveLoop(gameId);
 }
 
 /**
@@ -276,7 +218,7 @@ export function refreshGameLoopCacheAfterExternalSave(
     savedGame: GameRecord,
     _storage: GameStorage
 ): void {
-    const active = activeLoops.get(gameId);
+    const active = getActiveLoop(gameId);
     if (!active || !savedGame.gameState) return;
     const freshDeserialized = deserializeGameState(savedGame.gameState);
     const prevState = active.loop.getState();

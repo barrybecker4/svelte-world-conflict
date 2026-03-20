@@ -107,5 +107,80 @@ describe('GameStorage', () => {
             expect((inKv as { gameId: string }).gameId).toBe('g1');
             expect(updateOpenGamesCache).toHaveBeenCalledWith(game, expect.anything());
         });
+
+        it('saves ACTIVE game to remote store and deletes stale KV key', async () => {
+            const remoteStore = (gameStorage as any).remoteContext.remoteStore;
+            const game: GameRecord = {
+                gameId: 'active-1',
+                status: 'ACTIVE',
+                players: [],
+                createdAt: 100,
+                lastUpdateAt: 200,
+                gameState: null
+            };
+            await storage.put('its_game:active-1', { stale: true });
+            await gameStorage.saveGame(game, 200);
+            expect(remoteStore.saveGame).toHaveBeenCalled();
+            const stale = await storage.get('its_game:active-1');
+            expect(stale).toBeNull();
+        });
+
+        it('saves COMPLETED game to KV and deletes remote game', async () => {
+            const remoteStore = (gameStorage as any).remoteContext.remoteStore;
+            remoteStore.loadGame.mockResolvedValue({
+                gameId: 'done-1',
+                status: 'ACTIVE',
+                players: [],
+                createdAt: 100,
+                lastUpdateAt: 100,
+                gameState: null
+            });
+            const game: GameRecord = {
+                gameId: 'done-1',
+                status: 'COMPLETED',
+                players: [],
+                createdAt: 100,
+                lastUpdateAt: 200,
+                gameState: null
+            };
+            await gameStorage.saveGame(game);
+            expect(remoteStore.deleteGame).toHaveBeenCalledWith('done-1');
+            const inKv = await storage.get('its_game:done-1');
+            expect(inKv).not.toBeNull();
+        });
+    });
+
+    describe('listOpenGames', () => {
+        it('merges DO registry, cache, and KV list without duplicates', async () => {
+            const { getOpenGamesCache } = await import('../OpenGamesCache');
+            vi.mocked(getOpenGamesCache).mockResolvedValue({
+                lastUpdated: 999,
+                games: [{ gameId: 'cache-1', createdAt: 30, players: [] }]
+            } as any);
+            const remoteStore = (gameStorage as any).remoteContext.remoteStore;
+            remoteStore.loadLobbyRegistry.mockResolvedValue({ gameIds: ['do-1'] });
+            remoteStore.loadGame.mockImplementation(async (gameId: string) => ({
+                gameId,
+                status: 'PENDING',
+                players: [],
+                createdAt: gameId === 'do-1' ? 50 : 10,
+                lastUpdateAt: 1,
+                gameState: null
+            }));
+            await storage.put(
+                'its_game:kv-1',
+                toStoredGameRecord({
+                    gameId: 'kv-1',
+                    status: 'PENDING',
+                    players: [],
+                    createdAt: 40,
+                    lastUpdateAt: 100,
+                    gameState: null
+                } as GameRecord)
+            );
+
+            const result = await gameStorage.listOpenGames();
+            expect(result.map(g => g.gameId)).toEqual(['do-1', 'kv-1', 'cache-1']);
+        });
     });
 });

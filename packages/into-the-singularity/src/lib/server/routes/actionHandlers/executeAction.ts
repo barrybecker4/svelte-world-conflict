@@ -1,0 +1,66 @@
+import { applyGameEndChecks } from '$lib/server/game/gameEndChecks';
+import { appendGameEndEvent } from '$lib/server/game/appendGameEndEvent';
+import { handleBudgetUpdate, handleInvestmentOrder, handlePolicyVote, handleRdFocus, handleTimeVote } from './basicHandlers';
+import { handleAssetTrade, handleStockBuyback } from './tradeHandlers';
+import { handleBootVote, handleDeclareBankruptcy } from './socialHandlers';
+import { ensureDeserialized, findCompanyByPlayerId } from './shared';
+import type { ActionContext, AssetTradePayload } from './types';
+
+export function executeAction(ctx: ActionContext): string | null | { assetTrade: AssetTradePayload } {
+    const { game, playerId, action, data } = ctx;
+    if (!game.gameState) return 'Game not found';
+
+    ensureDeserialized(game);
+    const company = findCompanyByPlayerId(game, playerId);
+    if (!company) return 'Company not found';
+
+    const macro = game.gameState!.macro;
+    if (macro?.awayPlayerId === playerId) {
+        macro.awayPlayerId = null;
+        macro.awayPlayerName = null;
+        macro.awaySince = undefined;
+        macro.bootVotes = new Set<string>();
+    }
+
+    let error: string | null = null;
+    let assetTradePayload: AssetTradePayload | null = null;
+    switch (action) {
+        case 'budget_update':
+            error = handleBudgetUpdate(company, data);
+            break;
+        case 'rd_focus':
+            error = handleRdFocus(company, data);
+            break;
+        case 'time_vote':
+            error = handleTimeVote(game, company, playerId, data);
+            break;
+        case 'investment_order':
+            error = handleInvestmentOrder(company, data);
+            break;
+        case 'asset_trade': {
+            const tradeResult = handleAssetTrade(game, company, data);
+            if (typeof tradeResult === 'string') error = tradeResult;
+            if (tradeResult && typeof tradeResult === 'object') assetTradePayload = tradeResult.assetTrade;
+            break;
+        }
+        case 'policy_vote':
+            error = handlePolicyVote(game, company, playerId, data);
+            break;
+        case 'declare_bankruptcy':
+            error = handleDeclareBankruptcy(company, game);
+            break;
+        case 'stock_buyback':
+            error = handleStockBuyback(game, company, data);
+            break;
+        case 'boot_vote':
+            error = handleBootVote(game, company, playerId);
+            break;
+        default:
+            return 'Invalid action';
+    }
+    if (error !== null) return error;
+    if (applyGameEndChecks(game, game.gameState!)) {
+        appendGameEndEvent(game.gameState!, game);
+    }
+    return assetTradePayload ? { assetTrade: assetTradePayload } : null;
+}

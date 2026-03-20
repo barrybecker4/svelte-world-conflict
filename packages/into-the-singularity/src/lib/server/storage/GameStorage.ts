@@ -9,8 +9,6 @@ import { KVStorageAdapter } from 'multiplayer-framework/server';
 import type { GameRecord, PlayerRecord } from '$lib/game/types';
 import { logger } from 'multiplayer-framework/shared';
 import { isConnectionError } from '../networkUtils';
-import { isKvFallbackAllowed } from '../runtimeUtils';
-import { serializeGameState } from '$lib/game/state/gameStateSerializer';
 import { hydrateStoredRecord } from './hydrateStoredRecord';
 import {
     toStoredGameRecord,
@@ -19,7 +17,7 @@ import {
 
 import { WebSocketWorkerGameRecordStore } from './WebSocketWorkerGameRecordStore';
 import { GameStatsService } from './GameStatsService';
-import { isRemoteVersionConflictError } from './versionConflict';
+import { VersionConflictError } from './versionConflict';
 import {
     updateOpenGamesCache,
     removeFromOpenGamesCache,
@@ -32,39 +30,17 @@ import {
     addToActiveRegistry as addToActiveRegistryStorage,
     removeFromActiveRegistry as removeFromActiveRegistryStorage
 } from './activeGamesRegistry';
+import {
+    mergeOpenGamesFromCache,
+    mergeOpenGamesFromList,
+    mergePendingGamesFromDoRegistry
+} from './openGamesListBuilder';
+import { saveActiveGame, saveCompletedGame, savePendingGame } from './gameStorageSavePaths';
 
 export type { StoredGameRecord } from './gameRecordSerialization';
 export { toStoredGameRecord } from './gameRecordSerialization';
 
-/**
- * If error is a remote version conflict, throw VersionConflictError. Otherwise do nothing.
- */
-export function throwIfVersionConflict(
-    error: unknown,
-    gameId: string,
-    expectedLastUpdateAt?: number
-): void {
-    if (isRemoteVersionConflictError(error)) {
-        throw new VersionConflictError(
-            gameId,
-            error.expectedLastUpdateAt ?? expectedLastUpdateAt ?? 0,
-            error.actualLastUpdateAt ?? 0,
-            'Game was modified by another request. Please retry.'
-        );
-    }
-}
-
-export class VersionConflictError extends Error {
-    constructor(
-        public gameId: string,
-        public expectedLastUpdateAt: number,
-        public actualLastUpdateAt: number,
-        message: string
-    ) {
-        super(message);
-        this.name = 'VersionConflictError';
-    }
-}
+export { VersionConflictError, throwIfVersionConflict } from './versionConflict';
 
 export interface GameStorageRemoteContext {
     platform: App.Platform | null;
@@ -193,83 +169,14 @@ export class GameStorage {
             previousStatus = existingGame?.status;
         }
         if (game.status === 'PENDING') {
-            await this.savePendingGame(game);
+            await savePendingGame(this.getSaveDeps(), game);
             return;
         }
         if (game.status === 'COMPLETED') {
-            await this.saveCompletedGame(game, previousStatus);
+            await saveCompletedGame(this.getSaveDeps(), game, previousStatus);
             return;
         }
-        await this.saveActiveGame(game, expectedLastUpdateAt);
-    }
-
-    private async savePendingGame(game: GameRecord): Promise<void> {
-        const stored = toStoredGameRecord(game);
-        const kvKey = `its_game:${game.gameId}`;
-        const storage = this.storage;
-        await storage.put<StoredGameRecord>(kvKey, stored);
-        await updateOpenGamesCache(game, storage);
-        const remoteStore = this.remoteContext.remoteStore;
-        try {
-            await remoteStore.saveGame(game.gameId, stored as unknown as GameRecord, undefined);
-            await remoteStore.addToLobbyRegistry(game.gameId);
-        } catch (error) {
-            if (!isConnectionError(error)) {
-                logger.warn('[GameStorage] Failed to persist PENDING to DO:', error);
-            }
-        }
-    }
-
-    private async saveCompletedGame(game: GameRecord, previousStatus: string | undefined): Promise<void> {
-        await this.removeFromActiveRegistry(game.gameId);
-        const kvKey = `its_game:${game.gameId}`;
-        await this.storage.put<StoredGameRecord>(kvKey, toStoredGameRecord(game));
-        const remoteStore = this.remoteContext.remoteStore;
-        await remoteStore.removeFromLobbyRegistry(game.gameId);
-        try {
-            await remoteStore.deleteGame(game.gameId);
-        } catch (error) {
-            logger.warn(`[GameStorage] Error deleting from DO for completed game ${game.gameId}:`, error);
-        }
-        if (previousStatus !== 'COMPLETED') {
-            const statsService = this.getStatsService();
-            await statsService?.recordGameCompleted(game);
-        }
-    }
-
-    private async saveActiveGame(game: GameRecord, expectedLastUpdateAt?: number): Promise<void> {
-        const remoteStore = this.remoteContext.remoteStore;
-        const storage = this.storage;
-        try {
-            const serializedState = game.gameState ? serializeGameState(game.gameState) : null;
-            const gameToSave = {
-                ...game,
-                gameState: serializedState,
-                lastUpdateAt: game.lastUpdateAt || Date.now()
-            };
-            const saved = await remoteStore.saveGame(game.gameId, gameToSave as GameRecord, expectedLastUpdateAt);
-            game.lastUpdateAt = saved.lastUpdateAt;
-            await removeFromOpenGamesCache(game.gameId, storage);
-            await remoteStore.removeFromLobbyRegistry(game.gameId);
-            await this.addToActiveRegistry(game.gameId);
-            try {
-                await storage.delete(`its_game:${game.gameId}`);
-            } catch (error) {
-                logger.warn(`[GameStorage] Failed to delete stale KV record for ${game.gameId}:`, error);
-            }
-        } catch (error) {
-            throwIfVersionConflict(error, game.gameId, expectedLastUpdateAt);
-            if (!isKvFallbackAllowed()) throw error;
-            if (isConnectionError(error)) {
-                logger.debug(
-                    `[GameStorage] DO not available for ${game.gameId}, using KV fallback. ` +
-                        `Start the websocket worker (npm run dev:websocket) for strongly-consistent storage.`
-                );
-            } else {
-                logger.warn(`[GameStorage] DO save failed for ${game.gameId}, falling back to KV.`, error);
-            }
-            await storage.put<StoredGameRecord>(`its_game:${game.gameId}`, toStoredGameRecord(game));
-        }
+        await saveActiveGame(this.getSaveDeps(), game, expectedLastUpdateAt);
     }
 
     async deleteGame(gameId: string): Promise<void> {
@@ -309,62 +216,14 @@ export class GameStorage {
     async listOpenGames(): Promise<GameRecord[]> {
         const byGameId = new Map<string, GameRecord>();
         const remoteStore = this.remoteContext.remoteStore;
-        await this.mergePendingGamesFromDoRegistry(remoteStore, byGameId);
+        await mergePendingGamesFromDoRegistry(remoteStore, byGameId);
         const [cached, listResult] = await Promise.all([
             getOpenGamesCache(this.storage),
             this.storage.list('its_game:')
         ]);
-        this.mergeOpenGamesFromCache(byGameId, cached);
-        await this.mergeOpenGamesFromList(byGameId, listResult.keys);
+        mergeOpenGamesFromCache(byGameId, cached);
+        await mergeOpenGamesFromList(byGameId, listResult.keys, key => this.storage.get<StoredGameRecord>(key));
         return Array.from(byGameId.values()).sort((a, b) => b.createdAt - a.createdAt);
-    }
-
-    private async mergePendingGamesFromDoRegistry(
-        remoteStore: WebSocketWorkerGameRecordStore,
-        byGameId: Map<string, GameRecord>
-    ): Promise<void> {
-        const doRegistry = await remoteStore.loadLobbyRegistry();
-        if (!doRegistry?.gameIds?.length) return;
-        for (const gid of doRegistry.gameIds) {
-            if (byGameId.has(gid)) continue;
-            const game = await remoteStore.loadGame(gid);
-            if (!game || game.status !== 'PENDING') continue;
-            const hydrated = hydrateStoredRecord(game as StoredGameRecord);
-            byGameId.set(hydrated.gameId, hydrated);
-        }
-    }
-
-    private mergeOpenGamesFromCache(
-        byGameId: Map<string, GameRecord>,
-        cached: OpenGamesList | null
-    ): void {
-        if (!cached?.games?.length) return;
-        for (const g of cached.games) {
-            byGameId.set(g.gameId, {
-                gameId: g.gameId,
-                status: 'PENDING',
-                players: g.players ?? [],
-                createdAt: g.createdAt,
-                lastUpdateAt: cached.lastUpdated,
-                pendingConfiguration: g.pendingConfiguration
-            } as GameRecord);
-        }
-    }
-
-    private async mergeOpenGamesFromList(
-        byGameId: Map<string, GameRecord>,
-        keys: { name: string }[]
-    ): Promise<void> {
-        const prefix = 'its_game:';
-        const storage = this.storage;
-        for (const key of keys) {
-            const gameId = key.name.startsWith(prefix) ? key.name.slice(prefix.length) : key.name;
-            if (byGameId.has(gameId)) continue;
-            const game = await storage.get<StoredGameRecord>(key.name);
-            if (!game || game.status !== 'PENDING') continue;
-            const hydrated = hydrateStoredRecord(game);
-            byGameId.set(hydrated.gameId, hydrated);
-        }
     }
 
     /**
@@ -402,5 +261,18 @@ export class GameStorage {
 
         game.players = game.players.filter(p => p.playerId !== playerId);
         await this.saveGame(game);
+    }
+
+    private getSaveDeps() {
+        return {
+            storage: this.storage,
+            remoteStore: this.remoteContext.remoteStore,
+            addToActiveRegistry: (gameId: string) => this.addToActiveRegistry(gameId),
+            removeFromActiveRegistry: (gameId: string) => this.removeFromActiveRegistry(gameId),
+            recordCompleted: async (game: GameRecord) => {
+                const statsService = this.getStatsService();
+                await statsService?.recordGameCompleted(game);
+            }
+        };
     }
 }
