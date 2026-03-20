@@ -57,26 +57,34 @@ import { setOnboardingProgress } from '$lib/client/feedback/onboardingProgress';
     /** After submit we skip syncing from company until server has had time to push the update (avoids slider flicker). */
     let justSubmitted = $state(false);
 
-    // Initialize budget from company - only when company ID changes or on first load
-    // This prevents WebSocket updates from resetting user's in-progress changes
-    $effect(() => {
-        if (company) {
-            const currentCompanyId = company.id;
-            // Only reset budget if:
-            // 1. This is the first time we see a company (lastCompanyId is null)
-            // 2. The company ID changed (different company)
-            // 3. User hasn't modified the budget yet (hasUserModified is false)
-            // 4. We didn't just submit (justSubmitted prevents overwriting with stale company.weeklyBudget)
-            if (lastCompanyId === null || lastCompanyId !== currentCompanyId || (!hasUserModified && !justSubmitted)) {
-                const wb = company.weeklyBudget;
-                budget = {
-                    ...wb,
-                    aiPayrollPercent: wb.aiPayrollPercent ?? 0
-                };
-                lastCompanyId = currentCompanyId;
-                hasUserModified = false;
-            }
+    // Initialize budget from company before paint so sliders and projections never flash all-zero.
+    // WebSocket updates still merge in when the user has not edited and we are not in the post-submit hold.
+    $effect.pre(() => {
+        if (!company) return;
+        const currentCompanyId = company.id;
+        if (lastCompanyId === null || lastCompanyId !== currentCompanyId || (!hasUserModified && !justSubmitted)) {
+            const wb = company.weeklyBudget;
+            budget = {
+                ...wb,
+                aiPayrollPercent: wb.aiPayrollPercent ?? 0
+            };
+            lastCompanyId = currentCompanyId;
+            hasUserModified = false;
         }
+    });
+
+    /**
+     * Percents for workforce projection: live server budget while the user is not editing,
+     * so the derived value never reads stale zeros before $effect.pre copies weeklyBudget into $state.
+     */
+    const budgetForProjection = $derived.by((): WeeklyBudget => {
+        if (!company) return budget;
+        if (hasUserModified || justSubmitted) return budget;
+        const wb = company.weeklyBudget;
+        return {
+            ...wb,
+            aiPayrollPercent: wb.aiPayrollPercent ?? 0
+        };
     });
 
     let discretionaryBudget = $derived(company
@@ -196,23 +204,30 @@ import { setOnboardingProgress } from '$lib/client/feedback/onboardingProgress';
         if (!company || !macro) return lastValidProjectedWorkforce;
 
         const smoothedDiscretionary = CorporateCalculator.calculateSmoothedWeeklyDiscretionary(company, macro);
-        const payrollCategories = budget.engineeringPercent + budget.manufacturingPercent;
+        const payrollCategories =
+            budgetForProjection.engineeringPercent + budgetForProjection.manufacturingPercent;
         const totalPayrollBudget = smoothedDiscretionary * (payrollCategories / 100);
 
-        // If we briefly see zero discretionary while the company is healthy, keep the last projection
-        // so the UI does not flicker between 0 and realistic numbers (commonly after BTC standard).
+        const hasRevenueSignal =
+            (company.trailingAnnualRevenue ?? 0) > 0 ||
+            (company.dailyRevenue ?? 0) > 0 ||
+            (company.weeklyRevenue ?? 0) > 0;
+
+        // If we briefly see zero discretionary while the company still has revenue, keep the last projection
+        // so the UI does not flicker between 0 and realistic numbers (e.g. BTC standard, trailing not yet warm).
         if (
             payrollCategories > 0 &&
             totalPayrollBudget <= 0 &&
             lastValidProjectedWorkforce.totalPayroll > 0 &&
             company.status === 'active' &&
-            (company.trailingAnnualRevenue ?? 0) > 0
+            hasRevenueSignal
         ) {
             return lastValidProjectedWorkforce;
         }
 
-        const humanPayroll = totalPayrollBudget * (1 - budget.aiPayrollPercent / 100);
-        const aiPayroll = totalPayrollBudget * (budget.aiPayrollPercent / 100);
+        const humanPayroll =
+            totalPayrollBudget * (1 - budgetForProjection.aiPayrollPercent / 100);
+        const aiPayroll = totalPayrollBudget * (budgetForProjection.aiPayrollPercent / 100);
 
         const effectiveAnnualSalary = getEffectiveHumanSalary(company, macro);
         const weeklySalary = effectiveAnnualSalary > 0 ? effectiveAnnualSalary / WEEKS_PER_YEAR : 0;

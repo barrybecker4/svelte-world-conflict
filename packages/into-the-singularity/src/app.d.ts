@@ -10,6 +10,9 @@ declare global {
         function by<T>(fn: () => T): T;
     }
     function $effect(fn: () => void | (() => void)): void;
+    namespace $effect {
+        function pre(fn: () => void | (() => void)): void;
+    }
     function $props(): any;
     function $bindable<T>(fallback?: T): T;
 
