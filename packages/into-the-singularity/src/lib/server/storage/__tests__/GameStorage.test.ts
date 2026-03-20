@@ -53,6 +53,7 @@ interface KVStorageAdapterLike {
     put(key: string, value: unknown): Promise<void>;
     delete(key: string): Promise<void>;
     list(prefix: string): Promise<{ keys: { name: string }[] }>;
+    _data?: Map<string, unknown>;
 }
 
 describe('GameStorage', () => {
@@ -98,7 +99,7 @@ describe('GameStorage', () => {
                 createdAt: 100,
                 lastUpdateAt: 200,
                 gameState: null,
-                pendingConfiguration: { playerSlots: [{ slotIndex: 0, type: 'Open' }] }
+                pendingConfiguration: { playerSlots: [{ slotIndex: 0, type: 'Open' }] } as never
             } as GameRecord;
             await gameStorage.saveGame(game);
             const inKv = await storage.get('its_game:g1');

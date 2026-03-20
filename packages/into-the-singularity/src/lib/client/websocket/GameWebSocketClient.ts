@@ -1,15 +1,7 @@
-/**
- * Into the Singularity-specific wrapper around the framework WebSocketClient
- * Provides full type safety for game state and messages
- */
 import { WebSocketClient } from 'multiplayer-framework/client';
 import type { BaseMessage } from 'multiplayer-framework/shared';
 import type { GameStateData, WeeklyBudget, InvestmentOrder, Proposal, ProposalTerms } from '$lib/game/types';
 import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
-
-/**
- * Game-specific outgoing message types
- */
 export interface BudgetUpdateMessage extends BaseMessage {
     type: 'budget_update';
     budget: WeeklyBudget;
@@ -51,10 +43,6 @@ export type IntoTheSingularityMessage =
     | TimeVoteMessage
     | ChatMessage;
 
-/**
- * Game WebSocket Client for Into the Singularity
- * Wraps the framework WebSocketClient with game-specific configuration and types
- */
 export class GameWebSocketClient extends WebSocketClient<GameStateData, IntoTheSingularityMessage> {
     constructor(playerId?: string) {
         super(WEBSOCKET_CONFIG, playerId);

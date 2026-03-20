@@ -11,7 +11,7 @@
     import { logger } from 'multiplayer-framework/shared';
     import { applyGameStateUpdate } from '$lib/client/applyGameStateUpdate';
     import { resolveGameAndPlayerId, getRequestedTimeRateFromState, getExistingBankruptcyEventIds } from '$lib/client/gameViewInit';
-    import { runPeriodicGameChecks } from '$lib/client/runPeriodicGameChecks';
+    import { runPeriodicGameChecks } from '$lib/client/periodic/runPeriodicGameChecks';
     import { applyPeriodicChecksResult } from '$lib/client/gameViewUpdateHandler';
     import { getGameOverWinnerName } from '$lib/client/gameOverWinner';
     import {

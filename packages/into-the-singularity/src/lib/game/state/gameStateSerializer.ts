@@ -2,7 +2,7 @@
  * Serialize game state for transmission/storage. Converts Maps and Dates to JSON-serializable formats.
  */
 
-import type { GameState, GameStateData, PlayerId } from '$lib/game/types';
+import type { GameState, GameStateData, PlayerId, Company } from '$lib/game/types';
 import { mapToObject } from '$lib/game/utils/serializationUtils';
 import { getPublicCompaniesInfo } from '../company/playerVisibility.js';
 import {
@@ -87,7 +87,7 @@ export function serializeGameState(
     return {
         ...stateWithoutEvents,
         macro,
-        companies: serializeCompanies(gameState.companies),
+        companies: serializeCompanies(gameState.companies) as unknown as Record<string, Company>,
         publicCompanies: mapToObject(getPublicCompaniesInfo(gameState.companies)),
         proposals: mapToObject(gameState.proposals || new Map()),
         currentDate,

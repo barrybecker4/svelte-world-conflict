@@ -178,9 +178,10 @@ function handleAssetTrade(
         typeof asset.playerId === 'string';
 
     if (isStakeSell) {
+        const targetPlayerId = (asset as { playerId: string }).playerId;
         const result = executeImmediateStakeSell(
             company,
-            asset.playerId,
+            targetPlayerId,
             amount,
             stateMacro,
             stateCompanies
