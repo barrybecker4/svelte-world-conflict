@@ -29,6 +29,8 @@ import { appendEvent } from '$lib/game/utils/eventLogUtils';
 import { declareValuationBankruptcy, declareSharePriceBankruptcy } from './companyBankruptcy';
 import { isSharePriceWarningOnCooldown } from './sharePriceWarnings';
 
+const FIAT_SHARE_PRICE_BANKRUPTCY_THRESHOLD = 0.01;
+
 export interface UpdateCompanyOptions {
     /** Previous tick share price; when provided and we declare share-price bankruptcy, we may append a share_price_warning first if we crossed the 20% threshold. */
     previousSharePrice?: number;
@@ -163,7 +165,7 @@ export function updateCompany(company: Company, state: GameState, options?: Upda
                 return;
             }
         } else {
-            sharePriceBankrupt = company.sharePrice < 0.001;
+            sharePriceBankrupt = company.sharePrice < FIAT_SHARE_PRICE_BANKRUPTCY_THRESHOLD;
             if (sharePriceBankrupt) {
                 const netCash = company.cash - (company.totalDebt ?? 0);
                 const annualCosts = (dailyCosts.total ?? 0) * 365;
