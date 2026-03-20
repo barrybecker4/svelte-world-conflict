@@ -115,8 +115,8 @@ export const GEOPOLITICAL_EVENTS: BlackSwanEvent[] = [
                 probability: 0.3,
                 effect: {
                     type: 'bitcoin_adoption_change',
-                    absolute: -6,
-                    description: 'Bitcoin adoption decreases 6% due to security concerns'
+                    absolute: -4,
+                    description: 'Bitcoin adoption decreases 4% due to security concerns'
                 },
                 description: 'Crypto infrastructure seen as vulnerable'
             }

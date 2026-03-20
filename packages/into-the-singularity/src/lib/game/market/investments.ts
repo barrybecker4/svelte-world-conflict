@@ -3,7 +3,7 @@
 import type { Company, MacroState, InvestmentOrder, Portfolio } from '$lib/game/types';
 import type { TradableAsset } from '$lib/game/types/events';
 import { getCompanyByFounderId } from '$lib/game/utils/companyUtils';
-import { isTradableAsset, getAssetPrice, TRADABLE_ASSETS } from './assetKeys';
+import { isTradableAsset, getAssetPrice } from './assetKeys';
 import {
     BTC_PRE_TRADE_IMPACT_FRACTION,
     BTC_TRADE_FEE_RATE
@@ -14,54 +14,8 @@ import {
     getBtcEffectiveBasePriceForBuy,
     computeBtcTradeImpact
 } from './bitcoin';
-
-/**
- * Create empty portfolio
- */
-export function createEmptyPortfolio(): Portfolio {
-    return {
-        stock_index: 0,
-        bond_index: 0,
-        gold: 0,
-        bitcoin: 0,
-        real_estate: 0,
-        player_companies: new Map()
-    };
-}
-
-/**
- * Calculate total portfolio value.
- * Under Bitcoin standard, returns BTC (asset prices are stored in BTC; Option A).
- * Under fiat/transitional, returns dollars.
- */
-const ASSETS_UNDER_BITCOIN_STANDARD: TradableAsset[] = [
-    'stock_index',
-    'bond_index',
-    'gold',
-    'real_estate'
-];
-
-export function calculatePortfolioValue(
-    portfolio: Portfolio,
-    macro: MacroState,
-    companies: Map<string, Company>
-): number {
-    let total = 0;
-    const assets =
-        macro.monetaryStandard === 'bitcoin' ? ASSETS_UNDER_BITCOIN_STANDARD : TRADABLE_ASSETS;
-    for (const asset of assets) {
-        total += portfolio[asset] * getAssetPrice(asset, macro);
-    }
-
-    for (const [founderId, shares] of portfolio.player_companies) {
-        const company = getCompanyByFounderId(companies, founderId);
-        if (company) {
-            total += shares * company.sharePrice;
-        }
-    }
-
-    return total;
-}
+import { calculatePortfolioValue, createEmptyPortfolio } from './investments/portfolio';
+export { calculatePortfolioValue, createEmptyPortfolio } from './investments/portfolio';
 
 /**
  * Execute an immediate sell of a stake in another company (player_company).

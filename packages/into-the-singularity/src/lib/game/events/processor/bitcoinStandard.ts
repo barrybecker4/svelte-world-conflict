@@ -10,8 +10,10 @@ import {
     MEDIAN_HOME_USD_PER_REAL_ESTATE_INDEX
 } from '../../constants/gameConstants';
 import { calculateValuation } from '../../company/formulas';
-import { getBtcSupplyInfo } from '../../market/bitcoin';
 import { calculatePortfolioValue } from '../../market/investments';
+import { getBtcSupplyInfo } from '../../market/bitcoin';
+import { convertBondsToBitcoinForAllCompanies } from './bitcoinStandard/bondConversion';
+import { resolveCompaniesMap } from '../../state/resolveCompaniesMap';
 import { queueCascadeTriggers } from '../eventCascades';
 import { appendTriggeredEventToLog, activateEvent, findBlackSwanEvent, hasOccurredEvent, isEventActive } from './core';
 
@@ -19,113 +21,8 @@ export interface BitcoinStandardTransitionOptions {
     conversionPriceMultiplier?: number;
 }
 
-function getCompaniesMap(state: GameState): Map<string, Company> {
-    if (state.companies instanceof Map) return state.companies;
-    const companiesRecord = state.companies as Record<string, Company>;
-    const companiesEntries = Object.entries(companiesRecord ?? {});
-    return new Map(companiesEntries);
-}
-
-function getBondConversionEntries(companies: Map<string, Company>, bondPrice: number): Array<{ company: Company; bondDollars: number }> {
-    const entries: Array<{ company: Company; bondDollars: number }> = [];
-    for (const company of companies.values()) {
-        const portfolio = company.portfolio;
-        if (company.status !== 'active') continue;
-        if (!portfolio || typeof portfolio !== 'object') continue;
-        const bondQuantity = portfolio.bond_index ?? 0;
-        if (bondQuantity <= 0) continue;
-        entries.push({
-            company,
-            bondDollars: bondQuantity * bondPrice
-        });
-    }
-    return entries;
-}
-
-function getTotalBondDollars(entries: Array<{ bondDollars: number }>): number {
-    return entries.reduce((total, entry) => total + entry.bondDollars, 0);
-}
-
-function clearCompanyBonds(company: Company): void {
-    const portfolio = company.portfolio;
-    if (!portfolio) return;
-    portfolio.bond_index = 0;
-}
-
-function addBitcoinToPortfolio(company: Company, bitcoinAmount: number): void {
-    const portfolio = company.portfolio;
-    if (!portfolio) return;
-    portfolio.bitcoin = (portfolio.bitcoin ?? 0) + bitcoinAmount;
-}
-
-function convertBondsWithoutSupplyCap(
-    entries: Array<{ company: Company; bondDollars: number }>,
-    effectiveBitcoinPrice: number
-): void {
-    for (const entry of entries) {
-        const { company, bondDollars } = entry;
-        clearCompanyBonds(company);
-        addBitcoinToPortfolio(company, bondDollars / effectiveBitcoinPrice);
-    }
-}
-
-function convertBondsWithNoAvailableBitcoin(entries: Array<{ company: Company; bondDollars: number }>): void {
-    for (const entry of entries) {
-        const { company, bondDollars } = entry;
-        clearCompanyBonds(company);
-        company.cash += bondDollars;
-    }
-}
-
-function convertBondsWithRevaluedBitcoin(
-    entries: Array<{ company: Company; bondDollars: number }>,
-    availableBitcoin: number,
-    totalBondDollars: number
-): void {
-    for (const entry of entries) {
-        const { company, bondDollars } = entry;
-        clearCompanyBonds(company);
-        const bitcoinShare = availableBitcoin * (bondDollars / totalBondDollars);
-        addBitcoinToPortfolio(company, bitcoinShare);
-    }
-}
-
-function convertBondsToBitcoinForAllCompanies(
-    state: GameState,
-    effectiveBitcoinPrice: number
-): number {
-    const companies = getCompaniesMap(state);
-    const macro = state.macro;
-    const bondPrice = macro.assetPrices?.bondIndex ?? 0;
-    if (bondPrice <= 0 || effectiveBitcoinPrice <= 0) return effectiveBitcoinPrice;
-
-    const supplyInfo = getBtcSupplyInfo(macro, companies);
-    const availableBitcoin = Math.max(0, supplyInfo.maxGameHoldings - supplyInfo.totalHeld);
-    const entries = getBondConversionEntries(companies, bondPrice);
-    const totalBondDollars = getTotalBondDollars(entries);
-    if (totalBondDollars <= 0) return effectiveBitcoinPrice;
-
-    const totalBitcoinAtEffectivePrice = totalBondDollars / effectiveBitcoinPrice;
-    if (totalBitcoinAtEffectivePrice <= availableBitcoin) {
-        convertBondsWithoutSupplyCap(entries, effectiveBitcoinPrice);
-        return effectiveBitcoinPrice;
-    }
-
-    if (availableBitcoin <= 0) {
-        convertBondsWithNoAvailableBitcoin(entries);
-        return effectiveBitcoinPrice;
-    }
-
-    const revaluedBitcoinPrice = totalBondDollars / availableBitcoin;
-    convertBondsWithRevaluedBitcoin(entries, availableBitcoin, totalBondDollars);
-    if (macro.assetPrices) {
-        macro.assetPrices.bitcoin = revaluedBitcoinPrice;
-    }
-    return revaluedBitcoinPrice;
-}
-
 function mergePortfolioBitcoinIntoCashForAllCompanies(state: GameState): void {
-    const companies = getCompaniesMap(state);
+    const companies = resolveCompaniesMap(state);
     for (const company of companies.values()) {
         const portfolio = company.portfolio;
         if (!portfolio || typeof portfolio !== 'object') continue;
@@ -208,7 +105,7 @@ function convertCompanyToBitcoin(
 
 function convertCashToBitcoinForAllCompanies(state: GameState, effectiveBitcoinPrice: number): void {
     if (effectiveBitcoinPrice <= 0) return;
-    const companies = getCompaniesMap(state);
+    const companies = resolveCompaniesMap(state);
     for (const company of companies.values()) {
         convertCompanyToBitcoin(company, state.macro, companies, effectiveBitcoinPrice);
     }
@@ -244,7 +141,7 @@ export function applyDebtPaydownAtBitcoinStandard(
     const globalGdp = macro.globalGdp ?? 100_000_000_000_000;
     if (effectiveBitcoinPrice <= 0 || globalGdp <= 0) return;
 
-    const companies = getCompaniesMap(state);
+    const companies = resolveCompaniesMap(state);
     const supplyInfo = getBtcSupplyInfo(macro, companies);
     const governmentReserveBitcoin = supplyInfo.maxGameHoldings * GOVERNMENT_BTC_RESERVE_FRACTION;
     const debtInBitcoin = (macro.debtToGdp * globalGdp) / effectiveBitcoinPrice;
@@ -282,7 +179,7 @@ function updateCompanySharePriceAtBitcoinTransition(
 }
 
 function setSharePriceAtBitcoinTransitionForAllCompanies(state: GameState): void {
-    const companies = getCompaniesMap(state);
+    const companies = resolveCompaniesMap(state);
     for (const company of companies.values()) {
         updateCompanySharePriceAtBitcoinTransition(company, state.macro, companies);
     }

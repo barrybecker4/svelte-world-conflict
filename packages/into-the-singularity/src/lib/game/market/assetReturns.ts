@@ -1,12 +1,16 @@
 // Asset expected return calculations
 
 import type { MacroState } from '$lib/game/types';
-import { BLACK_SWAN_EVENTS } from '$lib/game/events/eventCatalog';
 import type { TradableAsset } from '$lib/game/types/events';
 import { calculateAIWorkforcePercentage } from '$lib/game/macro/macroIndicators';
 import { calculateBitcoinReturnAdjustment, getBtcScarcityUtilizationPremium } from './bitcoin';
 import { getInflationAdjustedBaseline } from './baselines';
 import { isFiatOrTransitional } from './monetaryStandard';
+import { getEventReturnModifiers } from './returns/eventReturnModifiers';
+import {
+    decayStructuralRegimeShifts,
+    getStructuralRegimeMultiplier
+} from './returns/structuralRegimeReturns';
 
 export { getBtcScarcityUtilizationPremium };
 
@@ -142,63 +146,17 @@ export function getStockRecoveryDailyReturn(macro: MacroState, currentPrice: num
  * Calculate ongoing return modifiers from active events
  * Severe long-duration events apply additional daily return penalties
  */
-export function getEventReturnModifiers(asset: TradableAsset, macro: MacroState, currentDate: Date): number {
-    let modifier = 0;
-
-    for (const activeEvent of macro.activeEvents) {
-        if (activeEvent.endDate === null) continue;
-        if (activeEvent.endDate <= currentDate) continue;
-
-        const eventDef = BLACK_SWAN_EVENTS.find(e => e.id === activeEvent.id);
-        if (!eventDef) continue;
-        if (eventDef.severity < 3) continue;
-
-        if (eventDef.assetsAffected && eventDef.assetsAffected.includes(asset)) {
-            const dailyPenalty = eventDef.severity === 5 ? -0.0002 : eventDef.severity === 4 ? -0.00015 : -0.0001;
-            modifier += dailyPenalty;
-        }
-    }
-
-    return modifier;
-}
+export { getEventReturnModifiers };
 
 /**
  * Get the aggregate structural regime multiplier for an asset from active regime shifts.
  */
-export function getStructuralRegimeMultiplier(asset: TradableAsset, macro: MacroState): number {
-    const shifts = macro.structuralRegimeShifts;
-    if (!shifts || Object.keys(shifts).length === 0) return 0;
-    let total = 0;
-    for (const entry of Object.values(shifts)) {
-        const mult = entry.assetMultipliers[asset];
-        if (mult !== undefined && mult !== null) {
-            total += mult;
-        }
-    }
-    return total;
-}
+export { getStructuralRegimeMultiplier };
 
 /**
  * Decay and remove expired structural regime shifts. Call once per game year.
  */
-export function decayStructuralRegimeShifts(macro: MacroState): void {
-    const shifts = macro.structuralRegimeShifts;
-    if (!shifts) return;
-    for (const key of Object.keys(shifts)) {
-        const entry = shifts[key];
-        entry.remainingYears -= 1;
-        if (entry.remainingYears <= 0) {
-            delete shifts[key];
-            continue;
-        }
-        for (const asset of Object.keys(entry.assetMultipliers) as TradableAsset[]) {
-            const current = entry.assetMultipliers[asset];
-            if (current !== undefined) {
-                entry.assetMultipliers[asset] = current * (1 - entry.decayRate);
-            }
-        }
-    }
-}
+export { decayStructuralRegimeShifts };
 
 function getUnemploymentImpact(
     unemploymentTrend: number,

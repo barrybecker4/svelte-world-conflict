@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import {
     getStockRecoveryDailyReturn,
     applyStockExpectedReturnFloor,
@@ -342,6 +342,36 @@ describe('MarketUpdater - getEventReturnModifiers', () => {
 });
 
 describe('MarketUpdater - Bitcoin standard', () => {
+    it('applies bond duration impact from macro previous interest rate on first tick', () => {
+        const randomSpy = vi.spyOn(Math, 'random').mockReturnValue(0.5);
+        const macro = makeMacro({
+            interestRate: 0.06,
+            previousInterestRateForMarketPricing: 0.05,
+            assetPrices: { stockIndex: 5000, bondIndex: 100, gold: 2800, bitcoin: 90000, realEstate: 400 }
+        }) as MacroState;
+
+        updateMarketPrices(macro, new Date());
+        randomSpy.mockRestore();
+
+        expect(macro.assetPrices.bondIndex).toBeLessThan(93);
+        expect(macro.previousInterestRateForMarketPricing).toBe(0.06);
+    });
+
+    it('does not apply bond duration impact when previous interest rate is missing', () => {
+        const randomSpy = vi.spyOn(Math, 'random').mockReturnValue(0.5);
+        const macro = makeMacro({
+            interestRate: 0.06,
+            previousInterestRateForMarketPricing: undefined,
+            assetPrices: { stockIndex: 5000, bondIndex: 100, gold: 2800, bitcoin: 90000, realEstate: 400 }
+        }) as MacroState;
+
+        updateMarketPrices(macro, new Date());
+        randomSpy.mockRestore();
+
+        expect(macro.assetPrices.bondIndex).toBeGreaterThan(99);
+        expect(macro.previousInterestRateForMarketPricing).toBe(0.06);
+    });
+
     it('does not update bitcoin price when monetaryStandard is bitcoin', () => {
         const btcPrice = 95_000;
         const macro = makeMacro({

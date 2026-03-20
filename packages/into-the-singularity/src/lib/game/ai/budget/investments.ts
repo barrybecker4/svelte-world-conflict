@@ -2,6 +2,7 @@ import type { InvestmentOrder, WeeklyBudget } from '$lib/game/types';
 import { addDays } from '$lib/game/utils/dateUtils';
 import { calculateCashRatio, getDifficultyMultiplier } from './percentages';
 import type { AIDecisionContext } from '../shared/context';
+import { buildEmergencyLiquidationOrders } from './investments/emergencyLiquidation';
 
 const MIN_CASH_FOR_BITCOIN_STANDARD_CONVERSION = 1000;
 const BITCOIN_STANDARD_CONVERSION_FRACTION = 0.7;
@@ -15,7 +16,6 @@ const MIN_CASH_RATIO_TO_INVEST = 0.15;
 const MIN_CASH_RATIO_TO_INVEST_HARD = 0.08;
 const STOCK_BUY_SENTIMENT_THRESHOLD = 0.25;
 const CASH_RATIO_SELL_THRESHOLD = 0.05;
-const SELL_FRACTION_WHEN_CASH_POOR = 0.25;
 const MIN_ORDER_AMOUNT = 50;
 const BITCOIN_STANDARD_CONVERSION_TAG = 'ai_bitcoin_standard_conversion';
 
@@ -99,42 +99,6 @@ function buildBitcoinStandardConversionOrder(context: AIDecisionContext): Invest
     if (conversionAmount <= MIN_CASH_FOR_BITCOIN_STANDARD_CONVERSION) return null;
 
     return createBuyOrder('bitcoin', conversionAmount, BITCOIN_STANDARD_CONVERSION_TAG);
-}
-
-function pushSellOrder(
-    orders: WeeklyBudget['investmentOrders'],
-    amountHeld: number,
-    price: number,
-    asset: SupportedAsset
-): void {
-    if (amountHeld <= 0) return;
-    if (price <= 0) return;
-
-    const quantityToSell = Math.floor(amountHeld * SELL_FRACTION_WHEN_CASH_POOR);
-    if (quantityToSell <= 0) return;
-
-    orders.push(createSellOrder(asset, quantityToSell));
-}
-
-function buildEmergencyLiquidationOrders(context: AIDecisionContext): WeeklyBudget['investmentOrders'] {
-    const { company, macro } = context;
-    const orders: WeeklyBudget['investmentOrders'] = [];
-    const portfolio = company.portfolio;
-
-    pushSellOrder(orders, portfolio.stock_index, macro.assetPrices.stockIndex, 'stock_index');
-    pushSellOrder(orders, portfolio.gold, macro.assetPrices.gold, 'gold');
-    pushSellOrder(orders, portfolio.bond_index, macro.assetPrices.bondIndex, 'bond_index');
-    pushSellOrder(orders, portfolio.real_estate, macro.assetPrices.realEstate, 'real_estate');
-
-    const hasLiquidNonBitcoinAssets =
-        portfolio.stock_index > 0 ||
-        portfolio.gold > 0 ||
-        portfolio.bond_index > 0 ||
-        portfolio.real_estate > 0;
-    if (hasLiquidNonBitcoinAssets) return orders;
-
-    pushSellOrder(orders, portfolio.bitcoin, macro.assetPrices.bitcoin, 'bitcoin');
-    return orders;
 }
 
 function getInvestmentCapPercent(

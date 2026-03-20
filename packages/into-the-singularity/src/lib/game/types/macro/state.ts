@@ -131,6 +131,7 @@ export interface MacroState {
     lastBtcSupplyDecay?: Date;
 
     interestRateHistory: number[];
+    previousInterestRateForMarketPricing?: number;
     effectiveInterestRate: number;
     marketStress: number;
     expectedInflation: number;
