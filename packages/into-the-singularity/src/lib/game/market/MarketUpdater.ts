@@ -12,15 +12,17 @@ import {
     applyBitcoinDepressedDailyReturnFloor
 } from './assetReturns';
 import { ASSET_CONFIGS } from './config';
-import { normalRandom, updateCorrelationState, getAssetCorrelation, generateCorrelatedShock } from './correlations';
+import { normalRandom, updateCorrelationState } from './correlations';
 import { updateStockBubbleState, applyStockBubbleEffects } from './stockBubble';
 import { getInflationAdjustedBaseline } from './baselines';
-import { getBitcoinAnnualVolatility, VOLATILITY_CLUSTER_DAYS as BTC_VOLATILITY_CLUSTER_DAYS } from './bitcoin';
-import { EXTERNAL_BTC_HOLDING_FRACTION, BTC_AVAILABLE_SUPPLY } from '$lib/game/constants/gameConstants';
-import { RETURN_MEAN_REVERSION_UTILIZATION_SMOOTH_ALPHA } from './bitcoin/constants';
-import { applyTailEvent, triggerVolatilityCluster } from './updater/tailAndCluster';
+import { getBitcoinAnnualVolatility } from './bitcoin';
 import { getEffectiveDailyVolatility } from './updater/dailyVolatility';
-import { applyBitcoinNegativeShockCap } from './updater/bitcoinShockCaps';
+import {
+    computeNewPrice,
+    computeRandomShockForAsset,
+    type SingleAssetContext,
+    updateBtcUtilizationSmoothedForMeanReversion
+} from './updater/priceComputation';
 
 export type { TradableAsset };
 export {
@@ -31,52 +33,12 @@ export {
     applyDepressedStockNetDailyReturnFloor
 } from './assetReturns';
 
-const LARGE_MOVE_VOL_MULTIPLIER = 2;
 const BOND_DURATION = 7;
-const MIN_BOND_PRICE = 10;
 const MIN_ASSET_PRICE_FIAT = 0.01;
 const MIN_ASSET_PRICE_BTC = 1e-8;
 
 const HIGH_INFLATION_THRESHOLD = 0.08;
 const HIGH_INFLATION_BTC_FLOOR_MULTIPLIER = 1.2;
-
-interface SingleAssetContext {
-    interestRateChange: number;
-    isCorrelationBreakdown: boolean;
-    correlationShock: number;
-    stockReferenceShock: number;
-}
-
-function computeRandomShockForAsset(
-    asset: TradableAsset,
-    macro: MacroState,
-    dailyVolatility: number,
-    ctx: SingleAssetContext,
-    currentBitcoinPrice?: number
-): number {
-    if (asset === 'stock_index') {
-        return ctx.stockReferenceShock * dailyVolatility;
-    }
-    const correlation = getAssetCorrelation(asset, 'stock_index', macro);
-    let baseShock = generateCorrelatedShock(
-        asset,
-        'stock_index',
-        ctx.stockReferenceShock,
-        correlation,
-        dailyVolatility
-    );
-    if (asset === 'gold' || asset === 'bitcoin') {
-        baseShock = applyTailEvent(baseShock, macro, dailyVolatility);
-        if (asset === 'bitcoin') {
-            baseShock = applyBitcoinNegativeShockCap(baseShock, macro, currentBitcoinPrice);
-        }
-        if (Math.abs(baseShock) > LARGE_MOVE_VOL_MULTIPLIER * dailyVolatility) {
-            triggerVolatilityCluster(macro, asset, BTC_VOLATILITY_CLUSTER_DAYS);
-        }
-        return baseShock;
-    }
-    return baseShock;
-}
 
 function applyBitcoinExpectedReturnFloor(expectedReturn: number, macro: MacroState): number {
     if (!isFiatOrTransitional(macro.monetaryStandard)) return expectedReturn;
@@ -88,39 +50,6 @@ function applyBitcoinExpectedReturnFloor(expectedReturn: number, macro: MacroSta
         result = macro.inflationRate * HIGH_INFLATION_BTC_FLOOR_MULTIPLIER;
     }
     return result;
-}
-
-function computeNewPrice(
-    currentPrice: number,
-    dailyReturn: number,
-    randomShock: number,
-    burstMultiplier: number,
-    bondPriceMultiplier: number,
-    asset: TradableAsset,
-    minAssetPrice: number
-): number {
-    let newPrice = currentPrice * (1 + dailyReturn) * (1 + randomShock) * burstMultiplier;
-    if (asset === 'bond_index') {
-        newPrice *= bondPriceMultiplier;
-        newPrice = Math.max(MIN_BOND_PRICE, newPrice);
-    }
-    return Math.max(minAssetPrice, newPrice);
-}
-
-function updateBtcUtilizationSmoothedForMeanReversion(macro: MacroState): void {
-    if (macro.monetaryStandard === 'bitcoin') return;
-    const supply = macro.btcCirculatingSupply ?? BTC_AVAILABLE_SUPPLY;
-    const maxGameHoldings = supply * (1 - EXTERNAL_BTC_HOLDING_FRACTION);
-    const currentUtil =
-        maxGameHoldings > 0 ? (macro.companyBtcHoldings ?? 0) / maxGameHoldings : 0;
-    const prev = macro.btcUtilizationSmoothedForMeanReversion;
-    if (prev == null) {
-        macro.btcUtilizationSmoothedForMeanReversion = currentUtil;
-    } else {
-        macro.btcUtilizationSmoothedForMeanReversion =
-            RETURN_MEAN_REVERSION_UTILIZATION_SMOOTH_ALPHA * currentUtil +
-            (1 - RETURN_MEAN_REVERSION_UTILIZATION_SMOOTH_ALPHA) * prev;
-    }
 }
 
 function updateSingleAssetPrice(asset: TradableAsset, macro: MacroState, now: Date, ctx: SingleAssetContext): void {

@@ -8,11 +8,27 @@ import { getInflationAdjustedBaseline } from './baselines';
 import { isFiatOrTransitional } from './monetaryStandard';
 import { getEventReturnModifiers } from './returns/eventReturnModifiers';
 import {
+    applyBitcoinDepressedDailyReturnFloor,
+    applyDepressedStockNetDailyReturnFloor,
+    getStockBaselineInPriceUnits,
+    isTotalCollapse,
+    STOCK_DEPRESSED_FLOOR_THRESHOLD,
+    STOCK_DEPRESSED_RECOVERY_REAL_FLOOR
+} from './returns/returnFloors';
+import {
     decayStructuralRegimeShifts,
     getStructuralRegimeMultiplier
 } from './returns/structuralRegimeReturns';
 
 export { getBtcScarcityUtilizationPremium };
+export {
+    applyBitcoinDepressedDailyReturnFloor,
+    applyDepressedStockNetDailyReturnFloor,
+    getStockBaselineInPriceUnits,
+    isTotalCollapse,
+    STOCK_DEPRESSED_FLOOR_THRESHOLD,
+    STOCK_DEPRESSED_RECOVERY_REAL_FLOOR
+} from './returns/returnFloors';
 
 export interface AssetConfig {
     name: string;
@@ -26,37 +42,7 @@ const STOCK_RECOVERY_MAX_ANNUAL = 0.12;
 /** Stock index between this and MODERATE_RECOVERY_CEILING gets moderate recovery (e.g. after 40% shock). */
 const STOCK_MODERATE_RECOVERY_CEILING = 0.8;
 const STOCK_MODERATE_RECOVERY_MAX_ANNUAL = 0.03;
-const TOTAL_COLLAPSE_EVENT_IDS = new Set(['nuclear_war_extinction', 'humanity_wipeout', 'nuclear_war_collapse']);
 const MIN_STOCK_EXPECTED_ANNUAL_PREMIUM = 0.01;
-
-/** Minimum real annual return when stock is depressed (net daily return floor). Allows recovery after events/regime. */
-export const STOCK_DEPRESSED_RECOVERY_REAL_FLOOR = 0.02;
-
-/** Price ratio below this (vs inflation-adjusted baseline) triggers stronger net daily return floor. */
-export const STOCK_DEPRESSED_FLOOR_THRESHOLD = 1.0;
-
-/** Bitcoin: price ratio below this (vs inflation-adjusted baseline) gets a recovery daily return floor. 1.0 = any drop from starting price gets floor. */
-const BTC_DEPRESSED_RATIO_THRESHOLD = 0.98;
-/** Bitcoin: ratio below this gets stronger recovery floor (deeply depressed). */
-const BTC_DEEPLY_DEPRESSED_RATIO_THRESHOLD = 0.5;
-/** Bitcoin: ratio below this gets strongest recovery (crash-level). */
-const BTC_CRASH_RATIO_THRESHOLD = 0.2;
-/** Bitcoin: minimum real annual return when deeply depressed (so price recovers over time). */
-const BTC_DEPRESSED_RECOVERY_REAL_ANNUAL = 0.22;
-/** Bitcoin: minimum real annual return when crash-level (< 20% of baseline). */
-const BTC_CRASH_RECOVERY_REAL_ANNUAL = 0.35;
-/** Bitcoin: minimum real annual return when moderately below baseline. */
-const BTC_MODERATE_RECOVERY_REAL_ANNUAL = 0.02;
-
-/** Minimum real annual return for stocks in all conditions when not in total collapse (prevents sustained drift down). */
-const STOCK_ALWAYS_MIN_REAL_ANNUAL = 0.005;
-
-/**
- * True if a total-collapse event is active (no recovery floor applied).
- */
-export function isTotalCollapse(macro: MacroState): boolean {
-    return macro.activeEvents.some(e => TOTAL_COLLAPSE_EVENT_IDS.has(e.id));
-}
 
 /**
  * Floor net daily return for stocks so the market does not trend down indefinitely.
@@ -64,56 +50,13 @@ export function isTotalCollapse(macro: MacroState): boolean {
  * When below inflation-adjusted baseline (priceRatio < 1): at least inflation + STOCK_DEPRESSED_RECOVERY_REAL_FLOOR (1% real).
  * Exported for unit tests and used by MarketUpdater.
  */
-export function getStockBaselineInPriceUnits(macro: MacroState): number {
-    return getInflationAdjustedBaseline(macro, macro.initialStockIndex, 5000);
-}
-
-export function applyDepressedStockNetDailyReturnFloor(
-    dailyReturn: number,
-    macro: MacroState,
-    currentPrice: number
-): number {
-    if (isTotalCollapse(macro)) return dailyReturn;
-    const baseline = getStockBaselineInPriceUnits(macro);
-    const priceRatio = baseline > 0 ? currentPrice / baseline : 0;
-    const realFloor =
-        priceRatio < STOCK_DEPRESSED_FLOOR_THRESHOLD
-            ? STOCK_DEPRESSED_RECOVERY_REAL_FLOOR
-            : STOCK_ALWAYS_MIN_REAL_ANNUAL;
-    const minDaily = (macro.inflationRate + realFloor) / 365;
-    return Math.max(dailyReturn, minDaily);
-}
-
-/**
- * Floor net daily return for Bitcoin when price is below inflation-adjusted baseline (fiat/transitional only).
- * Ensures price recovers toward baseline over time instead of staying depressed after volatility shocks.
- */
-export function applyBitcoinDepressedDailyReturnFloor(
-    dailyReturn: number,
-    macro: MacroState,
-    currentPrice: number
-): number {
-    if (!isFiatOrTransitional(macro.monetaryStandard)) return dailyReturn;
-    const baseline = getInflationAdjustedBaseline(macro, macro.initialBitcoinPrice, 100_000);
-    if (baseline <= 0) return dailyReturn;
-    const priceRatio = currentPrice / baseline;
-    if (priceRatio >= BTC_DEPRESSED_RATIO_THRESHOLD) return dailyReturn;
-    const realAnnual =
-        priceRatio < BTC_CRASH_RATIO_THRESHOLD
-            ? BTC_CRASH_RECOVERY_REAL_ANNUAL
-            : priceRatio < BTC_DEEPLY_DEPRESSED_RATIO_THRESHOLD
-              ? BTC_DEPRESSED_RECOVERY_REAL_ANNUAL
-              : BTC_MODERATE_RECOVERY_REAL_ANNUAL;
-    const minDaily = (macro.inflationRate + realAnnual) / 365;
-    return Math.max(dailyReturn, minDaily);
-}
 
 /**
  * Apply minimum expected annual return floor for stocks when not in total collapse.
  * Exported for unit tests.
  */
 export function applyStockExpectedReturnFloor(expectedReturn: number, macro: MacroState): number {
-    if (macro.activeEvents.some(e => TOTAL_COLLAPSE_EVENT_IDS.has(e.id))) return expectedReturn;
+    if (isTotalCollapse(macro)) return expectedReturn;
     return Math.max(expectedReturn, macro.inflationRate + MIN_STOCK_EXPECTED_ANNUAL_PREMIUM);
 }
 
@@ -124,7 +67,7 @@ export function applyStockExpectedReturnFloor(expectedReturn: number, macro: Mac
  * Exported for unit tests.
  */
 export function getStockRecoveryDailyReturn(macro: MacroState, currentPrice: number): number {
-    if (macro.activeEvents.some(e => TOTAL_COLLAPSE_EVENT_IDS.has(e.id))) return 0;
+    if (isTotalCollapse(macro)) return 0;
     const baseline = getStockBaselineInPriceUnits(macro);
     const priceRatio = baseline > 0 ? currentPrice / baseline : 0;
 

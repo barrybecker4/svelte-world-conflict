@@ -1,188 +1,30 @@
-import type { Company, GameState, MacroState } from '../../types';
+import type { GameState, MacroState } from '../../types';
 import {
     BTC_AVAILABLE_SUPPLY,
     EXTERNAL_BTC_HOLDING_FRACTION,
     GDP_VELOCITY_AT_BTC_TRANSITION
 } from '../../constants/bitcoinConstants';
 import {
-    GOVERNMENT_BTC_RESERVE_FRACTION,
     MEDIAN_HOME_BTC_INITIAL,
     MEDIAN_HOME_USD_PER_REAL_ESTATE_INDEX
 } from '../../constants/gameConstants';
-import { calculateValuation } from '../../company/formulas';
-import { calculatePortfolioValue } from '../../market/investments';
-import { getBtcSupplyInfo } from '../../market/bitcoin';
 import { convertBondsToBitcoinForAllCompanies } from './bitcoinStandard/bondConversion';
-import { resolveCompaniesMap } from '../../state/resolveCompaniesMap';
+import {
+    convertCashToBitcoinForAllCompanies,
+    mergePortfolioBitcoinIntoCashForAllCompanies,
+    setSharePriceAtBitcoinTransitionForAllCompanies
+} from './bitcoinStandard/companyConversion';
+import { applyDebtPaydownAtBitcoinStandard } from './bitcoinStandard/debtPaydown';
+export { applyDebtPaydownAtBitcoinStandard } from './bitcoinStandard/debtPaydown';
 import { queueCascadeTriggers } from '../eventCascades';
+import {
+    applyTransitionDatePlaceholder,
+    getBitcoinStandardTriggerDate
+} from '../../utils/bitcoinStandardSchedule';
 import { appendTriggeredEventToLog, activateEvent, findBlackSwanEvent, hasOccurredEvent, isEventActive } from './core';
 
 export interface BitcoinStandardTransitionOptions {
     conversionPriceMultiplier?: number;
-}
-
-function mergePortfolioBitcoinIntoCashForAllCompanies(state: GameState): void {
-    const companies = resolveCompaniesMap(state);
-    for (const company of companies.values()) {
-        const portfolio = company.portfolio;
-        if (!portfolio || typeof portfolio !== 'object') continue;
-        const bitcoin = portfolio.bitcoin ?? 0;
-        if (bitcoin <= 0) continue;
-        company.cash += bitcoin;
-        portfolio.bitcoin = 0;
-    }
-}
-
-function dividePositiveFieldByBitcoinPrice(value: number, effectiveBitcoinPrice: number): number {
-    if (value <= 0) return value;
-    return value / effectiveBitcoinPrice;
-}
-
-function divideDefinedFieldByBitcoinPrice(value: number, effectiveBitcoinPrice: number): number {
-    return value / effectiveBitcoinPrice;
-}
-
-function convertCompanyDailyCostsToBitcoin(company: Company, effectiveBitcoinPrice: number): void {
-    const dailyCosts = company.dailyCosts;
-    if (!dailyCosts || typeof dailyCosts !== 'object') return;
-    dailyCosts.payroll = dailyCosts.payroll / effectiveBitcoinPrice;
-    dailyCosts.aiServices = dailyCosts.aiServices / effectiveBitcoinPrice;
-    dailyCosts.infrastructure = dailyCosts.infrastructure / effectiveBitcoinPrice;
-    dailyCosts.debtService = dailyCosts.debtService / effectiveBitcoinPrice;
-    dailyCosts.rdSpend = dailyCosts.rdSpend / effectiveBitcoinPrice;
-    dailyCosts.marketingSpend = dailyCosts.marketingSpend / effectiveBitcoinPrice;
-    dailyCosts.total = dailyCosts.total / effectiveBitcoinPrice;
-}
-
-function updateCompanySharePrice(company: Company): void {
-    const sharesOutstanding = company.sharesOutstanding ?? 0;
-    if (sharesOutstanding <= 0) return;
-    company.sharePrice = company.valuation / sharesOutstanding;
-}
-
-function updateCompanyNetWorth(
-    company: Company,
-    macro: MacroState,
-    companies: Map<string, Company>,
-    effectiveBitcoinPrice: number
-): void {
-    const portfolio = company.portfolio;
-    const portfolioValue = portfolio ? calculatePortfolioValue(portfolio, macro, companies) : 0;
-    company.netWorth =
-        company.cash +
-        company.valuation +
-        portfolioValue / effectiveBitcoinPrice -
-        (company.totalDebt ?? 0);
-}
-
-function convertCompanyToBitcoin(
-    company: Company,
-    macro: MacroState,
-    companies: Map<string, Company>,
-    effectiveBitcoinPrice: number
-): void {
-    company.cash = company.cash / effectiveBitcoinPrice;
-    company.totalDebt = dividePositiveFieldByBitcoinPrice(company.totalDebt, effectiveBitcoinPrice);
-    company.creditUsed = dividePositiveFieldByBitcoinPrice(company.creditUsed, effectiveBitcoinPrice);
-    company.creditLine = dividePositiveFieldByBitcoinPrice(company.creditLine, effectiveBitcoinPrice);
-    company.valuation = divideDefinedFieldByBitcoinPrice(company.valuation, effectiveBitcoinPrice);
-    company.valuationAtStartOfYear = divideDefinedFieldByBitcoinPrice(company.valuationAtStartOfYear, effectiveBitcoinPrice);
-    company.trailingAnnualRevenue = dividePositiveFieldByBitcoinPrice(company.trailingAnnualRevenue, effectiveBitcoinPrice);
-    company.weeklyRevenue = dividePositiveFieldByBitcoinPrice(company.weeklyRevenue, effectiveBitcoinPrice);
-    company.weeklyBudgetRemaining =
-        dividePositiveFieldByBitcoinPrice(company.weeklyBudgetRemaining, effectiveBitcoinPrice);
-    if (company.dailyRevenue != null && company.dailyRevenue !== 0) {
-        company.dailyRevenue = company.dailyRevenue / effectiveBitcoinPrice;
-    }
-    convertCompanyDailyCostsToBitcoin(company, effectiveBitcoinPrice);
-    updateCompanySharePrice(company);
-    const technologyState = company.techState;
-    if (technologyState?.cumulativeRDSpend != null && technologyState.cumulativeRDSpend > 0) {
-        technologyState.cumulativeRDSpend = technologyState.cumulativeRDSpend / effectiveBitcoinPrice;
-    }
-    updateCompanyNetWorth(company, macro, companies, effectiveBitcoinPrice);
-}
-
-function convertCashToBitcoinForAllCompanies(state: GameState, effectiveBitcoinPrice: number): void {
-    if (effectiveBitcoinPrice <= 0) return;
-    const companies = resolveCompaniesMap(state);
-    for (const company of companies.values()) {
-        convertCompanyToBitcoin(company, state.macro, companies, effectiveBitcoinPrice);
-    }
-}
-
-function appendDebtPaydownLog(
-    state: GameState,
-    previousDebtToGdp: number,
-    nextDebtToGdp: number
-): void {
-    const debtPaydownEvent = findBlackSwanEvent('bitcoin_standard');
-    if (!debtPaydownEvent) return;
-    const previousPercent = Math.round(previousDebtToGdp * 100);
-    const nextPercent = Math.round(nextDebtToGdp * 100);
-    appendTriggeredEventToLog(
-        state,
-        {
-            ...debtPaydownEvent,
-            id: 'debt_paydown',
-            name: 'Debt paydown',
-            description: `Governments used Bitcoin reserves to pay down debt; debt-to-GDP fell from ${previousPercent}% to ${nextPercent}%.`,
-            severity: 2
-        },
-        'world_event'
-    );
-}
-
-export function applyDebtPaydownAtBitcoinStandard(
-    state: GameState,
-    effectiveBitcoinPrice: number
-): void {
-    const macro = state.macro;
-    const globalGdp = macro.globalGdp ?? 100_000_000_000_000;
-    if (effectiveBitcoinPrice <= 0 || globalGdp <= 0) return;
-
-    const companies = resolveCompaniesMap(state);
-    const supplyInfo = getBtcSupplyInfo(macro, companies);
-    const governmentReserveBitcoin = supplyInfo.maxGameHoldings * GOVERNMENT_BTC_RESERVE_FRACTION;
-    const debtInBitcoin = (macro.debtToGdp * globalGdp) / effectiveBitcoinPrice;
-    const bitcoinUsedForPaydown = Math.min(governmentReserveBitcoin, debtInBitcoin);
-    const debtReduction = bitcoinUsedForPaydown * effectiveBitcoinPrice;
-    const previousDebtToGdp = macro.debtToGdp;
-    const nextDebtToGdp = Math.max(0, macro.debtToGdp - debtReduction / globalGdp);
-    macro.debtToGdp = nextDebtToGdp;
-    if (previousDebtToGdp === nextDebtToGdp) return;
-    appendDebtPaydownLog(state, previousDebtToGdp, nextDebtToGdp);
-}
-
-function updateCompanySharePriceAtBitcoinTransition(
-    company: Company,
-    macro: MacroState,
-    companies: Map<string, Company>
-): void {
-    if (company.status !== 'active') return;
-    const sharesOutstanding = company.sharesOutstanding ?? 0;
-    if (sharesOutstanding <= 0) return;
-    const nextValuation = calculateValuation(company, macro);
-    if (nextValuation <= 0) {
-        if (Number.isFinite(company.sharePrice) && company.sharePrice > 0) {
-            company.sharePriceAtBtcTransition = company.sharePrice;
-        }
-        return;
-    }
-    const nextSharePrice = nextValuation / sharesOutstanding;
-    company.sharePriceAtBtcTransition = nextSharePrice;
-    company.valuation = nextValuation;
-    company.valuationAtStartOfYear = nextValuation;
-    company.sharePrice = nextSharePrice;
-    const portfolioValue = calculatePortfolioValue(company.portfolio, macro, companies);
-    company.netWorth = company.cash + nextValuation + portfolioValue - (company.totalDebt ?? 0);
-}
-
-function setSharePriceAtBitcoinTransitionForAllCompanies(state: GameState): void {
-    const companies = resolveCompaniesMap(state);
-    for (const company of companies.values()) {
-        updateCompanySharePriceAtBitcoinTransition(company, state.macro, companies);
-    }
 }
 
 function convertAssetPricesToBitcoinAtTransition(
@@ -287,26 +129,8 @@ export function triggerBitcoinStandardEvent(
     appendTriggeredEventToLog(state, event, 'world_event');
 }
 
-const TRANSITION_DATE_PLACEHOLDER = '{TRANSITION_DATE}';
-
-function formatTransitionDate(triggerDate: Date): string {
-    return triggerDate.toLocaleDateString('en-US', {
-        month: 'long',
-        day: 'numeric',
-        year: 'numeric'
-    });
-}
-
 function getTransitionDateDescription(state: GameState, description: string): string {
-    if (!description.includes(TRANSITION_DATE_PLACEHOLDER)) return description;
-    const pendingCascades = state.macro.pendingCascades;
-    const bitcoinStandardCascade = pendingCascades.find((cascade) => cascade.eventId === 'bitcoin_standard');
-    const triggerDate = bitcoinStandardCascade?.triggerDate;
-    if (triggerDate != null && !Number.isNaN(triggerDate.getTime())) {
-        const formattedDate = formatTransitionDate(triggerDate);
-        return description.replace(TRANSITION_DATE_PLACEHOLDER, formattedDate);
-    }
-    return description.replace(` on ${TRANSITION_DATE_PLACEHOLDER}`, '.');
+    return applyTransitionDatePlaceholder(description, getBitcoinStandardTriggerDate(state.macro));
 }
 
 export function triggerBitcoinStandardApproachingEvent(state: GameState): void {

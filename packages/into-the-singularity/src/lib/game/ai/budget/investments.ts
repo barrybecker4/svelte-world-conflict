@@ -1,11 +1,12 @@
 import type { InvestmentOrder, WeeklyBudget } from '$lib/game/types';
-import { addDays } from '$lib/game/utils/dateUtils';
 import { calculateCashRatio, getDifficultyMultiplier } from './percentages';
 import type { AIDecisionContext } from '../shared/context';
 import { buildEmergencyLiquidationOrders } from './investments/emergencyLiquidation';
+import {
+    AI_BITCOIN_STANDARD_CONVERSION_TAG,
+    buildBitcoinStandardConversionOrder
+} from './investments/bitcoinStandardConversion';
 
-const MIN_CASH_FOR_BITCOIN_STANDARD_CONVERSION = 1000;
-const BITCOIN_STANDARD_CONVERSION_FRACTION = 0.7;
 const MIN_ADOPTION_FOR_ANY_BITCOIN = 10;
 const EASY_BITCOIN_ADOPTION_THRESHOLD = 10;
 const MEDIUM_BITCOIN_ADOPTION_THRESHOLD = 2;
@@ -17,7 +18,6 @@ const MIN_CASH_RATIO_TO_INVEST_HARD = 0.08;
 const STOCK_BUY_SENTIMENT_THRESHOLD = 0.25;
 const CASH_RATIO_SELL_THRESHOLD = 0.05;
 const MIN_ORDER_AMOUNT = 50;
-const BITCOIN_STANDARD_CONVERSION_TAG = 'ai_bitcoin_standard_conversion';
 
 type SupportedAsset = 'bitcoin' | 'stock_index' | 'bond_index' | 'gold' | 'real_estate';
 
@@ -25,16 +25,6 @@ interface InvestmentState {
     orders: WeeklyBudget['investmentOrders'];
     investedAmount: number;
     maxInvestAmount: number;
-}
-
-function simpleHash(value: string): number {
-    let hash = 0;
-
-    for (let index = 0; index < value.length; index += 1) {
-        hash = ((hash << 5) - hash + value.charCodeAt(index)) | 0;
-    }
-
-    return Math.abs(hash);
 }
 
 function createBuyOrder(
@@ -58,47 +48,6 @@ function createSellOrder(asset: SupportedAsset, amount: number): InvestmentOrder
         side: 'sell',
         amount
     };
-}
-
-function getBitcoinStandardTriggerDate(context: AIDecisionContext): Date | null {
-    const bitcoinStandardCascade = context.macro.pendingCascades?.find(
-        (cascade) => cascade.eventId === 'bitcoin_standard'
-    );
-    const rawTriggerDate = bitcoinStandardCascade?.triggerDate;
-    if (rawTriggerDate == null) return null;
-
-    const triggerDate =
-        rawTriggerDate instanceof Date ? rawTriggerDate : new Date(rawTriggerDate as string);
-    if (Number.isNaN(triggerDate.getTime())) return null;
-
-    return triggerDate;
-}
-
-function hasBitcoinStandardConversionCompleted(company: AIDecisionContext['company']): boolean {
-    return company.aiState?.bitcoinStandardConversionCompleted === true;
-}
-
-function buildBitcoinStandardConversionOrder(context: AIDecisionContext): InvestmentOrder | null {
-    const { company, macro, currentDate } = context;
-    if (!macro.occurredEventIds?.includes('bitcoin_standard_approaching')) return null;
-    if (macro.monetaryStandard === 'bitcoin') return null;
-    if ((macro.assetPrices.bitcoin ?? 0) <= 0) return null;
-    if (company.cash < MIN_CASH_FOR_BITCOIN_STANDARD_CONVERSION) return null;
-    if (currentDate == null) return null;
-    if (hasBitcoinStandardConversionCompleted(company)) return null;
-
-    const triggerDate = getBitcoinStandardTriggerDate(context);
-    if (triggerDate == null) return null;
-
-    const approachDate = addDays(triggerDate, -26 * 7);
-    const weekIndex = simpleHash(company.id) % 26;
-    const companyConversionDate = addDays(approachDate, weekIndex * 7);
-    if (currentDate < companyConversionDate) return null;
-
-    const conversionAmount = company.cash * BITCOIN_STANDARD_CONVERSION_FRACTION;
-    if (conversionAmount <= MIN_CASH_FOR_BITCOIN_STANDARD_CONVERSION) return null;
-
-    return createBuyOrder('bitcoin', conversionAmount, BITCOIN_STANDARD_CONVERSION_TAG);
 }
 
 function getInvestmentCapPercent(
@@ -384,4 +333,4 @@ export function decideInvestments(context: AIDecisionContext): WeeklyBudget['inv
     return investmentState.orders;
 }
 
-export const AI_BITCOIN_STANDARD_CONVERSION_TAG = BITCOIN_STANDARD_CONVERSION_TAG;
+export { AI_BITCOIN_STANDARD_CONVERSION_TAG };

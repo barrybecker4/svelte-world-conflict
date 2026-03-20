@@ -15,6 +15,9 @@ import {
     computeBtcTradeImpact
 } from './bitcoin';
 import { calculatePortfolioValue, createEmptyPortfolio } from './investments/portfolio';
+import { resolveTradableQuote } from './investments/quotes';
+import { shouldExecuteLimitOrder } from './investments/limitOrders';
+import { markCompletedAiStrategies } from './investments/aiStrategies';
 export { calculatePortfolioValue, createEmptyPortfolio } from './investments/portfolio';
 
 /**
@@ -97,14 +100,9 @@ function resolveOrderPrice(
     macro: MacroState,
     companies: Map<string, Company>
 ): { price: number; error?: string } {
-    if (typeof order.asset === 'string') {
-        const price = getAssetPrice(order.asset, macro);
-        if (price <= 0) return { price: 0, error: `Invalid asset price for ${order.asset}` };
-        return { price };
-    }
-    const targetCompany = getCompanyByFounderId(companies, order.asset.playerId);
-    if (!targetCompany) return { price: 0, error: 'Target company not found' };
-    return { price: targetCompany.sharePrice };
+    const quote = resolveTradableQuote(order.asset, macro, companies);
+    if (quote.error) return { price: 0, error: quote.error };
+    return { price: quote.price };
 }
 
 function executeBuy(
@@ -257,37 +255,6 @@ function executeMarketOrder(
         applyBtcPostTradeEffects(order.side, quantity, macro, companies, postImpactFraction);
     }
     return { success: true, executedPrice: price, quantity };
-}
-
-function markCompletedAiStrategies(company: Company, order: InvestmentOrder): void {
-    if (order.strategyTag !== 'ai_bitcoin_standard_conversion') return;
-
-    company.aiState = {
-        ...company.aiState,
-        bitcoinStandardConversionCompleted: true
-    };
-}
-
-/**
- * Check if a limit order should execute
- */
-function shouldExecuteLimitOrder(order: InvestmentOrder, macro: MacroState, companies: Map<string, Company>): boolean {
-    let currentPrice = 0;
-
-    if (typeof order.asset === 'string') {
-        currentPrice = getAssetPrice(order.asset, macro);
-    } else {
-        const targetCompany = getCompanyByFounderId(companies, order.asset.playerId);
-        if (!targetCompany) return false;
-        currentPrice = targetCompany.sharePrice;
-    }
-
-    if (!order.limitPrice) return false;
-
-    if (order.side === 'buy') {
-        return currentPrice <= order.limitPrice;
-    }
-    return currentPrice >= order.limitPrice;
 }
 
 /**

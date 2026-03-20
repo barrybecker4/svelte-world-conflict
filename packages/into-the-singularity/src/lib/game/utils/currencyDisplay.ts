@@ -6,6 +6,11 @@ import {
     toNumeraireForDisplay,
     toNumeraireForDisplayCost
 } from './currencyDisplay/numeraire';
+import {
+    formatBitcoinAmount,
+    formatChartBitcoin,
+    formatUSD
+} from './currencyDisplay/formatters';
 
 export { getBtcPerDollarForDisplay, toNumeraireForDisplay, toNumeraireForDisplayCost, getDisplayCapSupply };
 
@@ -22,125 +27,8 @@ export function formatBitcoinAmountOrThrow(
 }
 
 export type CurrencyMode = 'fiat' | 'bitcoin';
-const MAX_SIGNIFICANT_DIGITS = 5;
 const FALLBACK_BTC_PRICE = 100_000;
-
-function toMaxSignificantDigits(value: number): number {
-    if (value === 0 || !Number.isFinite(value)) return value;
-    const magnitude = Math.pow(10, Math.floor(Math.log10(Math.abs(value))) - MAX_SIGNIFICANT_DIGITS + 1);
-    return Math.round(value / magnitude) * magnitude;
-}
-
-const COMMAS_REGEX = /\B(?=(\d{3})+(?!\d))/g;
-
-function formatNumberWithCommas(value: number): string {
-    const str = value.toPrecision(MAX_SIGNIFICANT_DIGITS);
-    let intPart: string;
-    let decPart: string | undefined;
-    if (str.includes('e')) {
-        const num = parseFloat(str);
-        if (Math.abs(num) >= 1e6) {
-            return Math.round(num).toString().replace(COMMAS_REGEX, ',');
-        }
-        const fixed = num.toFixed(12).replace(/0+$/, '');
-        [intPart, decPart] = fixed.split('.');
-    } else {
-        [intPart, decPart] = str.split('.');
-    }
-    const withCommas = intPart.replace(COMMAS_REGEX, ',');
-    if (decPart === undefined) return withCommas;
-    const trimmed = decPart.replace(/0+$/, '');
-    return trimmed ? `${withCommas}.${trimmed}` : withCommas;
-}
-
-const USD_TIERS: { threshold: number; divisor: number; suffix: string }[] = [
-    { threshold: 1e18, divisor: 1e18, suffix: 'P' },
-    { threshold: 1e15, divisor: 1e15, suffix: 'Q' },
-    { threshold: 1e12, divisor: 1e12, suffix: 'T' },
-    { threshold: 1_000_000_000, divisor: 1_000_000_000, suffix: 'B' },
-    { threshold: 1_000_000, divisor: 1_000_000, suffix: 'M' },
-    { threshold: 1_000, divisor: 1_000, suffix: 'K' }
-];
-
-function formatScaledUSD(rounded: number): string | null {
-    const absRounded = Math.abs(rounded);
-    const negative = rounded < 0;
-    for (const { threshold, divisor, suffix } of USD_TIERS) {
-        if (absRounded >= threshold) {
-            const scaled = absRounded / divisor;
-            const s = scaled >= 1000 ? formatNumberWithCommas(scaled) : scaled.toFixed(2);
-            const prefix = negative ? '-$' : '$';
-            return `${prefix}${s}${suffix}`;
-        }
-    }
-    return null;
-}
-
-function addCommasToFixed(value: number): string {
-    const [intPart, decPart] = value.toFixed(2).split('.');
-    const withCommas = intPart.replace(COMMAS_REGEX, ',');
-    return decPart !== undefined ? `${withCommas}.${decPart}` : withCommas;
-}
-
-const SATOSHI_PER_BTC = 100_000_000;
-const SATOSHI_THRESHOLD_BTC = 0.001;
-const SATS_SIGNIFICANT_DIGITS_THRESHOLD = 100;
-const SATS_MIN_SIG_DIGITS = 4;
-function formatSats(sats: number): string {
-    if (sats < SATS_SIGNIFICANT_DIGITS_THRESHOLD) {
-        const s = sats.toPrecision(SATS_MIN_SIG_DIGITS).replace(/0+$/, '').replace(/\.$/, '');
-        return `${s} sat`;
-    }
-    const rounded = toMaxSignificantDigits(sats);
-    const formatted = rounded >= 1000
-        ? rounded.toLocaleString('en-US', { maximumFractionDigits: 0 })
-        : String(Math.round(rounded));
-    return `${formatted} sat`;
-}
-export function formatBitcoinAmount(btc: number | null | undefined): string {
-    if (btc == null || isNaN(btc)) return '₿0';
-    if (btc > 0 && btc < SATOSHI_THRESHOLD_BTC) return formatSats(btc * SATOSHI_PER_BTC);
-    return '₿' + formatNumberWithCommas(toMaxSignificantDigits(btc));
-}
-
-/** Format BTC for chart y-axis and tooltips: commas for >= 1000, M/B/T/Q for very large. */
-export function formatChartBitcoin(btc: number | null | undefined): string {
-    if (btc == null || isNaN(btc)) return '₿0';
-    if (btc > 0 && btc < SATOSHI_THRESHOLD_BTC) return formatSats(btc * SATOSHI_PER_BTC);
-    const v = btc;
-    if (v >= 1e18) {
-        const p = v / 1e18;
-        const s = p >= 1000 ? p.toLocaleString(undefined, { maximumFractionDigits: 0 }) : p.toFixed(2);
-        return `₿${s}P`;
-    }
-    if (v >= 1e15) {
-        const q = v / 1e15;
-        const s = q >= 1000 ? q.toLocaleString(undefined, { maximumFractionDigits: 0 }) : q.toFixed(2);
-        return `₿${s}Q`;
-    }
-    if (v >= 1e12) {
-        const t = v / 1e12;
-        const s = t >= 1000 ? t.toLocaleString(undefined, { maximumFractionDigits: 0 }) : t.toFixed(2);
-        return `₿${s}T`;
-    }
-    if (v >= 1e9) {
-        const b = v / 1e9;
-        const s = b >= 1000 ? b.toLocaleString(undefined, { maximumFractionDigits: 0 }) : b.toFixed(2);
-        return `₿${s}B`;
-    }
-    if (v >= 1e6) {
-        const m = v / 1e6;
-        const s = m >= 1000 ? m.toLocaleString(undefined, { maximumFractionDigits: 0 }) : m.toFixed(2);
-        return `₿${s}M`;
-    }
-    if (v >= 1000) {
-        return `₿${v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-    }
-    if (v > 0 && v < 1) {
-        return `₿${v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 6 })}`;
-    }
-    return `₿${v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-}
+export { formatBitcoinAmount, formatChartBitcoin } from './currencyDisplay/formatters';
 
 export class CurrencyDisplay {
     mode: CurrencyMode;
@@ -179,12 +67,7 @@ export class CurrencyDisplay {
     }
 
     formatUSD(amount: number | null | undefined): string {
-        if (amount == null || isNaN(amount)) return '$0.00';
-        const rounded = toMaxSignificantDigits(amount);
-        const scaled = formatScaledUSD(rounded);
-        if (scaled !== null) return scaled;
-        if (rounded < 0) return `-$${addCommasToFixed(Math.abs(rounded))}`;
-        return `$${addCommasToFixed(rounded)}`;
+        return formatUSD(amount);
     }
 
     formatBTC(btcAmount: number): string {
