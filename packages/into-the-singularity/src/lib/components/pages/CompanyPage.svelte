@@ -188,7 +188,8 @@
 
     // Values below this are treated as 0 so dust does not dominate the pie
     const COST_BREAKDOWN_DUST = 1e-12;
-    const COST_PIE_SMOOTH_ALPHA = 0.25;
+    /** Lower = smoother pie (raw dailyCosts still update every tick). */
+    const COST_PIE_SMOOTH_ALPHA = 0.1;
 
     const COST_PIE_LABELS = [
         'R&D',
