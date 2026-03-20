@@ -49,7 +49,8 @@ export async function handleCreateNewGame(body: NewGameBody, platform: App.Platf
         return duplicateError;
     }
 
-    const fetchEnabled = (platform?.env as Record<string, string> | undefined)?.['FETCH_INITIAL_ASSET_PRICES'] !== 'false';
+    const env = platform?.env as unknown as { FETCH_INITIAL_ASSET_PRICES?: string } | undefined;
+    const fetchEnabled = env?.FETCH_INITIAL_ASSET_PRICES !== 'false';
     if (fetchEnabled) {
         const startDate =
             body.config.startDate instanceof Date

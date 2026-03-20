@@ -4,10 +4,12 @@ import {
     computeBankruptCompany,
     findUnseenSharePriceWarning,
     findUnseenOtherBankruptcyEvent,
+    applyEventLogChecks,
+    type PeriodicChecksResultMutable,
     getFirstUnvotedPendingQuestion,
     shouldShowPolicyModal,
     buildInitialResult
-} from '../periodicChecksHelpers';
+} from '../periodic/periodicChecksHelpers';
 import type { Company, ActiveEvent, GameEvent, PendingPolicyQuestion } from '$lib/game/types';
 
 function makeCompany(overrides: Partial<Company> & { id: string; founderId: string; status: Company['status'] }): Company {
@@ -35,14 +37,14 @@ describe('computeBlackSwanEvents', () => {
             { id: 'ev1', name: 'E1', description: 'D1', startDate: new Date(), endDate: null, severity: 2, appliedEffects: [], isGood: false },
             { id: 'bitcoin_standard_approaching', name: 'B', description: 'D', startDate: new Date(), endDate: null, severity: 2, appliedEffects: [], isGood: true }
         ];
-        const result = computeBlackSwanEvents(0, 2, activeEvents, new Set());
+        const result = computeBlackSwanEvents(0, activeEvents, new Set());
         expect(result.blackSwanEvents).toHaveLength(1);
         expect(result.blackSwanEvents[0].id).toBe('ev1');
         expect(result.lastEventCount).toBe(2);
     });
 
-    it('returns empty when currentEventCount <= lastEventCount', () => {
-        const result = computeBlackSwanEvents(2, 2, [], new Set());
+    it('returns empty when there are no active events', () => {
+        const result = computeBlackSwanEvents(2, [], new Set());
         expect(result.blackSwanEvents).toHaveLength(0);
         expect(result.lastEventCount).toBe(2);
     });
@@ -52,8 +54,17 @@ describe('computeBlackSwanEvents', () => {
             { id: 'new_event', name: 'New', description: 'D', startDate: new Date(), endDate: null, severity: 3, appliedEffects: [], isGood: false }
         ];
         const seenEventIds = new Set<string>(['old_event']);
-        const result = computeBlackSwanEvents(1, 1, activeEvents, seenEventIds);
+        const result = computeBlackSwanEvents(1, activeEvents, seenEventIds);
         expect(result.blackSwanEvents.map((event) => event.id)).toEqual(['new_event']);
+        expect(result.lastEventCount).toBe(1);
+    });
+
+    it('returns no events when initial join guard is active', () => {
+        const activeEvents: ActiveEvent[] = [
+            { id: 'ev1', name: 'E1', description: 'D1', startDate: new Date(), endDate: null, severity: 2, appliedEffects: [], isGood: false }
+        ];
+        const result = computeBlackSwanEvents(-1, activeEvents, new Set());
+        expect(result.blackSwanEvents).toEqual([]);
         expect(result.lastEventCount).toBe(1);
     });
 });
@@ -182,5 +193,79 @@ describe('buildInitialResult', () => {
         expect(result.previousCompanyStatus).toBe('active');
         expect(result.blackSwanEvents).toEqual([]);
         expect(result.showPolicyModal).toBe(false);
+    });
+});
+
+describe('applyEventLogChecks', () => {
+    it('shows warning and marks related warning ids when still in danger', () => {
+        const company = makeCompany({
+            id: 'c1',
+            founderId: 'p1',
+            status: 'active',
+            sharePrice: 0.5,
+            valuationAtStartOfYear: 100,
+            sharesOutstanding: 100
+        });
+        const eventLog: GameEvent[] = [
+            makeGameEvent({ id: 'w1', type: 'share_price_warning', companyId: 'c1' }),
+            makeGameEvent({
+                id: 'w2',
+                type: 'share_price_warning',
+                data: { companyIds: ['c1', 'c2'] } as unknown as GameEvent['data']
+            })
+        ];
+        const state = {
+            lastEventCount: 0,
+            previousCompanyStatus: 'active' as const,
+            seenSharePriceWarningIds: new Set<string>(),
+            seenBankruptcyEventIds: new Set<string>(),
+            seenWorldEventDialogIds: new Set<string>(),
+            seenBlackSwanDialogEventIds: new Set<string>()
+        };
+        const result: PeriodicChecksResultMutable = {
+            blackSwanEvents: [],
+            lastEventCount: 0,
+            bankruptCompany: null,
+            previousCompanyStatus: 'active' as const,
+            otherPlayerBankruptEvent: null,
+            stockPriceWarningEvent: null
+        };
+
+        applyEventLogChecks({ eventLog, macro: { monetaryStandard: 'fiat' } as never }, company, state, result);
+        expect(result.stockPriceWarningEvent?.id).toBe('w1');
+        expect(state.seenSharePriceWarningIds.has('w1')).toBe(true);
+        expect(state.seenSharePriceWarningIds.has('w2')).toBe(true);
+    });
+
+    it('marks warning as seen but does not show when no longer in danger', () => {
+        const company = makeCompany({
+            id: 'c1',
+            founderId: 'p1',
+            status: 'active',
+            sharePrice: 1.2,
+            valuationAtStartOfYear: 100,
+            sharesOutstanding: 100
+        });
+        const eventLog: GameEvent[] = [makeGameEvent({ id: 'w1', type: 'share_price_warning', companyId: 'c1' })];
+        const state = {
+            lastEventCount: 0,
+            previousCompanyStatus: 'active' as const,
+            seenSharePriceWarningIds: new Set<string>(),
+            seenBankruptcyEventIds: new Set<string>(),
+            seenWorldEventDialogIds: new Set<string>(),
+            seenBlackSwanDialogEventIds: new Set<string>()
+        };
+        const result: PeriodicChecksResultMutable = {
+            blackSwanEvents: [],
+            lastEventCount: 0,
+            bankruptCompany: null,
+            previousCompanyStatus: 'active' as const,
+            otherPlayerBankruptEvent: null,
+            stockPriceWarningEvent: null
+        };
+
+        applyEventLogChecks({ eventLog, macro: { monetaryStandard: 'fiat' } as never }, company, state, result);
+        expect(result.stockPriceWarningEvent).toBeNull();
+        expect(state.seenSharePriceWarningIds.has('w1')).toBe(true);
     });
 });

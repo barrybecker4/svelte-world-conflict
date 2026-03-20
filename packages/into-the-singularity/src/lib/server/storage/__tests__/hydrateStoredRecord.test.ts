@@ -17,7 +17,7 @@ describe('hydrateStoredRecord', () => {
             players: [],
             createdAt: 100,
             lastUpdateAt: 200
-        };
+        } as Parameters<typeof hydrateStoredRecord>[0];
         const result = hydrateStoredRecord(record);
         expect(result).toBe(record);
         expect(result.gameId).toBe('g1');

@@ -55,6 +55,25 @@ function parseProposalError(data: unknown): string {
     return data.error;
 }
 
+function parseSendProposalSuccess(data: unknown): SendProposalResult | null {
+    if (!isRecord(data)) return null;
+
+    const aiResponse = data.aiResponse;
+    const validAiResponse =
+        aiResponse === undefined || aiResponse === 'accept' || aiResponse === 'decline' || aiResponse === 'counter';
+    if (!validAiResponse) return null;
+
+    const newProposalId = data.newProposalId;
+    if (newProposalId !== undefined && typeof newProposalId !== 'string') return null;
+
+    return {
+        ok: true,
+        aiResponse,
+        newProposalId,
+        counterProposal: data.counterProposal as Proposal | undefined
+    };
+}
+
 export async function sendProposal(params: SendProposalParams): Promise<SendProposalResponse> {
     const body = {
         action: 'create',
@@ -70,13 +89,9 @@ export async function sendProposal(params: SendProposalParams): Promise<SendProp
     if (!response.ok) {
         return { ok: false, error: parseProposalError(data) };
     }
-    const payload = data as SendProposalResult;
-    return {
-        ok: true,
-        aiResponse: payload.aiResponse,
-        newProposalId: payload.newProposalId,
-        counterProposal: payload.counterProposal
-    };
+    const parsed = parseSendProposalSuccess(data);
+    if (!parsed) return { ok: false, error: 'Invalid proposal response payload' };
+    return parsed;
 }
 
 export async function respondToProposal(

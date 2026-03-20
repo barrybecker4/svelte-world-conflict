@@ -27,9 +27,6 @@ function getPlayerIdFromFirstCompany(gameStateData: GameState | null): string | 
     return firstCompany.founderId;
 }
 
-/**
- * Resolve gameId from route and playerId from localStorage or first company.
- */
 export function resolveGameAndPlayerId(): ResolveGameAndPlayerIdResult {
     const pageStore = get(page);
     const gameId = pageStore.params.gameId || null;
@@ -41,10 +38,6 @@ export function resolveGameAndPlayerId(): ResolveGameAndPlayerIdResult {
     return { gameId, playerId };
 }
 
-/**
- * Get event IDs for company_bankrupt events (other players) already in the log at join.
- * Used to seed seenBankruptcyEventIds so we do not show popups for pre-existing events.
- */
 export function getExistingBankruptcyEventIds(
     state: GameState | null,
     currentCompany: Company | null
@@ -60,9 +53,6 @@ export function getExistingBankruptcyEventIds(
         .map((event: GameEvent) => event.id);
 }
 
-/**
- * Get requested time rate from game state for a player (for initial sync after load).
- */
 export function getRequestedTimeRateFromState(gameStateData: GameState | null, playerId: string | null): number {
     if (!gameStateData || !playerId) return 1;
     const timeControl = gameStateData.timeControl;

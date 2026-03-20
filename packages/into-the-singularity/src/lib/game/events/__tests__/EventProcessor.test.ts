@@ -536,7 +536,8 @@ describe('processBlackSwanEvents', () => {
 
         checkPendingCascades(state);
 
-        expect(state.macro.occurredEventIds.filter(id => id === 'btc_quantum_proof').length).toBe(1);
+        const occurredEventIds = state.macro.occurredEventIds ?? [];
+        expect(occurredEventIds.filter(id => id === 'btc_quantum_proof').length).toBe(1);
         expect(state.macro.bitcoinAdoption).toBe(25);
     });
 

@@ -1,9 +1,7 @@
 import type { GameEvent } from '$lib/game/types';
-import { isEventFromThisGame } from './blackSwanFromEventLog';
+import { isEventFromThisGame } from './eventLog';
+import { isWorldEventDialogId } from './constants/worldEventDialogIds';
 import { getEventTimestamp, sortEventLogByTime } from './eventLogTime';
-
-const WORLD_EVENT_DIALOG_IDS = ['bitcoin_standard_approaching', 'bitcoin_standard'] as const;
-const WORLD_EVENT_DIALOG_IDS_SET = new Set<string>(WORLD_EVENT_DIALOG_IDS);
 
 function shouldToastEvent(e: GameEvent, currentCompanyId: string | null): boolean {
     if (
@@ -19,7 +17,7 @@ function shouldToastEvent(e: GameEvent, currentCompanyId: string | null): boolea
     if (e.type !== 'world_event') return false;
     const eventId = (e.data as { eventId?: string } | undefined)?.eventId;
     if (eventId == null) return true;
-    return !WORLD_EVENT_DIALOG_IDS_SET.has(eventId);
+    return !isWorldEventDialogId(eventId);
 }
 
 /**
