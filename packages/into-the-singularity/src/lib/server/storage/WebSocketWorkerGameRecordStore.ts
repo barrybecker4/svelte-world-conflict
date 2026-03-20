@@ -35,20 +35,33 @@ export class WebSocketWorkerGameRecordStore {
         return getWorkerHttpUrl(WEBSOCKET_CONFIG, isLocalNodeDev());
     }
 
+    private buildStateUrl(gameId: string, includeMeta = false): string {
+        const baseUrl = this.getWorkerBaseUrl();
+        const metaQuery = includeMeta ? '&meta=1' : '';
+        return `${baseUrl}/state?gameId=${encodeURIComponent(gameId)}${metaQuery}`;
+    }
+
+    private async fetchState(
+        gameId: string,
+        init: RequestInit,
+        timeoutMs: number,
+        includeMeta = false
+    ): Promise<Response> {
+        const url = this.buildStateUrl(gameId, includeMeta);
+        return fetch(url, {
+            ...init,
+            headers: { 'Content-Type': 'application/json' },
+            signal: AbortSignal.timeout(timeoutMs)
+        });
+    }
+
     /**
      * Load only lastUpdateAt for a game (GET /state?meta=1).
      * Avoids loading the full game record in the worker; use after save or when only version is needed.
      */
     async loadGameMeta(gameId: string): Promise<{ lastUpdateAt: number } | null> {
-        const baseUrl = this.getWorkerBaseUrl();
-        const url = `${baseUrl}/state?gameId=${encodeURIComponent(gameId)}&meta=1`;
-
         try {
-            const res = await fetch(url, {
-                method: 'GET',
-                headers: { 'Content-Type': 'application/json' },
-                signal: AbortSignal.timeout(LOAD_TIMEOUT_MS)
-            });
+            const res = await this.fetchState(gameId, { method: 'GET' }, LOAD_TIMEOUT_MS, true);
 
             if (res.status === 404) return null;
             if (!res.ok) {
@@ -68,15 +81,8 @@ export class WebSocketWorkerGameRecordStore {
     }
 
     async loadGame(gameId: string): Promise<GameRecord | null> {
-        const baseUrl = this.getWorkerBaseUrl();
-        const url = `${baseUrl}/state?gameId=${encodeURIComponent(gameId)}`;
-
         try {
-            const res = await fetch(url, {
-                method: 'GET',
-                headers: { 'Content-Type': 'application/json' },
-                signal: AbortSignal.timeout(LOAD_TIMEOUT_MS)
-            });
+            const res = await this.fetchState(gameId, { method: 'GET' }, LOAD_TIMEOUT_MS);
 
             if (res.status === 404) return null;
             if (!res.ok) {
@@ -99,8 +105,6 @@ export class WebSocketWorkerGameRecordStore {
     }
 
     async saveGame(gameId: string, gameRecord: GameRecord, expectedLastUpdateAt?: number): Promise<GameRecord> {
-        const baseUrl = this.getWorkerBaseUrl();
-        const url = `${baseUrl}/state?gameId=${encodeURIComponent(gameId)}`;
         const body = JSON.stringify({
             gameRecord,
             expectedLastUpdateAt
@@ -109,12 +113,7 @@ export class WebSocketWorkerGameRecordStore {
         let lastError: unknown = null;
         for (let attempt = 1; attempt <= SAVE_MAX_RETRIES; attempt++) {
             try {
-                const res = await fetch(url, {
-                    method: 'PUT',
-                    headers: { 'Content-Type': 'application/json' },
-                    body,
-                    signal: AbortSignal.timeout(SAVE_TIMEOUT_MS)
-                });
+                const res = await this.fetchState(gameId, { method: 'PUT', body }, SAVE_TIMEOUT_MS);
 
                 if (res.status === 409) {
                     const conflictBody = (await res.json().catch(() => ({}))) as {
@@ -168,14 +167,8 @@ export class WebSocketWorkerGameRecordStore {
     }
 
     async loadLobbyRegistry(): Promise<LobbyRegistry | null> {
-        const baseUrl = this.getWorkerBaseUrl();
-        const url = `${baseUrl}/state?gameId=${encodeURIComponent(LOBBY_REGISTRY_ID)}`;
         try {
-            const res = await fetch(url, {
-                method: 'GET',
-                headers: { 'Content-Type': 'application/json' },
-                signal: AbortSignal.timeout(LOAD_TIMEOUT_MS)
-            });
+            const res = await this.fetchState(LOBBY_REGISTRY_ID, { method: 'GET' }, LOAD_TIMEOUT_MS);
             if (res.status === 404) return null;
             if (!res.ok) return null;
             const data = (await res.json()) as { gameRecord?: LobbyRegistry };
@@ -188,22 +181,12 @@ export class WebSocketWorkerGameRecordStore {
     }
 
     async addToLobbyRegistry(gameId: string): Promise<void> {
-        const baseUrl = this.getWorkerBaseUrl();
-        const url = `${baseUrl}/state?gameId=${encodeURIComponent(LOBBY_REGISTRY_ID)}`;
         const existing = await this.loadLobbyRegistry();
         const gameIds = existing?.gameIds ?? [];
         if (gameIds.includes(gameId)) return;
         gameIds.push(gameId);
-        const body = JSON.stringify({
-            gameRecord: { gameIds, lastUpdated: Date.now() }
-        });
         try {
-            const res = await fetch(url, {
-                method: 'PUT',
-                headers: { 'Content-Type': 'application/json' },
-                body,
-                signal: AbortSignal.timeout(SAVE_TIMEOUT_MS)
-            });
+            const res = await this.putLobbyRegistry(gameIds);
             if (!res.ok) {
                 logger.warn(`[WebSocketWorkerGameRecordStore] addToLobbyRegistry failed (${res.status})`);
             }
@@ -219,32 +202,16 @@ export class WebSocketWorkerGameRecordStore {
         if (!existing?.gameIds?.length) return;
         const gameIds = existing.gameIds.filter(id => id !== gameId);
         if (gameIds.length === existing.gameIds.length) return;
-        const baseUrl = this.getWorkerBaseUrl();
-        const url = `${baseUrl}/state?gameId=${encodeURIComponent(LOBBY_REGISTRY_ID)}`;
         try {
-            await fetch(url, {
-                method: 'PUT',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    gameRecord: { gameIds, lastUpdated: Date.now() }
-                }),
-                signal: AbortSignal.timeout(SAVE_TIMEOUT_MS)
-            });
+            await this.putLobbyRegistry(gameIds);
         } catch {
             // Best-effort
         }
     }
 
     async deleteGame(gameId: string): Promise<void> {
-        const baseUrl = this.getWorkerBaseUrl();
-        const url = `${baseUrl}/state?gameId=${encodeURIComponent(gameId)}`;
-
         try {
-            const res = await fetch(url, {
-                method: 'DELETE',
-                headers: { 'Content-Type': 'application/json' },
-                signal: AbortSignal.timeout(LOAD_TIMEOUT_MS)
-            });
+            const res = await this.fetchState(gameId, { method: 'DELETE' }, LOAD_TIMEOUT_MS);
 
             if (res.status === 404) return;
             if (!res.ok) {
@@ -258,5 +225,12 @@ export class WebSocketWorkerGameRecordStore {
                 logger.warn(`[WebSocketWorkerGameRecordStore] deleteGame error for ${gameId}:`, error);
             }
         }
+    }
+
+    private async putLobbyRegistry(gameIds: string[]): Promise<Response> {
+        const body = JSON.stringify({
+            gameRecord: { gameIds, lastUpdated: Date.now() }
+        });
+        return this.fetchState(LOBBY_REGISTRY_ID, { method: 'PUT', body }, SAVE_TIMEOUT_MS);
     }
 }

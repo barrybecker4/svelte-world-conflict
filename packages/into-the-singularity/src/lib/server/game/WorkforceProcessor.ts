@@ -9,11 +9,15 @@ import { LOCATIONS, getAIMonthlyCost } from '$lib/game/constants';
 import {
     DAYS_PER_WEEK,
     WEEKS_PER_YEAR,
-    LABOR_AVAILABLE_TO_GAME_SHARE,
     getMaxHumanEmployeesPerCompany,
     MAX_WEEKLY_HUMAN_HIRE
 } from '$lib/game/constants/gameConstants';
 import { getCurrentGameYear } from './gameEndChecks';
+import {
+    calculateTotalHumanDemand,
+    getHumanHiringSlotsForCompany,
+    getLaborAvailableToGame
+} from './workforce/laborAvailability';
 
 /** Max multiplier for human labor scarcity (caps wage spike when demand >> supply). */
 const HUMAN_LABOR_SCARCITY_CAP = 5;
@@ -31,27 +35,13 @@ export interface AITierCounts {
  * Call once per week before processWorkforceChanges for each company.
  */
 export function computeAndSetHumanLaborScarcity(state: GameState): void {
-    const laborAvailableToGame = Math.floor(state.macro.laborForce * LABOR_AVAILABLE_TO_GAME_SHARE);
+    const laborAvailableToGame = getLaborAvailableToGame(state);
     if (laborAvailableToGame <= 0) {
         state.macro.humanLaborScarcityMultiplier = 1;
         return;
     }
     state.macro.humanLaborScarcityMultiplier = 1;
-    let totalDemand = 0;
-    for (const c of state.companies.values()) {
-        if (c.status !== 'active') continue;
-        const discretionary =
-            c.weeklyBudgetRemaining !== undefined
-                ? c.weeklyBudgetRemaining
-                : CorporateCalculator.calculateSmoothedWeeklyDiscretionary(c, state.macro);
-        const payrollCategories = c.weeklyBudget.engineeringPercent + c.weeklyBudget.manufacturingPercent;
-        const totalPayrollBudget = discretionary * (payrollCategories / 100);
-        const humanPayrollBudget = totalPayrollBudget * (1 - (c.weeklyBudget.aiPayrollPercent ?? 0) / 100);
-        const effectiveAnnualSalary = getEffectiveHumanSalary(c, state.macro);
-        const weeklySalary = effectiveAnnualSalary / WEEKS_PER_YEAR;
-        const demand = humanPayrollBudget > 0 ? Math.floor(humanPayrollBudget / weeklySalary) : 0;
-        totalDemand += demand;
-    }
+    const totalDemand = calculateTotalHumanDemand(state);
     const scarcity =
         totalDemand > laborAvailableToGame
             ? Math.min(HUMAN_LABOR_SCARCITY_CAP, totalDemand / laborAvailableToGame)
@@ -67,12 +57,7 @@ export function processWorkforceChanges(company: Company, state: GameState): voi
     const effectiveAnnualSalary = getEffectiveHumanSalary(company, state.macro);
     const weeklySalary = effectiveAnnualSalary / WEEKS_PER_YEAR;
 
-    const laborAvailableToGame = Math.floor(state.macro.laborForce * LABOR_AVAILABLE_TO_GAME_SHARE);
-    let totalHumanEmployedByGame = 0;
-    for (const c of state.companies.values()) {
-        if (c.status === 'active') totalHumanEmployedByGame += c.humanEmployees;
-    }
-    const availableForCompany = Math.max(0, laborAvailableToGame - totalHumanEmployedByGame + company.humanEmployees);
+    const availableForCompany = getHumanHiringSlotsForCompany(state, company);
 
     const aiPayrollPercent = company.weeklyBudget.aiPayrollPercent ?? 0;
     const payrollCategories = company.weeklyBudget.engineeringPercent + company.weeklyBudget.manufacturingPercent;

@@ -53,6 +53,10 @@ function gameWithPlayer(playerId: string): GameRecord {
     };
 }
 
+function getFirstCompany(game: GameRecord) {
+    return Array.from(game.gameState!.companies.values())[0];
+}
+
 describe('executeAction', () => {
     const playerId = 'player-1';
 
@@ -104,7 +108,7 @@ describe('executeAction', () => {
 
     it('succeeds for declare_bankruptcy and marks company bankrupt with 0 employees', () => {
         const game = gameWithPlayer(playerId);
-        const company = Array.from(game.gameState!.companies.values())[0];
+        const company = getFirstCompany(game);
         expect(company.status).toBe('active');
         expect(executeAction({ game, playerId, action: 'declare_bankruptcy', data: {} })).toBeNull();
         expect(company.status).toBe('bankrupt');
@@ -116,5 +120,73 @@ describe('executeAction', () => {
             executives: 0
         });
         expect(company.humanWorkforce.count).toBe(0);
+    });
+
+    it('returns error for asset_trade with invalid asset', () => {
+        const game = gameWithPlayer(playerId);
+        expect(
+            executeAction({
+                game,
+                playerId,
+                action: 'asset_trade',
+                data: { side: 'buy', asset: 'not_real_asset', amount: 100 }
+            })
+        ).toBe('Invalid asset');
+    });
+
+    it('succeeds for asset_trade buy and returns executed payload', () => {
+        const game = gameWithPlayer(playerId);
+        const company = getFirstCompany(game);
+        company.cash = 1_000_000;
+        const result = executeAction({
+            game,
+            playerId,
+            action: 'asset_trade',
+            data: { side: 'buy', asset: 'gold', amount: 10_000 }
+        });
+        expect(result).not.toBeNull();
+        expect(typeof result).toBe('object');
+        expect((result as { assetTrade: { quantity?: number } }).assetTrade.quantity).toBeGreaterThan(0);
+    });
+
+    it('returns error for stock_buyback when company has insufficient cash', () => {
+        const game = gameWithPlayer(playerId);
+        const company = getFirstCompany(game);
+        company.cash = 0;
+        expect(executeAction({ game, playerId, action: 'stock_buyback', data: { amount: 100 } })).toBe(
+            'Insufficient cash for buyback'
+        );
+    });
+
+    it('returns error for policy_vote when player is AI', () => {
+        const game = gameWithPlayer(playerId);
+        game.players[0].isAI = true;
+        const result = executeAction({
+            game,
+            playerId,
+            action: 'policy_vote',
+            data: { questionId: 'q1', vote: 'yes', lobbyDollars: 1 }
+        });
+        expect(result).toBe('Only human players may vote on policy decisions');
+    });
+
+    it('boot_vote majority clears away player and bankrupts away company', () => {
+        const game = gameWithPlayer(playerId);
+        const firstCompany = getFirstCompany(game);
+        const secondPlayerId = 'player-2';
+        const secondCompany = structuredClone(firstCompany);
+        secondCompany.id = 'company-2';
+        secondCompany.name = 'Second Co';
+        secondCompany.founderId = secondPlayerId;
+        secondCompany.status = 'active';
+        game.gameState!.companies.set(secondCompany.id, secondCompany);
+        game.players.push({ playerId: secondPlayerId, name: 'P2', isAI: false, joinedAt: 0, slotIndex: 1 });
+        game.gameState!.macro.awayPlayerId = playerId;
+        game.gameState!.macro.awayPlayerName = 'P1';
+
+        const result = executeAction({ game, playerId: secondPlayerId, action: 'boot_vote', data: {} });
+        expect(result).toBeNull();
+        expect(game.gameState!.macro.awayPlayerId).toBeNull();
+        expect(firstCompany.status).toBe('bankrupt');
     });
 });

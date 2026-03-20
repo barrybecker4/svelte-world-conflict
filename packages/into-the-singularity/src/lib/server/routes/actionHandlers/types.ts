@@ -1,0 +1,24 @@
+import type { GameRecord } from '$lib/game/types';
+
+export type ActionType =
+    | 'budget_update'
+    | 'rd_focus'
+    | 'time_vote'
+    | 'investment_order'
+    | 'asset_trade'
+    | 'declare_bankruptcy'
+    | 'policy_vote'
+    | 'boot_vote'
+    | 'stock_buyback';
+
+export interface ActionContext {
+    game: GameRecord;
+    playerId: string;
+    action: ActionType;
+    data: unknown;
+}
+
+export interface AssetTradePayload {
+    quantity?: number;
+    executedPrice?: number;
+}

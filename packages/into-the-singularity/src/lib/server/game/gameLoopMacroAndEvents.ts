@@ -1,0 +1,101 @@
+import { v4 as uuidv4 } from 'uuid';
+import { appendEvent } from '$lib/game/utils/eventLogUtils';
+import { updateMarketPrices } from '$lib/game/market/MarketUpdater';
+import { updateMacroEconomy, updateGlobalAIPopulation } from '$lib/game/macro/macroEconomy';
+import { wouldTransitionToBitcoin } from '$lib/game/macro/indicators/monetaryTransition';
+import { triggerBitcoinStandardApproachingEvent, processBlackSwanEvents, triggerSingularityNearEvent } from '$lib/game/events/EventProcessor';
+import { recordSnapshot, updateAssetPrices, updateLastSnapshotAfterEvents } from './MacroHistoryManager';
+import { advanceGlobalTech, getMilestone, getMilestoneRamifications } from '$lib/game/techTree/techTree';
+import { queuePolicyQuestionsForMilestone } from '$lib/game/policy/policyQueue';
+import type { GameState } from '$lib/game/types';
+
+type EnsurePolicyStateFn = () => void;
+
+export function advanceMacroAndRecordSnapshot(state: GameState, ensurePolicyState: EnsurePolicyStateFn): void {
+    const macro = state.macro;
+    if (state.macroHistory.length === 0) {
+        updateAssetPrices(state);
+        return;
+    }
+    updateMarketPrices(macro, state.currentDate);
+    updateMacroEconomy(macro, state);
+    if (wouldTransitionToBitcoin(macro) && !(macro.occurredEventIds ?? []).includes('bitcoin_standard_approaching')) {
+        triggerBitcoinStandardApproachingEvent(state);
+    }
+    recordSnapshot(state);
+    processBlackSwanAndTechMilestones(state, ensurePolicyState);
+    updateAssetPrices(state);
+}
+
+function processBlackSwanAndTechMilestones(state: GameState, ensurePolicyState: EnsurePolicyStateFn): void {
+    const newBlackSwanEvents = processBlackSwanEvents(state);
+    if (newBlackSwanEvents.length === 0) {
+        updateAssetPrices(state);
+    } else {
+        appendBlackSwanEventsToState(state, newBlackSwanEvents);
+    }
+    updateLastSnapshotAfterEvents(state);
+    if (newBlackSwanEvents.some(event => event.id === 'humanity_wipeout' || event.id === 'nuclear_war_extinction')) {
+        state.macro.extinctionReached = true;
+    }
+    const previousMilestones = [...state.macro.achievedMilestones];
+    advanceGlobalTech(state.macro, state.currentDate);
+    const newMilestones = state.macro.achievedMilestones.filter(milestone => !previousMilestones.includes(milestone));
+    appendTechMilestoneEvents(state, newMilestones, ensurePolicyState);
+    maybeTriggerSingularityNearEvent(state);
+    updateGlobalAIPopulation(state.macro, state.currentDate.getFullYear());
+}
+
+function appendBlackSwanEventsToState(
+    state: GameState,
+    newBlackSwanEvents: ReturnType<typeof processBlackSwanEvents>
+): void {
+    for (const event of newBlackSwanEvents) {
+        appendEvent(state, {
+            id: uuidv4(),
+            type: 'black_swan',
+            timestamp: new Date(state.currentDate),
+            title: event.name,
+            description: event.description,
+            severity: event.severity,
+            isGood: event.isGood ?? false,
+            data: { eventId: event.id }
+        });
+    }
+    updateLastSnapshotAfterEvents(state);
+    updateAssetPrices(state);
+}
+
+function appendTechMilestoneEvents(
+    state: GameState,
+    newMilestones: string[],
+    ensurePolicyState: EnsurePolicyStateFn
+): void {
+    const isFirstTick = state.tickCount === 0;
+    for (const milestone of newMilestones) {
+        const milestoneInfo = getMilestone(milestone);
+        const title = milestoneInfo?.name ?? milestone;
+        const description = milestoneInfo?.description ?? `Global tech milestone "${title}" has been achieved.`;
+        const ramifications = milestoneInfo ? getMilestoneRamifications(milestoneInfo) : '';
+        if (!isFirstTick) {
+            appendEvent(state, {
+                id: uuidv4(),
+                type: 'tech_unlock',
+                timestamp: new Date(state.currentDate),
+                title,
+                description: description + ramifications,
+                data: { milestone }
+            });
+        }
+        ensurePolicyState();
+        queuePolicyQuestionsForMilestone(state.macro, milestone, Date.now(), state.config.policyVoteTimeoutMs);
+    }
+}
+
+function maybeTriggerSingularityNearEvent(state: GameState): void {
+    const scheduled = state.macro.singularityEventScheduledFor;
+    if (!state.macro.achievedMilestones.includes('singularity') || !scheduled) return;
+    if (state.currentDate.getTime() < scheduled.getTime()) return;
+    triggerSingularityNearEvent(state);
+    delete state.macro.singularityEventScheduledFor;
+}

@@ -37,24 +37,14 @@ import {
     getMaxAchievableQuality,
     getMaxAchievableBrand
 } from '$lib/game/constants/industryBudgetPreferences';
-import { generateAIBudget, decideRDFocus } from '$lib/game/ai/AIDecisionEngine';
 import { getPurchasingPowerMultiplier } from '$lib/game/company/purchasingPower';
+import { applyAiWeeklyBudgets } from './weekly/weeklyAiBudgetPass';
 
 /**
  * Process weekly updates for all active companies
  */
 export function processWeeklyUpdates(state: GameState): void {
-    for (const company of state.companies.values()) {
-        if (company.status !== 'active') continue;
-
-        if (company.isAI) {
-            const difficulty = company.aiDifficulty ?? state.config.aiDifficulty ?? 'medium';
-            company.weeklyBudget = generateAIBudget(company, state, difficulty);
-            const rdFocus = decideRDFocus(company, state.macro);
-            company.techState.rdFocus = rdFocus;
-        }
-    }
-
+    applyAiWeeklyBudgets(state);
     computeAndSetHumanLaborScarcity(state);
 
     for (const company of state.companies.values()) {

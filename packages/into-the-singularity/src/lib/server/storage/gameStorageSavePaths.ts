@@ -1,0 +1,91 @@
+import { logger } from 'multiplayer-framework/shared';
+import { serializeGameState } from '$lib/game/state/gameStateSerializer';
+import type { GameRecord } from '$lib/game/types';
+import type { StoredGameRecord } from './gameRecordSerialization';
+import { toStoredGameRecord } from './gameRecordSerialization';
+import type { WebSocketWorkerGameRecordStore } from './WebSocketWorkerGameRecordStore';
+import { throwIfVersionConflict } from './versionConflict';
+import { isConnectionError } from '../networkUtils';
+import { isKvFallbackAllowed } from '../runtimeUtils';
+import { removeFromOpenGamesCache, updateOpenGamesCache } from './OpenGamesCache';
+
+interface KvStorageLike {
+    put<T>(key: string, value: T): Promise<void>;
+    delete(key: string): Promise<void>;
+}
+
+interface SavePathDependencies {
+    storage: KvStorageLike;
+    remoteStore: WebSocketWorkerGameRecordStore;
+    addToActiveRegistry: (gameId: string) => Promise<void>;
+    removeFromActiveRegistry: (gameId: string) => Promise<void>;
+    recordCompleted: (game: GameRecord) => Promise<void>;
+}
+
+export async function savePendingGame(deps: SavePathDependencies, game: GameRecord): Promise<void> {
+    const stored = toStoredGameRecord(game);
+    await deps.storage.put<StoredGameRecord>(`its_game:${game.gameId}`, stored);
+    await updateOpenGamesCache(game, deps.storage as never);
+    try {
+        await deps.remoteStore.saveGame(game.gameId, stored as unknown as GameRecord, undefined);
+        await deps.remoteStore.addToLobbyRegistry(game.gameId);
+    } catch (error) {
+        if (!isConnectionError(error)) {
+            logger.warn('[GameStorage] Failed to persist PENDING to DO:', error);
+        }
+    }
+}
+
+export async function saveCompletedGame(
+    deps: SavePathDependencies,
+    game: GameRecord,
+    previousStatus: string | undefined
+): Promise<void> {
+    await deps.removeFromActiveRegistry(game.gameId);
+    await deps.storage.put<StoredGameRecord>(`its_game:${game.gameId}`, toStoredGameRecord(game));
+    await deps.remoteStore.removeFromLobbyRegistry(game.gameId);
+    try {
+        await deps.remoteStore.deleteGame(game.gameId);
+    } catch (error) {
+        logger.warn(`[GameStorage] Error deleting from DO for completed game ${game.gameId}:`, error);
+    }
+    if (previousStatus !== 'COMPLETED') {
+        await deps.recordCompleted(game);
+    }
+}
+
+export async function saveActiveGame(
+    deps: SavePathDependencies,
+    game: GameRecord,
+    expectedLastUpdateAt?: number
+): Promise<void> {
+    try {
+        const gameToSave = {
+            ...game,
+            gameState: game.gameState ? serializeGameState(game.gameState) : null,
+            lastUpdateAt: game.lastUpdateAt || Date.now()
+        };
+        const saved = await deps.remoteStore.saveGame(game.gameId, gameToSave as GameRecord, expectedLastUpdateAt);
+        game.lastUpdateAt = saved.lastUpdateAt;
+        await removeFromOpenGamesCache(game.gameId, deps.storage as never);
+        await deps.remoteStore.removeFromLobbyRegistry(game.gameId);
+        await deps.addToActiveRegistry(game.gameId);
+        try {
+            await deps.storage.delete(`its_game:${game.gameId}`);
+        } catch (error) {
+            logger.warn(`[GameStorage] Failed to delete stale KV record for ${game.gameId}:`, error);
+        }
+    } catch (error) {
+        throwIfVersionConflict(error, game.gameId, expectedLastUpdateAt);
+        if (!isKvFallbackAllowed()) throw error;
+        if (isConnectionError(error)) {
+            logger.debug(
+                `[GameStorage] DO not available for ${game.gameId}, using KV fallback. ` +
+                    `Start the websocket worker (npm run dev:websocket) for strongly-consistent storage.`
+            );
+        } else {
+            logger.warn(`[GameStorage] DO save failed for ${game.gameId}, falling back to KV.`, error);
+        }
+        await deps.storage.put<StoredGameRecord>(`its_game:${game.gameId}`, toStoredGameRecord(game));
+    }
+}

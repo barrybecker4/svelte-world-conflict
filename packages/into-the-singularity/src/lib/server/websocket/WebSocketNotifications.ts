@@ -50,13 +50,7 @@ async function notifyClients<TMessage extends BaseMessage>(gameId: string, messa
             logger.warn(`Large notification payload for game ${gameId}: ${bodySizeKB}KB`);
         }
 
-        const compressed = gzipSync(Buffer.from(body, 'utf8'));
-        const response = await fetch(url, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'Content-Encoding': 'gzip' },
-            body: compressed,
-            signal: AbortSignal.timeout(NOTIFICATION_TIMEOUT_MS)
-        });
+        const response = await postGzipNotification(url, body);
 
         if (!response.ok) {
             const errorText = await response.text();
@@ -218,19 +212,23 @@ async function lobbyGameCreated(gameRecord: GameRecord): Promise<void> {
         const url = `${WORKER_URL}/notify?gameId=${encodeURIComponent(lobbyGameId)}`;
         const payload: NotificationPayload<LobbyUpdateMessage> = { gameId: lobbyGameId, message };
         const body = JSON.stringify(payload);
-        const compressed = gzipSync(Buffer.from(body, 'utf8'));
-        const response = await fetch(url, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'Content-Encoding': 'gzip' },
-            body: compressed,
-            signal: AbortSignal.timeout(NOTIFICATION_TIMEOUT_MS)
-        });
+        const response = await postGzipNotification(url, body);
         if (!response.ok) {
             logger.warn('Lobby notify failed:', response.status, await response.text());
         }
     } catch (err) {
         logger.warn('Lobby notify error (worker may be down):', err);
     }
+}
+
+async function postGzipNotification(url: string, body: string): Promise<Response> {
+    const compressed = gzipSync(Buffer.from(body, 'utf8'));
+    return fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Content-Encoding': 'gzip' },
+        body: compressed,
+        signal: AbortSignal.timeout(NOTIFICATION_TIMEOUT_MS)
+    });
 }
 
 /**
