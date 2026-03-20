@@ -181,4 +181,33 @@ describe('updateCompany', () => {
             vi.restoreAllMocks();
         }
     });
+
+    it('declares fiat share-price bankruptcy below $0.01', () => {
+        vi.spyOn(Math, 'random').mockReturnValue(0.5);
+        try {
+            const config = minimalConfig({ startDate: new Date('2030-01-01') });
+            const state = createInitialGameState(config, minimalSetup(), 'player-1');
+            const company = Array.from(state.companies.values())[0];
+            state.currentDate = new Date('2030-01-10');
+            state.macro.monetaryStandard = 'fiat';
+
+            company.valuation = 80_000;
+            company.trailingAnnualRevenue = 1;
+            company.sharesOutstanding = 10_000_000;
+            company.cash = 0;
+            company.totalDebt = 1;
+            company.humanEmployees = 0;
+            company.aiEmployees = { assistants: 0, workers: 0, managers: 0, executives: 0 };
+            if (!company.portfolio) {
+                company.portfolio = { stock_index: 0, bond_index: 0, gold: 0, bitcoin: 0, real_estate: 0, player_companies: new Map() };
+            }
+
+            updateCompany(company, state);
+
+            expect(company.status).toBe('bankrupt');
+            expect(company.sharePrice).toBe(0);
+        } finally {
+            vi.restoreAllMocks();
+        }
+    });
 });
