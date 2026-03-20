@@ -1,4 +1,6 @@
 import type { Company, GameRecord, GameState, PlayerRecord, ProposalTerms } from '$lib/game/types';
+import { resolveCompaniesMap } from '$lib/game/state/resolveCompaniesMap';
+export { resolveCompaniesMap } from '$lib/game/state/resolveCompaniesMap';
 
 export function getCrossLicenseFeeFromInitiator(terms: ProposalTerms): number {
     return terms.crossLicenseFeeFromInitiator ?? terms.licenseFee ?? 0;
@@ -14,16 +16,6 @@ export function findCompanyIdByFounderId(
 ): string | undefined {
     const c = Array.from(companies.values()).find(company => company.founderId === founderId);
     return c?.id;
-}
-
-export function resolveCompaniesMap(gameState: GameState): Map<string, Company> {
-    if (gameState.companies instanceof Map) {
-        return gameState.companies;
-    }
-    gameState.companies = new Map(
-        Object.entries((gameState.companies as Record<string, Company>) || {})
-    ) as Map<string, Company>;
-    return gameState.companies;
 }
 
 export function resolvePlayersList(game: GameRecord, companies: Map<string, Company>): PlayerRecord[] {

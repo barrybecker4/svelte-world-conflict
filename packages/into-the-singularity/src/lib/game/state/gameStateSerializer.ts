@@ -104,6 +104,7 @@ const SERVER_ONLY_MACRO_KEYS = [
     'lastInterestRateUpdate',
     'lastBtcSupplyDecay',
     'interestRateHistory',
+    'previousInterestRateForMarketPricing',
     'unemploymentHistory',
     'stockIndexHistory',
     'effectiveInterestRate',

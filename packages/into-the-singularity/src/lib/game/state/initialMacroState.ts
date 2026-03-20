@@ -60,6 +60,7 @@ function defaultMacroDates(startDate: Date) {
         lastInterestRateUpdate: date,
         lastBtcSupplyDecay: date,
         interestRateHistory: [0.05],
+        previousInterestRateForMarketPricing: 0.05,
         effectiveInterestRate: 0.05,
         marketStress: 0.0,
         expectedInflation: 0.03,

@@ -1,44 +1,13 @@
 import type { MacroState } from '$lib/game/types';
+import { EXTERNAL_BTC_HOLDING_FRACTION } from '$lib/game/constants/gameConstants';
 import {
-    BTC_AVAILABLE_SUPPLY,
-    EXTERNAL_BTC_HOLDING_FRACTION
-} from '$lib/game/constants/gameConstants';
+    getBtcPerDollarForDisplay,
+    getDisplayCapSupply,
+    toNumeraireForDisplay,
+    toNumeraireForDisplayCost
+} from './currencyDisplay/numeraire';
 
-export function getBtcPerDollarForDisplay(macro: MacroState | null | undefined): number {
-    if (!macro || macro.monetaryStandard !== 'bitcoin') return 1;
-    const atTransition = macro.btcPerDollarAtTransition ?? 0;
-    if (atTransition > 0) return atTransition;
-    const btcPrice = macro.assetPrices?.bitcoin;
-    if (btcPrice != null && btcPrice > 0 && Number.isFinite(btcPrice)) return 1 / btcPrice;
-    // Fallback when Bitcoin standard but no valid price; caller should ensure valid macro upstream.
-    return 1;
-}
-
-export function toNumeraireForDisplay(amountDollars: number, macro: MacroState | null | undefined): number {
-    if (!macro || macro.monetaryStandard !== 'bitcoin') return amountDollars;
-    const btcPerDollar = getBtcPerDollarForDisplay(macro);
-    return amountDollars * btcPerDollar;
-}
-
-export function toNumeraireForDisplayCost(
-    amountDollars: number,
-    macro: MacroState | null | undefined
-): number {
-    if (!macro || macro.monetaryStandard !== 'bitcoin') return amountDollars;
-    const btcPerDollar = getBtcPerDollarForDisplay(macro);
-    const deflation =
-        Math.pow(1 - (macro.btcDeflationRate ?? 0), macro.yearsOnBtcStandard ?? 0);
-    return amountDollars * btcPerDollar * deflation;
-}
-
-export function getDisplayCapSupply(macro: MacroState | null | undefined): number {
-    const supply = macro?.btcCirculatingSupply ?? BTC_AVAILABLE_SUPPLY;
-    if (supply == null || supply <= 0) return BTC_AVAILABLE_SUPPLY;
-    if (macro?.monetaryStandard === 'bitcoin') {
-        return supply * (1 - EXTERNAL_BTC_HOLDING_FRACTION);
-    }
-    return supply;
-}
+export { getBtcPerDollarForDisplay, toNumeraireForDisplay, toNumeraireForDisplayCost, getDisplayCapSupply };
 
 export function formatBitcoinAmountOrThrow(
     btc: number,

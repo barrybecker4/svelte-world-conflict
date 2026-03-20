@@ -1,7 +1,7 @@
 // Policy question API - filtering by milestone and requirements
 
 import type { PolicyQuestion, PolicyDecision } from '../types/policy';
-import { POLICY_QUESTIONS } from './policyQuestionsData';
+import { POLICY_QUESTIONS } from './questions';
 
 export { POLICY_QUESTIONS };
 

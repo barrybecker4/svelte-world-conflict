@@ -5,7 +5,6 @@ import type { TradableAsset } from '$lib/game/types/events';
 import { getAssetPriceKey, TRADABLE_ASSETS } from './assetKeys';
 import { isFiatOrTransitional } from './monetaryStandard';
 import {
-    type AssetConfig,
     calculateExpectedReturn,
     getEventReturnModifiers,
     applyStockExpectedReturnFloor,
@@ -19,14 +18,9 @@ import { getInflationAdjustedBaseline } from './baselines';
 import { getBitcoinAnnualVolatility, VOLATILITY_CLUSTER_DAYS as BTC_VOLATILITY_CLUSTER_DAYS } from './bitcoin';
 import { EXTERNAL_BTC_HOLDING_FRACTION, BTC_AVAILABLE_SUPPLY } from '$lib/game/constants/gameConstants';
 import { RETURN_MEAN_REVERSION_UTILIZATION_SMOOTH_ALPHA } from './bitcoin/constants';
-
-const BTC_BELOW_BASELINE_VOL_MULTIPLIER = 0.6;
-const BTC_BELOW_BASELINE_VOL_RATIO_THRESHOLD = 0.8;
-const BTC_BELOW_BASELINE_MAX_NEGATIVE_DAILY_SHOCK = -0.02;
-/** When deeply depressed (< 50% baseline), cap negative shock so recovery can overcome it. */
-const BTC_DEEPLY_DEPRESSED_MAX_NEGATIVE_SHOCK = -0.01;
-/** When crash-level (< 20% baseline), tighter cap to allow bounce-back. */
-const BTC_CRASH_MAX_NEGATIVE_SHOCK = -0.005;
+import { applyTailEvent, triggerVolatilityCluster } from './updater/tailAndCluster';
+import { getEffectiveDailyVolatility } from './updater/dailyVolatility';
+import { applyBitcoinNegativeShockCap } from './updater/bitcoinShockCaps';
 
 export type { TradableAsset };
 export {
@@ -37,14 +31,7 @@ export {
     applyDepressedStockNetDailyReturnFloor
 } from './assetReturns';
 
-// Track previous interest rate for bond price inverse correlation
-let previousInterestRate: number | null = null;
-
-const TAIL_EVENT_PROBABILITY = 0.001;
-const TAIL_EVENT_MAGNITUDE = 3;
 const LARGE_MOVE_VOL_MULTIPLIER = 2;
-const GOLD_VOLATILITY_CLUSTER_DAYS = 7;
-const CLUSTER_VOL_MULTIPLIER = 1.5;
 const BOND_DURATION = 7;
 const MIN_BOND_PRICE = 10;
 const MIN_ASSET_PRICE_FIAT = 0.01;
@@ -58,27 +45,6 @@ interface SingleAssetContext {
     isCorrelationBreakdown: boolean;
     correlationShock: number;
     stockReferenceShock: number;
-}
-
-function applyTailEvent(
-    baseShock: number,
-    macro: MacroState,
-    dailyVolatility: number
-): number {
-    if (Math.random() >= TAIL_EVENT_PROBABILITY) return baseShock;
-    const tailSign =
-        macro.fearIndex > 60 && Math.random() < 0.7 ? -1 : Math.sign(normalRandom());
-    return (
-        (tailSign || 1) *
-        Math.abs(normalRandom()) *
-        dailyVolatility *
-        TAIL_EVENT_MAGNITUDE
-    );
-}
-
-function triggerVolatilityCluster(macro: MacroState, asset: TradableAsset): void {
-    if (asset === 'gold') macro.goldVolatilityClusterRemaining = GOLD_VOLATILITY_CLUSTER_DAYS;
-    if (asset === 'bitcoin') macro.bitcoinVolatilityClusterRemaining = BTC_VOLATILITY_CLUSTER_DAYS;
 }
 
 function computeRandomShockForAsset(
@@ -101,21 +67,11 @@ function computeRandomShockForAsset(
     );
     if (asset === 'gold' || asset === 'bitcoin') {
         baseShock = applyTailEvent(baseShock, macro, dailyVolatility);
-        if (asset === 'bitcoin' && currentBitcoinPrice != null && isFiatOrTransitional(macro.monetaryStandard)) {
-            const baseline = getInflationAdjustedBaseline(macro, macro.initialBitcoinPrice, 100_000);
-            if (baseline > 0 && currentBitcoinPrice < baseline && baseShock < 0) {
-                const ratio = currentBitcoinPrice / baseline;
-                const cap =
-                    ratio < 0.2
-                        ? BTC_CRASH_MAX_NEGATIVE_SHOCK
-                        : ratio < 0.5
-                          ? BTC_DEEPLY_DEPRESSED_MAX_NEGATIVE_SHOCK
-                          : BTC_BELOW_BASELINE_MAX_NEGATIVE_DAILY_SHOCK;
-                baseShock = Math.max(baseShock, cap);
-            }
+        if (asset === 'bitcoin') {
+            baseShock = applyBitcoinNegativeShockCap(baseShock, macro, currentBitcoinPrice);
         }
         if (Math.abs(baseShock) > LARGE_MOVE_VOL_MULTIPLIER * dailyVolatility) {
-            triggerVolatilityCluster(macro, asset);
+            triggerVolatilityCluster(macro, asset, BTC_VOLATILITY_CLUSTER_DAYS);
         }
         return baseShock;
     }
@@ -132,34 +88,6 @@ function applyBitcoinExpectedReturnFloor(expectedReturn: number, macro: MacroSta
         result = macro.inflationRate * HIGH_INFLATION_BTC_FLOOR_MULTIPLIER;
     }
     return result;
-}
-
-function getEffectiveDailyVolatility(
-    asset: TradableAsset,
-    config: AssetConfig,
-    macro: MacroState,
-    currentPrice?: number
-): number {
-    let annualVolatility = config.volatility;
-    if (asset === 'bitcoin') {
-        annualVolatility = getBitcoinAnnualVolatility(macro, config.volatility);
-        if (currentPrice != null && isFiatOrTransitional(macro.monetaryStandard)) {
-            const baseline = getInflationAdjustedBaseline(macro, macro.initialBitcoinPrice, 100_000);
-            if (baseline > 0 && currentPrice / baseline < BTC_BELOW_BASELINE_VOL_RATIO_THRESHOLD) {
-                annualVolatility *= BTC_BELOW_BASELINE_VOL_MULTIPLIER;
-            }
-        }
-    }
-    let dailyVolatility = annualVolatility / Math.sqrt(365);
-    if (asset === 'gold' && (macro.goldVolatilityClusterRemaining ?? 0) > 0) {
-        dailyVolatility *= CLUSTER_VOL_MULTIPLIER;
-        macro.goldVolatilityClusterRemaining = Math.max(0, (macro.goldVolatilityClusterRemaining ?? 0) - 1);
-    }
-    if (asset === 'bitcoin' && (macro.bitcoinVolatilityClusterRemaining ?? 0) > 0) {
-        dailyVolatility *= CLUSTER_VOL_MULTIPLIER;
-        macro.bitcoinVolatilityClusterRemaining = Math.max(0, (macro.bitcoinVolatilityClusterRemaining ?? 0) - 1);
-    }
-    return dailyVolatility;
 }
 
 function computeNewPrice(
@@ -287,8 +215,10 @@ function updateSingleAssetPrice(asset: TradableAsset, macro: MacroState, now: Da
 export function updateMarketPrices(macro: MacroState, currentDate: Date): void {
     updateBtcUtilizationSmoothedForMeanReversion(macro);
 
-    const interestRateChange = previousInterestRate !== null ? macro.interestRate - previousInterestRate : 0;
-    previousInterestRate = macro.interestRate;
+    const previousInterestRate = macro.previousInterestRateForMarketPricing;
+    const interestRateChange =
+        previousInterestRate == null ? 0 : macro.interestRate - previousInterestRate;
+    macro.previousInterestRateForMarketPricing = macro.interestRate;
 
     const { isCorrelationBreakdown, correlationShock } = updateCorrelationState(macro);
     const ctx: SingleAssetContext = {
