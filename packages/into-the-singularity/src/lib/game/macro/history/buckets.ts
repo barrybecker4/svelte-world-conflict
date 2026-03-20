@@ -107,7 +107,7 @@ function groupBy4WeekBucket(entries: MacroHistoryEntry[]): Map<number, MacroHist
     return groups;
 }
 
-function getFirstEntryByDate(entries: MacroHistoryEntry[]): MacroHistoryEntry {
+function earliestEntryByDate(entries: MacroHistoryEntry[]): MacroHistoryEntry {
     return [...entries].sort(
         (a, b) => toEntryDate(a).getTime() - toEntryDate(b).getTime()
     )[0];
@@ -118,7 +118,7 @@ function to4WeekPoint(
     entries: MacroHistoryEntry[]
 ): AggregatedDataPoint {
     const date = new Date(bucketKey * MS_PER_4_WEEKS);
-    const firstEntry = getFirstEntryByDate(entries);
+    const firstEntry = earliestEntryByDate(entries);
     return {
         date,
         indicators: firstEntry.indicators,
@@ -154,14 +154,8 @@ function groupByHalfYear(entries: MacroHistoryEntry[]): Map<number, MacroHistory
     return groups;
 }
 
-function getFirstEntry(entries: MacroHistoryEntry[]): MacroHistoryEntry {
-    return [...entries].sort((left, right) => {
-        return toEntryDate(left).getTime() - toEntryDate(right).getTime();
-    })[0];
-}
-
 function toHalfYearPoint(key: number, entries: MacroHistoryEntry[]): AggregatedDataPoint {
-    const firstEntry = getFirstEntry(entries);
+    const firstEntry = earliestEntryByDate(entries);
     const date = new Date(Math.floor(key / 2), (key % 2) * 6, 1);
     return {
         date,

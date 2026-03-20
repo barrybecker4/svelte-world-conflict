@@ -94,6 +94,24 @@ function makeMacro(overrides: Partial<MacroState>): MacroState {
 }
 
 describe('investments - Bitcoin supply cap', () => {
+    it('buy cash reconciliation spends exactly requested amount when order is fillable', () => {
+        const company = makeCompany({
+            cash: 2_000_000,
+            portfolio: { ...createEmptyPortfolio(), bitcoin: 0 }
+        });
+        const companies = new Map<string, Company>([[company.id, company]]);
+        const macro = makeMacro({
+            assetPrices: { stockIndex: 100, bondIndex: 100, gold: 2000, bitcoin: 50_000, realEstate: 300_000 }
+        });
+        const buyAmount = 125_000;
+        const startingCash = company.cash;
+
+        const result = executeImmediateAssetTrade(company, 'buy', 'bitcoin', buyAmount, macro, companies);
+
+        expect(result.success).toBe(true);
+        expect(startingCash - company.cash).toBeCloseTo(buyAmount, 8);
+    });
+
     it('when allocable supply exhausted, buys 1 BTC at astronomical price (trickle fill)', () => {
         const supply = BTC_AVAILABLE_SUPPLY;
         const maxGameHoldings = supply * (1 - EXTERNAL_BTC_HOLDING_FRACTION);
@@ -113,11 +131,13 @@ describe('investments - Bitcoin supply cap', () => {
         ]);
         const macro = makeMacro({ btcCirculatingSupply: supply });
         const spendAmount = 1e9;
+        const startingCash = company.cash;
 
         const result = executeImmediateAssetTrade(company, 'buy', 'bitcoin', spendAmount, macro, companies);
         expect(result.success).toBe(true);
         expect(company.portfolio.bitcoin).toBe(1);
         expect(company.cash).toBe(1e15 - spendAmount);
+        expect(startingCash - company.cash).toBe(spendAmount);
         expect(macro.assetPrices.bitcoin).toBe(spendAmount * (1 - BTC_TRADE_FEE_RATE));
     });
 
