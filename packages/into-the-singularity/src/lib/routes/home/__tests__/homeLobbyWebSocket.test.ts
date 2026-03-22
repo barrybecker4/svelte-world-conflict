@@ -50,4 +50,26 @@ describe('asLobbyGamesForSharedUi', () => {
 
         expect(result[0].players).toEqual([{ slotIndex: 0, name: 'A' }]);
     });
+
+    it('preserves pendingConfiguration for lobby join slot buttons', () => {
+        const pendingConfiguration = {
+            playerSlots: [
+                { slotIndex: 0, type: 'Set' },
+                { slotIndex: 1, type: 'AI' },
+                { slotIndex: 2, type: 'Open' }
+            ]
+        };
+        const result = asLobbyGamesForSharedUi([
+            {
+                gameId: 'its-1',
+                status: 'PENDING',
+                playerCount: 2,
+                maxPlayers: 3,
+                createdAt: 100,
+                pendingConfiguration
+            }
+        ]);
+
+        expect(result[0].pendingConfiguration).toEqual(pendingConfiguration);
+    });
 });

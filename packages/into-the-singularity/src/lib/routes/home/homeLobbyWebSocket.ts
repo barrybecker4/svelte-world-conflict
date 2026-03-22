@@ -9,6 +9,8 @@ type SharedUiLobbyGame = {
     maxPlayers: number;
     createdAt: number;
     players?: { slotIndex: number; name: string }[];
+    /** Required for GameCard join buttons (open slot indices). List API includes this; do not strip. */
+    pendingConfiguration?: unknown;
 };
 
 export function reduceLobbyGamesAfterWebSocketMessage(
@@ -33,6 +35,7 @@ export function asLobbyGamesForSharedUi(games: LobbyGame[]): SharedUiLobbyGame[]
         playerCount: game.playerCount,
         maxPlayers: game.maxPlayers,
         createdAt: game.createdAt,
+        pendingConfiguration: game.pendingConfiguration,
         players: Array.isArray(game.players)
             ? game.players
                   .filter(
