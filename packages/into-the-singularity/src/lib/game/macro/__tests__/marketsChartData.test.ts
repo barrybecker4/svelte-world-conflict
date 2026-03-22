@@ -159,14 +159,20 @@ describe('buildAllMarketChartDatas', () => {
         expect(result.gold.datasets[1].data).toEqual([null, null, 0.001]);
     });
 
-    it('uses macro initial USD for first post-transition point when all history points are post-transition', () => {
+    it('uses stored BTC prices when all history points are post-transition (no fiat in window)', () => {
         const transitionDate = new Date('2035-06-01');
         const history: AggregatedDataPoint[] = [
             {
                 date: new Date('2035-07-01'),
                 label: 'Post1',
                 indicators: {
-                    assetPrices: { stockIndex: 0, bondIndex: 0, gold: 0, bitcoin: 1, realEstate: 0 },
+                    assetPrices: {
+                        stockIndex: 0.08,
+                        bondIndex: 0.002,
+                        gold: 0.35,
+                        bitcoin: 1,
+                        realEstate: 0.007
+                    },
                     gdpGrowthRate: 0,
                     globalGdp: 0,
                     inflationRate: 0,
@@ -201,11 +207,10 @@ describe('buildAllMarketChartDatas', () => {
                 }
             } as AggregatedDataPoint
         ];
-        const btcPerDollar = 0.00002;
         const macro = {
             monetaryStandard: 'bitcoin',
             bitcoinStandardTransitionDate: transitionDate,
-            btcPerDollarAtTransition: btcPerDollar,
+            btcPerDollarAtTransition: 0.00002,
             initialStockIndex: 5000,
             initialGoldPrice: 20000,
             initialRealEstateIndex: 400,
@@ -222,13 +227,10 @@ describe('buildAllMarketChartDatas', () => {
         const result = buildAllMarketChartDatas(history, macro, labels);
 
         expect(result.stockIndex.datasets).toHaveLength(2);
-        expect(result.stockIndex.datasets[1].data[0]).toBe(5000 * btcPerDollar);
-        expect(result.stockIndex.datasets[1].data).toEqual([0.1, 0.03, 0.05]);
+        expect(result.stockIndex.datasets[1].data).toEqual([0.08, 0.03, 0.05]);
 
-        expect(result.gold.datasets[1].data[0]).toBe(20000 * btcPerDollar);
-        expect(result.gold.datasets[1].data).toEqual([0.4, 0.15, 0.2]);
+        expect(result.gold.datasets[1].data).toEqual([0.35, 0.15, 0.2]);
 
-        expect(result.realEstate.datasets[1].data[0]).toBe(400 * btcPerDollar);
-        expect(result.realEstate.datasets[1].data).toEqual([0.008, 0.01, 0.01]);
+        expect(result.realEstate.datasets[1].data).toEqual([0.007, 0.01, 0.01]);
     });
 });
