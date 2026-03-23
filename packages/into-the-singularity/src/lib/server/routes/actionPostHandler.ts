@@ -126,7 +126,7 @@ async function buildSuccessResponse(
     refreshGameLoopCacheAfterExternalSave(gameId, game, storage);
     const gameStatePayload = await getGameStatePayloadForAction(actionType, gameId, game, storage);
     notifyGameUpdateSafe(game, gameId);
-    const payload = buildActionPayload(result, gameStatePayload);
+    const payload = buildActionPayload(result, gameStatePayload, { lastUpdateAt: game.lastUpdateAt });
     return json(payload);
 }
 

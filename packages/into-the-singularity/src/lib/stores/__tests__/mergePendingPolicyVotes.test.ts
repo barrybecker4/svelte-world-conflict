@@ -1,0 +1,107 @@
+import { describe, it, expect } from 'vitest';
+import { mergePendingPolicyVotesFromCurrent } from '../mergePendingPolicyVotes';
+import type { GameState, PendingPolicyQuestion } from '$lib/game/types';
+
+function makePQ(
+    id: string,
+    votes: Map<string, { vote: 'yes' | 'no'; lobbyDollars: number }>,
+    resolved = false
+): PendingPolicyQuestion {
+    return {
+        question: {
+            id,
+            milestoneId: 'm1',
+            questionText: 'Q',
+            baseProbability: 0.5,
+            requirements: [],
+            effectsYes: [],
+            effectsNo: []
+        },
+        resolved,
+        votes,
+        deadline: new Date(),
+        voteDeadlineAt: Date.now() + 60_000
+    } as PendingPolicyQuestion;
+}
+
+function minimalState(
+    pending: PendingPolicyQuestion[],
+    policyDecisions?: Map<string, unknown>
+): GameState {
+    return {
+        macro: {
+            pendingPolicyQuestions: pending,
+            policyDecisions: policyDecisions ?? new Map()
+        } as GameState['macro']
+    } as GameState;
+}
+
+describe('mergePendingPolicyVotesFromCurrent', () => {
+    it('copies this player vote from current when incoming snapshot omits it', () => {
+        const mine = { vote: 'yes' as const, lobbyDollars: 0 };
+        const current = minimalState([makePQ('q1', new Map([['p1', mine]]))]);
+        const incoming = minimalState([makePQ('q1', new Map())]);
+
+        mergePendingPolicyVotesFromCurrent(current, incoming, 'p1');
+
+        const q = incoming.macro.pendingPolicyQuestions[0];
+        expect(q.votes instanceof Map ? q.votes.get('p1') : null).toEqual(mine);
+    });
+
+    it('does not overwrite when incoming already has the vote', () => {
+        const a = { vote: 'yes' as const, lobbyDollars: 0 };
+        const b = { vote: 'no' as const, lobbyDollars: 0 };
+        const current = minimalState([makePQ('q1', new Map([['p1', a]]))]);
+        const incoming = minimalState([makePQ('q1', new Map([['p1', b]]))]);
+
+        mergePendingPolicyVotesFromCurrent(current, incoming, 'p1');
+
+        expect(incoming.macro.pendingPolicyQuestions[0].votes.get('p1')).toEqual(b);
+    });
+
+    it('does nothing when no current state', () => {
+        const incoming = minimalState([makePQ('q1', new Map())]);
+        mergePendingPolicyVotesFromCurrent(null, incoming, 'p1');
+        expect(incoming.macro.pendingPolicyQuestions[0].votes.size).toBe(0);
+    });
+
+    it('strips a question already decided in policyDecisions (stale WS)', () => {
+        const current = minimalState(
+            [],
+            new Map([['q1', { outcome: 'yes', questionId: 'q1' }]])
+        );
+        const incoming = minimalState([makePQ('q1', new Map())]);
+
+        mergePendingPolicyVotesFromCurrent(current, incoming, 'p1');
+
+        expect(incoming.macro.pendingPolicyQuestions).toHaveLength(0);
+    });
+
+    it('strips decided question and keeps other unresolved questions', () => {
+        const current = minimalState(
+            [],
+            new Map([['q1', { outcome: 'no', questionId: 'q1' }]])
+        );
+        const incoming = minimalState([
+            makePQ('q1', new Map()),
+            makePQ('q2', new Map())
+        ]);
+
+        mergePendingPolicyVotesFromCurrent(current, incoming, 'p1');
+
+        expect(incoming.macro.pendingPolicyQuestions).toHaveLength(1);
+        expect(incoming.macro.pendingPolicyQuestions[0].question.id).toBe('q2');
+    });
+
+    it('strips pending when only incoming snapshot has policyDecisions (current still stale)', () => {
+        const current = minimalState([makePQ('q1', new Map())]);
+        const incoming = minimalState(
+            [makePQ('q1', new Map())],
+            new Map([['q1', { outcome: 'yes', questionId: 'q1' }]])
+        );
+
+        mergePendingPolicyVotesFromCurrent(current, incoming, 'p1');
+
+        expect(incoming.macro.pendingPolicyQuestions).toHaveLength(0);
+    });
+});

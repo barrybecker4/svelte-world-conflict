@@ -30,14 +30,19 @@ type ActionSuccessResult = null | { assetTrade: { quantity?: number; executedPri
 
 export function buildActionPayload(
     result: ActionSuccessResult,
-    gameStatePayload?: GameStateData
+    gameStatePayload?: GameStateData,
+    meta?: { lastUpdateAt?: number }
 ): Record<string, unknown> {
     const base =
         result && typeof result === 'object' && 'assetTrade' in result
             ? { success: true as const, assetTrade: result.assetTrade }
             : { success: true as const };
     if (gameStatePayload != null) {
-        return { ...base, gameState: gameStatePayload };
+        return {
+            ...base,
+            gameState: gameStatePayload,
+            ...(meta?.lastUpdateAt != null ? { lastUpdateAt: meta.lastUpdateAt } : {})
+        };
     }
     return base;
 }

@@ -22,9 +22,10 @@ describe('isPolicyAlreadyResolvedError', () => {
 describe('parsePolicyVoteResponse', () => {
     it('returns success when response is ok', () => {
         const res = new Response('{}', { status: 200 });
-        const parsed = parsePolicyVoteResponse(res, { gameState: {} as any });
+        const parsed = parsePolicyVoteResponse(res, { gameState: {} as any, lastUpdateAt: 42 });
         expect(parsed.kind).toBe('success');
         expect(parsed.gameState).toEqual({});
+        expect(parsed.lastUpdateAt).toBe(42);
     });
 
     it('returns already_voted when message is already voted', () => {
@@ -82,26 +83,14 @@ describe('getNextUnvotedPolicyQuestion', () => {
     ] as any;
 
     it('returns null when no pending or no playerId or company not active', () => {
-        expect(getNextUnvotedPolicyQuestion([], 'p1', 'active', new Set())).toBe(null);
-        expect(getNextUnvotedPolicyQuestion(pending, null, 'active', new Set())).toBe(null);
-        expect(getNextUnvotedPolicyQuestion(pending, 'p1', 'bankrupt', new Set())).toBe(null);
+        expect(getNextUnvotedPolicyQuestion([], 'p1', 'active')).toBe(null);
+        expect(getNextUnvotedPolicyQuestion(pending, null, 'active')).toBe(null);
+        expect(getNextUnvotedPolicyQuestion(pending, 'p1', 'bankrupt')).toBe(null);
     });
 
     it('returns first unvoted question', () => {
-        const next = getNextUnvotedPolicyQuestion(pending, 'p1', 'active', new Set());
+        const next = getNextUnvotedPolicyQuestion(pending, 'p1', 'active');
         expect(next?.question.id).toBe('q1');
-    });
-
-    it('skips voted questions', () => {
-        const voted = new Set(['q1']);
-        const next = getNextUnvotedPolicyQuestion(pending, 'p1', 'active', voted);
-        expect(next?.question.id).toBe('q2');
-    });
-
-    it('returns null when all voted', () => {
-        const voted = new Set(['q1', 'q2']);
-        const next = getNextUnvotedPolicyQuestion(pending, 'p1', 'active', voted);
-        expect(next).toBe(null);
     });
 
     it('skips questions already voted by this player from server Map votes', () => {
@@ -119,8 +108,26 @@ describe('getNextUnvotedPolicyQuestion', () => {
                 votes: new Map()
             }
         ] as any;
-        const next = getNextUnvotedPolicyQuestion(withServerVote, 'p1', 'active', new Set());
+        const next = getNextUnvotedPolicyQuestion(withServerVote, 'p1', 'active');
         expect(next?.question.id).toBe('q2');
+    });
+
+    it('returns null when every pending row has this player vote', () => {
+        const allVoted = [
+            {
+                question: { id: 'q1' },
+                resolved: false,
+                voteDeadlineAt: 0,
+                votes: new Map([['p1', { vote: 'yes', lobbyDollars: 0 }]])
+            },
+            {
+                question: { id: 'q2' },
+                resolved: false,
+                voteDeadlineAt: 0,
+                votes: new Map([['p1', { vote: 'no', lobbyDollars: 0 }]])
+            }
+        ] as any;
+        expect(getNextUnvotedPolicyQuestion(allVoted, 'p1', 'active')).toBe(null);
     });
 
     it('skips questions already voted by this player from server object votes', () => {
@@ -138,7 +145,7 @@ describe('getNextUnvotedPolicyQuestion', () => {
                 votes: {}
             }
         ] as any;
-        const next = getNextUnvotedPolicyQuestion(withServerVoteObject, 'p1', 'active', new Set());
+        const next = getNextUnvotedPolicyQuestion(withServerVoteObject, 'p1', 'active');
         expect(next?.question.id).toBe('q2');
     });
 });

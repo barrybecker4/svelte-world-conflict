@@ -91,7 +91,29 @@ describe('gameConnectionTickPolling', () => {
                 winnerCompanyId: 'winner-1',
                 winnerCompanyName: undefined,
                 endReason: undefined
-            }
+            },
+            undefined
         );
+    });
+
+    it('passes lastUpdateAt as sync meta when present on tick response', async () => {
+        vi.stubGlobal(
+            'fetch',
+            vi.fn().mockResolvedValue({
+                ok: true,
+                json: async () => ({
+                    gameState: { tickCount: 3 },
+                    lastUpdateAt: 555
+                })
+            })
+        );
+
+        const onGameUpdate = vi.fn();
+        const stopPolling = vi.fn();
+        const callback = buildTickCallback('game-1', onGameUpdate, stopPolling);
+
+        await callback();
+
+        expect(onGameUpdate).toHaveBeenCalledWith({ tickCount: 3 }, undefined, { lastUpdateAt: 555 });
     });
 });

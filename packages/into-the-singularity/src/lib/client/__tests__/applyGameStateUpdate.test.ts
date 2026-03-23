@@ -42,6 +42,12 @@ describe('applyGameStateUpdate', () => {
         });
 
         expect(updateGameStateMock).toHaveBeenCalledTimes(1);
+        expect(updateGameStateMock).toHaveBeenCalledWith(
+            expect.anything(),
+            'p1',
+            'g1',
+            expect.objectContaining({ lastUpdateAt: undefined })
+        );
         expect(setHasSentReconnect).toHaveBeenCalledWith(true);
         expect(sendTimeRateVote).toHaveBeenCalledWith(3);
         expect(onApplied).toHaveBeenCalledWith(null);

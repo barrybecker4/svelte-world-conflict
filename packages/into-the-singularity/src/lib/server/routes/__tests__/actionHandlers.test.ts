@@ -3,6 +3,7 @@ import { executeAction } from '../actionHandlers';
 import type { GameRecord } from '$lib/game/types';
 import { createInitialGameState } from '$lib/game/state/gameStateFactory';
 import type { GameConfiguration, PlayerSetup } from '$lib/game/types';
+import type { PendingPolicyQuestion } from '$lib/game/types/policy';
 
 function minimalConfig(overrides: Partial<GameConfiguration> = {}): GameConfiguration {
     return {
@@ -55,6 +56,26 @@ function gameWithPlayer(playerId: string): GameRecord {
 
 function getFirstCompany(game: GameRecord) {
     return Array.from(game.gameState!.companies.values())[0];
+}
+
+function makePendingPolicyQuestion(id: string): PendingPolicyQuestion {
+    return {
+        question: {
+            id,
+            milestoneId: 'agi',
+            questionText: 'Test policy',
+            baseProbability: 0.5,
+            requirements: [],
+            effectsYes: [],
+            effectsNo: [],
+            consequenceYes: 'yes',
+            consequenceNo: 'no'
+        },
+        votes: new Map(),
+        deadline: new Date(Date.now() + 60_000),
+        voteDeadlineAt: Date.now() + 60_000,
+        resolved: false
+    };
 }
 
 describe('executeAction', () => {
@@ -188,6 +209,20 @@ describe('executeAction', () => {
             data: { questionId: 'q1', vote: 'yes', lobbyDollars: 1 }
         });
         expect(result).toBe('Only human players may vote on policy decisions');
+    });
+
+    it('policy_vote resolves immediately in single-human game', () => {
+        const game = gameWithPlayer(playerId);
+        game.gameState!.macro.pendingPolicyQuestions = [makePendingPolicyQuestion('policy-1')];
+        const result = executeAction({
+            game,
+            playerId,
+            action: 'policy_vote',
+            data: { questionId: 'policy-1', vote: 'yes', lobbyDollars: 0 }
+        });
+        expect(result).toBeNull();
+        expect(game.gameState!.macro.pendingPolicyQuestions).toHaveLength(0);
+        expect(game.gameState!.macro.policyDecisions.has('policy-1')).toBe(true);
     });
 
     it('boot_vote majority clears away player and bankrupts away company', () => {

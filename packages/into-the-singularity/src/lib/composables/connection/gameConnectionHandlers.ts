@@ -6,9 +6,12 @@ import {
     type GameEndRecord
 } from '$lib/composables/gameConnectionTickPolling';
 
+export type GameSyncMeta = { lastUpdateAt?: number };
+
 export type GameUpdateCallback = (
     gameStateData: GameStateData,
-    gameRecord?: GameEndRecord
+    gameRecord?: GameEndRecord,
+    syncMeta?: GameSyncMeta
 ) => void;
 
 export type GameEndCallback = (record: GameEndRecord) => void;
@@ -36,7 +39,15 @@ export function registerGameUpdateHandler(
         if (!data) return;
 
         const record = extractRecordFromMessage(message);
-        onGameUpdate(data, record);
+        const lastUpdateAt =
+            message && typeof message === 'object' && 'lastUpdateAt' in message
+                ? (message as { lastUpdateAt?: number }).lastUpdateAt
+                : undefined;
+        onGameUpdate(
+            data,
+            record,
+            lastUpdateAt !== undefined ? { lastUpdateAt } : undefined
+        );
         if (record?.status !== 'COMPLETED') return;
         stopPolling();
     });
