@@ -2,19 +2,18 @@ import { describe, it, expect } from 'vitest';
 import {
     isPolicyAlreadyResolvedError,
     parsePolicyVoteResponse,
-    getNextUnvotedPolicyQuestion
+    getNextUnvotedPolicyQuestion,
+    STALE_POLICY_VOTE_ERROR
 } from '../policyVoteHandler';
 
 describe('isPolicyAlreadyResolvedError', () => {
-    it('returns true for "already resolved"', () => {
-        expect(isPolicyAlreadyResolvedError('Question already resolved')).toBe(true);
+    it('returns true only for the server stale-policy string', () => {
+        expect(isPolicyAlreadyResolvedError(STALE_POLICY_VOTE_ERROR)).toBe(true);
     });
 
-    it('returns true for "not found or already resolved"', () => {
-        expect(isPolicyAlreadyResolvedError('not found or already resolved')).toBe(true);
-    });
-
-    it('returns false for other errors', () => {
+    it('returns false for partial or unrelated messages', () => {
+        expect(isPolicyAlreadyResolvedError('Question already resolved')).toBe(false);
+        expect(isPolicyAlreadyResolvedError('not found or already resolved')).toBe(false);
         expect(isPolicyAlreadyResolvedError('Network error')).toBe(false);
         expect(isPolicyAlreadyResolvedError('')).toBe(false);
     });
@@ -38,12 +37,22 @@ describe('parsePolicyVoteResponse', () => {
         expect(parsed.kind).toBe('already_voted');
     });
 
-    it('returns not_found_resolved when 404 and message contains already resolved', () => {
-        const res = new Response(JSON.stringify({ error: 'not found or already resolved' }), {
+    it('returns not_found_resolved when error matches server stale-policy string (404)', () => {
+        const res = new Response(JSON.stringify({ error: STALE_POLICY_VOTE_ERROR }), {
             status: 404
         });
         const parsed = parsePolicyVoteResponse(res, {
-            error: 'not found or already resolved'
+            error: STALE_POLICY_VOTE_ERROR
+        });
+        expect(parsed.kind).toBe('not_found_resolved');
+    });
+
+    it('returns not_found_resolved for stale-policy string regardless of HTTP status', () => {
+        const res = new Response(JSON.stringify({ error: STALE_POLICY_VOTE_ERROR }), {
+            status: 403
+        });
+        const parsed = parsePolicyVoteResponse(res, {
+            error: STALE_POLICY_VOTE_ERROR
         });
         expect(parsed.kind).toBe('not_found_resolved');
     });

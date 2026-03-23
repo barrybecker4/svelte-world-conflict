@@ -56,7 +56,9 @@ export function runPeriodicGameChecks(
         ) &&
         questionId
     ) {
-        state.policyQuestionsPrompted.add(questionId);
+        if (!state.policyQuestionsPrompted.has(questionId)) {
+            state.policyQuestionsPrompted.add(questionId);
+        }
         result.showPolicyModal = true;
     }
 

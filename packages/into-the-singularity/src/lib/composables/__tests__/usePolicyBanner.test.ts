@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
     formatPolicyCountdown,
     getEarliestPolicyDeadlineAt,
+    getFirstUnresolvedPendingPolicyQuestion,
     getHasDealPending,
     getHasPolicyVotePending,
     getPendingPolicyQuestion
@@ -64,6 +65,7 @@ describe('usePolicyBanner helpers', () => {
         const macro = { pendingPolicyQuestions: [pq] } as never;
         expect(getHasPolicyVotePending(macro)).toBe(true);
         expect(getPendingPolicyQuestion(macro, 'player-1', true)).toBeNull();
+        expect(getFirstUnresolvedPendingPolicyQuestion(macro, 'player-1', true)).toBe(pq);
     });
 
     it('treats optimistic client vote ids as already voted (stale snapshot)', () => {

@@ -24,6 +24,7 @@
     import {
         formatPolicyCountdown,
         getPendingPolicyQuestion,
+        getFirstUnresolvedPendingPolicyQuestion,
         getHasPolicyVotePending,
         getHasDealPending,
         getEarliestPolicyDeadlineAt
@@ -250,10 +251,36 @@
         return pid in (votes ?? {});
     }
 
+    function sameStringSetContent(a: Set<string>, b: Set<string>): boolean {
+        if (a.size !== b.size) return false;
+        for (const x of a) {
+            if (!b.has(x)) return false;
+        }
+        return true;
+    }
+
     let pendingPolicyQuestion = $derived.by(() => {
         if (!macro || !playerId || company?.status !== 'active') return null;
         return getPendingPolicyQuestion(macro, playerId, true, policyQuestionsWeVotedOn);
     });
+
+    let displayPolicyQuestion = $derived.by(() => {
+        const mine = pendingPolicyQuestion;
+        if (mine) return mine;
+        return getFirstUnresolvedPendingPolicyQuestion(macro, playerId, company?.status === 'active');
+    });
+
+    function openPolicyModal() {
+        const q = displayPolicyQuestion;
+        if (q?.question?.id) {
+            const qid = q.question.id;
+            if (!policyQuestionsPrompted.has(qid)) {
+                policyQuestionsPrompted = new Set(policyQuestionsPrompted).add(qid);
+            }
+        }
+        showPolicyModal = true;
+    }
+
     let hasPolicyVotePending = $derived(getHasPolicyVotePending(macro));
     let hasDealPending = $derived(getHasDealPending(gameStateData));
 
@@ -269,6 +296,7 @@
             if (hasPlayerVotedOnPendingQuestion(pq, pid)) continue;
             next.add(id);
         }
+        if (sameStringSetContent(policyQuestionsWeVotedOn, next)) return;
         policyQuestionsWeVotedOn = next;
     });
 
@@ -314,7 +342,7 @@
     });
 
     let policyCountdownLabel = $derived.by(() => {
-        const at = pendingPolicyQuestion?.voteDeadlineAt;
+        const at = displayPolicyQuestion?.voteDeadlineAt;
         if (at == null) return null;
         return formatPolicyCountdown(at, policyCountdownNow || Date.now());
     });
@@ -352,7 +380,7 @@
 
     $effect(() => {
         if (!showPolicyModal) return;
-        if (!pendingPolicyQuestion) {
+        if (!displayPolicyQuestion) {
             if (!hasPolicyVotePending) {
                 showPolicyModal = false;
                 return;
@@ -366,18 +394,19 @@
                     showPolicyModal = false;
                     return;
                 }
-                const q = getPendingPolicyQuestion(
-                    macroNow,
-                    playerId,
-                    comp?.status === 'active',
-                    policyQuestionsWeVotedOn
-                );
+                const q =
+                    getPendingPolicyQuestion(
+                        macroNow,
+                        playerId,
+                        comp?.status === 'active',
+                        policyQuestionsWeVotedOn
+                    ) ??
+                    getFirstUnresolvedPendingPolicyQuestion(macroNow, playerId, comp?.status === 'active');
                 const stillNoQuestion = !q;
                 if (stillNoQuestion) showPolicyModal = false;
             }, 600);
             return () => clearTimeout(timeoutId);
         }
-        policyQuestionsPrompted.add(pendingPolicyQuestion.question.id);
         return undefined;
     });
 
@@ -910,20 +939,21 @@
             formatCurrency={(amount) => (macro ? formatCurrencyUtil(amount ?? 0, macro, mode) : String(amount ?? 0))}
             toggleCurrencyMode={toggleCurrencyMode}
             currencyMode={mode}
-            pendingPolicyQuestion={pendingPolicyQuestion}
+            pendingPolicyQuestion={displayPolicyQuestion}
             policyCountdownLabel={policyCountdownLabel}
             showPolicyModal={showPolicyModal}
-            onOpenPolicyModal={() => (showPolicyModal = true)}
+            onOpenPolicyModal={openPolicyModal}
             playClick={playClick}
         />
 
         <PolicyBanner
             hasPolicyVotePending={hasPolicyVotePending}
             hasPolicyQuestionToVoteOn={!!pendingPolicyQuestion}
+            canViewPolicy={!!displayPolicyQuestion}
             hasDealPending={hasDealPending}
             bannerCountdownLabel={bannerCountdownLabel}
             showPolicyModal={showPolicyModal}
-            onOpenPolicyModal={() => (showPolicyModal = true)}
+            onOpenPolicyModal={openPolicyModal}
             onOpenDeals={() => (showDealModal = true)}
         />
 
@@ -1061,7 +1091,10 @@
         {/if}
 
         <PolicyQuestionModal
-            pendingQuestion={showPolicyModal ? pendingPolicyQuestion : null}
+            pendingQuestion={showPolicyModal ? displayPolicyQuestion : null}
+            effectVoteDeadlineAt={showPolicyModal ? displayPolicyQuestion?.voteDeadlineAt ?? null : null}
+            effectQuestionId={showPolicyModal ? displayPolicyQuestion?.question?.id : undefined}
+            effectQuestionSpeakText={showPolicyModal ? displayPolicyQuestion?.question?.questionText : undefined}
             companyCash={company?.cash ?? 0}
             playerId={playerId ?? ''}
             macro={macro}

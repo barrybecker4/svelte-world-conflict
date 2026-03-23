@@ -4,6 +4,8 @@
         hasPolicyVotePending: boolean;
         /** This player has at least one pending question they have not voted on. */
         hasPolicyQuestionToVoteOn: boolean;
+        /** First unresolved row exists for UI (vote, read-only, or waiting on others). */
+        canViewPolicy: boolean;
         hasDealPending?: boolean;
         bannerCountdownLabel: string | null;
         showPolicyModal: boolean;
@@ -14,6 +16,7 @@
     let {
         hasPolicyVotePending,
         hasPolicyQuestionToVoteOn,
+        canViewPolicy,
         hasDealPending = false,
         bannerCountdownLabel,
         showPolicyModal,
@@ -49,15 +52,6 @@
                             Time resumes in <strong>{bannerCountdownLabel}</strong>.
                         {/if}
                     </p>
-                    {#if !showPolicyModal}
-                        <button
-                            type="button"
-                            class="px-4 py-2 bg-cyan-600 hover:bg-cyan-500 text-white rounded font-medium text-sm shrink-0"
-                            onclick={onOpenPolicyModal}
-                        >
-                            Vote now
-                        </button>
-                    {/if}
                 {:else}
                     <p class="text-cyan-100 text-sm">
                         Time is paused until all human players vote on the policy decision.
@@ -65,6 +59,15 @@
                             Next deadline <strong>{bannerCountdownLabel}</strong>.
                         {/if}
                     </p>
+                {/if}
+                {#if canViewPolicy && !showPolicyModal}
+                    <button
+                        type="button"
+                        class="px-4 py-2 bg-cyan-600 hover:bg-cyan-500 text-white rounded font-medium text-sm shrink-0"
+                        onclick={onOpenPolicyModal}
+                    >
+                        {hasPolicyQuestionToVoteOn ? 'Vote now' : 'View policy'}
+                    </button>
                 {/if}
             </div>
         {/if}

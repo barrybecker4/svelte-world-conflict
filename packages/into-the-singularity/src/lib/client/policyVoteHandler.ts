@@ -1,7 +1,10 @@
 import type { PendingPolicyQuestion } from '$lib/game/types';
 
+/** Server string from `recordPolicyVote` in policyQueue.ts — keep in sync. */
+export const STALE_POLICY_VOTE_ERROR = 'Policy question not found or already resolved';
+
 export function isPolicyAlreadyResolvedError(msg: string): boolean {
-    return msg.includes('already resolved') || msg.includes('not found or already resolved');
+    return msg === STALE_POLICY_VOTE_ERROR;
 }
 
 export interface PolicyVoteParseResult {
@@ -22,12 +25,10 @@ export function parsePolicyVoteResponse(
         };
     }
     const alreadyVoted = msg === 'You have already voted on this question';
-    const notFoundOrResolved =
-        response.status === 404 && isPolicyAlreadyResolvedError(msg);
     if (alreadyVoted) {
         return { kind: 'already_voted' };
     }
-    if (notFoundOrResolved) {
+    if (isPolicyAlreadyResolvedError(msg)) {
         return { kind: 'not_found_resolved' };
     }
     return { kind: 'error', message: msg || 'Failed to submit vote' };
