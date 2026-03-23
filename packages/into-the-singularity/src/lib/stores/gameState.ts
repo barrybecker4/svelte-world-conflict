@@ -4,6 +4,7 @@ import { writable, derived, get, type Writable } from 'svelte/store';
 import type { GameState, Company, MacroState, GameStateData } from '$lib/game/types';
 import { deserializeGameState } from '$lib/game/state/gameStateDeserializer';
 import { deserializeDate } from '$lib/game/utils/serializationUtils';
+import { mergePendingPolicyVotesFromCurrent } from './mergePendingPolicyVotes';
 
 // Main game state store
 export const gameState: Writable<GameState | null> = writable(null);
@@ -34,8 +35,18 @@ export const macroState: Writable<MacroState | null> = writable(null);
 // Track which game the store holds so we don't merge state from a different game
 let currentGameId: string | null = null;
 
+/** Highest applied `GameRecord.lastUpdateAt` per game (WebSocket / tick / action payloads). */
+const lastAppliedLastUpdateAtByGameId = new Map<string, number>();
+
 export function getCurrentGameId(): string | null {
     return currentGameId;
+}
+
+export interface UpdateGameStateMeta {
+    /** When set with `gameId`, snapshots with a lower value are ignored (stale broadcast/tick). */
+    lastUpdateAt?: number;
+    /** Skip ordering guard — use for authoritative `policy_vote` HTTP responses (can race with higher lastUpdateAt ticks). */
+    forceApply?: boolean;
 }
 
 /**
@@ -44,6 +55,7 @@ export function getCurrentGameId(): string | null {
  */
 export function clearGameState(): void {
     currentGameId = null;
+    lastAppliedLastUpdateAtByGameId.clear();
     currentPlayerIdStore.set(null);
     gameState.set(null);
     currentCompany.set(null);
@@ -76,6 +88,7 @@ export function initializeGameState(
     }
     if (gameId !== undefined) {
         currentGameId = gameId;
+        if (gameId) lastAppliedLastUpdateAtByGameId.delete(gameId);
     }
     const deserialized = deserializeGameState(state);
     gameState.set(deserialized);
@@ -96,7 +109,8 @@ export function initializeGameState(
 export function updateGameState(
     state: GameState | GameStateData,
     playerId?: string | null,
-    gameId?: string | null
+    gameId?: string | null,
+    meta?: UpdateGameStateMeta
 ): void {
     if (playerId !== undefined) {
         currentPlayerIdStore.set(playerId);
@@ -104,8 +118,21 @@ export function updateGameState(
     const deserialized = deserializeGameState(state);
     const current = get(gameState);
     const isDifferentGame = gameId != null && gameId !== currentGameId;
+    const effectivePlayerId = playerId !== undefined ? playerId : get(currentPlayerIdStore);
     if (isDifferentGame) {
         currentGameId = gameId;
+    }
+    if (
+        !isDifferentGame &&
+        meta?.lastUpdateAt != null &&
+        gameId != null &&
+        current != null &&
+        !meta?.forceApply
+    ) {
+        const prev = lastAppliedLastUpdateAtByGameId.get(gameId) ?? 0;
+        if (meta.lastUpdateAt < prev) {
+            return;
+        }
     }
     if (!isDifferentGame && current?.macroHistory && deserialized.macroHistory) {
         const incoming = deserialized.macroHistory;
@@ -140,8 +167,15 @@ export function updateGameState(
     ) {
         deserialized.macro.monetaryStandard = 'bitcoin';
     }
+    if (!isDifferentGame && current) {
+        mergePendingPolicyVotesFromCurrent(current, deserialized, effectivePlayerId);
+    }
     gameState.set(deserialized);
     updateDerivedStores(deserialized);
+    if (!isDifferentGame && meta?.lastUpdateAt != null && gameId != null) {
+        const prev = lastAppliedLastUpdateAtByGameId.get(gameId) ?? 0;
+        lastAppliedLastUpdateAtByGameId.set(gameId, Math.max(prev, meta.lastUpdateAt));
+    }
 }
 
 /**

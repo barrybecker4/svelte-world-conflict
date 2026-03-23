@@ -1,5 +1,9 @@
 import { deserializeGameState } from '$lib/game/state/gameStateDeserializer';
-import { recordPolicyVote } from '$lib/game/policy/policyQueue';
+import {
+    recordPolicyVote,
+    getActiveHumanPlayerIds,
+    resolvePendingPolicyQuestionsByRealtimeDeadline
+} from '$lib/game/policy/policyQueue';
 import { getMaxLobbyDollars } from '$lib/game/policy/maxLobby';
 import type { Company, GameRecord, InvestmentOrder, WeeklyBudget } from '$lib/game/types';
 import { validateAndMergeWeeklyBudget } from './weeklyBudgetPayload';
@@ -69,5 +73,10 @@ export function handlePolicyVote(game: GameRecord, company: Company, playerId: s
     );
     if (policyError) return policyError;
     company.cash -= payload.lobbyDollars;
+    // Resolve immediately when all active humans have voted (e.g. single-human games),
+    // so the same question does not linger in read-only UI until the next tick cycle.
+    const humanPlayerIds = new Set(game.players.filter((p) => !p.isAI).map((p) => p.playerId));
+    const activeHumanIds = getActiveHumanPlayerIds(game.gameState!, humanPlayerIds);
+    resolvePendingPolicyQuestionsByRealtimeDeadline(game.gameState!, activeHumanIds, Date.now());
     return null;
 }

@@ -14,6 +14,8 @@ export interface BaseMessage {
 export interface GameStateMessage<TGameState = unknown> extends BaseMessage {
     gameId: string;
     gameState: TGameState;
+    /** When set (e.g. from GameRecord), clients can ignore strictly older snapshots. */
+    lastUpdateAt?: number;
 }
 
 /**

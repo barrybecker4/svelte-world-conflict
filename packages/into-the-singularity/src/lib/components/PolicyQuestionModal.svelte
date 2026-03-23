@@ -14,6 +14,7 @@
         effectVoteDeadlineAt = undefined as number | null | undefined,
         effectQuestionId = undefined as string | undefined,
         effectQuestionSpeakText = undefined as string | undefined,
+        voteSubmitting = false,
         companyCash = 0,
         playerId = '',
         macro = null,
@@ -25,6 +26,8 @@
         effectVoteDeadlineAt?: number | null;
         effectQuestionId?: string;
         effectQuestionSpeakText?: string;
+        /** True while the policy_vote HTTP request is in flight (prevents double submit). */
+        voteSubmitting?: boolean;
         companyCash: number;
         playerId: string;
         macro?: MacroState | null;
@@ -107,7 +110,7 @@
 
     function handleSubmit() {
         if (!pendingQuestion || !selectedVote) return;
-        if (lobbyError) return;
+        if (lobbyError || voteSubmitting) return;
         cancel();
         onVote(pendingQuestion.question.id, selectedVote, Math.max(0, lobbyDollars));
     }
@@ -205,6 +208,7 @@
                                 max={maxLobby}
                                 step={lobbyStep}
                                 value={lobbyDollars}
+                                disabled={voteSubmitting}
                                 oninput={(e) => { lobbyDollars = Math.min(maxLobby, parseInt((e.target as HTMLInputElement).value, 10) || 0); }}
                                 class="w-full cursor-pointer"
                             />
@@ -216,14 +220,14 @@
                         <div class="flex justify-end gap-2">
                             <button
                                 class="px-6 py-2 rounded bg-gray-600 hover:bg-green-700 disabled:opacity-50"
-                                disabled={!!lobbyError}
+                                disabled={!!lobbyError || voteSubmitting}
                                 onclick={() => { selectedVote = 'yes'; handleSubmit(); }}
                             >
                                 Yes
                             </button>
                             <button
                                 class="px-6 py-2 rounded bg-gray-600 hover:bg-red-700 disabled:opacity-50"
-                                disabled={!!lobbyError}
+                                disabled={!!lobbyError || voteSubmitting}
                                 onclick={() => { selectedVote = 'no'; handleSubmit(); }}
                             >
                                 No

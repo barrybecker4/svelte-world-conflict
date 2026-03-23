@@ -8,6 +8,10 @@ export interface ApplyGameStateUpdateOptions {
     gameStateData: GameStateData;
     playerId: string | null;
     gameId: string | null;
+    /** From GameRecord / tick / WS — enables stale snapshot rejection in `updateGameState`. */
+    gameStateLastUpdateAt?: number;
+    /** When true, always apply (e.g. policy_vote response must win over lastUpdateAt ordering). */
+    gameStateForceApply?: boolean;
     getHasSentReconnect: () => boolean;
     setHasSentReconnect: (value: boolean) => void;
     requestedTimeRate: number;
@@ -79,7 +83,10 @@ function prepareUpdateContext(options: ApplyGameStateUpdateOptions): {
  */
 export function applyGameStateUpdate(options: ApplyGameStateUpdateOptions): void {
     const context = prepareUpdateContext(options);
-    updateGameState(options.gameStateData, options.playerId);
+    updateGameState(options.gameStateData, options.playerId, options.gameId, {
+        lastUpdateAt: options.gameStateLastUpdateAt,
+        forceApply: options.gameStateForceApply
+    });
     sendReconnectAndTimeVote(
         options.playerId,
         options.gameId,

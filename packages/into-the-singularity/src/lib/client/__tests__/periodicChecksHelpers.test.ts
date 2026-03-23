@@ -155,6 +155,7 @@ describe('getFirstUnvotedPendingQuestion', () => {
         ];
         expect(getFirstUnvotedPendingQuestion(pending, 'player1')).toBeUndefined();
     });
+
 });
 
 describe('shouldShowPolicyModal', () => {

@@ -14,7 +14,10 @@
         formatCurrency: (amount: number) => string;
         toggleCurrencyMode: () => void;
         currencyMode: 'fiat' | 'bitcoin';
+        /** First unresolved policy row (vote required or read-only while waiting on others). */
         pendingPolicyQuestion: { question: { id: string }; voteDeadlineAt?: number } | null;
+        /** True when this player still must cast a vote (not only viewing status). */
+        policyNeedsYourVote?: boolean;
         policyCountdownLabel: string | null;
         showPolicyModal: boolean;
         onOpenPolicyModal: () => void;
@@ -33,11 +36,16 @@
         toggleCurrencyMode,
         currencyMode,
         pendingPolicyQuestion,
+        policyNeedsYourVote = true,
         policyCountdownLabel,
         showPolicyModal,
         onOpenPolicyModal,
         playClick
     }: Props = $props();
+
+    const policyTopBarLabel = $derived(
+        policyNeedsYourVote ? 'Policy vote required' : 'View policy'
+    );
 
     const rankLabel = $derived.by(() => {
         if (!company || company.status === 'bankrupt') return null;
@@ -126,7 +134,7 @@
                     }}
                     class="px-4 py-2 bg-cyan-600 hover:bg-cyan-500 rounded font-medium"
                 >
-                    Policy Decision Pending
+                    {policyTopBarLabel}
                     {#if policyCountdownLabel}
                         ({policyCountdownLabel})
                     {/if}

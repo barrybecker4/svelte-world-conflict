@@ -19,6 +19,7 @@ import { saveGameWithVersionRetry } from './gameRoomPersistence';
 import { getActiveHumanPlayerIds, hasUnvotedPendingPolicy } from '$lib/game/policy/policyQueue';
 import { hasPendingProposalsInvolvingHumans } from '$lib/game/proposals/proposals';
 import { logIfMemoryPressure } from './memoryPressureLogger';
+import { isStorageRecordNewerThan } from './gameRoomFreshness';
 
 export interface GameRoomEnv {
     INTO_THE_SINGULARITY_KV: KVNamespace;
@@ -209,7 +210,7 @@ export class GameRoom {
     }
 
     private async onTickInterval(): Promise<void> {
-        if (!this.loop.isRunning || !this.loop.gameLoop || !this.loop.gameRecord) return;
+        if (!this.loop.isRunning) return;
         try {
             await this.runTickIteration();
         } catch (error) {
@@ -218,6 +219,9 @@ export class GameRoom {
     }
 
     private async runTickIteration(): Promise<void> {
+        if (!this.loop.isRunning || !this.loop.gameLoop || !this.loop.gameRecord) return;
+        await this.ensureFreshFromStorage();
+
         const now = Date.now();
         const elapsedSeconds = (now - this.loop.lastTickTime) / 1000;
         this.loop.lastTickTime = now;
@@ -292,17 +296,31 @@ export class GameRoom {
         }
     }
 
+    /**
+     * Reload from KV when another writer (e.g. Pages API) saved a newer `lastUpdateAt`.
+     * Without this, the DO keeps stale in-memory state and broadcasts old `pendingPolicyQuestions`.
+     */
+    private async ensureFreshFromStorage(): Promise<void> {
+        if (!this.loop.gameLoop || !this.loop.gameRecord) return;
+        const fresh = await this.dependencies.gameStorage.getGame(this.dependencies.gameId);
+        if (!isStorageRecordNewerThan(this.loop.gameRecord, fresh) || !fresh?.gameState) return;
+        this.loop.gameRecord = fresh;
+        this.loop.gameLoop = new GameLoop(deserializeGameState(fresh.gameState));
+    }
+
     private async loadGameState(): Promise<void> {
-        if (this.loop.gameLoop && this.loop.gameRecord) return;
+        if (!this.loop.gameLoop || !this.loop.gameRecord) {
+            this.loop.gameRecord = await this.dependencies.gameStorage.getGame(this.dependencies.gameId);
+            if (!this.loop.gameRecord || !this.loop.gameRecord.gameState) {
+                throw new Error(`Game ${this.dependencies.gameId} not found or has no game state`);
+            }
 
-        this.loop.gameRecord = await this.dependencies.gameStorage.getGame(this.dependencies.gameId);
-        if (!this.loop.gameRecord || !this.loop.gameRecord.gameState) {
-            throw new Error(`Game ${this.dependencies.gameId} not found or has no game state`);
+            const rawState = this.loop.gameRecord.gameState;
+            const gameState = deserializeGameState(rawState);
+            this.loop.gameLoop = new GameLoop(gameState);
+            return;
         }
-
-        const rawState = this.loop.gameRecord.gameState;
-        const gameState = deserializeGameState(rawState);
-        this.loop.gameLoop = new GameLoop(gameState);
+        await this.ensureFreshFromStorage();
     }
 
     private async saveGameState(): Promise<void> {
@@ -324,6 +342,7 @@ export class GameRoom {
 
     private async broadcastUpdate(): Promise<void> {
         if (!this.loop.gameRecord || !this.loop.gameLoop) return;
+        await this.ensureFreshFromStorage();
 
         const state = this.loop.gameLoop.getState();
         this.loop.gameRecord.gameState = state;

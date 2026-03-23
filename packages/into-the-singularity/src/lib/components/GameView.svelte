@@ -104,8 +104,6 @@
     let lastEventCount = -1; // -1 = uninitialized, don't show pre-existing events on join-in-progress
     let lastPolicyDebugLog = 0;
     let policyQuestionsPrompted = $state<Set<string>>(new Set());
-    /** Client-only: questions we've voted on; survives stale state overwrites so we never re-show them */
-    let policyQuestionsWeVotedOn = $state<Set<string>>(new Set());
     let previousCompanyStatus: 'active' | 'bankrupt' | 'acquired' | null = null;
     let showFeedbackDialog = $state(false);
     let playerName = $state<string | undefined>(undefined);
@@ -242,26 +240,9 @@
     );
     let showAwayBanner = $derived(!!(awayPlayerId && awayPlayerName && awayPlayerId !== playerId && company?.status === 'active'));
 
-    function hasPlayerVotedOnPendingQuestion(
-        pendingQuestion: import('$lib/game/types').PendingPolicyQuestion,
-        pid: string
-    ): boolean {
-        const votes = pendingQuestion.votes;
-        if (votes instanceof Map) return votes.has(pid);
-        return pid in (votes ?? {});
-    }
-
-    function sameStringSetContent(a: Set<string>, b: Set<string>): boolean {
-        if (a.size !== b.size) return false;
-        for (const x of a) {
-            if (!b.has(x)) return false;
-        }
-        return true;
-    }
-
     let pendingPolicyQuestion = $derived.by(() => {
         if (!macro || !playerId || company?.status !== 'active') return null;
-        return getPendingPolicyQuestion(macro, playerId, true, policyQuestionsWeVotedOn);
+        return getPendingPolicyQuestion(macro, playerId, true);
     });
 
     let displayPolicyQuestion = $derived.by(() => {
@@ -270,12 +251,19 @@
         return getFirstUnresolvedPendingPolicyQuestion(macro, playerId, company?.status === 'active');
     });
 
+    let showPolicyActionButton = $derived(!!displayPolicyQuestion);
+    let topBarPolicyQuestion = $derived(displayPolicyQuestion);
+
+    function markPolicyQuestionPrompted(questionId: string) {
+        policyQuestionsPrompted = new Set(policyQuestionsPrompted).add(questionId);
+    }
+
     function openPolicyModal() {
         const q = displayPolicyQuestion;
         if (q?.question?.id) {
             const qid = q.question.id;
             if (!policyQuestionsPrompted.has(qid)) {
-                policyQuestionsPrompted = new Set(policyQuestionsPrompted).add(qid);
+                markPolicyQuestionPrompted(qid);
             }
         }
         showPolicyModal = true;
@@ -283,22 +271,6 @@
 
     let hasPolicyVotePending = $derived(getHasPolicyVotePending(macro));
     let hasDealPending = $derived(getHasDealPending(gameStateData));
-
-    $effect(() => {
-        const pid = playerId;
-        const pending = macro?.pendingPolicyQuestions;
-        if (!pid || !pending || policyQuestionsWeVotedOn.size === 0) return;
-        const next = new Set<string>();
-        for (const id of policyQuestionsWeVotedOn) {
-            const pq = pending.find((q) => q.question.id === id);
-            if (!pq) continue;
-            if (pq.resolved) continue;
-            if (hasPlayerVotedOnPendingQuestion(pq, pid)) continue;
-            next.add(id);
-        }
-        if (sameStringSetContent(policyQuestionsWeVotedOn, next)) return;
-        policyQuestionsWeVotedOn = next;
-    });
 
     $effect(() => {
         const unsub = onboardingProgressVersionStore.subscribe((v) => {
@@ -395,12 +367,7 @@
                     return;
                 }
                 const q =
-                    getPendingPolicyQuestion(
-                        macroNow,
-                        playerId,
-                        comp?.status === 'active',
-                        policyQuestionsWeVotedOn
-                    ) ??
+                    getPendingPolicyQuestion(macroNow, playerId, comp?.status === 'active') ??
                     getFirstUnresolvedPendingPolicyQuestion(macroNow, playerId, comp?.status === 'active');
                 const stillNoQuestion = !q;
                 if (stillNoQuestion) showPolicyModal = false;
@@ -468,8 +435,7 @@
 
     $effect(() => {
         if (gameStateData && company?.status === 'active') {
-            const isFirstPolicyVote =
-                hasPolicyVotePending && policyQuestionsWeVotedOn.size === 0;
+            const isFirstPolicyVote = !!pendingPolicyQuestion && !onboardingProgress.hasCompletedFirstPolicyVote;
             const hasBlackSwanPending = blackSwanPending.length > 0;
             const isFirstBlackSwan =
                 hasBlackSwanPending && !onboardingProgress.hasSeenFirstBlackSwan;
@@ -544,7 +510,8 @@
 
     function handleGameUpdate(
         gameStateDataUpdate: GameStateData,
-        gameRecord?: { status?: string; winnerCompanyId?: string; winnerCompanyName?: string; endReason?: string }
+        gameRecord?: { status?: string; winnerCompanyId?: string; winnerCompanyName?: string; endReason?: string },
+        syncMeta?: { lastUpdateAt?: number; forceApply?: boolean }
     ) {
         if (gameRecord) {
             updateGameEndFromRecord(gameEndSetters, gameRecord);
@@ -559,6 +526,8 @@
             gameStateData: gameStateDataUpdate,
             playerId,
             gameId,
+            gameStateLastUpdateAt: syncMeta?.lastUpdateAt,
+            gameStateForceApply: syncMeta?.forceApply,
             getHasSentReconnect: () => hasSentReconnectThisSession,
             setHasSentReconnect: (v) => { hasSentReconnectThisSession = v; },
             requestedTimeRate,
@@ -840,7 +809,7 @@
             );
         }
         pq.votes.set(pid, { vote, lobbyDollars });
-        updateGameState(state, pid);
+        updateGameState(state, pid, gameId ?? undefined);
     }
 
     function getNextUnvotedPolicyQuestion(): import('$lib/game/types').PendingPolicyQuestion | null {
@@ -849,8 +818,7 @@
         return getNextUnvotedPolicyQuestionFromLib(
             state?.macro?.pendingPolicyQuestions,
             playerId,
-            comp?.status,
-            policyQuestionsWeVotedOn
+            comp?.status
         );
     }
 
@@ -860,15 +828,18 @@
         const pq = state.macro.pendingPolicyQuestions.find((p) => p.question.id === questionId);
         if (!pq) return;
         pq.resolved = true;
-        updateGameState(state, playerId ?? undefined);
+        updateGameState(state, playerId ?? undefined, gameId ?? undefined);
     }
+
+    let policyVoteInFlight = $state(false);
 
     async function handlePolicyVote(
         questionId: string,
         vote: 'yes' | 'no',
         lobbyDollars: number
     ) {
-        if (!gameId || !playerId) return;
+        if (!gameId || !playerId || policyVoteInFlight) return;
+        policyVoteInFlight = true;
         try {
             const response = await fetchWithConflictRetry(
                 `/api/game/${gameId}/action`,
@@ -886,11 +857,12 @@
             const jsonPayload = (await response.json().catch(() => ({}))) as {
                 error?: string;
                 gameState?: import('$lib/game/types').GameStateData;
+                lastUpdateAt?: number;
             };
             const parsed = parsePolicyVoteResponse(response, jsonPayload);
             if (parsed.kind === 'already_voted' || parsed.kind === 'not_found_resolved') {
                 showPolicyModal = false;
-                policyQuestionsWeVotedOn.add(questionId);
+                markPolicyQuestionPrompted(questionId);
                 if (gameId) setOnboardingProgress(gameId, { hasCompletedFirstPolicyVote: true });
                 if (parsed.kind === 'already_voted') {
                     applyOptimisticPolicyVote(questionId, playerId, vote, lobbyDollars);
@@ -906,22 +878,27 @@
                 return;
             }
             showPolicyModal = false;
-            policyQuestionsWeVotedOn.add(questionId);
+            markPolicyQuestionPrompted(questionId);
             if (gameId) setOnboardingProgress(gameId, { hasCompletedFirstPolicyVote: true });
             applyOptimisticPolicyVote(questionId, playerId, vote, lobbyDollars);
             if (parsed.gameState) {
-                handleGameUpdate(parsed.gameState);
+                handleGameUpdate(parsed.gameState, undefined, {
+                    lastUpdateAt: parsed.lastUpdateAt,
+                    forceApply: true
+                });
             } else {
                 gameConnection.requestImmediateRefresh();
             }
             const next = getNextUnvotedPolicyQuestion();
-            if (next) {
+            if (next && next.question.id !== questionId) {
                 showPolicyModal = true;
                 playSoundSafe(audioSystem, SOUNDS.POLICY_VOTE);
             }
         } catch (error: unknown) {
             logger.error('[GameView] Failed to submit policy vote:', error);
             alert(error instanceof Error ? error.message : 'Failed to submit vote');
+        } finally {
+            policyVoteInFlight = false;
         }
     }
 </script>
@@ -939,7 +916,8 @@
             formatCurrency={(amount) => (macro ? formatCurrencyUtil(amount ?? 0, macro, mode) : String(amount ?? 0))}
             toggleCurrencyMode={toggleCurrencyMode}
             currencyMode={mode}
-            pendingPolicyQuestion={displayPolicyQuestion}
+            pendingPolicyQuestion={topBarPolicyQuestion}
+            policyNeedsYourVote={!!pendingPolicyQuestion}
             policyCountdownLabel={policyCountdownLabel}
             showPolicyModal={showPolicyModal}
             onOpenPolicyModal={openPolicyModal}
@@ -949,7 +927,7 @@
         <PolicyBanner
             hasPolicyVotePending={hasPolicyVotePending}
             hasPolicyQuestionToVoteOn={!!pendingPolicyQuestion}
-            canViewPolicy={!!displayPolicyQuestion}
+            canViewPolicy={showPolicyActionButton}
             hasDealPending={hasDealPending}
             bannerCountdownLabel={bannerCountdownLabel}
             showPolicyModal={showPolicyModal}
@@ -992,10 +970,13 @@
                     <SuggestedActions
                         progress={onboardingProgress}
                         hasPolicyVotePending={hasPolicyVotePending}
+                        policyNeedsYourVote={!!pendingPolicyQuestion}
+                        policyModalAvailable={showPolicyActionButton}
                         hasBlackSwanPending={blackSwanPending.length > 0}
                         currentPage={currentPage}
                         tickCount={tickCount}
                         onNavigate={(p) => (currentPage = p)}
+                        onOpenPolicyModal={openPolicyModal}
                     />
                 {/if}
                 <div class="{currentPage === 'research' ? 'w-full h-full' : currentPage === 'world' ? 'w-full' : 'max-w-4xl'}">
@@ -1095,6 +1076,7 @@
             effectVoteDeadlineAt={showPolicyModal ? displayPolicyQuestion?.voteDeadlineAt ?? null : null}
             effectQuestionId={showPolicyModal ? displayPolicyQuestion?.question?.id : undefined}
             effectQuestionSpeakText={showPolicyModal ? displayPolicyQuestion?.question?.questionText : undefined}
+            voteSubmitting={policyVoteInFlight}
             companyCash={company?.cash ?? 0}
             playerId={playerId ?? ''}
             macro={macro}

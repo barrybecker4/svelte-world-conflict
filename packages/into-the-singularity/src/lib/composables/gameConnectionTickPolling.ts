@@ -1,5 +1,6 @@
 import type { GameStateData } from '$lib/game/types';
 import { logger } from 'multiplayer-framework/shared';
+import type { GameUpdateCallback } from '$lib/composables/connection/gameConnectionHandlers';
 
 export const TICK_POLL_MS = 1000;
 export const IDLE_SLOW_POLL_MS = 10_000;
@@ -7,6 +8,7 @@ export const IDLE_DELAY_MS = 2 * 60 * 1000;
 
 export interface TickResult {
     gameState?: GameStateData;
+    lastUpdateAt?: number;
     status?: string;
     winnerCompanyId?: string;
     winnerCompanyName?: string;
@@ -81,10 +83,7 @@ export function getTickIntervalFromFocus(): number {
     return document.hasFocus() ? TICK_POLL_MS : IDLE_SLOW_POLL_MS;
 }
 
-export type GameUpdateCallback = (
-    gameStateData: GameStateData,
-    gameRecord?: GameEndRecord
-) => void;
+export type { GameUpdateCallback };
 
 export function processTickResult(
     result: TickResult,
@@ -93,7 +92,11 @@ export function processTickResult(
     if (result.status === 'COMPLETED') callbacks.stopPolling();
     if (!result.gameState) return;
     const record = extractRecordFromTickResult(result);
-    callbacks.onGameUpdate(result.gameState, record);
+    callbacks.onGameUpdate(
+        result.gameState,
+        record,
+        result.lastUpdateAt !== undefined ? { lastUpdateAt: result.lastUpdateAt } : undefined
+    );
 }
 
 export async function runTickPoll(

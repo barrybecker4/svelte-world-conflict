@@ -6,14 +6,28 @@
     interface Props {
         progress: OnboardingProgress;
         hasPolicyVotePending: boolean;
+        /** True when this player must still vote (vs waiting on others / view-only). */
+        policyNeedsYourVote?: boolean;
+        /** Unresolved policy row exists to open in the modal (vote or read-only). */
+        policyModalAvailable?: boolean;
         hasBlackSwanPending: boolean;
         currentPage: PageId;
         tickCount: number;
         onNavigate: (page: PageId) => void;
+        onOpenPolicyModal?: () => void;
     }
 
-    let { progress, hasPolicyVotePending, hasBlackSwanPending, currentPage, tickCount, onNavigate }: Props =
-        $props();
+    let {
+        progress,
+        hasPolicyVotePending,
+        policyNeedsYourVote = false,
+        policyModalAvailable = false,
+        hasBlackSwanPending,
+        currentPage,
+        tickCount,
+        onNavigate,
+        onOpenPolicyModal
+    }: Props = $props();
 
     const hasSeenFirstTick = $derived(progress.hasSeenFirstTick || tickCount > 0);
 
@@ -23,6 +37,8 @@
         done: boolean;
         suggested: boolean;
         page?: PageId;
+        /** Open policy modal instead of navigating */
+        openPolicyModal?: boolean;
     }
 
     const items = $derived.by((): ActionItem[] => {
@@ -47,10 +63,13 @@
         if (hasPolicyVotePending) {
             list.push({
                 id: 'policy_vote',
-                label: 'Vote on policy',
+                label: policyNeedsYourVote
+                    ? 'Vote on policy'
+                    : 'View policy (waiting on other players)',
                 done: false,
                 suggested: true,
-                page: undefined
+                page: undefined,
+                openPolicyModal: true
             });
         }
 
@@ -95,7 +114,15 @@
                         <span class="suggested-actions-check" aria-hidden="true">&#10003;</span>
                     {/if}
                     <span class="suggested-actions-label">{item.label}</span>
-                    {#if item.suggested && item.page && item.page !== currentPage}
+                    {#if item.suggested && item.openPolicyModal && policyModalAvailable && onOpenPolicyModal}
+                        <button
+                            type="button"
+                            class="suggested-actions-go"
+                            onclick={() => onOpenPolicyModal()}
+                        >
+                            Go
+                        </button>
+                    {:else if item.suggested && item.page && item.page !== currentPage}
                         <button
                             type="button"
                             class="suggested-actions-go"

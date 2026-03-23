@@ -51,4 +51,10 @@ describe('buildActionPayload', () => {
         const payload = buildActionPayload(null, gameState);
         expect(payload).toEqual({ success: true, gameState });
     });
+
+    it('includes lastUpdateAt when provided with gameState', () => {
+        const gameState = { config: {}, eventLog: [] } as never;
+        const payload = buildActionPayload(null, gameState, { lastUpdateAt: 999 });
+        expect(payload).toEqual({ success: true, gameState, lastUpdateAt: 999 });
+    });
 });

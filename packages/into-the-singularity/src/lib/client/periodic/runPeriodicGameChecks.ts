@@ -3,8 +3,6 @@ import {
     applyBlackSwanAndBankruptcy,
     applyEventLogChecks,
     buildInitialResult,
-    getFirstUnvotedPendingQuestion,
-    shouldShowPolicyModal,
     updatePolicyDebugLog,
     type PeriodicChecksState,
     type PeriodicChecksResult
@@ -15,7 +13,7 @@ export type { PeriodicChecksState, PeriodicChecksResult } from './periodicChecks
 export function runPeriodicGameChecks(
     gameStateData: GameState | null,
     company: Company | null,
-    playerId: string | null,
+    _playerId: string | null,
     state: PeriodicChecksState
 ): PeriodicChecksResult {
     const now = Date.now();
@@ -41,26 +39,7 @@ export function runPeriodicGameChecks(
         }
     }
 
-    const pendingPolicyQuestions = gameStateData.macro.pendingPolicyQuestions;
-    const firstUnvotedQuestion = getFirstUnvotedPendingQuestion(pendingPolicyQuestions, playerId);
-    const questionId = firstUnvotedQuestion?.question?.id;
     updatePolicyDebugLog(shouldLogPolicy, now, result, '');
-
-    if (
-        shouldShowPolicyModal(
-            pendingPolicyQuestions,
-            playerId,
-            company.status,
-            firstUnvotedQuestion,
-            state.policyQuestionsPrompted
-        ) &&
-        questionId
-    ) {
-        if (!state.policyQuestionsPrompted.has(questionId)) {
-            state.policyQuestionsPrompted.add(questionId);
-        }
-        result.showPolicyModal = true;
-    }
 
     return result;
 }
