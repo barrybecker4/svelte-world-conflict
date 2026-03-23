@@ -10,6 +10,13 @@
 
     let { stats, dateLabels, CHART_COLORS }: Props = $props();
 
+    function whoPlayedNames(stat: DailyGameStats): string[] {
+        const started = stat.startedPlayerNames ?? [];
+        const fromCompleted = stat.uniquePlayerNames ?? [];
+        const merged = new Set<string>([...started, ...fromCompleted]);
+        return Array.from(merged).sort((a, b) => a.localeCompare(b));
+    }
+
     const gamesDatasets = $derived([
         { label: 'Games Started', data: stats.map((s) => s.gamesStarted), color: CHART_COLORS.blue },
         { label: 'Completed', data: stats.map((s) => s.completedGames), color: CHART_COLORS.green },
@@ -43,11 +50,12 @@
                 </thead>
                 <tbody>
                     {#each stats as stat}
+                        {@const playedNames = whoPlayedNames(stat)}
                         <tr>
                             <td class="date-cell">{stat.date}</td>
                             <td class="players-cell">
-                                {#if stat.uniquePlayerNames && stat.uniquePlayerNames.length > 0}
-                                    {stat.uniquePlayerNames.join(', ')}
+                                {#if playedNames.length > 0}
+                                    {playedNames.join(', ')}
                                 {:else}
                                     <span class="no-players">-</span>
                                 {/if}

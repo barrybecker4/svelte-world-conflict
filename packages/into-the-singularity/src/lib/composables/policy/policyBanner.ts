@@ -30,12 +30,15 @@ function hasPlayerVoted(
 export function getPendingPolicyQuestion(
     macro: MacroState | null,
     playerId: string | null,
-    companyActive: boolean
+    companyActive: boolean,
+    /** Client-only: question ids we already submitted a vote for but state may not show yet (stale WS/API). */
+    optimisticVotedQuestionIds?: Set<string> | null
 ): PendingPolicyQuestion | null {
     const pendingQuestions = macro?.pendingPolicyQuestions;
     if (!pendingQuestions?.length || !playerId || !companyActive) return null;
     for (const question of pendingQuestions) {
         if (question.resolved) continue;
+        if (optimisticVotedQuestionIds?.has(question.question.id)) continue;
         if (!hasPlayerVoted(question, playerId)) return question;
     }
     return null;

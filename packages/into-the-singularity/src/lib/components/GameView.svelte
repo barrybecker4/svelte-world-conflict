@@ -9,6 +9,7 @@
     import { loadGameCreator } from '$lib/client/stores/clientStorage';
     import type { GameStateData, GameState, PlayerRecord, Company, ActiveEvent, Proposal, GameEvent } from '$lib/game/types';
     import { logger } from 'multiplayer-framework/shared';
+    import { objectToMap } from '$lib/game/utils/serializationUtils';
     import { applyGameStateUpdate } from '$lib/client/applyGameStateUpdate';
     import { resolveGameAndPlayerId, getRequestedTimeRateFromState, getExistingBankruptcyEventIds } from '$lib/client/gameViewInit';
     import { runPeriodicGameChecks } from '$lib/client/periodic/runPeriodicGameChecks';
@@ -251,7 +252,7 @@
 
     let pendingPolicyQuestion = $derived.by(() => {
         if (!macro || !playerId || company?.status !== 'active') return null;
-        return getPendingPolicyQuestion(macro, playerId, true);
+        return getPendingPolicyQuestion(macro, playerId, true, policyQuestionsWeVotedOn);
     });
     let hasPolicyVotePending = $derived(getHasPolicyVotePending(macro));
     let hasDealPending = $derived(getHasDealPending(gameStateData));
@@ -260,14 +261,15 @@
         const pid = playerId;
         const pending = macro?.pendingPolicyQuestions;
         if (!pid || !pending || policyQuestionsWeVotedOn.size === 0) return;
-        const reconciled = new Set<string>();
+        const next = new Set<string>();
         for (const id of policyQuestionsWeVotedOn) {
             const pq = pending.find((q) => q.question.id === id);
             if (!pq) continue;
             if (pq.resolved) continue;
-            if (hasPlayerVotedOnPendingQuestion(pq, pid)) reconciled.add(id);
+            if (hasPlayerVotedOnPendingQuestion(pq, pid)) continue;
+            next.add(id);
         }
-        policyQuestionsWeVotedOn = reconciled;
+        policyQuestionsWeVotedOn = next;
     });
 
     $effect(() => {
@@ -367,7 +369,8 @@
                 const q = getPendingPolicyQuestion(
                     macroNow,
                     playerId,
-                    comp?.status === 'active'
+                    comp?.status === 'active',
+                    policyQuestionsWeVotedOn
                 );
                 const stillNoQuestion = !q;
                 if (stillNoQuestion) showPolicyModal = false;
@@ -801,7 +804,12 @@
         const pq = state.macro.pendingPolicyQuestions.find(
             (p) => p.question.id === questionId && !p.resolved
         );
-        if (!pq || !(pq.votes instanceof Map)) return;
+        if (!pq) return;
+        if (!(pq.votes instanceof Map)) {
+            pq.votes = objectToMap(
+                (pq.votes ?? {}) as Record<string, { vote: 'yes' | 'no'; lobbyDollars: number }>
+            );
+        }
         pq.votes.set(pid, { vote, lobbyDollars });
         updateGameState(state, pid);
     }

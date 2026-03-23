@@ -23,6 +23,8 @@ export interface DailyGameStats {
     gamesWithMultipleHumans: number;
     totalHumanPlayers: number;
     totalAiPlayers: number;
+    /** Human display names from games that incremented gamesStarted (may not have completed). */
+    startedPlayerNames: string[];
     uniquePlayerNames: string[];
 
     // Error tracking
