@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
     computeBuybackPreview,
     normalizeBudgetPercentages,
+    weeklyBudgetEquals,
     MIN_SHARES_OUTSTANDING
 } from '../allocateHelpers';
 
@@ -79,5 +80,27 @@ describe('normalizeBudgetPercentages', () => {
         expect(result.marketingPercent).toBe(25);
         expect(result.engineeringPercent).toBe(25);
         expect(result.manufacturingPercent).toBe(25);
+    });
+});
+
+describe('weeklyBudgetEquals', () => {
+    const base = {
+        rdPercent: 10,
+        marketingPercent: 10,
+        engineeringPercent: 10,
+        manufacturingPercent: 10,
+        aiPayrollPercent: 33,
+        hiringPlan: { humans: 0, aiAssistants: 0, aiWorkers: 0, aiManagers: 0, aiExecutives: 0 },
+        investmentOrders: [],
+        loanRequest: 0,
+        loanRepayment: 0
+    } as any;
+
+    it('returns true for equal budgets', () => {
+        expect(weeklyBudgetEquals(base, { ...base })).toBe(true);
+    });
+
+    it('returns false when aiPayrollPercent differs', () => {
+        expect(weeklyBudgetEquals(base, { ...base, aiPayrollPercent: 0 })).toBe(false);
     });
 });

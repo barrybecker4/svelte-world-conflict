@@ -240,18 +240,35 @@
     );
     let showAwayBanner = $derived(!!(awayPlayerId && awayPlayerName && awayPlayerId !== playerId && company?.status === 'active'));
 
+    function hasPlayerVotedOnPendingQuestion(
+        pendingQuestion: import('$lib/game/types').PendingPolicyQuestion,
+        pid: string
+    ): boolean {
+        const votes = pendingQuestion.votes;
+        if (votes instanceof Map) return votes.has(pid);
+        return pid in (votes ?? {});
+    }
+
     let pendingPolicyQuestion = $derived.by(() => {
-        const pending = macro?.pendingPolicyQuestions;
-        if (!pending?.length || !playerId || company?.status !== 'active') return null;
-        for (const pq of pending) {
-            if (pq.resolved) continue;
-            if (policyQuestionsWeVotedOn.has(pq.question.id)) continue;
-            return pq;
-        }
-        return null;
+        if (!macro || !playerId || company?.status !== 'active') return null;
+        return getPendingPolicyQuestion(macro, playerId, true);
     });
     let hasPolicyVotePending = $derived(getHasPolicyVotePending(macro));
     let hasDealPending = $derived(getHasDealPending(gameStateData));
+
+    $effect(() => {
+        const pid = playerId;
+        const pending = macro?.pendingPolicyQuestions;
+        if (!pid || !pending || policyQuestionsWeVotedOn.size === 0) return;
+        const reconciled = new Set<string>();
+        for (const id of policyQuestionsWeVotedOn) {
+            const pq = pending.find((q) => q.question.id === id);
+            if (!pq) continue;
+            if (pq.resolved) continue;
+            if (hasPlayerVotedOnPendingQuestion(pq, pid)) reconciled.add(id);
+        }
+        policyQuestionsWeVotedOn = reconciled;
+    });
 
     $effect(() => {
         const unsub = onboardingProgressVersionStore.subscribe((v) => {
@@ -352,7 +369,7 @@
                     playerId,
                     comp?.status === 'active'
                 );
-                const stillNoQuestion = !q || policyQuestionsWeVotedOn.has(q.question.id);
+                const stillNoQuestion = !q;
                 if (stillNoQuestion) showPolicyModal = false;
             }, 600);
             return () => clearTimeout(timeoutId);
@@ -516,9 +533,12 @@
             sendTimeRateVote: timeRate.sendTimeRateVote,
             getCurrentCompany: () => get(currentCompany),
             onApplied(companyAfterUpdate) {
+                const newState = get(gameState);
+                if (newState) {
+                    requestedTimeRate = getRequestedTimeRateFromState(newState, playerId);
+                }
                 voteUpdateCounter++;
                 if (companyAfterUpdate) handleCompanyStatusChange(companyAfterUpdate);
-                const newState = get(gameState);
                 if (newState?.macro?.extinctionReached) clearTickIntervalSync();
                 const newCompany = get(currentCompany);
                 playSoundsForMilestonesAndPatents(
@@ -606,6 +626,8 @@
     }
 
     function clearStaleGameState() {
+        const stateBeforeClear = get(gameState);
+        const currentCompanyVal = get(currentCompany);
         clearGameState();
         lastEventCount = -1;
         seenWorldEventDialogIds = new Set();
@@ -613,11 +635,9 @@
         seenToastEventIds = new Set();
         lastAcknowledgedSharePriceWarningYear = null;
         pendingBankruptCompany = null;
-        const state = get(gameState);
-        const currentCompanyVal = get(currentCompany);
-        requestedTimeRate = getRequestedTimeRateFromState(state, playerId);
+        requestedTimeRate = getRequestedTimeRateFromState(stateBeforeClear, playerId);
         if (currentCompanyVal) previousCompanyStatus = currentCompanyVal.status;
-        const existingIds = getExistingBankruptcyEventIds(state, currentCompanyVal);
+        const existingIds = getExistingBankruptcyEventIds(stateBeforeClear, currentCompanyVal);
         if (existingIds.length > 0) {
             seenBankruptcyEventIds = new Set([...seenBankruptcyEventIds, ...existingIds]);
         }
@@ -812,7 +832,6 @@
         lobbyDollars: number
     ) {
         if (!gameId || !playerId) return;
-        policyQuestionsPrompted.add(questionId);
         try {
             const response = await fetchWithConflictRetry(
                 `/api/game/${gameId}/action`,
@@ -1040,7 +1059,10 @@
             macro={macro}
             formatCurrency={(amount) => (macro ? formatCurrencyUtil(amount ?? 0, macro, mode) : String(amount ?? 0))}
             onVote={(id, vote, dollars) => { playClick(); handlePolicyVote(id, vote, dollars); }}
-            onClose={() => { playClick(); showPolicyModal = false; }}
+            onDismissReadOnly={() => {
+                playClick();
+                showPolicyModal = false;
+            }}
         />
 
         <DealModal

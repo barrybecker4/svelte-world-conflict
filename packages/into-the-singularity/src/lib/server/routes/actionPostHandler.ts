@@ -114,6 +114,8 @@ async function retryActionAfterConflict(context: ActionExecutionContext): Promis
     return buildSuccessResponse(context.gameId, context.storage, freshGame, context.actionType, retryResult);
 }
 
+const ACTIONS_RETURNING_GAME_STATE: readonly ActionType[] = ['policy_vote', 'budget_update'];
+
 async function buildSuccessResponse(
     gameId: string,
     storage: GameStorage,
@@ -122,19 +124,19 @@ async function buildSuccessResponse(
     result: Exclude<ReturnType<typeof executeAction>, string>
 ): Promise<Response> {
     refreshGameLoopCacheAfterExternalSave(gameId, game, storage);
-    const gameStatePayload = await getGameStatePayloadForPolicyVote(actionType, gameId, game, storage);
+    const gameStatePayload = await getGameStatePayloadForAction(actionType, gameId, game, storage);
     notifyGameUpdateSafe(game, gameId);
     const payload = buildActionPayload(result, gameStatePayload);
     return json(payload);
 }
 
-async function getGameStatePayloadForPolicyVote(
+async function getGameStatePayloadForAction(
     actionType: ActionType,
     gameId: string,
     game: GameRecord,
     storage: GameStorage
 ): Promise<GameStateData | undefined> {
-    if (actionType !== 'policy_vote') {
+    if (!ACTIONS_RETURNING_GAME_STATE.includes(actionType)) {
         return undefined;
     }
     await processGameTick(gameId, storage);

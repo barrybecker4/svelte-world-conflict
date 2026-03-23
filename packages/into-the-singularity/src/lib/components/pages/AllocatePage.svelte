@@ -1,11 +1,11 @@
 <script lang="ts">
-    import { companyAndMacro } from '$lib/stores/gameState';
+    import { companyAndMacro, updateGameState } from '$lib/stores/gameState';
     import { currencyMode } from '$lib/stores/currencyDisplay';
 import { CorporateCalculator } from '$lib/game/company/CorporateCalculator';
 import { calculateLoanCost } from '$lib/game/market/loans';
     import { page } from '$app/stores';
     import { loadGameCreator } from '$lib/client/stores/clientStorage';
-    import type { WeeklyBudget } from '$lib/game/types';
+    import type { GameStateData, WeeklyBudget } from '$lib/game/types';
     import { logger } from 'multiplayer-framework/shared';
     import { formatCurrency as formatCurrencyUtil, formatSharePrice as formatSharePriceUtil } from '$lib/utils/currencyFormatting';
     import { CurrencyAmount } from 'shared-ui';
@@ -19,7 +19,8 @@ import { WEEKS_PER_YEAR, getMaxHumanEmployeesPerCompany } from '$lib/game/consta
 import {
     computeBuybackPreview,
     normalizeBudgetPercentages,
-    MIN_SHARES_OUTSTANDING
+    MIN_SHARES_OUTSTANDING,
+    weeklyBudgetEquals
 } from '$lib/client/allocateHelpers';
 import { setOnboardingProgress } from '$lib/client/feedback/onboardingProgress';
 
@@ -54,15 +55,21 @@ import { setOnboardingProgress } from '$lib/client/feedback/onboardingProgress';
     let showSuccess = $state(false);
     let hasUserModified = $state(false);
     let lastCompanyId = $state<string | null>(null);
-    /** After submit we skip syncing from company until server has had time to push the update (avoids slider flicker). */
+    /** After submit we skip syncing from company until server state matches (avoids slider flicker). */
     let justSubmitted = $state(false);
+    /** When the action response did not include gameState, wait until store matches this snapshot. */
+    let pendingBudgetAck = $state<WeeklyBudget | null>(null);
 
     // Initialize budget from company before paint so sliders and projections never flash all-zero.
     // WebSocket updates still merge in when the user has not edited and we are not in the post-submit hold.
     $effect.pre(() => {
         if (!company) return;
         const currentCompanyId = company.id;
-        if (lastCompanyId === null || lastCompanyId !== currentCompanyId || (!hasUserModified && !justSubmitted)) {
+        if (
+            lastCompanyId === null ||
+            lastCompanyId !== currentCompanyId ||
+            (!hasUserModified && !justSubmitted && !pendingBudgetAck)
+        ) {
             const wb = company.weeklyBudget;
             budget = {
                 ...wb,
@@ -79,7 +86,7 @@ import { setOnboardingProgress } from '$lib/client/feedback/onboardingProgress';
      */
     const budgetForProjection = $derived.by((): WeeklyBudget => {
         if (!company) return budget;
-        if (hasUserModified || justSubmitted) return budget;
+        if (hasUserModified || justSubmitted || pendingBudgetAck) return budget;
         const wb = company.weeklyBudget;
         return {
             ...wb,
@@ -124,7 +131,21 @@ import { setOnboardingProgress } from '$lib/client/feedback/onboardingProgress';
         hasUserModified = true;
         showSuccess = false;
         justSubmitted = false;
+        pendingBudgetAck = null;
     }
+
+    $effect(() => {
+        if (!pendingBudgetAck || !company) return;
+        const wb = {
+            ...company.weeklyBudget,
+            aiPayrollPercent: company.weeklyBudget.aiPayrollPercent ?? 0
+        };
+        if (weeklyBudgetEquals(wb, pendingBudgetAck)) {
+            pendingBudgetAck = null;
+            justSubmitted = false;
+            hasUserModified = false;
+        }
+    });
 
     function normalizePercentages() {
         if (allocatedPercent <= 100) return;
@@ -283,23 +304,28 @@ import { setOnboardingProgress } from '$lib/client/feedback/onboardingProgress';
                 })
             });
 
+            const body = (await response.json().catch(() => ({}))) as {
+                error?: string;
+                gameState?: GameStateData;
+            };
+
             if (!response.ok) {
-                const jsonPromise = response.json();
-                const body = await jsonPromise.catch(() => ({})) as { error?: string; code?: string };
                 const message = body?.error ?? `Request failed (${response.status})`;
                 throw new Error(message);
             }
 
             if (gameId) setOnboardingProgress(gameId, { hasSetFirstBudget: true });
 
-            // Keep showing our submitted values until server pushes update (avoids slider flicker)
-            justSubmitted = true;
-            showSuccess = true;
-            // Allow effect to sync from company again after server has had time to push (don't clear showSuccess here)
-            setTimeout(() => {
+            if (body.gameState && playerId) {
+                updateGameState(body.gameState, playerId, gameId);
+                pendingBudgetAck = null;
                 justSubmitted = false;
                 hasUserModified = false;
-            }, 5000);
+            } else {
+                justSubmitted = true;
+                pendingBudgetAck = JSON.parse(JSON.stringify(budget)) as WeeklyBudget;
+            }
+            showSuccess = true;
         } catch (error) {
             logger.error('Error submitting budget:', error);
             const message = error instanceof Error ? error.message : 'Failed to update budget. Please try again.';
