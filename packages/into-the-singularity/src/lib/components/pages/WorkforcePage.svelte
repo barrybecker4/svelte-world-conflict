@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { currentCompany, macroState } from '$lib/stores/gameState';
+    import { currentCompany, macroState, gameState } from '$lib/stores/gameState';
     import { currencyMode } from '$lib/stores/currencyDisplay';
     import { toNumeraireForDisplayCost } from '$lib/game/utils/currencyDisplay';
     import { AI_WORKFORCE_TIERS, getAIAnnualCost } from '$lib/game/constants';
@@ -10,7 +10,15 @@
     let company = $derived($currentCompany);
     let macro = $derived($macroState);
     let mode = $derived($currencyMode);
-    let gameYear = $derived(macro ? new Date().getFullYear() + macro.yearsElapsed : new Date().getFullYear());
+    /** Simulation calendar year (matches server getCurrentGameYear), not wall-clock + yearsElapsed. */
+    let gameYear = $derived.by(() => {
+        const state = $gameState;
+        if (state?.currentDate) {
+            const d = state.currentDate instanceof Date ? state.currentDate : new Date(state.currentDate);
+            if (!isNaN(d.getTime())) return d.getFullYear();
+        }
+        return new Date().getFullYear();
+    });
 
     // Reactive currency formatter - updates when mode changes
     let formatCurrency = $derived((amount: number | null | undefined) => formatCurrencyUtil(amount, macro, mode));
