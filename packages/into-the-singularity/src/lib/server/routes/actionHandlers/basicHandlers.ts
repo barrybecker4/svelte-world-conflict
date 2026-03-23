@@ -2,10 +2,13 @@ import { deserializeGameState } from '$lib/game/state/gameStateDeserializer';
 import { recordPolicyVote } from '$lib/game/policy/policyQueue';
 import { getMaxLobbyDollars } from '$lib/game/policy/maxLobby';
 import type { Company, GameRecord, InvestmentOrder, WeeklyBudget } from '$lib/game/types';
+import { validateAndMergeWeeklyBudget } from './weeklyBudgetPayload';
 
 export function handleBudgetUpdate(company: Company, data: unknown): string | null {
     if (company.status !== 'active') return 'Company is not active';
-    company.weeklyBudget = data as WeeklyBudget;
+    const merged = validateAndMergeWeeklyBudget(data, company.weeklyBudget);
+    if (typeof merged === 'string') return merged;
+    company.weeklyBudget = merged;
     return null;
 }
 

@@ -55,6 +55,17 @@ describe('usePolicyBanner helpers', () => {
         ).toBe(true);
     });
 
+    it('has pending policy globally but no vote for this player when they already voted', () => {
+        const pq = {
+            resolved: false,
+            question: { id: 'q1' },
+            votes: new Map([['player-1', { vote: 'yes' as const, lobbyDollars: 0 }]])
+        };
+        const macro = { pendingPolicyQuestions: [pq] } as never;
+        expect(getHasPolicyVotePending(macro)).toBe(true);
+        expect(getPendingPolicyQuestion(macro, 'player-1', true)).toBeNull();
+    });
+
     it('formats countdown text and finds the earliest deadline', () => {
         expect(formatPolicyCountdown(undefined, 1000)).toBeNull();
         expect(formatPolicyCountdown(10_000, 10_000)).toBe('0:00');

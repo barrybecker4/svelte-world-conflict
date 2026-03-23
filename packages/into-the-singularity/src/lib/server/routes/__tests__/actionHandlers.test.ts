@@ -91,7 +91,27 @@ describe('executeAction', () => {
             loanRepayment: 0
         };
         expect(executeAction({ game, playerId, action: 'budget_update', data: budget })).toBeNull();
-        expect(game.gameState!.companies.get(Array.from(game.gameState!.companies.keys())[0])!.weeklyBudget.rdPercent).toBe(10);
+        const wb = game.gameState!.companies.get(Array.from(game.gameState!.companies.keys())[0])!.weeklyBudget;
+        expect(wb.rdPercent).toBe(10);
+        expect(wb.aiPayrollPercent).toBe(50);
+    });
+
+    it('returns error for budget_update when main buckets exceed 100%', () => {
+        const game = gameWithPlayer(playerId);
+        const budget = {
+            rdPercent: 50,
+            marketingPercent: 50,
+            engineeringPercent: 50,
+            manufacturingPercent: 50,
+            aiPayrollPercent: 0,
+            hiringPlan: { humans: 0, aiAssistants: 0, aiWorkers: 0, aiManagers: 0, aiExecutives: 0 },
+            investmentOrders: [],
+            loanRequest: 0,
+            loanRepayment: 0
+        };
+        const result = executeAction({ game, playerId, action: 'budget_update', data: budget });
+        expect(typeof result).toBe('string');
+        expect(result as string).toContain('Invalid');
     });
 
     it('succeeds for time_vote with valid rate', () => {

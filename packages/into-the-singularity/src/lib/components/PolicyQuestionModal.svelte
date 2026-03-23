@@ -15,7 +15,7 @@
         macro = null,
         formatCurrency = null,
         onVote = () => {},
-        onClose = () => {}
+        onDismissReadOnly = () => {}
     }: {
         pendingQuestion: PendingPolicyQuestion | null;
         companyCash: number;
@@ -23,7 +23,8 @@
         macro?: MacroState | null;
         formatCurrency?: ((amount: number) => string) | null;
         onVote: (questionId: string, vote: 'yes' | 'no', lobbyDollars: number) => void;
-        onClose: () => void;
+        /** Only when the dialog shows read-only state (already voted). Voting is mandatory until then. */
+        onDismissReadOnly: () => void;
     } = $props();
 
     const formatLobbyAmount = $derived(
@@ -104,25 +105,30 @@
         if (lobbyError) return;
         cancel();
         onVote(pendingQuestion.question.id, selectedVote, Math.max(0, lobbyDollars));
-        onClose();
     }
 
-    function handleClose() {
+    function dismissReadOnly() {
         cancel();
         selectedVote = null;
         lobbyDollars = 0;
-        onClose();
+        onDismissReadOnly();
     }
+
+    $effect(() => {
+        if (!pendingQuestion || !hasVoted) return;
+        const onKey = (e: KeyboardEvent) => {
+            if (e.key === 'Escape') dismissReadOnly();
+        };
+        document.addEventListener('keydown', onKey);
+        return () => document.removeEventListener('keydown', onKey);
+    });
 </script>
 
 {#if pendingQuestion}
     <div
         class="fixed inset-0 bg-black/45 backdrop-none-sm flex items-center justify-center z-50"
-        onclick={handleClose}
-        onkeydown={(e) => e.key === 'Escape' && handleClose()}
-        role="button"
-        tabindex="0"
-        aria-label="Close dialog"
+        onclick={hasVoted ? dismissReadOnly : undefined}
+        role="presentation"
     >
         <div
             class="bg-gray-800 rounded-lg p-6 max-w-2xl w-full mx-4 border border-gray-600"
@@ -131,21 +137,13 @@
             role="dialog"
             aria-modal="true"
             aria-labelledby="policy-question-title"
-            tabindex="0"
+            tabindex="-1"
         >
-            <div class="flex items-center justify-between mb-4">
-                <div class="flex items-center gap-2 min-w-0">
-                    <h2 id="policy-question-title" class="text-xl font-bold text-cyan-400">
-                        {pendingQuestion.question.questionText}
-                    </h2>
-                    <MetricTooltip text={policyHelpTooltipText} placement="bottom" />
-                </div>
-                <button
-                    onclick={handleClose}
-                    class="text-gray-400 hover:text-white text-2xl shrink-0"
-                >
-                    x
-                </button>
+            <div class="flex items-center gap-2 min-w-0 mb-4">
+                <h2 id="policy-question-title" class="text-xl font-bold text-cyan-400">
+                    {pendingQuestion.question.questionText}
+                </h2>
+                <MetricTooltip text={policyHelpTooltipText} placement="bottom" />
             </div>
 
             <div class="space-y-4">
@@ -177,6 +175,15 @@
 
                 {#if hasVoted}
                     <p class="text-green-400">You have already voted on this question.</p>
+                    <div class="flex justify-end pt-2">
+                        <button
+                            type="button"
+                            class="px-6 py-2 rounded bg-cyan-600 hover:bg-cyan-500 text-white font-medium"
+                            onclick={dismissReadOnly}
+                        >
+                            Close
+                        </button>
+                    </div>
                 {:else}
                     <div class="space-y-4">
                         <div>
