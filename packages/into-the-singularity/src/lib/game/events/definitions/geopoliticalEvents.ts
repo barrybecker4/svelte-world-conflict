@@ -96,7 +96,7 @@ export const GEOPOLITICAL_EVENTS: BlackSwanEvent[] = [
         id: 'cyberattack',
         name: 'Major Cyberattack',
         description: 'A coordinated cyberattack targets critical infrastructure and financial systems.',
-        baseProbability: 0.04,
+        baseProbability: 0.03,
         severity: 3,
         duration: { type: 'weeks', count: 2 },
         primaryEffects: [
