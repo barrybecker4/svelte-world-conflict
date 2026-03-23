@@ -10,6 +10,10 @@
 
     let {
         pendingQuestion = null,
+        /** Primitives for $effect deps — game ticks replace `pendingQuestion` with a new object each time; without these, effects re-run every tick and can freeze the tab. */
+        effectVoteDeadlineAt = undefined as number | null | undefined,
+        effectQuestionId = undefined as string | undefined,
+        effectQuestionSpeakText = undefined as string | undefined,
         companyCash = 0,
         playerId = '',
         macro = null,
@@ -18,6 +22,9 @@
         onDismissReadOnly = () => {}
     }: {
         pendingQuestion: PendingPolicyQuestion | null;
+        effectVoteDeadlineAt?: number | null;
+        effectQuestionId?: string;
+        effectQuestionSpeakText?: string;
         companyCash: number;
         playerId: string;
         macro?: MacroState | null;
@@ -40,23 +47,21 @@
     let lastSpokenQuestionId = $state<string | null>(null);
 
     $effect(() => {
-        const id = pendingQuestion?.question.id;
+        const id = effectQuestionId;
         if (id != null) policyImageLoadFailed = false;
     });
 
     $effect(() => {
-        const pq = pendingQuestion;
-        const text = pq?.question.questionText;
-        const questionId = pq?.question.id;
-        if (!text || !questionId || !audioSystem.getIsEnabled()) return;
+        const questionId = effectQuestionId;
+        const text = effectQuestionSpeakText ?? '';
+        if (!questionId || !text.trim() || !audioSystem.getIsEnabled()) return;
         if (lastSpokenQuestionId === questionId) return;
         lastSpokenQuestionId = questionId;
         speak(text, { voicePreset: 'pleasant_female' });
     });
 
     $effect(() => {
-        const pq = pendingQuestion;
-        const deadline = pq?.voteDeadlineAt;
+        const deadline = effectVoteDeadlineAt;
         if (deadline == null) return;
         countdownNow = Date.now();
         const id = setInterval(() => {
@@ -74,7 +79,7 @@
     }
 
     const countdownLabel = $derived.by(() => {
-        const at = pendingQuestion?.voteDeadlineAt;
+        const at = effectVoteDeadlineAt ?? pendingQuestion?.voteDeadlineAt;
         if (at == null) return null;
         return formatCountdown(at, countdownNow || Date.now());
     });
@@ -150,7 +155,7 @@
                 {#if !policyImageLoadFailed}
                     <div class="w-full max-h-96 rounded-lg overflow-hidden bg-gray-700">
                         <img
-                            src={getPolicyImagePath(pendingQuestion.question.id)}
+                            src={getPolicyImagePath(effectQuestionId ?? pendingQuestion.question.id)}
                             alt={pendingQuestion.question.consequenceYes || pendingQuestion.question.questionText}
                             class="w-full h-96 object-cover object-center"
                             onerror={() => (policyImageLoadFailed = true)}

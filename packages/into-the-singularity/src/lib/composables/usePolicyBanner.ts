@@ -1,6 +1,7 @@
 export {
     formatPolicyCountdown,
     getPendingPolicyQuestion,
+    getFirstUnresolvedPendingPolicyQuestion,
     getHasPolicyVotePending,
     getHasDealPending,
     getEarliestPolicyDeadlineAt

@@ -44,6 +44,23 @@ export function getPendingPolicyQuestion(
     return null;
 }
 
+/**
+ * First unresolved policy row (ignores vote / optimistic sets). Used so the UI can still offer
+ * "View policy" when time is paused but this player has already voted or is waiting on others.
+ */
+export function getFirstUnresolvedPendingPolicyQuestion(
+    macro: MacroState | null,
+    playerId: string | null,
+    companyActive: boolean
+): PendingPolicyQuestion | null {
+    const pendingQuestions = macro?.pendingPolicyQuestions;
+    if (!pendingQuestions?.length || !playerId || !companyActive) return null;
+    for (const question of pendingQuestions) {
+        if (!question.resolved) return question;
+    }
+    return null;
+}
+
 export function getHasPolicyVotePending(macro: MacroState | null): boolean {
     const pendingQuestions = macro?.pendingPolicyQuestions;
     if (!pendingQuestions) return false;
