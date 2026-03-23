@@ -6,7 +6,7 @@ import {
     minimalGameState,
     minimalMacro
 } from '$lib/game/ai/__tests__/aiTestHelpers';
-import { processWorkforceChanges } from '../WorkforceProcessor';
+import { distributeAITiers, processWorkforceChanges } from '../WorkforceProcessor';
 
 describe('processWorkforceChanges', () => {
     it('uses payroll budget and aiPayrollPercent instead of hiringPlan', () => {
@@ -70,5 +70,147 @@ describe('processWorkforceChanges', () => {
         );
         expect(totalAIEmployees).toBeGreaterThan(0);
         expect(company.humanWorkforce.count).toBe(company.humanEmployees);
+    });
+});
+
+describe('distributeAITiers', () => {
+    it('treats negative available cash as zero so tier targets do not go negative', () => {
+        const macro = minimalMacro();
+        const r = distributeAITiers(50_000, 2040, -500_000, macro);
+        expect(r.assistants).toBe(0);
+        expect(r.workers).toBe(0);
+        expect(r.managers).toBe(0);
+        expect(r.executives).toBe(0);
+    });
+
+    it('returns non-negative counts for each tier in 2040 with positive cash', () => {
+        const macro = minimalMacro();
+        const r = distributeAITiers(10_000, 2040, 5_000_000, macro);
+        expect(r.assistants).toBeGreaterThanOrEqual(0);
+        expect(r.workers).toBeGreaterThanOrEqual(0);
+        expect(r.managers).toBeGreaterThanOrEqual(0);
+        expect(r.executives).toBeGreaterThanOrEqual(0);
+    });
+
+    it('keeps managers and executives at zero before unlock years', () => {
+        const macro = minimalMacro();
+        const r2034 = distributeAITiers(20_000, 2034, 10_000_000, macro);
+        expect(r2034.managers).toBe(0);
+        expect(r2034.executives).toBe(0);
+
+        const r2036 = distributeAITiers(20_000, 2036, 10_000_000, macro);
+        expect(r2036.managers).toBeGreaterThan(0);
+        expect(r2036.executives).toBe(0);
+
+        const r2038 = distributeAITiers(20_000, 2038, 10_000_000, macro);
+        expect(r2038.executives).toBeGreaterThan(0);
+    });
+});
+
+describe('processWorkforceChanges stability (2040)', () => {
+    it('does not collapse large manager counts to zero in a single week', () => {
+        const company = minimalCompany({
+            id: 'co-stab',
+            location: 'austin',
+            cash: 50_000_000,
+            humanEmployees: 500,
+            humanWorkforce: { count: 500, averageSalary: 0 },
+            aiEmployees: {
+                assistants: 100_000,
+                workers: 100_000,
+                managers: 50_000,
+                executives: 10_000
+            },
+            weeklyBudget: {
+                rdPercent: 0,
+                marketingPercent: 0,
+                engineeringPercent: 55,
+                manufacturingPercent: 5,
+                aiPayrollPercent: 40,
+                hiringPlan: {
+                    humans: 0,
+                    aiAssistants: 0,
+                    aiWorkers: 0,
+                    aiManagers: 0,
+                    aiExecutives: 0
+                },
+                investmentOrders: [],
+                loanRequest: 0,
+                loanRepayment: 0
+            },
+            weeklyBudgetRemaining: 8_000_000
+        });
+        const state = minimalGameState({
+            currentDate: new Date('2040-03-15'),
+            macro: minimalMacro({
+                unemploymentRate: 0.05,
+                humanLaborScarcityMultiplier: 1
+            }),
+            companies: new Map([[company.id, company]])
+        });
+
+        const before = company.aiEmployees.managers;
+        processWorkforceChanges(company, state);
+        const after = company.aiEmployees.managers;
+        if (before > 10_000) {
+            expect(after).toBeGreaterThan(0);
+        }
+    });
+
+    it('keeps human and AI headcounts bounded over many weekly iterations', () => {
+        const company = minimalCompany({
+            id: 'co-multi',
+            location: 'austin',
+            cash: 20_000_000,
+            humanEmployees: 200,
+            humanWorkforce: { count: 200, averageSalary: 0 },
+            aiEmployees: {
+                assistants: 5000,
+                workers: 5000,
+                managers: 100,
+                executives: 20
+            },
+            weeklyBudget: {
+                rdPercent: 0,
+                marketingPercent: 0,
+                engineeringPercent: 50,
+                manufacturingPercent: 10,
+                aiPayrollPercent: 35,
+                hiringPlan: {
+                    humans: 0,
+                    aiAssistants: 0,
+                    aiWorkers: 0,
+                    aiManagers: 0,
+                    aiExecutives: 0
+                },
+                investmentOrders: [],
+                loanRequest: 0,
+                loanRepayment: 0
+            },
+            weeklyBudgetRemaining: 2_000_000
+        });
+        const state = minimalGameState({
+            currentDate: new Date('2040-07-01'),
+            macro: minimalMacro({
+                unemploymentRate: 0.05,
+                humanLaborScarcityMultiplier: 1
+            }),
+            companies: new Map([[company.id, company]])
+        });
+
+        let maxHumanDelta = 0;
+        let maxManagersDelta = 0;
+        for (let w = 0; w < 24; w++) {
+            const h0 = company.humanEmployees;
+            const m0 = company.aiEmployees.managers;
+            processWorkforceChanges(company, state);
+            maxHumanDelta = Math.max(maxHumanDelta, Math.abs(company.humanEmployees - h0));
+            maxManagersDelta = Math.max(maxManagersDelta, Math.abs(company.aiEmployees.managers - m0));
+        }
+
+        expect(company.humanEmployees).toBeGreaterThanOrEqual(0);
+        expect(company.aiEmployees.managers).toBeGreaterThanOrEqual(0);
+        expect(maxHumanDelta).toBeLessThan(5000);
+        expect(maxManagersDelta).toBeLessThan(200_000);
     });
 });

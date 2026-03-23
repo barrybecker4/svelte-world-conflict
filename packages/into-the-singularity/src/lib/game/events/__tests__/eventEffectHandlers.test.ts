@@ -15,6 +15,7 @@ import {
 import type { MacroState } from '$lib/game/types';
 import type { Industry } from '$lib/game/types';
 import { INDUSTRY_IDS } from '$lib/game/constants';
+import { BITCOIN_ADOPTION_FLOOR } from '$lib/game/constants/gameConstants';
 
 function minimalMacro(overrides: Partial<MacroState> = {}): MacroState {
     const reg: Record<Industry, number> = {} as Record<Industry, number>;
@@ -104,7 +105,7 @@ describe('eventEffectHandlers - clamping', () => {
         expect(macro.bitcoinAdoption).toBe(100);
         const m2 = minimalMacro({ bitcoinAdoption: 10 });
         applyBitcoinAdoptionChange({ type: 'bitcoin_adoption_change', absolute: -20, description: '' }, m2);
-        expect(m2.bitcoinAdoption).toBe(0.5);
+        expect(m2.bitcoinAdoption).toBe(BITCOIN_ADOPTION_FLOOR);
     });
 });
 
