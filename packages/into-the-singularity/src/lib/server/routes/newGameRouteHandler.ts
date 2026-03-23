@@ -20,7 +20,14 @@ import {
 } from '$lib/server/game/newGameHelpers';
 import { GameStatsService } from '$lib/server/storage/GameStatsService';
 import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifications';
-import type { GameConfiguration, PlayerSetup, PlayerSlot, PlayerRecord, GameState } from '$lib/game/types';
+import type {
+    GameConfiguration,
+    PlayerSetup,
+    PlayerSlot,
+    PlayerRecord,
+    GameState,
+    GameRecord
+} from '$lib/game/types';
 import type { PlayerLike } from 'multiplayer-framework/shared';
 import { logger, findDuplicatePlayerName } from 'multiplayer-framework/shared';
 import { DEFAULT_MIN_PLAYERS } from '$lib/game/constants';
@@ -89,7 +96,7 @@ export async function handleCreateNewGame(body: NewGameBody, platform: App.Platf
     const storage = GameStorage.create(platform);
     await storage.saveGame(gameRecord);
     await notifyLobbyIfPending(gameRecord);
-    await recordStats(platform);
+    await recordStats(platform, gameRecord);
     await startLoopIfActive(gameRecord, gameState, gameId, storage);
 
     logger.info(`Created game ${gameId} with player ${playerId}, status: ${gameStatus}`);
@@ -193,9 +200,9 @@ async function notifyLobbyIfPending(gameRecord: { status: string }): Promise<voi
     }
 }
 
-async function recordStats(platform: App.Platform): Promise<void> {
+async function recordStats(platform: App.Platform, gameRecord: GameRecord): Promise<void> {
     const statsService = GameStatsService.create(platform);
-    await statsService.recordGameStarted();
+    await statsService.recordGameStarted(gameRecord);
 }
 
 async function startLoopIfActive(

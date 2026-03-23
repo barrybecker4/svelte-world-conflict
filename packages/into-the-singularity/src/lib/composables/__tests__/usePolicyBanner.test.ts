@@ -66,6 +66,17 @@ describe('usePolicyBanner helpers', () => {
         expect(getPendingPolicyQuestion(macro, 'player-1', true)).toBeNull();
     });
 
+    it('treats optimistic client vote ids as already voted (stale snapshot)', () => {
+        const pq = {
+            resolved: false,
+            question: { id: 'q1' },
+            votes: new Map<string, { vote: 'yes'; lobbyDollars: 0 }>()
+        };
+        const macro = { pendingPolicyQuestions: [pq] } as never;
+        const optimistic = new Set(['q1']);
+        expect(getPendingPolicyQuestion(macro, 'player-1', true, optimistic)).toBeNull();
+    });
+
     it('formats countdown text and finds the earliest deadline', () => {
         expect(formatPolicyCountdown(undefined, 1000)).toBeNull();
         expect(formatPolicyCountdown(10_000, 10_000)).toBe('0:00');

@@ -10,7 +10,10 @@ export interface MacroPolicyState {
 export function deserializePolicyVotes(
     rawVotes: unknown
 ): Map<string, { vote: 'yes' | 'no'; lobbyDollars: number }> {
-    if (rawVotes && typeof rawVotes === 'object' && !(rawVotes instanceof Map)) {
+    if (rawVotes instanceof Map) {
+        return rawVotes as Map<string, { vote: 'yes' | 'no'; lobbyDollars: number }>;
+    }
+    if (rawVotes && typeof rawVotes === 'object') {
         return objectToMap(
             rawVotes as Record<string, { vote: 'yes' | 'no'; lobbyDollars: number }>
         );

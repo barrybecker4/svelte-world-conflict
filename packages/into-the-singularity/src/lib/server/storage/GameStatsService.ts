@@ -17,6 +17,7 @@ function createEmptyStats(date: string): DailyGameStats {
         gamesWithMultipleHumans: 0,
         totalHumanPlayers: 0,
         totalAiPlayers: 0,
+        startedPlayerNames: [],
         uniquePlayerNames: [],
         errors: []
     };
@@ -63,6 +64,16 @@ function updatePlayerCounts(stats: DailyGameStats, game: GameRecord): void {
     stats.uniquePlayerNames = Array.from(namesSet);
 }
 
+function mergeStartedPlayerNames(stats: DailyGameStats, game: GameRecord): void {
+    const namesSet = new Set(stats.startedPlayerNames ?? []);
+    const humanPlayers = game.players.filter(p => !p.isAI);
+    for (const player of humanPlayers) {
+        const displayName = displayNameForPlayer(game, player);
+        if (displayName) namesSet.add(displayName);
+    }
+    stats.startedPlayerNames = Array.from(namesSet);
+}
+
 export class GameStatsService {
     private kv: KVStorage;
 
@@ -81,7 +92,13 @@ export class GameStatsService {
     private async getOrCreateStats(date: string): Promise<DailyGameStats> {
         const key = this.getStatsKey(date);
         const existing = await this.kv.get<DailyGameStats>(key);
-        return existing ?? createEmptyStats(date);
+        if (!existing) {
+            return createEmptyStats(date);
+        }
+        if (existing.startedPlayerNames === undefined) {
+            existing.startedPlayerNames = [];
+        }
+        return existing;
     }
 
     private async saveStats(stats: DailyGameStats): Promise<void> {
@@ -89,11 +106,14 @@ export class GameStatsService {
         await this.kv.put(key, stats);
     }
 
-    async recordGameStarted(): Promise<void> {
+    async recordGameStarted(game?: GameRecord): Promise<void> {
         try {
             const date = getTodayDateKey();
             const stats = await this.getOrCreateStats(date);
             stats.gamesStarted++;
+            if (game) {
+                mergeStartedPlayerNames(stats, game);
+            }
             await this.saveStats(stats);
         } catch (error) {
             logger.error('Error recording game started stats:', error);
