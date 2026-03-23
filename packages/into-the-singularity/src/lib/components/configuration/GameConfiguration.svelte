@@ -94,6 +94,13 @@
         nextSlotIndex = 1;
     });
 
+    function setCompanyName(name: string) {
+        companyName = name;
+        playerSlots = playerSlots.map((slot) =>
+            slot.slotIndex === 0 && slot.type === 'Set' ? { ...slot, name } : slot
+        );
+    }
+
     function getNextSlotIndex(): number {
         const index = nextSlotIndex;
         nextSlotIndex++;
@@ -214,7 +221,7 @@
                 {selectedIndustry}
                 {selectedLocation}
                 {selectedTier}
-                onCompanyNameChange={(name) => companyName = name}
+                onCompanyNameChange={setCompanyName}
                 onIndustryChange={(industry) => selectedIndustry = industry}
                 onLocationChange={(location) => selectedLocation = location}
                 onTierChange={(tier) => selectedTier = tier}
