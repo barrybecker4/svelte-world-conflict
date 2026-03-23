@@ -13,6 +13,12 @@ export interface PolicyVoteParseResult {
     gameState?: import('$lib/game/types').GameStateData;
 }
 
+function hasPlayerVote(question: PendingPolicyQuestion, playerId: string): boolean {
+    const votes = question.votes;
+    if (votes instanceof Map) return votes.has(playerId);
+    return playerId in (votes ?? {});
+}
+
 export function parsePolicyVoteResponse(
     response: Response,
     jsonPayload: { error?: string; gameState?: import('$lib/game/types').GameStateData }
@@ -44,6 +50,7 @@ export function getNextUnvotedPolicyQuestion(
     for (const pq of pending) {
         if (pq.resolved) continue;
         if (policyQuestionsWeVotedOn.has(pq.question.id)) continue;
+        if (hasPlayerVote(pq, playerId)) continue;
         return pq;
     }
     return null;

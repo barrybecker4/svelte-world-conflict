@@ -103,4 +103,42 @@ describe('getNextUnvotedPolicyQuestion', () => {
         const next = getNextUnvotedPolicyQuestion(pending, 'p1', 'active', voted);
         expect(next).toBe(null);
     });
+
+    it('skips questions already voted by this player from server Map votes', () => {
+        const withServerVote = [
+            {
+                question: { id: 'q1' },
+                resolved: false,
+                voteDeadlineAt: 0,
+                votes: new Map([['p1', { vote: 'yes', lobbyDollars: 0 }]])
+            },
+            {
+                question: { id: 'q2' },
+                resolved: false,
+                voteDeadlineAt: 0,
+                votes: new Map()
+            }
+        ] as any;
+        const next = getNextUnvotedPolicyQuestion(withServerVote, 'p1', 'active', new Set());
+        expect(next?.question.id).toBe('q2');
+    });
+
+    it('skips questions already voted by this player from server object votes', () => {
+        const withServerVoteObject = [
+            {
+                question: { id: 'q1' },
+                resolved: false,
+                voteDeadlineAt: 0,
+                votes: { p1: { vote: 'yes', lobbyDollars: 0 } }
+            },
+            {
+                question: { id: 'q2' },
+                resolved: false,
+                voteDeadlineAt: 0,
+                votes: {}
+            }
+        ] as any;
+        const next = getNextUnvotedPolicyQuestion(withServerVoteObject, 'p1', 'active', new Set());
+        expect(next?.question.id).toBe('q2');
+    });
 });
