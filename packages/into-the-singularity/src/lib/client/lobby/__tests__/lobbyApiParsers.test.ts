@@ -79,7 +79,11 @@ describe('parseCreateGameResponse', () => {
 
 describe('getCompanyNameFromPayload', () => {
     it('returns company name from playerSetup', () => {
-        const payload = { playerSetup: { companyName: 'Acme' }, playerSlots: [], config: {} } as unknown as GameCreatedPayload;
+        const payload = {
+            playerSetup: { companyName: 'Acme' },
+            playerSlots: [],
+            config: {}
+        } as unknown as GameCreatedPayload;
         expect(getCompanyNameFromPayload(payload)).toBe('Acme');
     });
 
@@ -89,7 +93,11 @@ describe('getCompanyNameFromPayload', () => {
     });
 
     it('returns Player when trimmed companyName is empty', () => {
-        const payload = { playerSetup: { companyName: '   ' }, playerSlots: [], config: {} } as unknown as GameCreatedPayload;
+        const payload = {
+            playerSetup: { companyName: '   ' },
+            playerSlots: [],
+            config: {}
+        } as unknown as GameCreatedPayload;
         expect(getCompanyNameFromPayload(payload)).toBe('Player');
     });
 });

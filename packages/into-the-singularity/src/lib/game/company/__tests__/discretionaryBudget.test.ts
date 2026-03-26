@@ -36,9 +36,7 @@ describe('discretionaryBudget helpers', () => {
         });
         const macro = makeMacro({ yearsElapsed: 1 });
 
-        expect(calculateDiscretionaryBudget(company, macro)).toBe(
-            calculateSmoothedWeeklyDiscretionary(company, macro)
-        );
+        expect(calculateDiscretionaryBudget(company, macro)).toBe(calculateSmoothedWeeklyDiscretionary(company, macro));
     });
 
     it('gives restart minimum only to companies with no staff and enough cash', () => {

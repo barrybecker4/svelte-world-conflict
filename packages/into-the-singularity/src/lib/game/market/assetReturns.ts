@@ -15,10 +15,7 @@ import {
     STOCK_DEPRESSED_FLOOR_THRESHOLD,
     STOCK_DEPRESSED_RECOVERY_REAL_FLOOR
 } from './returns/returnFloors';
-import {
-    decayStructuralRegimeShifts,
-    getStructuralRegimeMultiplier
-} from './returns/structuralRegimeReturns';
+import { decayStructuralRegimeShifts, getStructuralRegimeMultiplier } from './returns/structuralRegimeReturns';
 
 export { getBtcScarcityUtilizationPremium };
 export {
@@ -72,14 +69,13 @@ export function getStockRecoveryDailyReturn(macro: MacroState, currentPrice: num
     const priceRatio = baseline > 0 ? currentPrice / baseline : 0;
 
     if (priceRatio < STOCK_DEPRESSED_THRESHOLD) {
-        const recoveryAnnual =
-            STOCK_RECOVERY_MAX_ANNUAL * (1 - priceRatio / STOCK_DEPRESSED_THRESHOLD);
+        const recoveryAnnual = STOCK_RECOVERY_MAX_ANNUAL * (1 - priceRatio / STOCK_DEPRESSED_THRESHOLD);
         return recoveryAnnual / 365;
     }
     if (priceRatio < STOCK_MODERATE_RECOVERY_CEILING) {
         const bandWidth = STOCK_MODERATE_RECOVERY_CEILING - STOCK_DEPRESSED_THRESHOLD;
         const recoveryAnnual =
-            STOCK_MODERATE_RECOVERY_MAX_ANNUAL * (STOCK_MODERATE_RECOVERY_CEILING - priceRatio) / bandWidth;
+            (STOCK_MODERATE_RECOVERY_MAX_ANNUAL * (STOCK_MODERATE_RECOVERY_CEILING - priceRatio)) / bandWidth;
         return recoveryAnnual / 365;
     }
     return 0;
@@ -101,10 +97,7 @@ export { getStructuralRegimeMultiplier };
  */
 export { decayStructuralRegimeShifts };
 
-function getUnemploymentImpact(
-    unemploymentTrend: number,
-    unemploymentRate: number
-): number {
+function getUnemploymentImpact(unemploymentTrend: number, unemploymentRate: number): number {
     if (unemploymentTrend === 1 && unemploymentRate < 0.06) return 0.15;
     if (unemploymentRate > 0.08) return -(unemploymentRate - 0.05) * 0.5;
     if (unemploymentTrend === -1) return 0.1;
@@ -114,10 +107,7 @@ function getUnemploymentImpact(
 function calculateStockReturnAdjustment(macro: MacroState): number {
     const unemploymentChange = macro.unemploymentRate - macro.previousUnemploymentRate;
     const unemploymentTrend = unemploymentChange > 0.001 ? 1 : unemploymentChange < -0.001 ? -1 : 0;
-    const unemploymentImpact = getUnemploymentImpact(
-        unemploymentTrend,
-        macro.unemploymentRate
-    );
+    const unemploymentImpact = getUnemploymentImpact(unemploymentTrend, macro.unemploymentRate);
     return (
         macro.gdpGrowthRate * 0.8 +
         -macro.interestRate * 0.5 +
@@ -154,17 +144,9 @@ function calculateGoldReturnAdjustment(macro: MacroState, currentPrice: number):
     const priceRatio = inflationAdjusted > 0 ? currentPrice / inflationAdjusted : 0;
     let meanReversion = priceRatio > 3 ? Math.max(-0.15, -0.05 * (priceRatio - 3)) : 0;
     const goldTransmuted = (macro.occurredEventIds ?? []).includes('gold_transmutation');
-    if (
-        !goldTransmuted &&
-        isFiatOrTransitional(macro.monetaryStandard) &&
-        priceRatio < 1 &&
-        priceRatio > 0
-    ) {
+    if (!goldTransmuted && isFiatOrTransitional(macro.monetaryStandard) && priceRatio < 1 && priceRatio > 0) {
         const shortfall = 1 - priceRatio;
-        const upwardPull = Math.min(
-            GOLD_BELOW_BASELINE_PULL_CAP_ANNUAL,
-            shortfall * 0.08
-        );
+        const upwardPull = Math.min(GOLD_BELOW_BASELINE_PULL_CAP_ANNUAL, shortfall * 0.08);
         meanReversion += upwardPull;
     }
     return Math.max(-0.1, Math.min(0.15, raw + meanReversion));

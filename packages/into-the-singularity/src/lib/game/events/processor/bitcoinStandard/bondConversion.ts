@@ -7,10 +7,7 @@ export interface BondConversionEntry {
     bondDollars: number;
 }
 
-export function getBondConversionEntries(
-    companies: Map<string, Company>,
-    bondPrice: number
-): BondConversionEntry[] {
+export function getBondConversionEntries(companies: Map<string, Company>, bondPrice: number): BondConversionEntry[] {
     const entries: BondConversionEntry[] = [];
     for (const company of companies.values()) {
         const portfolio = company.portfolio;
@@ -66,10 +63,7 @@ export function convertBondsWithRevaluedBitcoin(
     }
 }
 
-export function convertBondsToBitcoinForAllCompanies(
-    state: GameState,
-    effectiveBitcoinPrice: number
-): number {
+export function convertBondsToBitcoinForAllCompanies(state: GameState, effectiveBitcoinPrice: number): number {
     const companies = resolveCompaniesMap(state);
     const macro = state.macro;
     const bondPrice = macro.assetPrices?.bondIndex ?? 0;

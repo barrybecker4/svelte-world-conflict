@@ -34,7 +34,8 @@ function updateCompanyNetWorth(
 ): void {
     const portfolio = company.portfolio;
     const portfolioValue = portfolio ? calculatePortfolioValue(portfolio, macro, companies) : 0;
-    company.netWorth = company.cash + company.valuation + portfolioValue / effectiveBitcoinPrice - (company.totalDebt ?? 0);
+    company.netWorth =
+        company.cash + company.valuation + portfolioValue / effectiveBitcoinPrice - (company.totalDebt ?? 0);
 }
 
 function convertCompanyToBitcoin(
@@ -49,9 +50,15 @@ function convertCompanyToBitcoin(
     company.creditLine = dividePositiveFieldByBitcoinPrice(company.creditLine, effectiveBitcoinPrice);
     company.valuation = company.valuation / effectiveBitcoinPrice;
     company.valuationAtStartOfYear = company.valuationAtStartOfYear / effectiveBitcoinPrice;
-    company.trailingAnnualRevenue = dividePositiveFieldByBitcoinPrice(company.trailingAnnualRevenue, effectiveBitcoinPrice);
+    company.trailingAnnualRevenue = dividePositiveFieldByBitcoinPrice(
+        company.trailingAnnualRevenue,
+        effectiveBitcoinPrice
+    );
     company.weeklyRevenue = dividePositiveFieldByBitcoinPrice(company.weeklyRevenue, effectiveBitcoinPrice);
-    company.weeklyBudgetRemaining = dividePositiveFieldByBitcoinPrice(company.weeklyBudgetRemaining, effectiveBitcoinPrice);
+    company.weeklyBudgetRemaining = dividePositiveFieldByBitcoinPrice(
+        company.weeklyBudgetRemaining,
+        effectiveBitcoinPrice
+    );
     if (company.dailyRevenue != null && company.dailyRevenue !== 0) {
         company.dailyRevenue = company.dailyRevenue / effectiveBitcoinPrice;
     }

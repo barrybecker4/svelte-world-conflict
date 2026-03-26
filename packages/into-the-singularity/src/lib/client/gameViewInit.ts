@@ -38,17 +38,12 @@ export function resolveGameAndPlayerId(): ResolveGameAndPlayerIdResult {
     return { gameId, playerId };
 }
 
-export function getExistingBankruptcyEventIds(
-    state: GameState | null,
-    currentCompany: Company | null
-): string[] {
+export function getExistingBankruptcyEventIds(state: GameState | null, currentCompany: Company | null): string[] {
     if (!state?.eventLog || !currentCompany) return [];
     return state.eventLog
         .filter(
             (event: GameEvent) =>
-                event.type === 'company_bankrupt' &&
-                event.companyId != null &&
-                event.companyId !== currentCompany.id
+                event.type === 'company_bankrupt' && event.companyId != null && event.companyId !== currentCompany.id
         )
         .map((event: GameEvent) => event.id);
 }

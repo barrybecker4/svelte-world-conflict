@@ -1,7 +1,4 @@
-import {
-    GAME_END_REASON_LABELS,
-    getGameEndReasonText as getGameEndReasonTextImpl
-} from '$lib/game/gameEndReasons';
+import { GAME_END_REASON_LABELS, getGameEndReasonText as getGameEndReasonTextImpl } from '$lib/game/gameEndReasons';
 
 const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 

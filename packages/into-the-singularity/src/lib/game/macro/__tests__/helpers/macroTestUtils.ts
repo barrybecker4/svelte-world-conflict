@@ -16,9 +16,7 @@ export const BASE_ASSET_PRICES = {
     realEstate: 100
 };
 
-export function createMacroHistorySnapshot(
-    overrides: Partial<MacroHistorySnapshot> = {}
-): MacroHistorySnapshot {
+export function createMacroHistorySnapshot(overrides: Partial<MacroHistorySnapshot> = {}): MacroHistorySnapshot {
     return {
         gdpGrowthRate: 0.03,
         globalGdp: 100_000_000_000_000,
@@ -37,10 +35,7 @@ export function createMacroHistorySnapshot(
     };
 }
 
-export function createMacroHistoryEntry(
-    date: Date,
-    indicators: Partial<MacroHistorySnapshot> = {}
-): MacroHistoryEntry {
+export function createMacroHistoryEntry(date: Date, indicators: Partial<MacroHistorySnapshot> = {}): MacroHistoryEntry {
     return {
         date,
         indicators: createMacroHistorySnapshot(indicators)
@@ -123,10 +118,7 @@ export function createMacroState(overrides: Partial<MacroState> = {}): MacroStat
     };
 }
 
-export function createGameState(
-    macro: MacroState,
-    overrides: Partial<GameState> = {}
-): GameState {
+export function createGameState(macro: MacroState, overrides: Partial<GameState> = {}): GameState {
     return {
         config: {
             maxPlayers: 4,

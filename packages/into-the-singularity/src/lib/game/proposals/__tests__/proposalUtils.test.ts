@@ -1,9 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import {
-    findCompanyIdByFounderId,
-    resolveCompaniesMap,
-    resolvePlayersList
-} from '../proposalUtils';
+import { findCompanyIdByFounderId, resolveCompaniesMap, resolvePlayersList } from '../proposalUtils';
 import type { Company, GameRecord } from '$lib/game/types';
 
 function makeCompany(id: string, founderId: string, name: string): Company {
@@ -36,9 +32,7 @@ describe('findCompanyIdByFounderId', () => {
     });
 
     it('returns undefined when founder not found', () => {
-        const companies = new Map<string, Company>([
-            ['c1', makeCompany('c1', 'p1', 'Co1')]
-        ]);
+        const companies = new Map<string, Company>([['c1', makeCompany('c1', 'p1', 'Co1')]]);
         expect(findCompanyIdByFounderId(companies, 'p99')).toBeUndefined();
     });
 });

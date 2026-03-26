@@ -67,8 +67,7 @@ export const TECHNOLOGY_DISASTER_EVENTS: BlackSwanEvent[] = [
     {
         id: 'bioweapon_accident',
         name: 'Bioweapon Accident',
-        description:
-            'An accidental release of an engineered pathogen from a lab causes casualties and global alarm.',
+        description: 'An accidental release of an engineered pathogen from a lab causes casualties and global alarm.',
         baseProbability: 0.008,
         severity: 4,
         duration: { type: 'years', count: 1 },
@@ -100,9 +99,7 @@ export const TECHNOLOGY_DISASTER_EVENTS: BlackSwanEvent[] = [
         prerequisites: ['agi', 'humanoid_1_per_10'],
         severity: 5,
         blockedByEvents: ['ai_safety_treaty'],
-        probabilityModifiersFromPolicy: [
-            { decisionId: 'ai_global_limits', outcome: 'yes', multiplier: 0.5 }
-        ],
+        probabilityModifiersFromPolicy: [{ decisionId: 'ai_global_limits', outcome: 'yes', multiplier: 0.5 }],
         duration: { type: 'years', count: 3 },
         assetsAffected: ['stock_index'],
         primaryEffects: [

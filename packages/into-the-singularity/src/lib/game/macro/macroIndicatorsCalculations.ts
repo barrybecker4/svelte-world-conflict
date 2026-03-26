@@ -61,8 +61,5 @@ function fiatConfidenceDeltaForEvent(event: ActiveEvent, currentDate: Date): num
 }
 
 export function sumFiatConfidenceFromEvents(activeEvents: ActiveEvent[], currentDate: Date): number {
-    return activeEvents.reduce(
-        (total, event) => total + fiatConfidenceDeltaForEvent(event, currentDate),
-        0
-    );
+    return activeEvents.reduce((total, event) => total + fiatConfidenceDeltaForEvent(event, currentDate), 0);
 }

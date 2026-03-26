@@ -2,10 +2,7 @@ import type { MacroState } from '$lib/game/types';
 
 export const DEFAULT_GAME_START_YEAR = 2025;
 
-export function getSimulatedGameYear(
-    macro: MacroState,
-    startingYear = DEFAULT_GAME_START_YEAR
-): number {
+export function getSimulatedGameYear(macro: MacroState, startingYear = DEFAULT_GAME_START_YEAR): number {
     return startingYear + (macro.yearsElapsed ?? 0);
 }
 
@@ -31,10 +28,7 @@ export function applyBitcoinStandardAmount(amountInDollars: number, macro: Macro
     return amountInDollars * resolveBtcPerDollar(macro) * getBitcoinDeflationMultiplier(macro);
 }
 
-export function applyMonetaryStandardToDollarAmount(
-    amountInDollars: number,
-    macro: MacroState
-): number {
+export function applyMonetaryStandardToDollarAmount(amountInDollars: number, macro: MacroState): number {
     if (macro.monetaryStandard === 'bitcoin') {
         return applyBitcoinStandardAmount(amountInDollars, macro);
     }

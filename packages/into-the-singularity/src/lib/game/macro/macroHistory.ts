@@ -10,11 +10,7 @@ import { averageIndicatorSnapshots } from './history/averageSnapshots';
 import type { AggregatedDataPoint, TimePeriod } from './history/shared';
 import { filterHistoryByDateRange } from './history/shared';
 
-type Aggregator = (
-    history: MacroHistoryEntry[],
-    startDate: Date,
-    endDate: Date
-) => AggregatedDataPoint[];
+type Aggregator = (history: MacroHistoryEntry[], startDate: Date, endDate: Date) => AggregatedDataPoint[];
 
 function getAggregator(period: TimePeriod): Aggregator {
     if (period === 'week') return aggregateDailyData;

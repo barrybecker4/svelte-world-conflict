@@ -11,12 +11,7 @@ import {
 } from '../marketsChartData';
 import type { AggregatedDataPoint } from '../macroHistory';
 
-function makeDataPoint(
-    label: string,
-    stockIndex: number,
-    bondIndex: number,
-    date?: Date
-): AggregatedDataPoint {
+function makeDataPoint(label: string, stockIndex: number, bondIndex: number, date?: Date): AggregatedDataPoint {
     return {
         date: date ?? new Date(),
         label,
@@ -52,19 +47,13 @@ describe('getChartLabelsWithNow', () => {
 
 describe('historyPricesForAsset', () => {
     it('maps history to prices for asset key', () => {
-        const history = [
-            makeDataPoint('a', 100, 50),
-            makeDataPoint('b', 110, 55)
-        ];
+        const history = [makeDataPoint('a', 100, 50), makeDataPoint('b', 110, 55)];
         const prices = historyPricesForAsset(history, 'stockIndex', 90);
         expect(prices).toEqual([100, 110]);
     });
 
     it('uses currentPrice when asset price missing or zero', () => {
-        const history = [
-            makeDataPoint('a', 0, 50),
-            makeDataPoint('b', 100, 0)
-        ];
+        const history = [makeDataPoint('a', 0, 50), makeDataPoint('b', 100, 0)];
         expect(historyPricesForAsset(history, 'stockIndex', 99)).toEqual([99, 100]);
         expect(historyPricesForAsset(history, 'bondIndex', 88)).toEqual([50, 88]);
     });
@@ -88,14 +77,7 @@ describe('appendCurrentPrice', () => {
 describe('buildAssetChartDataset', () => {
     it('returns dataset with label, data, color', () => {
         const history = [makeDataPoint('Jan', 10, 20)];
-        const ds = buildAssetChartDataset(
-            'stockIndex',
-            history,
-            10,
-            true,
-            '#fff',
-            'Stock Index'
-        );
+        const ds = buildAssetChartDataset('stockIndex', history, 10, true, '#fff', 'Stock Index');
         expect(ds.label).toBe('Stock Index');
         expect(ds.data).toEqual([10, 10]);
         expect(ds.color).toBe('#fff');

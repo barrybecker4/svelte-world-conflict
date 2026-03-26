@@ -10,10 +10,7 @@ import type { GameRecord, PlayerRecord } from '$lib/game/types';
 import { logger } from 'multiplayer-framework/shared';
 import { isConnectionError } from '../networkUtils';
 import { hydrateStoredRecord } from './hydrateStoredRecord';
-import {
-    toStoredGameRecord,
-    type StoredGameRecord
-} from './gameRecordSerialization';
+import { toStoredGameRecord, type StoredGameRecord } from './gameRecordSerialization';
 
 import { WebSocketWorkerGameRecordStore } from './WebSocketWorkerGameRecordStore';
 import { GameStatsService } from './GameStatsService';

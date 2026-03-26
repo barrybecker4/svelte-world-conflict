@@ -57,10 +57,7 @@ export function weeklyBudgetEquals(a: WeeklyBudget, b: WeeklyBudget): boolean {
 
 export function normalizeBudgetPercentages(budget: WeeklyBudget): WeeklyBudget {
     const allocated =
-        budget.rdPercent +
-        budget.marketingPercent +
-        budget.engineeringPercent +
-        budget.manufacturingPercent;
+        budget.rdPercent + budget.marketingPercent + budget.engineeringPercent + budget.manufacturingPercent;
     if (allocated <= 100) return budget;
     const scale = 100 / allocated;
     return {

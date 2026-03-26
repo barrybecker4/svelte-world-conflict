@@ -20,10 +20,7 @@ export type { AIDifficulty } from './AiDecisionHeuristics';
  */
 function scaleBudgetPercentages(budget: WeeklyBudget): void {
     const sumFour =
-        budget.rdPercent +
-        budget.marketingPercent +
-        budget.engineeringPercent +
-        budget.manufacturingPercent;
+        budget.rdPercent + budget.marketingPercent + budget.engineeringPercent + budget.manufacturingPercent;
     if (sumFour > 100) {
         const scale = 100 / sumFour;
         budget.rdPercent *= scale;

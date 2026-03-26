@@ -87,9 +87,7 @@ function updateSingleAssetPrice(asset: TradableAsset, macro: MacroState, now: Da
     }
 
     const bondPriceMultiplier =
-        asset === 'bond_index' && ctx.interestRateChange !== 0
-            ? 1 - ctx.interestRateChange * BOND_DURATION
-            : 1.0;
+        asset === 'bond_index' && ctx.interestRateChange !== 0 ? 1 - ctx.interestRateChange * BOND_DURATION : 1.0;
     const dailyVolatility = getEffectiveDailyVolatility(
         asset,
         config,
@@ -110,9 +108,7 @@ function updateSingleAssetPrice(asset: TradableAsset, macro: MacroState, now: Da
         burstMultiplier,
         bondPriceMultiplier,
         asset,
-        macro.monetaryStandard === 'bitcoin' && asset !== 'bitcoin'
-            ? MIN_ASSET_PRICE_BTC
-            : MIN_ASSET_PRICE_FIAT
+        macro.monetaryStandard === 'bitcoin' && asset !== 'bitcoin' ? MIN_ASSET_PRICE_BTC : MIN_ASSET_PRICE_FIAT
     );
 
     if (asset === 'bitcoin') {
@@ -145,8 +141,7 @@ export function updateMarketPrices(macro: MacroState, currentDate: Date): void {
     updateBtcUtilizationSmoothedForMeanReversion(macro);
 
     const previousInterestRate = macro.previousInterestRateForMarketPricing;
-    const interestRateChange =
-        previousInterestRate == null ? 0 : macro.interestRate - previousInterestRate;
+    const interestRateChange = previousInterestRate == null ? 0 : macro.interestRate - previousInterestRate;
     macro.previousInterestRateForMarketPricing = macro.interestRate;
 
     const { isCorrelationBreakdown, correlationShock } = updateCorrelationState(macro);

@@ -3,10 +3,7 @@ import { updateCreditLine } from '$lib/game/market/loans';
 
 /** True if adoption/confidence would imply Bitcoin standard (used to trigger bitcoin_standard_approaching). */
 export function wouldTransitionToBitcoin(macro: MacroState): boolean {
-    return (
-        macro.bitcoinAdoption >= 75 ||
-        (macro.bitcoinAdoption > 55 && macro.fiatConfidence < 50)
-    );
+    return macro.bitcoinAdoption >= 75 || (macro.bitcoinAdoption > 55 && macro.fiatConfidence < 50);
 }
 
 function shouldResetFiatConfidence(macro: MacroState): boolean {

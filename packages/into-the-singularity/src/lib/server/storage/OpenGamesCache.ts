@@ -41,10 +41,7 @@ function hasOpenSlots(game: GameRecord): boolean {
     });
 }
 
-export async function updateOpenGamesCache(
-    game: GameRecord,
-    storage: KVStorageAdapter
-): Promise<void> {
+export async function updateOpenGamesCache(game: GameRecord, storage: KVStorageAdapter): Promise<void> {
     if (game.status !== 'PENDING') return;
     if (!hasOpenSlots(game)) {
         await removeFromOpenGamesCache(game.gameId, storage);
@@ -70,10 +67,7 @@ export async function updateOpenGamesCache(
     }
 }
 
-export async function removeFromOpenGamesCache(
-    gameId: string,
-    storage: KVStorageAdapter
-): Promise<void> {
+export async function removeFromOpenGamesCache(gameId: string, storage: KVStorageAdapter): Promise<void> {
     try {
         const currentList = await storage.get<OpenGamesList>(OPEN_GAMES_KEY);
         if (!currentList) return;
@@ -85,8 +79,6 @@ export async function removeFromOpenGamesCache(
     }
 }
 
-export async function getOpenGamesCache(
-    storage: KVStorageAdapter
-): Promise<OpenGamesList | null> {
+export async function getOpenGamesCache(storage: KVStorageAdapter): Promise<OpenGamesList | null> {
     return storage.get<OpenGamesList>(OPEN_GAMES_KEY);
 }

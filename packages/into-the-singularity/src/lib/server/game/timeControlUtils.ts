@@ -20,9 +20,7 @@ export function processDaysWithEndYearCheck(
     const config = state.config;
     const endCondition = config?.endCondition;
     const endYear =
-        endCondition?.type === 'endYear' &&
-        typeof endCondition.year === 'number' &&
-        isEndYearOption(endCondition.year)
+        endCondition?.type === 'endYear' && typeof endCondition.year === 'number' && isEndYearOption(endCondition.year)
             ? endCondition.year
             : null;
 

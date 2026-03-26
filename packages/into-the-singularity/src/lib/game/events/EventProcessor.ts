@@ -32,10 +32,7 @@ function rollAndTriggerEvents(
         const policyMultiplier = getPolicyProbabilityMultiplier(event, state.macro.policyDecisions);
         const inflationMultiplier = getInflationBasedProbabilityMultiplier(event, state);
         const adjustedProbability =
-            event.baseProbability *
-            state.config.blackSwanMultiplier *
-            policyMultiplier *
-            inflationMultiplier;
+            event.baseProbability * state.config.blackSwanMultiplier * policyMultiplier * inflationMultiplier;
         const dailyProbability = adjustedProbability / DAYS_PER_YEAR;
         if (Math.random() >= dailyProbability) continue;
 

@@ -27,7 +27,7 @@ describe('gameConnectionPoller', () => {
         let resolvePoll: () => void = () => {};
         const callback = vi.fn(
             () =>
-                new Promise<void>((resolve) => {
+                new Promise<void>(resolve => {
                     resolvePoll = resolve;
                 })
         );

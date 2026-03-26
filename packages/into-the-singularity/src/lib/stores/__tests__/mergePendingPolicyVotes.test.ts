@@ -24,10 +24,7 @@ function makePQ(
     } as PendingPolicyQuestion;
 }
 
-function minimalState(
-    pending: PendingPolicyQuestion[],
-    policyDecisions?: Map<string, unknown>
-): GameState {
+function minimalState(pending: PendingPolicyQuestion[], policyDecisions?: Map<string, unknown>): GameState {
     return {
         macro: {
             pendingPolicyQuestions: pending,
@@ -66,10 +63,7 @@ describe('mergePendingPolicyVotesFromCurrent', () => {
     });
 
     it('strips a question already decided in policyDecisions (stale WS)', () => {
-        const current = minimalState(
-            [],
-            new Map([['q1', { outcome: 'yes', questionId: 'q1' }]])
-        );
+        const current = minimalState([], new Map([['q1', { outcome: 'yes', questionId: 'q1' }]]));
         const incoming = minimalState([makePQ('q1', new Map())]);
 
         mergePendingPolicyVotesFromCurrent(current, incoming, 'p1');
@@ -78,14 +72,8 @@ describe('mergePendingPolicyVotesFromCurrent', () => {
     });
 
     it('strips decided question and keeps other unresolved questions', () => {
-        const current = minimalState(
-            [],
-            new Map([['q1', { outcome: 'no', questionId: 'q1' }]])
-        );
-        const incoming = minimalState([
-            makePQ('q1', new Map()),
-            makePQ('q2', new Map())
-        ]);
+        const current = minimalState([], new Map([['q1', { outcome: 'no', questionId: 'q1' }]]));
+        const incoming = minimalState([makePQ('q1', new Map()), makePQ('q2', new Map())]);
 
         mergePendingPolicyVotesFromCurrent(current, incoming, 'p1');
 

@@ -1,9 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildWorldCharts } from '../worldCharts';
-import {
-    createMacroHistoryEntry,
-    createMacroState
-} from './helpers/macroTestUtils';
+import { createMacroHistoryEntry, createMacroState } from './helpers/macroTestUtils';
 
 describe('buildWorldCharts', () => {
     it('shows fiat GDP in trillions and appends the current point', () => {

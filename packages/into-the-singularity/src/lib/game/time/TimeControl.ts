@@ -1,9 +1,6 @@
 import type { PlayerId, TimeControl } from '$lib/game/types';
 
-function getVotesFromHumanPlayers(
-    playerVotes: Map<PlayerId, number>,
-    humanPlayerIds: Set<PlayerId>
-): number[] {
+function getVotesFromHumanPlayers(playerVotes: Map<PlayerId, number>, humanPlayerIds: Set<PlayerId>): number[] {
     const entries = Array.from(playerVotes.entries());
     const votes: number[] = [];
     for (const [playerId, rate] of entries) {

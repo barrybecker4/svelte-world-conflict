@@ -39,7 +39,11 @@ export const RECORD_KEY_PREFIX = 'record:';
  */
 function logWorkerHeapIfAvailable(context: string): void {
     try {
-        const proc = (globalThis as unknown as { process?: { memoryUsage?: () => { heapUsed: number; heapTotal: number; rss: number } } }).process;
+        const proc = (
+            globalThis as unknown as {
+                process?: { memoryUsage?: () => { heapUsed: number; heapTotal: number; rss: number } };
+            }
+        ).process;
         if (proc?.memoryUsage) {
             const mu = proc.memoryUsage();
             const heapMb = (mu.heapUsed / 1024 / 1024).toFixed(0);

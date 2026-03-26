@@ -54,14 +54,7 @@ describe('determineBankruptcyCause', () => {
                 }
             ]
         });
-        const cause = determineBankruptcyCause(
-            minimalCompany(),
-            state,
-            1e6,
-            0,
-            1000,
-            dailyCosts({ total: 500 })
-        );
+        const cause = determineBankruptcyCause(minimalCompany(), state, 1e6, 0, 1000, dailyCosts({ total: 500 }));
         expect(cause.type).toBe('macro_event');
         expect(cause.description).toContain('Market Crash');
     });
@@ -78,14 +71,7 @@ describe('determineBankruptcyCause', () => {
                 }
             ]
         });
-        const cause = determineBankruptcyCause(
-            minimalCompany(),
-            state,
-            1e6,
-            0,
-            1000,
-            dailyCosts({ total: 500 })
-        );
+        const cause = determineBankruptcyCause(minimalCompany(), state, 1e6, 0, 1000, dailyCosts({ total: 500 }));
         expect(cause.type).toBe('macro_event');
         expect(cause.description).toContain('Bitcoin standard');
     });
@@ -93,14 +79,7 @@ describe('determineBankruptcyCause', () => {
     it('returns player_action when cost/revenue ratio high and high payroll', () => {
         const state = minimalState();
         const costs = dailyCosts({ total: 2000, payroll: 1200 });
-        const cause = determineBankruptcyCause(
-            minimalCompany(),
-            state,
-            1e6,
-            0,
-            1000,
-            costs
-        );
+        const cause = determineBankruptcyCause(minimalCompany(), state, 1e6, 0, 1000, costs);
         expect(cause.type).toBe('player_action');
         expect(cause.details?.actionType).toBe('budget_allocation');
         expect(cause.description).toContain('excessive payroll');

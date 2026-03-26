@@ -60,15 +60,9 @@ function getEffectiveTamRevenueScale(company: Company, macro: MacroState): numbe
 }
 
 function getWorkforceRevenueMultiplier(company: Company, macro: MacroState): number {
-    const effectiveRevenueHeadcount = CorporateCalculator.calculateEffectiveRevenueHeadcount(
-        company,
-        macro
-    );
+    const effectiveRevenueHeadcount = CorporateCalculator.calculateEffectiveRevenueHeadcount(company, macro);
     const rawMultiplier = Math.sqrt(effectiveRevenueHeadcount / REFERENCE_HEADCOUNT_FOR_REVENUE);
-    return Math.max(
-        WORKFORCE_REVENUE_MULTIPLIER_MIN,
-        Math.min(WORKFORCE_REVENUE_MULTIPLIER_MAX, rawMultiplier)
-    );
+    return Math.max(WORKFORCE_REVENUE_MULTIPLIER_MIN, Math.min(WORKFORCE_REVENUE_MULTIPLIER_MAX, rawMultiplier));
 }
 
 function getAllocationRevenueMultiplier(company: Company): number {
@@ -93,8 +87,7 @@ function getMonetaryStandardRevenueMultiplier(macro: MacroState): number {
 function calculateAnnualRevenue(company: Company, macro: MacroState): number {
     const location = LOCATIONS[company.location];
     const currentTAM = CorporateCalculator.calculateCurrentTAM(company.industry, macro);
-    const baseRevenue =
-        (company.marketShare / 100) * currentTAM * getEffectiveTamRevenueScale(company, macro);
+    const baseRevenue = (company.marketShare / 100) * currentTAM * getEffectiveTamRevenueScale(company, macro);
 
     const manufacturingEfficiency = getManufacturingEfficiencyMultiplier(
         company.industry,

@@ -153,9 +153,7 @@ export const SOCIAL_EVENTS: BlackSwanEvent[] = [
         duration: { type: 'years', count: 1 },
         assetsAffected: ['stock_index'],
         blockedByEvents: ['ai_safety_treaty'],
-        probabilityModifiersFromPolicy: [
-            { decisionId: 'ai_global_limits', outcome: 'yes', multiplier: 0.5 }
-        ],
+        probabilityModifiersFromPolicy: [{ decisionId: 'ai_global_limits', outcome: 'yes', multiplier: 0.5 }],
         primaryEffects: [
             { type: 'stock_change', factor: 0.7, description: 'Stock markets drop 30%' },
             {

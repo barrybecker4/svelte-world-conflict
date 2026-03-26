@@ -1,8 +1,4 @@
-import {
-    findCompanyIdByFounderId,
-    resolveCompaniesMap,
-    resolvePlayersList
-} from '$lib/game/proposals/proposalUtils';
+import { findCompanyIdByFounderId, resolveCompaniesMap, resolvePlayersList } from '$lib/game/proposals/proposalUtils';
 import type { Company, GameRecord, PlayerRecord } from '$lib/game/types';
 
 interface ResolvedCreateProposalContext {

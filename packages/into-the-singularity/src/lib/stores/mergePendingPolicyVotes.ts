@@ -18,10 +18,7 @@ function ensureVotesMap(pq: PendingPolicyQuestion): Map<string, PolicyVoteEntry>
     return pq.votes;
 }
 
-function questionHasPolicyDecision(
-    macro: GameState['macro'] | null | undefined,
-    questionId: string
-): boolean {
+function questionHasPolicyDecision(macro: GameState['macro'] | null | undefined, questionId: string): boolean {
     if (!macro) return false;
     const decisions = macro.policyDecisions;
     if (!decisions) return false;
@@ -56,9 +53,7 @@ export function mergePendingPolicyVotesFromCurrent(
 
         if (!current?.macro) continue;
 
-        const cq = current.macro.pendingPolicyQuestions?.find(
-            (p) => p.question.id === iq.question.id && !p.resolved
-        );
+        const cq = current.macro.pendingPolicyQuestions?.find(p => p.question.id === iq.question.id && !p.resolved);
         if (!cq) continue;
         const mine = getPlayerVote(cq, effectivePlayerId);
         if (!mine) continue;
@@ -67,5 +62,5 @@ export function mergePendingPolicyVotesFromCurrent(
         map.set(effectivePlayerId, mine);
     }
 
-    incoming.macro.pendingPolicyQuestions = incomingList.filter((q) => !q.resolved);
+    incoming.macro.pendingPolicyQuestions = incomingList.filter(q => !q.resolved);
 }

@@ -4,10 +4,7 @@ import {
     EXTERNAL_BTC_HOLDING_FRACTION,
     GDP_VELOCITY_AT_BTC_TRANSITION
 } from '../../constants/bitcoinConstants';
-import {
-    MEDIAN_HOME_BTC_INITIAL,
-    MEDIAN_HOME_USD_PER_REAL_ESTATE_INDEX
-} from '../../constants/gameConstants';
+import { MEDIAN_HOME_BTC_INITIAL, MEDIAN_HOME_USD_PER_REAL_ESTATE_INDEX } from '../../constants/gameConstants';
 import { convertBondsToBitcoinForAllCompanies } from './bitcoinStandard/bondConversion';
 import {
     convertCashToBitcoinForAllCompanies,
@@ -17,10 +14,7 @@ import {
 import { applyDebtPaydownAtBitcoinStandard } from './bitcoinStandard/debtPaydown';
 export { applyDebtPaydownAtBitcoinStandard } from './bitcoinStandard/debtPaydown';
 import { queueCascadeTriggers } from '../eventCascades';
-import {
-    applyTransitionDatePlaceholder,
-    getBitcoinStandardTriggerDate
-} from '../../utils/bitcoinStandardSchedule';
+import { applyTransitionDatePlaceholder, getBitcoinStandardTriggerDate } from '../../utils/bitcoinStandardSchedule';
 import { appendTriggeredEventToLog, activateEvent, findBlackSwanEvent, hasOccurredEvent, isEventActive } from './core';
 
 export interface BitcoinStandardTransitionOptions {
@@ -45,8 +39,7 @@ function convertAssetPricesToBitcoinAtTransition(
     const medianHomeUsd =
         (typeof realEstateIndex === 'number' && realEstateIndex > 0 ? realEstateIndex : 400) *
         MEDIAN_HOME_USD_PER_REAL_ESTATE_INDEX;
-    macro.medianHomePriceBtc =
-        marketBitcoinPrice > 0 ? medianHomeUsd / marketBitcoinPrice : MEDIAN_HOME_BTC_INITIAL;
+    macro.medianHomePriceBtc = marketBitcoinPrice > 0 ? medianHomeUsd / marketBitcoinPrice : MEDIAN_HOME_BTC_INITIAL;
 }
 
 function setInitialAssetPricesFromBtcTransition(macro: MacroState): void {
@@ -91,10 +84,7 @@ function setBitcoinStandardGdpValues(macro: MacroState, effectiveBitcoinPrice: n
     }
 }
 
-export function triggerBitcoinStandardEvent(
-    state: GameState,
-    options?: BitcoinStandardTransitionOptions
-): void {
+export function triggerBitcoinStandardEvent(state: GameState, options?: BitcoinStandardTransitionOptions): void {
     if (hasOccurredEvent(state, 'bitcoin_standard')) return;
     const macro = state.macro;
     const marketBitcoinPrice = macro.assetPrices?.bitcoin;

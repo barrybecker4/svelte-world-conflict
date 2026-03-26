@@ -5,10 +5,7 @@
 import type { GameState, GameStateData, PlayerId, Company } from '$lib/game/types';
 import { mapToObject } from '$lib/game/utils/serializationUtils';
 import { getPublicCompaniesInfo } from '../company/playerVisibility.js';
-import {
-    BROADCAST_EVENT_LOG_ENTRIES,
-    BROADCAST_MACRO_HISTORY_RECENT_ENTRIES
-} from '$lib/game/constants/gameConstants';
+import { BROADCAST_EVENT_LOG_ENTRIES, BROADCAST_MACRO_HISTORY_RECENT_ENTRIES } from '$lib/game/constants/gameConstants';
 
 function serializePolicyState(macro: GameState['macro']): GameStateData['macro'] {
     if (!macro) return macro as GameStateData['macro'];
@@ -48,9 +45,10 @@ function serializeCompanies(companies: GameState['companies']): Record<string, u
             portfolio: company.portfolio
                 ? {
                       ...company.portfolio,
-                      player_companies: company.portfolio.player_companies instanceof Map
-                          ? mapToObject(company.portfolio.player_companies)
-                          : (company.portfolio.player_companies ?? {})
+                      player_companies:
+                          company.portfolio.player_companies instanceof Map
+                              ? mapToObject(company.portfolio.player_companies)
+                              : (company.portfolio.player_companies ?? {})
                   }
                 : company.portfolio
         };
@@ -58,10 +56,7 @@ function serializeCompanies(companies: GameState['companies']): Record<string, u
     return result;
 }
 
-function serializeTimeControl(
-    timeControl: GameState['timeControl'],
-    humanPlayerIds?: Set<PlayerId>
-) {
+function serializeTimeControl(timeControl: GameState['timeControl'], humanPlayerIds?: Set<PlayerId>) {
     const votesMap = timeControl.playerVotes || new Map();
     return {
         baseRate: timeControl.baseRate,
@@ -70,19 +65,14 @@ function serializeTimeControl(
     };
 }
 
-export function serializeGameState(
-    gameState: GameState,
-    humanPlayerIds?: Set<PlayerId>
-): GameStateData {
+export function serializeGameState(gameState: GameState, humanPlayerIds?: Set<PlayerId>): GameStateData {
     const { events, ...stateWithoutEvents } = gameState;
     const macro = serializePolicyState(gameState.macro);
     const eventLog = serializeEventLog(gameState.eventLog);
     const macroHistory = serializeMacroHistory(gameState.macroHistory);
     const timeControl = serializeTimeControl(gameState.timeControl, humanPlayerIds);
     const currentDate =
-        gameState.currentDate instanceof Date
-            ? gameState.currentDate.toISOString()
-            : gameState.currentDate;
+        gameState.currentDate instanceof Date ? gameState.currentDate.toISOString() : gameState.currentDate;
 
     return {
         ...stateWithoutEvents,
@@ -132,10 +122,7 @@ function stripServerOnlyMacroFields(macro: GameStateData['macro']): GameStateDat
     return result as GameStateData['macro'];
 }
 
-export function serializeGameStateForBroadcast(
-    gameState: GameState,
-    humanPlayerIds?: Set<PlayerId>
-): GameStateData {
+export function serializeGameStateForBroadcast(gameState: GameState, humanPlayerIds?: Set<PlayerId>): GameStateData {
     const full = serializeGameState(gameState, humanPlayerIds);
     const eventLog = full.eventLog.slice(-BROADCAST_EVENT_LOG_ENTRIES);
     const macroHistory =

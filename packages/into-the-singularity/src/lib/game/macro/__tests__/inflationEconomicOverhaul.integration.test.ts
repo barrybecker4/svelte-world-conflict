@@ -125,9 +125,7 @@ describe('Inflation Economic Overhaul integration tests', () => {
             state.macro.inflationRate = 0.25;
             state.macro.debtToGdp = 1.2;
             state.macro.occurredEventIds = ['inflation_spike'];
-            state.macro.pendingCascades = [
-                { eventId: 'hyperinflation', triggerDate: new Date('2030-05-01') }
-            ];
+            state.macro.pendingCascades = [{ eventId: 'hyperinflation', triggerDate: new Date('2030-05-01') }];
 
             processBlackSwanEvents(state);
 
@@ -157,9 +155,7 @@ describe('Inflation Economic Overhaul integration tests', () => {
             state.config.startDate = new Date('2028-01-01');
             state.currentDate = new Date('2031-06-15');
             state.macro.occurredEventIds = ['major_war', 'nuclear_war_limited'];
-            state.macro.pendingCascades = [
-                { eventId: 'societal_collapse', triggerDate: new Date('2031-03-01') }
-            ];
+            state.macro.pendingCascades = [{ eventId: 'societal_collapse', triggerDate: new Date('2031-03-01') }];
 
             processBlackSwanEvents(state);
 

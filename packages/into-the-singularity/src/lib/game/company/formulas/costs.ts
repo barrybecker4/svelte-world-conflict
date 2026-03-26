@@ -31,16 +31,15 @@ function calculateInfrastructureDailyCost(humanPayroll: number, aiMonthlyCosts: 
     return (humanInfrastructureAnnual + aiInfrastructureAnnual) / DAYS_PER_YEAR;
 }
 
-function calculateDiscretionaryCosts(company: Company, macro: MacroState): Pick<DailyCosts, 'rdSpend' | 'marketingSpend' | 'total'> {
-    const weeklyDiscretionary = CorporateCalculator.calculateSmoothedWeeklyDiscretionary(
-        company,
-        macro
-    );
+function calculateDiscretionaryCosts(
+    company: Company,
+    macro: MacroState
+): Pick<DailyCosts, 'rdSpend' | 'marketingSpend' | 'total'> {
+    const weeklyDiscretionary = CorporateCalculator.calculateSmoothedWeeklyDiscretionary(company, macro);
     const discretionaryDailyCost = weeklyDiscretionary / DAYS_PER_WEEK;
     const weeklyBudget = company.weeklyBudget;
     const rdSpend = (weeklyDiscretionary * (weeklyBudget.rdPercent / 100)) / DAYS_PER_WEEK;
-    const marketingSpend =
-        (weeklyDiscretionary * (weeklyBudget.marketingPercent / 100)) / DAYS_PER_WEEK;
+    const marketingSpend = (weeklyDiscretionary * (weeklyBudget.marketingPercent / 100)) / DAYS_PER_WEEK;
 
     return {
         rdSpend,
@@ -65,11 +64,7 @@ export function calculateDailyCosts(company: Company, macro: MacroState): DailyC
     };
 
     costs.total =
-        costs.payroll +
-        costs.aiServices +
-        costs.infrastructure +
-        costs.debtService +
-        discretionaryCosts.total;
+        costs.payroll + costs.aiServices + costs.infrastructure + costs.debtService + discretionaryCosts.total;
 
     return costs;
 }

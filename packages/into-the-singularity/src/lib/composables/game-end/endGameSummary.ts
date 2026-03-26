@@ -25,7 +25,7 @@ export function getEndGameStandings(
         .filter((c): c is Company => c != null && c.name != null)
         .sort((a, b) => (b.netWorth ?? 0) - (a.netWorth ?? 0));
     return byNetWorth.map((c, i) => {
-        const player = players.find((p) => p.companyId === c.id);
+        const player = players.find(p => p.companyId === c.id);
         return {
             rank: i + 1,
             companyName: c.name ?? 'Unknown',

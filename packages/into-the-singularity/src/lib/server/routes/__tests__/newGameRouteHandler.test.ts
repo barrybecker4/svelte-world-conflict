@@ -73,7 +73,7 @@ function minimalBody(): {
 
 function minimalPlatform(env?: Record<string, string>): App.Platform {
     return {
-        env: ((env ?? {}) as unknown) as App.Platform['env'],
+        env: (env ?? {}) as unknown as App.Platform['env'],
         context: { waitUntil: vi.fn() },
         caches: {} as App.Platform['caches']
     };

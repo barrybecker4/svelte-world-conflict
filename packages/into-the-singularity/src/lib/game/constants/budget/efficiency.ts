@@ -15,10 +15,7 @@ const MAX_EFFICIENCY = 1.3;
 type BudgetCategory = keyof BudgetPercentages;
 
 type CategoryPenalty = {
-    minimum: keyof Pick<
-        IndustryBudgetPreference,
-        'rdMin' | 'marketingMin' | 'manufacturingMin' | 'engineeringMin'
-    >;
+    minimum: keyof Pick<IndustryBudgetPreference, 'rdMin' | 'marketingMin' | 'manufacturingMin' | 'engineeringMin'>;
     weight: number;
     value: BudgetCategory;
 };
@@ -58,11 +55,7 @@ function getReservePenalty(reservePercent: number): number {
     return 0;
 }
 
-function getMinimumPenalty(
-    currentValue: number,
-    minimumValue: number | undefined,
-    weight: number
-): number {
+function getMinimumPenalty(currentValue: number, minimumValue: number | undefined, weight: number): number {
     if (minimumValue == null || currentValue >= minimumValue) {
         return 0;
     }
@@ -98,24 +91,14 @@ function getGuidanceBonus(value: number, guidance: BudgetGuidance, maxBonus: num
     return (1 - distance / maxDistance) * maxBonus;
 }
 
-function getMinimumPenalties(
-    budget: BudgetPercentages,
-    preferences: IndustryBudgetPreference
-): number {
+function getMinimumPenalties(budget: BudgetPercentages, preferences: IndustryBudgetPreference): number {
     return CATEGORY_MINIMUMS.reduce((total, category) => {
-        const penalty = getMinimumPenalty(
-            budget[category.value],
-            preferences[category.minimum],
-            category.weight
-        );
+        const penalty = getMinimumPenalty(budget[category.value], preferences[category.minimum], category.weight);
         return total + penalty;
     }, 0);
 }
 
-function getGuidancePenalties(
-    budget: BudgetPercentages,
-    preferences: IndustryBudgetPreference
-): number {
+function getGuidancePenalties(budget: BudgetPercentages, preferences: IndustryBudgetPreference): number {
     return CATEGORY_GUIDANCE.reduce((total, category) => {
         const penalty = getGuidancePenalty(budget[category.value], preferences[category.guidance]);
         return total + penalty;
@@ -136,10 +119,7 @@ function getBalancePenalty(budget: BudgetPercentages): number {
     return ((highestDiscretionaryPercent - 70) / 100) * 0.44;
 }
 
-function getGuidanceBonuses(
-    budget: BudgetPercentages,
-    preferences: IndustryBudgetPreference
-): number {
+function getGuidanceBonuses(budget: BudgetPercentages, preferences: IndustryBudgetPreference): number {
     return CATEGORY_GUIDANCE.reduce((total, category) => {
         const guidance = preferences[category.guidance];
         if (guidance == null) {

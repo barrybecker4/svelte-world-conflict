@@ -1,9 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import {
-    getAvailableEvents,
-    getPolicyProbabilityMultiplier,
-    prerequisiteMet
-} from '$lib/game/events/eventCatalog';
+import { getAvailableEvents, getPolicyProbabilityMultiplier, prerequisiteMet } from '$lib/game/events/eventCatalog';
 import type { BlackSwanEvent } from '$lib/game/types';
 
 const macro = (
@@ -154,26 +150,20 @@ describe('getAvailableEvents', () => {
     });
 
     it('excludes ai_safety_treaty when ai_global_limits policy decision was NO', () => {
-        const policyDecisions = new Map<string, { outcome: 'yes' | 'no' }>([
-            ['ai_global_limits', { outcome: 'no' }]
-        ]);
-        const result = getAvailableEvents(
-            macro({ achievedMilestones: ['agi'], policyDecisions })
-        );
+        const policyDecisions = new Map<string, { outcome: 'yes' | 'no' }>([['ai_global_limits', { outcome: 'no' }]]);
+        const result = getAvailableEvents(macro({ achievedMilestones: ['agi'], policyDecisions }));
         expect(result.find(e => e.id === 'ai_safety_treaty')).toBeUndefined();
     });
 
     it('includes ai_safety_treaty when ai_global_limits policy decision was YES or not yet resolved', () => {
-        const withYes = new Map<string, { outcome: 'yes' | 'no' }>([
-            ['ai_global_limits', { outcome: 'yes' }]
-        ]);
+        const withYes = new Map<string, { outcome: 'yes' | 'no' }>([['ai_global_limits', { outcome: 'yes' }]]);
         expect(
-            getAvailableEvents(macro({ achievedMilestones: ['agi'], policyDecisions: withYes }))
-                .find(e => e.id === 'ai_safety_treaty')
+            getAvailableEvents(macro({ achievedMilestones: ['agi'], policyDecisions: withYes })).find(
+                e => e.id === 'ai_safety_treaty'
+            )
         ).toBeDefined();
         expect(
-            getAvailableEvents(macro({ achievedMilestones: ['agi'] }))
-                .find(e => e.id === 'ai_safety_treaty')
+            getAvailableEvents(macro({ achievedMilestones: ['agi'] })).find(e => e.id === 'ai_safety_treaty')
         ).toBeDefined();
     });
 });
@@ -206,9 +196,7 @@ describe('getPolicyProbabilityMultiplier', () => {
             primaryEffects: [],
             secondaryEffects: [],
             cascadeTriggers: [],
-            probabilityModifiersFromPolicy: [
-                { decisionId: 'broadcast_presence', outcome: 'no', multiplier: 0.25 }
-            ]
+            probabilityModifiersFromPolicy: [{ decisionId: 'broadcast_presence', outcome: 'no', multiplier: 0.25 }]
         };
         expect(getPolicyProbabilityMultiplier(event, undefined)).toBe(1);
         expect(getPolicyProbabilityMultiplier(event, new Map())).toBe(1);

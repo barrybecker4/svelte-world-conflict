@@ -172,7 +172,6 @@ describe('shouldRecordByGranularity', () => {
         const currentDate = new Date(2025, 0, 4);
         expect(shouldRecordByGranularity(previous, currentDate, 50, 10, 50)).toBe(false);
     });
-
 });
 
 describe('createMacroSnapshotFromMacro', () => {

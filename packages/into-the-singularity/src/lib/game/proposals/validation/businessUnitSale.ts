@@ -1,10 +1,6 @@
 import type { Company, ProposalTerms } from '../../types';
 
-export function validateBusinessUnitSale(
-    terms: ProposalTerms,
-    buyer: Company,
-    seller: Company
-): string | null {
+export function validateBusinessUnitSale(terms: ProposalTerms, buyer: Company, seller: Company): string | null {
     const revenueShare = terms.revenueSharePercent ?? 0;
     const workforceShare = terms.workforceSharePercent ?? 0;
     if (revenueShare < 0 || revenueShare > 100) {

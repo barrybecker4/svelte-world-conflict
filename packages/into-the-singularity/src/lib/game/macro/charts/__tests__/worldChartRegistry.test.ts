@@ -3,7 +3,11 @@ import type { AggregatedDataPoint } from '../../macroHistory';
 import { buildWorldChartRecord } from '../worldChartRegistry';
 import type { MacroState } from '$lib/game/types';
 
-function makePoint(label: string, date: string, overrides: Partial<AggregatedDataPoint['indicators']> = {}): AggregatedDataPoint {
+function makePoint(
+    label: string,
+    date: string,
+    overrides: Partial<AggregatedDataPoint['indicators']> = {}
+): AggregatedDataPoint {
     return {
         label,
         date: new Date(date),
@@ -109,7 +113,10 @@ describe('worldChartRegistry', () => {
         const fiatCharts = buildWorldChartRecord(history, makeMacro({ monetaryStandard: 'fiat', inflationRate: 0.04 }));
         expect(fiatCharts.inflationChartData.datasets[0].data).toEqual([3, 4]);
 
-        const btcCharts = buildWorldChartRecord(history, makeMacro({ monetaryStandard: 'bitcoin', btcDeflationRate: 0.05 }));
+        const btcCharts = buildWorldChartRecord(
+            history,
+            makeMacro({ monetaryStandard: 'bitcoin', btcDeflationRate: 0.05 })
+        );
         expect(btcCharts.inflationChartData.datasets[0].data).toEqual([-2, -5]);
     });
 

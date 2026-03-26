@@ -11,19 +11,13 @@ export interface GameFetchData {
 
 const GAME_END_POLL_MILLISECONDS = 5000;
 
-async function fetchGameEndData(
-    gameId: string,
-    signal: AbortSignal
-): Promise<GameFetchData | null> {
+async function fetchGameEndData(gameId: string, signal: AbortSignal): Promise<GameFetchData | null> {
     const response = await fetch(`/api/game/${gameId}`, { signal });
     if (!response.ok) return null;
     return (await response.json()) as GameFetchData;
 }
 
-export function startGameEndPoll(
-    gameId: string | null,
-    onData: (data: GameFetchData) => void
-): () => void {
+export function startGameEndPoll(gameId: string | null, onData: (data: GameFetchData) => void): () => void {
     if (!gameId || typeof window === 'undefined') return () => {};
     const resolvedGameId = gameId;
 

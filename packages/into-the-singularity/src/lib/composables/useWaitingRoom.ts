@@ -1,15 +1,8 @@
 import { logger } from 'multiplayer-framework/shared';
 import { GameWebSocketClient } from '$lib/client/websocket/GameWebSocketClient';
-import {
-    fetchWaitingRoomGame,
-    startWaitingRoomGame,
-    leaveWaitingRoomGame
-} from '$lib/composables/waitingRoomApi';
+import { fetchWaitingRoomGame, startWaitingRoomGame, leaveWaitingRoomGame } from '$lib/composables/waitingRoomApi';
 import { fireWaitingRoomLeft, fireWaitingRoomStarted } from '$lib/composables/waiting-room/waitingRoomEvents';
-import {
-    loadWaitingRoomCreator,
-    clearWaitingRoomCreator
-} from '$lib/composables/waiting-room/waitingRoomCreator';
+import { loadWaitingRoomCreator, clearWaitingRoomCreator } from '$lib/composables/waiting-room/waitingRoomCreator';
 import { registerWaitingRoomConnectionHandlers } from '$lib/composables/waiting-room/waitingRoomConnection';
 import { startWaitingRoomPolling } from '$lib/composables/waiting-room/waitingRoomPolling';
 import type { WaitingRoomGame } from '$lib/composables/waiting-room/waitingRoomTypes';

@@ -3,22 +3,12 @@ import { getGameOverWinnerName } from '../gameOverWinner';
 
 describe('getGameOverWinnerName', () => {
     it('returns gameWinnerCompanyName when provided', () => {
-        const result = getGameOverWinnerName(
-            null,
-            'c1',
-            'Acme Corp',
-            []
-        );
+        const result = getGameOverWinnerName(null, 'c1', 'Acme Corp', []);
         expect(result).toBe('Acme Corp');
     });
 
     it('returns null when gameWinnerCompanyId is undefined', () => {
-        const result = getGameOverWinnerName(
-            {} as any,
-            undefined,
-            undefined,
-            []
-        );
+        const result = getGameOverWinnerName({} as any, undefined, undefined, []);
         expect(result).toBe(null);
     });
 
@@ -29,12 +19,7 @@ describe('getGameOverWinnerName', () => {
                 c2: { id: 'c2', name: 'Other' } as any
             }
         } as any;
-        const result = getGameOverWinnerName(
-            gameStateData,
-            'c1',
-            undefined,
-            []
-        );
+        const result = getGameOverWinnerName(gameStateData, 'c1', undefined, []);
         expect(result).toBe('Winner Inc');
     });
 
@@ -45,35 +30,22 @@ describe('getGameOverWinnerName', () => {
                 ['c2', { id: 'c2', name: 'Other' } as any]
             ])
         } as any;
-        const result = getGameOverWinnerName(
-            gameStateData,
-            'c1',
-            undefined,
-            []
-        );
+        const result = getGameOverWinnerName(gameStateData, 'c1', undefined, []);
         expect(result).toBe('Map Winner');
     });
 
     it('returns winner name from players when not in companies', () => {
-        const result = getGameOverWinnerName(
-            { companies: {} } as any,
-            'c1',
-            undefined,
-            [
-                { companyId: 'c2', name: 'Alice' },
-                { companyId: 'c1', name: 'Bob' }
-            ]
-        );
+        const result = getGameOverWinnerName({ companies: {} } as any, 'c1', undefined, [
+            { companyId: 'c2', name: 'Alice' },
+            { companyId: 'c1', name: 'Bob' }
+        ]);
         expect(result).toBe('Bob');
     });
 
     it('returns null when winner not in companies or players', () => {
-        const result = getGameOverWinnerName(
-            { companies: { c2: { name: 'Other' } } as any } as any,
-            'c1',
-            undefined,
-            [{ companyId: 'c2', name: 'Alice' }]
-        );
+        const result = getGameOverWinnerName({ companies: { c2: { name: 'Other' } } as any } as any, 'c1', undefined, [
+            { companyId: 'c2', name: 'Alice' }
+        ]);
         expect(result).toBe(null);
     });
 });

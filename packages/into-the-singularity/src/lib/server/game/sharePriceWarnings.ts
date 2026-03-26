@@ -27,8 +27,7 @@ export function isSharePriceWarningOnCooldown(eventLog: GameEvent[], nowMs: numb
     return nowMs - lastMs < SHARE_PRICE_WARNING_COOLDOWN_MS;
 }
 
-const WARNING_SUFFIX =
-    ' Consider stock buybacks, selling parts of the company, or reviewing expense allocations.';
+const WARNING_SUFFIX = ' Consider stock buybacks, selling parts of the company, or reviewing expense allocations.';
 
 export function isSharePriceInDangerZone(
     sharePrice: number,
@@ -102,11 +101,7 @@ export function wouldCompanyEmitSharePriceWarning(
     const lastWarnedMs = lastWarnedByCompany.get(company.id);
     const cooldownExpired = lastWarnedMs == null || nowMs - lastWarnedMs >= SHARE_PRICE_WARNING_COOLDOWN_MS;
     if (!cooldownExpired) return false;
-    const startOfDayWouldEmit = isSharePriceInDangerZone(
-        sharePriceStartOfDay,
-        baselineSharePrice,
-        isBitcoinStandard
-    );
+    const startOfDayWouldEmit = isSharePriceInDangerZone(sharePriceStartOfDay, baselineSharePrice, isBitcoinStandard);
     const crossingWouldEmit = shouldEmitSharePriceWarningCrossing(
         previousPrice,
         sharePriceAfterUpdate,

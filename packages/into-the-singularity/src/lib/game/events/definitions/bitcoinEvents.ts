@@ -6,7 +6,7 @@ export const BITCOIN_EVENTS: BlackSwanEvent[] = [
         name: 'Bitcoin Standard Approaching',
         description:
             'The world is on track to adopt Bitcoin as the monetary standard. In six months, the transition will take effect on {TRANSITION_DATE}.\n\n' +
-            'Any fiat (cash, debt, bonds, etc.) still held at that time will be converted to BTC at a penalty rate: you will receive half the BTC you would get at today\'s market price. Moving into Bitcoin now avoids this penalty and lets you lock in the current rate.',
+            "Any fiat (cash, debt, bonds, etc.) still held at that time will be converted to BTC at a penalty rate: you will receive half the BTC you would get at today's market price. Moving into Bitcoin now avoids this penalty and lets you lock in the current rate.",
         baseProbability: 0,
         severity: 2,
         duration: { type: 'instant' },
@@ -69,22 +69,21 @@ export const BITCOIN_EVENTS: BlackSwanEvent[] = [
         cascadeTriggers: []
     },
     {
-            id: 'btc_quantum_proof',
-            name: 'Quantum Proof Bitcoin',
-            description: 'Researchers implement a mechanism to make bitcoin quantum proof, increasing trust and accelerating adoption.',
-            baseProbability: 0.02,
-            severity: 3,
-            duration: { type: 'instant' },
-            primaryEffects: [
-                { type: 'bitcoin_price_change', factor: 1.45, description: 'Bitcoin price increases 45%' },
-                { type: 'bitcoin_adoption_change', absolute: 12, description: 'Bitcoin adoption increases 12%' },
-                { type: 'fiat_confidence_change', absolute: -2, description: 'Fiat confidence drops 2 points' }
-            ],
-            secondaryEffects: [],
-            cascadeTriggers: [
-                { targetEvent: 'nation_btc_reserve', probability: 0.4, delay: { type: 'months', count: 4 } },
-            ]
-        },
+        id: 'btc_quantum_proof',
+        name: 'Quantum Proof Bitcoin',
+        description:
+            'Researchers implement a mechanism to make bitcoin quantum proof, increasing trust and accelerating adoption.',
+        baseProbability: 0.02,
+        severity: 3,
+        duration: { type: 'instant' },
+        primaryEffects: [
+            { type: 'bitcoin_price_change', factor: 1.45, description: 'Bitcoin price increases 45%' },
+            { type: 'bitcoin_adoption_change', absolute: 12, description: 'Bitcoin adoption increases 12%' },
+            { type: 'fiat_confidence_change', absolute: -2, description: 'Fiat confidence drops 2 points' }
+        ],
+        secondaryEffects: [],
+        cascadeTriggers: [{ targetEvent: 'nation_btc_reserve', probability: 0.4, delay: { type: 'months', count: 4 } }]
+    },
     {
         id: 'exchange_hack',
         name: 'Major Exchange Hack',

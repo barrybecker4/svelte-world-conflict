@@ -6,7 +6,7 @@ import { calculateEndDate, daysBetween } from '../../utils/dateUtils';
 import { appendEvent } from '../../utils/eventLogUtils';
 
 export function findBlackSwanEvent(eventId: string): BlackSwanEvent | undefined {
-    return BLACK_SWAN_EVENTS.find((event) => event.id === eventId);
+    return BLACK_SWAN_EVENTS.find(event => event.id === eventId);
 }
 
 export function isPastGracePeriod(state: GameState): boolean {
@@ -15,7 +15,7 @@ export function isPastGracePeriod(state: GameState): boolean {
 }
 
 export function isEventActive(state: GameState, eventId: string): boolean {
-    return state.macro.activeEvents.some((event) => event.id === eventId);
+    return state.macro.activeEvents.some(event => event.id === eventId);
 }
 
 export function hasOccurredEvent(state: GameState, eventId: string): boolean {
@@ -32,7 +32,7 @@ export function ensureOccurredEventIds(state: GameState): string[] {
 export function pruneOccurredEventIds(occurredEventIds: string[]): void {
     if (occurredEventIds.length <= MAX_OCCURRED_EVENT_IDS) return;
     const blockers = getBlockerEventIds();
-    const blockerIds = occurredEventIds.filter((id) => blockers.has(id));
+    const blockerIds = occurredEventIds.filter(id => blockers.has(id));
     const recentIds = occurredEventIds.slice(-MAX_OCCURRED_EVENT_IDS);
     const mergedIds = [...new Set([...blockerIds, ...recentIds])];
     occurredEventIds.length = 0;
@@ -45,11 +45,7 @@ export function recordOccurredEvent(state: GameState, eventId: string): void {
     pruneOccurredEventIds(occurredEventIds);
 }
 
-function buildActiveEvent(
-    event: BlackSwanEvent,
-    currentDate: Date,
-    appliedEffects: EventEffect[]
-): ActiveEvent {
+function buildActiveEvent(event: BlackSwanEvent, currentDate: Date, appliedEffects: EventEffect[]): ActiveEvent {
     return {
         id: event.id,
         name: event.name,

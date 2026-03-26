@@ -246,7 +246,7 @@ describe('investments - large Bitcoin trade price impact', () => {
         expect(result.success).toBe(true);
         expect(macro.assetPrices.bitcoin).toBeLessThan(btcPrice);
         const rawImpact =
-            (sellQuantity / LARGE_BTC_TRADE_THRESHOLD) * BTC_TRADE_IMPACT_PER_THRESHOLD * 1 /* no utilization boost */;
+            (sellQuantity / LARGE_BTC_TRADE_THRESHOLD) * BTC_TRADE_IMPACT_PER_THRESHOLD * 1; /* no utilization boost */
         const fullImpact = Math.min(rawImpact, BTC_MAX_TRADE_IMPACT);
         const postImpact = fullImpact * (1 - BTC_PRE_TRADE_IMPACT_FRACTION);
         expect(macro.assetPrices.bitcoin).toBeCloseTo(btcPrice * (1 - postImpact), 0);
@@ -462,9 +462,7 @@ describe('investments - processInvestmentOrders', () => {
                 manufacturingPercent: 0,
                 aiPayrollPercent: 0,
                 hiringPlan: { humans: 0, aiAssistants: 0, aiWorkers: 0, aiManagers: 0, aiExecutives: 0 },
-                investmentOrders: [
-                    { asset: 'bitcoin', type: 'limit', side: 'sell', amount: 5, limitPrice: 40_000 }
-                ],
+                investmentOrders: [{ asset: 'bitcoin', type: 'limit', side: 'sell', amount: 5, limitPrice: 40_000 }],
                 loanRequest: 0,
                 loanRepayment: 0
             }

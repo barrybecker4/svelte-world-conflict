@@ -114,7 +114,7 @@ export const TUTORIAL_CARDS: TutorialCard[] = [
         title: 'Bankruptcy & leaving',
         icon: '⚠️',
         content: [
-            'Bankruptcy occurs when your company\'s valuation or share price collapses (e.g. from sustained losses or market conditions); you are then eliminated.',
+            "Bankruptcy occurs when your company's valuation or share price collapses (e.g. from sustained losses or market conditions); you are then eliminated.",
             'You can <b>Declare bankruptcy</b> from the sidebar to quit and spectate; use <b>Leave</b> when the game allows.',
             'Bankrupt or resigned players can stay to watch the rest of the game.'
         ]

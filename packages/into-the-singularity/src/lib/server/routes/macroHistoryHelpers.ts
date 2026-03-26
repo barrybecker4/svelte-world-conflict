@@ -8,7 +8,6 @@ export function formatMacroHistoryResponse(
         date: entry.date instanceof Date ? entry.date.toISOString() : String(entry.date),
         indicators: entry.indicators
     }));
-    const formattedDate =
-        currentDate instanceof Date ? currentDate.toISOString() : String(currentDate);
+    const formattedDate = currentDate instanceof Date ? currentDate.toISOString() : String(currentDate);
     return { macroHistory: formattedHistory, currentDate: formattedDate };
 }

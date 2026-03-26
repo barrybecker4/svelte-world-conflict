@@ -32,10 +32,7 @@ export function createProposal(
 
 type RespondResult = { success: boolean; error?: string; newProposalId?: string };
 
-function getProposalOrFail(
-    proposalId: string,
-    gameState: GameState
-): { proposal: Proposal } | { error: string } {
+function getProposalOrFail(proposalId: string, gameState: GameState): { proposal: Proposal } | { error: string } {
     const proposal = gameState.proposals.get(proposalId);
     if (!proposal) return { error: 'Proposal not found' };
     return { proposal };
@@ -51,11 +48,7 @@ function checkProposalPendingAndNotExpired(proposal: Proposal, gameState: GameSt
     return null;
 }
 
-function getDealDescription(
-    type: ProposalType,
-    fromCompanyName: string,
-    toCompanyName: string
-): string {
+function getDealDescription(type: ProposalType, fromCompanyName: string, toCompanyName: string): string {
     switch (type) {
         case 'acquisition':
             return `${fromCompanyName} acquired ${toCompanyName}.`;
@@ -89,9 +82,7 @@ function handleAccept(proposal: Proposal, gameState: GameState): RespondResult {
     const description = getDealDescription(proposal.type, fromName, toName);
     if (!gameState.eventLog) gameState.eventLog = [];
     const timestamp =
-        gameState.currentDate instanceof Date
-            ? gameState.currentDate
-            : new Date(gameState.currentDate as string);
+        gameState.currentDate instanceof Date ? gameState.currentDate : new Date(gameState.currentDate as string);
     appendEvent(gameState, {
         id: uuidv4(),
         type: 'player_deal',

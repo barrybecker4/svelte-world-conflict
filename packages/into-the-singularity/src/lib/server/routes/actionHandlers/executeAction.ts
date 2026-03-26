@@ -1,6 +1,12 @@
 import { applyGameEndChecks } from '$lib/server/game/gameEndChecks';
 import { appendGameEndEvent } from '$lib/server/game/appendGameEndEvent';
-import { handleBudgetUpdate, handleInvestmentOrder, handlePolicyVote, handleRdFocus, handleTimeVote } from './basicHandlers';
+import {
+    handleBudgetUpdate,
+    handleInvestmentOrder,
+    handlePolicyVote,
+    handleRdFocus,
+    handleTimeVote
+} from './basicHandlers';
 import { handleAssetTrade, handleStockBuyback } from './tradeHandlers';
 import { handleBootVote, handleDeclareBankruptcy } from './socialHandlers';
 import { ensureDeserialized, findCompanyByPlayerId } from './shared';

@@ -75,7 +75,7 @@ export function handlePolicyVote(game: GameRecord, company: Company, playerId: s
     company.cash -= payload.lobbyDollars;
     // Resolve immediately when all active humans have voted (e.g. single-human games),
     // so the same question does not linger in read-only UI until the next tick cycle.
-    const humanPlayerIds = new Set(game.players.filter((p) => !p.isAI).map((p) => p.playerId));
+    const humanPlayerIds = new Set(game.players.filter(p => !p.isAI).map(p => p.playerId));
     const activeHumanIds = getActiveHumanPlayerIds(game.gameState!, humanPlayerIds);
     resolvePendingPolicyQuestionsByRealtimeDeadline(game.gameState!, activeHumanIds, Date.now());
     return null;

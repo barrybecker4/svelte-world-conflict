@@ -58,8 +58,7 @@ export function updateBitcoinAdoption(macro: MacroState, gameState: GameState): 
     const { maxGameHoldings, totalHeld } = getBtcSupplyInfo(macro, gameState.companies);
     const utilization = maxGameHoldings > 0 ? Math.min(1, totalHeld / maxGameHoldings) : 0;
 
-    const meaningfulBuying =
-        priceAboveBaseline && utilization >= BTC_ADOPTION_UTILIZATION_THRESHOLD;
+    const meaningfulBuying = priceAboveBaseline && utilization >= BTC_ADOPTION_UTILIZATION_THRESHOLD;
 
     let growthMultiplier = 1.0;
     if (meaningfulBuying) {
@@ -69,9 +68,7 @@ export function updateBitcoinAdoption(macro: MacroState, gameState: GameState): 
         if (macro.activeEvents && macro.activeEvents.length > 0) {
             growthMultiplier *= 1.5;
         }
-        if (
-            isFiatOrTransitional(macro.monetaryStandard) && macro.inflationRate > 0.2
-        ) {
+        if (isFiatOrTransitional(macro.monetaryStandard) && macro.inflationRate > 0.2) {
             growthMultiplier *= 2.8;
         }
     }

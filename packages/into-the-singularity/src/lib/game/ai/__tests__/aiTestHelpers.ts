@@ -1,6 +1,7 @@
 // Minimal fixtures for AI tests
 
 import type { Company, GameState, MacroState, Industry } from '$lib/game/types';
+import type { AIDecisionContext } from '../shared/context';
 
 const defaultDailyCosts = {
     payroll: 0,
@@ -202,4 +203,22 @@ export function minimalGameState(overrides: Partial<GameState> = {}): GameState 
         proposals: new Map(),
         ...overrides
     } as GameState;
+}
+
+export function minimalAiDecisionContext(
+    partial: Partial<AIDecisionContext> & Pick<AIDecisionContext, 'company'>
+): AIDecisionContext {
+    const c = partial.company;
+    const nw = c.netWorth ?? 0;
+    return {
+        company: partial.company,
+        macro: partial.macro ?? minimalMacro(),
+        gameYear: partial.gameYear ?? 2035,
+        difficulty: partial.difficulty ?? 'medium',
+        currentDate: partial.currentDate,
+        netWorthRank: partial.netWorthRank ?? 1,
+        activeCompanyCount: partial.activeCompanyCount ?? 1,
+        leaderNetWorth: partial.leaderNetWorth ?? nw,
+        netWorthGapToLeader: partial.netWorthGapToLeader ?? 0
+    };
 }

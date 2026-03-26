@@ -9,7 +9,7 @@ import {
     AI_BITCOIN_STANDARD_CONVERSION_TAG
 } from '../AiDecisionHeuristics';
 import { addDays } from '$lib/game/utils/dateUtils';
-import { minimalCompany, minimalMacro } from './aiTestHelpers';
+import { minimalCompany, minimalMacro, minimalAiDecisionContext } from './aiTestHelpers';
 import { processInvestmentOrders } from '$lib/game/market/investments';
 
 describe('calculateCashRatio', () => {
@@ -41,13 +41,12 @@ describe('getDifficultyMultiplier', () => {
 });
 
 describe('decideRDPercent', () => {
-    const baseContext = {
+    const baseContext = minimalAiDecisionContext({
         company: minimalCompany({ id: 'c1' }),
         macro: minimalMacro(),
-        otherCompanies: [],
         gameYear: 2035,
-        difficulty: 'medium' as const
-    };
+        difficulty: 'medium'
+    });
 
     it('returns value in 0-100 range', () => {
         const pct = decideRDPercent(baseContext);
@@ -63,7 +62,7 @@ describe('decideRDPercent', () => {
 });
 
 describe('decideLoanRequest', () => {
-    const baseContext = {
+    const baseContext = minimalAiDecisionContext({
         company: minimalCompany({
             id: 'c1',
             cash: 50_000,
@@ -72,10 +71,9 @@ describe('decideLoanRequest', () => {
             dailyCosts: { ...minimalCompany({ id: 'x' }).dailyCosts, total: 10_000 }
         }),
         macro: minimalMacro(),
-        otherCompanies: [],
         gameYear: 2035,
-        difficulty: 'medium' as const
-    };
+        difficulty: 'medium'
+    });
 
     it('returns 0 when cash ratio is high', () => {
         const rich = minimalCompany({ id: 'c1', cash: 500_000, valuation: 1_000_000 });
@@ -157,17 +155,23 @@ describe('decideInvestments', () => {
             id: 'ai-convert-co',
             cash: 100_000,
             valuation: 1_000_000,
-            portfolio: { stock_index: 0, bond_index: 0, gold: 0, bitcoin: 0, real_estate: 0, player_companies: new Map() }
+            portfolio: {
+                stock_index: 0,
+                bond_index: 0,
+                gold: 0,
+                bitcoin: 0,
+                real_estate: 0,
+                player_companies: new Map()
+            }
         });
         const currentDate = addDays(approachDate, 20 * 7);
-        const context = {
+        const context = minimalAiDecisionContext({
             company,
             macro,
-            otherCompanies: [],
             gameYear: 2035,
-            difficulty: 'medium' as const,
+            difficulty: 'medium',
             currentDate
-        };
+        });
         const orders = decideInvestments(context);
         expect(orders).toHaveLength(1);
         expect(orders[0]).toMatchObject({
@@ -192,19 +196,25 @@ describe('decideInvestments', () => {
             id: 'c1',
             cash: 100_000,
             valuation: 1_000_000,
-            portfolio: { stock_index: 0, bond_index: 0, gold: 0, bitcoin: 0, real_estate: 0, player_companies: new Map() }
+            portfolio: {
+                stock_index: 0,
+                bond_index: 0,
+                gold: 0,
+                bitcoin: 0,
+                real_estate: 0,
+                player_companies: new Map()
+            }
         });
         const currentDate = addDays(approachDate, 25 * 7);
-        const context = {
+        const context = minimalAiDecisionContext({
             company,
             macro,
-            otherCompanies: [],
             gameYear: 2035,
-            difficulty: 'medium' as const,
+            difficulty: 'medium',
             currentDate
-        };
+        });
         const orders = decideInvestments(context);
-        const btcBuys = orders.filter((o) => o.asset === 'bitcoin' && o.side === 'buy');
+        const btcBuys = orders.filter(o => o.asset === 'bitcoin' && o.side === 'buy');
         expect(btcBuys.length).toBe(0);
     });
 
@@ -213,22 +223,28 @@ describe('decideInvestments', () => {
             id: 'c1',
             cash: 500_000,
             valuation: 1_000_000,
-            portfolio: { stock_index: 0, bond_index: 0, gold: 0, bitcoin: 0, real_estate: 0, player_companies: new Map() }
+            portfolio: {
+                stock_index: 0,
+                bond_index: 0,
+                gold: 0,
+                bitcoin: 0,
+                real_estate: 0,
+                player_companies: new Map()
+            }
         });
         const macro = minimalMacro({
             bitcoinAdoption: 10,
             marketSentiment: 0.5,
             assetPrices: { stockIndex: 100, bondIndex: 100, gold: 2000, bitcoin: 50000, realEstate: 300000 }
         });
-        const context = {
+        const context = minimalAiDecisionContext({
             company,
             macro,
-            otherCompanies: [],
             gameYear: 2035,
-            difficulty: 'medium' as const
-        };
+            difficulty: 'medium'
+        });
         const orders = decideInvestments(context);
-        const btcBuys = orders.filter((o) => o.asset === 'bitcoin' && o.side === 'buy');
+        const btcBuys = orders.filter(o => o.asset === 'bitcoin' && o.side === 'buy');
         expect(btcBuys.length).toBeGreaterThanOrEqual(1);
         const totalBtcAmount = btcBuys.reduce((sum, o) => sum + (o.amount ?? 0), 0);
         expect(totalBtcAmount).toBeGreaterThanOrEqual(100);
@@ -239,22 +255,28 @@ describe('decideInvestments', () => {
             id: 'c1',
             cash: 500_000,
             valuation: 1_000_000,
-            portfolio: { stock_index: 0, bond_index: 0, gold: 0, bitcoin: 0, real_estate: 0, player_companies: new Map() }
+            portfolio: {
+                stock_index: 0,
+                bond_index: 0,
+                gold: 0,
+                bitcoin: 0,
+                real_estate: 0,
+                player_companies: new Map()
+            }
         });
         const macro = minimalMacro({
             bitcoinAdoption: 2,
             marketSentiment: 0.5,
             assetPrices: { stockIndex: 100, bondIndex: 100, gold: 2000, bitcoin: 50000, realEstate: 300000 }
         });
-        const context = {
+        const context = minimalAiDecisionContext({
             company,
             macro,
-            otherCompanies: [],
             gameYear: 2035,
-            difficulty: 'hard' as const
-        };
+            difficulty: 'hard'
+        });
         const orders = decideInvestments(context);
-        const btcBuys = orders.filter((o) => o.asset === 'bitcoin' && o.side === 'buy');
+        const btcBuys = orders.filter(o => o.asset === 'bitcoin' && o.side === 'buy');
         expect(btcBuys.length).toBeGreaterThanOrEqual(1);
     });
 
@@ -263,22 +285,28 @@ describe('decideInvestments', () => {
             id: 'c1',
             cash: 500_000,
             valuation: 1_000_000,
-            portfolio: { stock_index: 0, bond_index: 0, gold: 0, bitcoin: 0, real_estate: 0, player_companies: new Map() }
+            portfolio: {
+                stock_index: 0,
+                bond_index: 0,
+                gold: 0,
+                bitcoin: 0,
+                real_estate: 0,
+                player_companies: new Map()
+            }
         });
         const macro = minimalMacro({
             bitcoinAdoption: 11,
             marketSentiment: 0.5,
             assetPrices: { stockIndex: 100, bondIndex: 100, gold: 2000, bitcoin: 50000, realEstate: 300000 }
         });
-        const context = {
+        const context = minimalAiDecisionContext({
             company,
             macro,
-            otherCompanies: [],
             gameYear: 2035,
-            difficulty: 'easy' as const
-        };
+            difficulty: 'easy'
+        });
         const orders = decideInvestments(context);
-        const btcBuys = orders.filter((o) => o.asset === 'bitcoin' && o.side === 'buy');
+        const btcBuys = orders.filter(o => o.asset === 'bitcoin' && o.side === 'buy');
         expect(btcBuys.length).toBeGreaterThanOrEqual(1);
     });
 
@@ -287,22 +315,28 @@ describe('decideInvestments', () => {
             id: 'c1',
             cash: 500_000,
             valuation: 1_000_000,
-            portfolio: { stock_index: 0, bond_index: 0, gold: 0, bitcoin: 0, real_estate: 0, player_companies: new Map() }
+            portfolio: {
+                stock_index: 0,
+                bond_index: 0,
+                gold: 0,
+                bitcoin: 0,
+                real_estate: 0,
+                player_companies: new Map()
+            }
         });
         const macro = minimalMacro({
             bitcoinAdoption: 9,
             marketSentiment: 0.5,
             assetPrices: { stockIndex: 100, bondIndex: 100, gold: 2000, bitcoin: 50000, realEstate: 300000 }
         });
-        const context = {
+        const context = minimalAiDecisionContext({
             company,
             macro,
-            otherCompanies: [],
             gameYear: 2035,
-            difficulty: 'easy' as const
-        };
+            difficulty: 'easy'
+        });
         const orders = decideInvestments(context);
-        const btcBuys = orders.filter((o) => o.asset === 'bitcoin' && o.side === 'buy');
+        const btcBuys = orders.filter(o => o.asset === 'bitcoin' && o.side === 'buy');
         expect(btcBuys.length).toBe(0);
     });
 
@@ -311,7 +345,14 @@ describe('decideInvestments', () => {
             id: 'c1',
             cash: 500_000,
             valuation: 1_000_000,
-            portfolio: { stock_index: 0, bond_index: 0, gold: 0, bitcoin: 0, real_estate: 0, player_companies: new Map() }
+            portfolio: {
+                stock_index: 0,
+                bond_index: 0,
+                gold: 0,
+                bitcoin: 0,
+                real_estate: 0,
+                player_companies: new Map()
+            }
         });
         const macroLow = minimalMacro({
             bitcoinAdoption: 5,
@@ -323,20 +364,24 @@ describe('decideInvestments', () => {
             marketSentiment: 0.5,
             assetPrices: { stockIndex: 100, bondIndex: 100, gold: 2000, bitcoin: 50000, realEstate: 300000 }
         });
-        const ordersLow = decideInvestments({
-            company,
-            macro: macroLow,
-            gameYear: 2035,
-            difficulty: 'hard' as const
-        });
-        const ordersHigh = decideInvestments({
-            company,
-            macro: macroHigh,
-            gameYear: 2035,
-            difficulty: 'hard' as const
-        });
-        const btcLow = ordersLow.filter((o) => o.asset === 'bitcoin' && o.side === 'buy');
-        const btcHigh = ordersHigh.filter((o) => o.asset === 'bitcoin' && o.side === 'buy');
+        const ordersLow = decideInvestments(
+            minimalAiDecisionContext({
+                company,
+                macro: macroLow,
+                gameYear: 2035,
+                difficulty: 'hard'
+            })
+        );
+        const ordersHigh = decideInvestments(
+            minimalAiDecisionContext({
+                company,
+                macro: macroHigh,
+                gameYear: 2035,
+                difficulty: 'hard'
+            })
+        );
+        const btcLow = ordersLow.filter(o => o.asset === 'bitcoin' && o.side === 'buy');
+        const btcHigh = ordersHigh.filter(o => o.asset === 'bitcoin' && o.side === 'buy');
         expect(btcLow.length).toBeGreaterThanOrEqual(1);
         expect(btcHigh.length).toBeGreaterThanOrEqual(1);
         const amountLow = btcLow.reduce((sum, o) => sum + (o.amount ?? 0), 0);
@@ -345,12 +390,51 @@ describe('decideInvestments', () => {
         expect(amountLow).toBeGreaterThanOrEqual(100);
     });
 
+    it('hard AI allocates more BTC than medium at the same adoption and cash', () => {
+        const company = minimalCompany({
+            id: 'c1',
+            cash: 500_000,
+            valuation: 1_000_000,
+            portfolio: {
+                stock_index: 0,
+                bond_index: 0,
+                gold: 0,
+                bitcoin: 0,
+                real_estate: 0,
+                player_companies: new Map()
+            }
+        });
+        const macro = minimalMacro({
+            bitcoinAdoption: 25,
+            marketSentiment: 0.5,
+            assetPrices: { stockIndex: 100, bondIndex: 100, gold: 2000, bitcoin: 50000, realEstate: 300000 }
+        });
+        const ordersMedium = decideInvestments(
+            minimalAiDecisionContext({ company, macro, gameYear: 2035, difficulty: 'medium' })
+        );
+        const ordersHard = decideInvestments(
+            minimalAiDecisionContext({ company, macro, gameYear: 2035, difficulty: 'hard' })
+        );
+        const btcMedium = ordersMedium.filter(o => o.asset === 'bitcoin' && o.side === 'buy');
+        const btcHard = ordersHard.filter(o => o.asset === 'bitcoin' && o.side === 'buy');
+        const amtMedium = btcMedium.reduce((s, o) => s + o.amount, 0);
+        const amtHard = btcHard.reduce((s, o) => s + o.amount, 0);
+        expect(amtHard).toBeGreaterThan(amtMedium);
+    });
+
     it('when adoption >= 10, company with 0 BTC gets at least one BTC buy (any difficulty)', () => {
         const company = minimalCompany({
             id: 'c1',
             cash: 500_000,
             valuation: 1_000_000,
-            portfolio: { stock_index: 0, bond_index: 0, gold: 0, bitcoin: 0, real_estate: 0, player_companies: new Map() }
+            portfolio: {
+                stock_index: 0,
+                bond_index: 0,
+                gold: 0,
+                bitcoin: 0,
+                real_estate: 0,
+                player_companies: new Map()
+            }
         });
         const macro = minimalMacro({
             bitcoinAdoption: 15,
@@ -358,14 +442,18 @@ describe('decideInvestments', () => {
             assetPrices: { stockIndex: 100, bondIndex: 100, gold: 2000, bitcoin: 50000, realEstate: 300000 }
         });
         for (const difficulty of ['easy', 'medium', 'hard'] as const) {
-            const orders = decideInvestments({
-                company,
-                macro,
-                gameYear: 2035,
-                difficulty
-            });
-            const btcBuys = orders.filter((o) => o.asset === 'bitcoin' && o.side === 'buy');
-            expect(btcBuys.length, `expected at least one BTC buy for difficulty ${difficulty}`).toBeGreaterThanOrEqual(1);
+            const orders = decideInvestments(
+                minimalAiDecisionContext({
+                    company,
+                    macro,
+                    gameYear: 2035,
+                    difficulty
+                })
+            );
+            const btcBuys = orders.filter(o => o.asset === 'bitcoin' && o.side === 'buy');
+            expect(btcBuys.length, `expected at least one BTC buy for difficulty ${difficulty}`).toBeGreaterThanOrEqual(
+                1
+            );
             const totalBtcAmount = btcBuys.reduce((sum, o) => sum + (o.amount ?? 0), 0);
             expect(totalBtcAmount, `BTC order amount should be >= 100 for ${difficulty}`).toBeGreaterThanOrEqual(100);
         }
@@ -376,7 +464,14 @@ describe('decideInvestments', () => {
             id: 'c1',
             cash: 500_000,
             valuation: 1_000_000,
-            portfolio: { stock_index: 0, bond_index: 0, gold: 0, bitcoin: 0, real_estate: 0, player_companies: new Map() }
+            portfolio: {
+                stock_index: 0,
+                bond_index: 0,
+                gold: 0,
+                bitcoin: 0,
+                real_estate: 0,
+                player_companies: new Map()
+            }
         });
         const macro = minimalMacro({
             bitcoinAdoption: 0,
@@ -384,15 +479,14 @@ describe('decideInvestments', () => {
             inflationRate: 0.08,
             assetPrices: { stockIndex: 100, bondIndex: 100, gold: 2000, bitcoin: 50000, realEstate: 300000 }
         });
-        const context = {
+        const context = minimalAiDecisionContext({
             company,
             macro,
-            otherCompanies: [],
             gameYear: 2035,
-            difficulty: 'medium' as const
-        };
+            difficulty: 'medium'
+        });
         const orders = decideInvestments(context);
-        const goldBuys = orders.filter((o) => o.asset === 'gold' && o.side === 'buy');
+        const goldBuys = orders.filter(o => o.asset === 'gold' && o.side === 'buy');
         expect(goldBuys.length).toBeGreaterThanOrEqual(1);
     });
 
@@ -401,7 +495,14 @@ describe('decideInvestments', () => {
             id: 'c1',
             cash: 500_000,
             valuation: 1_000_000,
-            portfolio: { stock_index: 0, bond_index: 0, gold: 0, bitcoin: 0, real_estate: 0, player_companies: new Map() }
+            portfolio: {
+                stock_index: 0,
+                bond_index: 0,
+                gold: 0,
+                bitcoin: 0,
+                real_estate: 0,
+                player_companies: new Map()
+            }
         });
         const macro = minimalMacro({
             bitcoinAdoption: 0,
@@ -410,15 +511,14 @@ describe('decideInvestments', () => {
             monetaryStandard: 'fiat',
             assetPrices: { stockIndex: 100, bondIndex: 100, gold: 2000, bitcoin: 50000, realEstate: 300000 }
         });
-        const context = {
+        const context = minimalAiDecisionContext({
             company,
             macro,
-            otherCompanies: [],
             gameYear: 2035,
-            difficulty: 'medium' as const
-        };
+            difficulty: 'medium'
+        });
         const orders = decideInvestments(context);
-        const bondBuys = orders.filter((o) => o.asset === 'bond_index' && o.side === 'buy');
+        const bondBuys = orders.filter(o => o.asset === 'bond_index' && o.side === 'buy');
         expect(bondBuys.length).toBeGreaterThanOrEqual(1);
     });
 
@@ -439,17 +539,23 @@ describe('decideInvestments', () => {
             cash: 200_000,
             valuation: 1_000_000,
             aiState: {},
-            portfolio: { stock_index: 0, bond_index: 0, gold: 0, bitcoin: 0, real_estate: 0, player_companies: new Map() }
+            portfolio: {
+                stock_index: 0,
+                bond_index: 0,
+                gold: 0,
+                bitcoin: 0,
+                real_estate: 0,
+                player_companies: new Map()
+            }
         });
         const companies = new Map([[company.id, company]]);
-        const context = {
+        const context = minimalAiDecisionContext({
             company,
             macro,
-            otherCompanies: [],
             gameYear: 2035,
-            difficulty: 'medium' as const,
+            difficulty: 'medium',
             currentDate: addDays(approachDate, 26 * 7)
-        };
+        });
 
         const firstOrders = decideInvestments(context);
         expect(firstOrders).toHaveLength(1);
@@ -461,7 +567,7 @@ describe('decideInvestments', () => {
         expect(company.aiState?.bitcoinStandardConversionCompleted).toBe(true);
 
         const secondOrders = decideInvestments(context);
-        expect(secondOrders.some((order) => order.strategyTag === AI_BITCOIN_STANDARD_CONVERSION_TAG)).toBe(false);
+        expect(secondOrders.some(order => order.strategyTag === AI_BITCOIN_STANDARD_CONVERSION_TAG)).toBe(false);
     });
 
     it('liquidates non-bitcoin assets before bitcoin during cash emergency', () => {
@@ -482,26 +588,27 @@ describe('decideInvestments', () => {
             assetPrices: { stockIndex: 100, bondIndex: 100, gold: 2_000, bitcoin: 50_000, realEstate: 300_000 }
         });
 
-        const orders = decideInvestments({
-            company,
-            macro,
-            gameYear: 2035,
-            difficulty: 'medium'
-        });
+        const orders = decideInvestments(
+            minimalAiDecisionContext({
+                company,
+                macro,
+                gameYear: 2035,
+                difficulty: 'medium'
+            })
+        );
 
-        expect(orders.map((order) => order.asset)).toEqual(['stock_index', 'gold', 'bond_index']);
-        expect(orders.some((order) => order.asset === 'bitcoin')).toBe(false);
+        expect(orders.map(order => order.asset)).toEqual(['stock_index', 'gold', 'bond_index']);
+        expect(orders.some(order => order.asset === 'bitcoin')).toBe(false);
     });
 });
 
 describe('decideLoanRepayment', () => {
-    const baseContext = {
+    const baseContext = minimalAiDecisionContext({
         company: minimalCompany({ id: 'c1', totalDebt: 100_000, cash: 500_000, valuation: 1_000_000 }),
-        macro: {} as any,
-        otherCompanies: [],
+        macro: minimalMacro(),
         gameYear: 2035,
-        difficulty: 'medium' as const
-    };
+        difficulty: 'medium'
+    });
 
     it('returns 0 when no debt', () => {
         const noDebt = minimalCompany({ id: 'c1', totalDebt: 0 });

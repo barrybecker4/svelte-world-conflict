@@ -13,21 +13,10 @@ import {
 } from '$lib/server/api-utils';
 import { getRandomAISetup } from '$lib/game/ai/aiSetup';
 import { startGameLoop } from '$lib/server/game/GameLoopService';
-import {
-    createGameRecord,
-    createGameStateIfActive,
-    createPlayersFromSlots
-} from '$lib/server/game/newGameHelpers';
+import { createGameRecord, createGameStateIfActive, createPlayersFromSlots } from '$lib/server/game/newGameHelpers';
 import { GameStatsService } from '$lib/server/storage/GameStatsService';
 import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifications';
-import type {
-    GameConfiguration,
-    PlayerSetup,
-    PlayerSlot,
-    PlayerRecord,
-    GameState,
-    GameRecord
-} from '$lib/game/types';
+import type { GameConfiguration, PlayerSetup, PlayerSlot, PlayerRecord, GameState, GameRecord } from '$lib/game/types';
 import type { PlayerLike } from 'multiplayer-framework/shared';
 import { logger, findDuplicatePlayerName } from 'multiplayer-framework/shared';
 import { DEFAULT_MIN_PLAYERS } from '$lib/game/constants';
@@ -60,9 +49,7 @@ export async function handleCreateNewGame(body: NewGameBody, platform: App.Platf
     const fetchEnabled = env?.FETCH_INITIAL_ASSET_PRICES !== 'false';
     if (fetchEnabled) {
         const startDate =
-            body.config.startDate instanceof Date
-                ? body.config.startDate
-                : new Date(body.config.startDate as string);
+            body.config.startDate instanceof Date ? body.config.startDate : new Date(body.config.startDate as string);
         const prices = await fetchBtcAndGoldForDate(startDate);
         if (prices) {
             body.config.initialAssetPrices.bitcoinPrice = prices.bitcoinPrice;
@@ -102,8 +89,7 @@ export async function handleCreateNewGame(body: NewGameBody, platform: App.Platf
     logger.info(`Created game ${gameId} with player ${playerId}, status: ${gameStatus}`);
 
     const serializedState = gameState ? serializeGameStateForResponse(gameState) : null;
-    const pendingConfiguration =
-        gameStatus === 'PENDING' ? gameRecord.pendingConfiguration : undefined;
+    const pendingConfiguration = gameStatus === 'PENDING' ? gameRecord.pendingConfiguration : undefined;
 
     return json({
         gameId,
@@ -133,9 +119,10 @@ function validateNewGameBody(body: NewGameBody): Response | null {
     return null;
 }
 
-function computeGameStatusAndType(
-    playerSlots: PlayerSlot[]
-): { gameStatus: 'PENDING' | 'ACTIVE'; gameType: 'MULTIPLAYER' | 'AI' } {
+function computeGameStatusAndType(playerSlots: PlayerSlot[]): {
+    gameStatus: 'PENDING' | 'ACTIVE';
+    gameType: 'MULTIPLAYER' | 'AI';
+} {
     const hasOpenSlots = playerSlots.some(slot => slot.type === 'Open');
     const gameStatus = hasOpenSlots ? 'PENDING' : 'ACTIVE';
     const hasAi = playerSlots.some(s => s.type === 'AI');
@@ -148,9 +135,12 @@ function validateNoDuplicatePlayerNames(players: PlayerRecord[]): Response | nul
         const previous = players.slice(0, index) as unknown as PlayerLike[];
         const duplicate = findDuplicatePlayerName(players[index].name, previous);
         if (duplicate) {
-            return json({
-                error: `Duplicate player name: "${players[index].name}" is already taken`
-            }, { status: 400 });
+            return json(
+                {
+                    error: `Duplicate player name: "${players[index].name}" is already taken`
+                },
+                { status: 400 }
+            );
         }
     }
     return null;
@@ -171,7 +161,7 @@ function buildPlayerSetups(
         const aiSlot = playerSlots.find(s => s.slotIndex === player.slotIndex && s.type === 'AI');
         const baseName = aiSlot?.name ?? `AI Company ${player.slotIndex + 1}`;
         const companyName = player.name || baseName;
-        playerSetups.set(player.slotIndex, getRandomAISetup(companyName));
+        playerSetups.set(player.slotIndex, getRandomAISetup(companyName, aiSlot?.difficulty ?? 'medium'));
     }
     return playerSetups;
 }

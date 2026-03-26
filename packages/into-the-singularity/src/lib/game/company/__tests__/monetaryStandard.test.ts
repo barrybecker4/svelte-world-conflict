@@ -42,9 +42,6 @@ describe('monetaryStandard helpers', () => {
         });
 
         expect(applyMonetaryStandardToDollarAmount(100, fiat)).toBe(125);
-        expect(applyMonetaryStandardToDollarAmount(100, bitcoin)).toBeCloseTo(
-            100 * 0.00002 * Math.pow(0.9, 2),
-            12
-        );
+        expect(applyMonetaryStandardToDollarAmount(100, bitcoin)).toBeCloseTo(100 * 0.00002 * Math.pow(0.9, 2), 12);
     });
 });

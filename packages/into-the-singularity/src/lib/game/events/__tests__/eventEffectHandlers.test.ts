@@ -196,7 +196,9 @@ describe('eventEffectHandlers - fail-fast', () => {
         const macro = minimalMacro();
         expect(() =>
             applyAssetPriceChange(
-                { type: 'asset_price_change', factor: 1.1, description: '' } as unknown as Parameters<typeof applyAssetPriceChange>[0],
+                { type: 'asset_price_change', factor: 1.1, description: '' } as unknown as Parameters<
+                    typeof applyAssetPriceChange
+                >[0],
                 macro
             )
         ).toThrow('asset_price_change requires a valid target');
@@ -274,10 +276,7 @@ describe('eventEffectHandlers - gold_baseline_to_current', () => {
             assetPrices: { stockIndex: 100, bondIndex: 100, gold: 280, bitcoin: 100, realEstate: 100 }
         });
         expect(macro.initialGoldPrice).toBeUndefined();
-        applyEventEffect(
-            { type: 'gold_baseline_to_current', description: 'Gold baseline set to new price' },
-            macro
-        );
+        applyEventEffect({ type: 'gold_baseline_to_current', description: 'Gold baseline set to new price' }, macro);
         expect(macro.initialGoldPrice).toBe(280);
     });
 
@@ -285,10 +284,7 @@ describe('eventEffectHandlers - gold_baseline_to_current', () => {
         const macro = minimalMacro({
             assetPrices: { stockIndex: 100, bondIndex: 100, gold: 0, bitcoin: 100, realEstate: 100 }
         });
-        applyEventEffect(
-            { type: 'gold_baseline_to_current', description: 'Gold baseline set to new price' },
-            macro
-        );
+        applyEventEffect({ type: 'gold_baseline_to_current', description: 'Gold baseline set to new price' }, macro);
         expect(macro.initialGoldPrice).toBe(0);
     });
 
@@ -303,10 +299,7 @@ describe('eventEffectHandlers - gold_baseline_to_current', () => {
                 realEstate: 100
             }
         });
-        applyEventEffect(
-            { type: 'gold_baseline_to_current', description: 'Gold baseline set to new price' },
-            macro
-        );
+        applyEventEffect({ type: 'gold_baseline_to_current', description: 'Gold baseline set to new price' }, macro);
         expect(macro.initialGoldPrice).toBe(25);
         expect(macro.assetPricesAtBtcTransition?.gold).toBe(25);
     });

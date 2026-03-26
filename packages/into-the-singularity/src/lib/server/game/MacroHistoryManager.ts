@@ -12,10 +12,7 @@ import {
     RECENT_YEAR_DAYS
 } from '$lib/game/constants/gameConstants';
 import type { MacroHistoryEntry } from '$lib/game/types';
-import {
-    createMacroSnapshotFromGameState,
-    shouldRecordByGranularity
-} from '$lib/game/utils/macroSnapshotUtils';
+import { createMacroSnapshotFromGameState, shouldRecordByGranularity } from '$lib/game/utils/macroSnapshotUtils';
 
 /** Half-year key: year * 2 + 0 (Jan–Jun) or 1 (Jul–Dec). */
 function getHalfYearKey(date: Date): number {
@@ -45,7 +42,8 @@ function trimMacroHistoryPreservingHalfYearlyAnchors(
     const currentTime = currentDate.getTime();
 
     const sortedByDate = [...history].sort(
-        (a, b) => deserializeDate(a.date as Date | string).getTime() - deserializeDate(b.date as Date | string).getTime()
+        (a, b) =>
+            deserializeDate(a.date as Date | string).getTime() - deserializeDate(b.date as Date | string).getTime()
     );
     const anchorsByHalfYear = new Map<number, MacroHistoryEntry>();
     for (const entry of sortedByDate) {
@@ -65,15 +63,23 @@ function trimMacroHistoryPreservingHalfYearlyAnchors(
             lastYearEntries.push(entry);
         }
     }
-    lastYearEntries.sort((a, b) => deserializeDate(a.date as Date | string).getTime() - deserializeDate(b.date as Date | string).getTime());
+    lastYearEntries.sort(
+        (a, b) =>
+            deserializeDate(a.date as Date | string).getTime() - deserializeDate(b.date as Date | string).getTime()
+    );
 
     const kept: MacroHistoryEntry[] = [...anchors, ...lastYearEntries];
     if (kept.length < maxEntries) {
         const keptTimes = new Set(kept.map(e => deserializeDate(e.date as Date | string).getTime()));
         const older = history.filter(
-            e => deserializeDate(e.date as Date | string).getTime() < oneYearAgoTime && !keptTimes.has(deserializeDate(e.date as Date | string).getTime())
+            e =>
+                deserializeDate(e.date as Date | string).getTime() < oneYearAgoTime &&
+                !keptTimes.has(deserializeDate(e.date as Date | string).getTime())
         );
-        older.sort((a, b) => deserializeDate(b.date as Date | string).getTime() - deserializeDate(a.date as Date | string).getTime());
+        older.sort(
+            (a, b) =>
+                deserializeDate(b.date as Date | string).getTime() - deserializeDate(a.date as Date | string).getTime()
+        );
         for (const e of older) {
             if (kept.length >= maxEntries) break;
             kept.push(e);
@@ -83,13 +89,22 @@ function trimMacroHistoryPreservingHalfYearlyAnchors(
         const anchorTimes = new Set(anchors.map(e => deserializeDate(e.date as Date | string).getTime()));
         const nonAnchors = kept
             .filter(e => !anchorTimes.has(deserializeDate(e.date as Date | string).getTime()))
-            .sort((a, b) => deserializeDate(a.date as Date | string).getTime() - deserializeDate(b.date as Date | string).getTime());
+            .sort(
+                (a, b) =>
+                    deserializeDate(a.date as Date | string).getTime() -
+                    deserializeDate(b.date as Date | string).getTime()
+            );
         const slotsForNonAnchors = maxEntries - anchors.length;
         const keptNonAnchors = nonAnchors.slice(nonAnchors.length - slotsForNonAnchors);
-        return [...anchors, ...keptNonAnchors]
-            .sort((a, b) => deserializeDate(a.date as Date | string).getTime() - deserializeDate(b.date as Date | string).getTime());
+        return [...anchors, ...keptNonAnchors].sort(
+            (a, b) =>
+                deserializeDate(a.date as Date | string).getTime() - deserializeDate(b.date as Date | string).getTime()
+        );
     }
-    kept.sort((a, b) => deserializeDate(a.date as Date | string).getTime() - deserializeDate(b.date as Date | string).getTime());
+    kept.sort(
+        (a, b) =>
+            deserializeDate(a.date as Date | string).getTime() - deserializeDate(b.date as Date | string).getTime()
+    );
     return kept;
 }
 
@@ -137,11 +152,7 @@ export function recordSnapshot(state: GameState): void {
     // Cap by entry count. Preserve one entry per half-year for last 5 years so 5-year chart has data.
     const maxEntries = Math.min(MAX_HISTORY_DAYS, MAX_MACRO_HISTORY_ENTRIES);
     if (state.macroHistory.length > maxEntries) {
-        state.macroHistory = trimMacroHistoryPreservingHalfYearlyAnchors(
-            state.macroHistory,
-            currentDate,
-            maxEntries
-        );
+        state.macroHistory = trimMacroHistoryPreservingHalfYearlyAnchors(state.macroHistory, currentDate, maxEntries);
     }
 
     // Strip companySharePrices from older entries; keep last N for share price charts
@@ -169,11 +180,7 @@ export function updateAssetPrices(state: GameState): void {
 
 function isSameCalendarDay(a: Date, b: Date | string): boolean {
     const d = deserializeDate(b);
-    return (
-        a.getFullYear() === d.getFullYear() &&
-        a.getMonth() === d.getMonth() &&
-        a.getDate() === d.getDate()
-    );
+    return a.getFullYear() === d.getFullYear() && a.getMonth() === d.getMonth() && a.getDate() === d.getDate();
 }
 
 /**

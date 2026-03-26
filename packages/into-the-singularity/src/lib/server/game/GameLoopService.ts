@@ -16,11 +16,7 @@ import { applyGameEndChecks } from './gameEndChecks';
 import { appendGameEndEvent } from './appendGameEndEvent';
 import { processDaysWithEndYearCheck } from './timeControlUtils';
 import { logIfMemoryPressure } from './memoryPressureLogger';
-import {
-    reloadAndMergeGameStateAfterConflict,
-    mergeMacroHistoryIfLonger,
-    type ActiveLoopEntry
-} from './gameLoopMerge';
+import { reloadAndMergeGameStateAfterConflict, mergeMacroHistoryIfLonger, type ActiveLoopEntry } from './gameLoopMerge';
 import {
     deleteActiveLoop,
     getActiveGameState,

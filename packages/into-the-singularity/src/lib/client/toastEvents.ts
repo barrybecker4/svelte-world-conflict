@@ -32,7 +32,7 @@ export function getEventsToToast(
     currentCompanyId: string | null = null
 ): GameEvent[] {
     const filtered = eventLog.filter(
-        (e) =>
+        e =>
             shouldToastEvent(e, currentCompanyId) &&
             !seenToastEventIds.has(e.id) &&
             isEventFromThisGame(getEventTimestamp(e), gameStartDate)

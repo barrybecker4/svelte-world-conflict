@@ -22,7 +22,7 @@ export function appendBlackSwanFallbackFromLog(
 
     const blackSwanEvents = eventLog.filter(isBlackSwanEventWithId);
     const sortedEvents = sortEventLogByTime(blackSwanEvents);
-    const activeEventIds = new Set(activeEvents.map((event) => event.id));
+    const activeEventIds = new Set(activeEvents.map(event => event.id));
 
     for (const logEntry of sortedEvents) {
         const data = logEntry.data as { eventId: string };

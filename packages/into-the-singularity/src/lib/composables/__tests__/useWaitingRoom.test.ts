@@ -110,22 +110,22 @@ describe('useWaitingRoom', () => {
             dispatch,
             getOngameStarted: () => onGameStarted,
             getOngameLeft: () => onGameLeft,
-            setGame: (value) => {
+            setGame: value => {
                 game = value;
             },
-            setLoading: (value) => {
+            setLoading: value => {
                 loading = value;
             },
-            setError: (value) => {
+            setError: value => {
                 error = value;
             },
-            setIsConnected: (value) => {
+            setIsConnected: value => {
                 isConnected = value;
             },
-            setCurrentPlayerId: (value) => {
+            setCurrentPlayerId: value => {
                 currentPlayerId = value;
             },
-            setIsCreator: (value) => {
+            setIsCreator: value => {
                 isCreator = value;
             }
         });

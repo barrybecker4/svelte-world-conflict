@@ -4,10 +4,7 @@ import { getProposalValues } from './policyProposalUtils';
 const MILLISECONDS_PER_SECOND = 1000;
 const SECONDS_PER_MINUTE = 60;
 
-export function formatPolicyCountdown(
-    deadlineAt: number | undefined,
-    now: number
-): string | null {
+export function formatPolicyCountdown(deadlineAt: number | undefined, now: number): string | null {
     if (deadlineAt == null) return null;
     const remainingMilliseconds = Math.max(0, deadlineAt - now);
     const totalSeconds = Math.floor(remainingMilliseconds / MILLISECONDS_PER_SECOND);
@@ -16,10 +13,7 @@ export function formatPolicyCountdown(
     return `${minutes}:${seconds}`;
 }
 
-function hasPlayerVoted(
-    question: PendingPolicyQuestion,
-    playerId: string | null
-): boolean {
+function hasPlayerVoted(question: PendingPolicyQuestion, playerId: string | null): boolean {
     if (!playerId) return false;
     const votes = question.votes;
     if (votes instanceof Map) return votes.has(playerId);
@@ -61,7 +55,7 @@ export function getFirstUnresolvedPendingPolicyQuestion(
 export function getHasPolicyVotePending(macro: MacroState | null): boolean {
     const pendingQuestions = macro?.pendingPolicyQuestions;
     if (!pendingQuestions) return false;
-    return pendingQuestions.some((question) => !question.resolved);
+    return pendingQuestions.some(question => !question.resolved);
 }
 
 export function getHasDealPending(

@@ -13,9 +13,10 @@ export function updateFearIndexMeanReversion(macro: MacroState): void {
 }
 
 function getNormalizedStability(macro: MacroState): { current: number; isZeroToOne: boolean } {
-    const raw = typeof macro.politicalStability === 'number'
-        ? macro.politicalStability
-        : POLITICAL_STABILITY_BASELINE_NORMALIZED;
+    const raw =
+        typeof macro.politicalStability === 'number'
+            ? macro.politicalStability
+            : POLITICAL_STABILITY_BASELINE_NORMALIZED;
     const isZeroToOne = raw <= 1;
     const current = isZeroToOne ? raw : raw / 100;
     return { current, isZeroToOne };

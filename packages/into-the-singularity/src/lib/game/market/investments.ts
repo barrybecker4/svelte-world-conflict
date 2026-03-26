@@ -4,10 +4,7 @@ import type { Company, MacroState, InvestmentOrder, Portfolio } from '$lib/game/
 import type { TradableAsset } from '$lib/game/types/events';
 import { getCompanyByFounderId } from '$lib/game/utils/companyUtils';
 import { isTradableAsset, getAssetPrice } from './assetKeys';
-import {
-    BTC_PRE_TRADE_IMPACT_FRACTION,
-    BTC_TRADE_FEE_RATE
-} from '$lib/game/constants/gameConstants';
+import { BTC_PRE_TRADE_IMPACT_FRACTION, BTC_TRADE_FEE_RATE } from '$lib/game/constants/gameConstants';
 import {
     applyBtcScarcityPricing,
     applyLargeBtcTradeImpact,
@@ -34,7 +31,8 @@ export function executeImmediateStakeSell(
     if (typeof quantity !== 'number' || quantity <= 0) return { success: false, error: 'Invalid quantity' };
     const targetCompany = getCompanyByFounderId(companies, founderId);
     if (!targetCompany) return { success: false, error: 'Company not found' };
-    if (targetCompany.status !== 'active') return { success: false, error: 'Cannot sell stake in an acquired or bankrupt company' };
+    if (targetCompany.status !== 'active')
+        return { success: false, error: 'Cannot sell stake in an acquired or bankrupt company' };
     if (!company.portfolio || typeof company.portfolio !== 'object') {
         company.portfolio = createEmptyPortfolio();
     }
@@ -133,8 +131,7 @@ function executeSell(
     portfolio: Portfolio
 ): { error?: string } {
     if (typeof order.asset === 'string') {
-        if (portfolio[order.asset] < quantity)
-            return { error: `Insufficient ${order.asset} holdings` };
+        if (portfolio[order.asset] < quantity) return { error: `Insufficient ${order.asset} holdings` };
         portfolio[order.asset] -= quantity;
         company.cash += quantity * price;
         return {};
@@ -184,8 +181,7 @@ function executeBtcSell(
     macro: MacroState,
     companies: Map<string, Company>
 ): { error?: string; executedPrice?: number } {
-    const preImpact =
-        computeBtcTradeImpact('sell', quantity, macro, companies) * BTC_PRE_TRADE_IMPACT_FRACTION;
+    const preImpact = computeBtcTradeImpact('sell', quantity, macro, companies) * BTC_PRE_TRADE_IMPACT_FRACTION;
     const executedPrice = price * (1 - preImpact);
     const sellResult = executeSell(company, order, executedPrice, quantity, portfolio);
     if (sellResult.error) return sellResult;
@@ -234,15 +230,7 @@ function executeMarketOrder(
     } else {
         quantity = order.amount;
         if (isBtc) {
-            const sellResult = executeBtcSell(
-                company,
-                order,
-                price,
-                quantity,
-                portfolio,
-                macro,
-                companies
-            );
+            const sellResult = executeBtcSell(company, order, price, quantity, portfolio, macro, companies);
             if (sellResult.error) return { success: false, error: sellResult.error };
             price = sellResult.executedPrice!;
         } else {

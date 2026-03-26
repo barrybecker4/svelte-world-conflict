@@ -37,7 +37,9 @@ describe('deserializeMacroState', () => {
 
     it('defaults achievedMilestoneDates and effectiveUnlockYears when absent or invalid', () => {
         expect(deserializeMacroState(minimalMacro() as any).achievedMilestoneDates).toEqual({});
-        expect(deserializeMacroState(minimalMacro({ achievedMilestoneDates: [] }) as any).achievedMilestoneDates).toEqual({});
+        expect(
+            deserializeMacroState(minimalMacro({ achievedMilestoneDates: [] }) as any).achievedMilestoneDates
+        ).toEqual({});
         expect(deserializeMacroState(minimalMacro() as any).effectiveUnlockYears).toBeUndefined();
     });
 });
@@ -77,9 +79,7 @@ describe('deserializeMacroState techProgressMultiplier', () => {
 describe('deserializeMacroState assetPrices.bitcoin', () => {
     it('throws when assetPrices.bitcoin is missing', () => {
         const raw = minimalMacro({ assetPrices: { stockIndex: 5000 } });
-        expect(() => deserializeMacroState(raw as any)).toThrow(
-            /assetPrices\.bitcoin must be a positive number/
-        );
+        expect(() => deserializeMacroState(raw as any)).toThrow(/assetPrices\.bitcoin must be a positive number/);
     });
 
     it('throws when assetPrices.bitcoin is invalid', () => {

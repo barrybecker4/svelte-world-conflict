@@ -10,11 +10,6 @@ export function updateMarketSentiment(macro: MacroState): void {
     const rawFundamental = calculateFundamentalSentiment(macro);
     const fundamentalSentiment = Math.max(0, Math.min(1, rawFundamental));
     const boundedNoise = (Math.random() - 0.5) * 2 * SENTIMENT_NOISE_SCALE;
-    const next = adjustmentStep(
-        macro.marketSentiment,
-        fundamentalSentiment,
-        SENTIMENT_ADJUSTMENT_LAMBDA,
-        1
-    );
+    const next = adjustmentStep(macro.marketSentiment, fundamentalSentiment, SENTIMENT_ADJUSTMENT_LAMBDA, 1);
     macro.marketSentiment = Math.max(0, Math.min(1, next + boundedNoise));
 }

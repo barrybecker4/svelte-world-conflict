@@ -102,15 +102,11 @@ export function validateAndMergeWeeklyBudget(data: unknown, previous: WeeklyBudg
     }
 
     const hiring =
-        d.hiringPlan === undefined
-            ? previous.hiringPlan
-            : parseHiringPlan(d.hiringPlan, previous.hiringPlan);
+        d.hiringPlan === undefined ? previous.hiringPlan : parseHiringPlan(d.hiringPlan, previous.hiringPlan);
     if (typeof hiring === 'string') return hiring;
 
     const orders =
-        d.investmentOrders === undefined
-            ? previous.investmentOrders
-            : parseInvestmentOrders(d.investmentOrders);
+        d.investmentOrders === undefined ? previous.investmentOrders : parseInvestmentOrders(d.investmentOrders);
     if (typeof orders === 'string') return orders;
 
     const loanRequest = d.loanRequest;

@@ -19,7 +19,10 @@ describe('applyGameStateUpdate', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         getStoreMock.mockReturnValue(null);
-        vi.stubGlobal('fetch', vi.fn(() => Promise.resolve({ ok: true } as Response)));
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(() => Promise.resolve({ ok: true } as Response))
+        );
     });
 
     it('sends reconnect and rate vote for active company once', () => {

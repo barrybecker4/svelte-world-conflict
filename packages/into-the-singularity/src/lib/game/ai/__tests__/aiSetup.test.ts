@@ -1,9 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import {
-    INDUSTRY_IDS,
-    LOCATION_IDS,
-    STARTING_TIER_IDS
-} from '$lib/game/constants';
+import { INDUSTRY_IDS, LOCATION_IDS, STARTING_TIER_IDS } from '$lib/game/constants';
 import { getRandomAISetup } from '../aiSetup';
 
 afterEach(() => {
@@ -38,5 +34,12 @@ describe('getRandomAISetup', () => {
         expect(INDUSTRY_IDS).toContain(setup.industry);
         expect(LOCATION_IDS).toContain(setup.location);
         expect(STARTING_TIER_IDS).toContain(setup.startingTier);
+    });
+
+    it('hard difficulty prefers stronger industries and medium-or-large tier when random is low', () => {
+        vi.spyOn(Math, 'random').mockReturnValue(0);
+        const setup = getRandomAISetup('Atlas', 'hard');
+        expect(['ai_ml', 'semiconductors', 'biotech']).toContain(setup.industry);
+        expect(['medium', 'large']).toContain(setup.startingTier);
     });
 });

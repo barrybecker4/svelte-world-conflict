@@ -12,9 +12,7 @@ export function executeAlliance(
         id: uuidv4(),
         members: [fromCompany.id, toCompany.id],
         createdAt: new Date(gameState.currentDate),
-        expiresAt: terms.allianceDuration
-            ? addDays(new Date(gameState.currentDate), terms.allianceDuration)
-            : null,
+        expiresAt: terms.allianceDuration ? addDays(new Date(gameState.currentDate), terms.allianceDuration) : null,
         sharedResearch: terms.sharedResearch || false,
         nonAggression: terms.nonAggression || false,
         tradeBenefits: terms.tradeBenefits || false

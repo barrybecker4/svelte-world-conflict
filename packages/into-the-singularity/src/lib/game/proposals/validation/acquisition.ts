@@ -1,10 +1,6 @@
 import type { Company, ProposalTerms } from '../../types';
 
-export function validateAcquisition(
-    terms: ProposalTerms,
-    acquirer: Company,
-    target: Company
-): string | null {
+export function validateAcquisition(terms: ProposalTerms, acquirer: Company, target: Company): string | null {
     const price = terms.acquisitionPrice ?? 0;
     if (price <= 0) return 'Acquisition price must be positive';
     const stockVsCash = terms.stockVsCash ?? 0;

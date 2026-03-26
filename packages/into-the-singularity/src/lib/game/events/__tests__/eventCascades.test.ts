@@ -30,7 +30,7 @@ function minimalState(): GameState {
 describe('queueCascadeTriggers', () => {
     it('queues exactly one exclusive cascade outcome', () => {
         const state = minimalState();
-        const event = BLACK_SWAN_EVENTS.find((candidate) => candidate.id === 'alien_contact');
+        const event = BLACK_SWAN_EVENTS.find(candidate => candidate.id === 'alien_contact');
         if (!event) {
             throw new Error('alien_contact event not found');
         }

@@ -154,7 +154,11 @@ const GLOBAL_CBDC_LAUNCH_EVENT: BlackSwanEvent = {
     duration: { type: 'months', count: 6 },
     assetsAffected: ['stock_index'],
     primaryEffects: [
-        { type: 'fiat_confidence_change', absolute: 8, description: 'Fiat confidence increases 8 points (state money legitimized)' },
+        {
+            type: 'fiat_confidence_change',
+            absolute: 8,
+            description: 'Fiat confidence increases 8 points (state money legitimized)'
+        },
         { type: 'regulatory_change', absolute: 0.15, description: 'Regulatory environment increases 15%' }
     ],
     secondaryEffects: [

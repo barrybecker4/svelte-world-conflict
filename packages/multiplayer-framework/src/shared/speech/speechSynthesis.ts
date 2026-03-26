@@ -33,7 +33,7 @@ function loadVoices(): SpeechSynthesisVoice[] {
 export function ensureVoicesLoaded(): Promise<SpeechSynthesisVoice[]> {
     const cached = loadVoices();
     if (cached.length > 0) return Promise.resolve(cached);
-    return new Promise((resolve) => {
+    return new Promise(resolve => {
         if (typeof window === 'undefined') {
             resolve([]);
             return;
@@ -69,8 +69,8 @@ export const PLEASANT_FEMALE_NAMES: readonly string[] = [
 
 function voiceScoreNatural(name: string): number {
     const lower = name.toLowerCase();
-    if (NATURAL_HINTS.some((h) => lower.includes(h))) return 10;
-    if (PLEASANT_FEMALE_NAMES.some((n) => lower.includes(n))) return 8;
+    if (NATURAL_HINTS.some(h => lower.includes(h))) return 10;
+    if (PLEASANT_FEMALE_NAMES.some(n => lower.includes(n))) return 8;
     if (lower.includes('female')) return 5;
     return 0;
 }
@@ -78,27 +78,27 @@ function voiceScoreNatural(name: string): number {
 function selectVoice(preset: VoicePreset, voices: SpeechSynthesisVoice[]): SpeechSynthesisVoice | null {
     if (voices.length === 0) return null;
     if (preset === 'default') {
-        const en = voices.filter((v) => v.lang.startsWith('en'));
+        const en = voices.filter(v => v.lang.startsWith('en'));
         const byScore = (en.length ? en : voices)
             .slice()
             .sort((a, b) => voiceScoreNatural(b.name) - voiceScoreNatural(a.name));
         return byScore[0] ?? voices[0];
     }
     if (preset === 'urgent') {
-        const en = voices.filter((v) => v.lang.startsWith('en'));
+        const en = voices.filter(v => v.lang.startsWith('en'));
         const pool = en.length ? en : voices;
         const byScore = pool.slice().sort((a, b) => voiceScoreNatural(b.name) - voiceScoreNatural(a.name));
         return byScore[0] ?? voices[0];
     }
     if (preset === 'pleasant_female') {
-        const en = voices.filter((v) => v.lang.startsWith('en'));
+        const en = voices.filter(v => v.lang.startsWith('en'));
         const pool = en.length ? en : voices;
-        const withScores = pool.map((v) => ({
+        const withScores = pool.map(v => ({
             voice: v,
             natural: voiceScoreNatural(v.name),
             female:
                 v.name.toLowerCase().includes('female') ||
-                PLEASANT_FEMALE_NAMES.some((n) => v.name.toLowerCase().includes(n)),
+                PLEASANT_FEMALE_NAMES.some(n => v.name.toLowerCase().includes(n)),
             remote: !v.localService
         }));
         withScores.sort((a, b) => {
@@ -151,7 +151,7 @@ export function speak(text: string, options?: SpeechOptions): void {
         return;
     }
 
-    ensureVoicesLoaded().then((loaded) => {
+    ensureVoicesLoaded().then(loaded => {
         trySetVoice(loaded);
         if (getSynth()) getSynth()!.speak(utterance);
     });

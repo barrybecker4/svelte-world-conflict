@@ -49,11 +49,9 @@ export class OpenGamesManager {
     }
 
     getSlotInfo(game: OpenGameDisplay, slotIndex: number): BaseSlotInfo & { canJoin: boolean } {
-        const base = getSlotInfoFromGame(
-            { players: game.players, pendingConfiguration: undefined },
-            slotIndex,
-            { maxPlayers: 2 }
-        );
+        const base = getSlotInfoFromGame({ players: game.players, pendingConfiguration: undefined }, slotIndex, {
+            maxPlayers: 2
+        });
         const player = game.players?.find(p => p.slotIndex === slotIndex);
         if (slotIndex === 0 && player?.name) {
             return { ...base, type: 'creator', name: player.name, canJoin: false };

@@ -12,7 +12,7 @@ vi.mock('$lib/utils/fetchWithConflictRetry', () => ({
     fetchWithConflictRetry: mocks.fetchWithConflictRetry
 }));
 
-vi.mock('$lib/composables/timeRateHelpers', async (importOriginal) => {
+vi.mock('$lib/composables/timeRateHelpers', async importOriginal => {
     const original = await importOriginal<typeof import('../timeRateHelpers')>();
     return {
         ...original,

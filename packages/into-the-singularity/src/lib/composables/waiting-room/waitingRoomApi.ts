@@ -24,9 +24,7 @@ export async function fetchWaitingRoomGame(gameId: string): Promise<WaitingRoomG
     return payload as WaitingRoomGame;
 }
 
-export async function startWaitingRoomGame(
-    gameId: string
-): Promise<{ status?: string }> {
+export async function startWaitingRoomGame(gameId: string): Promise<{ status?: string }> {
     const response = await fetch(`/api/game/${gameId}/start`, { method: 'POST' });
     const payload = await parseJsonOrNull(response);
     if (!response.ok) {
@@ -36,10 +34,7 @@ export async function startWaitingRoomGame(
     return (payload ?? {}) as { status?: string };
 }
 
-export async function leaveWaitingRoomGame(
-    gameId: string,
-    playerId: string
-): Promise<WaitingRoomLeaveResult | null> {
+export async function leaveWaitingRoomGame(gameId: string, playerId: string): Promise<WaitingRoomLeaveResult | null> {
     const response = await fetch(`/api/game/${gameId}/leave`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

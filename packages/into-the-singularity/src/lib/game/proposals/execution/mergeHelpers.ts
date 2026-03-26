@@ -1,10 +1,6 @@
 import type { Company } from '../../types';
 
-export function addLicensedMilestones(
-    licensee: Company,
-    licensorId: string,
-    milestoneIds: string[]
-): void {
+export function addLicensedMilestones(licensee: Company, licensorId: string, milestoneIds: string[]): void {
     if (milestoneIds.length === 0) return;
     if (!licensee.techState.licensedMilestones) {
         licensee.techState.licensedMilestones = new Map();

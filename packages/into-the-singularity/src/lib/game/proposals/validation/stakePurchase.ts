@@ -1,10 +1,6 @@
 import type { Company, ProposalTerms } from '../../types';
 
-export function validateStakePurchase(
-    terms: ProposalTerms,
-    buyer: Company,
-    target: Company
-): string | null {
+export function validateStakePurchase(terms: ProposalTerms, buyer: Company, target: Company): string | null {
     const shares = terms.sharesRequested ?? 0;
     if (shares <= 0) return 'Shares requested must be positive';
     const pricePerShare = terms.pricePerShare ?? target.sharePrice;

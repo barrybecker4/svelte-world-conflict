@@ -1,9 +1,6 @@
 import type { AIEmployeeCounts, Company, MacroState } from '$lib/game/types';
 import { getAIMonthlyCost } from '$lib/game/constants';
-import {
-    applyBitcoinStandardAmount,
-    getSimulatedGameYear
-} from '$lib/game/company/monetary/monetaryStandard';
+import { applyBitcoinStandardAmount, getSimulatedGameYear } from '$lib/game/company/monetary/monetaryStandard';
 import { hasEffectiveMilestone } from '$lib/game/company/tech/techAdvantage';
 
 function getTimeBasedEffectiveness(gameYear: number): number {

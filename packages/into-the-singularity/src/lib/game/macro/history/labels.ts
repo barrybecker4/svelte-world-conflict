@@ -15,10 +15,7 @@ function formatMonthLabel(date: Date): string {
     return date.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
 }
 
-export function formatDateLabel(
-    date: Date,
-    granularity: 'day' | 'week' | 'month' | 'year' | 'halfYear'
-): string {
+export function formatDateLabel(date: Date, granularity: 'day' | 'week' | 'month' | 'year' | 'halfYear'): string {
     if (granularity === 'day') return formatDayLabel(date);
     if (granularity === 'week') return `Week ${getWeekNumber(date)}`;
     if (granularity === 'month') return formatMonthLabel(date);

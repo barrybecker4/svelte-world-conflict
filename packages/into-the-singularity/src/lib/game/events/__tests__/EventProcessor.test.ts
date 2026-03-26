@@ -279,7 +279,13 @@ describe('processBlackSwanEvents', () => {
                 ...minimalGameState().macro,
                 monetaryStandard: 'bitcoin',
                 occurredEventIds: [],
-                assetPrices: { stockIndex: 100, bondIndex: bondPrice, gold: 2000, bitcoin: btcPrice, realEstate: 300_000 }
+                assetPrices: {
+                    stockIndex: 100,
+                    bondIndex: bondPrice,
+                    gold: 2000,
+                    bitcoin: btcPrice,
+                    realEstate: 300_000
+                }
             } as unknown as MacroState,
             companies: new Map([['c1', company]])
         });
@@ -310,7 +316,13 @@ describe('processBlackSwanEvents', () => {
                 monetaryStandard: 'bitcoin',
                 occurredEventIds: [],
                 btcCirculatingSupply: supply,
-                assetPrices: { stockIndex: 100, bondIndex: bondPrice, gold: 2000, bitcoin: btcPrice, realEstate: 300_000 }
+                assetPrices: {
+                    stockIndex: 100,
+                    bondIndex: bondPrice,
+                    gold: 2000,
+                    bitcoin: btcPrice,
+                    realEstate: 300_000
+                }
             } as unknown as MacroState,
             companies: new Map([
                 ['a', companyA],
@@ -327,8 +339,8 @@ describe('processBlackSwanEvents', () => {
         expect(companyA.portfolio.bitcoin).toBe(0);
         expect(companyB.portfolio.bitcoin).toBe(0);
         expect(state.macro.assetPrices.bitcoin).toBeCloseTo(effectiveBtcPrice, 5);
-        const btcShareA = maxGameHoldings * (1_000_000 * bondPrice) / totalBondDollars;
-        const btcShareB = maxGameHoldings * (500_000 * bondPrice) / totalBondDollars;
+        const btcShareA = (maxGameHoldings * (1_000_000 * bondPrice)) / totalBondDollars;
+        const btcShareB = (maxGameHoldings * (500_000 * bondPrice)) / totalBondDollars;
         expect(companyA.cash).toBeCloseTo(1_000_000 / effectiveBtcPrice + btcShareA, 0);
         expect(companyB.cash).toBeCloseTo(1_000_000 / effectiveBtcPrice + btcShareB, 0);
         const btcPerDollar = 1 / effectiveBtcPrice;
@@ -363,7 +375,8 @@ describe('processBlackSwanEvents', () => {
         expect(bitcoinStandardCascade!.triggerDate.getFullYear()).toBe(sixMonthsLater.getFullYear());
         expect(bitcoinStandardCascade!.triggerDate.getMonth()).toBe(sixMonthsLater.getMonth());
         const logEntry = state.eventLog.find(
-            (e) => e.type === 'world_event' && (e.data as { eventId?: string })?.eventId === 'bitcoin_standard_approaching'
+            e =>
+                e.type === 'world_event' && (e.data as { eventId?: string })?.eventId === 'bitcoin_standard_approaching'
         );
         expect(logEntry).toBeDefined();
         expect(logEntry?.description).not.toContain('{TRANSITION_DATE}');
@@ -385,7 +398,9 @@ describe('processBlackSwanEvents', () => {
                 pendingCascades: [{ eventId: 'bitcoin_standard', triggerDate: currentDate }],
                 assetPrices: { stockIndex: 100, bondIndex: 100, gold: 2000, bitcoin: btcPrice, realEstate: 300_000 }
             } as unknown as MacroState,
-            companies: new Map([['c1', minimalCompany({ id: 'c1', cash: cashDollars, portfolio: createEmptyPortfolio() })]])
+            companies: new Map([
+                ['c1', minimalCompany({ id: 'c1', cash: cashDollars, portfolio: createEmptyPortfolio() })]
+            ])
         });
 
         processBlackSwanEvents(state);

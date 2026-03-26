@@ -9,10 +9,7 @@ import {
     getBtcDisplayPrice
 } from '../currencyDisplay';
 import type { MacroState } from '$lib/game/types';
-import {
-    BTC_AVAILABLE_SUPPLY,
-    EXTERNAL_BTC_HOLDING_FRACTION
-} from '$lib/game/constants/gameConstants';
+import { BTC_AVAILABLE_SUPPLY, EXTERNAL_BTC_HOLDING_FRACTION } from '$lib/game/constants/gameConstants';
 
 describe('CurrencyDisplay', () => {
     let macro: MacroState;

@@ -14,9 +14,7 @@ describe('useMacroHistory helpers', () => {
         };
         const broadcastHistory = [{ week: 2 }];
 
-        expect(getChartMacroHistory(fetched as never, broadcastHistory as never)).toEqual([
-            { week: 1 }
-        ]);
+        expect(getChartMacroHistory(fetched as never, broadcastHistory as never)).toEqual([{ week: 1 }]);
         expect(getChartCurrentDate(fetched as never, '2026-02-02')).toBe('2026-01-01T00:00:00.000Z');
     });
 

@@ -33,16 +33,10 @@ function applyNetCashToValuation(
     let maxCashContribution = annualRevenue * 2;
 
     if (monetaryStandard === 'bitcoin' && netCash > 0) {
-        maxCashContribution = Math.max(
-            maxCashContribution,
-            Math.min(netCash * cashWeight, annualRevenue * 10)
-        );
+        maxCashContribution = Math.max(maxCashContribution, Math.min(netCash * cashWeight, annualRevenue * 10));
     }
 
-    const netCashAdjustment =
-        netCash >= 0
-            ? Math.min(maxCashContribution, netCash * cashWeight)
-            : netCash * 0.8;
+    const netCashAdjustment = netCash >= 0 ? Math.min(maxCashContribution, netCash * cashWeight) : netCash * 0.8;
 
     return operationalValuation + netCashAdjustment;
 }
@@ -52,11 +46,7 @@ function getCompanyBeta(companyId: string): number {
     return 0.6 + 0.4 * rng.next();
 }
 
-function applyStockIndexEvents(
-    valuation: number,
-    macro: MacroState,
-    companyId: string
-): number {
+function applyStockIndexEvents(valuation: number, macro: MacroState, companyId: string): number {
     const stockIndexFactors = macro.stockIndexEventFactors;
     if (stockIndexFactors == null || Object.keys(stockIndexFactors).length === 0) {
         return valuation;
@@ -74,7 +64,10 @@ function getEffectiveVelocityForValuation(macro: MacroState): number {
     return GDP_VELOCITY_AT_BTC_TRANSITION + GDP_VELOCITY_MAX_EXTRA_FROM_AI * Math.sqrt(aiShare);
 }
 
-function calculateCommonValuationMultiple(company: Company, macro: MacroState): {
+function calculateCommonValuationMultiple(
+    company: Company,
+    macro: MacroState
+): {
     budgetEfficiency: number;
     effectiveMultiple: number;
 } {
@@ -112,10 +105,7 @@ function calculateBitcoinOperationalValuation(
     return allocableSupply * revenueShare * (effectiveMultiple / effectiveVelocity);
 }
 
-function calculateNominalOperationalValuation(
-    annualRevenue: number,
-    effectiveMultiple: number
-): number {
+function calculateNominalOperationalValuation(annualRevenue: number, effectiveMultiple: number): number {
     return annualRevenue * effectiveMultiple;
 }
 
@@ -150,12 +140,7 @@ export function calculateValuation(company: Company, macro: MacroState): number 
             ? calculateBitcoinOperationalValuation(annualRevenue, macro, effectiveMultiple)
             : calculateNominalOperationalValuation(annualRevenue, effectiveMultiple);
 
-    let valuation = applyNetCashToValuation(
-        operationalValuation,
-        company,
-        annualRevenue,
-        macro.monetaryStandard
-    );
+    let valuation = applyNetCashToValuation(operationalValuation, company, annualRevenue, macro.monetaryStandard);
     valuation = applyStockIndexEvents(valuation, macro, company.id);
     valuation = applyBitcoinEarningsCap(valuation, company, annualRevenue, macro);
     return Math.max(0, valuation);

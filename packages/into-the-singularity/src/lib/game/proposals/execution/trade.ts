@@ -26,12 +26,7 @@ function transferShares(from: Company, to: Company, playerId: string, amount: nu
     to.portfolio.player_companies.set(playerId, toCurrent + amount);
 }
 
-function transferItem(
-    item: TradeItem,
-    from: Company,
-    to: Company,
-    macro?: MacroState
-): void {
+function transferItem(item: TradeItem, from: Company, to: Company, macro?: MacroState): void {
     switch (item.type) {
         case 'cash':
             transferCash(from, to, item.amount);

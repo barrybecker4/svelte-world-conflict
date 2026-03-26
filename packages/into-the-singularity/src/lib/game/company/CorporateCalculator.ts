@@ -30,27 +30,15 @@ export class CorporateCalculator {
         return calculateCurrentTAM(industry, macro);
     }
 
-    static calculateAICosts(
-        aiEmployees: AIEmployeeCounts,
-        macro: MacroState,
-        gameYear?: number
-    ): number {
+    static calculateAICosts(aiEmployees: AIEmployeeCounts, macro: MacroState, gameYear?: number): number {
         return calculateAICosts(aiEmployees, macro, gameYear);
     }
 
-    static calculateAIProductivityMultiplier(
-        company: Company,
-        macro: MacroState,
-        gameYear?: number
-    ): number {
+    static calculateAIProductivityMultiplier(company: Company, macro: MacroState, gameYear?: number): number {
         return calculateAIProductivityMultiplier(company, macro, gameYear);
     }
 
-    static calculateEffectiveAICostPerHumanEquivalent(
-        company: Company,
-        macro: MacroState,
-        gameYear?: number
-    ): number {
+    static calculateEffectiveAICostPerHumanEquivalent(company: Company, macro: MacroState, gameYear?: number): number {
         return calculateEffectiveAICostPerHumanEquivalent(company, macro, gameYear);
     }
 

@@ -1,8 +1,5 @@
 import type { MacroState } from '$lib/game/types';
-import {
-    BTC_AVAILABLE_SUPPLY,
-    EXTERNAL_BTC_HOLDING_FRACTION
-} from '$lib/game/constants/gameConstants';
+import { BTC_AVAILABLE_SUPPLY, EXTERNAL_BTC_HOLDING_FRACTION } from '$lib/game/constants/gameConstants';
 
 export function getBtcPerDollarForDisplay(macro: MacroState | null | undefined): number {
     if (!macro || macro.monetaryStandard !== 'bitcoin') return 1;
@@ -23,10 +20,7 @@ export function toNumeraireForDisplay(amountDollars: number, macro: MacroState |
     return amountDollars * bitcoinPerDollar;
 }
 
-export function toNumeraireForDisplayCost(
-    amountDollars: number,
-    macro: MacroState | null | undefined
-): number {
+export function toNumeraireForDisplayCost(amountDollars: number, macro: MacroState | null | undefined): number {
     if (!macro || macro.monetaryStandard !== 'bitcoin') return amountDollars;
 
     const bitcoinPerDollar = getBtcPerDollarForDisplay(macro);

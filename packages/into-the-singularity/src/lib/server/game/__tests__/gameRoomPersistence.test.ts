@@ -7,8 +7,8 @@ import type { GameRecord, GameState } from '$lib/game/types';
 describe('saveGameWithVersionRetry', () => {
     it('succeeds on first save and does not call setFromReloaded', async () => {
         const reloaded: GameRecord[] = [];
-        const getRecord = vi.fn(() => ({ gameId: 'g1', lastUpdateAt: 100 } as GameRecord));
-        const getState = vi.fn(() => ({} as GameState));
+        const getRecord = vi.fn(() => ({ gameId: 'g1', lastUpdateAt: 100 }) as GameRecord);
+        const getState = vi.fn(() => ({}) as GameState);
         const setFromReloaded = vi.fn((r: GameRecord) => reloaded.push(r));
         const saveGame = vi.fn().mockResolvedValue(undefined);
         const getGame = vi.fn();
@@ -58,16 +58,16 @@ describe('saveGameWithVersionRetry', () => {
     });
 
     it('throws VersionConflictError when reloaded is null', async () => {
-        const getRecord = vi.fn(() => ({ gameId: 'g1', lastUpdateAt: 100 } as GameRecord));
-        const getState = vi.fn(() => ({} as GameState));
+        const getRecord = vi.fn(() => ({ gameId: 'g1', lastUpdateAt: 100 }) as GameRecord);
+        const getState = vi.fn(() => ({}) as GameState);
         const setFromReloaded = vi.fn();
         const saveGame = vi.fn().mockRejectedValue(new VersionConflictError('g1', 100, 200, 'conflict'));
         const getGame = vi.fn().mockResolvedValue(null);
         const storage = { saveGame, getGame } as unknown as GameStorage;
 
-        await expect(
-            saveGameWithVersionRetry(storage, getRecord, getState, setFromReloaded)
-        ).rejects.toThrow(VersionConflictError);
+        await expect(saveGameWithVersionRetry(storage, getRecord, getState, setFromReloaded)).rejects.toThrow(
+            VersionConflictError
+        );
         expect(setFromReloaded).not.toHaveBeenCalled();
     });
 });

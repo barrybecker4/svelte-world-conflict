@@ -63,9 +63,7 @@ describe('sharePriceWarnings', () => {
         it('returns null when no share_price_warning events', () => {
             expect(getLastSharePriceWarningTimestampMs([])).toBe(null);
             expect(
-                getLastSharePriceWarningTimestampMs([
-                    { type: 'company_bankrupt', timestamp: new Date() } as never
-                ])
+                getLastSharePriceWarningTimestampMs([{ type: 'company_bankrupt', timestamp: new Date() } as never])
             ).toBe(null);
         });
         it('returns timestamp of most recent share_price_warning', () => {
@@ -190,17 +188,7 @@ describe('sharePriceWarnings', () => {
 
         it('returns false when tickCount below grace period', () => {
             expect(
-                wouldCompanyEmitSharePriceWarning(
-                    activeCompany,
-                    1,
-                    39,
-                    50,
-                    39,
-                    baseline,
-                    true,
-                    nowMs,
-                    lastWarnedEmpty
-                )
+                wouldCompanyEmitSharePriceWarning(activeCompany, 1, 39, 50, 39, baseline, true, nowMs, lastWarnedEmpty)
             ).toBe(false);
         });
     });

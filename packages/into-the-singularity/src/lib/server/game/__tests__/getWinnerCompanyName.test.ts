@@ -2,7 +2,9 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { getWinnerCompanyName } from '../getWinnerCompanyName';
 import type { GameRecord, GameState } from '$lib/game/types';
 
-vi.mock('multiplayer-framework/shared', () => ({ logger: { warn: vi.fn(), error: vi.fn(), info: vi.fn(), debug: vi.fn() } }));
+vi.mock('multiplayer-framework/shared', () => ({
+    logger: { warn: vi.fn(), error: vi.fn(), info: vi.fn(), debug: vi.fn() }
+}));
 
 function gameRecord(overrides: Partial<GameRecord> = {}): GameRecord {
     return {

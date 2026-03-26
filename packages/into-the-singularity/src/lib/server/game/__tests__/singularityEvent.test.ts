@@ -133,12 +133,20 @@ describe('singularity deferred event', () => {
             expect(state.macro.singularityReached).toBe(false);
             expect(state.macro.singularityEventScheduledFor).toBeUndefined();
             expect(state.macro.activeEvents.some(e => e.id === 'singularity_near')).toBe(true);
-            expect(state.eventLog.some(e => (e.type === 'black_swan' || e.type === 'world_event') && (e.data as { eventId?: string })?.eventId === 'singularity_near')).toBe(true);
+            expect(
+                state.eventLog.some(
+                    e =>
+                        (e.type === 'black_swan' || e.type === 'world_event') &&
+                        (e.data as { eventId?: string })?.eventId === 'singularity_near'
+                )
+            ).toBe(true);
             const singularityCascade = state.macro.pendingCascades.find(c => c.eventId === 'singularity');
             expect(singularityCascade).toBeDefined();
             const twoWeeksMs = 14 * 24 * 60 * 60 * 1000;
             expect(singularityCascade!.triggerDate.getTime()).toBeGreaterThanOrEqual(state.currentDate.getTime());
-            expect(singularityCascade!.triggerDate.getTime()).toBeLessThanOrEqual(state.currentDate.getTime() + twoWeeksMs + 1000);
+            expect(singularityCascade!.triggerDate.getTime()).toBeLessThanOrEqual(
+                state.currentDate.getTime() + twoWeeksMs + 1000
+            );
         });
 
         it('when cascade trigger date reached, fires singularity event and sets singularityReached', () => {
@@ -151,9 +159,7 @@ describe('singularity deferred event', () => {
             state.macro.singularityEventScheduledFor = undefined;
             state.macro.singularityReached = false;
             state.currentDate = new Date('2030-02-01');
-            state.macro.pendingCascades = [
-                { eventId: 'singularity', triggerDate: new Date('2030-01-31') }
-            ];
+            state.macro.pendingCascades = [{ eventId: 'singularity', triggerDate: new Date('2030-01-31') }];
             const initialPendingCount = state.macro.pendingCascades.length;
 
             processBlackSwanEvents(state);
@@ -162,7 +168,13 @@ describe('singularity deferred event', () => {
             expect(state.macro.pendingCascades.length).toBe(0);
             expect(state.macro.activeEvents.some(e => e.id === 'singularity')).toBe(true);
             expect(state.macro.singularityReached).toBe(true);
-            expect(state.eventLog.some(e => (e.type === 'black_swan' || e.type === 'world_event') && (e.data as { eventId?: string })?.eventId === 'singularity')).toBe(true);
+            expect(
+                state.eventLog.some(
+                    e =>
+                        (e.type === 'black_swan' || e.type === 'world_event') &&
+                        (e.data as { eventId?: string })?.eventId === 'singularity'
+                )
+            ).toBe(true);
         });
 
         it('cascade-triggered bitcoin_quantum_crack updates macro history so price chart shows 99% crash', () => {
@@ -177,9 +189,7 @@ describe('singularity deferred event', () => {
             state.macro.achievedMilestones = ['quantum_100k_qubits'];
             state.currentDate = new Date('2030-02-15');
             state.tickCount = 50;
-            state.macro.pendingCascades = [
-                { eventId: 'bitcoin_quantum_crack', triggerDate: new Date('2030-02-14') }
-            ];
+            state.macro.pendingCascades = [{ eventId: 'bitcoin_quantum_crack', triggerDate: new Date('2030-02-14') }];
             const snapshotIndicators = {
                 gdpGrowthRate: 0,
                 globalGdp: 1e14,

@@ -7,12 +7,8 @@ const TIMEOUT = 3000;
 
 function getWorkerUrl(): string {
     const inBrowser = typeof window !== 'undefined';
-    const inDevServer =
-        !inBrowser &&
-        typeof process !== 'undefined' &&
-        process.env?.NODE_ENV === 'development';
-    const useLocal =
-        !!WEBSOCKET_CONFIG.localHost && (isLocalDevelopment() || inDevServer);
+    const inDevServer = !inBrowser && typeof process !== 'undefined' && process.env?.NODE_ENV === 'development';
+    const useLocal = !!WEBSOCKET_CONFIG.localHost && (isLocalDevelopment() || inDevServer);
     return getWorkerHttpUrl(WEBSOCKET_CONFIG, useLocal);
 }
 

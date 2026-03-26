@@ -16,10 +16,8 @@ function shouldKeepActiveEvent(event: ActiveEvent, currentDate: Date): boolean {
 }
 
 function getRemovedActiveEventIds(beforeEvents: ActiveEvent[], afterEvents: ActiveEvent[]): string[] {
-    const remainingIds = new Set(afterEvents.map((event) => event.id));
-    return beforeEvents
-        .map((event) => event.id)
-        .filter((eventId) => !remainingIds.has(eventId));
+    const remainingIds = new Set(afterEvents.map(event => event.id));
+    return beforeEvents.map(event => event.id).filter(eventId => !remainingIds.has(eventId));
 }
 
 function clearRemovedStockIndexFactors(state: GameState, removedEventIds: string[]): void {
@@ -33,7 +31,7 @@ function clearRemovedStockIndexFactors(state: GameState, removedEventIds: string
 
 export function cleanupExpiredEvents(state: GameState): void {
     const beforeEvents = state.macro.activeEvents;
-    const afterEvents = beforeEvents.filter((event) => shouldKeepActiveEvent(event, state.currentDate));
+    const afterEvents = beforeEvents.filter(event => shouldKeepActiveEvent(event, state.currentDate));
     state.macro.activeEvents = afterEvents;
     const removedEventIds = getRemovedActiveEventIds(beforeEvents, afterEvents);
     clearRemovedStockIndexFactors(state, removedEventIds);

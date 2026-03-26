@@ -1,9 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import {
-    filterGamesByStaleness,
-    mapGameToListEntry,
-    cleanupOldGames
-} from '../listGameHelpers';
+import { filterGamesByStaleness, mapGameToListEntry, cleanupOldGames } from '../listGameHelpers';
 import type { GameRecord } from '$lib/game/types';
 
 function minimalGameRecord(overrides: Partial<GameRecord> = {}): GameRecord {
@@ -96,10 +92,7 @@ describe('cleanupOldGames', () => {
     it('calls deleteGame for each expired game', async () => {
         const deleteGame = vi.fn().mockResolvedValue(undefined);
         const storage = { deleteGame } as unknown as import('$lib/server/storage/GameStorage').GameStorage;
-        const games = [
-            minimalGameRecord({ gameId: 'its-1' }),
-            minimalGameRecord({ gameId: 'its-2' })
-        ];
+        const games = [minimalGameRecord({ gameId: 'its-1' }), minimalGameRecord({ gameId: 'its-2' })];
         await cleanupOldGames(games, storage);
         expect(deleteGame).toHaveBeenCalledWith('its-1');
         expect(deleteGame).toHaveBeenCalledWith('its-2');

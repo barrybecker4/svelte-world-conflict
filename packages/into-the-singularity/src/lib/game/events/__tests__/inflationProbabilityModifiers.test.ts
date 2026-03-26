@@ -46,7 +46,9 @@ describe('getInflationBasedProbabilityMultiplier', () => {
         const hyperinflation = () => findBlackSwanEvent('hyperinflation')!;
 
         it('returns 1 when inflation below 20%', () => {
-            expect(getInflationBasedProbabilityMultiplier(hyperinflation(), makeState({ inflationRate: 0.19 }))).toBe(1);
+            expect(getInflationBasedProbabilityMultiplier(hyperinflation(), makeState({ inflationRate: 0.19 }))).toBe(
+                1
+            );
         });
 
         it('increases with inflation above 20%', () => {

@@ -33,10 +33,7 @@ function markCompletedWithWinner(
     }
 }
 
-function markCompletedNoWinner(
-    gameRecord: GameRecord,
-    endReason: NonNullable<GameRecord['endReason']>
-): void {
+function markCompletedNoWinner(gameRecord: GameRecord, endReason: NonNullable<GameRecord['endReason']>): void {
     gameRecord.status = 'COMPLETED';
     gameRecord.completedAt = Date.now();
     gameRecord.endReason = endReason;
@@ -48,9 +45,7 @@ function markCompletedNoWinner(
  * Used to end the game when the last human goes bankrupt (so we don't keep ticking for AIs only).
  */
 function isAllHumansOut(gameRecord: GameRecord, currentState: GameState): boolean {
-    const humanPlayerIds = new Set(
-        gameRecord.players.filter(p => !p.isAI).map(p => p.playerId)
-    );
+    const humanPlayerIds = new Set(gameRecord.players.filter(p => !p.isAI).map(p => p.playerId));
     if (humanPlayerIds.size === 0) return false;
     const list = toCompanyList(currentState.companies);
     const hasActiveHuman = list.some(
@@ -74,7 +69,7 @@ export function applyGameEndChecks(gameRecord: GameRecord, currentState: GameSta
         return true;
     }
     const occurred = currentState.macro?.occurredEventIds ?? [];
-    if (EXTINCTION_EVENT_IDS.some((id) => occurred.includes(id))) {
+    if (EXTINCTION_EVENT_IDS.some(id => occurred.includes(id))) {
         markCompletedNoWinner(gameRecord, 'humanity_wipeout');
         return true;
     }
@@ -98,9 +93,7 @@ export function applyGameEndChecks(gameRecord: GameRecord, currentState: GameSta
 
     const endCondition = currentState.config?.endCondition;
     const endYearConfig =
-        endCondition?.type === 'endYear' && typeof endCondition.year === 'number'
-            ? endCondition.year
-            : null;
+        endCondition?.type === 'endYear' && typeof endCondition.year === 'number' ? endCondition.year : null;
     const isAllowedEndYear = endYearConfig !== null && isEndYearOption(endYearConfig);
 
     if (isAllowedEndYear) {

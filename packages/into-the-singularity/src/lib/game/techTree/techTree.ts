@@ -24,7 +24,6 @@ export {
 } from './techTreeMilestones';
 export { calculateTechTreeLayout } from './techTreeLayout';
 
-
 function canAchieveMilestoneNow(milestone: TechMilestone, macro: MacroState, gameDate: Date): boolean {
     if (milestone.globalProgress < 100) return false;
     if (milestone.minDaysAfterPrereq == null || milestone.prerequisites.length === 0) {
@@ -94,10 +93,7 @@ export function advanceGlobalTech(macro: MacroState, gameDate: Date): void {
         const targetProgress = computeTargetProgress(gameYear, effectiveUnlockYear);
         const progressDelta = computeProgressDelta(milestone, macro, targetProgress, gameDate);
 
-        milestone.globalProgress = Math.max(
-            0,
-            Math.min(100, milestone.globalProgress + progressDelta)
-        );
+        milestone.globalProgress = Math.max(0, Math.min(100, milestone.globalProgress + progressDelta));
 
         if (milestone.globalProgress >= 100) {
             if (!canAchieveMilestoneNow(milestone, macro, gameDate)) {

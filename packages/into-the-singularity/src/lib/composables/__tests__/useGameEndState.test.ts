@@ -1,10 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { formatGameEndDate } from '../useGameEndState';
-import {
-    computeShowLeaveActions,
-    computeWeWon,
-    computeWeWonLastStanding
-} from '../game-end/gameEndSelectors';
+import { computeShowLeaveActions, computeWeWon, computeWeWonLastStanding } from '../game-end/gameEndSelectors';
 import { startGameEndPoll } from '../game-end/gameEndFetch';
 
 async function flushPromises(): Promise<void> {

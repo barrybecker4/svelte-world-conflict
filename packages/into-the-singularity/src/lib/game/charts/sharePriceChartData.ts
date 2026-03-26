@@ -1,9 +1,6 @@
 import type { AggregatedDataPoint } from '$lib/game/macro/macroHistory';
 import type { Dataset } from 'shared-ui';
-import {
-    getStartOfYearSharePrice,
-    getValidPositiveNumber
-} from './sharePriceChartNormalization';
+import { getStartOfYearSharePrice, getValidPositiveNumber } from './sharePriceChartNormalization';
 import {
     buildFallbackSharePricePoints,
     buildHistoricalSharePricePoints,
@@ -40,11 +37,7 @@ function toChartResult(data: number[], labels: string[]): SharePriceChartResult 
     };
 }
 
-function appendCurrentSharePrice(
-    labels: string[],
-    data: number[],
-    currentPrice: number | null
-): SharePriceChartResult {
+function appendCurrentSharePrice(labels: string[], data: number[], currentPrice: number | null): SharePriceChartResult {
     if (currentPrice === null) return toChartResult(data, labels);
     const labelsWithCurrent = [...labels, 'Current'];
     const dataWithCurrent = [...data, currentPrice];

@@ -21,9 +21,7 @@ function getPersistedSharePrice(dataPoint: AggregatedDataPoint, companyId: strin
     return persistedSharePrice;
 }
 
-function getTransitionDate(
-    bitcoinStandardTransitionDate?: Date | string | null
-): Date | null {
+function getTransitionDate(bitcoinStandardTransitionDate?: Date | string | null): Date | null {
     if (bitcoinStandardTransitionDate == null) return null;
     return deserializeDate(bitcoinStandardTransitionDate);
 }
@@ -82,9 +80,7 @@ export function buildFallbackSharePricePoints(
     return [];
 }
 
-export function buildHistoricalSharePricePoints(
-    params: HistoricalSharePriceParams
-): SharePriceSeriesPoint[] {
+export function buildHistoricalSharePricePoints(params: HistoricalSharePriceParams): SharePriceSeriesPoint[] {
     const points: SharePriceSeriesPoint[] = [];
     let lastKnownPrice: number | null = null;
 

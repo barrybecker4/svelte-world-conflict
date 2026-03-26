@@ -51,9 +51,7 @@ export function extractRecordFromTickResult(result: TickResult): GameEndRecord |
     return extractRecordFromMessage(result);
 }
 
-export function extractRecordFromMessage(
-    message: GameEndRecord | null | undefined
-): GameEndRecord | undefined {
+export function extractRecordFromMessage(message: GameEndRecord | null | undefined): GameEndRecord | undefined {
     if (!message) return undefined;
     if (!hasAnyGameEndField(message)) return undefined;
     return {
@@ -64,9 +62,7 @@ export function extractRecordFromMessage(
     };
 }
 
-export function extractRecordFromUnknown(
-    message: unknown
-): GameEndRecord | undefined {
+export function extractRecordFromUnknown(message: unknown): GameEndRecord | undefined {
     if (!message || typeof message !== 'object') return undefined;
 
     const typedMessage = message as GameEndRecord;
@@ -85,10 +81,7 @@ export function getTickIntervalFromFocus(): number {
 
 export type { GameUpdateCallback };
 
-export function processTickResult(
-    result: TickResult,
-    callbacks: TickProcessingCallbacks
-): void {
+export function processTickResult(result: TickResult, callbacks: TickProcessingCallbacks): void {
     if (result.status === 'COMPLETED') callbacks.stopPolling();
     if (!result.gameState) return;
     const record = extractRecordFromTickResult(result);
@@ -99,10 +92,7 @@ export function processTickResult(
     );
 }
 
-export async function runTickPoll(
-    gameId: string,
-    callbacks: TickProcessingCallbacks
-): Promise<void> {
+export async function runTickPoll(gameId: string, callbacks: TickProcessingCallbacks): Promise<void> {
     const result = await fetchTickPayload(gameId);
     if (!result) return;
     processTickResult(result, callbacks);

@@ -56,10 +56,7 @@ function assignRemainingPopulation(
     };
 }
 
-function normalizeTierWeights(
-    total: number,
-    weights: TierWeights
-): GlobalAIPopulation['byTier'] {
+function normalizeTierWeights(total: number, weights: TierWeights): GlobalAIPopulation['byTier'] {
     const rawTotal = Object.values(weights).reduce((sum, value) => sum + value, 0);
     if (rawTotal <= 0) return createEmptyPopulation().byTier;
 

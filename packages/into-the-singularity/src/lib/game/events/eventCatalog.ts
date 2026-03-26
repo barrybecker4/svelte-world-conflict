@@ -46,9 +46,7 @@ export function prerequisiteMet(prereq: string, macro: PrerequisiteMacro): boole
  * Get all events that match prerequisites and are not blocked by occurred events.
  */
 /** Event IDs that block other events; must be preserved when pruning occurredEventIds. */
-const BLOCKER_EVENT_IDS = new Set(
-    BLACK_SWAN_EVENTS.flatMap(e => e.blockedByEvents ?? [])
-);
+const BLOCKER_EVENT_IDS = new Set(BLACK_SWAN_EVENTS.flatMap(e => e.blockedByEvents ?? []));
 
 export function getBlockerEventIds(): Set<string> {
     return BLOCKER_EVENT_IDS;
@@ -59,9 +57,7 @@ function isBlockedByPolicy(
     policyDecisions: Map<string, { outcome: 'yes' | 'no' }> | undefined
 ): boolean {
     if (!event.blockedByPolicy || !policyDecisions?.size) return false;
-    return event.blockedByPolicy.some(
-        (b) => policyDecisions.get(b.decisionId)?.outcome === b.outcome
-    );
+    return event.blockedByPolicy.some(b => policyDecisions.get(b.decisionId)?.outcome === b.outcome);
 }
 
 /**
@@ -82,16 +78,11 @@ export function getPolicyProbabilityMultiplier(
     return product;
 }
 
-export function getAvailableEvents(
-    macro: PrerequisiteMacro & { occurredEventIds?: string[] }
-): BlackSwanEvent[] {
+export function getAvailableEvents(macro: PrerequisiteMacro & { occurredEventIds?: string[] }): BlackSwanEvent[] {
     const occurredEventIds = macro.occurredEventIds ?? [];
     const policyDecisions = macro.policyDecisions;
     return BLACK_SWAN_EVENTS.filter(event => {
-        if (
-            event.blockedByEvents &&
-            event.blockedByEvents.some(id => occurredEventIds.includes(id))
-        ) {
+        if (event.blockedByEvents && event.blockedByEvents.some(id => occurredEventIds.includes(id))) {
             return false;
         }
         if (

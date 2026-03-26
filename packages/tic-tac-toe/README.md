@@ -5,24 +5,24 @@ Minimal two-player tic-tac-toe built with SvelteKit and the [multiplayer-framewo
 ## Running locally
 
 1. Start the WebSocket worker (required for real-time updates):
-   ```bash
-   npm run dev:websocket
-   ```
+    ```bash
+    npm run dev:websocket
+    ```
 2. In another terminal, run the app:
-   ```bash
-   npm run dev -w tic-tac-toe
-   ```
+    ```bash
+    npm run dev -w tic-tac-toe
+    ```
 3. Open the app (default port 5173; if that port is in use, Vite will use the next available port).
 
 ## Deploying
 
 1. Deploy the WebSocket worker first: `npm run deploy:worker`
 2. Build and deploy the game:
-   ```bash
-   npm run build -w tic-tac-toe
-   cd packages/tic-tac-toe && wrangler pages deploy dist
-   ```
-   Configure the KV namespace for `TIC_TAC_TOE_KV` in the Cloudflare dashboard and in `wrangler.toml` for production.
+    ```bash
+    npm run build -w tic-tac-toe
+    cd packages/tic-tac-toe && wrangler pages deploy dist
+    ```
+    Configure the KV namespace for `TIC_TAC_TOE_KV` in the Cloudflare dashboard and in `wrangler.toml` for production.
 
 ## Using as a template
 

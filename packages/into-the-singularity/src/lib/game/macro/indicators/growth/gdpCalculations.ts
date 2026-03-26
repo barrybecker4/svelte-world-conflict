@@ -24,10 +24,7 @@ const NEUTRAL_RATE = 0.03;
 
 export function calculateWealthStateUpdate(macro: MacroState): WealthStateUpdate {
     const aggregateWealth = calculateAggregateWealth(macro);
-    const wealthChangeRate = calculateWealthChangeRate(
-        aggregateWealth,
-        macro.previousAggregateWealth
-    );
+    const wealthChangeRate = calculateWealthChangeRate(aggregateWealth, macro.previousAggregateWealth);
 
     return {
         aggregateWealth,
@@ -36,10 +33,7 @@ export function calculateWealthStateUpdate(macro: MacroState): WealthStateUpdate
     };
 }
 
-export function applyWealthStateUpdate(
-    macro: MacroState,
-    wealthStateUpdate: WealthStateUpdate
-): void {
+export function applyWealthStateUpdate(macro: MacroState, wealthStateUpdate: WealthStateUpdate): void {
     macro.aggregateWealth = wealthStateUpdate.aggregateWealth;
     macro.previousAggregateWealth = wealthStateUpdate.previousAggregateWealth;
     macro.wealthChangeRate = wealthStateUpdate.wealthChangeRate;
@@ -57,10 +51,7 @@ function calculateInterestRateDrag(macro: MacroState): number {
     return -(macro.effectiveInterestRate - NEUTRAL_RATE) * 0.5;
 }
 
-export function calculateGdpGrowthComponents(
-    macro: MacroState,
-    wealthChangeRate: number
-): GdpGrowthComponents {
+export function calculateGdpGrowthComponents(macro: MacroState, wealthChangeRate: number): GdpGrowthComponents {
     const techBias = calculateTechBias(macro);
     return {
         baseGrowth: BASE_GROWTH,
@@ -73,10 +64,7 @@ export function calculateGdpGrowthComponents(
     };
 }
 
-export function calculateQuarterlyGrowthRate(
-    macro: MacroState,
-    components: GdpGrowthComponents
-): number {
+export function calculateQuarterlyGrowthRate(macro: MacroState, components: GdpGrowthComponents): number {
     const aiBoost = macro.aiProductivityGain * 0.45;
     const rawGrowthRate =
         components.baseGrowth +
@@ -86,8 +74,5 @@ export function calculateQuarterlyGrowthRate(
         components.interestRateDrag +
         components.wealthEffect;
 
-    return Math.max(
-        components.minimumGrowth,
-        Math.min(components.maximumGrowth, rawGrowthRate)
-    );
+    return Math.max(components.minimumGrowth, Math.min(components.maximumGrowth, rawGrowthRate));
 }

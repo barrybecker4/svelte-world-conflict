@@ -3,7 +3,11 @@ import { appendEvent } from '$lib/game/utils/eventLogUtils';
 import { updateMarketPrices } from '$lib/game/market/MarketUpdater';
 import { updateMacroEconomy, updateGlobalAIPopulation } from '$lib/game/macro/macroEconomy';
 import { wouldTransitionToBitcoin } from '$lib/game/macro/indicators/monetaryTransition';
-import { triggerBitcoinStandardApproachingEvent, processBlackSwanEvents, triggerSingularityNearEvent } from '$lib/game/events/EventProcessor';
+import {
+    triggerBitcoinStandardApproachingEvent,
+    processBlackSwanEvents,
+    triggerSingularityNearEvent
+} from '$lib/game/events/EventProcessor';
 import { recordSnapshot, updateAssetPrices, updateLastSnapshotAfterEvents } from './MacroHistoryManager';
 import { advanceGlobalTech, getMilestone, getMilestoneRamifications } from '$lib/game/techTree/techTree';
 import { queuePolicyQuestionsForMilestone } from '$lib/game/policy/policyQueue';

@@ -48,16 +48,16 @@ function createToastStore() {
                 toastType: options.toastType,
                 imageUrl: options.imageUrl
             };
-            update((list) => [...list, item]);
+            update(list => [...list, item]);
             if (duration > 0 && typeof setTimeout !== 'undefined') {
                 setTimeout(() => {
-                    update((list) => list.filter((t) => t.id !== id));
+                    update(list => list.filter(t => t.id !== id));
                 }, duration);
             }
             return id;
         },
         remove(id: string): void {
-            update((list) => list.filter((t) => t.id !== id));
+            update(list => list.filter(t => t.id !== id));
         }
     };
 }

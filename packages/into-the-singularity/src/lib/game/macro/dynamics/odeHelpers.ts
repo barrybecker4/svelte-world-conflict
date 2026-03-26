@@ -29,11 +29,6 @@ export function logisticStep(A: number, k: number, L: number, dt: number): numbe
  * @param dt time step
  * @returns next value (not clamped; caller may clamp)
  */
-export function adjustmentStep(
-    x: number,
-    xTarget: number,
-    lambda: number,
-    dt: number
-): number {
+export function adjustmentStep(x: number, xTarget: number, lambda: number, dt: number): number {
     return x + dt * lambda * (xTarget - x);
 }

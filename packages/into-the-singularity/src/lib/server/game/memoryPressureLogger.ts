@@ -6,10 +6,7 @@
 
 import type { GameState } from '$lib/game/types';
 import { logger } from 'multiplayer-framework/shared';
-import {
-    MAX_MACRO_HISTORY_ENTRIES,
-    MAX_EVENT_LOG_SIZE
-} from '$lib/game/constants/gameConstants';
+import { MAX_MACRO_HISTORY_ENTRIES, MAX_EVENT_LOG_SIZE } from '$lib/game/constants/gameConstants';
 
 const MEMORY_CHECK_INTERVAL_MS = 60_000; // Run at most once per minute
 const HEAP_PRESSURE_RATIO = 0.8; // Log when heap used / heap total >= this
@@ -46,11 +43,7 @@ function hasHeapPressure(memoryUsage: MemoryUsage | null): boolean {
     return ratio >= HEAP_PRESSURE_RATIO;
 }
 
-function buildMemoryPressureParts(
-    memoryUsage: MemoryUsage | null,
-    state: GameState,
-    gameId: string
-): string[] {
+function buildMemoryPressureParts(memoryUsage: MemoryUsage | null, state: GameState, gameId: string): string[] {
     const macroHistory = state.macroHistory ?? [];
     const eventLog = state.eventLog ?? [];
     const companies = state.companies;

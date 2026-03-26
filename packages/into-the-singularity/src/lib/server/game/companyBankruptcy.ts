@@ -30,11 +30,7 @@ export function declareValuationBankruptcy(
     appendBankruptEvent(state, company);
 }
 
-export function declareSharePriceBankruptcy(
-    company: Company,
-    state: GameState,
-    isBitcoinStandard: boolean
-): void {
+export function declareSharePriceBankruptcy(company: Company, state: GameState, isBitcoinStandard: boolean): void {
     company.status = 'bankrupt';
     company.valuation = 0;
     company.sharePrice = 0;

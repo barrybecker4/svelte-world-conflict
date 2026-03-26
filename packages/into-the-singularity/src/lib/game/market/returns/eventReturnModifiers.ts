@@ -15,11 +15,7 @@ export function getEventReturnModifiers(asset: TradableAsset, macro: MacroState,
 
         if (eventDefinition.assetsAffected && eventDefinition.assetsAffected.includes(asset)) {
             const dailyPenalty =
-                eventDefinition.severity === 5
-                    ? -0.0002
-                    : eventDefinition.severity === 4
-                      ? -0.00015
-                      : -0.0001;
+                eventDefinition.severity === 5 ? -0.0002 : eventDefinition.severity === 4 ? -0.00015 : -0.0001;
             modifier += dailyPenalty;
         }
     }

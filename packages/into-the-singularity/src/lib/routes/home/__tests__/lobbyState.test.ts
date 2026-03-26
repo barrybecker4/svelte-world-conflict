@@ -8,7 +8,7 @@ const mocks = vi.hoisted(() => ({
     logger: { error: vi.fn() }
 }));
 
-vi.mock('$lib/client/lobby/lobbyApi', async (importOriginal) => {
+vi.mock('$lib/client/lobby/lobbyApi', async importOriginal => {
     const actual = (await importOriginal()) as object;
     return {
         ...actual,
@@ -125,9 +125,12 @@ describe('submitJoinGame', () => {
             playerSlotIndex: 0
         });
         await submitJoinGame('its-1', 0, '', {} as never);
-        expect(mocks.saveGameCreator).toHaveBeenCalledWith('its-1', expect.objectContaining({
-            playerName: 'Player'
-        }));
+        expect(mocks.saveGameCreator).toHaveBeenCalledWith(
+            'its-1',
+            expect.objectContaining({
+                playerName: 'Player'
+            })
+        );
     });
 
     it('returns error and logs when joinGame throws', async () => {

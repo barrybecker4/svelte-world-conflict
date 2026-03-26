@@ -16,17 +16,14 @@ const currentPlayerIdStore: Writable<string | null> = writable(null);
  * Company and macro from the same game state snapshot. Use this when both are needed
  * so they never flip (e.g. allocation page projected workforce under bitcoin standard).
  */
-export const companyAndMacro = derived(
-    [gameState, currentPlayerIdStore],
-    ([state, playerId]) => {
-        if (!state) return { company: null as Company | null, macro: null as MacroState | null };
-        const company = playerId
-            ? Array.from(state.companies.values()).find((c) => c.founderId === playerId) ?? null
-            : null;
-        const resolved = company ?? Array.from(state.companies.values())[0] ?? null;
-        return { company: resolved, macro: state.macro };
-    }
-);
+export const companyAndMacro = derived([gameState, currentPlayerIdStore], ([state, playerId]) => {
+    if (!state) return { company: null as Company | null, macro: null as MacroState | null };
+    const company = playerId
+        ? (Array.from(state.companies.values()).find(c => c.founderId === playerId) ?? null)
+        : null;
+    const resolved = company ?? Array.from(state.companies.values())[0] ?? null;
+    return { company: resolved, macro: state.macro };
+});
 
 // Helper stores for easy access to nested state (updated in sync for other consumers)
 export const currentCompany: Writable<Company | null> = writable(null);
@@ -122,13 +119,7 @@ export function updateGameState(
     if (isDifferentGame) {
         currentGameId = gameId;
     }
-    if (
-        !isDifferentGame &&
-        meta?.lastUpdateAt != null &&
-        gameId != null &&
-        current != null &&
-        !meta?.forceApply
-    ) {
+    if (!isDifferentGame && meta?.lastUpdateAt != null && gameId != null && current != null && !meta?.forceApply) {
         const prev = lastAppliedLastUpdateAtByGameId.get(gameId) ?? 0;
         if (meta.lastUpdateAt < prev) {
             return;
@@ -151,8 +142,8 @@ export function updateGameState(
         const curr = current.eventLog;
         const incoming = deserialized.eventLog;
         if (curr.length > incoming.length && incoming.length > 0) {
-            const currIds = new Set(curr.map((e) => e.id));
-            const newEntries = incoming.filter((e) => !currIds.has(e.id));
+            const currIds = new Set(curr.map(e => e.id));
+            const newEntries = incoming.filter(e => !currIds.has(e.id));
             if (newEntries.length > 0) {
                 deserialized.eventLog = [...curr, ...newEntries];
             } else {
@@ -185,7 +176,7 @@ function updateCurrentCompany(state: GameState): void {
     const playerId = get(currentPlayerIdStore);
     if (playerId) {
         // Find player's company by founderId
-        const playerCompany = Array.from(state.companies.values()).find((c) => c.founderId === playerId);
+        const playerCompany = Array.from(state.companies.values()).find(c => c.founderId === playerId);
         if (playerCompany) {
             currentCompany.set(playerCompany);
             return;

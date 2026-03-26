@@ -3,12 +3,7 @@ import type { TradableAsset } from '$lib/game/types/events';
 import { getCompanyByFounderId } from '$lib/game/utils/companyUtils';
 import { getAssetPrice, TRADABLE_ASSETS } from '../assetKeys';
 
-const ASSETS_UNDER_BITCOIN_STANDARD: TradableAsset[] = [
-    'stock_index',
-    'bond_index',
-    'gold',
-    'real_estate'
-];
+const ASSETS_UNDER_BITCOIN_STANDARD: TradableAsset[] = ['stock_index', 'bond_index', 'gold', 'real_estate'];
 
 export function createEmptyPortfolio(): Portfolio {
     return {
@@ -27,8 +22,7 @@ export function calculatePortfolioValue(
     companies: Map<string, Company>
 ): number {
     let total = 0;
-    const assets =
-        macro.monetaryStandard === 'bitcoin' ? ASSETS_UNDER_BITCOIN_STANDARD : TRADABLE_ASSETS;
+    const assets = macro.monetaryStandard === 'bitcoin' ? ASSETS_UNDER_BITCOIN_STANDARD : TRADABLE_ASSETS;
     for (const asset of assets) {
         total += portfolio[asset] * getAssetPrice(asset, macro);
     }

@@ -37,11 +37,7 @@ function getLatestPrereqTimeMs(
     return latest;
 }
 
-export function daysSinceLatestPrereq(
-    milestone: TechMilestone,
-    macro: MacroState,
-    gameDate: Date
-): number {
+export function daysSinceLatestPrereq(milestone: TechMilestone, macro: MacroState, gameDate: Date): number {
     const latestMs = getLatestPrereqTimeMs(milestone, macro.achievedMilestoneDates);
     return (gameDate.getTime() - latestMs) / MS_PER_DAY;
 }

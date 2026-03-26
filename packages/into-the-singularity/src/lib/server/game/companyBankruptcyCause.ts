@@ -77,8 +77,7 @@ function checkPlayerActionCause(
     if (dailyCosts.payroll > dailyRevenue * 0.5) highCostCategories.push('excessive payroll');
     if (dailyCosts.aiServices > dailyRevenue * 0.3) highCostCategories.push('high AI service costs');
     if (dailyCosts.debtService > dailyRevenue * 0.2) highCostCategories.push('heavy debt burden');
-    const fixedCosts =
-        dailyCosts.payroll + dailyCosts.aiServices + dailyCosts.infrastructure + dailyCosts.debtService;
+    const fixedCosts = dailyCosts.payroll + dailyCosts.aiServices + dailyCosts.infrastructure + dailyCosts.debtService;
     const discretionarySpend = dailyCosts.total - fixedCosts;
     if (discretionarySpend > dailyRevenue * 0.4) {
         highCostCategories.push('high discretionary spending');
@@ -104,8 +103,7 @@ function checkOtherPlayerActionCause(company: Company, state: GameState): Bankru
     if (recentProposals.length === 0) return null;
 
     const latest = recentProposals[recentProposals.length - 1];
-    const otherPlayerId =
-        latest.fromCompanyId === company.id ? latest.toCompanyId : latest.fromCompanyId;
+    const otherPlayerId = latest.fromCompanyId === company.id ? latest.toCompanyId : latest.fromCompanyId;
     const companies = state.companies;
     const otherCompany = companies.get(otherPlayerId);
     if (!otherCompany) return null;

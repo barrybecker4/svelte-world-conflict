@@ -60,7 +60,8 @@ function getCompanyIds(companies: Map<string, unknown> | Record<string, unknown>
 
 function logWinnerNameDiagnostics(game: GameRecord): void {
     const companies = game.gameState?.companies;
-    const companyIds = companies != null ? getCompanyIds(companies as Map<string, unknown> | Record<string, unknown>) : [];
+    const companyIds =
+        companies != null ? getCompanyIds(companies as Map<string, unknown> | Record<string, unknown>) : [];
     const winnerCompanyId = game.winnerCompanyId!;
     const winnerInCompanies = companyIds.includes(winnerCompanyId);
     const company = companies != null ? getCompanyById(companies, winnerCompanyId) : undefined;

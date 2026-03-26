@@ -33,10 +33,7 @@ function rollIndependentCascades(
     }
 }
 
-export function queueCascadeEvent(
-    cascade: Pick<CascadeTrigger, 'targetEvent' | 'delay'>,
-    state: GameState
-): void {
+export function queueCascadeEvent(cascade: Pick<CascadeTrigger, 'targetEvent' | 'delay'>, state: GameState): void {
     const triggerDate = calculateEndDate(state.currentDate, cascade.delay);
     if (triggerDate) {
         state.macro.pendingCascades.push({
@@ -46,10 +43,7 @@ export function queueCascadeEvent(
     }
 }
 
-export function queueCascadeTriggers(
-    event: BlackSwanEvent,
-    state: GameState
-): void {
+export function queueCascadeTriggers(event: BlackSwanEvent, state: GameState): void {
     const doQueue = (c: CascadeTrigger, s: GameState) => queueCascadeEvent(c, s);
     if (event.cascadeMode === 'exclusive' && event.cascadeTriggers.length > 0) {
         pickExclusiveCascade(event.cascadeTriggers, state, doQueue);

@@ -393,7 +393,10 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
         consequenceYes: 'Disadvantage to countries that follow that law. Slower military development of AI',
         consequenceNo: 'Wars increasingly waged by robots. Slightly higher risk of robots exterminating humans',
         industryBenefitNo: ['robotics', 'defense'],
-        industryTamEffectsYes: [{ target: 'robotics', factor: 0.95 }, { target: 'defense', factor: 0.95 }],
+        industryTamEffectsYes: [
+            { target: 'robotics', factor: 0.95 },
+            { target: 'defense', factor: 0.95 }
+        ],
         helpText:
             'Lethal systems that can act without a human in the loop are already feasible. Banning them under international law could slow an arms race but disadvantage compliant nations; allowing them accelerates military robotics and risk.\n\nDownstream: Affects robotics and defense industry TAM and event probabilities.'
     },
@@ -529,7 +532,10 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
         consequenceNo: 'Slows integration of robots into society',
         industryBenefitYes: ['robotics'],
         industryBenefitNo: ['ai_ml'],
-        industryTamEffectsYes: [{ target: 'robotics', factor: 1.05 }, { target: 'ai_ml', factor: 0.97 }],
+        industryTamEffectsYes: [
+            { target: 'robotics', factor: 1.05 },
+            { target: 'ai_ml', factor: 0.97 }
+        ],
         helpText:
             'Companion robots can be extended to romantic or sexual purposes. Allowing that market affects human relationships and labor; prohibiting it slows integration in other domains.\n\nDownstream: Only if emotional-bonds robots were approved. Affects robotics and AI/ML TAM.'
     },
@@ -848,7 +854,7 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
         consequenceNo: 'Humans evolve slower',
         industryBenefitYes: ['biotech'],
         helpText:
-            'Once enhancement beyond the natural range is possible, parental choice over children\'s traits pits autonomy and potential benefit against the child\'s inability to consent and the risk of harmful or frivolous choices.\n\nDownstream: Only if genetic capabilities was approved. Unlocks enhancement-for-all question.'
+            "Once enhancement beyond the natural range is possible, parental choice over children's traits pits autonomy and potential benefit against the child's inability to consent and the risk of harmful or frivolous choices.\n\nDownstream: Only if genetic capabilities was approved. Unlocks enhancement-for-all question."
     },
     {
         id: 'genetic_enhancement_for_all',

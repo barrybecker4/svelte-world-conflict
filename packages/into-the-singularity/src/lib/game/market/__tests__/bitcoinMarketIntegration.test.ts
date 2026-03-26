@@ -229,14 +229,7 @@ describe('Bitcoin market integration', () => {
             ]);
             const macro = makeMacro({ btcCirculatingSupply: supply });
 
-            const buyWhenExhausted = executeImmediateAssetTrade(
-                playerA,
-                'buy',
-                'bitcoin',
-                1e9,
-                macro,
-                companies
-            );
+            const buyWhenExhausted = executeImmediateAssetTrade(playerA, 'buy', 'bitcoin', 1e9, macro, companies);
             expect(buyWhenExhausted.success).toBe(true);
             expect(playerA.portfolio.bitcoin).toBe(1);
 
@@ -398,14 +391,7 @@ describe('Bitcoin market integration', () => {
             for (let i = 0; i < numPlayers; i++) {
                 const company = companies.get(`player-${i}`)!;
                 const btcBefore = company.portfolio.bitcoin;
-                const result = executeImmediateAssetTrade(
-                    company,
-                    'buy',
-                    'bitcoin',
-                    spendPerTurn,
-                    macro,
-                    companies
-                );
+                const result = executeImmediateAssetTrade(company, 'buy', 'bitcoin', spendPerTurn, macro, companies);
                 expect(result.success).toBe(true);
                 const btcAcquired = company.portfolio.bitcoin - btcBefore;
                 btcPerDollar.push(btcAcquired / spendPerTurn);
@@ -575,7 +561,14 @@ describe('Bitcoin market integration', () => {
             const macro = makeMacro({});
 
             executeImmediateAssetTrade(company, 'buy', 'bitcoin', 10_000_000, macro, companies);
-            executeImmediateAssetTrade(company, 'sell', 'bitcoin', Math.floor(company.portfolio.bitcoin / 2), macro, companies);
+            executeImmediateAssetTrade(
+                company,
+                'sell',
+                'bitcoin',
+                Math.floor(company.portfolio.bitcoin / 2),
+                macro,
+                companies
+            );
 
             const portfolioValue = calculatePortfolioValue(company.portfolio, macro, companies);
             const btcValue = company.portfolio.bitcoin * macro.assetPrices.bitcoin;
@@ -640,9 +633,22 @@ describe('Bitcoin market integration', () => {
 
     describe('sequence of trades over simulated time', () => {
         it('multiple buy/sell rounds leave macro price coherent and trades executable', () => {
-            const companyA = makeCompany({ id: 'a', founderId: 'a', cash: 1e12, portfolio: { ...createEmptyPortfolio(), bitcoin: 0 } });
-            const companyB = makeCompany({ id: 'b', founderId: 'b', cash: 1e12, portfolio: { ...createEmptyPortfolio(), bitcoin: 0 } });
-            const companies = new Map<string, Company>([[companyA.id, companyA], [companyB.id, companyB]]);
+            const companyA = makeCompany({
+                id: 'a',
+                founderId: 'a',
+                cash: 1e12,
+                portfolio: { ...createEmptyPortfolio(), bitcoin: 0 }
+            });
+            const companyB = makeCompany({
+                id: 'b',
+                founderId: 'b',
+                cash: 1e12,
+                portfolio: { ...createEmptyPortfolio(), bitcoin: 0 }
+            });
+            const companies = new Map<string, Company>([
+                [companyA.id, companyA],
+                [companyB.id, companyB]
+            ]);
             const macro = makeMacro({});
 
             executeImmediateAssetTrade(companyA, 'buy', 'bitcoin', 5_000_000, macro, companies);
@@ -785,23 +791,75 @@ describe('Bitcoin market integration', () => {
             const supply = BTC_AVAILABLE_SUPPLY;
             const maxGameHoldings = supply * (1 - EXTERNAL_BTC_HOLDING_FRACTION);
             const spendAmount = 10_000_000;
-            const companyA = makeCompany({ id: 'a', founderId: 'a', cash: 1e12, portfolio: { ...createEmptyPortfolio(), bitcoin: 0 } });
-            const companyB = makeCompany({ id: 'b', founderId: 'b', cash: 1e12, portfolio: { ...createEmptyPortfolio(), bitcoin: 0 } });
-            const companiesAFirst = new Map<string, Company>([[companyA.id, companyA], [companyB.id, companyB]]);
+            const companyA = makeCompany({
+                id: 'a',
+                founderId: 'a',
+                cash: 1e12,
+                portfolio: { ...createEmptyPortfolio(), bitcoin: 0 }
+            });
+            const companyB = makeCompany({
+                id: 'b',
+                founderId: 'b',
+                cash: 1e12,
+                portfolio: { ...createEmptyPortfolio(), bitcoin: 0 }
+            });
+            const companiesAFirst = new Map<string, Company>([
+                [companyA.id, companyA],
+                [companyB.id, companyB]
+            ]);
             const companiesBFirst = new Map<string, Company>([
-                [companyA.id, makeCompany({ id: 'a', founderId: 'a', cash: 1e12, portfolio: { ...createEmptyPortfolio(), bitcoin: 0 } })],
-                [companyB.id, makeCompany({ id: 'b', founderId: 'b', cash: 1e12, portfolio: { ...createEmptyPortfolio(), bitcoin: 0 } })]
+                [
+                    companyA.id,
+                    makeCompany({
+                        id: 'a',
+                        founderId: 'a',
+                        cash: 1e12,
+                        portfolio: { ...createEmptyPortfolio(), bitcoin: 0 }
+                    })
+                ],
+                [
+                    companyB.id,
+                    makeCompany({
+                        id: 'b',
+                        founderId: 'b',
+                        cash: 1e12,
+                        portfolio: { ...createEmptyPortfolio(), bitcoin: 0 }
+                    })
+                ]
             ]);
             const macroAFirst = makeMacro({ btcCirculatingSupply: supply });
             const macroBFirst = makeMacro({ btcCirculatingSupply: supply });
 
             executeImmediateAssetTrade(companyA, 'buy', 'bitcoin', spendAmount, macroAFirst, companiesAFirst);
-            executeImmediateAssetTrade(companiesBFirst.get('b')!, 'buy', 'bitcoin', spendAmount, macroBFirst, companiesBFirst);
-            executeImmediateAssetTrade(companiesAFirst.get('b')!, 'buy', 'bitcoin', spendAmount, macroAFirst, companiesAFirst);
-            executeImmediateAssetTrade(companiesBFirst.get('a')!, 'buy', 'bitcoin', spendAmount, macroBFirst, companiesBFirst);
+            executeImmediateAssetTrade(
+                companiesBFirst.get('b')!,
+                'buy',
+                'bitcoin',
+                spendAmount,
+                macroBFirst,
+                companiesBFirst
+            );
+            executeImmediateAssetTrade(
+                companiesAFirst.get('b')!,
+                'buy',
+                'bitcoin',
+                spendAmount,
+                macroAFirst,
+                companiesAFirst
+            );
+            executeImmediateAssetTrade(
+                companiesBFirst.get('a')!,
+                'buy',
+                'bitcoin',
+                spendAmount,
+                macroBFirst,
+                companiesBFirst
+            );
 
-            const totalAFirst = (companiesAFirst.get('a')!.portfolio.bitcoin ?? 0) + (companiesAFirst.get('b')!.portfolio.bitcoin ?? 0);
-            const totalBFirst = (companiesBFirst.get('a')!.portfolio.bitcoin ?? 0) + (companiesBFirst.get('b')!.portfolio.bitcoin ?? 0);
+            const totalAFirst =
+                (companiesAFirst.get('a')!.portfolio.bitcoin ?? 0) + (companiesAFirst.get('b')!.portfolio.bitcoin ?? 0);
+            const totalBFirst =
+                (companiesBFirst.get('a')!.portfolio.bitcoin ?? 0) + (companiesBFirst.get('b')!.portfolio.bitcoin ?? 0);
             expect(totalAFirst).toBeLessThanOrEqual(maxGameHoldings + 500);
             expect(totalBFirst).toBeLessThanOrEqual(maxGameHoldings + 500);
             expect(totalAFirst).toBeGreaterThan(0);

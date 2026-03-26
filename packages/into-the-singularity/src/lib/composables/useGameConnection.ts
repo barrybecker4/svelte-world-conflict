@@ -104,7 +104,7 @@ export function useGameConnection() {
         registerGameEndHandler(webSocketClient, onGameEnd, stopTickPolling);
         registerGameUpdateHandler(webSocketClient, onGameUpdate, stopTickPolling);
 
-        webSocketClient.onError((error) => {
+        webSocketClient.onError(error => {
             logger.error('[useGameConnection] WebSocket error:', error);
         });
 
@@ -112,11 +112,8 @@ export function useGameConnection() {
         startTickPolling();
 
         const connectPromise = webSocketClient.connect(gameId);
-        connectPromise.catch((error) => {
-            logger.warn(
-                '[useGameConnection] WebSocket connect failed (tick polling will continue):',
-                error
-            );
+        connectPromise.catch(error => {
+            logger.warn('[useGameConnection] WebSocket connect failed (tick polling will continue):', error);
         });
         return connectPromise;
     }
